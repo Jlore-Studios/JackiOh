@@ -13,8 +13,9 @@ import {
   hapticFor,
   resetSharedHapticsForTests,
   sharedHaptics,
-resetTapHapticsForTests,
-tapHaptic,
+  resetTapHapticsForTests,
+  tapHaptic,
+  vibrationSupported,
 } from "./haptics.ts";
 import {
   DEFAULT_HAPTICS_SETTINGS,
@@ -83,6 +84,17 @@ describe("R669 haptics", () => {
     expect(() => {
       createHaptics({ vibrate: null }).onEvent(played("p1"), view);
     }).not.toThrow();
+  });
+
+  it("R6125000 the rope moment buzzes its short pattern through the shared gates", () => {
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });
+    haptics.moment("rope");
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.rope]]]);
+    expect(HAPTIC_PATTERNS.rope).toHaveLength(1);
+    writeHapticsSettings({ vibration: false });
+    createHaptics({ vibrate, now: () => 5000, reducedMotion: () => false }).moment("rope");
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it("R669 a vibrate that throws is swallowed", () => {
@@ -183,6 +195,69 @@ describe("#3347 the pick-up buzz", () => {
     expect(() => {
       createHaptics({ vibrate: null }).touch();
     }).not.toThrow();
+  });
+});
+
+describe("R5568000 the tracked pack tear", () => {
+  it("R5568000 pack tear ticks and commit use their patterns, gap and settings", () => {
+    let t = 1000;
+    let reduced = false;
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => t, reducedMotion: () => reduced });
+
+    haptics.moment("packTearTick");
+    haptics.moment("packTearCommit");
+    expect(vibrate.mock.calls).toEqual([[[4]]]);
+
+    t += HAPTIC_MIN_GAP_MS;
+    haptics.moment("packTearCommit");
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.packTearTick]], [[...HAPTIC_PATTERNS.packTearCommit]]]);
+    expect(HAPTIC_PATTERNS.packTearCommit[0]).toBeGreaterThan(HAPTIC_PATTERNS.packTearTick[0] ?? 0);
+
+    t += HAPTIC_MIN_GAP_MS;
+    writeHapticsSettings({ vibration: false });
+    haptics.moment("packTearTick");
+    writeHapticsSettings({ vibration: true });
+    reduced = true;
+    haptics.moment("packTearCommit");
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    expect(() => {
+      createHaptics({ vibrate: null }).moment("packTearTick");
+    }).not.toThrow();
+  });
+});
+
+describe("R5573000 a held pack card's charge", () => {
+  const total = (moment: keyof typeof HAPTIC_PATTERNS): number =>
+    HAPTIC_PATTERNS[moment].reduce((sum, buzz) => sum + buzz, 0);
+
+  it("R5573000 the charge grows with the rarity and the flip lands heavier than the tear's spend", () => {
+    expect(total("packChargeEpic")).toBeLessThan(total("packChargeLegendary"));
+    expect(total("packChargeLegendary")).toBeLessThan(total("packChargeMythic"));
+    expect(HAPTIC_PATTERNS.packFlipHeavy[0] ?? 0).toBeGreaterThan(
+      HAPTIC_PATTERNS.packTearCommit[0] ?? 0,
+    );
+  });
+
+  it("R5573000 the charge and the flip buzz once each, and stay silent with the switch off", () => {
+    let t = 1000;
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => t, reducedMotion: () => false });
+
+    haptics.moment("packChargeLegendary");
+    t += HAPTIC_MIN_GAP_MS;
+    haptics.moment("packFlipHeavy");
+    expect(vibrate.mock.calls).toEqual([
+      [[...HAPTIC_PATTERNS.packChargeLegendary]],
+      [[...HAPTIC_PATTERNS.packFlipHeavy]],
+    ]);
+
+    t += HAPTIC_MIN_GAP_MS;
+    writeHapticsSettings({ vibration: false });
+    for (const moment of ["packChargeEpic", "packChargeLegendary", "packChargeMythic", "packFlipHeavy"] as const) {
+      haptics.moment(moment);
+    }
+    expect(vibrate).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -331,5 +406,37 @@ describe("R3346000 a heavy play's buzz", () => {
     expect(() => {
       createHaptics({ vibrate: null }).onEvent(playedFor("p2", 9), view);
     }).not.toThrow();
+  });
+});
+
+describe("vibrationSupported", () => {
+  it("returns false where navigator.vibrate is missing", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+    if ("vibrate" in navigator) Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+    try {
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+      if (descriptor !== undefined) Object.defineProperty(navigator, "vibrate", descriptor);
+    }
+  });
+
+  it("returns true where navigator.vibrate is a function", () => {
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn(() => true) });
+    try {
+      expect(vibrationSupported()).toBe(true);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
+  it("returns false where navigator is undefined", () => {
+    try {
+      vi.stubGlobal("navigator", undefined);
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

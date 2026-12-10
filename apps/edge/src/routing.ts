@@ -1,6 +1,8 @@
 // What the Worker decides without the Workers runtime, so vitest can hold it: which paths are the
 // server's, what the server is told about the caller, and which settings reach the container.
 
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
+
 /** The paths the Worker hands to the server; wrangler.jsonc's `assets.run_worker_first` names the same, and every other path is a static asset. */
 export const SERVER_ROUTES = ["/api/*", "/ws/*"] as const;
 
@@ -9,6 +11,25 @@ const SERVER_PREFIXES = SERVER_ROUTES.map((route) => route.slice(0, -1));
 
 export function isServerPath(pathname: string): boolean {
   return SERVER_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+/** #6003, R6003000: a scanner's probe for a dotfile or a script, refused even under a `:name` segment. */
+export const PROBE_PATH = /\/\.|\.(?:php|env|git|sql)$/iu;
+
+/** R6003000: `match_path`'s rule (crates/server/src/api/http.rs): equal segments, `:name` any one. */
+export function matchesRoute(pattern: string, pathname: string): boolean {
+  const want = pattern.split("/");
+  const got = pathname.split("/");
+  if (want.length !== got.length) return false;
+  return want.every((segment, at) => (segment.startsWith(":") ? got[at] !== "" : segment === got[at]));
+}
+
+/** R6003000: whether a server route takes the request (`OPTIONS` on any routed path), never a `PROBE_PATH`. */
+export function isRoutedRequest(method: string, pathname: string): boolean {
+  if (PROBE_PATH.test(pathname)) return false;
+  return SERVER_ROUTE_TABLE.some(
+    ([routeMethod, pattern]) => (method === routeMethod || method === "OPTIONS") && matchesRoute(pattern, pathname),
+  );
 }
 
 /**
@@ -57,17 +78,61 @@ export function precompressedModule(stored: Response): Response {
 }
 
 /**
- * #4713, R4691002: the server's one read the Worker answers from Cloudflare's cache: a shipped patch's
+ * #4713, R4691002: the server's read the Worker answers from Cloudflare's cache: a shipped patch's
  * catalog, `GET /api/catalog/<version>`, the same bytes for everybody whatever the request carries
  * (#4011's rule, held by the server's test), which the server marks `public`. Only with no query string,
  * so the cache's key is the path alone. Never `/api/catalog` itself, whose `x-deployed-commit` the
- * deploys' live check polls (CLAUDE.md rule 13), and no other `/api/*` read (#4011).
+ * deploys' live check polls (CLAUDE.md rule 13), and no other `/api/*` read but the public statistics
+ * reads `STATS_CACHED_READ` names (#5365, R5365000).
  */
 export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
 
+/**
+ * #5365, R5365000: the six public statistics reads the Worker answers from the data centre's cache,
+ * extending R4691002's catalog rule: `GET /api/stats/cards`, one card's drill-down
+ * (`/api/stats/cards/:id`), `games`, `versions`, `play-rates` and `hall-of-fame`, with any query
+ * string, since every one of them carries one (`?mode=`, `?face=`, `?patch=`). The cache keys a `GET`
+ * on the full URL, so the query string is the key. The players list still matches this pattern but
+ * is handled on the catalog branch instead (R6190000 amends R6128000: see `PLAYERS_PATH`). Never
+ * `loading`, `player` or `ci`.
+ */
+export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$/u;
+
 export function isEdgeCachedRead(request: Request): boolean {
+  if (request.method !== "GET") return false;
+  // #5365, R5365000: a dev account's answer differs (R4677000), and one signed-in reader must never
+  // be served another's, so a request carrying the session (`Authorization: Bearer …`) is never cached.
+  if (request.headers.has("Authorization")) return false;
   const url = new URL(request.url);
-  return request.method === "GET" && url.search === "" && EDGE_CACHED_READ.test(url.pathname);
+  if (STATS_CACHED_READ.test(url.pathname)) return true;
+  return url.search === "" && EDGE_CACHED_READ.test(url.pathname);
+}
+
+/** R6165000: `/stats`' loading check. */
+export const STATS_LOADING_PATH = "/api/stats/loading";
+
+/** The server's `LOAD_STEPS` (config.test.ts). */
+export const STATS_LOAD_STEPS = 3;
+
+export function isLoadingCheck(request: Request): boolean {
+  return request.method === "GET" && new URL(request.url).pathname === STATS_LOADING_PATH;
+}
+
+/** #6165, R6165000: an awake server's answer, else what one just started would say; wakes nothing. */
+export async function loadingCheck(loadIfAwake: () => Promise<Response | undefined>): Promise<Response> {
+  const awake = await loadIfAwake();
+  if (awake !== undefined) return awake;
+  const answer = Response.json({
+    loading: false,
+    step: 0,
+    steps: STATS_LOAD_STEPS,
+    elapsedMs: 0,
+    expectedMs: null,
+    loadedAgoMs: null,
+  });
+  answer.headers.set("Cache-Control", "no-store");
+  withSecurityHeaders(answer.headers);
+  return answer;
 }
 
 /** The slice of the Workers Cache API (the data centre's default cache) `edgeCachedRead` uses. */
@@ -76,32 +141,167 @@ export interface EdgeCache {
   put(request: Request, response: Response): Promise<void>;
 }
 
+/** #6005, R6005000: the edge copy's lifetime, the server's `CARD_STATS_CACHE_TTL_SECONDS` (config.test.ts). */
+export const STATS_EDGE_FRESH_SECONDS = 21_600;
+
+/** #6005: the play rates' edge lifetime, the server's `PLAY_RATES_REFRESH_SECONDS` (config.test.ts). */
+export const PLAY_RATES_EDGE_FRESH_SECONDS = 3_600;
+
+/** The one public statistics read the server keeps `PLAY_RATES_EDGE_FRESH_SECONDS`. */
+const PLAY_RATES_PATH = "/api/stats/play-rates";
+
+/** R6190000: the one public statistics read the server keeps a minute (`PLAYER_STATS_CACHE_TTL_SECONDS`). */
+const PLAYERS_PATH = "/api/stats/players";
+
+/** #6005: how long the cache holds a copy, stale or not; a deploy starts fresh (`statsKey`). */
+export const STATS_EDGE_KEEP_SECONDS = 31_536_000;
+
+/** #6005: on a kept statistics copy, when it was kept (epoch ms); never sent on. */
+export const STATS_KEPT_AT_HEADER = "x-jackioh-kept-at";
+
+/** #6005: on a kept statistics copy, the server's own `Cache-Control`, which the browser gets back; never sent on. */
+export const STATS_BROWSER_CONTROL_HEADER = "x-jackioh-browser-cache-control";
+
+const MS_PER_SECOND = 1000;
+
+/** What `edgeCachedRead` needs for a public statistics read beyond the catalog's (#6005, R6005000). */
+export interface StatsEdge {
+  /** `DEPLOYED_COMMIT`, which keys every copy. */
+  commit: string | undefined;
+  /** The server's answer if awake, else undefined. */
+  loadIfAwake: () => Promise<Response | undefined>;
+}
+
+/** A sleeping server and commit-less keys. */
+const NO_STATS_EDGE: StatsEdge = { commit: undefined, loadIfAwake: () => Promise.resolve(undefined) };
+
+/** #6005: the full URL under the deployed commit. */
+export function statsKey(url: URL, commit: string | undefined): Request {
+  return new Request(`${url.origin}/${encodeURIComponent(commit ?? "none")}${url.pathname}${url.search}`);
+}
+
+/** Whether the server marked an answer for keeping: a 200 marked `public` (a 404, or `no-store`, never). */
+function keepable(answer: Response): boolean {
+  // Stryker disable next-line StringLiteral: the ?? "" stands in only for a missing Cache-Control, and any stand-in without the word public keeps nothing, as "" does.
+  return answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "");
+}
+
+/** Keeps `promise`'s write through `waitUntil`; a cache that fails is passed by. */
+function keepIn(waitUntil: (promise: Promise<unknown>) => void, promise: Promise<void>): void {
+  waitUntil(
+    promise.catch((error: unknown) => {
+      console.warn("edge.cache_unwritten", error);
+    }),
+  );
+}
+
 /**
- * #4713, R4691002: a read `isEdgeCachedRead` names, from `cache` when this data centre holds it, so it
- * never reaches the server; else from `load` (the server), kept through `waitUntil` when the server
- * marked it `public` (a 404, or the live catalog's `no-store`, is never kept). A cache that fails is
- * passed by: the server answers as it would with no cache.
+ * #6076: ends an answer nobody reads on: nothing to do once it was read (or has no body), else cancels it,
+ * which fails the library's pipe and gives its in-flight count back. Never rejects.
+ */
+export async function endBody(answer: Response): Promise<void> {
+  if (answer.body === null || answer.bodyUsed) return;
+  try {
+    await answer.body.cancel();
+  } catch (error) {
+    console.warn("server.body_unended", error);
+  }
+}
+
+/** #6005: the kept copy, with its time and the browser's `Cache-Control`. */
+function statsCopy(answer: Response, now: number): Response {
+  const headers = new Headers(answer.headers);
+  headers.set(STATS_BROWSER_CONTROL_HEADER, answer.headers.get("Cache-Control") ?? "");
+  headers.set(STATS_KEPT_AT_HEADER, String(now));
+  headers.set("Cache-Control", `public, max-age=${STATS_EDGE_KEEP_SECONDS}`);
+  return new Response(answer.body, { status: answer.status, headers });
+}
+
+/** #6005: a kept copy without the edge's marks. */
+function forBrowser(kept: Response): Response {
+  const headers = new Headers(kept.headers);
+  headers.set("Cache-Control", kept.headers.get(STATS_BROWSER_CONTROL_HEADER) ?? "");
+  headers.delete(STATS_BROWSER_CONTROL_HEADER);
+  headers.delete(STATS_KEPT_AT_HEADER);
+  return new Response(kept.body, { status: kept.status, headers });
+}
+
+/** #6005: younger than its edge lifetime; no readable time is stale. */
+function isFresh(kept: Response, pathname: string, now: number): boolean {
+  const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
+  const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
+  return Number.isFinite(keptAt) && keptAt > 0 && now - keptAt < lifetime * MS_PER_SECOND;
+}
+
+/** `cache.match`, with a cache that fails read as one that holds nothing. */
+async function matchIn(cache: EdgeCache, key: Request): Promise<Response | undefined> {
+  try {
+    return await cache.match(key);
+  } catch (error) {
+    console.warn("edge.cache_unreadable", error);
+    return undefined;
+  }
+}
+
+/**
+ * #4713, R4691002, #5365, R5365000: a read `isEdgeCachedRead` names, from `cache` when this data
+ * centre holds it, so it never reaches the server; else from `load` (the server), kept through
+ * `waitUntil` when the server marked it `public` (a 404, or the live catalog's `no-store`, is never
+ * kept). A request carrying `Authorization` is never read from the cache and never kept: a dev
+ * account's answer differs (R4677000), and one signed-in reader must never be served another's. A
+ * cache that fails is passed by: the server answers as it would with no cache.
+ *
+ * #6005, R6005000: a statistics copy is fresh as long as the server keeps it; a stale one answers and is refreshed
+ * only from an awake server (`loadIfAwake`). R6190000 (amends R6128000): `GET /api/stats/players`
+ * takes the catalog path above instead: looked up and kept under its own full URL with the server's
+ * own `Cache-Control`, which the data centre expires by itself.
  */
 export async function edgeCachedRead(
   request: Request,
   cache: EdgeCache,
   load: () => Promise<Response>,
   waitUntil: (promise: Promise<unknown>) => void,
+  stats: StatsEdge = NO_STATS_EDGE,
 ): Promise<Response> {
-  try {
-    const kept = await cache.match(request);
+  // #5365, R5365000: fail closed — an authed request bypasses the cache both ways (above).
+  if (request.headers.has("Authorization")) return load();
+  const url = new URL(request.url);
+  // R6190000 (amends R6128000): the players list rides the catalog branch, not the
+  // statistics one: looked up and kept under its own full URL with the server's own
+  // Cache-Control, which the data centre expires by itself. No kept-at stamp, no
+  // year-long copy, no stale answer while the server sleeps.
+  if (url.pathname === PLAYERS_PATH) {
+    const kept = await matchIn(cache, request);
     if (kept !== undefined) return kept;
-  } catch (error) {
-    console.warn("edge.cache_unreadable", error);
+    const answer = await load();
+    if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));
+    return answer;
+  }
+  if (!STATS_CACHED_READ.test(url.pathname)) {
+    const kept = await matchIn(cache, request);
+    if (kept !== undefined) return kept;
+    const answer = await load();
+    if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));
+    return answer;
+  }
+  const key = statsKey(url, stats.commit);
+  const kept = await matchIn(cache, key);
+  if (kept !== undefined) {
+    if (!isFresh(kept, url.pathname, Date.now())) {
+      keepIn(
+        waitUntil,
+        stats.loadIfAwake().then(async (answer) => {
+          if (answer === undefined) return;
+          if (keepable(answer)) await cache.put(key, statsCopy(answer, Date.now()));
+          // #6076: an answer it does not keep is ended, never dropped unread.
+          else await endBody(answer);
+        }),
+      );
+    }
+    return forBrowser(kept);
   }
   const answer = await load();
-  if (answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "")) {
-    waitUntil(
-      cache.put(request, answer.clone()).catch((error: unknown) => {
-        console.warn("edge.cache_unwritten", error);
-      }),
-    );
-  }
+  if (keepable(answer)) keepIn(waitUntil, cache.put(key, statsCopy(answer.clone(), Date.now())));
   return answer;
 }
 
@@ -124,8 +324,8 @@ export const SERVER_PORT = 8080;
 /**
  * #4297: the static security headers the Worker's own answers carry, copied character-for-character
  * from the `/*` block of `apps/web/public/_headers`. The Worker sets them because those answers are
- * never files Cloudflare serves: `precompressedModule` builds the module's answer and `index.ts`
- * builds its own 404. `Content-Security-Policy` is excluded: its `connect-src` is a per-build
+ * never files Cloudflare serves: `precompressedModule` builds the module's answer and `notFound` the
+ * Worker's own 404. `Content-Security-Policy` is excluded: its `connect-src` is a per-build
  * `%CONNECT_SRC%` placeholder `static-pages.ts` fills, which the edge cannot reproduce, and a
  * hardcoded CSP would drift or break hosts.
  */
@@ -134,11 +334,63 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze(
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  // #2629: the static files' isolation from other sites' windows and pages.
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "Cross-Origin-Resource-Policy": "same-origin",
 });
 
 /** #4297: sets `SECURITY_HEADERS` on a Worker-synthesized answer's headers. */
 export function withSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+}
+
+/** #6022: answered by the `Server` object, never the container, through the `Admin` entrypoint only. */
+export const AWAKE_PATH = "/api/admin/awake";
+
+/** #6022: a start or stop (epoch ms). */
+export interface Wake {
+  kind: "start" | "stop";
+  at: number;
+}
+
+/** #6022: the awake answer; no player data. */
+export interface AwakeReport {
+  running: boolean;
+  startedAt: number | null;
+  /** Memory only. */
+  lastRequestAt: number | null;
+  /** The idle deadline, while nothing is in flight. */
+  sleepsAt: number | null;
+  /** The library's count; null asleep or unreadable. */
+  inFlight: number | null;
+  deployedCommit: string | null;
+  wakes: Wake[];
+}
+
+/** #6022: wakes kept. */
+export const WAKES_KEPT = 20;
+
+function isWake(value: unknown): value is Wake {
+  if (typeof value !== "object" || value === null) return false;
+  const { kind, at } = value as { kind?: unknown; at?: unknown };
+  return (kind === "start" || kind === "stop") && typeof at === "number" && Number.isFinite(at);
+}
+
+/** #6022: the valid stored wakes, newest first. */
+export function wakesOf(stored: unknown): Wake[] {
+  return Array.isArray(stored) ? stored.filter(isWake).slice(0, WAKES_KEPT) : [];
+}
+
+/** #6022: `wake` first. */
+export function withWake(stored: unknown, wake: Wake): Wake[] {
+  return [wake, ...wakesOf(stored)].slice(0, WAKES_KEPT);
+}
+
+/** #4297, R6003000: the Worker's own 404. */
+export function notFound(): Response {
+  const headers = new Headers();
+  withSecurityHeaders(headers);
+  return new Response("Not found", { status: 404, headers });
 }
 
 /** The server's probes (crates/server/src/api/health.rs): the image check reads liveness's `x-deployed-commit`, the daily cron asks for readiness. */
@@ -169,7 +421,7 @@ export function nextDueOf(body: unknown): number | null | undefined {
   if (typeof body !== "object" || body === null || !("nextDueAt" in body)) return undefined;
   const at = body.nextDueAt;
   if (at === null) return null;
-  return typeof at === "number" && Number.isFinite(at) ? at : undefined;
+  return Number.isFinite(at) ? (at as number) : undefined;
 }
 
 /** The server's settings that wrangler.jsonc's `vars` hold, one set per environment. */
@@ -178,6 +430,8 @@ export const SERVER_VARS = ["PUBLIC_ORIGINS", "SUPABASE_URL", "TRUSTED_PROXY_HOP
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
 export const SERVER_SECRETS = [
   "SUPABASE_SECRET_KEY",
+  // #5724: the HS256 secret Supabase signs sign-in tokens with, the key that holds if every curve is broken.
+  "SUPABASE_JWT_SECRET",
   "DATABASE_URL",
   "CODE_PEPPER",
   "CREATE_ISSUES_TOKEN",

@@ -26,12 +26,13 @@ import { isFullArtCard } from "../cards/fullArt.ts";
 import { defaultLookOf, isFullBleed } from "../cards/versions.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { wearsCatEars } from "../cards/CatEars.tsx";
-import { INSPECT_LOC } from "../cards/inspect/testids.ts";
+import { INSPECT_COMPLEXITY, INSPECT_LOC } from "../cards/inspect/testids.ts";
 import Board from "./Board.tsx";
 import Card, * as CardModule from "./Card.tsx";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { renderBoard } from "../test/board.tsx";
 import { card, faceUpBackrow, fullBoardView } from "../test/fixtures.ts";
+import { readSheet } from "../test/setup.ts";
 import { must } from "../test/stubServer.ts";
 
 afterEach(() => {
@@ -777,6 +778,18 @@ describe("B19: what a face-up root adds", () => {
     expect(wearsCatEars(["Human", "Felinor"], ["Human"])).toBe(true);
   });
 
+  it("R5691030 the cat ears stand wholly inside the card's top edge, since the card clips what leaves its box", () => {
+    // jsdom lays nothing out, so the sheets are read: half above the edge, the clip cut the ears to a sliver.
+    const rule = (sheet: string, selector: RegExp): string => selector.exec(readSheet(sheet).replace(/\/\*[\s\S]*?\*\//g, ""))?.[1] ?? "";
+    expect(rule("src/game/board.css", /(?:^|\n)\.card \{([^}]*)\}/), "PREMISE: a card clips its children").toContain("overflow: hidden;");
+    const ears = rule("src/cards/cards.css", /\n\.cf-cat-ears \{([^}]*)\}/);
+    expect(ears).toContain("position: absolute;");
+    expect(ears).toContain("top: 0;");
+    // Moved across to the middle, never up: no vertical move, no other offset.
+    expect(ears).toContain("transform: translateX(-50%);");
+    expect(ears).not.toMatch(/translate\(|translateY|translate:|inset|margin|bottom/);
+  });
+
   it("B19 cf-host and cf-host--<form> on every face-up root", () => {
     const base = fullBoardView();
     const view: PlayerView = { ...base, you: { ...base.you, resolving: [card({ defId: "core-017" })] } };
@@ -1030,6 +1043,8 @@ describe("R693: lines of code is a hidden stat in matches", () => {
       });
       expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
       expect(screen.queryByTestId(INSPECT_LOC)).toBeNull();
+      // R5558000: no level either, as the match hides the lines of code (R693).
+      expect(screen.queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
       fireEvent.pointerLeave(root, { pointerType: "mouse" });
     }
   });

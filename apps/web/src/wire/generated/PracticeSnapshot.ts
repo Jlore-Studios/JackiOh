@@ -8,23 +8,7 @@ import type { PlayerView } from "./PlayerView";
 /**
  * Rule 7: everything the page ever gets about the game.
  */
-export type PracticeSnapshot = { 
-/**
- * `view_for(state, human)`
- */
-view: PlayerView, 
-/**
- * `legal_actions(state, human)`
- */
-legal: Array<ActionBody>, 
-/**
- * `ai_to_act(state, ai)`
- */
-aiToAct: boolean, 
-/**
- * The engine's refusal of the last human action.
- */
-error: string | null, 
+export type PracticeSnapshot = { view: PlayerView, legal: Array<ActionBody>, aiToAct: boolean, error: string | null, 
 /**
  * R508: once a free game is over, the field as the human saw it, the AI's face-down cards left out.
  */
@@ -34,11 +18,11 @@ lastBoard?: Array<LastBoardEntry>,
  */
 replay?: KeptAs, 
 /**
- * R2102000: set by the host when its lethal check (`PracticeOutput::Lethal`) says the human has a
- * sure win this turn. It never says how.
+ * R2102000: the host's lethal check (`PracticeOutput::Lethal`) says the human has a sure win this
+ * turn; never how.
  */
 lethal?: true, 
 /**
- * R3100000, R3477000: what each of the human's legal attacks would do, in every snapshot.
+ * R3100000, R3477000: what each legal attack would do, in every snapshot.
  */
 forecast?: CombatForecast, };

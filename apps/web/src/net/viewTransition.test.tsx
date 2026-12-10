@@ -11,6 +11,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { at } from "../test/stubServer.ts";
 import { guardLeaving, navigate, paths, usePathname, useSearch } from "./navigate.ts";
+import { traverse } from "../test/flush.ts";
 
 const releases: (() => void)[] = [];
 
@@ -23,16 +24,6 @@ function guard(): (() => void)[] {
     }),
   );
   return held;
-}
-
-async function traverse(step: () => void): Promise<void> {
-  await act(async () => {
-    const popped = new Promise((resolve) => {
-      window.addEventListener("popstate", resolve, { once: true });
-    });
-    step();
-    await popped;
-  });
 }
 
 const drawnInside: string[] = [];

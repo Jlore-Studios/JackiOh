@@ -125,9 +125,44 @@ describe("Board", () => {
     }
   });
 
-  it("R4734000 Game over's End turn is sunk as the opponent's turn is", () => {
+  it("R5770000 a mulligan view's End turn reads Mulligan, carries data-turn-state mulligan and stays disabled for either seat", () => {
+    const view = { ...fullBoardView(), phase: "mulligan" as const };
+    for (const active of [view.viewer, view.opponent.player]) {
+      const board = render(<Board view={{ ...view, active }} highlight={NO_HIGHLIGHT} />);
+      const endTurn = screen.getByTestId(testid.endTurn);
+      const what = `${active} active`;
+      expect(endTurn, what).toHaveTextContent("Mulligan");
+      expect(endTurn, what).not.toHaveTextContent("Enemy turn");
+      expect(endTurn, what).not.toHaveTextContent("End turn");
+      expect(endTurn.getAttribute("data-turn-state"), what).toBe("mulligan");
+      expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state"), what).toBe("mulligan");
+      expect(endTurn, what).toBeDisabled();
+      board.unmount();
+    }
+  });
+
+  it("R5770000 the mulligan's turn plate takes neither seat's colours", () => {
+    const view = { ...fullBoardView(), phase: "mulligan" as const };
+    for (const active of [view.viewer, view.opponent.player]) {
+      const board = render(<Board view={{ ...view, active }} highlight={NO_HIGHLIGHT} />);
+      const plate = board.container.querySelector(".turn-plate");
+      expect(plate?.getAttribute("data-side"), `${active} active`).toBe("mulligan");
+      expect(plate, `${active} active`).toHaveTextContent("Mulligan");
+      board.unmount();
+    }
+  });
+
+  it("R5770000 a finished view still reads Game over in the mulligan phase", () => {
+    const view = { ...fullBoardView(), phase: "mulligan" as const, result: { winner: "draw", reason: "draw-accepted" } as const };
+    render(<Board view={view} highlight={NO_HIGHLIGHT} />);
+    const endTurn = screen.getByTestId(testid.endTurn);
+    expect(endTurn).toHaveTextContent("Game over");
+    expect(endTurn.getAttribute("data-turn-state")).toBe("over");
+  });
+
+  it("R4734000 R5770000 Game over's and the mulligan's End turn are sunk as the opponent's turn is", () => {
     const buttonsCss = readSheet("src/buttons.css");
-    const pair = '.board .control.control-end-turn[data-turn-state="enemy"], .board .control.control-end-turn[data-turn-state="over"] {';
+    const pair = '.board .control.control-end-turn[data-turn-state="enemy"], .board .control.control-end-turn[data-turn-state="over"], .board .control.control-end-turn[data-turn-state="mulligan"] {';
     expect(boardCss.replace(/\s+/g, " ")).toContain(pair);
     expect(buttonsCss.replace(/\s+/g, " ")).toContain(pair);
   });

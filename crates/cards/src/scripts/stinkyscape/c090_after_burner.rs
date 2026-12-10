@@ -1,12 +1,7 @@
-//! S #90 After Burner (SPEC §8.10 row 90; R21, R1852000, R1852003, R1859000, R1859001, R4334000): (2) Unit,
-//! Common, 4/8 → 8/16, Starship Piece, a card of the Stinkyscape set.
-//!
-//! Base and Radiant: "Starship Piece\nWhen launched, your Starship gains {keywords|random combat
-//! keyword|random combat keywords}." Keywords 2, Radiant 4.
-//! Engine: Starship Piece is catalog data: its death fuses a copy into its owner's Dormant Starship
-//! (R1852000). When launched (`when_launched`, R1852003) runs only as part of that Starship, after its
-//! fused Cries; on the field it does nothing. Its `keywords` is read through `param` on the face the
-//! piece fused on (R4334000).
+//! S #90 After Burner (SPEC §8.10 row 90; R21, R1852000, R1852003, R1859000, R1859001, R4334000).
+//! Starship Piece is catalog data: its death fuses a copy into the Dormant Starship (R1852000).
+//! `when_launched` (R1852003) runs only as part of that Starship, after its fused Cries; on the field it
+//! does nothing. `keywords` is read through `param` on the face the piece fused on (R4334000).
 
 use jackioh_engine::prelude::*;
 
@@ -36,11 +31,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
     use jackioh_engine::prelude::{dormant_starship_of, random_pool_keywords};
-    use jackioh_engine::testkit::*;
-
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
+    use crate::testing::*;
 
     fn kinds(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         s.stats(id).keywords.iter().map(Keyword::kind).collect()
@@ -56,8 +48,7 @@ mod tests {
         let before = kinds(&s, &ship);
         launch_starship(&mut s, &ship);
         let pool: Vec<KeywordKind> = random_pool_keywords().iter().map(Keyword::kind).collect();
-        // R3038001: the launch itself gives nothing; the Starship's Flying and Ranged are its tag's,
-        // there before it launched (R3038000).
+        // R3038001: the launch gives nothing; Flying and Ranged are the tag's (R3038000).
         let gained: Vec<KeywordKind> = kinds(&s, &ship)
             .into_iter()
             .filter(|kind| !before.contains(kind))

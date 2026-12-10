@@ -1,16 +1,12 @@
 //! Duos co-op rooms (fullsend SPEC S6, B33, B34, B42): `POST /api/duos/rooms`, `GET` and `DELETE`
 //! `/api/duos/rooms/:code`, `POST /api/duos/rooms/:code/join` and `GET /api/duos/live`, all
-//! `AuthLevel::Active`.
-//!
-//! A room uses a `ROOM_CODE_LENGTH` code (R79, R104, R149). The host's deck or random choice is
-//! frozen when made (R253). Players must be free to play (R1065000); join reserves both seats
-//! (R1523000), claims the room in one statement (a race's loser is told it is full) and starts the
-//! match with the host as a1 and guest as a2. Co-op matches are unranked; the result lives on the
-//! match row (B40).
-//!
-//! Blocks (§9.4, §13.9) make rooms appear unknown. A joined room shows only to members.
-//! Stale catalogs return `409 update_required` (§9.4); matches are pinned to their catalog (R767000).
-//! Join refusals return `409` with code `full` or `own_room` (S6), as `social::refused` writes them.
+//! `AuthLevel::Active`. A room uses a `ROOM_CODE_LENGTH` code (R79, R104, R149). The host's choice is
+//! frozen when made (R253). Players must be free to play (R1065000); join reserves both seats (R1523000),
+//! claims the room in one statement (a race's loser is told it is full) and starts the match, host a1,
+//! guest a2. Co-op matches are unranked; the result lives on the match row (B40). Blocks (§9.4, §13.9)
+//! make rooms appear unknown; a joined room shows only to members. Stale catalogs return `409
+//! update_required` (§9.4); matches are pinned to their catalog (R767000). Join refusals are `409` with
+//! code `full` or `own_room` (S6), as `social::refused` writes them.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -33,7 +29,7 @@ use crate::api::http::{
 };
 use crate::api::queue::{new_seed, new_uuid, seed_override_of};
 use crate::app::{App, now_ms};
-use crate::config::{DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH};
+use crate::config::{DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS};
 use crate::duos::engine::{self, Pinned, TeamBChoices};
 use crate::duos::live_match_of;
 use crate::duos::registry::registry;
@@ -41,22 +37,17 @@ use crate::duos::store::{DuosChoice, DuosMatch, DuosRoom, DuosRoomClaimOutcome};
 use crate::seats::{Seat, Taken};
 use crate::social::{no_content, refused};
 
-/// R149's bound, as the 1v1 room's: a fresh code is tried this many times against the codes still
-/// held before the create reports that none is free.
-const CODE_ATTEMPTS: usize = 8;
-
 // R143: the end-to-end mode's optional seed, held from the create to the join
 
-/// One remembered seed and the expiry of the room it belongs to.
 #[derive(Clone, Debug)]
 struct HeldSeed {
     seed: String,
     expires_at: i64,
 }
 
-/// SPEC §11 R143, as `actor/rooms.rs` keeps it for a 1v1 room: a seeded end-to-end room's seed waits
-/// here, by code, until its join (a room row carries no seed). `seed_override_of` refuses the field
-/// outside end-to-end mode, so a production process keeps this map empty.
+/// SPEC §11 R143, as `actor/rooms.rs` keeps it for a 1v1 room: a seeded end-to-end room's seed waits here,
+/// by code, until its join (a room row carries no seed). `seed_override_of` refuses the field outside
+/// end-to-end mode, so a production process keeps this map empty.
 static E2E_SEED_BY_ROOM: LazyLock<Mutex<IndexMap<String, HeldSeed>>> =
     LazyLock::new(|| Mutex::new(IndexMap::new()));
 
@@ -72,7 +63,6 @@ fn remember_seed(code: &str, seed: &str, expires_at: i64, now: i64) {
     );
 }
 
-/// The room's seed, consumed; the host's wins over the joiner's.
 fn take_seed(code: &str, joiner_seed: Option<String>) -> Option<String> {
     match lock(&E2E_SEED_BY_ROOM).shift_remove(code) {
         Some(entry) => Some(entry.seed),
@@ -84,9 +74,9 @@ fn forget_seed(code: &str) {
     lock(&E2E_SEED_BY_ROOM).shift_remove(code);
 }
 
-// Reading a request
+// ---- Reading a request ----
 
-/// S6: `difficulty`, one of §9.9's three tiers. A co-op lobby's settings read it too (R3730003).
+/// S6: `difficulty`, one of §9.9's tiers; a lobby's settings read it too (R3730003).
 pub(crate) fn read_difficulty(body: &Value) -> Result<Difficulty, ApiError> {
     body.get("difficulty")
         .and_then(Value::as_str)
@@ -94,8 +84,7 @@ pub(crate) fn read_difficulty(body: &Value) -> Result<Difficulty, ApiError> {
         .ok_or_else(|| bad_request(r#""difficulty" must be "easy", "medium" or "hard""#))
 }
 
-/// S6: exactly one of `deckId` or `random: true` (with lean, R924000, R1372). A co-op lobby's pick
-/// reads it too (R3730001).
+/// S6: exactly one of `deckId` or `random: true` (with lean, R924000, R1372); a lobby's pick too (R3730001).
 pub(crate) fn read_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     let deck_id = body.get("deckId").filter(|value| !value.is_null());
     let random = match body.get("random") {
@@ -112,8 +101,7 @@ pub(crate) fn read_choice(body: &Value) -> Result<ModeChoiceInput, ApiError> {
     }
 }
 
-/// R253: the deck is checked legal now, under the running catalog, and frozen with that catalog's
-/// version; a random choice keeps its lean for the deal.
+/// R253: the deck is checked legal now, under the running catalog, and frozen with its version.
 async fn freeze(app: &App, profile_id: &str, choice: &ModeChoiceInput) -> Result<DuosChoice, ApiError> {
     duos_choice_of(
         freeze_choice(app, profile_id, choice).await?,
@@ -121,8 +109,7 @@ async fn freeze(app: &App, profile_id: &str, choice: &ModeChoiceInput) -> Result
     )
 }
 
-/// A frozen choice as a co-op seat holds it, with the catalog it was checked against: a room's, or a
-/// co-op lobby's pick at its Start (R3730002).
+/// A frozen choice as a co-op seat holds it, with the catalog it was checked against (R3730002).
 pub(crate) fn duos_choice_of(frozen: FrozenChoice, catalog_version: &str) -> Result<DuosChoice, ApiError> {
     match frozen {
         FrozenChoice::Bo1 { deck } => Ok(DuosChoice::Deck {
@@ -134,7 +121,6 @@ pub(crate) fn duos_choice_of(frozen: FrozenChoice, catalog_version: &str) -> Res
     }
 }
 
-/// The code a path names, normalized, or none when it could never be a room code.
 pub(crate) fn code_of(req: &Req) -> Option<String> {
     let code = normalize_code(req.params.get("code").map(String::as_str).unwrap_or(""));
     is_well_formed_code(&code, ROOM_CODE_LENGTH).then_some(code)
@@ -163,9 +149,8 @@ async fn room_of(app: &App, req: &Req, caller: &str) -> Result<DuosRoom, ApiErro
     }
 }
 
-// The routes
+// ---- The routes ----
 
-/// `POST /api/duos/rooms` (B33): a room the caller holds, its code `201 { code }`.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let difficulty = read_difficulty(&req.body)?;
@@ -178,8 +163,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let now = now_ms();
     let expires_at = now + DUOS_ROOM_TTL_MS;
 
-    // R890000, R1047002: one host holds at most `MAX_OPEN_ROOMS_PER_HOST` unjoined co-op rooms,
-    // bounding seat race amplification.
+    // R890000, R1047002: one host holds at most `MAX_OPEN_ROOMS_PER_HOST` unjoined co-op rooms.
     let open = one_tx!(app.db, |t| t
         .duos_rooms_count_open_by_host(&profile.id, now)
         .await?)?;
@@ -190,7 +174,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
 
-    for _attempt in 0..CODE_ATTEMPTS {
+    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
         let code = random_code(ROOM_CODE_LENGTH);
         let room = DuosRoom {
             code: code.clone(),
@@ -216,14 +200,16 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         tracing::info!(event = "duos.room.created", code = %code, hostProfileId = %profile.id, difficulty = %difficulty);
         return Ok(json_response(201, json!({ "code": code })));
     }
-    tracing::error!(event = "duos.room.code.exhausted", attempts = CODE_ATTEMPTS);
+    tracing::error!(
+        event = "duos.room.code.exhausted",
+        attempts = ROOM_CODE_MINT_ATTEMPTS
+    );
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
         "could not allocate a room code; try again",
     ))
 }
 
-/// `GET /api/duos/rooms/:code`: the room as its lobby shows it, the match id once the guest joined.
 pub async fn get_room(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let found = room_of(app, &req, &profile.id).await;
@@ -233,7 +219,6 @@ pub async fn get_room(app: &Arc<App>, req: Req) -> ApiResult {
     room_view(app, &profile.id, found).await
 }
 
-/// `get_room`'s answer for the room `found`.
 async fn room_view(app: &App, profile_id: &str, found: Result<DuosRoom, ApiError>) -> ApiResult {
     let room = found?;
     // §13.9: a joined room is its two people's; to anyone else it is as gone as an unknown code.
@@ -245,7 +230,7 @@ async fn room_view(app: &App, profile_id: &str, found: Result<DuosRoom, ApiError
         .chain(room.guest.clone())
         .collect();
     let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
-    // R1436: a player is shown by profile id and username, as every other read shows one.
+    // R1436: a player is shown by profile id and username.
     let player = |id: &str| {
         profiles
             .iter()
@@ -262,8 +247,7 @@ async fn room_view(app: &App, profile_id: &str, found: Result<DuosRoom, ApiError
     })))
 }
 
-/// What a co-op match starts from. Play again (R2092000, `duos::again`) starts with no room to claim
-/// and no seed to keep.
+/// What a co-op match starts from. Play again (R2092000, `duos::again`) has no room or seed.
 pub(crate) struct CoopStart<'a> {
     pub match_id: String,
     pub a1: &'a str,
@@ -273,7 +257,7 @@ pub(crate) struct CoopStart<'a> {
     pub difficulty: Difficulty,
     pub seed: Option<String>,
     pub claim_room: Option<String>,
-    /// R3731002: a 2v2's team B, two more people; none for the AI team at `difficulty`.
+    /// R3731002: a 2v2's team B; none for the AI team at `difficulty`.
     pub team_b: Option<CoopTeamB<'a>>,
 }
 
@@ -286,21 +270,72 @@ pub(crate) struct CoopTeamB<'a> {
     pub b2_choice: &'a DuosChoice,
 }
 
-/// What `start_coop_match`'s transaction found. `Blocked` and `Unavailable` are the room claim's:
-/// only a join, which claims one, ever answers them.
+/// [[R6244000]]: what `run_coop_start` owns on its task: every borrow of `CoopStart` cloned, so the
+/// request may go away while the start runs to its end.
+pub(crate) struct CoopStartOwned {
+    pub match_id: String,
+    pub a1: String,
+    pub a2: String,
+    pub host_choice: DuosChoice,
+    pub guest_choice: DuosChoice,
+    pub difficulty: Difficulty,
+    pub joiner_seed: Option<String>,
+    pub claim_room: Option<String>,
+    /// R3731002: a 2v2's team B; none for the AI team at `difficulty`.
+    pub team_b: Option<CoopTeamBOwned>,
+}
+
+/// [[R6244000]]: the owned half of `CoopTeamB` for `CoopStartOwned`.
+pub(crate) struct CoopTeamBOwned {
+    pub b1: String,
+    pub b2: String,
+    pub b1_choice: DuosChoice,
+    pub b2_choice: DuosChoice,
+}
+
+/// What `start_coop_match`'s transaction found. `Blocked` and `Unavailable` are the room claim's.
 pub(crate) enum CoopStartOutcome {
     Started,
     Blocked,
     Unavailable,
 }
 
-/// Starts one co-op match for `a1` and `a2` (host is a1, §13.9), shared with Play again (R2092000),
-/// or a 2v2 with `team_b`'s people at b1 and b2 (R3731002). Pins running catalog (R767000), deals and
-/// begins under `catch_unwind`, reserves every person's seat in ledger (R1523000), and in one
-/// transaction claims the room, writes match row, and cancels open tickets. Actor starts after commit.
+/// Starts one co-op match for `a1` and `a2` (host is a1, §13.9), shared with Play again (R2092000), or a
+/// 2v2 with `team_b` (R3731002). [[R6244000]]: from the seat reserve on the start runs on its own task
+/// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub(crate) async fn start_coop_match(
     app: &Arc<App>,
     start: CoopStart<'_>,
+    busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
+) -> Result<CoopStartOutcome, ApiError> {
+    let task = CoopStartOwned {
+        match_id: start.match_id.clone(),
+        a1: start.a1.to_string(),
+        a2: start.a2.to_string(),
+        host_choice: start.host_choice.clone(),
+        guest_choice: start.guest_choice.clone(),
+        difficulty: start.difficulty,
+        joiner_seed: start.seed.clone(),
+        claim_room: start.claim_room.clone(),
+        team_b: start.team_b.map(|team_b| CoopTeamBOwned {
+            b1: team_b.b1.to_string(),
+            b2: team_b.b2.to_string(),
+            b1_choice: team_b.b1_choice.clone(),
+            b2_choice: team_b.b2_choice.clone(),
+        }),
+    };
+    let task_app = Arc::clone(app);
+    crate::app::spawn_start(app, async move { run_coop_start(&task_app, task, busy).await })
+        .await
+        .map_err(|error| ApiError::internal(format!("the co-op start stopped: {error}")))?
+}
+
+/// [[R6244000]]: the co-op start itself, on its own task: pins the running catalog (R767000), deals and
+/// begins under `catch_unwind`, reserves every seat (R1523000), and in one transaction claims the room,
+/// writes the match row and cancels open tickets. The actor starts after commit.
+async fn run_coop_start(
+    app: &Arc<App>,
+    start: CoopStartOwned,
     busy: impl FnOnce(Taken) -> ApiError,
 ) -> Result<CoopStartOutcome, ApiError> {
     // Match is pinned to running catalog (R767000) and settled before writing.
@@ -310,20 +345,26 @@ pub(crate) async fn start_coop_match(
             "the running catalog {catalog_version} cannot be played: {reason}"
         ))
     })?;
-    // R1523000: every person's seat before writing. A busy seat meets `busy` refusal (R1065000).
-    let mut people = vec![start.a1, start.a2];
-    if let Some(team_b) = start.team_b {
-        people.extend([team_b.b1, team_b.b2]);
+    // R1523000: every person's seat before writing. A busy seat meets the `busy` refusal (R1065000).
+    let mut people = vec![start.a1.as_str(), start.a2.as_str()];
+    if let Some(team_b) = &start.team_b {
+        people.extend([team_b.b1.as_str(), team_b.b2.as_str()]);
     }
     let lease = app
         .seats
         .reserve(&people, Seat::Duos(start.match_id.clone()))
         .map_err(busy)?;
-    let seed = start.seed.unwrap_or_else(new_seed);
-    let team_b = match start.team_b {
+    // R143: the held end-to-end seed is consumed here, at the same relative point as before (after the
+    // request-side checks, before the claim), as the 1v1 join's `take_seed_for_room` runs on-task.
+    let seed = match &start.claim_room {
+        Some(code) => take_seed(code, start.joiner_seed),
+        None => start.joiner_seed,
+    }
+    .unwrap_or_else(new_seed);
+    let team_b = match &start.team_b {
         Some(team_b) => TeamBChoices::People {
-            b1: team_b.b1_choice,
-            b2: team_b.b2_choice,
+            b1: &team_b.b1_choice,
+            b2: &team_b.b2_choice,
         },
         None => TeamBChoices::Ai(start.difficulty),
     };
@@ -333,8 +374,8 @@ pub(crate) async fn start_coop_match(
             &catalog_version,
             &seed,
             team_b,
-            start.host_choice,
-            start.guest_choice,
+            &start.host_choice,
+            &start.guest_choice,
         )
     }))
     .map_err(|payload| ApiError::internal(panic_text(payload)))?;
@@ -342,15 +383,17 @@ pub(crate) async fn start_coop_match(
     let row = DuosMatch {
         id: start.match_id.clone(),
         seed,
-        a1: start.a1.to_string(),
-        a2: start.a2.to_string(),
+        a1: start.a1.clone(),
+        a2: start.a2.clone(),
         b1: start
             .team_b
-            .map(|team_b| team_b.b1.to_string())
+            .as_ref()
+            .map(|team_b| team_b.b1.clone())
             .unwrap_or_default(),
         b2: start
             .team_b
-            .map(|team_b| team_b.b2.to_string())
+            .as_ref()
+            .map(|team_b| team_b.b2.clone())
             .unwrap_or_default(),
         difficulty: start.difficulty,
         options,
@@ -364,18 +407,18 @@ pub(crate) async fn start_coop_match(
     .map_err(|payload| ApiError::internal(panic_text(payload)))?
     .map_err(ApiError::internal)?;
 
-    // Single claim (B33) and match row in one transaction; fences on epoch (R1523000) and cancels
-    // open tickets (R1065000).
+    // Single claim (B33) and match row in one transaction; fences on epoch (R1523000), cancels open
+    // tickets (R1065000).
     let outcome = one_tx!(app.db, |t| {
         t.seats_fence(app.seats.epoch()).await?;
         if let Some(code) = start.claim_room.as_deref() {
             match t
-                .duos_rooms_claim(code, start.a2, start.guest_choice, &start.match_id, now)
+                .duos_rooms_claim(code, &start.a2, &start.guest_choice, &start.match_id, now)
                 .await?
             {
                 DuosRoomClaimOutcome::Claimed(_) => {}
-                // `return` leaves through the macro's async block before its commit, so nothing is
-                // written; the caller commits the lease only on `Started`.
+                // `return` leaves the macro's async block before its commit, so nothing is written; the
+                // caller commits the lease only on `Started`.
                 DuosRoomClaimOutcome::Blocked => return Ok(CoopStartOutcome::Blocked),
                 DuosRoomClaimOutcome::Unavailable => return Ok(CoopStartOutcome::Unavailable),
             }
@@ -390,8 +433,7 @@ pub(crate) async fn start_coop_match(
     })?;
     match outcome {
         CoopStartOutcome::Started => {
-            // R1523000: the record holds the match now, so the ledger holds both seats until its
-            // ending.
+            // R1523000: the record holds the match now, so the ledger holds both seats until its end.
             lease.commit();
             registry(app).start(app, row, state, pinned).await;
         }
@@ -400,8 +442,8 @@ pub(crate) async fn start_coop_match(
     Ok(outcome)
 }
 
-/// `POST /api/duos/rooms/:code/join` (B33): claims the room and starts the match, `200 { matchId }`.
-/// A room already joined is `409 full`; the host's own room `409 own_room`.
+/// `POST /api/duos/rooms/:code/join` (B33): claims the room and starts the match, `200 { matchId }`. Joined
+/// `409 full`; the host's own room `409 own_room`.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let choice = read_choice(&req.body)?;
@@ -420,8 +462,8 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     if room.guest.is_some() {
         return refused(409, "full", "someone already joined that room");
     }
-    // §9.4: a stale catalog is refused at every door into a match. The host's deck was checked
-    // against the catalog it was frozen under, which may not deal it now.
+    // §9.4: a stale catalog is refused at every door into a match; the host's deck was checked against the
+    // catalog it was frozen under.
     if let DuosChoice::Deck { catalog_version, .. } = &room.host_choice
         && *catalog_version != app.catalog.version
     {
@@ -435,6 +477,8 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let guest_choice = freeze(app, &profile.id, &choice).await?;
 
     let match_id = new_uuid();
+    // [[R6244000]]: the start runs on its own task, so the busy refusal must own what it reads.
+    let busy_profile = profile.id.clone();
     let outcome = start_coop_match(
         app,
         CoopStart {
@@ -444,13 +488,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
             host_choice: &room.host_choice,
             guest_choice: &guest_choice,
             difficulty: room.difficulty,
-            seed: take_seed(&room.code, joiner_seed),
+            seed: joiner_seed,
             claim_room: Some(room.code.clone()),
             team_b: None,
         },
-        // R1523000: a guest who holds a game meets the refusal `assert_free_to_play` answers, and a
-        // host who holds one the host's (R1065000).
-        |taken| join_refusal(&profile.id, &taken),
+        // R1523000: a guest who holds a game meets `assert_free_to_play`'s refusal, a host the host's
+        // (R1065000).
+        move |taken| join_refusal(&busy_profile, &taken),
     )
     .await?;
     match outcome {
@@ -469,8 +513,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "matchId": match_id })))
 }
 
-/// `DELETE /api/duos/rooms/:code` (B34): the host frees a room nobody has joined, `204`. Another
-/// caller's room, or none, is 404; a room already joined is `409 full`.
+/// `DELETE /api/duos/rooms/:code` (B34): the host frees an unjoined room, `204`; joined is `409 full`.
 pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let Some(code) = code_of(&req) else {

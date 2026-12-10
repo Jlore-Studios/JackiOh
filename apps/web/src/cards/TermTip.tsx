@@ -2,10 +2,12 @@
 // (R2098000, issue #2098): on the board, in the hand, in the Almanac's and deck builder's pool and
 // in the inspect views. An ordinary tap still plays, aims, selects or opens the card, since the
 // term's long press takes over from the card's and its closing click goes nowhere; the tooltip takes
-// no pointer events, so it never blocks play. Outside these surfaces terms print plain.
+// no pointer events, so it never blocks play. Outside these surfaces terms print plain. A term whose
+// label says what it does (its entry's `tip` false, R5722000) prints bold with no tooltip anywhere.
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -101,26 +103,26 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
   const pressed = useRef(false);
   const [anchor, setAnchor] = useState<Rect | null>(null);
 
-  const clearHover = (): void => {
+  const clearHover = useCallback((): void => {
     if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
     hoverTimer.current = null;
-  };
-  const endPress = (): void => {
+  }, []);
+  const endPress = useCallback((): void => {
     const pending = press.current;
     if (pending === null) return;
     press.current = null;
     clearTimeout(pending.timer);
     pending.release();
-  };
+  }, []);
   const open = (): void => {
     const element = ref.current;
     if (element !== null && element.isConnected) setAnchor(rectOf(element));
   };
-  const close = (): void => {
+  const close = useCallback((): void => {
     clearHover();
     endPress();
     setAnchor(null);
-  };
+  }, [clearHover, endPress]);
 
   useEffect(() => () => {
     if (hoverTimer.current !== null) clearTimeout(hoverTimer.current);
@@ -158,7 +160,7 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
       window.removeEventListener("scroll", onMove, true);
       window.removeEventListener("resize", onMove);
     };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   const startPress = (event: ReactPointerEvent<HTMLElement>): void => {
     const startX = event.clientX;
@@ -247,7 +249,10 @@ function LiveTerm({ entry, mode, children }: { entry: GlossaryEntry; mode: "poin
   );
 }
 
-/** A glossary term in a card's text: plain everywhere, showing its rule where the surface allows. */
+/**
+ * A glossary term in a card's text: bold everywhere, showing its rule where the surface allows,
+ * unless its entry has no tooltip (R5722000).
+ */
 export function TermTip({ entry, children }: { entry: GlossaryEntry; children: ReactNode }): ReactElement {
   const mode = useTermTipMode();
   // R3548001: the keyword the stamp blurs draws blurred.
@@ -258,7 +263,9 @@ export function TermTip({ entry, children }: { entry: GlossaryEntry; children: R
     ) : (
       children
     );
-  if (mode === "off") return <strong className="cf-term" data-term={entry.id}>{body}</strong>;
+  // R5722000: a self-explanatory term prints as where terms are off: bold, no `data-tip`, so no tab
+  // stop, no tooltip, and `startsOnTermTip` never counts a press on it.
+  if (mode === "off" || !entry.tip) return <strong className="cf-term" data-term={entry.id}>{body}</strong>;
   return (
     <LiveTerm entry={entry} mode={mode}>
       {body}

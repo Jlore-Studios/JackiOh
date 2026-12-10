@@ -1,38 +1,26 @@
-//! #29 GIGA Glowy Jelly Bean (SPEC §8.2): "Every card in your hand becomes Radiant", radiant "Hand
-//! and all your permanents", and on both faces "Float reduces cost" (#1563). The radiant cell restates
-//! the whole scope, so it replaces the base clause and adds the permanents (§8 Conventions).
-//!
-//! Not `setRadiantRandom`: "every card" would burn rng draws on a foregone result and shift the
-//! cursor for every later roll (§9.3). The hook READS `ctx.state` to name the cards and returns one
-//! `setRadiant` per card, a no-op on a card already Radiant (§6.3 Make Radiant).
-//!
-//! "All your permanents" is §6.3's: units and backrow. `activeUnitsOf` gives only the top of each
-//! pile, since cards under a Stack are not on the field (R13, §3.2); control, not ownership, decides
-//! what is yours (R12). A permanent converts in place, the Cry not re-firing (§5.2, R22).
-//!
-//! Cost 6 is catalog data (6 until #1563, then 7 until #2657). MAX_MANA is 4, so the card needs temporary mana (#6, #94, #95)
-//! or Floats; §2.3 lets current mana exceed max.
-//!
-//! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464)
-//! since R2657002: each Float of its owner's lowers its cost by that much while it is in their hand,
-//! kept until a graveyard or exile (R766). Until #1563 it had no such trigger (`script_v0_4_0f`, kept
-//! for the replays of v0.4.0f and before, R767000), and through v0.5.9f a deck trigger too
-//! (`script_v0_5_9f`).
+//! #29 GIGA Glowy Jelly Bean (SPEC §8.2, R1563000, R5700012).
+//! The Radiant cell restates the scope, so it replaces the base clause (§8 Conventions). Not
+//! `setRadiantRandom`: "every card" would burn rng draws and shift the cursor (§9.3); the hook reads
+//! `ctx.state` and returns one `setRadiant` per card, a no-op on a Radiant one (§6.3). Permanents are
+//! units and backrow, a pile's top only (R13, §3.2), by control (R12); one converts in place, no Cry
+//! (§5.2, R22). Its cost needs temporary mana or Floats over MAX_MANA (§2.3). "Float reduces cost"
+//! (§6.2) is the engine's `float_reduces_cost`, a hand trigger (R464, R2657002), kept until a graveyard
+//! or exile (R766); the kept scripts serve older replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-029";
 
-/// Your hand. The card itself sits in the `resolving` zone while its script runs (§10.5), so it does
-/// not flag itself.
-fn hand_of(ctx: &EffectContext<'_>) -> Vec<String> {
-    zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
+/// The card itself is in `resolving` as it runs (§10.5), so it does not flag itself.
+fn cards_in(ctx: &EffectContext<'_>, zones: &[OffFieldZone]) -> Vec<String> {
+    zones
         .iter()
-        .map(|card| card.id.clone())
+        .flat_map(|&zone| zone_cards(ctx.state, ctx.controller, zone))
+        .map(|card| card.id)
         .collect()
 }
 
-/// Your permanents: units (top of each pile only, R13) then backrow, in lane order.
+/// Units (each pile's top, R13), then backrow, in lane order.
 fn permanents_of(ctx: &EffectContext<'_>) -> Vec<String> {
     let backrow: Vec<String> = slots_of(ctx.controller, Row::Backrow)
         .iter()
@@ -53,8 +41,7 @@ fn make_radiant(cards: &[String]) -> Vec<Effect> {
         .collect()
 }
 
-/// Where "Float reduces cost" works: nowhere before #1563, hand and deck through v0.5.9f, and the hand
-/// alone since R2657002.
+/// Where "Float reduces cost" works: nowhere and hand-and-deck for the kept scripts, the hand (R2657002).
 #[derive(Clone, Copy)]
 enum Float {
     None,
@@ -62,8 +49,7 @@ enum Float {
     Hand,
 }
 
-/// The two faces, with "Float reduces cost" where `float` says.
-fn giga(float: Float) -> CardScripts {
+fn giga(float: Float, radiant_zones: &'static [OffFieldZone]) -> CardScripts {
     let hand_triggers = match float {
         Float::None => vec![],
         Float::HandAndDeck | Float::Hand => vec![float_reduces_cost("giga-float-hand")],
@@ -73,15 +59,15 @@ fn giga(float: Float) -> CardScripts {
         Float::None | Float::Hand => vec![],
     };
     let base = Script {
-        cry: Some(hook(|ctx| make_radiant(&hand_of(ctx)))),
+        cry: Some(hook(|ctx| make_radiant(&cards_in(ctx, &[OffFieldZone::Hand])))),
         hand_triggers: hand_triggers.clone(),
         deck_triggers: deck_triggers.clone(),
         ..Script::default()
     };
 
     let radiant = Script {
-        cry: Some(hook(|ctx| {
-            let mut cards = hand_of(ctx);
+        cry: Some(hook(move |ctx| {
+            let mut cards = cards_in(ctx, radiant_zones);
             cards.extend(permanents_of(ctx));
             make_radiant(&cards)
         })),
@@ -94,29 +80,29 @@ fn giga(float: Float) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    giga(Float::Hand)
+    giga(
+        Float::Hand,
+        &[OffFieldZone::Hand, OffFieldZone::Library, OffFieldZone::Graveyard, OffFieldZone::Exile],
+    )
 }
 
-/// R767000: GIGA Glowy Jelly Bean through v0.4.0f, with no Float discount.
+/// R767000: the face before R1563000, with no Float discount.
 pub fn script_v0_4_0f() -> CardScripts {
-    giga(Float::None)
+    giga(Float::None, &[OffFieldZone::Hand])
 }
 
-/// R767000: through v0.5.9f a Float lowered its cost in the deck too, before R2657002; `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: the deck trigger too, before R2657002; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
-    giga(Float::HandAndDeck)
+    giga(Float::HandAndDeck, &[OffFieldZone::Hand])
 }
 
-// #29 GIGA Glowy Jelly Bean (SPEC §8.2, BUILD M4-T4 row 29) (R1563000, R2657002).
+pub fn script_before_5700() -> CardScripts {
+    giga(Float::Hand, &[OffFieldZone::Hand])
+}
+
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 
@@ -134,9 +120,11 @@ mod tests {
                 "field": [{ "def": SHREDDER, "damage": 2 }, "core-025"],
                 "backrow": ["core-006"],
                 "library": ["core-043"],
+                "graveyard": ["core-016"],
+                "exile": ["core-010"],
                 "mana": mana,
             },
-            "p2": { "hand": ["core-005"], "field": ["core-025"], "library": ["core-010"] },
+            "p2": { "hand": ["core-005"], "field": ["core-025"], "library": ["core-010"], "graveyard": ["core-016"] },
         }))
     }
 
@@ -161,7 +149,6 @@ mod tests {
             let mut s = giga(4, false);
 
             s.expect_refused_with(|s| s.play("core-029", json!({})), "6");
-            // Nothing happened: no card played, no flag set.
             assert!(!s.state().players.p1.hand.iter().any(|card| card.radiant));
             assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
         }
@@ -197,7 +184,8 @@ mod tests {
             for id in &permanent_ids {
                 assert!(!s.card(id).radiant);
             }
-            for card in &s.state().players.p1.library {
+            let side = &s.state().players.p1;
+            for card in side.library.iter().chain(&side.graveyard).chain(&side.exile) {
                 assert!(!card.radiant);
             }
             for card in &s.state().players.p2.hand {
@@ -228,27 +216,51 @@ mod tests {
     mod n29_giga_glowy_jelly_bean_radiant {
         use super::*;
 
+        fn yours(state: &GameState) -> Vec<String> {
+            let side = &state.players.p1;
+            let piles = side.library.iter().chain(&side.graveyard).chain(&side.exile);
+            let mut ids = other_hand_ids(state);
+            ids.extend(piles.map(|card| card.id.clone()));
+            ids.extend(permanents_of(state).into_iter().map(|card| card.id));
+            ids
+        }
+
         #[test]
-        fn flags_your_hand_and_all_your_permanents_units_and_backrow_alike() {
+        fn r5700012_flags_your_hand_deck_graveyard_exile_and_all_your_permanents() {
             crate::register_all();
             let mut s = giga(6, true);
-            let hand_ids = other_hand_ids(s.state());
-            let permanent_ids: Vec<String> = permanents_of(s.state()).into_iter().map(|card| card.id).collect();
-            assert_eq!(permanent_ids.len(), 3); // two units plus a Field Spell in the backrow
+            let ids = yours(s.state());
+            assert_eq!(ids.len(), 9); // 3 in hand, 1 each in deck, graveyard and exile, 3 permanents
 
             s.play("core-029", json!({}));
 
-            for id in hand_ids.iter().chain(permanent_ids.iter()) {
-                assert!(s.card(id).radiant);
+            for id in &ids {
+                assert!(s.card(id).radiant, "{id}");
             }
-            // "Your" is the controller (R12), so nothing of the opponent's converts.
-            for card in &s.state().players.p2.hand {
+            // R12: nothing of p2's converts.
+            let p2 = &s.state().players.p2;
+            for card in p2.hand.iter().chain(&p2.library).chain(&p2.graveyard) {
                 assert!(!card.radiant);
             }
             assert_eq!(s.unit(P2, 1).map(|card| card.radiant), Some(false));
-            for card in &s.state().players.p1.library {
-                assert!(!card.radiant);
-            }
+        }
+
+        #[test]
+        fn r5700012_r767000_before_5700_it_flagged_your_hand_and_permanents_alone() {
+            crate::under_kept("core-029", super::super::script_before_5700(), || {
+                let mut s = giga(6, true);
+                let hand_ids = other_hand_ids(s.state());
+                let permanent_ids: Vec<String> = permanents_of(s.state()).into_iter().map(|card| card.id).collect();
+                s.play("core-029", json!({}));
+                for id in hand_ids.iter().chain(permanent_ids.iter()) {
+                    assert!(s.card(id).radiant);
+                }
+                let side = &s.state().players.p1;
+                let piles = side.library.iter().chain(&side.graveyard).chain(&side.exile);
+                for card in piles.filter(|card| card.def_id != "core-029") {
+                    assert!(!card.radiant, "{}", card.def_id);
+                }
+            });
         }
 
         #[test]
@@ -260,8 +272,7 @@ mod tests {
 
             s.play("core-029", json!({}));
 
-            // The stand-in is 6/8 → 12/16; the 2 damage stays, and no Cry re-fires: setting
-            // a flag is not an entry to the field.
+            // The 2 damage stays, and no Cry re-fires: a flag is not an entry to the field.
             s.expect_stats(&unit_id, json!({ "attack": 12, "maxHealth": 16, "health": 14 }));
             assert_eq!(
                 s.last_events()
@@ -342,14 +353,13 @@ mod tests {
             let (mut s, hand, _) = floating(0, false);
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);
-            // p2 now ends a turn with mana left: their Float, not p1's.
+            // p2's Float, not p1's.
             s.state_mut().players.p2.mana.current = 4;
             s.end_turn();
             assert_eq!(s.card(hand.as_str()).cost_mod, 0);
         }
 
-        /// R767000, R2657002: a game folded under v0.5.9f or before ran the deck trigger too, so a Float
-        /// lowers the deck copy's cost beside the hand copy's, on either face.
+        /// R767000, R2657002: on either face.
         #[test]
         fn r767000_r2657002_under_v0_5_9f_a_float_lowers_its_cost_in_the_deck_too() {
             crate::under_kept("core-029", super::super::script_v0_5_9f(), || {
@@ -362,8 +372,7 @@ mod tests {
             });
         }
 
-        /// R767000, R1563000: a game folded under v0.4.0f or before had no Float discount, and the card
-        /// still made the hand Radiant, and on its Radiant face the permanents too.
+        /// R767000, R1563000: on its Radiant face the permanents convert too.
         #[test]
         fn r767000_r1563000_under_v0_4_0f_a_float_lowers_nothing_and_it_still_makes_cards_radiant() {
             crate::under_kept("core-029", super::super::script_v0_4_0f(), || {

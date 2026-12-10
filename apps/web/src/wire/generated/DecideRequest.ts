@@ -2,43 +2,30 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * The host must decide a move for the AI or ladder bot at `home`, and answer with
- * [`DuelEvent::Decided`]: one deadline-bounded step, apart from every other (`DuelHost::job` makes the
- * job to run, `bots::decide` is what it runs). The machine paces the move it is told: its think time,
- * its aim, the moment it is played.
+ * The host must decide a move for the AI or ladder bot at `home` and answer [`DuelEvent::Decided`]: one
+ * deadline-bounded step (`DuelHost::job` makes the job, `bots::decide` runs it). The machine paces the
+ * move: think time, aim, the moment it is played.
  */
 export type DecideRequest = { 
 /**
  * The account's home seat, which the bot's streams are keyed by.
  */
-home: PlayerId, 
+home: PlayerId, seat: PlayerId, 
 /**
- * The engine seat it plays now (R677).
+ * The log's next seq at the request: a move decided on an older state is stale.
  */
-seat: PlayerId, 
+version: number, turn: number, firstInTurn: boolean, 
 /**
- * The log's next seq when the request was made: a move decided on an older state is stale.
- */
-version: number, turn: number, 
-/**
- * Whether this is the bot's first move of the turn.
- */
-firstInTurn: boolean, 
-/**
- * R639000: whether this is the first move of the bot's own turn, the one a concession comes at.
+ * R639000: whether this is the first move of the bot's own turn, where a concession comes.
  */
 ownTurnStart: boolean, 
 /**
- * The acting clock the bot has left (R79), or none when none runs for it.
+ * The acting clock the bot has left (R79), or none when none runs.
  */
 clockLeftMs: number | null, 
 /**
- * R1452: the most wall-clock time the decision may take (`BOT_DECISION_DEADLINE_MS`, and never so
- * long that less than `BOT_CLOCK_MARGIN_MS` is left on the clock), past which it plays the best line
- * found so far. A host with no clock may ignore it: the search ends at the strength's budget.
+ * R1452: the most wall-clock time the decision may take (`BOT_DECISION_DEADLINE_MS`, leaving at least
+ * `BOT_CLOCK_MARGIN_MS` on the clock), after which it plays the best line so far. A host with no
+ * clock may ignore it: the search ends at the strength's budget.
  */
-deadlineMs: number, 
-/**
- * Where the bot's search stream stands.
- */
-aiCursor: number, };
+deadlineMs: number, aiCursor: number, };

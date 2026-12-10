@@ -17,6 +17,9 @@
 // An entry may carry the person's `reason`: the rest of their `reject` comment, or the first
 // comment a trusted person leaves on it after it closed (`events.OnComment`).
 //
+// One the judge rejected may also carry its `salvage`, the narrower part it named worth building alone,
+// which every survey is offered until a suggestion takes it up (`SalvageLines`, `Salvaged`).
+//
 // Beside it, the log of decisions (`suggest.decided`, newest last) holds every suggestion people
 // decided on, approved or not, which the judge reads as its rolling window of what people want now
 // (`suggestions.auto_approve.window`, `prompts/judge.md`): each one approved (`Approved`) and each
@@ -83,13 +86,76 @@ func Note(state *pyjson.Object, number int, title string, why string, at string)
 	return true
 }
 
-// AutoRejected logs suggestion `number`, which closed by itself after the judge left it to a person
-// and no one voted (`plan.AutoReject`, #5483): it came to nothing, with the judge's `reason`, and
-// its decision is `auto-rejected`, which the judge's window shows but counts as no person's.
-func AutoRejected(state *pyjson.Object, number int, title string, why string, reason string, at string) {
+// AutoRejected logs suggestion `number`, which closed on the judge's word (`plan.CloseRejected`, #5483): it
+// came to nothing, with the judge's `reason`, and its decision is `auto-rejected`, which the judge's window
+// shows but counts as no person's. A `salvage` the judge named, the narrower part worth building alone, is
+// kept on its entry for the next survey (`SalvageLines`).
+func AutoRejected(state *pyjson.Object, number int, title string, why string, reason string, salvage string, at string) {
 	Note(state, number, title, why, at)
 	decide(state, number, title, VerdictAutoRejected, why, at)
 	Reason(state, number, reason)
+	salvage = py.SliceTo(strings.Join(py.Split(salvage), " "), ReasonChars)
+	if entry := Entry(state, number); entry != nil && salvage != "" && entry.Str("salvage") == "" {
+		entry.Set("salvage", salvage)
+	}
+}
+
+// SalvageLimit is the most parts worth building alone a survey is offered (`SalvageLines`), newest first.
+var SalvageLimit int = 10
+
+// SalvageLines is the parts the judge named worth building alone that no suggestion has taken up yet, newest
+// first, at most `SalvageLimit`, one a line, or "(none)". A survey offers each again as a suggestion of its own
+// (`prompts/suggest.md`), which `Salvaged` then marks taken. Before them, the judge's reason sank the whole
+// suggestion and the survey was told never to offer it again, reworded or not, so none came back (#5665's
+// three cards declared as harming their target, #5636's six switches; #5979).
+func SalvageLines(state *pyjson.Object) string {
+	all := Entries(state)
+	var found []string
+	for i := len(all) - 1; i >= 0 && len(found) < SalvageLimit; i-- {
+		e := all[i]
+		if e.Str("salvage") == "" || e.Has("salvaged_by") {
+			continue
+		}
+		found = append(found, fmt.Sprintf("- #%s %s: %s", py.Str(e.Get("number")), py.Str(e.Get("title")),
+			e.Str("salvage")))
+	}
+	if len(found) == 0 {
+		return "(none)"
+	}
+	return strings.Join(found, "\n")
+}
+
+// Salvages is every part `SalvageLines` offers, by the number of the suggestion it came from, for the judge to
+// read beside the suggestion that takes one up.
+func Salvages(state *pyjson.Object) *pyjson.Object {
+	out := pyjson.New()
+	all := Entries(state)
+	for i := len(all) - 1; i >= 0 && len(out.Keys()) < SalvageLimit; i-- {
+		if e := all[i]; e.Str("salvage") != "" && !e.Has("salvaged_by") {
+			out.Set(py.Str(e.Get("number")), e.Str("salvage"))
+		}
+	}
+	return out
+}
+
+// Salvage is the part of suggestion `number` the judge named worth building alone that no suggestion has taken
+// up yet, or "".
+func Salvage(state *pyjson.Object, number int) string {
+	entry := Entry(state, number)
+	if entry == nil || entry.Has("salvaged_by") {
+		return ""
+	}
+	return entry.Str("salvage")
+}
+
+// Salvaged marks the part of suggestion `number` worth building alone as taken up by suggestion `by`, so no
+// later survey is offered it again: true when it was still open.
+func Salvaged(state *pyjson.Object, number int, by int) bool {
+	if Salvage(state, number) == "" {
+		return false
+	}
+	Entry(state, number).Set("salvaged_by", by)
+	return true
 }
 
 func Entry(state *pyjson.Object, number int) *pyjson.Object {

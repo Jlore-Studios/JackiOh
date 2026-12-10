@@ -1,5 +1,5 @@
-//! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with
-//! R78's reset, and §3.2's Lock, which the current occupant survives and which outlives it.
+//! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with R78's
+//! reset; §3.2's Lock, which the occupant survives and which outlives it.
 
 use jackioh_engine::effects::{lock, plague};
 use jackioh_engine::testkit::*;
@@ -9,7 +9,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::plain;
-use super::fixtures::harness::{Bench, events_of_type, new_game, put, slot};
+use super::fixtures::harness::{Bench, events_of_type, new_game, put_at, slot};
 use super::fixtures::scripts::mana_well;
 use crate::rules::fixtures::harness::{json_of, live};
 
@@ -20,7 +20,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// The card is looked up again by id, so the context sees it as it stands now.
+/// Looked up by id, so the context sees the card as it stands.
 fn run(sink: &mut EngineSink<'_>, effect: Effect, options: RunOptions) {
     let RunOptions {
         self_,
@@ -68,7 +68,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
     #[test]
     fn c91_adds_plague_counters_any_number_of_them_and_reports_the_new_count() {
         let mut state = new_game("plague-add", None);
-        let unit = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let mut sink = Bench::new(&state);
 
         run(
@@ -97,7 +97,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
 
         assert_eq!(live(&state, &unit).counters.plague, Some(7));
-        // R471: every gain is a placement, reported with how many tokens it put there.
+        // R471: every gain is a placement, reported with its token count.
         assert_eq!(
             json_of(events_of_type(&sink.events, GameEventType::CounterChanged)),
             json!([
@@ -111,7 +111,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
     #[test]
     fn takes_tokens_off_floors_the_count_at_0_and_taking_them_all_clears_the_counter() {
         let mut state = new_game("plague-clear", None);
-        let card = put(&mut state, &mana_well().id, slot(P1, Backrow, 1), json!({}));
+        let card = put_at(&mut state, &mana_well().id, slot(P1, Backrow, 1));
         let mut sink = Bench::new(&state);
         let as_self = || RunOptions {
             self_: Some(card.clone()),
@@ -130,7 +130,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         );
         assert_eq!(live(&state, &card).counters.plague, Some(1));
 
-        // Removing more than the card has leaves it at 0, not below.
+        // Removing more than it has floors at 0.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -9 }))),
@@ -139,7 +139,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
         assert_eq!(live(&state, &card).counters.plague, None);
         assert_eq!(counter_values(&sink.events), vec![3, 1, 0]);
 
-        // A count that does not change emits nothing: no tokens to remove.
+        // An unchanged count emits nothing.
         run(
             &mut sink.sink(&mut state),
             plague(json_as(json!({ "target": { "of": "self" }, "amount": -1 }))),
@@ -167,7 +167,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
     #[test]
     fn r78_plague_counters_reset_when_the_card_leaves_the_field() {
         let mut state = new_game("plague-leaves", None);
-        let unit = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let mut sink = Bench::new(&state);
 
         run(
@@ -193,7 +193,7 @@ mod plague_s6_3_plague_counter_m3_t1 {
     #[test]
     fn does_nothing_without_a_card_a_hero_selection_an_empty_selection_or_a_zero_amount() {
         let mut state = new_game("plague-fizzle", None);
-        let unit = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let mut sink = Bench::new(&state);
 
         run(
@@ -232,7 +232,7 @@ mod lock_s3_2_m3_t1 {
     #[test]
     fn s3_2_the_current_occupant_is_unaffected_and_the_lock_outlives_it() {
         let mut state = new_game("lock-occupant", None);
-        let occupant = put(&mut state, &plain.id, slot(P2, Units, 2), json!({}));
+        let occupant = put_at(&mut state, &plain.id, slot(P2, Units, 2));
         let mut sink = Bench::new(&state);
 
         run(
@@ -264,8 +264,7 @@ mod lock_s3_2_m3_t1 {
             json!([{ "type": "locked", "player": "p2", "row": "units", "lane": 2 }])
         );
 
-        // Once it leaves, the lock lasts until the game ends — but R688 lets placements in: a Lock
-        // refuses plays, never summons or moves.
+        // Once it leaves, the lock lasts the game; R688: it refuses plays, never summons or moves.
         let mut moving = live(&state, &occupant).clone();
         move_to_zone(
             &mut state,
@@ -292,7 +291,7 @@ mod lock_s3_2_m3_t1 {
     #[test]
     fn c36_magic_jammed_locks_a_named_backrow_zone_and_locking_it_again_changes_nothing() {
         let mut state = new_game("lock-backrow", None);
-        let trap = put(&mut state, &mana_well().id, slot(P2, Backrow, 4), json!({}));
+        let trap = put_at(&mut state, &mana_well().id, slot(P2, Backrow, 4));
         let mut sink = Bench::new(&state);
 
         run(
@@ -313,7 +312,7 @@ mod lock_s3_2_m3_t1 {
         );
 
         assert!(is_locked(&state, slot(P2, Backrow, 4)));
-        // Only that row and lane: the unit zone in the same lane is untouched.
+        // Only that row and lane: the lane's unit zone is untouched.
         assert!(!is_locked(&state, slot(P2, Units, 4)));
         assert!(!is_locked(&state, slot(P1, Backrow, 4)));
 
@@ -357,7 +356,7 @@ mod lock_s3_2_m3_t1 {
     #[test]
     fn locks_the_zone_the_card_running_the_effect_sits_in_s3_1_this_lane() {
         let mut state = new_game("lock-self", None);
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 3), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 3));
         let mut sink = Bench::new(&state);
 
         run(

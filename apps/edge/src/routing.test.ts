@@ -1,24 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { watched } from "./container.fake.ts";
 import {
   edgeCachedRead,
   isEdgeCachedRead,
+  DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
+  HEALTH_PATH,
+  READY_PATH,
+  PLAY_RATES_EDGE_FRESH_SECONDS,
+  STATS_BROWSER_CONTROL_HEADER,
+  STATS_EDGE_FRESH_SECONDS,
+  STATS_EDGE_KEEP_SECONDS,
+  STATS_KEPT_AT_HEADER,
   MODULE_CACHE_CONTROL,
   MODULE_ROUTES,
   SERVER_PORT,
   SERVER_ROUTES,
   SERVER_SECRETS,
   SERVER_VARS,
+  PROBE_PATH,
   WORKER_ROUTES,
   containerEnv,
   forServer,
   isModulePath,
+  isRoutedRequest,
   isServerPath,
+  matchesRoute,
+  nextDueOf,
   precompressedModule,
   settingsFingerprint,
   type ServerSettings,
 } from "./routing.ts";
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 describe("isServerPath", () => {
   it("#3727 never forwards the daily sweep's path from the public: only the cron posts it", () => {
@@ -34,6 +48,60 @@ describe("isServerPath", () => {
   it("leaves the client's screens and files to the assets, the ones that only start alike included", () => {
     for (const path of ["/", "/login", "/watch/abc", "/match/abc", "/apiary", "/wsx", "/api", "/assets/index.js", "/daily/abc"]) {
       expect(isServerPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("R6003000 only a path the server routes is handed on", () => {
+  it("R6003000 matches a route as the server's router does: equal segments, a :name any one non-empty segment", () => {
+    expect(matchesRoute("/api/catalog", "/api/catalog")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/v0.6.9")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/")).toBe(false);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog")).toBe(false);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/v0.6.9/x")).toBe(false);
+    expect(matchesRoute("/api/catalog", "/api/catalog/")).toBe(false);
+    expect(matchesRoute("/api/catalog", "/api/catalogs")).toBe(false);
+  });
+
+  it("R6003000 CLAUDE.md rule 13: the deploys' poll and every socket are on the server's list", () => {
+    for (const path of ["/api/catalog", "/ws/match", "/ws/watch", "/ws/social", "/ws/duos"]) {
+      expect(SERVER_ROUTE_TABLE, path).toContainEqual(["GET", path]);
+    }
+  });
+
+  it("R6003000 the list holds only the two prefixes, so the Worker's own calls are routed for nobody outside", () => {
+    for (const [, pattern] of SERVER_ROUTE_TABLE) expect(isServerPath(pattern), pattern).toBe(true);
+    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
+      for (const method of ["GET", "POST", "OPTIONS"]) {
+        expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(false);
+      }
+    }
+  });
+
+  it("R6003000 hands on every route the server holds, by its method, and a preflight on any of them", () => {
+    for (const [method, pattern] of SERVER_ROUTE_TABLE) {
+      const path = pattern.replace(/:[^/]+/gu, "x1");
+      expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(true);
+      expect(isRoutedRequest("OPTIONS", path), `OPTIONS ${path}`).toBe(true);
+    }
+  });
+
+  it("R6003000 refuses an unknown path, a method the path does not take, and a scanner's probe under a real prefix", () => {
+    for (const path of ["/api/.env", "/api/v1/.env", "/api/staging/.env", "/api/nope", "/api/catalog/", "/ws/nope"]) {
+      expect(isRoutedRequest("GET", path), path).toBe(false);
+    }
+    expect(isRoutedRequest("DELETE", "/api/catalog")).toBe(false);
+    for (const path of ["/api/catalog/.env", "/api/catalog/x.php", "/api/catalog/dump.SQL", "/api/catalog/.git", "/api/stats/cards/a.git"]) {
+      expect(isRoutedRequest("GET", path), path).toBe(false);
+    }
+  });
+
+  it("R6003000 takes a probe by its dotfile or its ending, and never a shipped version's name", () => {
+    for (const path of ["/api/.env", "/api/x/.git/config", "/api/a.php", "/api/a.ENV", "/api/b.sql"]) {
+      expect(PROBE_PATH.test(path), path).toBe(true);
+    }
+    for (const path of ["/api/catalog/v0.6.9", "/api/catalog/v0.8.0c", "/api/environment", "/api/sqlite", "/api/a.json"]) {
+      expect(PROBE_PATH.test(path), path).toBe(false);
     }
   });
 });
@@ -246,14 +314,22 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
   const SNAPSHOT = "https://jackioh.com/api/catalog/v0.6.9";
   const KEPT = "public, max-age=86400";
 
-  /** A cache over a Map, keyed by URL, as `caches.default` keys a GET. */
+  /**
+   * A cache over a Map, keyed by URL, as `caches.default` keys a GET, and holding each answer for its
+   * `Cache-Control` max-age as the data centre's does (#6005).
+   */
   function mapCache() {
     const held = new Map<string, Response>();
+    const until = new Map<string, number>();
     return {
       held,
-      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      match: vi.fn((request: Request) =>
+        Promise.resolve(Date.now() < (until.get(request.url) ?? Infinity) ? held.get(request.url)?.clone() : undefined),
+      ),
       put: vi.fn((request: Request, response: Response) => {
         held.set(request.url, response);
+        const maxAge = /max-age=(\d+)/u.exec(response.headers.get("Cache-Control") ?? "")?.[1];
+        if (maxAge !== undefined) until.set(request.url, Date.now() + Number(maxAge) * 1000);
         return Promise.resolve();
       }),
     };
@@ -266,7 +342,296 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v1/x"))).toBe(false);
     expect(isEdgeCachedRead(new Request(SNAPSHOT, { method: "POST" }))).toBe(false);
     expect(isEdgeCachedRead(new Request(`${SNAPSHOT}?poison=1`))).toBe(false);
-    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/play-rates"))).toBe(false);
+  });
+
+  it("R5365000 names the six public stats reads with any query string, never the excluded three", () => {
+    for (const path of [
+      "/api/stats/cards?mode=all&face=all",
+      "/api/stats/cards/x?patch=v0.6.9",
+      "/api/stats/games?patch=v0.6.9",
+      "/api/stats/versions?pilot=&mode=&scope=",
+      "/api/stats/play-rates",
+      "/api/stats/hall-of-fame?mode=all",
+    ]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(true);
+    }
+    for (const path of [
+      "/api/stats/loading",
+      "/api/stats/loading?patch=v0.6.9",
+      "/api/stats/player",
+      "/api/stats/player?x=1",
+      "/api/stats/ci",
+      "/api/stats/ci?x=1",
+      "/api/stats/cards/x/y",
+      "/api/stats",
+    ]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+    }
+    for (const path of ["/api/stats/cards?mode=all", "/api/stats/play-rates", "https://jackioh.com/api/catalog/v0.6.9"]) {
+      const authed = new Request(path.startsWith("https") ? path : `https://jackioh.com${path}`, {
+        headers: { Authorization: "Bearer dev-token" },
+      });
+      expect(isEdgeCachedRead(authed), path).toBe(false);
+    }
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/cards?mode=all", { method: "POST" }))).toBe(
+      false,
+    );
+    // The catalog rule is unchanged: queryless alone.
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9"))).toBe(true);
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9?poison=1"))).toBe(false);
+  });
+
+  it("R6128000 names the public players list with any query string, and never with Authorization nor the caller's own statistics", () => {
+    for (const path of ["/api/stats/players", "/api/stats/players?search=ann&page=2"]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(true);
+      const authed = new Request(`https://jackioh.com${path}`, { headers: { Authorization: "Bearer a-token" } });
+      expect(isEdgeCachedRead(authed), path).toBe(false);
+    }
+    for (const path of ["/api/stats/player", "/api/stats/players/x", "/api/stats/playersx"]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+    }
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/players", { method: "POST" }))).toBe(false);
+  });
+
+  it("R5365000 answers a repeated public stats read with a query string from the cache", async () => {
+    const cache = mapCache();
+    const load = vi.fn(() => Promise.resolve(new Response("{\"cards\":[]}", { headers: { "Cache-Control": KEPT } })));
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (promise: Promise<unknown>) => {
+      pending.push(promise);
+    };
+
+    const url = "https://jackioh.com/api/stats/cards?mode=all&face=all";
+    const first = await edgeCachedRead(new Request(url), cache, load, waitUntil);
+    await Promise.all(pending);
+    const second = await edgeCachedRead(new Request(url), cache, load, waitUntil);
+
+    expect(load).toHaveBeenCalledOnce();
+    expect(await first.text()).toBe("{\"cards\":[]}");
+    expect(await second.text()).toBe("{\"cards\":[]}");
+  });
+
+  describe("#6005 the edge's own lifetime", () => {
+    const CARDS = "https://jackioh.com/api/stats/cards?mode=all&face=all";
+    const BROWSER = "public, max-age=300";
+    const HOUR_MS = 3_600_000;
+    const START = Date.UTC(2026, 11, 8, 12);
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Reads `url` once and settles what it kept. */
+    async function read(
+      cache: ReturnType<typeof mapCache>,
+      url: string,
+      load: () => Promise<Response>,
+      loadIfAwake: () => Promise<Response | undefined>,
+      commit = "abc123",
+    ): Promise<Response> {
+      const pending: Promise<unknown>[] = [];
+      const answer = await edgeCachedRead(
+        new Request(url),
+        cache,
+        load,
+        (promise) => {
+          pending.push(promise);
+        },
+        { commit, loadIfAwake },
+      );
+      await Promise.all(pending);
+      return answer;
+    }
+
+    function figures(body: string, control = BROWSER) {
+      return vi.fn(() => Promise.resolve(new Response(body, { headers: { "Cache-Control": control } })));
+    }
+
+    it("R6005000 keeps a stats copy fresh at the edge for the server's six hours, the browser's Cache-Control unchanged", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(new Response("unreached")));
+
+      const first = await read(cache, CARDS, load, loadIfAwake);
+      expect(first.headers.get("Cache-Control")).toBe(BROWSER);
+      // The data centre holds its copy a year; the browser's lifetime rides along on it.
+      const [kept] = [...cache.held.values()];
+      expect(kept?.headers.get("Cache-Control")).toBe(`public, max-age=${STATS_EDGE_KEEP_SECONDS}`);
+      expect(kept?.headers.get(STATS_BROWSER_CONTROL_HEADER)).toBe(BROWSER);
+      expect(kept?.headers.get(STATS_KEPT_AT_HEADER)).toBe(String(START));
+
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000 - 1);
+      const later = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).not.toHaveBeenCalled();
+      expect(await later.text()).toBe("first");
+      expect(later.headers.get("Cache-Control")).toBe(BROWSER);
+      expect(later.headers.has(STATS_BROWSER_CONTROL_HEADER)).toBe(false);
+      expect(later.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
+    });
+
+    it("R6190000 amends R6128000: a kept players copy carries the server's Cache-Control unchanged, with no kept-at stamp and no commit key", async () => {
+      const cache = mapCache();
+      const url = "https://jackioh.com/api/stats/players?search=ann&page=2";
+      const load = figures("[]", "public, max-age=60");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      const first = await read(cache, url, load, loadIfAwake);
+      expect(first.headers.get("Cache-Control")).toBe("public, max-age=60");
+      // Kept under its own full URL with the server's headers alone: no year-long copy, no edge marks.
+      expect([...cache.held.keys()]).toEqual([url]);
+      const [kept] = [...cache.held.values()];
+      expect(kept?.headers.get("Cache-Control")).toBe("public, max-age=60");
+      expect(kept?.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
+      expect(kept?.headers.has(STATS_BROWSER_CONTROL_HEADER)).toBe(false);
+
+      // No commit key: a new deploy shares the minute-old copy.
+      const other = figures("unreached", "public, max-age=60");
+      const second = await read(cache, url, other, loadIfAwake, "other-commit");
+      expect(other).not.toHaveBeenCalled();
+      expect(await second.text()).toBe("[]");
+      expect(second.headers.get("Cache-Control")).toBe("public, max-age=60");
+    });
+
+    it("R6005000 answers from a stale stats copy, however old, and wakes no sleeping server to refresh it", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000);
+      const stale = await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + 30 * 24 * HOUR_MS);
+      const older = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledTimes(2);
+      expect(await stale.text()).toBe("first");
+      expect(await older.text()).toBe("first");
+      expect(older.headers.get("Cache-Control")).toBe(BROWSER);
+      expect(cache.put).toHaveBeenCalledOnce();
+    });
+
+    it("R6005000 refreshes a stale stats copy behind its answer from a server already awake", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() =>
+        Promise.resolve<Response | undefined>(new Response("second", { headers: { "Cache-Control": BROWSER } })),
+      );
+
+      await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const stale = await read(cache, CARDS, load, loadIfAwake);
+      const refreshed = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(await stale.text()).toBe("first");
+      expect(await refreshed.text()).toBe("second");
+      expect(load).toHaveBeenCalledOnce();
+      // The refreshed copy is fresh again, so the third read asked nothing.
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R6005000 keeps no refresh the server did not mark public, and cancels the answer it does not keep (#6076)", async () => {
+      const cache = mapCache();
+      const unkept = [
+        watched("{}", { headers: { "Cache-Control": "no-store" } }),
+        watched("down", { status: 503, headers: { "Cache-Control": BROWSER } }),
+      ];
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(unkept[loadIfAwake.mock.calls.length - 1]?.answer));
+
+      await read(cache, CARDS, figures("first"), loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      await read(cache, CARDS, figures("unreached"), loadIfAwake);
+      await read(cache, CARDS, figures("unreached"), loadIfAwake);
+
+      expect(cache.put).toHaveBeenCalledOnce();
+      expect(unkept.map((answer) => answer.ended())).toEqual(["cancelled", "cancelled"]);
+    });
+
+    it("R6005000 holds the play rates fresh at the edge for their hour alone", async () => {
+      const cache = mapCache();
+      const url = "https://jackioh.com/api/stats/play-rates";
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, url, figures("rates", "public, max-age=3600"), loadIfAwake);
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 - 1);
+      await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(loadIfAwake).not.toHaveBeenCalled();
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000);
+      await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R6005000 keys every stats copy by the deployed commit, so a deploy's first read reaches the new server", async () => {
+      const cache = mapCache();
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, CARDS, figures("old"), loadIfAwake, "old-commit");
+      const load = figures("new");
+      const answer = await read(cache, CARDS, load, loadIfAwake, "new-commit");
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(await answer.text()).toBe("new");
+      expect([...cache.held.keys()]).toEqual([
+        "https://jackioh.com/old-commit/api/stats/cards?mode=all&face=all",
+        "https://jackioh.com/new-commit/api/stats/cards?mode=all&face=all",
+      ]);
+    });
+
+    it("R6005000 counts a copy with no readable time stale", async () => {
+      const cache = mapCache();
+      cache.held.set(
+        "https://jackioh.com/abc123/api/stats/cards?mode=all&face=all",
+        new Response("unmarked", { headers: { [STATS_BROWSER_CONTROL_HEADER]: BROWSER } }),
+      );
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      const answer = await read(cache, CARDS, figures("unreached"), loadIfAwake);
+
+      expect(await answer.text()).toBe("unmarked");
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("R5365000 never reads or keeps when Authorization is present", async () => {
+    const cache = mapCache();
+    const load = vi.fn(() => Promise.resolve(new Response("{\"cards\":[]}", { headers: { "Cache-Control": KEPT } })));
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (promise: Promise<unknown>) => {
+      pending.push(promise);
+    };
+
+    const authed = () => new Request("https://jackioh.com/api/stats/cards?mode=all", { headers: { Authorization: "Bearer dev-token" } });
+    await edgeCachedRead(authed(), cache, load, waitUntil);
+    await edgeCachedRead(authed(), cache, load, waitUntil);
+    await Promise.all(pending);
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  it("R5365000 keeps no stats answer the server did not mark public", async () => {
+    for (const answer of [
+      new Response("nope", { status: 404 }),
+      new Response("{}", { headers: { "Cache-Control": "no-store" } }),
+      new Response("{}"),
+    ]) {
+      const cache = mapCache();
+      await edgeCachedRead(
+        new Request("https://jackioh.com/api/stats/games?patch=v0.6.9"),
+        cache,
+        () => Promise.resolve(answer),
+        () => undefined,
+      );
+      expect(cache.put).not.toHaveBeenCalled();
+    }
   });
 
   it("R4691002 keeps a public answer, and the next read never reaches the server", async () => {
@@ -298,12 +663,25 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     }
   });
 
+  it("R4691002 keeps no failed answer, even one marked public", async () => {
+    const cache = mapCache();
+    await edgeCachedRead(
+      new Request(SNAPSHOT),
+      cache,
+      () => Promise.resolve(new Response("nope", { status: 404, headers: { "Cache-Control": KEPT } })),
+      () => undefined,
+    );
+    expect(cache.put).not.toHaveBeenCalled();
+  });
+
   it("R4691002 a cache that fails is passed by", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
+      const unreadable = new Error("match down");
+      const unwritten = new Error("put down");
       const cache = {
-        match: vi.fn(() => Promise.reject(new Error("down"))),
-        put: vi.fn(() => Promise.reject(new Error("down"))),
+        match: vi.fn(() => Promise.reject(unreadable)),
+        put: vi.fn(() => Promise.reject(unwritten)),
       };
       const pending: Promise<unknown>[] = [];
       const answer = await edgeCachedRead(
@@ -316,8 +694,35 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       );
       await Promise.all(pending);
       expect(answer.status).toBe(200);
+      // Each failure is logged under its own name, with what failed.
+      expect(warn.mock.calls).toEqual([
+        ["edge.cache_unreadable", unreadable],
+        ["edge.cache_unwritten", unwritten],
+      ]);
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe("R4691000 nextDueOf", () => {
+  it("R4691000 reads a finite time or null, and anything else as no answer", () => {
+    expect(nextDueOf({ nextDueAt: 1_700_000_000_000 })).toBe(1_700_000_000_000);
+    expect(nextDueOf({ nextDueAt: null })).toBeNull();
+    const bodies: unknown[] = [
+      null,
+      "soon",
+      5,
+      {},
+      [],
+      { nextDueAt: "soon" },
+      { nextDueAt: "5" },
+      { nextDueAt: Number.NaN },
+      { nextDueAt: Number.POSITIVE_INFINITY },
+      JSON.parse('{"nextDueAt":1e999}'),
+    ];
+    for (const [at, body] of bodies.entries()) {
+      expect(nextDueOf(body), `body ${at}: ${String(body)}`).toBeUndefined();
     }
   });
 });

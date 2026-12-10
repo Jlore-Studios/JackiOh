@@ -1,18 +1,13 @@
-//! FvH #112.12 Debuff Module (SPEC §8.14 row 112.12; R4783001, R5239007): (5) Unit, Token (printed Mythic),
-//! 6/2 → 12/4, of the held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2
-//! #112).
-//!   Base:    "Damage dealt also Burns."
-//!   Radiant: "Damage dealt also applies Toxic."
-//! Engine: base `StaticFlags.damage_also_burns`, S+ #151 Volcanic Rounds' (R4783001): each hit it deals lands
-//! as damage and then gives a target that survived it Burn equal to what it dealt. Radiant
-//! `StaticFlags.damage_also_toxic` (R5239007): the same with Toxic. A fusion carries the flag (R77).
+//! FvH #112.12 Debuff Module (SPEC §8.14 row 112.12; R4783001, R5239007, R77).
+//! Base `StaticFlags.damage_also_burns`, as S+ #151's (R4783001): each hit it deals lands as damage, then
+//! gives a target that survived it Burn equal to what it dealt. Radiant `damage_also_toxic` (R5239007):
+//! the same with Toxic. A fusion carries the flag (R77).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112-12";
 
 pub fn script() -> CardScripts {
-    // R4783001: "Damage dealt also Burns".
     let base = Script {
         static_flags: Some(StaticFlags {
             damage_also_burns: Some(true),
@@ -20,7 +15,6 @@ pub fn script() -> CardScripts {
         }),
         ..Script::default()
     };
-    // R5239007: "Damage dealt also applies Toxic".
     let radiant = Script {
         static_flags: Some(StaticFlags {
             damage_also_toxic: Some(true),
@@ -31,32 +25,45 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #112.12 Debuff Module — SPEC §8.14 row 112.12, R4783001, R5239007.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::query::{burn_on, toxic_on};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, scenario};
 
-    /// A target that takes the hit and lives, striking nothing back.
     const TARGET: &str = "stand-in (1) 0/30";
-    /// The printed Attack, and the Radiant face's.
     const ATTACK: i32 = 6;
     const RADIANT_ATTACK: i32 = 12;
 
-    /// The module attacks `TARGET`; the target as it stands after.
-    fn struck(radiant: bool) -> CardInstance {
+    /// A Unit its hit kills.
+    const FRAIL: &str = "stand-in (1) 0/1";
+
+    /// The module attacks the enemy `target`: the game after, and the target as it stood.
+    fn strike(radiant: bool, target: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] },
-            "p2": { "hand": ["core-005"], "field": [TARGET] },
+            "p2": { "hand": ["core-005"], "field": [target] },
         }));
         let module = s.unit_at(P1, 1);
         let target = s.unit_at(P2, 1);
         s.attack(&module, &target);
+        (s, target)
+    }
+
+    fn struck(radiant: bool) -> CardInstance {
+        let (s, target) = strike(radiant, TARGET);
         s.card(target.id.as_str()).clone()
+    }
+
+    /// A target its hit kills is given no Burn and no Toxic: the rider is a survivor's.
+    fn a_target_it_killed_gets_nothing(radiant: bool) {
+        let (mut s, target) = strike(radiant, FRAIL);
+        s.expect_in_zone(target.id.as_str(), "graveyard");
+        let counters = collect_events!(s.events(), GameEvent::CounterChanged { instance_id, counter, .. } if *instance_id == target.id => *counter);
+        assert!(counters.is_empty(), "radiant {radiant}: {counters:?}");
+        let dead = s.card(target.id.as_str());
+        assert_eq!((burn_on(dead), toxic_on(dead)), (0, 0), "radiant {radiant}");
     }
 
     #[test]
@@ -79,5 +86,15 @@ mod tests {
         assert_eq!(target.damage, RADIANT_ATTACK);
         assert_eq!(toxic_on(&target), RADIANT_ATTACK);
         assert_eq!(burn_on(&target), 0);
+    }
+
+    #[test]
+    fn r4783001_the_base_face_burns_no_target_its_hit_killed() {
+        a_target_it_killed_gets_nothing(false);
+    }
+
+    #[test]
+    fn r5239007_the_radiant_face_gives_no_toxic_to_a_target_its_hit_killed() {
+        a_target_it_killed_gets_nothing(true);
     }
 }

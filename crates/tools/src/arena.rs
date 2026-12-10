@@ -1,21 +1,20 @@
-//! `cargo jackioh arena`: the training arena (SURFACE §14.2; docs/v0.3.0/README.md §8). A referee
-//! holds the true state and plays seeded games between two agents, each seeing only `redact(state,
-//! seat)` (R185): `self` (this build's AI), `random` (SPEC §10.7's random policy, the gates' baseline)
-//! or `bin:<path>` (another build's AI, spawned as `<path> agent`, SURFACE §14.1).
+//! `cargo jackioh arena`: the training arena (SURFACE §14.2; training/README.md). A referee holds the true
+//! state and plays seeded games between two agents, each seeing only `redact(state, seat)` (R185): `self`
+//! (this build's AI), `random` (SPEC §10.7's random policy, the gates' baseline) or `bin:<path>` (another
+//! build's AI, spawned as `<path> agent`, SURFACE §14.1).
 //!
-//! At skill `s` (R747000) an AI decision follows the agent with chance `s` and is the skill miss
-//! otherwise (R2214000), rolled on the seat's own stream. A paired series (`--paired`, R850000) plays
-//! each deal twice with the seats swapped; `--set improve-dev` is the improve lane's dev set (R850001).
-//! No base may name a training gate's own seeds (`<lane>` or `<lane>:…`). Each deck is `build_ai_deck`
-//! minus its agent's shadow ban (R186), Easy both (R180), both by one rule (R976000). Fallbacks and caught
-//! search panics are counted per seat (R1489000). So a game is a function of its seed and its two
-//! agents, whatever the thread count.
+//! At skill `s` (R747000) an AI decision follows the agent with chance `s`, else is the skill miss
+//! (R2214000), rolled on the seat's own stream. A paired series (`--paired`, R850000) plays each deal twice
+//! with the seats swapped; `--set improve-dev` is the improve lane's dev set (R850001). No base may name a
+//! training gate's own seeds (`<lane>` or `<lane>:…`). Each deck is `build_ai_deck` minus its agent's shadow
+//! ban (R186), Easy both (R180), by one rule (R976000). Fallbacks and caught search panics are counted per
+//! seat (R1489000). A game is a function of its seed and agents, whatever the thread count.
 //!
-//! Each finished game leaves one `GameRecord` (R376, R378) on a JSONL line in `<--out>/<date>.jsonl`,
-//! else `$JACKIOH_TRAINING_OUT/<date>.jsonl`, else stdout; a tally closes the duel lines with agent
-//! `a`'s share of the games won and its 95% Wilson interval (a paired series adds its edge).
-//! `--forks` hands the trunk to `crate::fork_screen` (R4397000): the control on both seats, the
-//! candidate probed at each decision, each fork played out both ways from where it was made.
+//! Each finished game leaves one `GameRecord` (R376, R378) on a JSONL line in `<--out>/<date>.jsonl`, else
+//! `$JACKIOH_TRAINING_OUT/<date>.jsonl`, else stdout; a tally closes the duel lines with agent `a`'s share
+//! of games won and its 95% Wilson interval (a paired series adds its edge). `--forks` hands the trunk to
+//! `crate::fork_screen` (R4397000): control on both seats, candidate probed at each decision, each fork
+//! played out both ways.
 
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Write};
@@ -46,19 +45,16 @@ use crate::patches::utc_date_of;
 /// The referee's ceiling on actions in one game; the engine's turn cap (R2) ends every real game first.
 const ARENA_MAX_ACTIONS: usize = 3000;
 
-/// R1006007: the words each of the engine's settle caps panics with (§10.3, R283; `triggers.rs`,
-/// `state_check.rs`, `effects/combat.rs`), when a board runs to its cap instead of settling.
+/// R1006007: the words each settle cap of the engine panics with (§10.3, R283) when a board runs to it.
 pub(crate) const UNSETTLED_PANIC: &str = "did not settle";
 
 thread_local! {
-    /// R1006007: on a thread `watch_unsettled` started, what tells its watcher that the work raised an
-    /// `UNSETTLED_PANIC` panic.
+    /// R1006007: set on a `watch_unsettled` thread; tells its watcher of an `UNSETTLED_PANIC` panic.
     static UNSETTLED: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
-/// R1006007: put a panic hook in front of the one in place (which still prints every panic) that tells
-/// a watched thread's watcher of each `UNSETTLED_PANIC` panic the thread raises, caught or not. The AI's
-/// search catches a panicking line and goes on, so without the hook nothing outside it sees one.
+/// R1006007: a panic hook in front of the one in place (which still prints every panic) that tells a
+/// watched thread's watcher of each `UNSETTLED_PANIC` panic, caught or not: the AI's search catches them.
 fn tell_unsettled_panics() {
     static HOOK: Once = Once::new();
     HOOK.call_once(|| {
@@ -79,10 +75,8 @@ fn tell_unsettled_panics() {
     });
 }
 
-/// R1006007: `work` on a thread of its own: its value, or `None` as soon as it raises an
-/// `UNSETTLED_PANIC` panic, caught or not. A loop the cap stops can take minutes to reach it, and the
-/// search may reach it again on every determinization of the decision, so the watcher stops waiting at
-/// the first. The thread runs on until its work returns or the process ends.
+/// R1006007: `work` on a thread of its own: its value, or `None` at its first `UNSETTLED_PANIC` panic,
+/// caught or not (a capped loop can take minutes, and the search may hit it on every determinization).
 pub(crate) fn watch_unsettled<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
     tell_unsettled_panics();
     let (sender, receiver) = mpsc::channel::<Option<T>>();
@@ -98,17 +92,16 @@ pub(crate) fn watch_unsettled<T: Send + 'static>(work: impl FnOnce() -> T + Send
     receiver.recv().ok().flatten()
 }
 
-/// The directory game records go to when `--out` names none (docs/v0.3.0/README.md §8).
+/// The directory game records go to when `--out` names none (SURFACE §14.2).
 pub(crate) const TRAINING_OUT_ENV: &str = "JACKIOH_TRAINING_OUT";
 
 const DUEL_PERCENTILE: f64 = 0.95;
 
-/// R850001: the fewest games a screen on a seed set plays, and what it plays when `--games` names
-/// none: 200 deals, each played twice.
+/// R850001: the fewest games a screen plays, and its default when `--games` names none: 200 deals twice.
 pub(crate) const SCREEN_GAMES: i32 = 400;
 
-/// R4319000: a screen with fewer decided deals than this says nothing (`inconclusive: true`): at 20
-/// decided deals the keep rule keeps a change that wins 15 of them, three in four.
+/// R4319000: a screen with fewer decided deals than this is `inconclusive: true`: at 20 the keep rule keeps
+/// a change that wins 15 of them.
 pub(crate) const SCREEN_MIN_DECIDED: usize = 20;
 
 /// R4319000: the most games a screen with `--extend` plays: the promotion gate's own maximum.
@@ -181,13 +174,11 @@ impl SeedSet {
     }
 }
 
-/// The retired training lanes (#4701, #4702). Each lane's gate played the hold-out deals
-/// `<lane>:<tree>:<d>` its promotions are recorded on (`training/history/`), so no screen and no
-/// self-play run plays a base that names one (R850001, R1006002).
+/// The retired training lanes (#4701, #4702): their hold-out deals `<lane>:<tree>:<d>` are in
+/// `training/history/`, so no run plays a base naming one (R850001, R1006002).
 const GATE_LANES: [&str; 3] = ["improve", "unban", "learn"];
 
-/// R850001: whether a seed base would play a training gate's seeds, a lane's name alone or followed
-/// by `:`.
+/// R850001: whether a seed base names a training gate's seeds, a lane's name alone or followed by `:`.
 pub(crate) fn is_gate_seed_base(base: &str) -> bool {
     GATE_LANES.into_iter().any(|lane| {
         base.strip_prefix(lane)
@@ -195,9 +186,8 @@ pub(crate) fn is_gate_seed_base(base: &str) -> bool {
     })
 }
 
-/// The series `args` name: its seed base, whether it is paired and its games. A seed set is always
-/// paired and plays at least `SCREEN_GAMES`; a base that names a training gate's seeds is refused
-/// (R850001), as is an odd paired count.
+/// The series `args` name: seed base, whether paired, games. A seed set is always paired and plays at least
+/// `SCREEN_GAMES`; a gate's seeds are refused (R850001), as is an odd paired count.
 fn series(args: &Args) -> anyhow::Result<(String, bool, i32)> {
     if args.extend && args.set.is_none() {
         bail!("arena: --extend screens a seed set, so it needs --set improve-dev");
@@ -247,8 +237,7 @@ pub enum AgentSpec {
     Bin(PathBuf),
 }
 
-/// clap's parser for `--a`/`--b`, so a bad agent is a usage error. A leading `~/` in a `bin:` path
-/// reads as `$HOME/`, since no shell expands it inside `bin:~/…`.
+/// clap's parser for `--a`/`--b`. A leading `~/` in a `bin:` path reads as `$HOME/` (no shell expands it).
 fn parse_agent(text: &str) -> Result<AgentSpec, String> {
     match text {
         "self" => Ok(AgentSpec::SelfAi),
@@ -289,8 +278,8 @@ fn check_skill(skill: f64) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// R747000: `entrant` at `skill`. A skill short of full is part of the label (`self-s0.5`), so the
-/// records of games at different skills, which share seeds, are separate records (R378).
+/// R747000: `entrant` at `skill`. A skill short of full is part of the label (`self-s0.5`), so records of
+/// games at different skills, which share seeds, stay separate (R378).
 pub(crate) fn entrant_at(spec: &AgentSpec, skill: f64) -> anyhow::Result<Entrant> {
     check_skill(skill)?;
     let mut ready = entrant(spec)?;
@@ -304,7 +293,7 @@ pub(crate) fn entrant_at(spec: &AgentSpec, skill: f64) -> anyhow::Result<Entrant
     Ok(ready)
 }
 
-/// Readies an agent: `self` reads this build, `bin:` asks the binary (`info`), and `random` is dealt this
+/// Readies an agent: `self` reads this build, `bin:` asks the binary (`info`), `random` is dealt this
 /// build's shadow ban, as the gates deal the baseline's seat.
 pub(crate) fn entrant(spec: &AgentSpec) -> anyhow::Result<Entrant> {
     match spec {
@@ -367,22 +356,20 @@ pub(crate) struct ArenaGame {
     pub labels: (String, String),
     /// R850000: whether the game is one of a deal's two, which share its seed.
     pub paired: bool,
-    /// R1006005: the most actions one turn may take before the game ends without a result; `None`
-    /// (the arena's games, the gates') for no such ceiling, only `ARENA_MAX_ACTIONS`.
+    /// R1006005: the most actions one turn may take before the game ends without a result; `None` for
+    /// only `ARENA_MAX_ACTIONS` (the arena's and the gates').
     pub turn_actions: Option<usize>,
     /// R1006007: whether a decision whose search ran a board to a settle cap ends the game without a
-    /// result (self-play's games); the arena's and the gates' games play on.
+    /// result (self-play's); the arena's and the gates' play on.
     pub stop_unsettled: bool,
-    /// R1489000: the budget a `self` seat decides at: `AI_GATE_BUDGET`, the browser's own, but in a
-    /// test that starves it. A `bin:` agent decides at its own build's.
+    /// R1489000: the budget a `self` seat decides at: `AI_GATE_BUDGET`, the browser's, but a test's
+    /// starves it. A `bin:` agent decides at its own build's.
     pub self_budget: SearchBudget,
 }
 
-/// The budget a test decides at when it plays whole games to prove how a game is dealt, seated,
-/// replayed or filed, not how well it is played: `AI_GATE_BUDGET`'s search at about a quarter of its
-/// nodes and one determinization. At 60 nodes a seat falls back on two dozen decisions of a game,
-/// which R1489000 faults; 80 was the least that filed clean, and 150 leaves room. It is also
-/// `run-sim --budget tiny`'s (#3065).
+/// The budget a test decides at when it plays whole games to prove how one is dealt, seated, replayed or
+/// filed: `AI_GATE_BUDGET` at about a quarter of its nodes and one determinization (60 nodes falls back,
+/// R1489000; 80 files clean). Also `run-sim --budget tiny`'s.
 pub(crate) const TEST_BUDGET: SearchBudget = SearchBudget {
     nodes: 150,
     lethal_nodes: 40,
@@ -390,7 +377,7 @@ pub(crate) const TEST_BUDGET: SearchBudget = SearchBudget {
     ..AI_GATE_BUDGET
 };
 
-/// What a game came to, with its seats' fallbacks and caught panics and each seat's decision times.
+/// What a game came to.
 #[derive(Clone, Debug)]
 pub(crate) struct ArenaOutcome {
     pub game: ArenaGame,
@@ -402,13 +389,12 @@ pub(crate) struct ArenaOutcome {
     pub turns: i32,
     pub rejected: Vec<RejectedAction>,
     pub thrown: Vec<String>,
-    /// Each seat's fallbacks: agent answers of "no move", replaced by the random policy on the seat's
-    /// stream, and AI decisions off the fallback path (`DecisionReason::Fallback`, R1489000).
+    /// Each seat's fallbacks: "no move" answers replaced by the random policy on the seat's stream, and AI
+    /// decisions off the fallback path (`DecisionReason::Fallback`, R1489000).
     pub fallbacks: PerPlayer<i32>,
-    /// R1489000: each seat's AI decisions' `stats.sim_panics`, summed; a `bin:` seat's as its verbose
-    /// answers tell them.
+    /// R1489000: each seat's AI `stats.sim_panics`, summed; a `bin:` seat's as its verbose answers tell.
     pub sim_panics: PerPlayer<usize>,
-    /// The first of them that kept its message (a `self` seat's), by seat; None when there is none.
+    /// The first that kept its message (a `self` seat's), by seat.
     pub first_sim_panic: Option<SimPanic>,
     /// Each seat's decision times, in milliseconds.
     pub times: PerPlayer<Vec<f64>>,
@@ -420,13 +406,12 @@ impl ArenaOutcome {
         won_by(self.result, self.game.a_seat)
     }
 
-    /// Whether the game ended drawn.
     pub(crate) fn drawn(&self) -> bool {
         matches!(self.result, Some(result) if result.winner == Winner::Draw)
     }
 
     /// R1489000: what either seat's AI did off its own path, p1 first: refused actions, fallbacks and
-    /// panics its search caught, each line naming the seat. Empty when there is none.
+    /// caught search panics, each naming the seat. Empty when none.
     pub(crate) fn faults(&self) -> Vec<String> {
         let mut faults = Vec::new();
         for seat in [PlayerId::P1, PlayerId::P2] {
@@ -466,9 +451,8 @@ pub(crate) fn deal_of(n: i32) -> i32 {
     (n + 1) / 2
 }
 
-/// Games 1..=games between `a` and `b`, game `n` on `seed_of(n)`, or when `paired` on
-/// `seed_of(deal_of(n))`, so each deal is played twice with the seats swapped (R850000). Decks are
-/// built here, before any game, so an unbuildable deck fails the run.
+/// Games 1..=games between `a` and `b`, game `n` on `seed_of(n)`, or when `paired` `seed_of(deal_of(n))`
+/// (R850000). Decks are built before any game, so an unbuildable deck fails the run.
 pub(crate) fn setups(
     a: &Entrant,
     b: &Entrant,
@@ -513,9 +497,8 @@ pub(crate) fn game_setup(
     })
 }
 
-/// A seat's deck: `buildAiDeck` seeded `<seed>:deck:<seat>` at Easy's resources (R180: no handicap),
-/// over all three sets (R184, R380), minus the entrant's own shadow ban. R976000: both seats by this
-/// one rule, so the gate deals as practice and the quality gates do.
+/// A seat's deck: `buildAiDeck` seeded `<seed>:deck:<seat>` at Easy's resources (R180: no handicap), over
+/// all three sets (R184, R380), minus the entrant's shadow ban; both seats by one rule (R976000).
 fn deck_for(seed: &str, seat: PlayerId, entrant: &Entrant) -> anyhow::Result<Vec<String>> {
     let handicap = AI_DIFFICULTY.easy;
     let mut rng = Rng::new(&format!("{seed}:deck:{}", seat.as_str()), 0);
@@ -536,14 +519,12 @@ fn deck_for(seed: &str, seat: PlayerId, entrant: &Entrant) -> anyhow::Result<Vec
     })
 }
 
-/// Plays every game in parallel, outcomes in game order. An agent that cannot start fails the run;
-/// anything wrong inside a game is that game's.
+/// Plays every game in parallel, outcomes in game order. An agent that cannot start fails the run.
 pub(crate) fn play_games(games: &[ArenaGame]) -> anyhow::Result<Vec<ArenaOutcome>> {
     games.par_iter().map(play_game).collect()
 }
 
-/// Who decides for a seat while a game plays (R4397000: the fork screen's probe holds one too,
-/// so the candidate is asked exactly as a seated agent would be).
+/// Who decides for a seat while a game plays; the fork screen's probe holds one too (R4397000).
 pub(crate) enum Live {
     SelfAi,
     Random,
@@ -648,9 +629,8 @@ impl BinAgent {
         let _ = self.child.wait();
     }
 
-    /// The agent's move on `redact(state, seat)`; the stream moves to the cursor the agent answers
-    /// with. The request is verbose, so the answer tells the decision's `reason` and `stats.simPanics`.
-    /// `pub(crate)` for the fork screen's probe (R4397000): the candidate gets the same request.
+    /// The agent's move on `redact(state, seat)`; the stream moves to the cursor the agent answers with.
+    /// `pub(crate)` for the fork screen's probe (R4397000).
     pub(crate) fn decide(
         &mut self,
         state: &GameState,
@@ -693,9 +673,8 @@ impl BinAgent {
     }
 }
 
-/// One controller call's answer: the action, `None` for "no move", and what an AI's decision told of
-/// itself (R1489000). `pub(crate)` for the fork screen's probe (R4397000), which asks the candidate
-/// exactly as `choose_for` asks a seated agent.
+/// One controller call's answer: the action (`None` for "no move") and what an AI told of its decision
+/// (R1489000). `pub(crate)` for the fork screen's probe (R4397000).
 #[derive(Default)]
 pub(crate) struct Choice {
     pub action: Option<ActionBody>,
@@ -730,9 +709,8 @@ impl Choice {
     }
 }
 
-/// R1489000: what a `bin:` agent's verbose answer tells of its decision: off the fallback path
-/// (`"reason":"fallback"`) and the panics its search caught (`stats.simPanics`). An answer that
-/// tells neither counts none.
+/// R1489000: what a `bin:` agent's verbose answer tells: off the fallback path (`"reason":"fallback"`) and
+/// the panics its search caught (`stats.simPanics`); an answer that tells neither counts none.
 fn told_of(answer: &Value) -> (bool, usize) {
     let fell_back = answer.get("reason").and_then(Value::as_str) == Some(DecisionReason::Fallback.as_str());
     let sim_panics = answer
@@ -743,10 +721,9 @@ fn told_of(answer: &Value) -> (bool, usize) {
 }
 
 /// One controller call: the agent's action, `None` for "no move", or what it threw. `self` decides on
-/// `redact(state, seat)`; `random` plays on the referee's state. R747000: a decision the seat's roll
-/// does not give the AI is `jackioh_ai::skill_miss_action`'s (R2214000), handed the referee's state as
-/// `random` is and drawn on the same stream; a `bin:` agent is asked only when the roll keeps it.
-/// `pub(crate)` for the fork screen's probe (R4397000): the candidate is asked at full skill.
+/// `redact(state, seat)`; `random` on the referee's state. R747000: a decision the seat's roll does not
+/// give the AI is `jackioh_ai::skill_miss_action`'s (R2214000), on the same stream; a `bin:` agent is asked
+/// only when the roll keeps it. `pub(crate)` for the fork screen's probe (R4397000), asked at full skill.
 pub(crate) fn choose_for(
     live: &mut Live,
     skill: f64,
@@ -779,8 +756,8 @@ pub(crate) fn choose_for(
     }
 }
 
-/// What stands in for a refused action: endTurn if legal, else the first legal answer (or mulligan),
-/// else any other legal action the random policy would take.
+/// What stands in for a refused action: endTurn if legal, else the first legal answer (or mulligan), else
+/// any other action the random policy would take.
 fn replacements_for(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     let legal: Vec<ActionBody> = legal_actions(state, seat)
         .into_iter()
@@ -804,8 +781,8 @@ fn replacements_for(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     out
 }
 
-/// The chosen action, or, when the reducer refuses it, the first replacement it accepts (recorded).
-/// `pub(crate)` for the fork screen's rollouts (R4397000): each arm's first action goes through it.
+/// The chosen action, or, when the reducer refuses it, the first replacement it accepts (recorded);
+/// `pub(crate)` for the fork screen's rollouts (R4397000).
 pub(crate) fn accept(
     state: &GameState,
     seat: PlayerId,
@@ -833,9 +810,8 @@ pub(crate) fn accept(
     None
 }
 
-/// A game in progress, from its first decision to its last, so a fork rollout can play on from a
-/// mid-game state beside `play_game` (R4397000). The trunk builds one per game; a rollout builds one
-/// per arm, with the fork's streams and the control on both seats.
+/// A game in progress, so a fork rollout can play on from a mid-game state (R4397000); a rollout builds
+/// one per arm, with the fork's streams and the control on both seats.
 pub(crate) struct FinishCtx {
     /// Each seat's stream seed (`<seed>:ctl:<seat>` in a game, the fork's own in a rollout arm).
     pub ctl: PerPlayer<String>,
@@ -859,8 +835,8 @@ pub(crate) struct FinishCtx {
     pub probe: Option<crate::fork_screen::Probe>,
 }
 
-/// What playing on came to: the result, the final hash and turn, everything the loop collected, and
-/// the fork screen's probe points and probe faults beside them (R4397000).
+/// What playing on came to: the result, final hash and turn, what the loop collected, and the fork
+/// screen's probe points and faults (R4397000).
 pub(crate) struct PlayTail {
     pub result: Option<GameResult>,
     pub hash: String,
@@ -876,14 +852,11 @@ pub(crate) struct PlayTail {
     pub probe_faults: Vec<String>,
 }
 
-/// Plays on from `state` to the end through `ctx`, finishing its agents after. The trunk starts here
-/// from the game's first state; a fork rollout starts here from its arm's state (R4397000). Rayon
-/// runs games and arms in parallel, but every input is owned, so completion order never reaches the
-/// output.
+/// Plays on from `state` to the end through `ctx`, then finishes its agents (R4397000: the trunk and each
+/// fork rollout start here). Every input is owned, so Rayon's order never reaches the output.
 pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail {
     while state.result.is_none() && ctx.log.len() < ARENA_MAX_ACTIONS {
-        // R1006005: a turn that will not end (an endless combo the AI keeps finding worth playing)
-        // ends the game without a result once it passes the ceiling.
+        // R1006005: a turn that will not end ends the game without a result once it passes the ceiling.
         if state.turn != ctx.turn {
             ctx.turn = state.turn;
             ctx.this_turn = 0;
@@ -906,15 +879,14 @@ pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail 
             break;
         };
 
-        // R4397000: the candidate sees the same request the control's seat got, on the stream cloned
-        // before the control's decision moves it.
+        // R4397000: the candidate sees the same request on the stream cloned before the control moves it.
         let probe_rng = ctx.probe.as_ref().map(|_| ctx.rngs[seat].clone());
 
         let started = Instant::now();
         let budget = ctx.budget;
         let choice = if ctx.stop_unsettled && matches!(ctx.live[seat], Live::SelfAi) {
             // R1006007: a decision whose search runs a board to a settle cap ends the game without
-            // a result, at the cap's first panic: the search would reach the loop again and again.
+            // a result, at the cap's first panic.
             let (skill, at, ctl_seed, start) = (
                 ctx.skills[seat],
                 state.clone(),
@@ -991,8 +963,7 @@ pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail 
             }
         };
 
-        // R4397000: ask the candidate before the trunk plays on with the control's action; the probe
-        // compares its answer to the final played body and records the fork, if any.
+        // R4397000: ask the candidate before the trunk plays the control's action; the probe records forks.
         if let (Some(probe), Some(rng)) = (ctx.probe.as_mut(), probe_rng.as_ref()) {
             probe.check(&state, seat, &ctx.ctl[seat], rng, &chosen, ctx.log.len());
         }
@@ -1052,9 +1023,8 @@ pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail 
     }
 }
 
-/// Plays one game with the fork screen's probe beside it, asking the candidate at each decision
-/// until the game's fork cap (R4397000). The game always plays on with its own seats' actions; the
-/// probe only records where the candidate would have differed, with its query faults beside them.
+/// Plays one game with the fork screen's probe beside it, asking the candidate at each decision until the
+/// game's fork cap (R4397000); the probe records where it would have differed, with its query faults.
 pub(crate) fn play_game_probed(
     game: &ArenaGame,
     probe: Option<crate::fork_screen::Probe>,
@@ -1116,8 +1086,8 @@ pub(crate) fn play_game_probed(
 }
 
 /// Plays one game: the actor is `seat_to_act` (R265), its stream `<seed>:ctl:<seat>`, the nonce `m<log
-/// length>`. "No move" is replaced by the random policy; a refused action is recorded in `rejected`
-/// and replaced; a throw ends the game.
+/// length>`. "No move" is replaced by the random policy; a refused action is recorded in `rejected` and
+/// replaced; a throw ends the game.
 pub(crate) fn play_game(game: &ArenaGame) -> anyhow::Result<ArenaOutcome> {
     play_game_probed(game, None).map(|(outcome, _, _)| outcome)
 }
@@ -1136,9 +1106,9 @@ pub(crate) fn replays(outcome: &ArenaOutcome) -> anyhow::Result<bool> {
     Ok(replay.errors.is_empty() && hash_state(&replay.state) == outcome.hash)
 }
 
-/// R378: an arena record's id, `dev:<patch>:arena:<a>-vs-<b>:<seed>`; the agents are part of it, so
-/// games sharing seeds against random and against the parent are separate records. A paired game
-/// adds agent `a`'s seat (`…:<seed>:p1`), so a deal's two games are two records (R850000).
+/// R378: an arena record's id, `dev:<patch>:arena:<a>-vs-<b>:<seed>`; the agents are in it, so games
+/// sharing seeds against random and the parent are separate records. A paired game adds agent `a`'s seat
+/// (`…:<seed>:p1`), so a deal's two games are two records (R850000).
 pub(crate) fn record_id(patch: &str, game: &ArenaGame) -> String {
     let id = format!(
         "{DEV_RECORD_ID_PREFIX}{patch}:arena:{}-vs-{}:{}",
@@ -1151,8 +1121,8 @@ pub(crate) fn record_id(patch: &str, game: &ArenaGame) -> String {
     }
 }
 
-/// R376, R378: a finished game filed as a development record (`source: "dev"`, `mode: "random"`,
-/// both seats piloted by an AI). `None` for a game without a result: only a finished game is a record.
+/// R376, R378: a finished game filed as a development record (`source: "dev"`, `mode: "random"`, both
+/// seats an AI). `None` for a game without a result.
 pub(crate) fn game_record(outcome: &ArenaOutcome) -> anyhow::Result<Option<GameRecord>> {
     if outcome.result.is_none() {
         return Ok(None);
@@ -1257,9 +1227,9 @@ fn round_ms(ms: f64) -> i64 {
     (ms + 0.5).floor() as i64
 }
 
-/// The per-game duel line: outcome from a's side, `aborted` (no result; no gate counts it a draw),
-/// why it ended, hash, whether it replays, both seats' fallbacks and caught search panics, and a's
-/// decision count and times. `pub(crate)` for the fork screen's trunk lines (R4397000).
+/// The per-game duel line: outcome from a's side, `aborted` (no result; no gate counts it a draw), why it
+/// ended, hash, whether it replays, both seats' fallbacks and caught panics, a's decision count and times.
+/// `pub(crate)` for the fork screen's trunk lines (R4397000).
 pub(crate) fn duel_line(outcome: &ArenaOutcome, replay_ok: bool) -> anyhow::Result<String> {
     let subject = outcome.game.a_seat;
     let other = subject.opponent();
@@ -1310,8 +1280,8 @@ pub(crate) struct Tally {
     pub paired: Option<Paired>,
 }
 
-/// R850000: a paired series' deals and agent `a`'s edge over them, the mean of each deal's wins less
-/// the other agent's over its two games, with that mean's 95% interval.
+/// R850000: a paired series' deals and agent `a`'s edge, the mean over deals of its wins less the other
+/// agent's over the deal's two games, with the mean's 95% interval.
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Paired {
@@ -1323,25 +1293,23 @@ pub(crate) struct Paired {
     pub decided: usize,
     pub won_both: usize,
     pub lost_both: usize,
-    /// R4319000: the deals whose two games end on different hashes, so the two agents played
-    /// differently at least once.
+    /// R4319000: the deals whose two games end on different hashes (the agents played differently).
     pub diverged: usize,
-    /// R4319000: on a screen (`--set`) with fewer than `SCREEN_MIN_DECIDED` decided deals, which
-    /// says nothing; absent otherwise, so passing screens and other series print no new key.
+    /// R4319000: on a screen (`--set`) with fewer than `SCREEN_MIN_DECIDED` decided deals; absent
+    /// otherwise, so other series print no new key.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inconclusive: Option<bool>,
 }
 
-/// The 95% Wilson score interval of `wins` in `games`, the engine's (R1994000), which the game
-/// figures read too.
+/// The 95% Wilson score interval of `wins` in `games`, the engine's (R1994000).
 pub(crate) fn wilson_interval(wins: usize, games: usize) -> (f64, f64) {
     let count = |n: usize| i64::try_from(n).unwrap_or(i64::MAX);
     jackioh_engine::wire::stats::wilson_interval(count(wins), count(games))
 }
 
-/// R850000: each deal's edge for the agent whose seat each game names, over games given as (result,
-/// that agent's seat) in deal order, two to a deal: its wins less the other agent's, over the deal's
-/// two games, from 1 (both won) to −1 (both lost). A draw or a game without a result is nobody's win.
+/// R850000: each deal's edge for the agent whose seat each game names, over (result, that agent's seat)
+/// pairs in deal order, two to a deal: its wins less the other's, from 1 (both won) to −1 (both lost). A
+/// draw or a game without a result is nobody's win.
 pub(crate) fn deal_edges(games: &[(Option<GameResult>, PlayerId)]) -> Vec<f64> {
     games
         .chunks(2)
@@ -1359,9 +1327,9 @@ pub(crate) fn deal_edges(games: &[(Option<GameResult>, PlayerId)]) -> Vec<f64> {
         .collect()
 }
 
-/// R850000: the mean of the deals' edges and its 95% interval, the mean plus or minus `STATS_INTERVAL_Z`
-/// standard errors (the sample deviation over the root of the deals), inside [−1, 1]. Fewer than two
-/// deals have no spread to read, so their interval is all of [−1, 1].
+/// R850000: the mean of the deals' edges and its 95% interval, the mean ± `STATS_INTERVAL_Z` standard
+/// errors (sample deviation over the root of the deals), inside [−1, 1]. Fewer than two deals have no
+/// spread, so their interval is all of [−1, 1].
 pub(crate) fn paired_interval(edges: &[f64]) -> (f64, f64, f64) {
     if edges.is_empty() {
         return (0.0, -1.0, 1.0);
@@ -1379,9 +1347,8 @@ pub(crate) fn paired_interval(edges: &[f64]) -> (f64, f64, f64) {
 /// A tally's shares to three places, as the game figures round theirs (R1994000).
 pub(crate) use jackioh_engine::wire::stats::round_share;
 
-/// R4319000: how many of the deals' edges a screen decided, split into both-won and both-lost. The
-/// edges are exact halves, so a deal with a draw or a game without a result counts as decided when
-/// its edge is not 0.
+/// R4319000: how many deals a screen decided (edge not 0, a draw or no result included), split into
+/// both-won and both-lost.
 pub(crate) fn decided_of(edges: &[f64]) -> (usize, usize, usize) {
     let mut decided = 0;
     let mut won_both = 0;
@@ -1399,8 +1366,8 @@ pub(crate) fn decided_of(edges: &[f64]) -> (usize, usize, usize) {
     (decided, won_both, lost_both)
 }
 
-/// R4319000: how many deals' two games end on different hashes. A trailing lone game (tests only;
-/// `series()` forces even paired counts) never diverges.
+/// R4319000: how many deals' two games end on different hashes. A trailing lone game (tests only) never
+/// diverges.
 pub(crate) fn diverged_of(outcomes: &[ArenaOutcome]) -> usize {
     outcomes
         .chunks(2)
@@ -1408,9 +1375,8 @@ pub(crate) fn diverged_of(outcomes: &[ArenaOutcome]) -> usize {
         .count()
 }
 
-/// R4319000, R4397000: whether `--extend` stops with this many decided deals (or live forks) after
-/// this many games: at the floor, or at the cap. The stop looks at how many deals were decided (or
-/// forks are live), never which way they went.
+/// R4319000, R4397000: whether `--extend` stops with this many decided deals (or live forks) after this
+/// many games: at the floor or the cap. It never looks at which way they went.
 pub(crate) fn screen_done(decided: usize, games: i32) -> bool {
     decided >= SCREEN_MIN_DECIDED || games >= SCREEN_MAX_GAMES
 }
@@ -1470,9 +1436,9 @@ pub(crate) fn records_of(outcomes: &[ArenaOutcome]) -> anyhow::Result<Vec<GameRe
     Ok(records)
 }
 
-/// A duel's records and lines, `arena`'s and the fork screen's alike: appended to the records file
-/// (`records_path`) with the lines and `totals` on stdout, or, with none, the records on stdout and the
-/// rest on stderr.
+/// A duel's records and lines, `arena`'s and the fork screen's: appended to the records file
+/// (`records_path`) with the lines and `totals` on stdout, or, with none, records on stdout and the rest
+/// on stderr.
 pub(crate) fn write_duel_output(
     out: Option<&Path>,
     outcomes: &[ArenaOutcome],
@@ -1521,10 +1487,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     let screen = args.set.is_some();
     let a = entrant_at(&args.a, args.a_skill)?;
     let b = entrant_at(&args.b, args.b_skill)?;
-    // R4319000: `--extend` plays a screen in batches after the first, in deal order, until
-    // `SCREEN_MIN_DECIDED` deals are decided or `SCREEN_MAX_GAMES` games are played. `setups`
-    // hands the seed closure the deal's number when paired (which a screen always is), so the
-    // batch's deals continue where the last batch's left off; the edge is read only at the end.
+    // R4319000: `--extend` plays a screen in batches until `SCREEN_MIN_DECIDED` deals are decided or
+    // `SCREEN_MAX_GAMES` are played; `setups` hands the closure the deal's number; the edge is read last.
     let mut outcomes: Vec<ArenaOutcome> = Vec::new();
     let mut games_done = 0i32;
     let mut deals_done = 0i32;
@@ -1655,14 +1619,11 @@ mod tests {
 
     #[test]
     fn the_wilson_interval_brackets_the_share_and_narrows_with_games() {
-        // 65 of 100: the improve gate's bar reads as anything from about 55% to 74%.
         let (low, high) = wilson_interval(65, 100);
         assert_eq!((round_share(low), round_share(high)), (0.553, 0.736));
-        // Four times the games halves the width, near enough.
         let (low_400, high_400) = wilson_interval(260, 400);
         assert!(high_400 - low_400 < (high - low) * 0.55);
         assert!(low_400 < 0.65 && 0.65 < high_400);
-        // It stays in [0, 1] at the ends, and no games says nothing.
         let (none_low, none_high) = wilson_interval(0, 60);
         assert_eq!(none_low, 0.0);
         assert!(none_high > 0.0);
@@ -1706,7 +1667,6 @@ mod tests {
             seats,
             vec![PlayerId::P1, PlayerId::P2, PlayerId::P1, PlayerId::P2]
         );
-        // One shadow ban on both sides: a deal's two games deal the same decks, the agents swapped.
         assert_eq!(games[0].decks, games[1].decks);
         assert_eq!(games[2].decks, games[3].decks);
         assert_ne!(games[0].decks, games[2].decks);
@@ -1732,7 +1692,6 @@ mod tests {
             game.self_budget = TEST_BUDGET;
         }
         let outcomes = play_games(&games).unwrap();
-        // The same AI on the same deal plays the same game whichever agent sits where.
         assert_eq!(outcomes[0].hash, outcomes[1].hash);
         assert_eq!(outcomes[0].log, outcomes[1].log);
         assert!(outcomes[0].result.is_some());
@@ -1769,7 +1728,6 @@ mod tests {
             reason: GameOverReason::TurnCap,
         });
         let games = vec![
-            // Both won, then a draw and a game without a result, then one each, then both lost.
             (ended(Winner::P1), PlayerId::P1),
             (ended(Winner::P2), PlayerId::P2),
             (draw, PlayerId::P1),
@@ -1791,7 +1749,6 @@ mod tests {
         edges.extend([0.0; 100]);
         assert_eq!(rounded(paired_interval(&edges)), (0.1, 0.003, 0.197));
 
-        // An unpaired tally prints no edge; a paired one ends with it.
         let unpaired = serde_json::to_string(&tally("self", "self", &[], false, false)).unwrap();
         assert!(!unpaired.contains("\"deals\""), "{unpaired}");
         let paired = serde_json::to_string(&tally("self", "self", &[], true, false)).unwrap();
@@ -1837,7 +1794,6 @@ mod tests {
             series(&screen(None, Some(SeedSet::ImproveDev), Some(800), false, false)).unwrap(),
             ("improve-dev".to_string(), true, 800)
         );
-        // A screen on the dev set plays at least 400 games.
         assert!(series(&screen(None, Some(SeedSet::ImproveDev), Some(398), false, false)).is_err());
         assert_eq!(
             series(&screen(Some("improve-try-3"), None, Some(60), false, false)).unwrap(),
@@ -1847,12 +1803,10 @@ mod tests {
             series(&screen(Some("improve-try-3"), None, Some(60), true, false)).unwrap(),
             ("improve-try-3".to_string(), true, 60)
         );
-        // A gate's own seeds, the promotion's hold-out deals, are no screen's.
         for gate in ["improve", "improve:abc", "unban:abc:7", "unban"] {
             let refused = series(&screen(Some(gate), None, Some(400), true, false)).unwrap_err();
             assert!(refused.to_string().contains("R850001"), "{gate}: {refused}");
         }
-        // A base needs its games, a paired series an even count, and every series a game.
         assert!(series(&screen(Some("improve-try-3"), None, None, false, false)).is_err());
         assert!(series(&screen(Some("improve-try-3"), None, Some(5), true, false)).is_err());
         assert!(series(&screen(None, Some(SeedSet::ImproveDev), Some(401), false, false)).is_err());
@@ -1861,7 +1815,6 @@ mod tests {
         for own in ["improve-dev", "improve-try-3", "unban-try-1", "improvement:1"] {
             assert!(!is_gate_seed_base(own), "{own}");
         }
-        // No deal of the dev set is a gate's, whatever the tree.
         let base = SeedSet::ImproveDev.base();
         for d in 1..=deal_of(SCREEN_GAMES) {
             let seed = format!("{base}:{d}");
@@ -1884,7 +1837,6 @@ mod tests {
     fn r4319000_extend_needs_a_seed_set() {
         let refused = series(&screen(Some("improve-try-3"), None, Some(60), false, true)).unwrap_err();
         assert!(refused.to_string().contains("--extend"), "{refused}");
-        // With a set it behaves as today.
         assert_eq!(
             series(&screen(None, Some(SeedSet::ImproveDev), None, false, true)).unwrap(),
             ("improve-dev".to_string(), true, SCREEN_GAMES)
@@ -1932,20 +1884,14 @@ mod tests {
             reason: GameOverReason::TurnCap,
         });
         let outcomes = vec![
-            // Both won on the same hash: decided and wonBoth, not diverged.
             fake_outcome(won(PlayerId::P1), PlayerId::P1, "same", 1),
             fake_outcome(won(PlayerId::P2), PlayerId::P2, "same", 2),
-            // Split on different hashes: undecided, diverged.
             fake_outcome(won(PlayerId::P1), PlayerId::P1, "split-a", 3),
             fake_outcome(won(PlayerId::P1), PlayerId::P2, "split-b", 4),
-            // A draw plus a win: decided (edge 0.5) but neither both-won nor both-lost,
-            // diverged.
             fake_outcome(draw, PlayerId::P1, "draw-a", 5),
             fake_outcome(won(PlayerId::P2), PlayerId::P2, "draw-b", 6),
-            // An aborted game plus a loss: decided (edge -0.5), diverged.
             fake_outcome(None, PlayerId::P1, "abort-a", 7),
             fake_outcome(won(PlayerId::P1), PlayerId::P2, "abort-b", 8),
-            // Both lost on the same hash: decided and lostBoth, not diverged.
             fake_outcome(won(PlayerId::P2), PlayerId::P1, "lost", 9),
             fake_outcome(won(PlayerId::P1), PlayerId::P2, "lost", 10),
         ];
@@ -1975,14 +1921,11 @@ mod tests {
         for d in 0..20 {
             full.extend(both_won(2 * d + 1));
         }
-        // Nineteen decided deals say nothing.
         let short = full[..38].to_vec();
         let json = serde_json::to_string(&tally("self", "random", &short, true, true)).unwrap();
         assert!(json.contains("\"inconclusive\":true"), "{json}");
-        // The twentieth clears it.
         let json = serde_json::to_string(&tally("self", "random", &full, true, true)).unwrap();
         assert!(!json.contains("inconclusive"), "{json}");
-        // A paired series that is not on a seed set calls itself nothing.
         let json = serde_json::to_string(&tally("self", "random", &short, true, false)).unwrap();
         assert!(!json.contains("inconclusive"), "{json}");
     }
@@ -2023,7 +1966,6 @@ mod tests {
         for skill in [0.0, 0.5, 1.0] {
             assert!(entrant_at(&AgentSpec::SelfAi, skill).is_ok(), "{skill}");
         }
-        // Random takes no AI decision, so a skill short of full is a mistake, not a setting.
         assert!(entrant_at(&AgentSpec::Random, 0.5).is_err());
         assert!(entrant_at(&AgentSpec::Random, 1.0).is_ok());
     }
@@ -2059,11 +2001,9 @@ mod tests {
             assert_eq!(game.skills[game.a_seat], 0.25, "game {}", game.n);
             assert_eq!(game.skills[game.a_seat.opponent()], 0.75, "game {}", game.n);
         }
-        // Odd games seat a on p1, even games on p2.
         assert_eq!(games[0].skills, PerPlayer::new(0.25, 0.75));
         assert_eq!(games[1].skills, PerPlayer::new(0.75, 0.25));
 
-        // random keeps full skill whichever seat it sits.
         let random = entrant(&AgentSpec::Random).unwrap();
         let games = setups(&a, &random, 2, false, |n| format!("r747000-seats:{n}")).unwrap();
         assert_eq!(games[0].skills, PerPlayer::new(0.25, AI_SKILL_MAX));
@@ -2075,19 +2015,16 @@ mod tests {
         jackioh_cards::register_all();
         let zero = entrant_at(&AgentSpec::SelfAi, 0.0).unwrap();
         let random = entrant(&AgentSpec::Random).unwrap();
-        // The same shadow ban, so the same decks: only who decides differs.
         let skilled = setups(&zero, &random, 2, false, |n| format!("r2214000-zero:{n}")).unwrap();
         let plain = setups(&random, &random, 2, false, |n| format!("r2214000-zero:{n}")).unwrap();
         let first = play_games(&skilled).unwrap();
         let second = play_games(&skilled).unwrap();
         let plain = play_games(&plain).unwrap();
         for ((first, second), plain) in first.iter().zip(&second).zip(&plain) {
-            // The miss draws on the seat's own stream, so the game reproduces and its log replays.
             assert_eq!(first.log, second.log, "game {}", first.game.n);
             assert!(replays(first).unwrap(), "game {}", first.game.n);
             assert!(first.result.is_some());
             assert_eq!(first.thrown, Vec::<String>::new());
-            // A miss is not the random policy's move.
             assert_eq!(first.game.decks, plain.game.decks);
             assert_ne!(first.log, plain.log, "game {}", first.game.n);
         }
@@ -2145,14 +2082,12 @@ mod tests {
                 }
             };
             let (own, other) = (game.a_seat, game.a_seat.opponent());
-            // The candidate's seat is dealt as the daily gates deal, which pass no ban list at all.
             assert_eq!(
                 deck_at(own),
                 &dealt(&game.seed, own, None),
                 "game {}: the candidate's seat is not dealt as the gates deal",
                 game.n
             );
-            // The parent's seat, minus its own ban list, by the same rule.
             assert_eq!(
                 deck_at(other),
                 &dealt(&game.seed, other, Some(parent.shadow_ban.clone())),

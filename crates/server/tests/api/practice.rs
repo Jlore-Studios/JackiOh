@@ -1,15 +1,12 @@
-//! Practice earning (SPEC §14.8, #1303): a practice game pays half rates once the server has
-//! checked it, on a seed it issued (`POST /api/practice/seeds`, `POST /api/practice/claims`).
+//! Practice earning (SPEC §14.8): a practice game pays half rates once the server has checked it, on a seed
+//! it issued.
 //!
-//! An honest claim pays `JLORE_PRACTICE_WIN` or `JLORE_PRACTICE_LOSS` and the practice XP; a forged,
-//! reused, unfinished or sandboxed claim, or one on a lapsed or pruned seed, pays nothing and says why
-//! (R1303000–R1303003, whose proving tests live here). A paid game moves the account's quests by
-//! what it did, as a ladder game does (R1304001).
+//! An honest claim pays `JLORE_PRACTICE_WIN` or `JLORE_PRACTICE_LOSS` and the practice XP; a forged, reused,
+//! unfinished or sandboxed claim, or one on a lapsed or pruned seed, pays nothing and says why
+//! (R1303000–R1303003). A paid game moves quests as a ladder game does (R1304001).
 //!
-//! The games are played for real, on the shipped catalog (no `install_test_cards`), on the practice
-//! session's machine (`jackioh_shared::host::practice`) with the AI deciding at `AI_BUDGET`, as the
-//! worker runs it; the fixture test plays one the browser's worker recorded instead. Every amount is read through its constant and
-//! the hook's own math, so the tests hold whatever #1333 sets.
+//! The games are played for real, on the shipped catalog, on the practice session's machine with the AI at
+//! `AI_BUDGET`, as the worker runs it; the fixture test plays one the browser recorded.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -46,42 +43,27 @@ use jackioh_shared::economy::math::{level_span_xp, xp_to_next_level};
 use jackioh_shared::economy::track_rewards::reward_for_level;
 use jackioh_shared::host::practice::{AiAsk, PracticeEvent, PracticeHost, PracticeOutput, ai_never_takes};
 
-use crate::support::deps::{RecordingLogger, add_user, call, record_logs, test_app as built_app};
-use crate::support::store::{fake_ref, store};
+use crate::support::common::economy_app;
+use crate::support::deps::{RecordingLogger, add_user, call, record_logs};
+use crate::support::store::{fail_on, fake_ref, store};
 
 const A: &str = "profile-a";
 const USER_A: &str = "user-a";
-/// Most actions a test game takes before it is called stuck.
 const MOVE_CAP: usize = 4000;
-/// How many seeds `honest_win` tries for a game the human wins.
 const WIN_SEEDS: usize = 32;
-/// A seed's lifetime in milliseconds, through its constant.
 const TTL_MS: i64 = PRACTICE_SEED_TTL_SECONDS * 1000;
-/// How long a claim waits unsettled before the sweep takes it, in milliseconds (R2422000).
+/// How long a claim waits unsettled before the sweep takes it (R2422000).
 const GRACE_MS: i64 = PRACTICE_SETTLE_GRACE_SECONDS * 1000;
 
-/// The test app with the economy on (§14.12, R1302006), as `ECONOMY_LIVE` builds it since the
-/// economy went live (R1310000); set here, so a payout test holds whatever the build's switch says.
+/// The economy on (§14.12, R1302006), whatever the build's `ECONOMY_LIVE` says (R1310000).
 async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-/// The test app with the economy switched to `live`.
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .economy_live = live;
-    app
-}
-
-/// An app with A as a signed-in active account and nothing else in its store, and A's token.
 async fn authed_with(app: Arc<App>) -> (Arc<App>, String) {
     fake_ref(&app).lock().await.reset();
-    let _ = fake_ref(&app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": A, "userId": USER_A, "status": "active" }));
+    let _ =
+        fake_ref(&app).lock().await.seed_profile(json!({ "id": A, "userId": USER_A, "status": "active" }));
     let token = add_user(&app, USER_A, "a@example.test", true);
     (app, token)
 }
@@ -98,7 +80,6 @@ fn pinned() -> Pinned {
     Pinned::of(catalog_version()).expect("the build folds its own catalog")
 }
 
-/// A random-deck game at `difficulty`, the human second.
 fn setup(difficulty: Difficulty, last_board: Vec<LastBoardEntry>) -> PracticeSetup {
     PracticeSetup {
         difficulty,
@@ -109,8 +90,6 @@ fn setup(difficulty: Difficulty, last_board: Vec<LastBoardEntry>) -> PracticeSet
     }
 }
 
-/// `POST /api/practice/seeds` for an Easy random-deck game, the human second: the status and the
-/// answer, whatever they are.
 async fn request_seed(app: &Arc<App>, token: &str) -> (u16, Value) {
     let (status, _, body) = call(
         app,
@@ -126,7 +105,6 @@ async fn request_seed(app: &Arc<App>, token: &str) -> (u16, Value) {
     (status, body)
 }
 
-/// A seed issued: its name and the whole answer.
 async fn issue(app: &Arc<App>, token: &str) -> (String, Value) {
     let (status, body) = request_seed(app, token).await;
     assert_eq!(status, 201, "{body}");
@@ -134,8 +112,6 @@ async fn issue(app: &Arc<App>, token: &str) -> (String, Value) {
     (seed, body)
 }
 
-/// `POST /api/practice/seeds` for an Easy game on the list of cards `cards`, the human second: the status
-/// and the answer, whatever they are.
 async fn request_seed_on(app: &Arc<App>, token: &str, cards: &[String]) -> (u16, Value) {
     let (status, _, body) = call(
         app,
@@ -151,13 +127,11 @@ async fn request_seed_on(app: &Arc<App>, token: &str, cards: &[String]) -> (u16,
     (status, body)
 }
 
-/// How many seeds the store holds, whoever's.
 async fn seed_rows(app: &Arc<App>) -> usize {
     fake_ref(app).lock().await.tables.economy.practice_seeds.len()
 }
 
-/// R4317000: an issue on `cards` is a 400 `bad_request` whose message holds `reason`, and the store
-/// holds no seed after it.
+/// R4317000: an issue on `cards` is a 400 whose message holds `reason`; no seed stored.
 async fn assert_refused_at_issue(app: &Arc<App>, token: &str, cards: &[String], reason: &str) {
     let (status, body) = request_seed_on(app, token, cards).await;
     assert_eq!(status, 400, "{body}");
@@ -167,20 +141,12 @@ async fn assert_refused_at_issue(app: &Arc<App>, token: &str, cards: &[String], 
     assert_eq!(seed_rows(app).await, 0, "a refused issue writes no seed");
 }
 
-/// `DELETE /api/practice/seeds/:seed`: the status and the answer, whatever they are.
 async fn release(app: &Arc<App>, token: &str, seed: &str) -> (u16, Value) {
-    let (status, _, body) = call(
-        app,
-        "DELETE",
-        &format!("/api/practice/seeds/{seed}"),
-        Some(token),
-        Value::Null,
-    )
-    .await;
+    let (status, _, body) =
+        call(app, "DELETE", &format!("/api/practice/seeds/{seed}"), Some(token), Value::Null).await;
     (status, body)
 }
 
-/// A seed row written without the route, issued at `issued_at`.
 async fn insert(app: &Arc<App>, seed: &str, setup: &PracticeSetup, issued_at: i64) {
     store!(app, |t| t.economy_practice_seed_insert(&PracticeSeed {
         seed: seed.to_string(),
@@ -193,14 +159,10 @@ async fn insert(app: &Arc<App>, seed: &str, setup: &PracticeSetup, issued_at: i6
     }));
 }
 
-/// The setup the server kept with A's seed.
 async fn kept_setup(app: &Arc<App>, seed: &str) -> PracticeSetup {
-    store!(app, |t| t.economy_practice_seed_get(A, seed))
-        .expect("the seed is held")
-        .setup
+    store!(app, |t| t.economy_practice_seed_get(A, seed)).expect("the seed is held").setup
 }
 
-/// `POST /api/practice/claims`: the status-200 answer.
 async fn claim(app: &Arc<App>, token: &str, seed: &str, result: &str, log: &[Action]) -> Value {
     let (status, _, body) = call(
         app,
@@ -222,20 +184,15 @@ fn result_name(result: ClaimedResult) -> &'static str {
     }
 }
 
-/// How the human plays a test game.
 #[derive(Clone, Copy)]
 enum Human {
-    /// Concedes at its first move.
     Concede,
-    /// Plays as the practice AI does, on its own stream `"{seed}:human"`.
     Ai,
 }
 
-/// A practice game played out from `setup` on `seed` as the worker plays it, on the practice session's
-/// own machine (`jackioh_shared::host::practice`, the one `economy::practice::verify` steps over a
-/// claim): the AI moves whenever it owes one, decided as the worker decides it, and the human otherwise,
-/// each under its own nonces from the seat it plays then (R677). The log, the human's result and the
-/// final state. `abandoned` is asked before each action: a game it gives up on is `None`.
+/// A practice game from `setup` on `seed` as the worker plays it, on the machine `economy::practice::verify`
+/// steps: the AI moves when it owes one, the human otherwise, each under its own nonces (R677). Returns the
+/// log, the human's result and the final state; `None` once `abandoned` gives up.
 fn play_unless(
     seed: &str,
     setup: &PracticeSetup,
@@ -251,10 +208,7 @@ fn play_unless(
             if abandoned() {
                 return None;
             }
-            assert!(
-                host.log().len() < MOVE_CAP,
-                "the game on {seed} ends within {MOVE_CAP} actions"
-            );
+            assert!(host.log().len() < MOVE_CAP, "the game on {seed} ends within {MOVE_CAP} actions");
             let asked = host.step(PracticeEvent::AiTurn, 0);
             if let Some(ask) = asked.iter().find_map(|output| match output {
                 PracticeOutput::Decide { ask } => Some(ask.clone()),
@@ -268,7 +222,6 @@ fn play_unless(
             let mut candidates = match human {
                 Human::Concede => vec![ActionBody::Concede],
                 Human::Ai => {
-                    // Plays as the practice AI does, on its own stream `"{seed}:human"`.
                     let ask = AiAsk {
                         seat,
                         rng_seed: format!("{seed}:human"),
@@ -277,14 +230,9 @@ fn play_unless(
                     };
                     let moved = host.decide(&ask, AI_BUDGET);
                     human_cursor = moved.rng_cursor;
-                    moved
-                        .body
-                        .into_iter()
-                        .filter(|body| !ai_never_takes(body))
-                        .collect::<Vec<_>>()
+                    moved.body.into_iter().filter(|body| !ai_never_takes(body)).collect::<Vec<_>>()
                 }
             };
-            // Else the first legal action the engine accepts, `endTurn` first.
             let (end_turn, rest): (Vec<ActionBody>, Vec<ActionBody>) =
                 engine::legal_actions(pinned(), host.game(), seat)
                     .into_iter()
@@ -311,18 +259,14 @@ fn play_unless(
     })
 }
 
-/// `play_unless` for a game nobody gives up on.
 fn play(seed: &str, setup: &PracticeSetup, human: Human) -> (Vec<Action>, ClaimedResult, GameState) {
     play_unless(seed, setup, human, &|| false).expect("a game nobody abandons ends")
 }
 
-/// A won game: its seed, setup, log and final state.
 type Won = (String, PracticeSetup, Vec<Action>, GameState);
 
-/// First won Easy game: the lowest seed whose game the human wins, played across cores in
-/// parallel to avoid test timeouts (#2223). A game stops as soon as a lower seed of its batch has
-/// won, since it can no longer be the first: a batch used to wait for its slowest game (about
-/// 150 s) after the first seed had won in 3 s (#3305).
+/// First won Easy game: the lowest seed the human wins, played across cores in parallel. A game stops once a
+/// lower seed of its batch has won.
 fn honest_win() -> &'static Won {
     static WON: OnceLock<Won> = OnceLock::new();
     WON.get_or_init(|| {
@@ -330,7 +274,6 @@ fn honest_win() -> &'static Won {
         let seeds: Vec<String> = (0..WIN_SEEDS).map(|n| format!("practice-win-{n}")).collect();
         let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
         for batch in seeds.chunks(cores) {
-            // The place in this batch of the lowest seed that has won so far.
             let lowest_win = AtomicUsize::new(usize::MAX);
             let played: Vec<_> = std::thread::scope(|scope| {
                 let games: Vec<_> = batch
@@ -350,10 +293,7 @@ fn honest_win() -> &'static Won {
                     .collect();
                 games
                     .into_iter()
-                    .map(|game| {
-                        game.join()
-                            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-                    })
+                    .map(|game| game.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
                     .collect()
             });
             let won = batch.iter().zip(played).find_map(|(seed, game)| match game {
@@ -368,19 +308,16 @@ fn honest_win() -> &'static Won {
     })
 }
 
-/// The human's actions that earn XP (R1302004): the `h…` rows the hook counts.
+/// The human's actions that earn XP (R1302004).
 fn human_actions(log: &[Action]) -> i64 {
-    log.iter()
-        .filter(|action| action.nonce.starts_with('h') && is_player_action(&action.body))
-        .count() as i64
+    log.iter().filter(|action| action.nonce.starts_with('h') && is_player_action(&action.body)).count() as i64
 }
 
 async fn ledger(app: &Arc<App>) -> EconomyLedger {
     store!(app, |t| t.economy_ledger_get(A))
 }
 
-/// A's ledger holds exactly one paid practice game on `seed`: its Jlore, as a game's, and its XP
-/// on the newest set's track.
+/// A's ledger holds exactly one paid practice game on `seed`, with its Jlore and XP.
 async fn assert_paid(app: &Arc<App>, seed: &str, jlore: i32, xp: i64) {
     let ledger = ledger(app).await;
     let reference = Some(format!("practice:{seed}"));
@@ -397,7 +334,6 @@ async fn assert_paid(app: &Arc<App>, seed: &str, jlore: i32, xp: i64) {
     }
 }
 
-/// A's ledger holds nothing: no Jlore, no XP.
 async fn assert_unpaid(app: &Arc<App>) {
     let ledger = ledger(app).await;
     assert!(ledger.jlore.is_empty(), "{:?}", ledger.jlore);
@@ -408,9 +344,8 @@ fn refusal(reason: &str) -> Value {
     json!({ "paid": false, "reason": reason })
 }
 
-/// A paid claim's answer for A's first paid game (#1657), its Jlore `jlore` and its XP `xp`: the
-/// newest set's track moved from its first level with no XP, each level that XP reached paid, the
-/// first among them, and no quest completed, since none has arrived yet (R1304000).
+/// A paid claim's answer for A's first paid game: the newest track moved from its first level, each level
+/// reached paid, no quest completed yet (R1304000).
 fn first_paid(jlore: impl Into<i64>, xp: i64, capped: bool) -> Value {
     let point = |level: i64, xp: i64| {
         let next = level < i64::from(SET_TRACK_LEVELS);
@@ -440,7 +375,13 @@ fn first_paid(jlore: impl Into<i64>, xp: i64, capped: bool) -> Value {
     })
 }
 
-// Honest games pay practice rates.
+/// Every practice verification permit, so a claim that reaches its check waits for one.
+async fn every_verify_permit(app: &App) -> tokio::sync::SemaphorePermit<'_> {
+    app.practice_verifications
+        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
+        .await
+        .expect("the permits are open")
+}
 
 #[tokio::test]
 async fn an_honest_loss_pays_practice_rates() {
@@ -454,10 +395,7 @@ async fn an_honest_loss_pays_practice_rates() {
     let (log, result, _) = play(&seed, &setup, Human::Concede);
     assert_eq!(result, ClaimedResult::Loss);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        first_paid(JLORE_PRACTICE_LOSS, xp, false)
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
 
@@ -467,10 +405,7 @@ async fn an_honest_win_pays_practice_rates() {
     let (seed, setup, log, _) = honest_win();
     insert(&app, seed, setup, now_ms()).await;
     let xp = game_xp(GameMode::Practice, human_actions(log), true);
-    assert_eq!(
-        claim(&app, &token, seed, "win", log).await,
-        first_paid(JLORE_PRACTICE_WIN, xp, false)
-    );
+    assert_eq!(claim(&app, &token, seed, "win", log).await, first_paid(JLORE_PRACTICE_WIN, xp, false));
     assert_paid(&app, seed, JLORE_PRACTICE_WIN, xp).await;
 }
 
@@ -484,11 +419,7 @@ fn a_game_the_search_gives_up_on_stops_before_its_next_action() {
         asked.get() > 3
     };
     assert!(play_unless("practice-abandoned", &setup, Human::Ai, &abandoned).is_none());
-    assert_eq!(
-        asked.get(),
-        4,
-        "asked before each action, and not again once it said yes"
-    );
+    assert_eq!(asked.get(), 4, "asked before each action, and not again once it said yes");
 }
 
 #[tokio::test]
@@ -512,10 +443,7 @@ async fn a_game_on_a_list_of_cards_pays_too() {
     assert_eq!(setup.deck, PracticeDeck::Cards { cards });
     let (log, _, _) = play(&seed, &setup, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        first_paid(JLORE_PRACTICE_LOSS, xp, false)
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
 }
 
 #[tokio::test]
@@ -524,7 +452,6 @@ async fn r4317000_a_deck_naming_a_card_the_catalog_lacks_is_refused_and_writes_n
     let mut cards = engine::deal_random_deck("r4317000", None);
     cards[0] = "no-such-card".to_string();
     assert_refused_at_issue(&app, &token, &cards, "is not in the catalog").await;
-    // It took no place among the open seeds: a deck that can be played issues.
     let (_, body) = issue(&app, &token).await;
     assert!(body["seed"].is_string(), "{body}");
 }
@@ -553,7 +480,7 @@ async fn r4317000_a_deck_breaking_the_copy_limit_is_refused_and_writes_nothing()
 #[tokio::test]
 async fn r4317000_a_deck_near_the_body_cap_is_refused_and_writes_nothing() {
     let (app, token) = authed().await;
-    // DECK_SIZE ids filling about 99% of the body the server reads: the 400 is the deal's, not the cap's 413.
+    // DECK_SIZE ids filling about 99% of the body cap: the 400 is the deal's.
     let id = "j".repeat(API_MAX_BODY_BYTES / DECK_SIZE as usize - 64);
     let cards = vec![id; DECK_SIZE as usize];
     assert!(json!(cards).to_string().len() > API_MAX_BODY_BYTES * 9 / 10);
@@ -564,36 +491,22 @@ async fn r4317000_a_deck_near_the_body_cap_is_refused_and_writes_nothing() {
 async fn r4317000_the_issue_refuses_what_its_claim_would_refuse_and_nothing_else() {
     let (app, token) = authed().await;
     let bad = PracticeSetup {
-        deck: PracticeDeck::Cards {
-            cards: vec!["no-such-card".to_string()],
-        },
+        deck: PracticeDeck::Cards { cards: vec!["no-such-card".to_string()] },
         ..setup(Difficulty::Easy, Vec::new())
     };
-    // The check an issue makes is the one the claim's check begins with: what it refuses, the claim refuses.
     assert!(practice::deal_refusal(pinned(), "practice-bad-deck", &bad).is_some());
     insert(&app, "practice-bad-deck", &bad, now_ms()).await;
     let log = [Action::new(ActionBody::Concede, PlayerId::P2, "h0")];
-    assert_eq!(
-        claim(&app, &token, "practice-bad-deck", "loss", &log).await,
-        refusal("does_not_fold")
-    );
-    // What it passes, a list of cards and the random deck alike, the claim folds and pays.
+    assert_eq!(claim(&app, &token, "practice-bad-deck", "loss", &log).await, refusal("does_not_fold"));
     let cards = engine::deal_random_deck("r4317000-parity", None);
-    let listed = PracticeSetup {
-        deck: PracticeDeck::Cards { cards },
-        ..setup(Difficulty::Hard, Vec::new())
-    };
+    let listed = PracticeSetup { deck: PracticeDeck::Cards { cards }, ..setup(Difficulty::Hard, Vec::new()) };
     for good in [listed, setup(Difficulty::Hard, Vec::new())] {
-        assert_eq!(
-            practice::deal_refusal(pinned(), "practice-good-deck", &good),
-            None
-        );
+        assert_eq!(practice::deal_refusal(pinned(), "practice-good-deck", &good), None);
     }
     assert_unpaid(&app).await;
 }
 
-/// The test app over a store that carries R111's activation grant over the real catalog, as the
-/// end-to-end server builds its store (`app::build`).
+/// A store carrying R111's activation grant over the real catalog, as `app::build` builds it.
 async fn granting_app() -> Arc<App> {
     let app = Arc::try_unwrap(test_app().await)
         .unwrap_or_else(|_| panic!("test_app() hands back its only reference"));
@@ -613,7 +526,6 @@ async fn granting_app() -> Arc<App> {
 #[tokio::test]
 async fn r1310004_practice_takes_cards_the_account_does_not_own() {
     let (app, token) = authed_with(granting_app().await).await;
-    // A becomes active again as a new account does, owning the starter cards alone (R1310000).
     store!(app, |t| t.profiles_set_status(A, ProfileStatus::Pending));
     store!(app, |t| t.profiles_set_status(A, ProfileStatus::Active));
     let owned: Vec<String> = store!(app, |t| t.collection_get(A))
@@ -622,8 +534,7 @@ async fn r1310004_practice_takes_cards_the_account_does_not_own() {
         .map(|entry| entry.card_id)
         .collect();
     assert!(!owned.is_empty() && owned.iter().all(|id| STARTER_CARDS.contains(&id.as_str())));
-    // A deck of collectable cards A does not own, none of them a starter: practice reads no
-    // collection (§14.12), so the seed is issued and the game pays.
+    // Cards A does not own: practice reads no collection (§14.12), so the game pays.
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     let cards: Vec<String> = app
         .catalog
@@ -632,11 +543,7 @@ async fn r1310004_practice_takes_cards_the_account_does_not_own() {
         .filter(|id| {
             !app.catalog.is_token(id)
                 && !app.catalog.is_banned(id)
-                && app
-                    .catalog
-                    .defs
-                    .get(*id)
-                    .is_some_and(|def| jackioh_engine::set_ships(def.set))
+                && app.catalog.defs.get(*id).is_some_and(|def| jackioh_engine::set_ships(def.set))
                 && !owned.contains(id)
         })
         .take(size)
@@ -659,13 +566,9 @@ async fn r1310004_practice_takes_cards_the_account_does_not_own() {
     let setup = kept_setup(&app, &seed).await;
     let (log, _, _) = play(&seed, &setup, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        first_paid(JLORE_PRACTICE_LOSS, xp, false)
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
 }
 
-/// The pool's entry of `goal` with the largest target.
 fn hardest(goal: &QuestGoal) -> &'static QuestDef {
     pool()
         .iter()
@@ -679,16 +582,10 @@ async fn r1304001_a_paid_practice_game_moves_the_quests_by_what_it_did() {
     let (app, token) = authed().await;
     let (seed, setup, log, _) = honest_win();
     insert(&app, seed, setup, now_ms()).await;
-    // No quest falls due during the claim, and A holds a quest of cards played and one of attacks,
-    // which only what the game did moves: a summary with no plays and no attacks moves neither.
-    store!(app, |t| t.economy_quests_set_next_due(
-        A,
-        Some(now_ms() + 10 * quest_interval_ms())
-    ));
-    let (cards, attack) = (
-        hardest(&QuestGoal::PlayCards),
-        hardest(&QuestGoal::AttackWithUnits),
-    );
+    // No quest falls due, and A holds a cards-played and an attacks quest: a summary with neither moves
+    // neither.
+    store!(app, |t| t.economy_quests_set_next_due(A, Some(now_ms() + 10 * quest_interval_ms())));
+    let (cards, attack) = (hardest(&QuestGoal::PlayCards), hardest(&QuestGoal::AttackWithUnits));
     for def in [cards, attack] {
         assert!(store!(app, |t| t.economy_quests_change(&QuestGrant {
             profile_id: A.to_owned(),
@@ -730,8 +627,6 @@ async fn r1304001_a_paid_practice_game_moves_the_quests_by_what_it_did() {
     );
 }
 
-/// The newest set's track as `GET /api/tracks` serves it to A: its `level`, `xp`, `levelXp` and
-/// `xpToNext`, and how many levels have paid.
 async fn newest_track(app: &Arc<App>, token: &str) -> (Value, i64) {
     let (status, _, body) = call(app, "GET", "/api/tracks", Some(token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
@@ -756,11 +651,8 @@ async fn a_paid_claim_answers_the_tracks_it_moved_and_the_quests_it_completed() 
     let (app, token) = authed().await;
     let (seed, setup, log, _) = honest_win();
     insert(&app, seed, setup, now_ms()).await;
-    // A holds the pool's one-win quest, which this game completes, and none falls due meanwhile.
-    store!(app, |t| t.economy_quests_set_next_due(
-        A,
-        Some(now_ms() + 10 * quest_interval_ms())
-    ));
+    // A holds the one-win quest this game completes; none falls due meanwhile.
+    store!(app, |t| t.economy_quests_set_next_due(A, Some(now_ms() + 10 * quest_interval_ms())));
     let win = pool()
         .iter()
         .filter(|quest| quest.goal == QuestGoal::WinGames)
@@ -818,17 +710,12 @@ async fn a_paid_claim_answers_the_tracks_it_moved_and_the_quests_it_completed() 
 async fn a_deck_the_engine_refuses_pays_nothing() {
     let (app, token) = authed().await;
     let setup = PracticeSetup {
-        deck: PracticeDeck::Cards {
-            cards: vec!["no-such-card".to_string()],
-        },
+        deck: PracticeDeck::Cards { cards: vec!["no-such-card".to_string()] },
         ..setup(Difficulty::Easy, Vec::new())
     };
     insert(&app, "practice-bad-deck", &setup, now_ms()).await;
     let log = [Action::new(ActionBody::Concede, PlayerId::P2, "h0")];
-    assert_eq!(
-        claim(&app, &token, "practice-bad-deck", "loss", &log).await,
-        refusal("does_not_fold")
-    );
+    assert_eq!(claim(&app, &token, "practice-bad-deck", "loss", &log).await, refusal("does_not_fold"));
     assert_unpaid(&app).await;
 }
 
@@ -837,10 +724,7 @@ async fn a_forged_result_pays_nothing() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        refusal("result_mismatch")
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
     assert_unpaid(&app).await;
 }
 
@@ -849,17 +733,11 @@ async fn r1303002_r2560000_an_ai_move_the_engine_refuses_pays_nothing() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (mut log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    // The AI's first move swapped for an answer to a draw offer nobody made, which the engine
-    // refuses in every state: the log no longer folds, and no AI move is re-run to say so.
-    let first = log
-        .iter_mut()
-        .find(|action| action.nonce.starts_with('a'))
-        .expect("the AI moved");
+    // The AI's first move swapped for an answer to a draw offer nobody made, refused in every state: the log
+    // no longer folds, with no AI move re-run.
+    let first = log.iter_mut().find(|action| action.nonce.starts_with('a')).expect("the AI moved");
     first.body = ActionBody::AnswerDraw { accept: false };
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("does_not_fold")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("does_not_fold"));
     assert_unpaid(&app).await;
 }
 
@@ -868,18 +746,10 @@ async fn r2560000_an_ai_move_the_ai_never_makes_still_pays() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let setup = kept_setup(&app, &seed).await;
-    // The AI's seat concedes at its first move, which the practice AI never does (R188): the log
-    // folds to the human's win, and no AI move is re-run to refuse it.
-    let log = [Action::new(
-        ActionBody::Concede,
-        setup.human_seat.opponent(),
-        "a0",
-    )];
+    // The AI concedes at once, which it never does (R188): the log folds to a win, no AI move re-run.
+    let log = [Action::new(ActionBody::Concede, setup.human_seat.opponent(), "a0")];
     let xp = game_xp(GameMode::Practice, human_actions(&log), true);
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        first_paid(JLORE_PRACTICE_WIN, xp, false)
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, first_paid(JLORE_PRACTICE_WIN, xp, false));
     assert_paid(&app, &seed, JLORE_PRACTICE_WIN, xp).await;
 }
 
@@ -905,10 +775,7 @@ async fn an_unfinished_log_pays_nothing() {
     let (seed, _) = issue(&app, &token).await;
     let (mut log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     log.pop();
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("not_finished")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("not_finished"));
     assert_unpaid(&app).await;
 }
 
@@ -917,30 +784,20 @@ async fn r1303000_a_sandbox_tool_in_a_claim_pays_nothing() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    // The human's first action a tool that sets the AI's hero to 1 health, as a sandbox game would
-    // take it, then the concede: the server folds every claim as a plain game, which refuses it.
-    let mut forged: Vec<Action> = log
-        .iter()
-        .take_while(|action| action.nonce.starts_with('a'))
-        .cloned()
-        .collect();
+    // A tool setting the AI's hero to 1 health, then the concede: every claim folds as a plain game, which
+    // refuses it.
+    let mut forged: Vec<Action> =
+        log.iter().take_while(|action| action.nonce.starts_with('a')).cloned().collect();
     let human = PlayerId::P2;
     forged.push(Action::new(
         ActionBody::Sandbox {
-            op: SandboxOp::SetHero {
-                player: human.opponent(),
-                health: Some(1),
-                armor: None,
-            },
+            op: SandboxOp::SetHero { player: human.opponent(), health: Some(1), armor: None },
         },
         human,
         "h0",
     ));
     forged.push(Action::new(ActionBody::Concede, human, "h1"));
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &forged).await,
-        refusal("does_not_fold")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &forged).await, refusal("does_not_fold"));
     assert_unpaid(&app).await;
 }
 
@@ -951,14 +808,8 @@ async fn r1303001_a_seed_pays_once() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await["paid"],
-        json!(true)
-    );
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await["paid"], json!(true));
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
@@ -968,14 +819,8 @@ async fn r1303001_a_refused_claim_burns_its_seed() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        refusal("result_mismatch")
-    );
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     assert_unpaid(&app).await;
 }
 
@@ -1000,10 +845,7 @@ async fn r1303001_an_abandoned_seed_is_pruned_by_the_next_issue() {
     assert!(store!(app, |t| t.economy_practice_seed_get(A, abandoned)).is_none());
     assert!(store!(app, |t| t.economy_practice_seed_get(A, &fresh)).is_some());
     let (log, _, _) = play(abandoned, &setup, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, abandoned, "loss", &log).await,
-        refusal("unknown_seed")
-    );
+    assert_eq!(claim(&app, &token, abandoned, "loss", &log).await, refusal("unknown_seed"));
     assert_unpaid(&app).await;
 }
 
@@ -1033,17 +875,9 @@ async fn r4317001_the_retention_loop_purges_every_accounts_lapsed_seeds_and_keep
     ] {
         store!(app, |t| t.economy_practice_seed_insert(&held));
     }
-    // B's claim is not settled and is inside the grace, so the sweep before the purge leaves it too.
-    let claimed = PracticeClaim {
-        result: ClaimedResult::Loss,
-        log: Vec::new(),
-    };
-    assert!(store!(app, |t| t.economy_practice_seed_claim(
-        "profile-b",
-        "claimed-b",
-        now_ms(),
-        &claimed
-    )));
+    // B's claim is inside the grace, so the sweep leaves it too.
+    let claimed = PracticeClaim { result: ClaimedResult::Loss, log: Vec::new() };
+    assert!(store!(app, |t| t.economy_practice_seed_claim("profile-b", "claimed-b", now_ms(), &claimed)));
 
     let purge = tokio::spawn(run_purge(Arc::clone(&app)));
     for _ in 0..500 {
@@ -1060,16 +894,10 @@ async fn r4317001_the_retention_loop_purges_every_accounts_lapsed_seeds_and_keep
         let app = app.clone();
         async move { store!(app, |t| t.economy_practice_seed_get(profile, name)).is_some() }
     };
-    assert!(
-        !held(A, "lapsed-a").await,
-        "another account's lapsed seed is purged too"
-    );
+    assert!(!held(A, "lapsed-a").await, "another account's lapsed seed is purged too");
     assert!(!held("profile-b", "lapsed-b").await);
     assert!(held("profile-b", "fresh-b").await, "a seed inside the hour stays");
-    assert!(
-        held("profile-b", "claimed-b").await,
-        "a claim not yet settled stays"
-    );
+    assert!(held("profile-b", "claimed-b").await, "a claim not yet settled stays");
 }
 
 #[tokio::test]
@@ -1090,10 +918,7 @@ async fn r1303001_another_accounts_seed_is_unknown() {
         settled: None,
     }));
     let (log, _, _) = play("practice-theirs", &setup, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, "practice-theirs", "loss", &log).await,
-        refusal("unknown_seed")
-    );
+    assert_eq!(claim(&app, &token, "practice-theirs", "loss", &log).await, refusal("unknown_seed"));
     assert_unpaid(&app).await;
 }
 
@@ -1111,21 +936,14 @@ async fn r1303003_a_paid_game_leaves_the_board_the_next_seed_brings() {
     };
     assert!(!board.is_empty(), "the won game leaves the human a board");
     assert_eq!(claim(&app, &token, seed, "win", log).await["paid"], json!(true));
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        Some(board.clone())
-    );
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), Some(board.clone()));
 
     let (next, issued) = issue(&app, &token).await;
     assert_eq!(issued["lastBoard"], json!(board));
     let kept = kept_setup(&app, &next).await;
     assert_eq!(kept.last_board, board);
-    // The next game folds with it, and pays.
     let (log, result, _) = play(&next, &kept, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &next, result_name(result), &log).await["paid"],
-        json!(true)
-    );
+    assert_eq!(claim(&app, &token, &next, result_name(result), &log).await["paid"], json!(true));
 }
 
 #[tokio::test]
@@ -1133,14 +951,8 @@ async fn r1303003_a_refused_claim_leaves_no_board() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        refusal("result_mismatch")
-    );
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        None
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
 }
 
 // The switch, the cap, and the browser's own game.
@@ -1164,10 +976,7 @@ async fn nothing_is_issued_or_paid_while_the_economy_is_off() {
     let setup = setup(Difficulty::Easy, Vec::new());
     insert(&app, "practice-off", &setup, now_ms()).await;
     let (log, _, _) = play("practice-off", &setup, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, "practice-off", "loss", &log).await,
-        refusal("economy_off")
-    );
+    assert_eq!(claim(&app, &token, "practice-off", "loss", &log).await, refusal("economy_off"));
     assert_unpaid(&app).await;
 }
 
@@ -1186,15 +995,7 @@ async fn a_seed_for_a_catalog_the_server_cannot_fold_is_refused() {
     )
     .await;
     assert_eq!(status, 409);
-    assert!(
-        fake_ref(&app)
-            .lock()
-            .await
-            .tables
-            .economy
-            .practice_seeds
-            .is_empty()
-    );
+    assert!(fake_ref(&app).lock().await.tables.economy.practice_seeds.is_empty());
 }
 
 #[tokio::test]
@@ -1211,28 +1012,18 @@ async fn a_claim_over_the_cap_waits_and_still_pays() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    // How long this claim's check takes with a permit free, so the wait below outlasts it.
+    // How long this claim's check takes with a permit free.
     let started = Instant::now();
-    let free = practice::verify(
-        pinned(),
-        &seed,
-        &kept_setup(&app, &seed).await,
-        ClaimedResult::Loss,
-        &log,
-    );
+    let free = practice::verify(pinned(), &seed, &kept_setup(&app, &seed).await, ClaimedResult::Loss, &log);
     assert!(free.is_ok(), "{free:?}");
     let check = started.elapsed();
 
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let mut waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
     };
-    // The claim burns its seed first, then waits for a permit, however long its check would take.
+    // The claim burns its seed first, then waits for a permit.
     while store!(app, |t| t.economy_practice_seed_get(A, &seed))
         .expect("the seed is held")
         .claimed_at
@@ -1257,11 +1048,7 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1273,17 +1060,14 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
     {
         tokio::task::yield_now().await;
     }
-    // The page gives up while the claim waits in the queue, as a closed connection drops its request.
+    // The page gives up while the claim waits, as a closed connection drops its request.
     waiting.abort();
     assert!(waiting.await.is_err(), "the request was dropped");
     drop(held);
 
     let mut waited = Duration::ZERO;
     while ledger(&app).await.jlore.is_empty() {
-        assert!(
-            waited < Duration::from_secs(20),
-            "the burned seed's claim is paid"
-        );
+        assert!(waited < Duration::from_secs(20), "the burned seed's claim is paid");
         tokio::time::sleep(Duration::from_millis(10)).await;
         waited += Duration::from_millis(10);
     }
@@ -1292,7 +1076,7 @@ async fn a_claim_whose_caller_stops_waiting_still_pays() {
 
 // The day's Jlore cap and the open seeds (R1483000).
 
-/// A `game` Jlore row of `delta` that an earlier game wrote today, as the cap counts it.
+/// A `game` Jlore row of `delta` an earlier game wrote today, as the cap counts it.
 async fn earlier_game_jlore(app: &Arc<App>, delta: i64) -> JloreGrant {
     let grant = JloreGrant {
         profile_id: A.to_string(),
@@ -1306,14 +1090,8 @@ async fn earlier_game_jlore(app: &Arc<App>, delta: i64) -> JloreGrant {
     grant
 }
 
-/// A's `game` Jlore rows.
 async fn game_rows(app: &Arc<App>) -> Vec<JloreGrant> {
-    ledger(app)
-        .await
-        .jlore
-        .into_iter()
-        .filter(|grant| grant.reason == JloreReason::Game)
-        .collect()
+    ledger(app).await.jlore.into_iter().filter(|grant| grant.reason == JloreReason::Game).collect()
 }
 
 #[tokio::test]
@@ -1324,15 +1102,8 @@ async fn r1483000_a_capped_claim_pays_xp_reports_zero_jlore_and_writes_no_game_r
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert!(xp > 0, "a conceded game still moved");
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        first_paid(0, xp, true)
-    );
-    assert_eq!(
-        game_rows(&app).await,
-        vec![earlier],
-        "the capped game wrote no Jlore row"
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(0, xp, true));
+    assert_eq!(game_rows(&app).await, vec![earlier], "the capped game wrote no Jlore row");
     let reference = Some(format!("practice:{seed}"));
     let tracks = ledger(&app).await.tracks;
     assert!(!tracks.is_empty(), "the game's XP lands on a track");
@@ -1349,21 +1120,11 @@ async fn r1483000_a_claim_that_crosses_the_cap_pays_the_remainder() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        first_paid(left, xp, true)
-    );
-    let paid: Vec<(i64, Option<String>)> = game_rows(&app)
-        .await
-        .into_iter()
-        .skip(1)
-        .map(|grant| (grant.delta, grant.reference))
-        .collect();
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(left, xp, true));
+    let paid: Vec<(i64, Option<String>)> =
+        game_rows(&app).await.into_iter().skip(1).map(|grant| (grant.delta, grant.reference)).collect();
     assert_eq!(paid, vec![(left, Some(format!("practice:{seed}")))]);
-    assert_eq!(
-        game_rows(&app).await.iter().map(|grant| grant.delta).sum::<i64>(),
-        JLORE_GAMES_DAILY_CAP
-    );
+    assert_eq!(game_rows(&app).await.iter().map(|grant| grant.delta).sum::<i64>(), JLORE_GAMES_DAILY_CAP);
 }
 
 #[tokio::test]
@@ -1376,19 +1137,12 @@ async fn r1483000_the_open_seed_limit_refuses_without_insert_and_claim_or_expiry
     }
     let (status, body) = request_seed(&app, &token).await;
     assert_eq!(status, 409, "{body}");
-    assert_eq!(
-        held(app.clone()).await,
-        PRACTICE_SEEDS_OPEN_MAX as usize,
-        "nothing was issued"
-    );
+    assert_eq!(held(app.clone()).await, PRACTICE_SEEDS_OPEN_MAX as usize, "nothing was issued");
 
     // A claim settled, paid or refused, frees its place (R3500001).
     let setup = kept_setup(&app, &seeds[0]).await;
     let (log, _, _) = play(&seeds[0], &setup, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seeds[0], "loss", &log).await["paid"],
-        json!(true)
-    );
+    assert_eq!(claim(&app, &token, &seeds[0], "loss", &log).await["paid"], json!(true));
     let (after_claim, _) = issue(&app, &token).await;
     let (status, _) = request_seed(&app, &token).await;
     assert_eq!(status, 409, "the claimed seed's place is taken again");
@@ -1438,8 +1192,8 @@ async fn r1483000_another_accounts_open_seeds_do_not_count() {
 #[tokio::test]
 async fn r1483000_concurrent_seed_requests_never_exceed_the_open_limit() {
     let (app, token) = authed().await;
-    // As many at once as the account's turns hold, running and waiting (R2378000): an issue now deals the
-    // game off the runtime while it holds its turn (R4317000), so a burst past them is a 429, not a 409.
+    // As many at once as the account's turns hold (R2378000): an issue holds its turn while it deals
+    // (R4317000), so a burst past them is a 429.
     let burst = ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX;
     assert!(burst > PRACTICE_SEEDS_OPEN_MAX as usize);
     let requests: Vec<_> = (0..burst)
@@ -1454,11 +1208,7 @@ async fn r1483000_concurrent_seed_requests_never_exceed_the_open_limit() {
     }
     let count = |wanted: u16| statuses.iter().filter(|status| **status == wanted).count();
     assert_eq!(count(201), PRACTICE_SEEDS_OPEN_MAX as usize, "{statuses:?}");
-    assert_eq!(
-        count(409),
-        burst - PRACTICE_SEEDS_OPEN_MAX as usize,
-        "{statuses:?}"
-    );
+    assert_eq!(count(409), burst - PRACTICE_SEEDS_OPEN_MAX as usize, "{statuses:?}");
     assert_eq!(
         fake_ref(&app).lock().await.tables.economy.practice_seeds.len(),
         PRACTICE_SEEDS_OPEN_MAX as usize
@@ -1478,11 +1228,7 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
         |app: Arc<App>| async move { fake_ref(&app).lock().await.tables.economy.practice_seeds.len() };
 
     // Every claim burns its seed and waits for a verification permit: none settles.
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting: Vec<_> = claims
         .into_iter()
         .map(|(seed, log)| {
@@ -1493,7 +1239,7 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
     while *app.practice_settles.borrow() < PRACTICE_SEEDS_OPEN_MAX as usize {
         tokio::task::yield_now().await;
     }
-    // Burned, none is open to claim, yet each keeps its place: a burst of claims takes no new seed.
+    // Burned, none open to claim, yet a burst takes no new seed.
     let (status, body) = request_seed(&app, &token).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(seeds_held(app.clone()).await, PRACTICE_SEEDS_OPEN_MAX as usize);
@@ -1504,7 +1250,6 @@ async fn r3500001_a_claim_still_being_checked_keeps_its_place_among_the_open_see
         let answer = waiting.await.expect("the claim answers");
         assert_eq!(answer["paid"], json!(true), "{answer}");
     }
-    // Settled, they free their places.
     let (status, body) = request_seed(&app, &token).await;
     assert_eq!(status, 201, "{body}");
 }
@@ -1516,11 +1261,7 @@ async fn r3500001_the_sweep_skips_a_claim_whose_settle_is_still_running() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1529,8 +1270,7 @@ async fn r3500001_the_sweep_skips_a_claim_whose_settle_is_still_running() {
         tokio::task::yield_now().await;
     }
 
-    // Past its grace and still waiting for a permit, the claim is no lapsed one: the sweep takes
-    // none of it, where a second settle would wait for a permit as long as the first.
+    // Past its grace but waiting for a permit, the claim is not lapsed.
     age_claim(&app, &seed).await;
     let swept = tokio::time::timeout(Duration::from_secs(10), sweep(&app))
         .await
@@ -1571,11 +1311,27 @@ async fn r2379000_a_released_seed_frees_its_place_and_its_claim_is_unknown() {
     assert_eq!(status, 201);
 
     let (log, _, _) = play(&seeds[0], &setup, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seeds[0], "loss", &log).await,
-        refusal("unknown_seed")
-    );
+    assert_eq!(claim(&app, &token, &seeds[0], "loss", &log).await, refusal("unknown_seed"));
     assert_unpaid(&app).await;
+}
+
+/// R5160000: a seed spelled with a NUL is the router's 404, never reaching the store, where Postgres's 500
+/// would count toward `api.route.failing`.
+#[tokio::test]
+async fn r5160000_a_seed_holding_a_nul_is_a_404_that_never_reaches_the_store() {
+    let (app, token) = authed().await;
+    fail_on(&app, "economy.practiceSeeds.release", "the NUL reached the store").await;
+
+    for seed in ["%00", "practice-%00"] {
+        let (status, body) = release(&app, &token, seed).await;
+        assert_eq!(status, 404, "{seed}: {body}");
+        assert_eq!(body["error"]["code"], json!("not_found"), "{seed}");
+    }
+    assert_eq!(app.route_health.failing_routes(), 0);
+
+    // An ordinary encoded seed still reaches the route, and the store, as before.
+    let (status, body) = release(&app, &token, "practice%2Dx").await;
+    assert_eq!(status, 500, "{body}");
 }
 
 #[tokio::test]
@@ -1598,10 +1354,7 @@ async fn r2379000_another_accounts_claimed_or_unknown_seed_is_a_404_that_changes
 
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await["paid"],
-        json!(true)
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await["paid"], json!(true));
 
     for unknown in ["practice-theirs", seed.as_str(), "practice-never-issued"] {
         let (status, body) = release(&app, &token, unknown).await;
@@ -1609,9 +1362,7 @@ async fn r2379000_another_accounts_claimed_or_unknown_seed_is_a_404_that_changes
         assert_eq!(body["error"]["code"], json!("not_found"));
     }
     assert!(
-        store!(app, |t| t
-            .economy_practice_seed_get("profile-b", "practice-theirs"))
-        .is_some(),
+        store!(app, |t| t.economy_practice_seed_get("profile-b", "practice-theirs")).is_some(),
         "the other account's seed is still held"
     );
     assert!(
@@ -1625,8 +1376,8 @@ async fn r2379000_another_accounts_claimed_or_unknown_seed_is_a_404_that_changes
 
 // A pay the store fails (R1688000).
 
-/// From here on, counts the store's `lastBoards.put` calls, the pay's last write before its count
-/// (#2884), and fails the first `failing` of them, which rolls that try back whole (R1688000).
+/// Counts the store's `lastBoards.put` calls from here, failing the first `failing`, which rolls that try
+/// back whole (R1688000).
 async fn fail_board_writes(app: &Arc<App>, failing: usize) -> Arc<AtomicUsize> {
     let writes = Arc::new(AtomicUsize::new(0));
     let seen = Arc::clone(&writes);
@@ -1652,23 +1403,14 @@ async fn r1688000_a_pay_the_store_fails_once_is_tried_again_and_pays_once() {
     };
     let writes = fail_board_writes(&app, 1).await;
     let xp = game_xp(GameMode::Practice, human_actions(log), true);
-    assert_eq!(
-        claim(&app, &token, seed, "win", log).await,
-        first_paid(JLORE_PRACTICE_WIN, xp, false)
-    );
+    assert_eq!(claim(&app, &token, seed, "win", log).await, first_paid(JLORE_PRACTICE_WIN, xp, false));
     assert_eq!(writes.load(Ordering::SeqCst), 2);
     assert_eq!(logs.named("practice.claim.payFailed").len(), 1);
 
     fake_ref(&app).lock().await.on_call = None;
     assert_paid(&app, seed, JLORE_PRACTICE_WIN, xp).await;
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        Some(board)
-    );
-    assert_eq!(
-        claim(&app, &token, seed, "win", log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), Some(board));
+    assert_eq!(claim(&app, &token, seed, "win", log).await, refusal("already_claimed"));
     assert_paid(&app, seed, JLORE_PRACTICE_WIN, xp).await;
 }
 
@@ -1689,59 +1431,34 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     .await;
     assert_eq!(status, 500, "{body}");
     assert_eq!(writes.load(Ordering::SeqCst), PRACTICE_PAY_ATTEMPTS);
-    assert_eq!(
-        logs.named("practice.claim.payFailed").len(),
-        PRACTICE_PAY_ATTEMPTS
-    );
+    assert_eq!(logs.named("practice.claim.payFailed").len(), PRACTICE_PAY_ATTEMPTS);
 
     fake_ref(&app).lock().await.on_call = None;
     assert_unpaid(&app).await;
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        None
-    );
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
     let held = store!(app, |t| t.economy_practice_seed_get(A, &seed)).expect("the seed is held");
     assert!(held.claimed_at.is_some(), "the seed stays burned");
     // R2422000: and keeps its claim, unsettled, for the sweep.
-    assert_eq!(
-        held.claim,
-        Some(PracticeClaim {
-            result: ClaimedResult::Loss,
-            log: log.clone(),
-        })
-    );
+    assert_eq!(held.claim, Some(PracticeClaim { result: ClaimedResult::Loss, log: log.clone() }));
     assert_eq!(held.settled, None);
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     assert_unpaid(&app).await;
 
-    // Inside the grace the sweep leaves the claim alone.
+    // Inside the grace the sweep leaves the claim alone; past it, one sweep pays it.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_unpaid(&app).await;
-    // Past it, one sweep pays the claim, at practice rates, and keeps no board.
     age_claim(&app, &seed).await;
     assert_eq!(sweep(&app).await, Swept { paid: 1, refused: 0 });
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
     let held = store!(app, |t| t.economy_practice_seed_get(A, &seed)).expect("the seed is held");
-    assert_eq!(
-        held.settled.map(|settled| settled.outcome),
-        Some(PracticeOutcome::Paid)
-    );
+    assert_eq!(held.settled.map(|settled| settled.outcome), Some(PracticeOutcome::Paid));
     assert_eq!(held.claim, None, "a settled claim's log goes");
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        None
-    );
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
     // A second sweep pays nothing, and the seed stays claimed.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
 }
 
 #[tokio::test]
@@ -1751,34 +1468,22 @@ async fn r1688000_a_refused_claim_is_not_tried_again() {
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let writes = fail_board_writes(&app, usize::MAX).await;
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        refusal("result_mismatch")
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
     assert_eq!(writes.load(Ordering::SeqCst), 0, "no pay began");
-    assert_eq!(
-        logs.named("practice.claim.verified").len(),
-        1,
-        "the check ran once"
-    );
+    assert_eq!(logs.named("practice.claim.verified").len(), 1, "the check ran once");
     assert!(logs.named("practice.claim.payFailed").is_empty());
 
     fake_ref(&app).lock().await.on_call = None;
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     assert_unpaid(&app).await;
 }
 
 // A claim settled once, after a restart or a failed pay (R2422000).
 
-/// One sweep of the unsettled claims, as the retention loop runs it.
 async fn sweep(app: &Arc<App>) -> Swept {
     sweep_unsettled(app).await.expect("the sweep runs")
 }
 
-/// A's claim of `seed` made just past `PRACTICE_SETTLE_GRACE_SECONDS` ago, so the sweep takes it.
 async fn age_claim(app: &Arc<App>, seed: &str) {
     let mut data = fake_ref(app).lock().await;
     let held = data
@@ -1797,15 +1502,9 @@ async fn r2422000_a_refused_claim_is_marked_refused_and_never_swept() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &seed, "win", &log).await,
-        refusal("result_mismatch")
-    );
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
     let held = store!(app, |t| t.economy_practice_seed_get(A, &seed)).expect("the seed is held");
-    assert_eq!(
-        held.settled.map(|settled| settled.outcome),
-        Some(PracticeOutcome::Refused)
-    );
+    assert_eq!(held.settled.map(|settled| settled.outcome), Some(PracticeOutcome::Refused));
     assert_eq!(held.claim, None);
 
     age_claim(&app, &seed).await;
@@ -1823,25 +1522,14 @@ async fn r2422000_a_claim_a_crash_left_unsettled_is_paid_once_by_the_sweep() {
     let (app, token) = authed().await;
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
-    // The burn committed and the server died before its settle ran: the burn is all there is.
-    let kept = PracticeClaim {
-        result: ClaimedResult::Loss,
-        log: log.clone(),
-    };
-    assert!(store!(app, |t| t.economy_practice_seed_claim(
-        A,
-        &seed,
-        now_ms() - GRACE_MS - 1,
-        &kept
-    )));
+    // The burn committed and the server died before its settle ran.
+    let kept = PracticeClaim { result: ClaimedResult::Loss, log: log.clone() };
+    assert!(store!(app, |t| t.economy_practice_seed_claim(A, &seed, now_ms() - GRACE_MS - 1, &kept)));
 
     assert_eq!(sweep(&app).await, Swept { paid: 1, refused: 0 });
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
-    assert_eq!(
-        store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)),
-        None
-    );
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
@@ -1853,25 +1541,13 @@ async fn r2422000_the_sweep_pays_nothing_while_the_economy_is_off() {
     let setup = setup(Difficulty::Easy, Vec::new());
     insert(&app, seed, &setup, now_ms()).await;
     let (log, _, _) = play(seed, &setup, Human::Concede);
-    let kept = PracticeClaim {
-        result: ClaimedResult::Loss,
-        log,
-    };
-    assert!(store!(app, |t| t.economy_practice_seed_claim(
-        A,
-        seed,
-        now_ms() - GRACE_MS - 1,
-        &kept
-    )));
+    let kept = PracticeClaim { result: ClaimedResult::Loss, log };
+    assert!(store!(app, |t| t.economy_practice_seed_claim(A, seed, now_ms() - GRACE_MS - 1, &kept)));
 
     assert_eq!(sweep(&app).await, Swept::default());
     assert_unpaid(&app).await;
     let held = store!(app, |t| t.economy_practice_seed_get(A, seed)).expect("the seed is held");
-    assert_eq!(
-        (held.claim, held.settled),
-        (Some(kept), None),
-        "the claim waits for the economy"
-    );
+    assert_eq!((held.claim, held.settled), (Some(kept), None), "the claim waits for the economy");
 }
 
 #[tokio::test]
@@ -1880,11 +1556,7 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     let (seed, _) = issue(&app, &token).await;
     let (log, _, _) = play(&seed, &kept_setup(&app, &seed).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    let held = app
-        .practice_verifications
-        .acquire_many(PRACTICE_VERIFY_CONCURRENCY as u32)
-        .await
-        .expect("the permits are open");
+    let held = every_verify_permit(&app).await;
     let waiting = {
         let (app, token, seed) = (app.clone(), token.clone(), seed.clone());
         tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
@@ -1896,15 +1568,13 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     {
         tokio::task::yield_now().await;
     }
-    // The page gives up while the claim waits in the queue, as a closed connection drops its request.
+    // The page gives up while the claim waits, as a closed connection drops its request.
     waiting.abort();
     assert!(waiting.await.is_err(), "the request was dropped");
 
     // A deploy stops the server while the claim still waits for its check.
     let drain = Duration::from_secs(u64::try_from(SHUTDOWN_DRAIN_SECONDS).expect("a drain"));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("a free port");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let server = tokio::spawn(serve_until(
         Arc::clone(&app),
@@ -1916,10 +1586,7 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     ));
     stop.send(()).expect("the server waits for its stop");
     tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(
-        !server.is_finished(),
-        "the drain waits for the claim, so the store stays open under its pay"
-    );
+    assert!(!server.is_finished(), "the drain waits for the claim, so the store stays open under its pay");
     assert_unpaid(&app).await;
 
     drop(held);
@@ -1931,10 +1598,9 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
 
-// Each claim counted by how it ended (#2884).
+// Each claim counted by how it ended.
 
-/// A's store's practice claim counts by outcome, summed over the days, so a test holds across a
-/// UTC midnight.
+/// A's practice claim counts by outcome, summed over days, so a test holds across UTC midnight.
 async fn claim_counts(app: &Arc<App>) -> BTreeMap<String, i64> {
     let mut counts = BTreeMap::new();
     for row in store!(app, |t| t.economy_practice_claim_counts()) {
@@ -1944,18 +1610,11 @@ async fn claim_counts(app: &Arc<App>) -> BTreeMap<String, i64> {
 }
 
 fn counted(counts: &[(&str, i64)]) -> BTreeMap<String, i64> {
-    counts
-        .iter()
-        .map(|(outcome, count)| ((*outcome).to_string(), *count))
-        .collect()
+    counts.iter().map(|(outcome, count)| ((*outcome).to_string(), *count)).collect()
 }
 
-/// What each `practice.claim.refused` line logged, in order.
 fn refused_lines(logs: &RecordingLogger) -> Vec<Value> {
-    logs.named("practice.claim.refused")
-        .into_iter()
-        .map(|entry| entry.data["data"].clone())
-        .collect()
+    logs.named("practice.claim.refused").into_iter().map(|entry| entry.data["data"].clone()).collect()
 }
 
 #[test]
@@ -1975,8 +1634,8 @@ fn claim_buckets_are_paid_and_each_refusal_by_its_answer() {
             "result_mismatch",
         ]
     );
-    // A refusal's bucket is named as the claim's answer names it. `voided` has no game here (a
-    // Glitch's void): this and the store's walk of every bucket cover it.
+    // A refusal's bucket is named as the answer names it. `voided` (a Glitch's void) has no game here; the
+    // store's walk covers it.
     for bucket in ClaimBucket::ALL {
         if let ClaimBucket::Refused(reason) = bucket {
             assert_eq!(json!(bucket.name()), json!(reason));
@@ -1988,52 +1647,27 @@ fn claim_buckets_are_paid_and_each_refusal_by_its_answer() {
 async fn every_claim_outcome_counts_once_in_its_bucket() {
     let logs = record_logs();
     let (off, token) = authed_with(economy_app(false).await).await;
-    assert_eq!(
-        claim(&off, &token, "practice-count-off", "loss", &[]).await,
-        refusal("economy_off")
-    );
+    assert_eq!(claim(&off, &token, "practice-count-off", "loss", &[]).await, refusal("economy_off"));
     assert_eq!(claim_counts(&off).await, counted(&[("economy_off", 1)]));
 
     let (app, token) = authed().await;
     let setup = setup(Difficulty::Easy, Vec::new());
-    assert_eq!(
-        claim(&app, &token, "practice-never-issued", "loss", &[]).await,
-        refusal("unknown_seed")
-    );
+    assert_eq!(claim(&app, &token, "practice-never-issued", "loss", &[]).await, refusal("unknown_seed"));
     insert(&app, "practice-count-expired", &setup, now_ms() - TTL_MS - 1).await;
-    assert_eq!(
-        claim(&app, &token, "practice-count-expired", "loss", &[]).await,
-        refusal("expired")
-    );
-    // A forged log: the human's first action under the wrong nonce.
+    assert_eq!(claim(&app, &token, "practice-count-expired", "loss", &[]).await, refusal("expired"));
     insert(&app, "practice-count-forged", &setup, now_ms()).await;
     let forged = [Action::new(ActionBody::Concede, PlayerId::P2, "h1")];
-    assert_eq!(
-        claim(&app, &token, "practice-count-forged", "loss", &forged).await,
-        refusal("does_not_fold")
-    );
+    assert_eq!(claim(&app, &token, "practice-count-forged", "loss", &forged).await, refusal("does_not_fold"));
     insert(&app, "practice-count-unfinished", &setup, now_ms()).await;
-    assert_eq!(
-        claim(&app, &token, "practice-count-unfinished", "loss", &[]).await,
-        refusal("not_finished")
-    );
+    assert_eq!(claim(&app, &token, "practice-count-unfinished", "loss", &[]).await, refusal("not_finished"));
     let (mismatched, _) = issue(&app, &token).await;
     let (log, _, _) = play(&mismatched, &kept_setup(&app, &mismatched).await, Human::Concede);
-    assert_eq!(
-        claim(&app, &token, &mismatched, "win", &log).await,
-        refusal("result_mismatch")
-    );
-    assert_eq!(
-        claim(&app, &token, &mismatched, "win", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &mismatched, "win", &log).await, refusal("result_mismatch"));
+    assert_eq!(claim(&app, &token, &mismatched, "win", &log).await, refusal("already_claimed"));
     let (paid, _) = issue(&app, &token).await;
     let (log, _, _) = play(&paid, &kept_setup(&app, &paid).await, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
-    assert_eq!(
-        claim(&app, &token, &paid, "loss", &log).await,
-        first_paid(JLORE_PRACTICE_LOSS, xp, false)
-    );
+    assert_eq!(claim(&app, &token, &paid, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
 
     assert_eq!(
         claim_counts(&app).await,
@@ -2062,8 +1696,7 @@ async fn every_claim_outcome_counts_once_in_its_bucket() {
     );
 }
 
-/// A refusal before the burn counts best effort: a count the store fails is logged, and the claim
-/// answers as it did before the counts.
+/// A refusal before the burn counts best effort: a failing count is logged.
 #[tokio::test]
 async fn a_refusal_whose_count_fails_answers_as_before() {
     let logs = record_logs();
@@ -2074,10 +1707,7 @@ async fn a_refusal_whose_count_fails_answers_as_before() {
         }
         Ok(())
     }));
-    assert_eq!(
-        claim(&app, &token, "practice-never-issued", "loss", &[]).await,
-        refusal("unknown_seed")
-    );
+    assert_eq!(claim(&app, &token, "practice-never-issued", "loss", &[]).await, refusal("unknown_seed"));
     fake_ref(&app).lock().await.on_call = None;
     assert_eq!(claim_counts(&app).await, BTreeMap::new());
     assert_eq!(logs.named("practice.claim.countFailed").len(), 1);
@@ -2087,9 +1717,8 @@ async fn a_refusal_whose_count_fails_answers_as_before() {
     );
 }
 
-/// [[R2422000]]: a claim whose pay finds the seed marked by another settle answers
-/// `already_claimed` and counts nothing: the settle that marked it counted it. The rival's mark is
-/// made here without its count, so the counts show this claim's alone.
+/// [[R2422000]]: a pay finding the seed marked by another settle answers `already_claimed` and counts
+/// nothing; the rival's mark is made without its count.
 #[tokio::test]
 async fn a_claim_another_settle_marked_first_counts_nothing_more() {
     let logs = record_logs();
@@ -2099,35 +1728,21 @@ async fn a_claim_another_settle_marked_first_counts_nothing_more() {
     let rival = seed.clone();
     fake_ref(&app).lock().await.before_call = Some(Arc::new(move |called: &str, tables: &mut FakeTables| {
         if called == "economy.practiceSeeds.settle"
-            && let Some(held) = tables
-                .economy
-                .practice_seeds
-                .iter_mut()
-                .find(|held| held.seed == rival)
+            && let Some(held) = tables.economy.practice_seeds.iter_mut().find(|held| held.seed == rival)
         {
-            held.settled = Some(PracticeSettled {
-                outcome: PracticeOutcome::Paid,
-                at: now_ms(),
-            });
+            held.settled = Some(PracticeSettled { outcome: PracticeOutcome::Paid, at: now_ms() });
             held.claim = None;
         }
         CallOutcome::Proceed
     }));
-    assert_eq!(
-        claim(&app, &token, &seed, "loss", &log).await,
-        refusal("already_claimed")
-    );
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     fake_ref(&app).lock().await.before_call = None;
 
     assert_unpaid(&app).await;
     assert_eq!(claim_counts(&app).await, BTreeMap::new());
-    assert_eq!(
-        refused_lines(&logs),
-        vec![json!({ "seed": seed, "reason": "already_claimed" })]
-    );
+    assert_eq!(refused_lines(&logs), vec![json!({ "seed": seed, "reason": "already_claimed" })]);
 }
 
-/// [[R2422000]]: the sweep counts each claim it settles, once, as the settle that marks it.
 #[tokio::test]
 async fn the_sweep_counts_each_claim_it_settles_once() {
     let (app, token) = authed().await;
@@ -2138,10 +1753,7 @@ async fn the_sweep_counts_each_claim_it_settles_once() {
     // Both burns committed and the server died before their settles ran.
     let claimed_at = now_ms() - GRACE_MS - 1;
     for (seed, log) in [(seed.as_str(), log), (unfinished, Vec::new())] {
-        let kept = PracticeClaim {
-            result: ClaimedResult::Loss,
-            log,
-        };
+        let kept = PracticeClaim { result: ClaimedResult::Loss, log };
         assert!(store!(app, |t| t.economy_practice_seed_claim(A, seed, claimed_at, &kept)));
     }
 
@@ -2152,7 +1764,6 @@ async fn the_sweep_counts_each_claim_it_settles_once() {
     assert_eq!(claim_counts(&app).await, counts);
 }
 
-/// The browser's worker's game (`apps/web/src/practice/claim.test.ts` records it).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Fixture {
@@ -2166,9 +1777,8 @@ struct Fixture {
 
 #[tokio::test]
 async fn r1303002_r2560000_the_game_the_worker_played_folds_and_pays() {
-    // A recorded game: the browser dealt it from the pools as they are (`practice-claim.json`, a random
-    // deck), so it folds only on them, not as the pool probe (#3117) rotates them, and it is re-recorded
-    // by `claim.test.ts` when a card joins a pool. The hold goes to the blocking jobs the claim runs.
+    // A recorded game, dealt from the pools as they are (`practice-claim.json`), so it folds only unrotated;
+    // `claim.test.ts` re-records it when a pool grows. The hold reaches the claim's blocking jobs.
     let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
     let fixture: Fixture = serde_json::from_str(include_str!("../fixtures/practice-claim.json"))
         .expect("the fixture is a practice claim");
@@ -2183,7 +1793,6 @@ async fn r1303002_r2560000_the_game_the_worker_played_folds_and_pays() {
                     it again with `JACKIOH_RECORD_PRACTICE_CLAIM=1 pnpm --dir apps/web exec vitest run \
                     src/practice/claim.test.ts`";
 
-    // The measurement the issue asks for: one verification of the worker's game.
     let started = Instant::now();
     let verified = practice::verify(pinned(), &fixture.seed, &setup, fixture.result, &fixture.log);
     let ms = started.elapsed().as_millis();
@@ -2200,14 +1809,7 @@ async fn r1303002_r2560000_the_game_the_worker_played_folds_and_pays() {
     let xp = game_xp(GameMode::Practice, human_actions(&fixture.log), won == Some(true));
     let jlore = jackioh_server::economy::rewards::game_jlore(GameMode::Practice, won);
     assert_eq!(
-        claim(
-            &app,
-            &token,
-            &fixture.seed,
-            result_name(fixture.result),
-            &fixture.log
-        )
-        .await,
+        claim(&app, &token, &fixture.seed, result_name(fixture.result), &fixture.log).await,
         first_paid(jlore, xp, false),
         "{rerecord}"
     );

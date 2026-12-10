@@ -1,16 +1,9 @@
-//! Stinkyscape #77 Yuma (SPEC §8.10 row 77). (1) Unit, Epic, 1/3 → 2/6, Flying ((2) and 1/8 → 2/16
-//! until issue #4783, catalog data).
-//!   Base:    "Flying\nCry: At the start of your opponent's next turn, make them a trade offer: you give
-//!            them a card from your hand, then they Discover one of theirs to give you."
-//!   Radiant: "Flying, Lucky 1\nCry: …" (the same Cry)
-//!
-//! Flying is a printed keyword the engine plays; since #2521 it is no Starship Piece, so its death fuses
-//! nothing (R1852000 reads the keyword). Cry (R1): `trade_offer`
-//! (R1845002): a delayed effect due at the start of the opponent's next turn, a countdown badge on its
-//! side, that comes whatever becomes of Yuma (R76); with a card in each hand its controller picks one of
-//! theirs, it goes to the opponent's hand as theirs (R12), then the opponent Discovers one of their other
-//! hand cards and it comes to its controller's; either hand empty, nothing is asked. R1877001: the offer
-//! carries the Lucky Yuma has as it is made (§6.1, R1438), so the Radiant face's Lucky 1 draws the
+//! Stinkyscape #77 Yuma (SPEC §8.10 row 77, §6.1, R1, R1845002, R76, R12, R1877001, R1438, R1852000).
+//! Cry: `trade_offer` (R1845002): a delayed effect due at the start of the opponent's next turn, a
+//! countdown badge on its side, that comes whatever becomes of Yuma (R76); with a card in each hand its
+//! controller gives one of theirs, drawn (R5710000), to the opponent's hand as theirs (R12), then the opponent
+//! Discovers one of their other hand cards and it comes to its controller's; either hand empty, nothing
+//! is asked. R1877001: the offer carries the Lucky Yuma has as it is made, so Radiant's Lucky 1 draws the
 //! Discover's options twice and keeps the set whose cheapest card costs most. Declares no numbers.
 
 use jackioh_engine::prelude::*;
@@ -22,33 +15,19 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|_ctx| vec![trade_offer()])),
         ..Script::default()
     };
-    // The same script: the Radiant face's Lucky 1 is printed, and the offer reads it (R1877001).
+    // Same script: Radiant's Lucky 1 is printed, and the offer reads it (R1877001).
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #77 Yuma — SPEC §8.10 row 77, BUILD M12 row S 77 (R1845002). The prompts' answerers (legal
-// actions, the policy, the timeout, the AI) are the engine's (R1845002); the Lucky draw's comparator is
-// proven on the engine's fixture (R1877001).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
+    const FREEBIE: &str = "core-010";
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FREEBIE: &str = "core-010"; // Rapid Replenish: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: a Spell
-    const FLOOD: &str = "core-017"; // Flood: a Spell
-
-    /// A board where p1 plays Yuma (Radiant if `radiant`) beside a vanilla Unit, holding `mine`, p2 holding
-    /// `theirs`, then ends the turn.
+    /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(mine.as_array().cloned().unwrap_or_default());
@@ -90,7 +69,7 @@ mod tests {
     }
 
     #[test]
-    fn r1845002_its_cry_makes_a_trade_offer_you_give_then_they_discover_one_back() {
+    fn r1845002_r5710000_its_cry_makes_a_trade_offer_you_give_at_random_then_they_discover_one_back() {
         let mut s = scenario(json!({
             "seed": "yuma-badge",
             "p1": { "hand": [ID, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
@@ -101,15 +80,24 @@ mod tests {
         assert_eq!(s.state().delayed[0].resume.hook, TRADE_OFFER_HOOK);
         assert!(s.state().pending.is_none(), "nothing asked on p1's turn");
 
-        let mut s = offered(false, "yuma", json!([MENACE, FILLER]), json!([VANILLA, HIT_JOB]));
-        let pending = s.state().pending.clone().expect("p1 gives");
-        assert_eq!((pending.player_id, pending.kind), (P1, PromptKind::Hand));
-        let menace = held(&s, P1, MENACE);
-        pick(&mut s, &menace);
-        assert_eq!(s.card(menace.as_str()).zone, Zone::Hand { player: P2 });
+        // R5710000: at p2's turn start p1's give is drawn from its hand; p2 Discovers.
+        let mut s = scenario(json!({
+            "seed": "yuma",
+            "p1": { "hand": [ID, MENACE, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
+            "p2": { "hand": [VANILLA, HIT_JOB], "library": filler(8) },
+        }));
+        s.state_mut().players.p1.auto_end_turn = Some(false);
+        s.play(ID, json!({ "zone": 2 }));
+        let mine = [held(&s, P1, MENACE), held(&s, P1, FILLER)];
+        s.end_turn();
+        let given: Vec<&String> = mine
+            .iter()
+            .filter(|id| s.card(id.as_str()).zone == Zone::Hand { player: P2 })
+            .collect();
+        assert_eq!(given.len(), 1, "p1 gave one of its two cards");
         let pending = s.state().pending.clone().expect("p2 Discovers");
         assert_eq!((pending.player_id, pending.kind), (P2, PromptKind::Discover));
-        assert!(!option_ids(&s).contains(&menace), "never the given card back");
+        assert!(!option_ids(&s).contains(given[0]), "never the given card back");
         let hit_job = held(&s, P2, HIT_JOB);
         pick(&mut s, &hit_job);
         assert_eq!(s.card(hit_job.as_str()).zone, Zone::Hand { player: P1 });
@@ -125,10 +113,20 @@ mod tests {
         let me = s.card(ID).clone();
         assert!(!has_keyword(&s.stats(&me).keywords, KeywordKind::StarshipPiece));
         // The testkit's `pick` named in full: this module's own `pick` answers prompts.
-        s.play(HIT_JOB, json!({ "targets": jackioh_engine::testkit::pick::instance(&me) }));
+        s.play(
+            HIT_JOB,
+            json!({ "targets": jackioh_engine::testkit::pick::instance(&me) }),
+        );
         s.expect_in_zone(&me, "graveyard");
-        assert!(dormant_starship_of(s.state(), P1).is_none(), "no Dormant Starship");
-        assert!(!s.events().iter().any(|event| matches!(event, GameEvent::StarshipFused { .. })));
+        assert!(
+            dormant_starship_of(s.state(), P1).is_none(),
+            "no Dormant Starship"
+        );
+        assert!(
+            !s.events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::StarshipFused { .. }))
+        );
     }
 
     #[test]
@@ -141,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn r1877001_radiant_is_a_2_6_with_lucky_1_carried_into_the_offer() {
+    fn r1877001_r6216000_radiant_is_a_4_6_with_lucky_1_carried_into_the_offer() {
         let mut s = scenario(json!({
             "seed": "yuma-radiant",
             "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "field": [VANILLA], "library": filler(8), "mana": 10 },
@@ -150,7 +148,7 @@ mod tests {
         s.play(ID, json!({ "zone": 2 }));
         let me = s.unit(P1, 2).expect("Yuma").id;
         let stats = s.stats(me.as_str());
-        assert_eq!((stats.attack, stats.health), (2, 6));
+        assert_eq!((stats.attack, stats.health), (4, 6));
         assert_eq!(lucky_on(s.state(), s.card(me.as_str())), 1);
         assert_eq!(
             s.state().delayed[0].resume.data.get(TRADE_OFFER_LUCKY_KEY),
@@ -160,7 +158,11 @@ mod tests {
         let s = offered(false, "yuma-base", json!([FILLER]), json!([VANILLA]));
         assert!(
             s.state().pending.is_some()
-                && !s.state().delayed.iter().any(|offer| offer.resume.data.contains_key(TRADE_OFFER_LUCKY_KEY)),
+                && !s
+                    .state()
+                    .delayed
+                    .iter()
+                    .any(|offer| offer.resume.data.contains_key(TRADE_OFFER_LUCKY_KEY)),
             "the base face carries none"
         );
     }
@@ -169,9 +171,7 @@ mod tests {
     fn r1877001_radiant_offers_a_set_no_cheaper_than_the_base_face_on_the_same_seed() {
         let theirs = json!([FREEBIE, FILLER, VANILLA, HIT_JOB, MENACE, FLOOD, FREEBIE]);
         let cheapest = |radiant: bool, seed: &str| {
-            let mut s = offered(radiant, seed, json!([FILLER]), theirs.clone());
-            let filler = held(&s, P1, FILLER);
-            pick(&mut s, &filler);
+            let s = offered(radiant, seed, json!([FILLER]), theirs.clone());
             assert_eq!(option_ids(&s).len(), DISCOVER_OPTIONS as usize);
             option_ids(&s)
                 .iter()

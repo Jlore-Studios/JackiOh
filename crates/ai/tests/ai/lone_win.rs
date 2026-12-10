@@ -1,24 +1,22 @@
-//! R4608000 (issue #4608): `decide` ranks a finalist whose line won on determinization 0, the world the
-//! beam searched, and on none of the other worlds it was scored on by its mean on those others
-//! (`finalist_means`), so a win only world 0 shows counts once another world confirms it.
+//! R4608000 (issue #4608): `decide` ranks a finalist whose line won on determinization 0 (the world the
+//! beam searched) and on none of its other worlds by its mean on those others (`finalist_means`), so a win
+//! only world 0 shows counts once another world confirms it.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, act, ai_options, close, det};
 
-/// A won game's score, as `evaluate_priced` gives it on turn 5.
+/// A won game's score on turn 5.
 const W: f64 = AI_EVAL.win - 5.0;
 /// TG #18 Knife Juggler: (1) 3/2, after you summon a Unit, 1 damage to a random enemy.
 const JUGGLER: &str = "traininggrounds-018";
-/// Right-house defender (#3): (1) 1/1, the Unit whose summon throws the knife.
+/// Core #3 defender: (1) 1/1, the Unit whose summon throws the knife.
 const DEFENDER: &str = "core-003";
 /// C+ #5 Guy Att: (2) 6/8, the board play.
 const GUY_ATT: &str = "classicplus-005";
-/// The seeds each scene test decides on.
 const SEEDS: usize = 100;
 
-/// The finalist an exact style plays given these means (no draw at a temperature of 0).
 fn picked(means: &[f64]) -> usize {
     pick_finalist(means, 0.0, &mut create_rng("r4608000", 0))
 }
@@ -45,7 +43,6 @@ fn r4608000_a_win_on_two_worlds_keeps_the_plain_mean() {
 
 #[test]
 fn r4608000_a_decision_that_scored_one_world_keeps_today_s_order() {
-    // The counter or the clock stopped every other world: there is nothing to confirm the win with.
     let means = finalist_means(&[vec![W], vec![5.0]]);
     assert_eq!(means, vec![W, 5.0]);
     assert_eq!(picked(&means), 0);
@@ -60,25 +57,22 @@ fn r4608000_a_row_not_won_on_world_zero_keeps_the_plain_mean() {
 
 #[test]
 fn r4608000_a_lone_win_beside_a_loss_is_ranked_by_the_others() {
-    // A loss on another world is no win there: the line is ranked by the loss and the position.
     let means = finalist_means(&[vec![W, -W + 5.0, 10.0]]);
     close(means[0], (-W + 15.0) / 2.0);
 }
 
 #[test]
 fn r4608000_every_other_row_keeps_the_plain_mean_to_the_bit() {
-    // Not won on world 0, and won on two worlds: no lone win.
     let rows = vec![vec![0.1, 0.2, 0.3], vec![W, W - 1.0, 0.7]];
     let means = finalist_means(&rows);
     for (row, mean) in rows.iter().zip(&means) {
-        // The plain sum: the world-0 score, each other world's added in order, over the worlds scored.
         let plain = row.iter().skip(1).fold(row[0], |total, score| total + score) / f64::from(3);
         assert_eq!(mean.to_bits(), plain.to_bits(), "{row:?}: {mean} vs {plain}");
     }
 }
 
-/// The AI's turn 5 with 2 crystals: the Juggler then the defender throws one knife at a random enemy,
-/// the opponent's hero on 1 health or its Big D-fender (Core #1, 0/7); Guy Att spends the same crystals.
+/// The AI's turn 5 with 2 crystals: the Juggler then the defender throws one knife at a random enemy, the
+/// opponent's hero on 1 health or its Big D-fender (Core #1, 0/7); Guy Att spends the same crystals.
 fn knife_turn() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -100,7 +94,6 @@ fn hand_id(state: &GameState, def: &str) -> String {
         .unwrap_or_else(|| panic!("{def} is not in hand"))
 }
 
-/// Whether `action` plays the card of `def` from the AI's hand.
 fn plays(state: &GameState, action: &ActionBody, def: &str) -> bool {
     let id = hand_id(state, def);
     matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id)
@@ -126,20 +119,26 @@ struct Run {
 }
 
 impl Run {
-    /// The worlds on which the knife is lethal.
     fn won(&self) -> Vec<bool> {
         self.gamble.iter().map(|score| *score > won_floor()).collect()
     }
 
-    /// Whether the board play wins on no world: a reply that ends the game for the AI whatever it
-    /// does leaves nothing to compare.
+    /// Whether the board play outscores the knife on every world. A world may deal the opponent a reply that
+    /// punishes the board play more (R380), and there the plain mean rightly prefers the knife (R4608000).
+    fn board_better_everywhere(&self) -> bool {
+        self.board
+            .iter()
+            .zip(&self.gamble)
+            .all(|(board, gamble)| board > gamble)
+    }
+
     fn clean(&self) -> bool {
         self.board.iter().all(|score| *score <= won_floor())
     }
 }
 
-/// Every seed's run. Decide's worlds are rebuilt from its stream: at `AI_STYLE_EXACT` its only draws
-/// are the determinizations'.
+/// Every seed's run. Decide's worlds are rebuilt from its stream: at `AI_STYLE_EXACT` its only draws are
+/// the determinizations'.
 fn runs() -> Vec<Run> {
     let state = knife_turn();
     let public = redact(&state, AI);
@@ -210,7 +209,7 @@ fn r4608000_the_ai_makes_the_board_play_when_only_its_searched_world_rolls_letha
                 run.decision.action,
                 run.decision.reason
             );
-        } else if won.iter().all(|won| !won) {
+        } else if won.iter().all(|won| !won) && run.board_better_everywhere() {
             none += 1;
             assert!(
                 plays(&state, &run.decision.action, GUY_ATT),

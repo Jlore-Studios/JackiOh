@@ -1,8 +1,7 @@
-//! The delayed kinds (docs/classic-sets.md B5 E27, E28, R458): a destroy at your next turn's start, at a
-//! unit (Classic #20) or over a scope (its Radiant); your hand discarded at the end of this or your *next*
-//! turn (Classic #37); `delay`'s `next`; a start-of-turn effect for the rest of the game (Classic+ #52), run
-//! in R62's delayed stage in creation order, once a turn, and stacking; and its end-of-turn form
-//! (Stinkyscape #39, R1861002).
+//! The delayed kinds (B5 E27, E28, R458): a destroy at your next turn's start, of a unit (Classic #20) or a
+//! scope (its Radiant); your hand discarded at the end of this or your *next* turn (Classic #37); `delay`'s
+//! `next`; a rest-of-game start-of-turn effect (Classic+ #52), in R62's delayed stage in creation order, once
+//! a turn, stacking; its end-of-turn form (Stinkyscape #39, R1861002).
 
 use jackioh_engine::effects::delay::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::effects::discard_hand_at_turn_end;
@@ -19,7 +18,7 @@ use jackioh_engine::zones::{
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, put, setup_catalog, slot,
+    act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, put_at, setup_catalog, slot,
 };
 use crate::rules::fixtures::turn::{
     LOG_LANE, TURN_SCRIPTS, contract, contract_ask, contract_end, doom, doom_all, hurrah, later, log_card,
@@ -44,18 +43,13 @@ fn playing(seed: &str) -> GameState {
         )
         .state;
     }
-    put(
-        &mut state,
-        &log_card().id,
-        slot(P2, Row::Backrow, LOG_LANE),
-        json!({}),
-    );
+    put_at(&mut state, &log_card().id, slot(P2, Row::Backrow, LOG_LANE));
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
 }
 
-/// Put `def_id` in `player`'s hand and play it, `extra` merged into the action.
+/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
 fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
     let card = in_hand(state, def_id, player, 1)
         .into_iter()
@@ -105,7 +99,7 @@ mod b5_e27_a_destroy_at_the_start_of_your_next_turn_r458 {
     #[test]
     fn r458_the_chosen_unit_is_destroyed_at_the_start_of_its_makers_next_turn_not_the_opponents() {
         let mut state = playing("doom");
-        let victim = put(&mut state, "fx-25", slot(P2, Row::Units, 1), json!({}));
+        let victim = put_at(&mut state, "fx-25", slot(P2, Row::Units, 1));
         let cast = play(
             &mut state,
             P1,
@@ -143,7 +137,7 @@ mod b5_e27_a_destroy_at_the_start_of_your_next_turn_r458 {
     #[test]
     fn r458_it_is_a_destroy_indestructible_ignores_it_r46() {
         let mut state = playing("doom-indestructible");
-        let victim = put(&mut state, "fx-25", slot(P2, Row::Units, 1), json!({}));
+        let victim = put_at(&mut state, "fx-25", slot(P2, Row::Units, 1));
         find_instance_mut(&mut state, &victim.id)
             .expect("the victim")
             .granted_keywords = vec![json_as(json!({ "kind": "Indestructible" }))];
@@ -161,7 +155,7 @@ mod b5_e27_a_destroy_at_the_start_of_your_next_turn_r458 {
     #[test]
     fn r458_r174_it_fizzles_once_the_unit_leaves_the_field_even_when_the_unit_comes_back() {
         let mut state = playing("doom-fizzle");
-        let victim = put(&mut state, "fx-25", slot(P2, Row::Units, 1), json!({}));
+        let victim = put_at(&mut state, "fx-25", slot(P2, Row::Units, 1));
         let mut cast = play(
             &mut state,
             P1,
@@ -194,8 +188,8 @@ mod b5_e27_a_destroy_at_the_start_of_your_next_turn_r458 {
     #[test]
     fn r458_all_enemy_units_then_the_ones_standing_as_it_resolves_not_a_list_fixed_when_it_was_made() {
         let mut state = playing("doom-all");
-        let early = put(&mut state, "fx-25", slot(P2, Row::Units, 1), json!({}));
-        let mine = put(&mut state, "fx-5", slot(P1, Row::Units, 1), json!({}));
+        let early = put_at(&mut state, "fx-25", slot(P2, Row::Units, 1));
+        let mine = put_at(&mut state, "fx-5", slot(P1, Row::Units, 1));
         let cast = play(&mut state, P1, &doom_all().id, json!({})).state;
         let entries: Vec<Value> = cast
             .delayed
@@ -205,7 +199,7 @@ mod b5_e27_a_destroy_at_the_start_of_your_next_turn_r458 {
         assert_eq!(entries, vec![json!([DELAYED_DESTROY_HOOK, null])]);
 
         let mut theirs = pass(&cast).state;
-        let late = put(&mut theirs, "fx-26", slot(P2, Row::Units, 2), json!({}));
+        let late = put_at(&mut theirs, "fx-26", slot(P2, Row::Units, 2));
         let back = pass(&theirs).state;
         assert!(!on_field(&back, &early.id));
         assert!(!on_field(&back, &late.id));
@@ -230,7 +224,7 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let discarded = discarded_of(&events, P1);
         assert_eq!(discarded.len(), held);
         assert!(after.players.p1.hand.is_empty());
-        // p2 drew for their turn; nothing of theirs was discarded.
+        // p2 drew for their turn, discarding nothing.
         assert!(after.players.p2.hand.len() >= other);
     }
 
@@ -304,7 +298,7 @@ mod b5_e27_your_hand_discarded_at_the_end_of_this_turn_or_your_next_r458 {
         let ReduceResult {
             state: mine, events, ..
         } = pass(&theirs);
-        // Discarded at the end of p2's turn; the one card left is the draw of p1's own turn.
+        // Discarded at p2's end of turn; the card left is p1's draw.
         assert_eq!(discarded_of(&events, P1).len(), held);
         let drawn: Vec<Value> = events_of_type(&events, GameEventType::Drawn)
             .into_iter()
@@ -477,7 +471,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
                 json!({ "type": "mulligan", "keep": keep, "playerId": player }),
             );
         }
-        // The note log is not part of an action-built game, so this one reads the prompt and the work.
+        // An action-built game has no note log: read the prompt and the work.
         let held = state
             .players
             .p1
@@ -502,7 +496,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
             json!({ "type": "endTurn", "playerId": "p2" }),
         );
 
-        // p1's start of turn 3 is asking, before its draw and main phase.
+        // p1's start of turn 3 asks, before its draw and main phase.
         assert_eq!(state.active, P1);
         assert_eq!(state.phase, Phase::Start);
         assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
@@ -528,7 +522,7 @@ mod b5_e28_for_the_rest_of_the_game_at_the_start_of_your_turn_r458 {
         );
         assert_eq!(state.phase, Phase::Main);
         assert!(state.pending.is_none());
-        // It ran once: after the answer the turn went on to its draw, not back to the effect.
+        // It ran once: answered, the turn went on to its draw.
         assert_eq!(state.players.p1.hand.len(), hand + 1);
 
         let replayed = fold(&json_as(json!({ "seed": seed, "decks": decks, "log": log })));

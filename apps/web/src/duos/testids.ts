@@ -37,6 +37,8 @@ export const duosTestid = {
   resultJlore: "duos-result-jlore",
   /** #1755: the rail's "Result", while "View the board" has folded the result panel. */
   resultReopen: "duos-result-reopen",
+  /** R6234000: the board's result chip opening the team's result panel. */
+  resultOpen: "duos-result-open",
   /** R2092000: the result panel's Play again, and its status line. */
   resultAgain: "duos-result-again",
   resultAgainStatus: "duos-result-again-status",

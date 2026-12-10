@@ -9,7 +9,7 @@ import { DECK_NAME_MAX_LENGTH, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh
 import type { DecksResponse } from "../../../apps/web/src/net/api.ts";
 import PlayRoute, { playTestid } from "../../../apps/web/src/routes/play.tsx";
 import { playGroupTestid } from "../../../apps/web/src/routes/playTestids.ts";
-import { setShips } from "../../../apps/web/src/wire/catalog.ts";
+import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 
 const VIEWPORTS = [
@@ -26,8 +26,11 @@ function byTestid(testid: string): string {
   return `[data-testid="${testid}"]`;
 }
 
-/** Validator L3's deckable cards: no token by flag or tag, none of an unshipped set (R1420). */
-const DECKABLE = Object.values(CATALOG).filter((def) => !def.token && !def.tags.includes("Token") && setShips(def.set));
+/** Validator L3's deckable cards, read from the pool's own `poolFrom` (no Token, R251; no card only a rule makes,
+    R5497000; none of a set not shipped yet, R1420), kept in catalog order so the `DECKABLE.slice(0, DECK_SIZE)`
+    fixture deck stays the same cards. #5543: a copy of that rule here missed R5497000's Dormant Starship. */
+const POOL_IDS: ReadonlySet<string> = new Set(poolFrom({ version: CATALOG_VERSION, cards: CATALOG }, null));
+const DECKABLE = Object.values(CATALOG).filter((def) => POOL_IDS.has(def.id));
 
 const DECK_ID = "00000000-0000-4000-8000-000000000001";
 const SAVED_AT = 0;

@@ -9,6 +9,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   EDGE_CACHED_READ,
+  PLAY_RATES_EDGE_FRESH_SECONDS,
+  STATS_CACHED_READ,
+  STATS_EDGE_FRESH_SECONDS,
+  STATS_EDGE_KEEP_SECONDS,
+  STATS_LOAD_STEPS,
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
@@ -50,7 +55,71 @@ const ENVIRONMENTS = [
   { label: "staging", worker: config.env.staging, name: "jackioh-staging", origin: "https://staging.jackioh.com" },
 ] as const;
 
-describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin }) => {
+/** Cloudflare's instance types and their memory in MiB, smallest first (Containers, "Limits and Instance
+ *  Types"). A custom type and the aliases `dev` and `standard` are not here, so neither passes (#6006). */
+const INSTANCE_MEMORY_MIB = {
+  lite: 256,
+  basic: 1024,
+  "standard-1": 4096,
+  "standard-2": 6144,
+  "standard-3": 8192,
+  "standard-4": 12_288,
+} as const;
+type InstanceType = keyof typeof INSTANCE_MEMORY_MIB;
+
+/** #6006: no site runs a type above this one, what both ran when the issue was written. */
+const INSTANCE_CEILING = "standard-1" satisfies InstanceType;
+
+/** #6006: a smaller type is allowed once the measured peak, times this, is under the type's memory. */
+const PEAK_HEADROOM = 2;
+
+/** #6006's measure: each site's highest `max.memory` in MiB, from Cloudflare's container metrics, and the
+ *  days it covers. Whoever lowers a site's `instance_type` first reads a week that holds deploys, a `/stats`
+ *  visit, a ranked game against a ladder bot and the hourly roll-up, and writes its peak here. */
+const MEASURED_PEAK_MIB = {
+  production: { peak: 3891, from: "2026-12-04", to: "2026-12-08" },
+  staging: { peak: 4106, from: "2026-12-04", to: "2026-12-08" },
+} as const;
+
+function isInstanceType(type: unknown): type is InstanceType {
+  return typeof type === "string" && Object.hasOwn(INSTANCE_MEMORY_MIB, type);
+}
+
+/** Whether #6006 lets a site whose measured peak is `peakMib` run `type`: the ceiling always, a smaller
+ *  type with the headroom, a larger or unlisted one never. */
+function mayRun(type: unknown, peakMib: number): boolean {
+  if (!isInstanceType(type)) return false;
+  if (type === INSTANCE_CEILING) return true;
+  const memory = INSTANCE_MEMORY_MIB[type];
+  return memory < INSTANCE_MEMORY_MIB[INSTANCE_CEILING] && peakMib * PEAK_HEADROOM < memory;
+}
+
+describe("#6006 the instance type a measured peak allows", () => {
+  it("allows standard-1 whatever the peak, and nothing above it or off Cloudflare's list", () => {
+    for (const peak of [0, MEASURED_PEAK_MIB.staging.peak]) {
+      expect(mayRun("standard-1", peak)).toBe(true);
+      for (const type of ["standard-2", "standard-3", "standard-4", "standard", "dev", "", undefined, { memory_mib: 8192 }]) {
+        expect(mayRun(type, peak), JSON.stringify(type)).toBe(false);
+      }
+    }
+  });
+
+  it("allows a smaller type only when the peak is under half its memory", () => {
+    expect(mayRun("basic", 511)).toBe(true);
+    expect(mayRun("basic", 512)).toBe(false);
+    expect(mayRun("lite", 127)).toBe(true);
+    expect(mayRun("lite", 128)).toBe(false);
+  });
+
+  it("allows neither site a smaller type on the peaks measured so far", () => {
+    for (const { peak } of Object.values(MEASURED_PEAK_MIB)) {
+      expect(mayRun("basic", peak)).toBe(false);
+      expect(mayRun("lite", peak)).toBe(false);
+    }
+  });
+});
+
+describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, origin }) => {
   it("is its own Worker, serving the web build", () => {
     expect(worker.name).toBe(name);
     expect(worker.assets.directory).toBe("./apps/web/dist");
@@ -77,10 +146,16 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     expect(worker.triggers.crons).toEqual(["23 14 * * *", DAILY_SWEEP_CRON]);
   });
 
-  it("runs the server on standard-1 (1/2 vCPU, 4 GiB), which holds the card statistics' load", () => {
-    // 2026-11-28: on `basic` (1/4 vCPU, 1 GiB) both sites' servers went silent from the load's start and were
-    // killed (exit 137), so /stats never loaded (deploy-staging runs 46141283000 and 46160308439).
-    expect(worker.containers[0]?.instance_type).toBe("standard-1");
+  it("#6006 runs the server on an instance type Cloudflare lists, never one above standard-1", () => {
+    const type: unknown = worker.containers[0]?.instance_type;
+    expect(isInstanceType(type), JSON.stringify(type)).toBe(true);
+    expect(INSTANCE_MEMORY_MIB[type as InstanceType]).toBeLessThanOrEqual(INSTANCE_MEMORY_MIB[INSTANCE_CEILING]);
+  });
+
+  it("#6006 runs a type below standard-1 only once the site's measured peak is under half that type's memory", () => {
+    // On `basic` (1/4 vCPU, 1 GiB) both servers were killed under the card statistics' load (exit 137;
+    // deploy-staging run 46141283000), and the measured peaks still stand near standard-1's 4 GiB.
+    expect(mayRun(worker.containers[0]?.instance_type, MEASURED_PEAK_MIB[label].peak), `${label}: record the week's peak in MEASURED_PEAK_MIB before lowering`).toBe(true);
   });
 
   it("holds the server's settings that are not secrets, its own origin among them, and no secret", () => {
@@ -89,8 +164,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     for (const secret of SERVER_SECRETS) expect(worker.vars).not.toHaveProperty(secret);
   });
 
-  // #4005 (R190): more trusted hops than the Worker writes would hand the rate limits' key back to
-  // whatever the caller put in the header.
+  // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
   it("trusts exactly as many X-Forwarded-For entries as the Worker writes", () => {
     const spoofed = new Request(`${origin}/api/catalog`, {
       headers: { "X-Forwarded-For": "203.0.113.9, 198.51.100.1", "CF-Connecting-IP": "192.0.2.7" },
@@ -99,7 +173,7 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     expect(worker.vars.TRUSTED_PROXY_HOPS).toBe(String(written.length));
   });
 
-  // #3999: a version's preview address would run the Worker, and reach the server, at an address of its own.
+  // #3999: a preview address would reach the server at an address of its own.
   it("has no preview address", () => {
     expect(worker.preview_urls).toBe(false);
   });
@@ -136,16 +210,38 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(tf).not.toMatch(/cache/i);
   });
 
-  it("R4691002 calls the Cache API only for a shipped patch's catalog, through edgeCachedRead", () => {
+  it("R4691002 R5365000 call the Cache API only for a shipped patch's catalog and the public stats reads, through edgeCachedRead", () => {
     const index = readFileSync(join(ROOT, "apps/edge/src/index.ts"), "utf8");
     const routing = readFileSync(join(ROOT, "apps/edge/src/routing.ts"), "utf8");
     // #4011: one call site, which hands `caches.default` to the helper behind `isEdgeCachedRead`.
     expect(index.match(/\bcaches\b/g)).toHaveLength(1);
     expect(index).toMatch(/if \(isEdgeCachedRead\(request\)\) \{\s+return edgeCachedRead\(\s+request,\s+caches\.default,/u);
     expect(routing).not.toMatch(/\bcaches\b/);
-    // #4713: the one read it may keep is a versioned catalog, never /api/catalog or anything else.
+    // #4713: the catalog read it may keep is a versioned catalog, never /api/catalog or anything else.
     expect(EDGE_CACHED_READ.source).toBe(String.raw`^\/api\/catalog\/[^/]+$`);
+    // #5365, #6128: the stats reads it may keep are the six public ones and the players list (R6128000),
+    // never loading, player or ci.
+    expect(STATS_CACHED_READ.source).toBe(
+      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$`,
+    );
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
+  });
+
+  it("R6005000 holds the statistics' edge lifetimes to how long the server keeps them", () => {
+    const config = readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8");
+    const seconds = (name: string): number =>
+      Number(new RegExp(`pub const ${name}: i64 = ([0-9_]+);`, "u").exec(config)?.[1]?.replaceAll("_", ""));
+    expect(STATS_EDGE_FRESH_SECONDS).toBe(seconds("CARD_STATS_CACHE_TTL_SECONDS"));
+    expect(PLAY_RATES_EDGE_FRESH_SECONDS).toBe(seconds("PLAY_RATES_REFRESH_SECONDS"));
+    // The browser's own lifetime stays the shorter, and the cache holds a copy past both.
+    expect(seconds("CARD_STATS_MAX_AGE_SECONDS")).toBeLessThan(STATS_EDGE_FRESH_SECONDS);
+    expect(STATS_EDGE_KEEP_SECONDS).toBeGreaterThan(STATS_EDGE_FRESH_SECONDS);
+  });
+
+  it("R6165000 answers a sleeping server's loading check with the server's own step count", () => {
+    const stats = readFileSync(join(ROOT, "crates/server/src/api/stats.rs"), "utf8");
+    expect(stats).toContain("const LOAD_STEPS: u32 = LoadStep::Snapshot as u32;");
+    expect(STATS_LOAD_STEPS).toBe(Number(/\bSnapshot = (\d+),/u.exec(stats)?.[1]));
   });
 
   it("gives /api/* no rule in public/_headers", () => {
@@ -155,7 +251,7 @@ describe("#4011 nothing in front caches /api/*", () => {
 });
 
 describe("#3183 the module's cache rule", () => {
-  // The Worker gives the module `_headers`' rule for every built file should the binding's answer lack it.
+  // The Worker adds this rule should the binding's answer lack it.
   it("is the one public/_headers gives /assets/*", () => {
     const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
     const rule = /^\/assets\/\*\n\s+Cache-Control: (.+)$/mu.exec(headers)?.[1];
@@ -164,8 +260,10 @@ describe("#3183 the module's cache rule", () => {
 });
 
 describe("#4297 the Worker's security headers", () => {
-  it("is exactly the four static headers, no CSP and no Permissions-Policy", () => {
+  it("is exactly the six static headers, no CSP and no Permissions-Policy", () => {
     expect(Object.keys(SECURITY_HEADERS).sort()).toEqual([
+      "Cross-Origin-Opener-Policy",
+      "Cross-Origin-Resource-Policy",
       "Referrer-Policy",
       "Strict-Transport-Security",
       "X-Content-Type-Options",
@@ -176,8 +274,7 @@ describe("#4297 the Worker's security headers", () => {
   it("matches the /* block of public/_headers value for value", () => {
     const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
     const lines = headers.split("\n");
-    // The file's only other blocks (`/fonts/*`, `/assets/*`) hold one `Cache-Control` line, so a
-    // line scan for these names reads the `/*` block alone.
+    // The other blocks hold only `Cache-Control`, so a line scan reads the `/*` block alone.
     const value = (name: string): string | undefined =>
       lines
         .find((line) => line.trim().startsWith(`${name}:`))

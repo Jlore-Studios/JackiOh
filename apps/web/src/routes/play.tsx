@@ -5,7 +5,7 @@
 // (`QueuePanel.tsx`) with the deck or trio and Find a match, and the Private lobby card the private lobby's panels
 // (`lobby/LobbyPanel.tsx`, R3730000). R3729001: while queued, the search shows in the shell's banner.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import {
   validateDeck,
@@ -302,14 +302,22 @@ function useLobbyWatch(
   /** R3207003: spent by the first run, so a later run (the wait starting or ending) reads for itself. */
   const gateMe = useRef(known);
   const paired = useRef(onPair);
-  paired.current = onPair;
   const queueEnded = useRef(onQueueEnded);
-  queueEnded.current = onQueueEnded;
+  useLayoutEffect(() => {
+    paired.current = onPair;
+    queueEnded.current = onQueueEnded;
+  }, [onPair, onQueueEnded]);
   /** R897000: consecutive reads saying the ticket is gone. */
   const endedReads = useRef(0);
   /** R3792000: consecutive reads that could not reach the server. */
   const failedReads = useRef(0);
   const [unreachable, setUnreachable] = useState(false);
+  // Idle again: a later wait shows no unreachable notice until its own reads fail.
+  const [wasWaiting, setWasWaiting] = useState(waiting);
+  if (waiting !== wasWaiting) {
+    setWasWaiting(waiting);
+    if (!waiting) setUnreachable(false);
+  }
 
   useEffect(() => {
     let canceled = false;
@@ -318,7 +326,6 @@ function useLobbyWatch(
       ended.current = false;
       endedReads.current = 0;
       failedReads.current = 0;
-      setUnreachable(false);
     }
 
     // A wake while a read is out would only repeat it; each effect run counts its own.
@@ -544,7 +551,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const shell = useMenuShell();
   /** R765 resumes a queue left from another screen. */
   const [rejoined] = useState(readQueued);
-  const stored = useMemo(readStoredChoice, []);
+  const [stored] = useState(readStoredChoice);
   // Queue state takes precedence over the saved choice.
   const [mode, setMode] = useState<QueueMode>(rejoined ?? stored.mode ?? "bo1");
   /** R3729000: the card marked "Last used": the mode the player queued or picked last, none for a player with no choice kept. */

@@ -2,12 +2,14 @@
 // off the shell; a board's control bar), and its panel (R3728001: the shell's drawer). The server is a
 // stubbed `fetch` (`test/stubServer.ts`), as `ChallengeToast.test.tsx`'s is, and the shell's toast is
 // rendered beside the button, as `main.tsx` mounts it: it is the one poll the badge reads (`socialPoll.ts`).
+// R5659000: an accepted answer to a request in the drawer tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Board from "../game/Board.tsx";
 import { NO_HIGHLIGHT } from "../game/contract.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import type { Challenge, Friend, FriendRequest, PlayerRef } from "../net/social.ts";
@@ -28,6 +30,7 @@ import { ChallengeToast } from "./ChallengeToast.tsx";
 import { UNDO_TOAST_UNDO } from "../undo/UndoToast.tsx";
 import { challengeKindTestid, chatTestid, friendsTestid, togetherTestid } from "./testids.ts";
 import { FriendsButton } from "./FriendsButton.tsx";
+import { onNotificationGonePush } from "./socialPoll.ts";
 import { friendsDrawerChunk } from "./friendsDrawerChunk.ts";
 import { tabStops } from "./modalKeys.ts";
 
@@ -139,6 +142,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -534,6 +538,26 @@ describe("#1831 the panel", () => {
   );
 
   it(
+    "#6254 the add form shows the unknown-username refusal in Chinese for a Chinese reader",
+    async () => {
+      signIn("tok-add-zh");
+      await setLocale("zh-CN");
+      serve(world(), (call) =>
+        call.method === "POST" && call.path === "/api/friends/requests"
+          ? refusal(404, "not_found", "no player has that username")
+          : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+
+      fireEvent.change(within(panel).getByTestId(togetherTestid.addInput), { target: { value: "ghost#1" } });
+      fireEvent.click(within(panel).getByTestId(togetherTestid.addSubmit));
+      expect(await within(panel).findByTestId(togetherTestid.addError, undefined, SLOW)).toHaveTextContent("没有玩家使用这个用户名");
+    },
+    TEST_MS,
+  );
+
+  it(
     "#1831 Copy puts the player's name#tag on the clipboard",
     async () => {
       signIn("tok-copy");
@@ -750,6 +774,24 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
       const dailyForm = await screen.findByTestId(togetherTestid.challengeForm, undefined, SLOW);
       expect(dailyForm).toHaveAttribute("data-kind", "daily");
       expect(screen.getByTestId(challengeKindTestid("live"))).toBeEnabled();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "#5872 an offline friend's last seen moves on each minute while the panel stays open",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      const GIL = friend("f-gil", "Gil#3", "offline", { lastSeenAt: new Date(Date.now() - 59 * 60_000 - 30_000).toISOString() });
+      signIn("tok-seen");
+      serve(world({ friends: [GIL, ANN] }));
+      shell();
+      const panel = await openPanel();
+      await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+      fireEvent.click(within(panel).getByTestId(togetherTestid.offlineToggle));
+      expect(rowOf(panel, "f-gil")).toHaveTextContent("Last seen 59 min ago");
+      await settle({ advance: 60_000 });
+      expect(rowOf(panel, "f-gil")).toHaveTextContent("Last seen 1 h ago");
     },
     TEST_MS,
   );
@@ -1159,3 +1201,80 @@ describe("#4444 the drawer chunk", () => {
   );
 });
 
+
+describe("R5659000 an answer in the friends drawer takes its toast away", () => {
+  let heard: [string, string][] = [];
+  let stopHearing: () => void = () => undefined;
+  beforeEach(() => {
+    heard = [];
+    stopHearing = onNotificationGonePush((kind, subject) => {
+      heard.push([kind, subject]);
+    });
+  });
+  afterEach(() => {
+    stopHearing();
+  });
+
+  function requestRow(panel: HTMLElement, id: string): HTMLElement {
+    return must(panel.querySelector<HTMLElement>(`[data-testid="${togetherTestid.requestRow}"][data-request-id="${id}"]`), `the request ${id}`);
+  }
+
+  it(
+    "R5659000 the drawer's Accept and Decline each say which request was answered",
+    async () => {
+      signIn("tok-requests");
+      const state = world({
+        friends: [ANN],
+        requests: [request("r-1", { profileId: "f-dee", username: "Dee#5" }), request("r-2", { profileId: "f-eli", username: "Eli#6" })],
+      });
+      serve(state, (call) => {
+        if (call.method === "POST" && call.path === "/api/friends/requests/r-1/accept") {
+          state.requests = state.requests.filter((each) => each.requestId !== "r-1");
+          return { status: 200, body: { friend: friend("f-dee", "Dee#5", "online") } };
+        }
+        if (call.method === "POST" && call.path === "/api/friends/requests/r-2/decline") {
+          state.requests = state.requests.filter((each) => each.requestId !== "r-2");
+          return { status: 204 };
+        }
+        return undefined;
+      });
+      shell();
+      const panel = await openPanel();
+      await within(panel).findAllByTestId(togetherTestid.requestRow, undefined, SLOW);
+      fireEvent.click(within(requestRow(panel, "r-1")).getByTestId(togetherTestid.requestAccept));
+      await waitFor(() => {
+        expect(heard).toEqual([["friendRequest", "r-1"]]);
+      }, SLOW);
+
+      await waitFor(() => {
+        expect(within(requestRow(panel, "r-2")).getByTestId(togetherTestid.requestDecline)).toBeEnabled();
+      }, SLOW);
+      fireEvent.click(within(requestRow(panel, "r-2")).getByTestId(togetherTestid.requestDecline));
+      await waitFor(() => {
+        expect(heard).toEqual([
+          ["friendRequest", "r-1"],
+          ["friendRequest", "r-2"],
+        ]);
+      }, SLOW);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5659000 a refused Accept in the drawer says nothing was answered",
+    async () => {
+      signIn("tok-requests");
+      serve(world({ friends: [ANN], requests: [request("r-1", { profileId: "f-dee", username: "Dee#5" })] }), (call) =>
+        call.method === "POST" && call.path === "/api/friends/requests/r-1/accept" ? refusal(409, "friend_limit", "You have as many friends as a list can hold.") : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+      await within(panel).findAllByTestId(togetherTestid.requestRow, undefined, SLOW);
+      fireEvent.click(within(requestRow(panel, "r-1")).getByTestId(togetherTestid.requestAccept));
+      expect(await screen.findByTestId(friendsTestid.error, undefined, SLOW)).toHaveTextContent("You have as many friends as a list can hold.");
+      await settle();
+      expect(heard).toEqual([]);
+    },
+    TEST_MS,
+  );
+});

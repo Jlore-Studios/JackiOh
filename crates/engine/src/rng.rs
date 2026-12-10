@@ -1,11 +1,8 @@
-//! The only source of randomness in the engine (§10.7, §9.3). The cursor lives in GameState, so
-//! (seed, cursor) reproduces a sequence exactly, in this process or any other.
-//!
-//! Bit for bit as SURFACE §6.3 fixes it, which the golden traces replay on: xmur3 over the seed's
-//! UTF-16 code units seeds mulberry32, and draw `n` is mulberry32 evaluated at `(seed_int, n)`, so a
-//! generator is nothing but its seed and its cursor. Every sum and product wraps mod 2^32.
+//! The engine's only randomness (§10.7, §9.3); (seed, cursor), kept in GameState, reproduces a sequence
+//! anywhere. Per SURFACE §6.3, bit for bit for the golden traces: xmur3 of the seed's UTF-16 units seeds
+//! mulberry32; draw `n` is mulberry32 at `(seed_int, n)`, wrapping mod 2^32.
 
-/// xmur3: string seed to a 32-bit integer stream, used once to seed mulberry32.
+/// xmur3: seeds mulberry32 from the string.
 fn seed_to_int(seed: &str) -> u32 {
     let units: Vec<u16> = seed.encode_utf16().collect();
     // JS `seed.length` counts UTF-16 code units.
@@ -19,7 +16,7 @@ fn seed_to_int(seed: &str) -> u32 {
     h ^ (h >> 16)
 }
 
-/// mulberry32, stepped `n` times from the seed.
+/// mulberry32 at step `n`.
 fn value_at(seed_int: u32, n: u32) -> f64 {
     let mut a: u32 = seed_int.wrapping_add(n.wrapping_mul(0x6d2b_79f5));
     a = (a ^ (a >> 15)).wrapping_mul(a | 1);
@@ -27,8 +24,7 @@ fn value_at(seed_int: u32, n: u32) -> f64 {
     f64::from(a ^ (a >> 14)) / 4_294_967_296.0
 }
 
-/// A seeded generator holding only its seed and its cursor, so cloning it forks the sequence and
-/// `Rng::new(seed, rng.cursor())` resumes it anywhere.
+/// Only seed and cursor: a clone forks; `Rng::new(seed, rng.cursor())` resumes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rng {
     seed_int: u32,
@@ -43,7 +39,7 @@ impl Rng {
         }
     }
 
-    /// Draws taken so far; store this in state and resume from it.
+    /// Draws taken, stored in state to resume.
     pub fn cursor(&self) -> u32 {
         self.cursor
     }
@@ -67,7 +63,7 @@ impl Rng {
         (self.next() * f64::from(n)).floor() as i32 % n
     }
 
-    /// One element, uniformly; an empty list is `None` and draws nothing.
+    /// Uniform; an empty list is `None`, no draw.
     pub fn pick<'a, T>(&mut self, list: &'a [T]) -> Option<&'a T> {
         if list.is_empty() {
             return None;
@@ -76,7 +72,7 @@ impl Rng {
         list.get(at as usize)
     }
 
-    /// Fisher-Yates, top down, so the result depends only on (seed, cursor).
+    /// Fisher-Yates.
     pub fn shuffle<T: Clone>(&mut self, list: &[T]) -> Vec<T> {
         let mut out = list.to_vec();
         for i in (1..out.len()).rev() {
@@ -94,10 +90,8 @@ impl Rng {
         self.next() < p
     }
 
-    /// Lucky X (§6.1): roll X extra times and keep the best per `better`. `roll` is handed the
-    /// generator, so a roll that draws needs no second borrow of it. R5236020: a net luck below 0
-    /// (Unlucky X past the card's Lucky) rolls |X| extra times and keeps the worst: of each pair, the
-    /// one `better` did not keep. With X 0 it is the one draw `roll` takes.
+    /// Lucky X (§6.1): X extra rolls, keeping the best per `better` (`roll` gets the generator); R5236020:
+    /// below 0, |X| extra keeping the worst.
     pub fn lucky<T: Clone + PartialEq>(
         &mut self,
         x: i32,
@@ -118,9 +112,8 @@ impl Rng {
         kept
     }
 
-    /// R1440: a coin flip is a luck-based roll whose better side is heads (§6.1), so Lucky X flips X
-    /// more coins and keeps heads if any lands heads. With no Lucky it is the one draw `coin` takes.
-    /// R5236020: below 0 it flips |X| more and keeps tails if any lands tails.
+    /// R1440: Lucky X flips X more coins, keeping any heads (§6.1); R5236020: below 0, |X| more, keeping any
+    /// tails.
     pub fn lucky_coin(&mut self, x: i32) -> bool {
         self.lucky(x, |rng| rng.coin(), |a, b| a || b)
     }
@@ -135,7 +128,7 @@ pub fn create_rng(seed: &str, cursor: u32) -> Rng {
 mod tests {
     use super::*;
 
-    /// SURFACE §6.3 (V3): the first ten draws for two seeds, pinned as exact `f64`s.
+    /// SURFACE §6.3 (V3): two seeds' first ten draws, as exact `f64`s.
     #[test]
     fn first_ten_draws_match_typescript() {
         let golden = [
@@ -173,7 +166,7 @@ mod tests {
         }
     }
 
-    /// A generator resumed at a cursor continues the same sequence.
+    /// Resuming at a cursor continues the sequence.
     #[test]
     fn a_cursor_resumes_the_sequence() {
         let mut from_start = Rng::new("golden", 0);
@@ -196,7 +189,7 @@ mod tests {
         assert_eq!(w.cursor(), 12);
     }
 
-    /// The seed is read as UTF-16 code units: the emoji is two.
+    /// A UTF-16 seed: the emoji is two units.
     #[test]
     fn seeds_hash_utf16_code_units() {
         let mut u = Rng::new("x\u{e9}\u{2665}\u{1f600}", 0);
@@ -214,9 +207,7 @@ mod tests {
         assert_eq!(best, 92);
     }
 
-    /// R1440: with no Lucky the flip is the one draw `coin` takes, at any cursor. R5236020: a net luck
-    /// below 0 is no longer read as none (Unlucky X): at -1 it flips twice and keeps tails if either
-    /// lands tails.
+    /// R1440: no Lucky, one draw. R5236020: at -1, two flips, tails if either is.
     #[test]
     fn r1440_lucky_coin_with_no_lucky_is_one_draw_exactly_as_coin() {
         for cursor in 0..10 {

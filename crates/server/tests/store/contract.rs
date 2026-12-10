@@ -1,5 +1,5 @@
-//! Store contract tests: runs against both in-memory `Db::Fake` and real Postgres `db::pg::PgDb`.
-//! Asserts SPEC §9.4 and §9.5 invariants; wire shapes per SURFACE §5.1.
+//! Store contract tests on both `Db::Fake` and Postgres `db::pg::PgDb`: SPEC §9.4 and §9.5
+//! invariants, wire shapes per SURFACE §5.1.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -14,10 +14,11 @@ use sqlx::postgres::PgPoolOptions;
 
 use jackioh_engine::wire::{
     CardStats, CardStatsFilter, CardTotal, DrillCount, FaceTally, GAME_SOURCES, GameMode, GameReport,
-    GameSource, Pilot, PilotFilter, SourceFilter, StatsTotals, Tally, TotalsKey, card_stats, card_stats_of,
-    game_figures_of, game_report, parse_game_record, sources_of,
+    GameSource, PatchStep, PatchTier, Pilot, PilotFilter, PlayVersion, SourceFilter, StatsTotals, Tally,
+    TotalsKey, card_stats, card_stats_of, game_figures_of, game_report, parse_game_record, sources_of,
 };
 use jackioh_engine::{Action, DECK_SIZE, GameRecord, LastBoardEntry, PlayerId};
+use jackioh_server::api::stats::snapshot_filing;
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
@@ -29,10 +30,11 @@ use jackioh_server::db::store::{
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
     LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchRow, NewBot, PlayTelemetry,
     PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile,
-    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayListRow,
-    ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
-    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
-    TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
+    ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RedeemInviteCodeInput, ReplayCursor,
+    ReplayListRow, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus,
+    TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome,
+    file_card_totals, thin_stats,
 };
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
@@ -42,10 +44,11 @@ use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
 use jackioh_shared::series::forfeit_series;
 
-// One store call, one transaction
-
-/// One store call in a transaction of its own, answering `Result`.
+/// `call!(h, method(args))` is `call!(h, method(args))`.
 macro_rules! call {
+    ($h:expr, $method:ident($($arg:expr),* $(,)?)) => {
+        call!($h, t => t.$method($($arg),*))
+    };
     ($h:expr, $t:ident => $body:expr) => {{
         let mut $t = $h
             .db
@@ -62,20 +65,19 @@ macro_rules! call {
     }};
 }
 
-/// `call!`, answering the value; an error fails the test, naming the store and the call.
+/// `q!(h, method(args))` is `q!(h, method(args))`.
 macro_rules! q {
+    ($h:expr, $method:ident($($arg:expr),* $(,)?)) => {
+        q!($h, t => t.$method($($arg),*))
+    };
     ($h:expr, $t:ident => $body:expr) => {
         call!($h, $t => $body).unwrap_or_else(|error| panic!("{}: {}: {error}", $h.name, stringify!($body)))
     };
 }
 
-/// The cases listed, once against each store: `memory::<case>` always (`cargo test`'s half),
-/// `postgres::<case>` when `DATABASE_URL` is set (`tests/db/run.sh`'s half). Each starts with the
-/// harness's `reset`.
+/// Each case runs as `memory::<case>`, and as `postgres::<case>` when `DATABASE_URL` is set.
 macro_rules! both_stores {
     ($($case:ident),+ $(,)?) => {
-        /// Against the in-memory fake (`db/fake.rs`). A failure here means the FIXTURE broke the
-        /// contract.
         mod memory {
             $(
                 #[tokio::test]
@@ -88,9 +90,7 @@ macro_rules! both_stores {
             )+
         }
 
-        /// Against a real Postgres (`db/pg.rs`), one test at a time: one database, shared tables,
-        /// `truncate` between tests. Skipped when `DATABASE_URL` is unset, so `cargo test` stays
-        /// hermetic and never needs Docker. A failure only here means the real store broke it.
+        /// Real Postgres, one test at a time on shared tables; skipped without `DATABASE_URL`.
         mod postgres {
             $(
                 #[tokio::test]
@@ -108,23 +108,19 @@ macro_rules! both_stores {
     };
 }
 
-// A fixture catalog big enough for a legal loadout
-
-/// SPEC §9.4 L2: `DECK_SIZE` is 25, and L1 says three decks, so 75 ids is the floor.
+/// SPEC §9.4 L2 and L1: three decks of 25, so 75 ids is the floor.
 pub const CATALOG_VERSION: &str = "core-1";
 
-/// `core-001` … `core-080`, the database suite's fixture catalog (`postgres.rs`, `seed_catalog.rs`).
 pub fn playable_ids() -> Vec<String> {
     (1..=80).map(|i| format!("core-{i:03}")).collect()
 }
 
-/// §9.4 L3: "no Token-tagged cards" — here so the R111 launch grant can be seen skipping them.
+/// §9.4 L3: "no Token-tagged cards", so the R111 launch grant can be seen skipping them.
 pub fn token_ids() -> Vec<String> {
     vec!["core-001.1".to_string(), "core-002.1".to_string()]
 }
 
-/// The contract never renders a card, so its catalog holds no defs: only what the three R111 reads
-/// consult, which is all the fake's `FakeCatalog` holds. The version is `CATALOG_VERSION`.
+/// Only what the three R111 reads consult.
 pub fn fixture_catalog() -> FakeCatalog {
     let all: Vec<String> = playable_ids().into_iter().chain(token_ids()).collect();
     let tokens: IndexSet<String> = token_ids().into_iter().collect();
@@ -135,13 +131,10 @@ pub fn fixture_catalog() -> FakeCatalog {
     }
 }
 
-// The harness the contract drives
-
-/// The Postgres runs of every suite in this binary share one database; they take this first.
+/// The Postgres runs of every suite in this binary share one database.
 pub static PG_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 pub struct StoreHarness {
-    /// Appears in every failure message, so a failure says which store broke.
     pub name: &'static str,
     pub db: Db,
     pub playable_ids: Vec<String>,
@@ -152,32 +145,21 @@ pub struct StoreHarness {
 
 enum Ends {
     Memory {
-        /// The fake's tables, which `reset` empties (`store.reset()`).
         data: Arc<tokio::sync::Mutex<FakeData>>,
-        /// The piece of database state `app.redeem_invite_code` reads and the port cannot: the
-        /// managed-auth verification flag. Held here so the contract drives both stores through
-        /// one harness method.
+        /// What `app.redeem_invite_code` reads and the port cannot: the managed-auth verification flag.
         unverified: Arc<std::sync::Mutex<IndexSet<String>>>,
         next_user: AtomicU32,
     },
     Postgres {
-        /// A raw superuser connection, for the setup and teardown the store deliberately cannot do.
         admin: PgPool,
     },
 }
 
 impl StoreHarness {
-    /// R1310000: the fixture catalog's starter cards, what R111's launch grant gives: its playable
-    /// ids that `STARTER_CARDS` names.
+    /// R1310000: the starter cards R111's launch grant gives.
     pub fn starter_ids(&self) -> Vec<String> {
-        self.playable_ids
-            .iter()
-            .filter(|id| STARTER_CARDS.contains(&id.as_str()))
-            .cloned()
-            .collect()
+        self.playable_ids.iter().filter(|id| STARTER_CARDS.contains(&id.as_str())).cloned().collect()
     }
-
-    // In-memory
 
     pub fn memory() -> StoreHarness {
         let unverified = Arc::new(std::sync::Mutex::new(IndexSet::<String>::new()));
@@ -185,10 +167,7 @@ impl StoreHarness {
             email_verified: {
                 let unverified = Arc::clone(&unverified);
                 Arc::new(move |profile_id: &str| {
-                    !unverified
-                        .lock()
-                        .expect("the unverified profiles")
-                        .contains(profile_id)
+                    !unverified.lock().expect("the unverified profiles").contains(profile_id)
                 })
             },
             ..fake::default_redemption_settings()
@@ -208,31 +187,18 @@ impl StoreHarness {
             playable_ids: playable_ids(),
             token_ids: token_ids(),
             catalog_version: CATALOG_VERSION.to_string(),
-            ends: Ends::Memory {
-                data,
-                unverified,
-                next_user: AtomicU32::new(1),
-            },
+            ends: Ends::Memory { data, unverified, next_user: AtomicU32::new(1) },
         }
     }
 
-    // Postgres
-
-    /// None when `DATABASE_URL` is unset: the Postgres half of the suite is skipped.
     pub async fn postgres() -> Option<StoreHarness> {
         let url = database_url()?;
         let admin = admin_client(&url).await;
-        sqlx::raw_sql(TRUNCATE)
-            .execute(&admin)
-            .await
-            .expect("truncate every table");
+        sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
         seed_cards(&admin).await;
         seed_cosmetics(&admin).await;
         seed_starter_cards(&admin).await;
-        let pool = PgPoolOptions::new()
-            .connect(&url)
-            .await
-            .expect("connect the store to DATABASE_URL");
+        let pool = PgPoolOptions::new().connect(&url).await.expect("connect the store to DATABASE_URL");
         Some(StoreHarness {
             name: "postgres store (db/pg.rs)",
             db: Db::Pg(pool),
@@ -243,26 +209,17 @@ impl StoreHarness {
         })
     }
 
-    /// Empties every table. Called before each test.
     pub async fn reset(&self) {
         match &self.ends {
-            Ends::Memory {
-                data,
-                unverified,
-                next_user,
-            } => {
+            Ends::Memory { data, unverified, next_user } => {
                 data.lock().await.reset();
                 unverified.lock().expect("the unverified profiles").clear();
                 next_user.store(1, Ordering::SeqCst);
                 q!(self, t => t.redemption_set_enabled(true));
             }
             Ends::Postgres { admin } => {
-                sqlx::raw_sql(TRUNCATE)
-                    .execute(admin)
-                    .await
-                    .expect("truncate every table");
-                // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption
-                // switch is put back by hand rather than left flipped for whatever test runs next.
+                sqlx::raw_sql(TRUNCATE).execute(admin).await.expect("truncate every table");
+                // `app.settings` is not truncated, so the redemption switch is put back by hand.
                 sqlx::query(REDEMPTION_ENABLED_SQL)
                     .bind(true)
                     .execute(admin)
@@ -272,8 +229,7 @@ impl StoreHarness {
         }
     }
 
-    /// Provisions the managed-auth identity a profile needs and returns its user id (§9.4: "managed
-    /// auth provider"). In Postgres that is an `auth.users` row, which `profiles.id` references.
+    /// The managed-auth identity a profile needs (§9.4): in Postgres an `auth.users` row.
     pub async fn new_user_id(&self, email: &str) -> String {
         match &self.ends {
             Ends::Memory { next_user, .. } => {
@@ -288,9 +244,7 @@ impl StoreHarness {
                 .fetch_one(admin)
                 .await
                 .expect("auth.users insert returned no id");
-                // Migration 0001's `on_auth_user_created` trigger has just made the pending profile
-                // row. The contract exercises `profiles.create` itself (`resolve_caller`'s path for a
-                // user with no row), so the trigger's row is removed here and asserted in `postgres.rs`.
+                // 0001's `on_auth_user_created` trigger made the profile row; the contract creates it itself.
                 sqlx::query("delete from public.profiles where id = $1::uuid")
                     .bind(&id)
                     .execute(admin)
@@ -301,9 +255,7 @@ impl StoreHarness {
         }
     }
 
-    /// §9.4 step 1's "verified email", which `Store.redeem` reads and no port method exposes: in
-    /// Postgres `auth.users.email_confirmed_at`, in memory `RedemptionSettings.email_verified`.
-    /// Every profile starts verified; this is how the contract reaches the other answer.
+    /// §9.4 step 1's "verified email", which no port method exposes.
     pub async fn set_email_verified(&self, profile_id: &str, verified: bool) {
         match &self.ends {
             Ends::Memory { unverified, .. } => {
@@ -328,9 +280,7 @@ impl StoreHarness {
         }
     }
 
-    /// §9.4's database-side redemption switch — `app.settings.redemption_enabled` in Postgres, the
-    /// `RedemptionSettings.enabled` hook in memory, both flipped through the store method under
-    /// test. `reset()` puts it back to true.
+    /// §9.4's database-side redemption switch. `reset()` puts it back to true.
     pub async fn set_redemption_enabled(&self, enabled: bool) {
         match &self.ends {
             Ends::Memory { .. } => {
@@ -346,10 +296,8 @@ impl StoreHarness {
         }
     }
 
-    /// R1044000: every game record as one written before the totals were (migration 0041): not
-    /// folded, and the totals empty. In Postgres the rows' `folded` flag and the five totals
-    /// tables (R1994000's game_totals and R5366000's card_tallies among them); in memory the
-    /// ledger's flag and the one `StatsTotals`.
+    /// R1044000: every game record as one written before the totals: not folded, totals empty
+    /// (R1994000's game_totals, R5366000's card_tallies, R5368000's rollups and thin tallies too).
     pub async fn forget_game_record_folds(&self) {
         match &self.ends {
             Ends::Memory { data, .. } => {
@@ -358,11 +306,14 @@ impl StoreHarness {
                     row.folded = false;
                 }
                 data.tables.stats_totals = Default::default();
+                data.tables.stats_rollups = Default::default();
+                data.tables.stats_thin = Default::default();
             }
             Ends::Postgres { admin } => {
                 sqlx::raw_sql(
                     "update public.game_records set folded = false;
                      truncate public.record_totals, public.card_tallies, public.card_totals,
+                              public.card_rollups, public.card_thin_tallies,
                               public.decklist_totals, public.game_totals;",
                 )
                 .execute(admin)
@@ -372,16 +323,11 @@ impl StoreHarness {
         }
     }
 
-    /// R1044001: moves a game record's write `by_ms` into the past, as time passing would.
     pub async fn age_game_record(&self, id: &str, by_ms: i64) {
         match &self.ends {
             Ends::Memory { data, .. } => {
                 let mut data = data.lock().await;
-                let row = data
-                    .tables
-                    .game_record_ledger
-                    .get_mut(id)
-                    .expect("a game record written");
+                let row = data.tables.game_record_ledger.get_mut(id).expect("a game record written");
                 row.recorded_at -= by_ms;
             }
             Ends::Postgres { admin } => {
@@ -399,7 +345,6 @@ impl StoreHarness {
         }
     }
 
-    /// R1715000: a record written before the totals, not folded, whose detail does not read.
     pub async fn plant_unreadable_game_record(&self, id: &str) {
         match &self.ends {
             Ends::Memory { data, .. } => {
@@ -407,15 +352,10 @@ impl StoreHarness {
                     .expect_err("an unreadable detail")
                     .message;
                 let mut data = data.lock().await;
-                data.tables
-                    .unreadable_game_records
-                    .insert(id.to_string(), message);
+                data.tables.unreadable_game_records.insert(id.to_string(), message);
                 data.tables.game_record_ledger.insert(
                     id.to_string(),
-                    fake::GameRecordLedgerRow {
-                        recorded_at: self.now(),
-                        folded: false,
-                    },
+                    fake::GameRecordLedgerRow { recorded_at: self.now(), folded: false },
                 );
             }
             Ends::Postgres { admin } => {
@@ -432,17 +372,11 @@ impl StoreHarness {
         }
     }
 
-    /// §14.10: each of a profile's collection grants' `dev` mark, oldest first, which no port read
-    /// returns: in Postgres `collection_grants.dev` (migration 0045), in memory the grant's own.
     pub async fn collection_dev_marks(&self, profile_id: &str) -> Vec<bool> {
         match &self.ends {
-            Ends::Memory { data, .. } => data
-                .lock()
-                .await
-                .grants_for(profile_id)
-                .iter()
-                .map(|grant| grant.dev)
-                .collect(),
+            Ends::Memory { data, .. } => {
+                data.lock().await.grants_for(profile_id).iter().map(|grant| grant.dev).collect()
+            }
             Ends::Postgres { admin } => sqlx::query_scalar(
                 "select dev from public.collection_grants where profile_id = $1::uuid order by id",
             )
@@ -467,18 +401,16 @@ impl StoreHarness {
     }
 }
 
-/// R1715000: a game record's detail that no `GameRecord` reads, as a row in an older format might
-/// hold: the copies `game_records_copies_check` asks for and nothing else.
+/// R1715000: a detail no `GameRecord` reads, only what `game_records_copies_check` asks for.
 fn unreadable_game_record_detail(id: &str) -> Value {
     json!({ "id": id, "source": "live", "mode": "bo1", "patch": "v0.1.1" })
 }
 
-/// Every table the migrations create, children first; `cards` is seeded once and kept. The loadout
-/// tables (R254) are written by nothing but are emptied all the same, so a test that wrote one by hand
-/// leaves nothing behind.
+/// Every table the migrations create, children first; `cards` is kept. Loadouts (R254) too.
 pub const TRUNCATE: &str = "truncate
   public.game_records, public.game_record_batches, public.record_totals, public.card_tallies,
-  public.card_totals, public.decklist_totals, public.game_totals, public.stats_answers,
+  public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
+  public.game_totals, public.stats_answers,
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days,
   public.tutorial_progress, public.player_settings,
@@ -491,14 +423,10 @@ pub const TRUNCATE: &str = "truncate
   public.code_attempts, public.invite_codes, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// `app.settings.redemption_enabled` — migration 0001 seeds it `true` and
-/// `app.redeem_invite_code` reads it before the lookup, answering `circuit_open` when it is false.
+/// Migration 0001 seeds it `true`; `app.redeem_invite_code` answers `circuit_open` when false.
 pub const REDEMPTION_ENABLED_SQL: &str =
     "update app.settings set value = to_jsonb($1::boolean) where key = 'redemption_enabled'";
 
-/// The database these specs need: a real Postgres, which `test:db` (`crates/server/tests/db/run.sh`)
-/// stands up in Docker, applies `tests/db/bootstrap.sql`, the migrations and `tests/db/grants.sql`
-/// to, and then points `DATABASE_URL` at. Unset or empty, the Postgres half is skipped.
 pub fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())
 }
@@ -531,9 +459,7 @@ pub async fn seed_cards(admin: &PgPool) {
     .expect("seed the fixture cards");
 }
 
-/// The cosmetics the economy cases own (migration 0045's `public.cosmetics`, which `seed-catalog`
-/// fills from the registry and the truncate keeps, as `cards`): a per-card one and an account one.
-/// The fake keeps no table of cosmetics, so it needs none.
+/// The economy cases' cosmetics (migration 0045, kept by the truncate). The fake keeps none.
 pub const FOIL_COSMETIC: &str = "fixture-foil-rare";
 pub const BOARD_COSMETIC: &str = "fixture-board-epic";
 
@@ -550,8 +476,6 @@ pub async fn seed_cosmetics(admin: &PgPool) {
     .expect("seed the fixture cosmetics");
 }
 
-/// R1310000: the starter cards the activation grant reads, as `seed-catalog` writes them, which the
-/// harness does not run.
 pub async fn seed_starter_cards(admin: &PgPool) {
     sqlx::query(
         "insert into app.settings (key, value) values ('starter_cards', $1::jsonb)
@@ -564,13 +488,9 @@ pub async fn seed_starter_cards(admin: &PgPool) {
 }
 
 fn now_ms() -> i64 {
-    let since = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("the clock is after 1970");
+    let since = SystemTime::now().duration_since(UNIX_EPOCH).expect("the clock is after 1970");
     i64::try_from(since.as_millis()).expect("epoch milliseconds fit an i64")
 }
-
-// Helpers
 
 fn must<T>(value: Option<T>, what: &str) -> T {
     value.unwrap_or_else(|| panic!("expected {what}"))
@@ -582,7 +502,6 @@ fn sorted(ids: &[String]) -> Vec<String> {
     ids
 }
 
-/// A port value from its JSON shape (SURFACE §5.1).
 fn from<T: DeserializeOwned>(value: Value) -> T {
     let shown = value.to_string();
     serde_json::from_value(value)
@@ -593,12 +512,10 @@ fn j<T: Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a port value serializes")
 }
 
-/// A string-union value's literal (`"ok"`, `"created"`, …).
 fn lit<T: Serialize>(value: &T) -> String {
     must(j(value).as_str().map(str::to_string), "a string literal")
 }
 
-/// `{ ...base, ...over }`: `over`'s keys replace `base`'s, one level deep.
 fn spread(base: Value, over: Value) -> Value {
     let mut base = base;
     if let (Some(fields), Value::Object(over)) = (base.as_object_mut(), over) {
@@ -617,15 +534,12 @@ fn without(base: Value, key: &str) -> Value {
     base
 }
 
-/// An optional field left unset: absent from the JSON (or, where a Rust type keeps the key, null).
 fn absent(value: &Value, key: &str) -> bool {
     matches!(value.get(key), None | Some(Value::Null))
 }
 
 fn ids_of<T: Serialize>(rows: &[T]) -> Vec<String> {
-    rows.iter()
-        .map(|row| must(j(row)["id"].as_str().map(str::to_string), "an id"))
-        .collect()
+    rows.iter().map(|row| must(j(row)["id"].as_str().map(str::to_string), "an id")).collect()
 }
 
 fn status(literal: &str) -> ProfileStatus {
@@ -636,7 +550,6 @@ fn board_kind(literal: &str) -> LastBoardKind {
     from(json!(literal))
 }
 
-/// The deck at `slot` of a legal three-deck loadout over the fixture catalog (§9.4 L1, L2, L4).
 fn deck_of(harness: &StoreHarness, slot: usize) -> Vec<String> {
     let size = usize::try_from(DECK_SIZE).expect("a deck size");
     harness.playable_ids[slot * size..slot * size + size].to_vec()
@@ -665,7 +578,6 @@ fn match_row(id: &str, p1: &str, p2: &str, harness: &StoreHarness, now: i64) -> 
     }))
 }
 
-/// A frozen trio over three disjoint fixture decks (R259).
 fn frozen_trio(harness: &StoreHarness, name: Option<&str>) -> FrozenTrio {
     from(json!({
         "name": name.unwrap_or("Ladder"),
@@ -685,33 +597,44 @@ fn action_row(match_id: &str, seq: i64, player_id: &str, nonce: &str, at: i64) -
     from(json!({ "matchId": match_id, "seq": seq, "action": j(&action(player_id, nonce)), "at": at }))
 }
 
-/// uuids for the Postgres store, which types every id column as `uuid`.
+/// Postgres types every id column as a uuid.
 fn id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// §9.4: the account exists the moment auth says so, and stays pending until a code is redeemed.
 async fn pending_profile(harness: &StoreHarness, email: Option<&str>) -> Profile {
-    let email = email
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("{}@example.test", id()));
+    let email = email.map(str::to_string).unwrap_or_else(|| format!("{}@example.test", id()));
     let user_id = harness.new_user_id(&email).await;
-    // Exactly what `resolve_caller` (src/api/http.rs) does.
-    if let Some(existing) = q!(harness, t => t.profiles_get_by_user_id(&user_id)) {
+    if let Some(existing) = q!(harness, profiles_get_by_user_id(&user_id)) {
         return existing;
     }
     let input: ProfileCreateInput =
         from(json!({ "userId": user_id, "email": email, "rating": 1000, "at": harness.now() }));
-    q!(harness, t => t.profiles_create(&input))
+    q!(harness, profiles_create(&input))
 }
 
 async fn active_profile(harness: &StoreHarness, email: Option<&str>) -> Profile {
     let profile = pending_profile(harness, email).await;
-    q!(harness, t => t.profiles_set_status(&profile.id, status("active")));
-    must(
-        q!(harness, t => t.profiles_get_by_id(&profile.id)),
-        "the profile after activation",
-    )
+    q!(harness, profiles_set_status(&profile.id, status("active")));
+    must(q!(harness, profiles_get_by_id(&profile.id)), "the profile after activation")
+}
+
+/// `N` fresh pending profiles, made in order.
+async fn pending_profiles<const N: usize>(harness: &StoreHarness) -> [Profile; N] {
+    let mut profiles = Vec::with_capacity(N);
+    for _ in 0..N {
+        profiles.push(pending_profile(harness, None).await);
+    }
+    profiles.try_into().unwrap_or_else(|_| panic!("{N} profiles"))
+}
+
+/// `N` fresh active profiles, made in order.
+async fn active_profiles<const N: usize>(harness: &StoreHarness) -> [Profile; N] {
+    let mut profiles = Vec::with_capacity(N);
+    for _ in 0..N {
+        profiles.push(active_profile(harness, None).await);
+    }
+    profiles.try_into().unwrap_or_else(|_| panic!("{N} profiles"))
 }
 
 fn saved_deck(harness: &StoreHarness, profile_id: &str, over: Value) -> SavedDeck {
@@ -746,8 +669,6 @@ fn saved_trio(harness: &StoreHarness, profile_id: &str, deck_ids: Value, over: V
     ))
 }
 
-// Profiles (SPEC §9.4)
-
 mod profiles {
     use super::*;
 
@@ -756,7 +677,7 @@ mod profiles {
         let user_id = harness.new_user_id(email).await;
         let input: ProfileCreateInput =
             from(json!({ "userId": user_id, "email": email, "rating": 1000, "at": harness.now() }));
-        let created = q!(harness, t => t.profiles_create(&input));
+        let created = q!(harness, profiles_create(&input));
 
         let shown = j(&created);
         assert_eq!(shown["status"], "pending");
@@ -765,193 +686,131 @@ mod profiles {
         assert_eq!(shown["email"], email);
         assert_eq!(shown["userId"], user_id.as_str());
 
-        assert_eq!(
-            q!(harness, t => t.profiles_get_by_id(&created.id)),
-            Some(created.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.profiles_get_by_user_id(&user_id)),
-            Some(created)
-        );
+        assert_eq!(q!(harness, profiles_get_by_id(&created.id)), Some(created.clone()));
+        assert_eq!(q!(harness, profiles_get_by_user_id(&user_id)), Some(created));
     }
 
     async fn returns_null_for_an_unknown_profile(harness: &StoreHarness) {
-        assert!(q!(harness, t => t.profiles_get_by_id(&id())).is_none());
+        assert!(q!(harness, profiles_get_by_id(&id())).is_none());
     }
 
     async fn reads_many_profiles_at_once(harness: &StoreHarness) {
-        let a = pending_profile(harness, None).await;
-        let b = pending_profile(harness, None).await;
-        let many = q!(harness, t => t.profiles_get_many(&[a.id.clone(), b.id.clone(), id()]));
+        let [a, b] = pending_profiles(harness).await;
+        let many = q!(harness, profiles_get_many(&[a.id.clone(), b.id.clone(), id()]));
         assert_eq!(sorted(&ids_of(&many)), sorted(&[a.id.clone(), b.id.clone()]));
     }
 
-    /// A deleted seat reads back as the empty id on Postgres (KNOWN DIVERGENCES, deleted accounts):
-    /// an id that is not a uuid names no profile, and the read answers the others.
+    /// A deleted seat reads back as the empty id on Postgres (KNOWN DIVERGENCES): not a uuid.
     async fn reads_many_profiles_past_an_id_that_is_not_a_uuid(harness: &StoreHarness) {
         let a = pending_profile(harness, None).await;
         let ids = [String::new(), a.id.clone(), "not-a-uuid".to_string()];
-        let many = q!(harness, t => t.profiles_get_many(&ids));
+        let many = q!(harness, profiles_get_many(&ids));
         assert_eq!(ids_of(&many), vec![a.id.clone()], "{}", harness.name);
-        assert!(
-            q!(harness, t => t.profiles_get_many(&[String::new()])).is_empty(),
-            "{}",
-            harness.name
-        );
+        assert!(q!(harness, profiles_get_many(&[String::new()])).is_empty(), "{}", harness.name);
     }
 
     async fn moves_the_rating_and_the_in_match_pointer(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let match_id = id();
         let other = active_profile(harness, None).await;
-        q!(harness, t => t.matches_create(&match_row(&match_id, &profile.id, &other.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&match_id, &profile.id, &other.id, harness, harness.now())));
 
-        // The port has no rating-only write (SURFACE §11.2): the rating moves through
-        // `profiles_set_glicko`, at a new profile's deviation and volatility (R603).
+        // No rating-only write exists (SURFACE §11.2); see `profiles_set_glicko` (R603).
         let rating: Glicko = from(json!({ "rating": 1032, "deviation": 350, "volatility": 0.06 }));
-        q!(harness, t => t.profiles_set_glicko(&profile.id, Ladder::Constructed, &rating));
-        q!(harness, t => t.profiles_set_in_match(&profile.id, Some(match_id.as_str())));
-        let rated = j(&must(
-            q!(harness, t => t.profiles_get_by_id(&profile.id)),
-            "the rated profile",
-        ));
+        q!(harness, profiles_set_glicko(&profile.id, Ladder::Constructed, &rating));
+        q!(harness, profiles_set_in_match(&profile.id, Some(match_id.as_str())));
+        let rated = j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the rated profile"));
         assert_eq!(rated["rating"].as_f64(), Some(1032.0));
         assert_eq!(rated["inMatchId"], match_id.as_str());
 
-        // §9.5: "Every ending ... clears both players' in-match state."
-        q!(harness, t => t.profiles_set_in_match(&profile.id, None));
-        assert!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "profile"
-            ))["inMatchId"]
-                .is_null()
-        );
+        q!(harness, profiles_set_in_match(&profile.id, None));
+        assert!(j(&must(q!(harness, profiles_get_by_id(&profile.id)), "profile"))["inMatchId"].is_null());
     }
 
     async fn r890000_seat_claim_is_compare_and_set(harness: &StoreHarness) {
-        let profile = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [profile, other] = active_profiles(harness).await;
         let first = id();
         let second = id();
-        q!(harness, t => t.matches_create(&match_row(&first, &profile.id, &other.id, harness, harness.now())));
-        q!(harness, t => t.matches_create(&match_row(&second, &profile.id, &other.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&first, &profile.id, &other.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&second, &profile.id, &other.id, harness, harness.now())));
 
-        assert!(q!(harness, t => t.profiles_set_in_match(&profile.id, Some(first.as_str()))));
-        assert!(!q!(harness, t => t.profiles_set_in_match(&profile.id, Some(second.as_str()))));
+        assert!(q!(harness, profiles_set_in_match(&profile.id, Some(first.as_str()))));
+        assert!(!q!(harness, profiles_set_in_match(&profile.id, Some(second.as_str()))));
         assert_eq!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "profile"
-            ))["inMatchId"],
+            j(&must(q!(harness, profiles_get_by_id(&profile.id)), "profile"))["inMatchId"],
             first.as_str()
         );
 
-        q!(harness, t => t.profiles_clear_in_match(&profile.id, &second));
+        q!(harness, profiles_clear_in_match(&profile.id, &second));
         assert_eq!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "profile"
-            ))["inMatchId"],
+            j(&must(q!(harness, profiles_get_by_id(&profile.id)), "profile"))["inMatchId"],
             first.as_str()
         );
-        q!(harness, t => t.profiles_clear_in_match(&profile.id, &first));
-        assert!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "profile"
-            ))["inMatchId"]
-                .is_null()
-        );
+        q!(harness, profiles_clear_in_match(&profile.id, &first));
+        assert!(j(&must(q!(harness, profiles_get_by_id(&profile.id)), "profile"))["inMatchId"].is_null());
 
-        assert!(q!(harness, t => t.profiles_set_in_match(&profile.id, Some(second.as_str()))));
-        assert!(q!(harness, t => t.profiles_set_in_match(&profile.id, None)));
-        assert!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "profile"
-            ))["inMatchId"]
-                .is_null()
-        );
+        assert!(q!(harness, profiles_set_in_match(&profile.id, Some(second.as_str()))));
+        assert!(q!(harness, profiles_set_in_match(&profile.id, None)));
+        assert!(j(&must(q!(harness, profiles_get_by_id(&profile.id)), "profile"))["inMatchId"].is_null());
 
-        assert!(call!(harness, t => t.profiles_set_in_match(&id(), Some(first.as_str()))).is_err());
-        q!(harness, t => t.profiles_clear_in_match(&id(), &first));
+        assert!(call!(harness, profiles_set_in_match(&id(), Some(first.as_str()))).is_err());
+        q!(harness, profiles_clear_in_match(&id(), &first));
     }
 
-    /// R603: a new profile starts at Glickman's deviation and volatility, and both move with it.
     async fn r603_round_trips_the_whole_glicko_triple(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        let created = j(&must(
-            q!(harness, t => t.profiles_get_by_id(&profile.id)),
-            "the new profile",
-        ));
+        let created = j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the new profile"));
         assert_eq!(created["rating"].as_f64(), Some(1000.0));
         assert_eq!(created["ratingDeviation"].as_f64(), Some(350.0));
         assert_eq!(created["ratingVolatility"].as_f64(), Some(0.06));
 
         let after: Glicko = from(json!({ "rating": 1016.25, "deviation": 330.5, "volatility": 0.059995 }));
-        q!(harness, t => t.profiles_set_glicko(&profile.id, Ladder::Constructed, &after));
-        let moved = j(&must(
-            q!(harness, t => t.profiles_get_by_id(&profile.id)),
-            "the rated profile",
-        ));
+        q!(harness, profiles_set_glicko(&profile.id, Ladder::Constructed, &after));
+        let moved = j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the rated profile"));
         assert_eq!(moved["rating"].as_f64(), Some(1016.25));
         assert_eq!(moved["ratingDeviation"].as_f64(), Some(330.5));
         assert_eq!(moved["ratingVolatility"].as_f64(), Some(0.059995));
 
-        assert!(call!(harness, t => t.profiles_set_glicko(&id(), Ladder::Constructed, &after)).is_err());
+        assert!(call!(harness, profiles_set_glicko(&id(), Ladder::Constructed, &after)).is_err());
     }
 
-    /// R111, and the reason `db/fake.rs` carries a trigger at all: "Becoming `active` grants one
-    /// copy of [each starter card, R1310000], written by a trigger on the `pending → active`
-    /// transition and idempotent, so a repeated redemption cannot double a collection." Both stores
-    /// grant the same cards: the fixture catalog's that `STARTER_CARDS` names.
+    /// R111, R1310000: why `db/fake.rs` carries a trigger at all.
     async fn r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently(
         harness: &StoreHarness,
     ) {
         let profile = pending_profile(harness, None).await;
-        assert!(q!(harness, t => t.collection_get(&profile.id)).is_empty());
+        assert!(q!(harness, collection_get(&profile.id)).is_empty());
 
-        q!(harness, t => t.profiles_set_status(&profile.id, status("active")));
-        let granted = q!(harness, t => t.collection_get(&profile.id));
+        q!(harness, profiles_set_status(&profile.id, status("active")));
+        let granted = q!(harness, collection_get(&profile.id));
         let card_ids: Vec<String> = granted.iter().map(|entry| entry.card_id.clone()).collect();
         assert_eq!(sorted(&card_ids), sorted(&harness.starter_ids()));
-        assert!(
-            card_ids.len() < harness.playable_ids.len(),
-            "a card that is not a starter is not granted"
-        );
+        assert!(card_ids.len() < harness.playable_ids.len(), "a card that is not a starter is not granted");
         assert!(granted.iter().all(|entry| entry.quantity == 1));
         for token_id in &harness.token_ids {
             assert!(!granted.iter().any(|entry| entry.card_id == *token_id));
         }
 
-        q!(harness, t => t.profiles_set_status(&profile.id, status("active")));
-        assert_eq!(q!(harness, t => t.collection_get(&profile.id)), granted);
+        q!(harness, profiles_set_status(&profile.id, status("active")));
+        assert_eq!(q!(harness, collection_get(&profile.id)), granted);
     }
 
-    /// R1705002: the eleven Core cards the practice presets gained at 25 cards are starter cards, so
-    /// an account that becomes active owns each of them, one copy, and can queue every preset. The
-    /// fixture catalog holds nine of them (core-089 and core-091 lie past its core-080).
+    /// R1705002: the fixture catalog holds nine of the eleven (core-089 and core-091 lie past it).
     async fn r1705002_an_account_becoming_active_owns_the_added_starter_cards(harness: &StoreHarness) {
         const ADDED: [&str; 11] = [
             "core-002", "core-003", "core-010", "core-031", "core-034", "core-043", "core-047", "core-072",
             "core-080", "core-089", "core-091",
         ];
         assert!(ADDED.iter().all(|id| STARTER_CARDS.contains(id)));
-        let held: Vec<&str> = ADDED
-            .into_iter()
-            .filter(|id| harness.playable_ids.iter().any(|card| card == id))
-            .collect();
+        let held: Vec<&str> =
+            ADDED.into_iter().filter(|id| harness.playable_ids.iter().any(|card| card == id)).collect();
         assert_eq!(held.len(), 9);
         let profile = pending_profile(harness, None).await;
-        q!(harness, t => t.profiles_set_status(&profile.id, status("active")));
-        let granted = q!(harness, t => t.collection_get(&profile.id));
+        q!(harness, profiles_set_status(&profile.id, status("active")));
+        let granted = q!(harness, collection_get(&profile.id));
         for id in held {
             assert_eq!(
-                granted
-                    .iter()
-                    .find(|entry| entry.card_id == id)
-                    .map(|entry| entry.quantity),
+                granted.iter().find(|entry| entry.card_id == id).map(|entry| entry.quantity),
                 Some(1),
                 "{id}"
             );
@@ -971,14 +830,11 @@ mod profiles {
     );
 }
 
-// Usernames (SPEC §9.4, R1434, R1435)
-
 mod r1434_usernames {
     use super::*;
 
     const COOLDOWN_MS: i64 = USERNAME_CHANGE_COOLDOWN_MS;
 
-    /// A claim of `base` (already in its stored form) by `profile_id`, expecting `expected_tag`.
     fn claim_of(profile_id: &str, base: &str, expected_tag: Option<i64>, at: i64) -> UsernameClaim {
         UsernameClaim {
             profile_id: profile_id.to_string(),
@@ -991,33 +847,21 @@ mod r1434_usernames {
     }
 
     async fn username_now(harness: &StoreHarness, profile_id: &str) -> String {
-        must(q!(harness, t => t.profiles_get_by_id(profile_id)), "the profile").username()
+        must(q!(harness, profiles_get_by_id(profile_id)), "the profile").username()
     }
 
-    /// Claims `base` for `profile_id` at the tag the store says it would carry now, as a save of a
-    /// fresh preview does, and answers that tag.
+    /// Claims `base` at the tag the store would give it now, as a fresh preview's save does.
     async fn claim(harness: &StoreHarness, profile_id: &str, base: &str, at: i64) -> Option<i64> {
         let key = username_key(base);
-        let tag = q!(harness, t => t.profiles_username_tag_for(profile_id, &key));
-        let outcome = q!(harness, t => t.profiles_claim_username(&claim_of(profile_id, base, tag, at)));
-        assert_eq!(
-            outcome,
-            UsernameClaimOutcome::Claimed { tag },
-            "{}: claim {base}",
-            harness.name
-        );
+        let tag = q!(harness, profiles_username_tag_for(profile_id, &key));
+        let outcome = q!(harness, profiles_claim_username(&claim_of(profile_id, base, tag, at)));
+        assert_eq!(outcome, UsernameClaimOutcome::Claimed { tag }, "{}: claim {base}", harness.name);
         tag
     }
 
-    /// R1434: a new account is the lowest free `Player#n`, in order, always tagged and unprompted.
     async fn r1434_new_accounts_are_player_1_2_3_in_order(harness: &StoreHarness) {
-        let a = pending_profile(harness, None).await;
-        let b = pending_profile(harness, None).await;
-        let c = pending_profile(harness, None).await;
-        assert_eq!(
-            [a.username(), b.username(), c.username()],
-            ["Player#1", "Player#2", "Player#3"]
-        );
+        let [a, b, c] = pending_profiles(harness).await;
+        assert_eq!([a.username(), b.username(), c.username()], ["Player#1", "Player#2", "Player#3"]);
         for profile in [&a, &b, &c] {
             assert_eq!(profile.username_key, "player");
             assert!(!profile.username_prompted);
@@ -1026,11 +870,8 @@ mod r1434_usernames {
         assert_eq!(username_now(harness, &b.id).await, "Player#2");
     }
 
-    /// R1434: a default tag freed by a rename or a deleted account goes to the next new account.
     async fn r1434_a_freed_default_tag_goes_to_the_next_new_account(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         assert_eq!(c.username(), "Player#3");
 
         assert_eq!(claim(harness, &b.id, "Bob", harness.now()).await, None);
@@ -1038,28 +879,18 @@ mod r1434_usernames {
         let d = pending_profile(harness, None).await;
         assert_eq!(d.username(), "Player#2", "{}: the rename freed #2", harness.name);
 
-        assert!(q!(harness, t => t.profiles_remove(&a.id)));
+        assert!(q!(harness, profiles_remove(&a.id)));
         let e = pending_profile(harness, None).await;
-        assert_eq!(
-            e.username(),
-            "Player#1",
-            "{}: the deletion freed #1",
-            harness.name
-        );
+        assert_eq!(e.username(), "Player#1", "{}: the deletion freed #1", harness.name);
         let f = pending_profile(harness, None).await;
         assert_eq!(f.username(), "Player#4");
     }
 
-    /// R1434: the first claim of a base is bare, later ones take the lowest free tag, and a tag
-    /// freed by a rename goes to the next taker.
     async fn r1434_first_claim_is_bare_then_the_lowest_free_tag_and_freed_tags_are_reused(
         harness: &StoreHarness,
     ) {
         let at = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let d = active_profile(harness, None).await;
+        let [a, b, c, d] = active_profiles(harness).await;
         assert_eq!(claim(harness, &a.id, "Max", at).await, None);
         assert_eq!(claim(harness, &b.id, "Max", at).await, Some(1));
         assert_eq!(claim(harness, &c.id, "Max", at).await, Some(2));
@@ -1082,17 +913,12 @@ mod r1434_usernames {
         assert_eq!(username_now(harness, &e.id).await, "Max");
     }
 
-    /// R1434: two base names clash when their NFKC case folds match.
     async fn r1434_names_clash_on_their_nfkc_case_fold(harness: &StoreHarness) {
         let at = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let d = active_profile(harness, None).await;
-        let e = active_profile(harness, None).await;
+        let [a, b, c, d, e] = active_profiles(harness).await;
         assert_eq!(claim(harness, &a.id, "Max", at).await, None);
         assert_eq!(claim(harness, &b.id, "max", at).await, Some(1));
-        // Fullwidth `ＭＡＸ` is stored as `MAX` (R1432), whose key is `max` as well.
+        // R1432: fullwidth `ＭＡＸ` is stored as `MAX`.
         let fullwidth = normalize_username("ＭＡＸ").expect("fullwidth MAX is a name");
         assert_eq!(fullwidth, "MAX");
         assert_eq!(claim(harness, &c.id, &fullwidth, at).await, Some(2));
@@ -1103,74 +929,54 @@ mod r1434_usernames {
         assert_eq!(username_now(harness, &e.id).await, "STRASSE#1");
     }
 
-    /// R1434: a player's own current name never counts as taken against them.
     async fn r1434_the_callers_own_name_is_not_taken_against_them(harness: &StoreHarness) {
         let at = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         assert_eq!(claim(harness, &a.id, "Max", at).await, None);
-        assert_eq!(q!(harness, t => t.profiles_username_tag_for(&a.id, "max")), None);
-        assert_eq!(
-            q!(harness, t => t.profiles_username_tag_for(&b.id, "max")),
-            Some(1)
-        );
-        let tag = q!(harness, t => t.profiles_username_tag_for(&b.id, "player"));
+        assert_eq!(q!(harness, profiles_username_tag_for(&a.id, "max")), None);
+        assert_eq!(q!(harness, profiles_username_tag_for(&b.id, "max")), Some(1));
+        let tag = q!(harness, profiles_username_tag_for(&b.id, "player"));
         assert_eq!(tag, None, "{}: no one else holds bare Player", harness.name);
         assert_eq!(claim(harness, &a.id, "MAX", at + COOLDOWN_MS).await, None);
         assert_eq!(username_now(harness, &a.id).await, "MAX");
     }
 
-    /// R1435: a claim whose tag no longer matches the preview's writes nothing and says what the
-    /// name would carry now.
+    /// R1435.
     async fn r1435_a_claim_whose_outcome_changed_writes_nothing(harness: &StoreHarness) {
         let at = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        assert_eq!(q!(harness, t => t.profiles_username_tag_for(&b.id, "max")), None);
+        let [a, b] = active_profiles(harness).await;
+        assert_eq!(q!(harness, profiles_username_tag_for(&b.id, "max")), None);
         assert_eq!(claim(harness, &a.id, "Max", at).await, None);
-        let stale = q!(harness, t => t.profiles_claim_username(&claim_of(&b.id, "Max", None, at)));
+        let stale = q!(harness, profiles_claim_username(&claim_of(&b.id, "Max", None, at)));
         assert_eq!(stale, UsernameClaimOutcome::Changed { tag: Some(1) });
-        let unchanged = must(q!(harness, t => t.profiles_get_by_id(&b.id)), "b");
+        let unchanged = must(q!(harness, profiles_get_by_id(&b.id)), "b");
         assert_eq!(unchanged.username(), b.username());
         assert_eq!(unchanged.username_changed_at, None);
         assert!(!unchanged.username_prompted);
     }
 
-    /// R1434: two claims of one name at the same moment get different tags.
     async fn r1434_two_concurrent_claims_of_one_name_get_different_tags(harness: &StoreHarness) {
         let at = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let (first, second) = tokio::join!(
-            async { q!(harness, t => t.profiles_claim_username(&claim_of(&a.id, "Max", None, at))) },
-            async { q!(harness, t => t.profiles_claim_username(&claim_of(&b.id, "Max", None, at))) },
+            async { q!(harness, profiles_claim_username(&claim_of(&a.id, "Max", None, at))) },
+            async { q!(harness, profiles_claim_username(&claim_of(&b.id, "Max", None, at))) },
         );
         let mut outcomes = [first.clone(), second.clone()];
         outcomes.sort_by_key(|outcome| matches!(outcome, UsernameClaimOutcome::Changed { .. }));
         assert_eq!(
             outcomes,
-            [
-                UsernameClaimOutcome::Claimed { tag: None },
-                UsernameClaimOutcome::Changed { tag: Some(1) }
-            ],
+            [UsernameClaimOutcome::Claimed { tag: None }, UsernameClaimOutcome::Changed { tag: Some(1) }],
             "{}: one claim lands bare and the other is told the name is taken",
             harness.name
         );
-        let loser = if matches!(first, UsernameClaimOutcome::Claimed { .. }) {
-            &b
-        } else {
-            &a
-        };
+        let loser = if matches!(first, UsernameClaimOutcome::Claimed { .. }) { &b } else { &a };
         assert_eq!(claim(harness, &loser.id, "Max", at).await, Some(1));
-        let mut names = [
-            username_now(harness, &a.id).await,
-            username_now(harness, &b.id).await,
-        ];
+        let mut names = [username_now(harness, &a.id).await, username_now(harness, &b.id).await];
         names.sort();
         assert_eq!(names, ["Max", "Max#1"]);
     }
 
-    /// R1434: two sign-ups at the same moment never share a default number.
     async fn r1434_two_concurrent_new_accounts_get_different_tags(harness: &StoreHarness) {
         let (a, b) = tokio::join!(pending_profile(harness, None), pending_profile(harness, None));
         let mut names = [a.username(), b.username()];
@@ -1178,49 +984,37 @@ mod r1434_usernames {
         assert_eq!(names, ["Player#1", "Player#2"]);
     }
 
-    /// R1435: a change starts the cooldown; another inside it is refused with the time the next is
-    /// allowed, and the first change away from the default is allowed at once.
+    /// R1435.
     async fn r1435_a_second_change_inside_the_cooldown_is_refused(harness: &StoreHarness) {
         let at = harness.now();
         let a = active_profile(harness, None).await;
         assert_eq!(a.username_changed_at, None);
         assert_eq!(claim(harness, &a.id, "Max", at).await, None);
-        let changed = must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a");
+        let changed = must(q!(harness, profiles_get_by_id(&a.id)), "a");
         assert_eq!(changed.username_changed_at, Some(at));
-        assert!(
-            changed.username_prompted,
-            "{}: a pick answers the prompt",
-            harness.name
-        );
+        assert!(changed.username_prompted, "{}: a pick answers the prompt", harness.name);
 
-        let early =
-            q!(harness, t => t.profiles_claim_username(&claim_of(&a.id, "Ann", None, at + COOLDOWN_MS - 1)));
-        assert_eq!(
-            early,
-            UsernameClaimOutcome::Cooldown {
-                next_change_at: at + COOLDOWN_MS
-            }
-        );
+        let early = q!(harness, profiles_claim_username(&claim_of(&a.id, "Ann", None, at + COOLDOWN_MS - 1)));
+        assert_eq!(early, UsernameClaimOutcome::Cooldown { next_change_at: at + COOLDOWN_MS });
         assert_eq!(username_now(harness, &a.id).await, "Max");
 
         assert_eq!(claim(harness, &a.id, "Ann", at + COOLDOWN_MS).await, None);
         assert_eq!(username_now(harness, &a.id).await, "Ann");
     }
 
-    /// R1435: "Skip for now" answers the prompt and keeps the default, with no cooldown started.
+    /// R1435: "Skip for now" keeps the default.
     async fn r1435_skipping_answers_the_prompt_and_keeps_the_name(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         assert!(!a.username_prompted);
-        q!(harness, t => t.profiles_answer_username_prompt(&a.id));
-        let skipped = must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a");
+        q!(harness, profiles_answer_username_prompt(&a.id));
+        let skipped = must(q!(harness, profiles_get_by_id(&a.id)), "a");
         assert!(skipped.username_prompted);
         assert_eq!(skipped.username(), a.username());
         assert_eq!(skipped.username_changed_at, None);
-        assert!(call!(harness, t => t.profiles_answer_username_prompt(&id())).is_err());
+        assert!(call!(harness, profiles_answer_username_prompt(&id())).is_err());
     }
 
-    /// R1443: a sign-in by username reads the one profile holding the key and tag, with the address
-    /// it signs in with; any other pair names nobody.
+    /// R1443.
     async fn r1443_reads_a_profile_back_by_its_username(harness: &StoreHarness) {
         let a_email = format!("{}@example.test", id());
         let a = active_profile(harness, Some(&a_email)).await;
@@ -1228,18 +1022,14 @@ mod r1434_usernames {
         assert_eq!(claim(harness, &a.id, "Max", harness.now()).await, None);
         assert_eq!(claim(harness, &b.id, "Max", harness.now()).await, Some(1));
 
-        let found = q!(harness, t => t.profiles_get_by_username("max", None));
+        let found = q!(harness, profiles_get_by_username("max", None));
         let found = must(found, "Max");
         assert_eq!(found.id, a.id, "{}", harness.name);
-        assert_eq!(
-            found.email, a_email,
-            "{}: the address it signs in with",
-            harness.name
-        );
-        let found = q!(harness, t => t.profiles_get_by_username("max", Some(1)));
+        assert_eq!(found.email, a_email, "{}: the address it signs in with", harness.name);
+        let found = q!(harness, profiles_get_by_username("max", Some(1)));
         assert_eq!(must(found, "Max#1").id, b.id, "{}", harness.name);
         for (key, tag) in [("max", Some(2)), ("player", None), ("max", Some(i64::MAX))] {
-            let found = q!(harness, t => t.profiles_get_by_username(key, tag));
+            let found = q!(harness, profiles_get_by_username(key, tag));
             assert_eq!(found, None, "{}: {key} {tag:?}", harness.name);
         }
     }
@@ -1258,8 +1048,6 @@ mod r1434_usernames {
         r1443_reads_a_profile_back_by_its_username,
     );
 }
-
-// Invite codes (SPEC §9.4)
 
 mod codes {
     use super::*;
@@ -1281,43 +1069,35 @@ mod codes {
 
     async fn round_trips_a_code_by_its_hash(harness: &StoreHarness) {
         let row = code(harness, json!({}));
-        q!(harness, t => t.codes_insert(&row));
-        assert_eq!(
-            q!(harness, t => t.codes_find_by_hash(&row.code_hash)),
-            Some(row.clone())
-        );
-        assert!(q!(harness, t => t.codes_find_by_hash("no-such-hash")).is_none());
+        q!(harness, codes_insert(&row));
+        assert_eq!(q!(harness, codes_find_by_hash(&row.code_hash)), Some(row.clone()));
+        assert!(q!(harness, codes_find_by_hash("no-such-hash")).is_none());
     }
 
-    /// §9.4 step 6: "Two concurrent callers cannot both win the last use."
+    /// §9.4 step 6.
     async fn claims_a_single_use_code_exactly_once(harness: &StoreHarness) {
         let row = code(harness, json!({}));
-        q!(harness, t => t.codes_insert(&row));
-        assert!(q!(harness, t => t.codes_claim(&row.id, harness.now())));
-        assert!(!q!(harness, t => t.codes_claim(&row.id, harness.now())));
-        assert_eq!(
-            must(q!(harness, t => t.codes_find_by_hash(&row.code_hash)), "the code").uses,
-            1
-        );
+        q!(harness, codes_insert(&row));
+        assert!(q!(harness, codes_claim(&row.id, harness.now())));
+        assert!(!q!(harness, codes_claim(&row.id, harness.now())));
+        assert_eq!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").uses, 1);
     }
 
     async fn refuses_a_revoked_or_expired_code(harness: &StoreHarness) {
         let revoked = code(harness, json!({ "revoked": true }));
         let expired = code(harness, json!({ "expiresAt": harness.now() - 1 }));
-        q!(harness, t => t.codes_insert(&revoked));
-        q!(harness, t => t.codes_insert(&expired));
-        assert!(!q!(harness, t => t.codes_claim(&revoked.id, harness.now())));
-        assert!(!q!(harness, t => t.codes_claim(&expired.id, harness.now())));
+        q!(harness, codes_insert(&revoked));
+        q!(harness, codes_insert(&expired));
+        assert!(!q!(harness, codes_claim(&revoked.id, harness.now())));
+        assert!(!q!(harness, codes_claim(&expired.id, harness.now())));
     }
 
-    /// The operator's lever onto step 5 (`Tx::codes_revoke_by_hash`, issue #887): a revoked code redeems
-    /// exactly as an exhausted one (`invalid_code`, one attempt, `uses` unchanged, the account still
-    /// pending); revoking again, or an unknown hash, answers false and changes nothing.
+    /// Step 5's operator lever (#887): a revoked code redeems as an exhausted one.
     async fn revokes_a_code_by_hash_idempotently(harness: &StoreHarness) {
         let row = code(harness, json!({}));
-        q!(harness, t => t.codes_insert(&row));
-        assert!(q!(harness, t => t.codes_revoke_by_hash(&row.code_hash)));
-        assert!(must(q!(harness, t => t.codes_find_by_hash(&row.code_hash)), "the code").revoked);
+        q!(harness, codes_insert(&row));
+        assert!(q!(harness, codes_revoke_by_hash(&row.code_hash)));
+        assert!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").revoked);
 
         let profile = pending_profile(harness, None).await;
         let input: RedeemInviteCodeInput = from(json!({
@@ -1325,28 +1105,19 @@ mod codes {
             "codeHash": row.code_hash,
             "ipHash": "ip-revoked",
         }));
-        assert_eq!(lit(&q!(harness, t => t.redeem(&input))), "invalid_code");
+        assert_eq!(lit(&q!(harness, redeem(&input))), "invalid_code");
+        assert_eq!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").uses, 0);
+        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, harness.now() - 60_000)), 1);
         assert_eq!(
-            must(q!(harness, t => t.codes_find_by_hash(&row.code_hash)), "the code").uses,
-            0
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_profile(&profile.id, harness.now() - 60_000)),
-            1
-        );
-        assert_eq!(
-            j(&must(
-                q!(harness, t => t.profiles_get_by_id(&profile.id)),
-                "the profile"
-            ))["status"],
+            j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the profile"))["status"],
             "pending"
         );
 
-        assert!(!q!(harness, t => t.codes_revoke_by_hash(&row.code_hash)));
-        assert!(!q!(harness, t => t.codes_revoke_by_hash("no-such-hash")));
+        assert!(!q!(harness, codes_revoke_by_hash(&row.code_hash)));
+        assert!(!q!(harness, codes_revoke_by_hash("no-such-hash")));
     }
 
-    /// §9.4 steps 2-4 read exactly these counters (R4131000: no failure count is read).
+    /// §9.4 steps 2-4 (R4131000: no failure count is read).
     async fn counts_attempts_by_profile_and_by_ip_hash(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -1363,40 +1134,22 @@ mod codes {
             ),
         ];
         for attempt in &attempts {
-            q!(harness, t => t.codes_log_attempt(attempt));
+            q!(harness, codes_log_attempt(attempt));
         }
 
+        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, now - 60_000)), 2);
+        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, now + 1)), 0);
+        // R192: the oldest counted attempt's time, so the status can say when it lapses.
         assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_profile(&profile.id, now - 60_000)),
-            2
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_profile(&profile.id, now + 1)),
-            0
-        );
-        // R192: when the oldest counted attempt was made, so the status can say when it lapses.
-        assert_eq!(
-            q!(harness, t => t.codes_oldest_attempt_at_by_profile(&profile.id, now - 60_000)),
+            q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 60_000)),
             Some(now - 10)
         );
-        assert_eq!(
-            q!(harness, t => t.codes_oldest_attempt_at_by_profile(&profile.id, now - 5)),
-            Some(now)
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_oldest_attempt_at_by_profile(&profile.id, now + 1)),
-            None
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_ip(&ip_hash, now - 60_000)),
-            2
-        );
+        assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 5)), Some(now));
+        assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now + 1)), None);
+        assert_eq!(q!(harness, codes_count_attempts_by_ip(&ip_hash, now - 60_000)), 2);
     }
 
-    /// §9.8's watch: one IP hash behind six accounts is a cluster, six hashes with one account each
-    /// are not, and the window decides which attempts count. `accounts` is distinct profiles (a
-    /// second attempt by one adds to `attempts` only, and an attempt with no profile to neither
-    /// count of accounts), and the rows come back ordered by hash.
+    /// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
     async fn lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each(
         harness: &StoreHarness,
     ) {
@@ -1418,20 +1171,20 @@ mod codes {
         };
         for profile in &accounts {
             let attempt = log(Some(profile), &shared, now);
-            q!(harness, t => t.codes_log_attempt(&attempt));
+            q!(harness, codes_log_attempt(&attempt));
         }
         let again = log(Some(&accounts[0]), &shared, now - 5);
         let anonymous = log(None, &shared, now - 5);
-        q!(harness, t => t.codes_log_attempt(&again));
-        q!(harness, t => t.codes_log_attempt(&anonymous));
+        q!(harness, codes_log_attempt(&again));
+        q!(harness, codes_log_attempt(&anonymous));
         let late_comer = pending_profile(harness, None).await;
         let stale = log(Some(&late_comer), &shared, now - window - 1000);
-        q!(harness, t => t.codes_log_attempt(&stale));
+        q!(harness, codes_log_attempt(&stale));
         let solo = pending_profile(harness, None).await;
         let singles: Vec<String> = (0..6).map(|n| format!("ip-solo-{n}-{}", id())).collect();
         for ip_hash in &singles {
             let attempt = log(Some(&solo), ip_hash, now);
-            q!(harness, t => t.codes_log_attempt(&attempt));
+            q!(harness, codes_log_attempt(&attempt));
         }
 
         let cluster = |ip_hash: &str, accounts: i64, attempts: i64| InviteCluster {
@@ -1446,18 +1199,9 @@ mod codes {
             rows
         };
 
-        assert_eq!(
-            q!(harness, t => t.codes_invite_clusters(now - window)),
-            expected(cluster(&shared, 6, 8)),
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_invite_clusters(now - window - 2000)),
-            expected(cluster(&shared, 7, 9)),
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_invite_clusters(now + 60_000)),
-            Vec::new()
-        );
+        assert_eq!(q!(harness, codes_invite_clusters(now - window)), expected(cluster(&shared, 6, 8)),);
+        assert_eq!(q!(harness, codes_invite_clusters(now - window - 2000)), expected(cluster(&shared, 7, 9)),);
+        assert_eq!(q!(harness, codes_invite_clusters(now + 60_000)), Vec::new());
     }
 
     both_stores!(
@@ -1470,17 +1214,11 @@ mod codes {
     );
 }
 
-// Redemption (SPEC §9.4's one server-side transaction)
-
-/// `Store.redeem` is §9.4's six steps whole, and its two implementations are as far apart as this port
-/// gets: one `select app.redeem_invite_code(...)` against migration 0001's plpgsql, and the fake's
-/// `redeem` walking the same steps over its tables. Nothing else would notice if they disagreed
-/// (`api/codes.rs` calls the port, and the server suite runs on the fake), so every result code is
-/// exercised here.
+/// `Store.redeem` is §9.4's six steps whole, in plpgsql and in the fake. `api/codes.rs` runs on
+/// the fake, so only this notices a disagreement: every result code is exercised.
 mod redeem {
     use super::*;
 
-    /// The hash is opaque to the store; what matters is that it is the same one both times.
     fn code_hash() -> String {
         format!("hash-{}", id())
     }
@@ -1500,26 +1238,23 @@ mod redeem {
             "expiresAt": over.get("expiresAt").cloned().unwrap_or(Value::Null),
             "createdAt": harness.now(),
         }));
-        q!(harness, t => t.codes_insert(&row));
-        Minted {
-            id: row.id.clone(),
-            code_hash: row.code_hash.clone(),
-        }
+        q!(harness, codes_insert(&row));
+        Minted { id: row.id.clone(), code_hash: row.code_hash.clone() }
     }
 
-    /// Attempts logged for this profile inside §9.4's window — step 4's evidence.
+    /// §9.4 step 4's attempts for this profile.
     async fn attempts(harness: &StoreHarness, profile_id: &str) -> i64 {
-        let count = q!(harness, t => t.codes_count_attempts_by_profile(profile_id, harness.now() - 60_000));
+        let count = q!(harness, codes_count_attempts_by_profile(profile_id, harness.now() - 60_000));
         must(j(&count).as_i64(), "a count")
     }
 
     async fn uses_of(harness: &StoreHarness, hash: &str) -> i64 {
-        let code = must(q!(harness, t => t.codes_find_by_hash(hash)), "the code");
+        let code = must(q!(harness, codes_find_by_hash(hash)), "the code");
         must(j(&code)["uses"].as_i64(), "the code's uses")
     }
 
     async fn status_of(harness: &StoreHarness, profile_id: &str) -> String {
-        lit(&must(q!(harness, t => t.profiles_get_by_id(profile_id)), "the profile").status)
+        lit(&must(q!(harness, profiles_get_by_id(profile_id)), "the profile").status)
     }
 
     async fn redeem_with(
@@ -1530,38 +1265,29 @@ mod redeem {
     ) -> String {
         let input: RedeemInviteCodeInput =
             from(json!({ "profileId": profile_id, "codeHash": code_hash, "ipHash": ip_hash }));
-        lit(&q!(harness, t => t.redeem(&input)))
+        lit(&q!(harness, redeem(&input)))
     }
 
-    /// §9.4 step 6: "increment uses and set the account active, atomically."
+    /// §9.4 step 6.
     async fn activates_a_pending_account_consumes_one_use_and_logs_the_attempt(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
 
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip-ok").await,
-            "ok"
-        );
+        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip-ok").await, "ok");
 
         assert_eq!(status_of(harness, &profile.id).await, "active");
         assert_eq!(uses_of(harness, &code.code_hash).await, 1);
         assert_eq!(attempts(harness, &profile.id).await, 1);
-        // R111's launch grant rides the pending → active transition, wherever it is made: the
-        // starter cards (R1310000).
-        assert_eq!(
-            q!(harness, t => t.collection_get(&profile.id)).len(),
-            harness.starter_ids().len()
-        );
+        // R111's launch grant (R1310000).
+        assert_eq!(q!(harness, collection_get(&profile.id)).len(), harness.starter_ids().len());
     }
 
-    /// §9.4: "Missing, expired and exhausted codes return an identical error." Revoked joins them
-    /// (step 5 names it) and so does a hash the caller has already established cannot be a code
-    /// (`codeHash: null`) — the one result code means no caller can tell the five apart.
+    /// §9.4: one identical error, revoked and a null `codeHash` included.
     async fn answers_missing_revoked_expired_exhausted_and_malformed_identically(harness: &StoreHarness) {
         let revoked = mint(harness, json!({ "revoked": true })).await;
         let expired = mint(harness, json!({ "expiresAt": harness.now() - 60_000 })).await;
         let exhausted = mint(harness, json!({})).await;
-        assert!(q!(harness, t => t.codes_claim(&exhausted.id, harness.now())));
+        assert!(q!(harness, codes_claim(&exhausted.id, harness.now())));
 
         let cases: [(&str, Option<String>); 5] = [
             ("missing", Some(code_hash())),
@@ -1578,7 +1304,7 @@ mod redeem {
                 "invalid_code",
                 "{name}"
             );
-            // Refused, but not for free: §9.4 logs the attempt (step 4) before it looks anything up.
+            // §9.4 step 4 logs the attempt before any lookup.
             assert_eq!(status_of(harness, &profile.id).await, "pending", "{name}");
             assert_eq!(attempts(harness, &profile.id).await, 1, "{name}");
         }
@@ -1588,9 +1314,7 @@ mod redeem {
         assert_eq!(uses_of(harness, &exhausted.code_hash).await, 1);
     }
 
-    /// §9.4 step 1, "reject unless the account is pending": one result for every account that is
-    /// not. R145 makes `api/codes.rs` tell banned from already-active from unknown, which it does
-    /// from the caller's own profile — the store cannot and does not.
+    /// §9.4 step 1. R145 has `api/codes.rs` tell the statuses apart; the store cannot.
     async fn refuses_an_account_that_is_not_pending_without_logging_an_attempt(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 5 })).await;
@@ -1603,7 +1327,6 @@ mod redeem {
         assert_eq!(attempts(harness, &profile.id).await, 0);
     }
 
-    /// §9.4 step 1's other half: "with a verified email".
     async fn refuses_a_pending_account_whose_email_is_not_verified(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 5 })).await;
@@ -1618,15 +1341,10 @@ mod redeem {
         assert_eq!(attempts(harness, &profile.id).await, 0);
 
         harness.set_email_verified(&profile.id, true).await;
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "ok"
-        );
+        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// §9.4 step 2: "reject if this profile made more than 5 attempts in the last hour" — and step 2
-    /// runs before step 4, so a caller already over the limit cannot pin their own counter by
-    /// retrying.
+    /// §9.4 step 2 runs before step 4, so retrying over the limit cannot pin the counter.
     async fn rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 9 })).await;
@@ -1639,7 +1357,7 @@ mod redeem {
                 "reason": "missing",
                 "at": at,
             }));
-            q!(harness, t => t.codes_log_attempt(&attempt));
+            q!(harness, codes_log_attempt(&attempt));
         }
 
         assert_eq!(
@@ -1651,13 +1369,13 @@ mod redeem {
         assert_eq!(uses_of(harness, &code.code_hash).await, 0);
     }
 
-    /// §9.4 step 3: "reject if this IP hash made more than 20" — a different window, per address.
+    /// §9.4 step 3: a window per address.
     async fn rate_limits_an_ip_hash_past_its_hourly_attempts(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({ "maxUses": 9 })).await;
         let ip_hash = format!("ip-{}", id());
         let at = harness.now();
-        // Nobody's profile in particular: the neighbours behind one NAT, so step 2 stays at zero.
+        // No profile: neighbours behind one NAT.
         for _ in 0..21 {
             let attempt: CodeAttempt = from(json!({
                 "profileId": null,
@@ -1666,7 +1384,7 @@ mod redeem {
                 "reason": "missing",
                 "at": at,
             }));
-            q!(harness, t => t.codes_log_attempt(&attempt));
+            q!(harness, codes_log_attempt(&attempt));
         }
 
         assert_eq!(attempts(harness, &profile.id).await, 0);
@@ -1677,9 +1395,7 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "pending");
     }
 
-    /// R4131000: the operator's pause, the database's own switch, which the store answers
-    /// `circuit_open` from; the server's mirror of it (`api/codes.rs`) never lets a request reach here
-    /// while it holds.
+    /// R4131000: the operator's pause; `api/codes.rs` mirrors it so no request reaches here.
     async fn refuses_every_redemption_while_the_database_s_redemption_switch_is_off(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
@@ -1694,57 +1410,40 @@ mod redeem {
         assert_eq!(attempts(harness, &profile.id).await, 1);
 
         harness.set_redemption_enabled(true).await;
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "ok"
-        );
+        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// Banning is the operator's lever onto step 1 (issue #887): a banned profile redeems
-    /// `not_pending` with no attempt logged, and unbanning restores it to active.
+    /// Step 1's operator lever (#887).
     async fn bans_and_unbans_a_profile(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
-        q!(harness, t => t.profiles_set_status(&profile.id, status("banned")));
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code_hash().as_str()), "ip").await,
-            "not_pending"
-        );
+        q!(harness, profiles_set_status(&profile.id, status("banned")));
+        assert_eq!(redeem_with(harness, &profile.id, Some(code_hash().as_str()), "ip").await, "not_pending");
         assert_eq!(attempts(harness, &profile.id).await, 0);
 
-        q!(harness, t => t.profiles_set_status(&profile.id, status("active")));
+        q!(harness, profiles_set_status(&profile.id, status("active")));
         assert_eq!(status_of(harness, &profile.id).await, "active");
     }
 
-    /// The operator's lever onto the database-side switch itself (`Tx::redemption_set_enabled`,
-    /// issue #887): flipping it off answers `circuit_open` while it is off, and restoring it lets the
-    /// same code redeem.
+    /// The database-side switch's operator lever (#887).
     async fn answers_circuit_open_from_the_store_method_and_restores(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let code = mint(harness, json!({})).await;
-        assert!(q!(harness, t => t.redemption_set_enabled(false)));
-        assert!(!q!(harness, t => t.redemption_set_enabled(false)));
+        assert!(q!(harness, redemption_set_enabled(false)));
+        assert!(!q!(harness, redemption_set_enabled(false)));
         assert_eq!(
             redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
             "circuit_open"
         );
-        assert!(!q!(harness, t => t.redemption_set_enabled(true)));
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "ok"
-        );
+        assert!(!q!(harness, redemption_set_enabled(true)));
+        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
     }
 
-    /// §9.4 step 6 again, from the other side: "Two concurrent callers cannot both win the last
-    /// use". One code, two accounts, one activation.
+    /// §9.4 step 6 from the other side.
     async fn lets_a_single_use_code_activate_exactly_one_account(harness: &StoreHarness) {
-        let first = pending_profile(harness, None).await;
-        let second = pending_profile(harness, None).await;
+        let [first, second] = pending_profiles(harness).await;
         let code = mint(harness, json!({ "maxUses": 1 })).await;
 
-        assert_eq!(
-            redeem_with(harness, &first.id, Some(code.code_hash.as_str()), "ip-a").await,
-            "ok"
-        );
+        assert_eq!(redeem_with(harness, &first.id, Some(code.code_hash.as_str()), "ip-a").await, "ok");
         assert_eq!(
             redeem_with(harness, &second.id, Some(code.code_hash.as_str()), "ip-b").await,
             "invalid_code"
@@ -1755,7 +1454,7 @@ mod redeem {
         assert_eq!(uses_of(harness, &code.code_hash).await, 1);
     }
 
-    /// R161: "a larger maximum stays available to whoever mints deliberately."
+    /// R161: a larger maximum for whoever mints deliberately.
     async fn spends_a_multi_use_code_once_per_account_until_it_is_exhausted(harness: &StoreHarness) {
         let code = mint(harness, json!({ "maxUses": 2 })).await;
         let profiles = [
@@ -1787,8 +1486,6 @@ mod redeem {
     );
 }
 
-// Collection (SPEC §9.4's entitlement ledger)
-
 mod collection {
     use super::*;
 
@@ -1807,42 +1504,29 @@ mod collection {
         let first = must(harness.playable_ids.first().cloned(), "a card");
         let second = must(harness.playable_ids.get(1).cloned(), "a card");
 
-        q!(harness, t => t.collection_upsert_quantities(&profile.id, &[entry(&first, 2), entry(&second, 1)]));
-        q!(harness, t => t.collection_append_grants(&[
-            grant(&profile.id, &first, 2, harness.now()),
-            grant(&profile.id, &second, 1, harness.now()),
-        ]));
+        q!(harness, collection_upsert_quantities(&profile.id, &[entry(&first, 2), entry(&second, 1)]));
+        q!(
+            harness,
+            collection_append_grants(&[
+                grant(&profile.id, &first, 2, harness.now()),
+                grant(&profile.id, &second, 1, harness.now()),
+            ])
+        );
 
-        let owned = q!(harness, t => t.collection_get(&profile.id));
+        let owned = q!(harness, collection_get(&profile.id));
         let card_ids: Vec<String> = owned.iter().map(|entry| entry.card_id.clone()).collect();
         assert_eq!(sorted(&card_ids), sorted(&[first.clone(), second.clone()]));
-        assert_eq!(
-            must(
-                owned.iter().find(|entry| entry.card_id == first),
-                "the first card"
-            )
-            .quantity,
-            2
-        );
+        assert_eq!(must(owned.iter().find(|entry| entry.card_id == first), "the first card").quantity, 2);
 
-        // "SETS each card's quantity to the absolute value given; it does not add to it".
-        q!(harness, t => t.collection_upsert_quantities(&profile.id, &[entry(&first, 5)]));
-        let after = q!(harness, t => t.collection_get(&profile.id));
-        assert_eq!(
-            must(
-                after.iter().find(|entry| entry.card_id == first),
-                "the first card"
-            )
-            .quantity,
-            5
-        );
+        q!(harness, collection_upsert_quantities(&profile.id, &[entry(&first, 5)]));
+        let after = q!(harness, collection_get(&profile.id));
+        assert_eq!(must(after.iter().find(|entry| entry.card_id == first), "the first card").quantity, 5);
     }
 
-    /// §9.4: "Every collection change writes `collection` and `collection_grants` in one transaction."
     async fn rolls_both_ledger_writes_back_when_the_transaction_throws(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
-        let before = q!(harness, t => t.collection_get(&profile.id));
+        let before = q!(harness, collection_get(&profile.id));
 
         let failed: Result<(), String> = async {
             let mut t = harness.db.begin(None).await.map_err(|error| error.to_string())?;
@@ -1852,44 +1536,33 @@ mod collection {
             t.collection_append_grants(&[grant(&profile.id, &card_id, 8, harness.now())])
                 .await
                 .map_err(|error| error.to_string())?;
-            // The fault: `t` is dropped here without a commit, which is the rollback.
             Err::<(), String>("fault injected after both writes".to_string())
         }
         .await;
         assert!(must(failed.err(), "the injected fault").contains("fault injected"));
 
-        assert_eq!(q!(harness, t => t.collection_get(&profile.id)), before);
+        assert_eq!(q!(harness, collection_get(&profile.id)), before);
     }
 
     async fn commits_what_a_transaction_that_returns_wrote(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
         let mut t = harness.db.begin(None).await.expect("begin");
-        t.collection_upsert_quantities(&profile.id, &[entry(&card_id, 3)])
-            .await
-            .expect("upsert");
+        t.collection_upsert_quantities(&profile.id, &[entry(&card_id, 3)]).await.expect("upsert");
         t.commit().await.expect("commit");
-        let owned = q!(harness, t => t.collection_get(&profile.id));
-        assert_eq!(
-            must(owned.iter().find(|entry| entry.card_id == card_id), "the card").quantity,
-            3
-        );
+        let owned = q!(harness, collection_get(&profile.id));
+        assert_eq!(must(owned.iter().find(|entry| entry.card_id == card_id), "the card").quantity, 3);
     }
 
-    /// §14.10: a grant a dev tool wrote keeps its `dev` mark (migration 0045); any other reads unmarked.
     async fn a_collection_grant_keeps_its_dev_mark(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
-        let marked = CollectionGrant {
-            dev: true,
-            ..grant(&profile.id, &card_id, -1, harness.now())
-        };
-        q!(harness, t => t.collection_append_grants(&[grant(&profile.id, &card_id, 1, harness.now()), marked]));
+        let marked = CollectionGrant { dev: true, ..grant(&profile.id, &card_id, -1, harness.now()) };
+        q!(harness, collection_append_grants(&[grant(&profile.id, &card_id, 1, harness.now()), marked]));
         assert_eq!(harness.collection_dev_marks(&profile.id).await, vec![false, true]);
     }
 
-    /// R1300000: the reason `dev` (migration 0046) is a dev tool's own, written only marked `dev`
-    /// (`collection_grants_dev_check`); unmarked, both stores refuse it and write nothing.
+    /// R1300000: `collection_grants_dev_check`.
     async fn r1300000_a_dev_reason_is_written_only_with_the_dev_mark(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
@@ -1898,14 +1571,10 @@ mod collection {
             dev,
             ..grant(&profile.id, &card_id, 1, harness.now())
         };
-        q!(harness, t => t.collection_append_grants(&[dev(true)]));
+        q!(harness, collection_append_grants(&[dev(true)]));
         assert_eq!(harness.collection_dev_marks(&profile.id).await, vec![true]);
-        let refused = call!(harness, t => t.collection_append_grants(&[dev(false)]));
-        assert!(
-            refused.is_err(),
-            "{}: an unmarked dev reason was written",
-            harness.name
-        );
+        let refused = call!(harness, collection_append_grants(&[dev(false)]));
+        assert!(refused.is_err(), "{}: an unmarked dev reason was written", harness.name);
         assert_eq!(harness.collection_dev_marks(&profile.id).await, vec![true]);
     }
 
@@ -1918,15 +1587,14 @@ mod collection {
     );
 }
 
-// Saved decks and trios (SPEC §9.4, R250, R252, R256)
-
+// Saved decks and trios (R250, R252, R256)
 mod decks {
     use super::*;
 
     async fn r250_lists_nothing_before_anything_is_saved(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.decks_list(&profile.id)).is_empty());
-        assert!(q!(harness, t => t.decks_get(&id())).is_none());
+        assert!(q!(harness, decks_list(&profile.id)).is_empty());
+        assert!(q!(harness, decks_get(&id())).is_none());
     }
 
     async fn r250_creates_a_draft_deck_and_reads_it_back_exactly_card_order_included(harness: &StoreHarness) {
@@ -1934,9 +1602,9 @@ mod decks {
         let mut cards = deck_of(harness, 0)[..5].to_vec();
         cards.reverse();
         let deck = saved_deck(harness, &profile.id, json!({ "cards": cards }));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&deck, 10))), "created");
-        assert_eq!(q!(harness, t => t.decks_get(&deck.id)), Some(deck.clone()));
-        assert_eq!(q!(harness, t => t.decks_list(&profile.id)), vec![deck]);
+        assert_eq!(lit(&q!(harness, decks_upsert(&deck, 10))), "created");
+        assert_eq!(q!(harness, decks_get(&deck.id)), Some(deck.clone()));
+        assert_eq!(q!(harness, decks_list(&profile.id)), vec![deck]);
     }
 
     async fn r641_round_trips_the_portrait_null_and_a_known_id_and_re_saves_it_in_place(
@@ -1944,9 +1612,7 @@ mod decks {
     ) {
         let profile = active_profile(harness, None).await;
         let portraitless = saved_deck(harness, &profile.id, json!({}));
-        // One tick later, so "oldest first" below asks a real ordering question, not a tie. One
-        // reading of the clock for both: a new deck's row takes `updatedAt` for its `created_at` too
-        // (`app.upsert_deck`), so two readings a millisecond apart came back 1 ms off.
+        // One tick later, so "oldest first" asks a real ordering question.
         let later = harness.now() + 1_000;
         let pictured = saved_deck(
             harness,
@@ -1957,46 +1623,29 @@ mod decks {
                 "updatedAt": later,
             }),
         );
-        // PREMISE: `saved_deck` really does hold `null` — the pre-portrait default — not undefined.
         assert!(j(&portraitless)["portrait"].is_null());
         assert_ne!(portraitless, pictured);
 
-        assert_eq!(
-            lit(&q!(harness, t => t.decks_upsert(&portraitless, 10))),
-            "created"
-        );
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&pictured, 10))), "created");
-        assert_eq!(
-            q!(harness, t => t.decks_get(&portraitless.id)),
-            Some(portraitless.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.decks_get(&pictured.id)),
-            Some(pictured.clone())
-        );
-        let portraits: Vec<Value> = q!(harness, t => t.decks_list(&profile.id))
-            .iter()
-            .map(|deck| j(deck)["portrait"].clone())
-            .collect();
+        assert_eq!(lit(&q!(harness, decks_upsert(&portraitless, 10))), "created");
+        assert_eq!(lit(&q!(harness, decks_upsert(&pictured, 10))), "created");
+        assert_eq!(q!(harness, decks_get(&portraitless.id)), Some(portraitless.clone()));
+        assert_eq!(q!(harness, decks_get(&pictured.id)), Some(pictured.clone()));
+        let portraits: Vec<Value> =
+            q!(harness, decks_list(&profile.id)).iter().map(|deck| j(deck)["portrait"].clone()).collect();
         assert_eq!(portraits, vec![Value::Null, json!("gary")]);
 
-        let changed: SavedDeck = from(spread(
-            j(&pictured),
-            json!({ "portrait": null, "updatedAt": harness.now() + 1_000 }),
-        ));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&changed, 10))), "updated");
-        let expected: SavedDeck = from(spread(
-            j(&changed),
-            json!({ "createdAt": j(&pictured)["createdAt"] }),
-        ));
-        assert_eq!(q!(harness, t => t.decks_get(&pictured.id)), Some(expected));
+        let changed: SavedDeck =
+            from(spread(j(&pictured), json!({ "portrait": null, "updatedAt": harness.now() + 1_000 })));
+        assert_eq!(lit(&q!(harness, decks_upsert(&changed, 10))), "updated");
+        let expected: SavedDeck =
+            from(spread(j(&changed), json!({ "createdAt": j(&pictured)["createdAt"] })));
+        assert_eq!(q!(harness, decks_get(&pictured.id)), Some(expected));
     }
 
     async fn r1297000_round_trips_a_deck_s_cosmetics_and_clears_them_in_place(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let plain = saved_deck(harness, &profile.id, json!({}));
-        // One tick later, so "oldest first" below asks a real ordering question, not a tie. One
-        // reading of the clock for both, as in the R641 test above.
+        // R641: one tick later, so not a tie.
         let later = harness.now() + 1_000;
         let dressed = saved_deck(
             harness,
@@ -2009,30 +1658,26 @@ mod decks {
                 "updatedAt": later,
             }),
         );
-        // PREMISE: a deck that names none holds none, and the keys stay out of its JSON.
         assert_eq!(plain.table_cosmetic, None);
         assert!(j(&plain).get("tableCosmetic").is_none());
         assert_ne!(plain, dressed);
 
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&plain, 10))), "created");
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&dressed, 10))), "created");
-        assert_eq!(q!(harness, t => t.decks_get(&plain.id)), Some(plain.clone()));
-        assert_eq!(q!(harness, t => t.decks_get(&dressed.id)), Some(dressed.clone()));
-        let listed = q!(harness, t => t.decks_list(&profile.id));
+        assert_eq!(lit(&q!(harness, decks_upsert(&plain, 10))), "created");
+        assert_eq!(lit(&q!(harness, decks_upsert(&dressed, 10))), "created");
+        assert_eq!(q!(harness, decks_get(&plain.id)), Some(plain.clone()));
+        assert_eq!(q!(harness, decks_get(&dressed.id)), Some(dressed.clone()));
+        let listed = q!(harness, decks_list(&profile.id));
         assert_eq!(listed, vec![plain.clone(), dressed.clone()]);
         assert_eq!(listed[1].table_cosmetic.as_deref(), Some("table-felt"));
         assert_eq!(listed[1].field_cosmetic.as_deref(), Some("field-rain"));
-        assert_eq!(
-            listed[1].card_back_cosmetic.as_deref(),
-            Some("card-back-blueprint")
-        );
+        assert_eq!(listed[1].card_back_cosmetic.as_deref(), Some("card-back-blueprint"));
 
         let swapped: SavedDeck = from(spread(
             j(&dressed),
             json!({ "tableCosmetic": "table-wood", "fieldCosmetic": null, "updatedAt": harness.now() + 2_000 }),
         ));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&swapped, 10))), "updated");
-        let kept = must(q!(harness, t => t.decks_get(&dressed.id)), "the re-saved deck");
+        assert_eq!(lit(&q!(harness, decks_upsert(&swapped, 10))), "updated");
+        let kept = must(q!(harness, decks_get(&dressed.id)), "the re-saved deck");
         assert_eq!(kept.table_cosmetic.as_deref(), Some("table-wood"));
         assert_eq!(kept.field_cosmetic, None);
         assert_eq!(kept.card_back_cosmetic.as_deref(), Some("card-back-blueprint"));
@@ -2047,14 +1692,10 @@ mod decks {
                 "updatedAt": harness.now() + 3_000,
             }),
         ));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&cleared, 10))), "updated");
-        let after = must(q!(harness, t => t.decks_get(&dressed.id)), "the cleared deck");
+        assert_eq!(lit(&q!(harness, decks_upsert(&cleared, 10))), "updated");
+        let after = must(q!(harness, decks_get(&dressed.id)), "the cleared deck");
         assert_eq!(
-            (
-                after.table_cosmetic,
-                after.field_cosmetic,
-                after.card_back_cosmetic
-            ),
+            (after.table_cosmetic, after.field_cosmetic, after.card_back_cosmetic),
             (None, None, None)
         );
     }
@@ -2062,7 +1703,7 @@ mod decks {
     async fn r256_updates_the_name_cards_and_version_in_place_and_keeps_created_at(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let deck = saved_deck(harness, &profile.id, json!({}));
-        q!(harness, t => t.decks_upsert(&deck, 10));
+        q!(harness, decks_upsert(&deck, 10));
         let shown = j(&deck);
         let created_at = must(shown["createdAt"].as_i64(), "createdAt");
         let updated_at = must(shown["updatedAt"].as_i64(), "updatedAt");
@@ -2075,14 +1716,13 @@ mod decks {
                 "updatedAt": updated_at + 5_000,
             }),
         ));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&edited, 10))), "updated");
+        assert_eq!(lit(&q!(harness, decks_upsert(&edited, 10))), "updated");
         let expected: SavedDeck = from(spread(j(&edited), json!({ "createdAt": created_at })));
-        assert_eq!(q!(harness, t => t.decks_get(&deck.id)), Some(expected));
+        assert_eq!(q!(harness, decks_get(&deck.id)), Some(expected));
     }
 
     async fn r250_lists_a_profile_s_decks_oldest_first_and_only_its_own(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let second = saved_deck(
             harness,
@@ -2094,67 +1734,53 @@ mod decks {
             &a.id,
             json!({ "name": "First", "createdAt": now + 1, "updatedAt": now + 1 }),
         );
-        q!(harness, t => t.decks_upsert(&second, 10));
-        q!(harness, t => t.decks_upsert(&first, 10));
-        q!(harness, t => t.decks_upsert(&saved_deck(harness, &b.id, json!({})), 10));
-        let names: Vec<Value> = q!(harness, t => t.decks_list(&a.id))
-            .iter()
-            .map(|deck| j(deck)["name"].clone())
-            .collect();
+        q!(harness, decks_upsert(&second, 10));
+        q!(harness, decks_upsert(&first, 10));
+        q!(harness, decks_upsert(&saved_deck(harness, &b.id, json!({})), 10));
+        let names: Vec<Value> =
+            q!(harness, decks_list(&a.id)).iter().map(|deck| j(deck)["name"].clone()).collect();
         assert_eq!(names, vec![json!("First"), json!("Second")]);
     }
 
     async fn r250_refuses_a_create_past_the_cap_and_still_updates_at_the_cap(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        let decks = [
-            saved_deck(harness, &profile.id, json!({})),
-            saved_deck(harness, &profile.id, json!({})),
-        ];
+        let decks =
+            [saved_deck(harness, &profile.id, json!({})), saved_deck(harness, &profile.id, json!({}))];
         for deck in &decks {
-            assert_eq!(lit(&q!(harness, t => t.decks_upsert(deck, 2))), "created");
+            assert_eq!(lit(&q!(harness, decks_upsert(deck, 2))), "created");
         }
-        assert_eq!(
-            lit(&q!(harness, t => t.decks_upsert(&saved_deck(harness, &profile.id, json!({})), 2))),
-            "limit"
-        );
-        assert_eq!(q!(harness, t => t.decks_list(&profile.id)).len(), 2);
+        assert_eq!(lit(&q!(harness, decks_upsert(&saved_deck(harness, &profile.id, json!({})), 2))), "limit");
+        assert_eq!(q!(harness, decks_list(&profile.id)).len(), 2);
         let renamed: SavedDeck = from(spread(j(&decks[0]), json!({ "name": "Renamed" })));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&renamed, 2))), "updated");
+        assert_eq!(lit(&q!(harness, decks_upsert(&renamed, 2))), "updated");
     }
 
     async fn r256_refuses_to_overwrite_another_profile_s_deck_whatever_the_id(harness: &StoreHarness) {
-        let owner = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [owner, other] = active_profiles(harness).await;
         let deck = saved_deck(harness, &owner.id, json!({}));
-        q!(harness, t => t.decks_upsert(&deck, 10));
-        let theirs: SavedDeck = from(spread(
-            j(&deck),
-            json!({ "profileId": other.id, "name": "Mine now" }),
-        ));
-        assert_eq!(lit(&q!(harness, t => t.decks_upsert(&theirs, 10))), "not_owner");
-        assert_eq!(
-            j(&must(q!(harness, t => t.decks_get(&deck.id)), "the deck"))["name"],
-            "Aggro"
-        );
-        assert!(!q!(harness, t => t.decks_remove(&other.id, &deck.id)));
+        q!(harness, decks_upsert(&deck, 10));
+        let theirs: SavedDeck = from(spread(j(&deck), json!({ "profileId": other.id, "name": "Mine now" })));
+        assert_eq!(lit(&q!(harness, decks_upsert(&theirs, 10))), "not_owner");
+        assert_eq!(j(&must(q!(harness, decks_get(&deck.id)), "the deck"))["name"], "Aggro");
+        assert!(!q!(harness, decks_remove(&other.id, &deck.id)));
     }
 
     async fn r252_removes_a_deck_and_empties_every_trio_slot_that_named_it(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let x = saved_deck(harness, &profile.id, json!({}));
         let y = saved_deck(harness, &profile.id, json!({}));
-        q!(harness, t => t.decks_upsert(&x, 10));
-        q!(harness, t => t.decks_upsert(&y, 10));
+        q!(harness, decks_upsert(&x, 10));
+        q!(harness, decks_upsert(&y, 10));
         let trio = saved_trio(harness, &profile.id, json!([x.id, null, y.id]), json!({}));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&trio, 5))), "created");
+        assert_eq!(lit(&q!(harness, trios_upsert(&trio, 5))), "created");
 
-        assert!(q!(harness, t => t.decks_remove(&profile.id, &x.id)));
-        assert!(q!(harness, t => t.decks_get(&x.id)).is_none());
+        assert!(q!(harness, decks_remove(&profile.id, &x.id)));
+        assert!(q!(harness, decks_get(&x.id)).is_none());
         assert_eq!(
-            j(&must(q!(harness, t => t.trios_get(&trio.id)), "the trio"))["deckIds"],
+            j(&must(q!(harness, trios_get(&trio.id)), "the trio"))["deckIds"],
             json!([null, null, y.id])
         );
-        assert!(!q!(harness, t => t.decks_remove(&profile.id, &x.id)));
+        assert!(!q!(harness, decks_remove(&profile.id, &x.id)));
     }
 
     both_stores!(
@@ -2180,7 +1806,7 @@ mod trios {
             saved_deck(harness, profile_id, json!({})),
         ];
         for deck in &decks {
-            q!(harness, t => t.decks_upsert(deck, 10));
+            q!(harness, decks_upsert(deck, 10));
         }
         [decks[0].id.clone(), decks[1].id.clone(), decks[2].id.clone()]
     }
@@ -2188,62 +1814,52 @@ mod trios {
     async fn r252_creates_a_trio_with_empty_slots_and_reads_it_back(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let trio = saved_trio(harness, &profile.id, json!([null, null, null]), json!({}));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&trio, 5))), "created");
-        assert_eq!(q!(harness, t => t.trios_get(&trio.id)), Some(trio.clone()));
-        assert_eq!(q!(harness, t => t.trios_list(&profile.id)), vec![trio]);
+        assert_eq!(lit(&q!(harness, trios_upsert(&trio, 5))), "created");
+        assert_eq!(q!(harness, trios_get(&trio.id)), Some(trio.clone()));
+        assert_eq!(q!(harness, trios_list(&profile.id)), vec![trio]);
     }
 
     async fn r252_updates_slots_and_name_in_place(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let ids = three_decks(harness, &profile.id).await;
         let trio = saved_trio(harness, &profile.id, json!([ids[0], null, null]), json!({}));
-        q!(harness, t => t.trios_upsert(&trio, 5));
+        q!(harness, trios_upsert(&trio, 5));
         let updated_at = must(j(&trio)["updatedAt"].as_i64(), "updatedAt");
-        let edited: SavedTrio = from(spread(
-            j(&trio),
-            json!({ "name": "Full", "deckIds": ids, "updatedAt": updated_at + 1 }),
-        ));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&edited, 5))), "updated");
-        assert_eq!(q!(harness, t => t.trios_get(&trio.id)), Some(edited));
+        let edited: SavedTrio =
+            from(spread(j(&trio), json!({ "name": "Full", "deckIds": ids, "updatedAt": updated_at + 1 })));
+        assert_eq!(lit(&q!(harness, trios_upsert(&edited, 5))), "updated");
+        assert_eq!(q!(harness, trios_get(&trio.id)), Some(edited));
     }
 
     async fn r252_refuses_a_slot_naming_a_deck_that_is_not_this_profile_s(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let [theirs, _, _] = three_decks(harness, &b.id).await;
         let borrowed = saved_trio(harness, &a.id, json!([theirs, null, null]), json!({}));
-        assert_eq!(
-            lit(&q!(harness, t => t.trios_upsert(&borrowed, 5))),
-            "unknown_deck"
-        );
+        assert_eq!(lit(&q!(harness, trios_upsert(&borrowed, 5))), "unknown_deck");
         let invented = saved_trio(harness, &a.id, json!([id(), null, null]), json!({}));
-        assert_eq!(
-            lit(&q!(harness, t => t.trios_upsert(&invented, 5))),
-            "unknown_deck"
-        );
-        assert!(q!(harness, t => t.trios_list(&a.id)).is_empty());
+        assert_eq!(lit(&q!(harness, trios_upsert(&invented, 5))), "unknown_deck");
+        assert!(q!(harness, trios_list(&a.id)).is_empty());
     }
 
     async fn r252_refuses_one_deck_in_two_slots(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let [x, _, _] = three_decks(harness, &profile.id).await;
         let twice = saved_trio(harness, &profile.id, json!([x, x, null]), json!({}));
-        assert!(call!(harness, t => t.trios_upsert(&twice, 5)).is_err());
-        assert!(q!(harness, t => t.trios_list(&profile.id)).is_empty());
+        assert!(call!(harness, trios_upsert(&twice, 5)).is_err());
+        assert!(q!(harness, trios_list(&profile.id)).is_empty());
     }
 
     async fn r252_refuses_a_create_past_the_cap_and_another_profile_s_trio(harness: &StoreHarness) {
-        let owner = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [owner, other] = active_profiles(harness).await;
         let trio = saved_trio(harness, &owner.id, json!([null, null, null]), json!({}));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&trio, 1))), "created");
+        assert_eq!(lit(&q!(harness, trios_upsert(&trio, 1))), "created");
         let second = saved_trio(harness, &owner.id, json!([null, null, null]), json!({}));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&second, 1))), "limit");
+        assert_eq!(lit(&q!(harness, trios_upsert(&second, 1))), "limit");
         let theirs: SavedTrio = from(spread(j(&trio), json!({ "profileId": other.id })));
-        assert_eq!(lit(&q!(harness, t => t.trios_upsert(&theirs, 5))), "not_owner");
-        assert!(!q!(harness, t => t.trios_remove(&other.id, &trio.id)));
-        assert!(q!(harness, t => t.trios_remove(&owner.id, &trio.id)));
-        assert!(q!(harness, t => t.trios_get(&trio.id)).is_none());
+        assert_eq!(lit(&q!(harness, trios_upsert(&theirs, 5))), "not_owner");
+        assert!(!q!(harness, trios_remove(&other.id, &trio.id)));
+        assert!(q!(harness, trios_remove(&owner.id, &trio.id)));
+        assert!(q!(harness, trios_get(&trio.id)).is_none());
     }
 
     both_stores!(
@@ -2263,8 +1879,7 @@ mod deck_versions {
     const WINDOW: Option<i64> = Some(DECK_VERSION_DEBOUNCE_MS);
     const KEPT: i64 = DECK_VERSIONS_KEPT as i64;
 
-    /// The version a save of `deck` keeps, as the handler builds it: the deck's name and cards at
-    /// its `updatedAt`, under a fresh id; `over` replaces any of it.
+    /// As the handler builds it; `over` replaces any field.
     fn deck_version(deck: &SavedDeck, over: Value) -> DeckVersion {
         from(spread(
             json!({
@@ -2281,86 +1896,53 @@ mod deck_versions {
 
     async fn saved(harness: &StoreHarness, profile_id: &str) -> SavedDeck {
         let deck = saved_deck(harness, profile_id, json!({}));
-        q!(harness, t => t.decks_upsert(&deck, 10));
+        q!(harness, decks_upsert(&deck, 10));
         deck
     }
 
     async fn r2100000_keeps_a_version_per_save_and_lists_them_newest_first(harness: &StoreHarness) {
-        let profile = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [profile, other] = active_profiles(harness).await;
         let deck = saved(harness, &profile.id).await;
         let first = deck_version(&deck, json!({}));
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&first, WINDOW, KEPT))),
-            "added"
-        );
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&first, WINDOW, KEPT))), "added");
         let second = deck_version(
             &deck,
             json!({ "cards": deck_of(harness, 1)[..5].to_vec(), "savedAt": deck.updated_at + DECK_VERSION_DEBOUNCE_MS }),
         );
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&second, WINDOW, KEPT))),
-            "added"
-        );
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
-            vec![second, first]
-        );
-        assert!(q!(harness, t => t.deck_versions_list(&other.id, &deck.id)).is_empty());
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&second, WINDOW, KEPT))), "added");
+        assert_eq!(q!(harness, deck_versions_list(&profile.id, &deck.id)), vec![second, first]);
+        assert!(q!(harness, deck_versions_list(&other.id, &deck.id)).is_empty());
     }
 
     async fn r2100000_a_save_within_the_debounce_replaces_the_newest(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let deck = saved(harness, &profile.id).await;
         let first = deck_version(&deck, json!({}));
-        q!(harness, t => t.deck_versions_keep(&first, WINDOW, KEPT));
+        q!(harness, deck_versions_keep(&first, WINDOW, KEPT));
         let edited_at = deck.updated_at + DECK_VERSION_DEBOUNCE_MS - 1;
         let edit = deck_version(
             &deck,
             json!({ "name": "Aggro II", "cards": deck_of(harness, 1)[..3].to_vec(), "savedAt": edited_at }),
         );
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&edit, WINDOW, KEPT))),
-            "merged"
-        );
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&edit, WINDOW, KEPT))), "merged");
         let merged: DeckVersion = from(spread(j(&edit), json!({ "id": first.id })));
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
-            vec![merged.clone()]
-        );
+        assert_eq!(q!(harness, deck_versions_list(&profile.id, &deck.id)), vec![merged.clone()]);
 
-        let same = deck_version(
-            &deck,
-            json!({ "name": "Aggro II", "cards": edit.cards, "savedAt": edited_at * 2 }),
-        );
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&same, WINDOW, KEPT))),
-            "unchanged"
-        );
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
-            vec![merged.clone()]
-        );
+        let same =
+            deck_version(&deck, json!({ "name": "Aggro II", "cards": edit.cards, "savedAt": edited_at * 2 }));
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&same, WINDOW, KEPT))), "unchanged");
+        assert_eq!(q!(harness, deck_versions_list(&profile.id, &deck.id)), vec![merged.clone()]);
 
         let restored = deck_version(&deck, json!({ "savedAt": edited_at + 1 }));
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&restored, None, KEPT))), "added");
         assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&restored, None, KEPT))),
-            "added"
-        );
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
+            q!(harness, deck_versions_list(&profile.id, &deck.id)),
             vec![restored.clone(), merged.clone()]
         );
 
         let again = deck_version(&deck, json!({ "savedAt": edited_at + 2 }));
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&again, None, KEPT))),
-            "unchanged"
-        );
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
-            vec![restored, merged]
-        );
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&again, None, KEPT))), "unchanged");
+        assert_eq!(q!(harness, deck_versions_list(&profile.id, &deck.id)), vec![restored, merged]);
     }
 
     async fn r2100000_drops_the_oldest_past_the_cap(harness: &StoreHarness) {
@@ -2378,58 +1960,41 @@ mod deck_versions {
             })
             .collect();
         for version in &versions {
-            assert_eq!(
-                lit(&q!(harness, t => t.deck_versions_keep(version, WINDOW, 3))),
-                "added"
-            );
+            assert_eq!(lit(&q!(harness, deck_versions_keep(version, WINDOW, 3))), "added");
         }
         assert_eq!(
-            q!(harness, t => t.deck_versions_list(&profile.id, &deck.id)),
+            q!(harness, deck_versions_list(&profile.id, &deck.id)),
             vec![versions[3].clone(), versions[2].clone(), versions[1].clone()]
         );
     }
 
     async fn r2100000_keeps_nothing_for_a_deck_that_is_not_the_profile_s(harness: &StoreHarness) {
-        let owner = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [owner, other] = active_profiles(harness).await;
         let deck = saved(harness, &owner.id).await;
         let borrowed = deck_version(&deck, json!({ "profileId": other.id }));
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&borrowed, WINDOW, KEPT))),
-            "missing"
-        );
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&borrowed, WINDOW, KEPT))), "missing");
         let unsaved = deck_version(&deck, json!({ "deckId": id() }));
-        assert_eq!(
-            lit(&q!(harness, t => t.deck_versions_keep(&unsaved, WINDOW, KEPT))),
-            "missing"
-        );
-        assert!(q!(harness, t => t.deck_versions_list(&owner.id, &deck.id)).is_empty());
-        assert!(q!(harness, t => t.deck_versions_list(&other.id, &deck.id)).is_empty());
+        assert_eq!(lit(&q!(harness, deck_versions_keep(&unsaved, WINDOW, KEPT))), "missing");
+        assert!(q!(harness, deck_versions_list(&owner.id, &deck.id)).is_empty());
+        assert!(q!(harness, deck_versions_list(&other.id, &deck.id)).is_empty());
     }
 
     async fn r2100000_deleting_a_deck_or_its_account_deletes_its_versions(harness: &StoreHarness) {
-        let gone = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [gone, other] = active_profiles(harness).await;
         let dropped = saved(harness, &gone.id).await;
         let kept = saved(harness, &gone.id).await;
         let theirs = saved(harness, &other.id).await;
         for deck in [&dropped, &kept, &theirs] {
-            q!(harness, t => t.deck_versions_keep(&deck_version(deck, json!({})), WINDOW, KEPT));
+            q!(harness, deck_versions_keep(&deck_version(deck, json!({})), WINDOW, KEPT));
         }
 
-        assert!(q!(harness, t => t.decks_remove(&gone.id, &dropped.id)));
-        assert!(q!(harness, t => t.deck_versions_list(&gone.id, &dropped.id)).is_empty());
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&gone.id, &kept.id)).len(),
-            1
-        );
+        assert!(q!(harness, decks_remove(&gone.id, &dropped.id)));
+        assert!(q!(harness, deck_versions_list(&gone.id, &dropped.id)).is_empty());
+        assert_eq!(q!(harness, deck_versions_list(&gone.id, &kept.id)).len(), 1);
 
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
-        assert!(q!(harness, t => t.deck_versions_list(&gone.id, &kept.id)).is_empty());
-        assert_eq!(
-            q!(harness, t => t.deck_versions_list(&other.id, &theirs.id)).len(),
-            1
-        );
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert!(q!(harness, deck_versions_list(&gone.id, &kept.id)).is_empty());
+        assert_eq!(q!(harness, deck_versions_list(&other.id, &theirs.id)).len(), 1);
     }
 
     both_stores!(
@@ -2446,7 +2011,6 @@ mod deck_versions {
 mod tutorial {
     use super::*;
 
-    /// A whole-millisecond instant, as the handler hands the store (and as Postgres keeps it).
     fn instant(harness: &StoreHarness, offset: i64) -> i64 {
         harness.now() + offset
     }
@@ -2460,12 +2024,12 @@ mod tutorial {
 
     async fn merge(harness: &StoreHarness, input: Value, max_lessons: usize) -> Value {
         let input: TutorialMergeInput = from(input);
-        j(&q!(harness, t => t.tutorial_merge(&input, max_lessons as i64)))
+        j(&q!(harness, tutorial_merge(&input, max_lessons as i64)))
     }
 
     async fn r320_holds_no_row_before_the_first_write_and_the_first_write_makes_one(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.tutorial_get(&profile.id)).is_none());
+        assert!(q!(harness, tutorial_get(&profile.id)).is_none());
 
         let progress = merged(
             merge(
@@ -2484,7 +2048,7 @@ mod tutorial {
             j(&progress),
             json!({ "profileId": profile.id, "completed": ["basics", "spells"], "hiddenChoice": null })
         );
-        assert_eq!(q!(harness, t => t.tutorial_get(&profile.id)), Some(progress));
+        assert_eq!(q!(harness, tutorial_get(&profile.id)), Some(progress));
     }
 
     async fn r320_unions_the_lessons_a_write_never_removes_one_and_the_same_write_twice_changes_nothing(
@@ -2501,18 +2065,9 @@ mod tutorial {
         let completed = |row: TutorialProgressRow| j(&row)["completed"].clone();
 
         merged(write(json!(["basics", "spells"])).await);
-        assert_eq!(
-            completed(merged(write(json!(["basics"])).await)),
-            json!(["basics", "spells"])
-        );
-        assert_eq!(
-            completed(merged(write(json!([])).await)),
-            json!(["basics", "spells"])
-        );
-        assert_eq!(
-            completed(merged(write(json!(["traps"])).await)),
-            json!(["basics", "spells", "traps"])
-        );
+        assert_eq!(completed(merged(write(json!(["basics"])).await)), json!(["basics", "spells"]));
+        assert_eq!(completed(merged(write(json!([])).await)), json!(["basics", "spells"]));
+        assert_eq!(completed(merged(write(json!(["traps"])).await)), json!(["basics", "spells", "traps"]));
         assert_eq!(
             completed(merged(write(json!(["traps", "traps"])).await)),
             json!(["basics", "spells", "traps"])
@@ -2521,7 +2076,7 @@ mod tutorial {
             completed(merged(write(json!(["lesson-from-a-newer-client"])).await)),
             json!(["basics", "lesson-from-a-newer-client", "spells", "traps"])
         );
-        let row = j(&must(q!(harness, t => t.tutorial_get(&profile.id)), "the row"));
+        let row = j(&must(q!(harness, tutorial_get(&profile.id)), "the row"));
         assert_eq!(row["completed"].as_array().map(Vec::len), Some(4));
     }
 
@@ -2539,10 +2094,7 @@ mod tutorial {
         };
         let choice = |row: TutorialProgressRow| j(&row)["hiddenChoice"].clone();
 
-        assert_eq!(
-            choice(merged(choose(true, t0).await)),
-            json!({ "hidden": true, "at": t0 })
-        );
+        assert_eq!(choice(merged(choose(true, t0).await)), json!({ "hidden": true, "at": t0 }));
         assert_eq!(
             choice(merged(choose(false, t0 + 5_000).await)),
             json!({ "hidden": false, "at": t0 + 5_000 })
@@ -2576,8 +2128,7 @@ mod tutorial {
     async fn r320_refuses_a_union_past_the_cap_and_writes_nothing_and_keeps_each_profile_s_row_apart(
         harness: &StoreHarness,
     ) {
-        let owner = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [owner, other] = active_profiles(harness).await;
         let write = |profile_id: String, completed: Value| {
             merge(
                 harness,
@@ -2589,28 +2140,19 @@ mod tutorial {
             |row: Option<TutorialProgressRow>| j(&must(row, "the owner's row"))["completed"].clone();
 
         merged(write(owner.id.clone(), json!(["basics", "spells"])).await);
-        assert_eq!(
-            write(owner.id.clone(), json!(["traps", "advanced"])).await,
-            json!({ "kind": "limit" })
-        );
-        assert_eq!(
-            completed_of(q!(harness, t => t.tutorial_get(&owner.id))),
-            json!(["basics", "spells"])
-        );
+        assert_eq!(write(owner.id.clone(), json!(["traps", "advanced"])).await, json!({ "kind": "limit" }));
+        assert_eq!(completed_of(q!(harness, tutorial_get(&owner.id))), json!(["basics", "spells"]));
         assert_eq!(
             j(&merged(write(owner.id.clone(), json!(["traps"])).await))["completed"],
             json!(["basics", "spells", "traps"])
         );
 
-        assert!(q!(harness, t => t.tutorial_get(&other.id)).is_none());
+        assert!(q!(harness, tutorial_get(&other.id)).is_none());
         assert_eq!(
             j(&merged(write(other.id.clone(), json!(["advanced"])).await))["completed"],
             json!(["advanced"])
         );
-        assert_eq!(
-            completed_of(q!(harness, t => t.tutorial_get(&owner.id))),
-            json!(["basics", "spells", "traps"])
-        );
+        assert_eq!(completed_of(q!(harness, tutorial_get(&owner.id))), json!(["basics", "spells", "traps"]));
     }
 
     both_stores!(
@@ -2624,7 +2166,6 @@ mod tutorial {
 mod player_settings {
     use super::*;
 
-    /// A whole-millisecond instant, as the handler hands the store (and as Postgres keeps it).
     fn instant(harness: &StoreHarness, offset: i64) -> i64 {
         harness.now() + offset
     }
@@ -2644,7 +2185,7 @@ mod player_settings {
         let input: PlayerSettingsMergeInput =
             from(json!({ "profileId": profile_id, "groups": groups, "at": instant(harness, 0) }));
         let limits: PlayerSettingsLimits = from(limits);
-        j(&q!(harness, t => t.player_settings_merge(&input, &limits)))
+        j(&q!(harness, player_settings_merge(&input, &limits)))
     }
 
     fn group_of(row: &PlayerSettingsRow, group: &str) -> Value {
@@ -2652,17 +2193,12 @@ mod player_settings {
     }
 
     fn group_ids(row: &PlayerSettingsRow) -> Vec<String> {
-        must(
-            j(row)["groups"]
-                .as_object()
-                .map(|groups| groups.keys().cloned().collect()),
-            "the groups",
-        )
+        must(j(row)["groups"].as_object().map(|groups| groups.keys().cloned().collect()), "the groups")
     }
 
     async fn r633_holds_no_row_before_the_first_write_and_the_first_write_makes_one(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.player_settings_get(&profile.id)).is_none());
+        assert!(q!(harness, player_settings_get(&profile.id)).is_none());
 
         let row = merged(
             write(
@@ -2686,12 +2222,12 @@ mod player_settings {
                 },
             })
         );
-        assert_eq!(q!(harness, t => t.player_settings_get(&profile.id)), Some(row));
+        assert_eq!(q!(harness, player_settings_get(&profile.id)), Some(row));
     }
 
     async fn r4403000_a_locked_read_answers_what_the_merge_just_left(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.player_settings_get_for_update(&profile.id)).is_none());
+        assert!(q!(harness, player_settings_get_for_update(&profile.id)).is_none());
 
         let row = merged(
             write(
@@ -2702,12 +2238,9 @@ mod player_settings {
             )
             .await,
         );
-        let locked = must(
-            q!(harness, t => t.player_settings_get_for_update(&profile.id)),
-            "the locked row",
-        );
+        let locked = must(q!(harness, player_settings_get_for_update(&profile.id)), "the locked row");
         assert_eq!(locked, row);
-        assert_eq!(q!(harness, t => t.player_settings_get(&profile.id)), Some(row));
+        assert_eq!(q!(harness, player_settings_get(&profile.id)), Some(row));
     }
 
     async fn r634_a_strictly_later_group_replaces_the_stored_one_whole_an_older_or_tied_one_changes_nothing(
@@ -2733,10 +2266,7 @@ mod player_settings {
             )
             .await,
         );
-        assert_eq!(
-            group_of(&later, "audio"),
-            json!({ "at": 3_000, "values": { "master": 0.9 } })
-        );
+        assert_eq!(group_of(&later, "audio"), json!({ "at": 3_000, "values": { "master": 0.9 } }));
         let older = merged(
             write(
                 harness,
@@ -2746,10 +2276,7 @@ mod player_settings {
             )
             .await,
         );
-        assert_eq!(
-            group_of(&older, "audio"),
-            json!({ "at": 3_000, "values": { "master": 0.9 } })
-        );
+        assert_eq!(group_of(&older, "audio"), json!({ "at": 3_000, "values": { "master": 0.9 } }));
         let tied = merged(
             write(
                 harness,
@@ -2759,23 +2286,12 @@ mod player_settings {
             )
             .await,
         );
-        assert_eq!(
-            group_of(&tied, "audio"),
-            json!({ "at": 3_000, "values": { "master": 0.9 } })
-        );
+        assert_eq!(group_of(&tied, "audio"), json!({ "at": 3_000, "values": { "master": 0.9 } }));
         let zero = merged(
-            write(
-                harness,
-                &profile.id,
-                json!({ "fx": { "at": 0, "values": { "speed": 1 } } }),
-                limits(),
-            )
-            .await,
+            write(harness, &profile.id, json!({ "fx": { "at": 0, "values": { "speed": 1 } } }), limits())
+                .await,
         );
-        assert_eq!(
-            group_of(&zero, "fx"),
-            json!({ "at": 0, "values": { "speed": 1 } })
-        );
+        assert_eq!(group_of(&zero, "fx"), json!({ "at": 0, "values": { "speed": 1 } }));
     }
 
     async fn r634_a_group_a_write_does_not_name_stays_and_one_write_can_win_one_group_and_lose_another(
@@ -2816,17 +2332,13 @@ mod player_settings {
                 "cards": { "at": 1, "values": { "animatedFoil": false } },
             })
         );
-        assert_eq!(
-            merged(write(harness, &profile.id, json!({}), limits()).await),
-            row
-        );
+        assert_eq!(merged(write(harness, &profile.id, json!({}), limits()).await), row);
     }
 
     async fn r633_refuses_a_result_past_either_cap_and_writes_nothing_and_keeps_each_profile_s_row_apart(
         harness: &StoreHarness,
     ) {
-        let owner = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [owner, other] = active_profiles(harness).await;
         let small = json!({ "maxGroups": 2, "maxBytes": 4096 });
 
         merged(
@@ -2839,35 +2351,17 @@ mod player_settings {
             .await,
         );
         assert_eq!(
-            write(
-                harness,
-                &owner.id,
-                json!({ "c": { "at": 9, "values": { "x": true } } }),
-                small.clone()
-            )
-            .await,
+            write(harness, &owner.id, json!({ "c": { "at": 9, "values": { "x": true } } }), small.clone())
+                .await,
             json!({ "kind": "limit" })
         );
-        let owners = must(
-            q!(harness, t => t.player_settings_get(&owner.id)),
-            "the owner's row",
-        );
+        let owners = must(q!(harness, player_settings_get(&owner.id)), "the owner's row");
         assert_eq!(group_ids(&owners), ["a", "b"]);
         let replaced = merged(
-            write(
-                harness,
-                &owner.id,
-                json!({ "a": { "at": 9, "values": { "x": false } } }),
-                small,
-            )
-            .await,
+            write(harness, &owner.id, json!({ "a": { "at": 9, "values": { "x": false } } }), small).await,
         );
-        assert_eq!(
-            group_of(&replaced, "a"),
-            json!({ "at": 9, "values": { "x": false } })
-        );
+        assert_eq!(group_of(&replaced, "a"), json!({ "at": 9, "values": { "x": false } }));
 
-        // The byte cap counts the text the stored groups come to; keep well clear of the boundary.
         let text = "x".repeat(40);
         let wide: serde_json::Map<String, Value> =
             (0..12).map(|at| (format!("key{at}"), json!(text))).collect();
@@ -2881,7 +2375,7 @@ mod player_settings {
             .await,
             json!({ "kind": "limit" })
         );
-        assert!(q!(harness, t => t.player_settings_get(&other.id)).is_none());
+        assert!(q!(harness, player_settings_get(&other.id)).is_none());
         let big = merged(
             write(
                 harness,
@@ -2892,10 +2386,7 @@ mod player_settings {
             .await,
         );
         assert_eq!(group_of(&big, "big"), json!({ "at": 1, "values": wide }));
-        let owners = must(
-            q!(harness, t => t.player_settings_get(&owner.id)),
-            "the owner's row",
-        );
+        let owners = must(q!(harness, player_settings_get(&owner.id)), "the owner's row");
         assert_eq!(group_ids(&owners), ["a", "b"]);
     }
 
@@ -2924,123 +2415,85 @@ mod last_boards {
         harness: &StoreHarness,
     ) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.last_boards_get(&profile.id, board_kind("server"))).is_none());
-        q!(harness, t => t.last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
-        assert_eq!(
-            q!(harness, t => t.last_boards_get(&profile.id, board_kind("server"))),
-            Some(board())
-        );
+        assert!(q!(harness, last_boards_get(&profile.id, board_kind("server"))).is_none());
+        q!(harness, last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
+        assert_eq!(q!(harness, last_boards_get(&profile.id, board_kind("server"))), Some(board()));
     }
 
     async fn r565_a_later_game_s_board_replaces_it_and_each_kind_is_its_own(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        q!(harness, t => t.last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
-        q!(harness, t => t.last_boards_put(&profile.id, board_kind("server"), &[], harness.now()));
-        assert_eq!(
-            q!(harness, t => t.last_boards_get(&profile.id, board_kind("server"))),
-            Some(Vec::new())
-        );
-        q!(harness, t => t.last_boards_put(&profile.id, board_kind("practice"), &board(), harness.now()));
-        assert_eq!(
-            q!(harness, t => t.last_boards_get(&profile.id, board_kind("server"))),
-            Some(Vec::new())
-        );
-        assert_eq!(
-            q!(harness, t => t.last_boards_get(&profile.id, board_kind("practice"))),
-            Some(board())
-        );
+        q!(harness, last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
+        q!(harness, last_boards_put(&profile.id, board_kind("server"), &[], harness.now()));
+        assert_eq!(q!(harness, last_boards_get(&profile.id, board_kind("server"))), Some(Vec::new()));
+        q!(harness, last_boards_put(&profile.id, board_kind("practice"), &board(), harness.now()));
+        assert_eq!(q!(harness, last_boards_get(&profile.id, board_kind("server"))), Some(Vec::new()));
+        assert_eq!(q!(harness, last_boards_get(&profile.id, board_kind("practice"))), Some(board()));
         let other = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.last_boards_get(&other.id, board_kind("practice"))).is_none());
+        assert!(q!(harness, last_boards_get(&other.id, board_kind("practice"))).is_none());
     }
 
     async fn r565_goes_with_the_profile(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        q!(harness, t => t.last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
-        assert!(q!(harness, t => t.profiles_remove(&profile.id)));
-        assert!(q!(harness, t => t.last_boards_get(&profile.id, board_kind("server"))).is_none());
+        q!(harness, last_boards_put(&profile.id, board_kind("server"), &board(), harness.now()));
+        assert!(q!(harness, profiles_remove(&profile.id)));
+        assert!(q!(harness, last_boards_get(&profile.id, board_kind("server"))).is_none());
     }
 
     async fn r417_a_match_row_keeps_the_boards_it_started_with(harness: &StoreHarness) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let row: MatchRow = from(spread(
             j(&match_row(&id(), &p1.id, &p2.id, harness, harness.now())),
             json!({ "lastBoards": [j(&board()), []] }),
         ));
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row.clone()));
-        let live = q!(harness, t => t.matches_live());
-        let found = must(
-            live.iter().find(|candidate| candidate.id == row.id),
-            "the live match",
-        );
+        q!(harness, matches_create(&row));
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row.clone()));
+        let live = q!(harness, matches_live());
+        let found = must(live.iter().find(|candidate| candidate.id == row.id), "the live match");
         assert_eq!(j(found)["lastBoards"], json!([j(&board()), []]));
     }
 
     async fn r678_samples_other_profiles_non_empty_server_boards_never_an_excluded_one(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let d = active_profile(harness, None).await;
-        let e = active_profile(harness, None).await;
-        let f = active_profile(harness, None).await;
+        let [a, b, c, d, e, f] = active_profiles(harness).await;
         let board_c: Vec<LastBoardEntry> = from(json!([{ "defId": "core-025", "radiant": false }]));
         let board_f: Vec<LastBoardEntry> = from(json!([{ "defId": "core-012", "radiant": true }]));
-        q!(harness, t => t.last_boards_put(&a.id, board_kind("server"), &board(), harness.now()));
-        q!(harness, t => t.last_boards_put(&b.id, board_kind("server"), &board(), harness.now()));
-        q!(harness, t => t.last_boards_put(&c.id, board_kind("server"), &board_c, harness.now()));
-        q!(harness, t => t.last_boards_put(&d.id, board_kind("server"), &[], harness.now()));
-        q!(harness, t => t.last_boards_put(&e.id, board_kind("practice"), &board(), harness.now()));
-        q!(harness, t => t.last_boards_put(&f.id, board_kind("server"), &board_f, harness.now()));
+        q!(harness, last_boards_put(&a.id, board_kind("server"), &board(), harness.now()));
+        q!(harness, last_boards_put(&b.id, board_kind("server"), &board(), harness.now()));
+        q!(harness, last_boards_put(&c.id, board_kind("server"), &board_c, harness.now()));
+        q!(harness, last_boards_put(&d.id, board_kind("server"), &[], harness.now()));
+        q!(harness, last_boards_put(&e.id, board_kind("practice"), &board(), harness.now()));
+        q!(harness, last_boards_put(&f.id, board_kind("server"), &board_f, harness.now()));
 
         let excluded = [a.id.clone(), b.id.clone()];
-        // #4712: Postgres takes the boards from a random key on and tops up from the lowest id, so a
-        // draw of every board there is holds each once wherever its key fell, past both or between.
+        // #4712: Postgres draws from a random key and tops up from the lowest id; each board once.
         const DRAWS: usize = 16;
         for _ in 0..DRAWS {
-            let two = q!(harness, t => t.last_boards_sample_others(&excluded, 2));
+            let two = q!(harness, last_boards_sample_others(&excluded, 2));
             assert_eq!(two.len(), 2);
             assert!(two.contains(&board_c) && two.contains(&board_f));
         }
-        assert_eq!(
-            q!(harness, t => t.last_boards_sample_others(&excluded, 5)).len(),
-            2
-        );
-        assert_eq!(
-            q!(harness, t => t.last_boards_sample_others(&excluded, 1)).len(),
-            1
-        );
+        assert_eq!(q!(harness, last_boards_sample_others(&excluded, 5)).len(), 2);
+        assert_eq!(q!(harness, last_boards_sample_others(&excluded, 1)).len(), 1);
         let all_four = [a.id.clone(), b.id.clone(), c.id.clone(), f.id.clone()];
-        assert!(q!(harness, t => t.last_boards_sample_others(&all_four, 2)).is_empty());
-        assert!(q!(harness, t => t.last_boards_sample_others(&excluded, 0)).is_empty());
+        assert!(q!(harness, last_boards_sample_others(&all_four, 2)).is_empty());
+        assert!(q!(harness, last_boards_sample_others(&excluded, 0)).is_empty());
     }
 
     async fn r678_a_match_row_keeps_the_glitch_boards_it_started_with(harness: &StoreHarness) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let row: MatchRow = from(spread(
             j(&match_row(&id(), &p1.id, &p2.id, harness, harness.now())),
             json!({ "glitchBoards": [j(&board()), []] }),
         ));
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row.clone()));
-        let live = q!(harness, t => t.matches_live());
-        let found = must(
-            live.iter().find(|candidate| candidate.id == row.id),
-            "the live match",
-        );
+        q!(harness, matches_create(&row));
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row.clone()));
+        let live = q!(harness, matches_live());
+        let found = must(live.iter().find(|candidate| candidate.id == row.id), "the live match");
         assert_eq!(j(found)["glitchBoards"], json!([j(&board()), []]));
         let plain = match_row(&id(), &p1.id, &p2.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&plain));
-        assert!(absent(
-            &j(&must(
-                q!(harness, t => t.matches_get(&plain.id)),
-                "the plain match"
-            )),
-            "glitchBoards"
-        ));
+        q!(harness, matches_create(&plain));
+        assert!(absent(&j(&must(q!(harness, matches_get(&plain.id)), "the plain match")), "glitchBoards"));
     }
 
     both_stores!(
@@ -3057,8 +2510,7 @@ mod win_rate_snapshot {
     use super::*;
 
     async fn r3049000_a_match_row_keeps_its_win_rate_snapshot(harness: &StoreHarness) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let snapshot = json!({
             "patch": "v-r3049000",
             "source": "live",
@@ -3071,24 +2523,14 @@ mod win_rate_snapshot {
             j(&match_row(&id(), &p1.id, &p2.id, harness, harness.now())),
             json!({ "winRates": snapshot }),
         ));
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row.clone()));
-        let live = q!(harness, t => t.matches_live());
-        let found = must(
-            live.iter().find(|candidate| candidate.id == row.id),
-            "the live match",
-        );
+        q!(harness, matches_create(&row));
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row.clone()));
+        let live = q!(harness, matches_live());
+        let found = must(live.iter().find(|candidate| candidate.id == row.id), "the live match");
         assert_eq!(j(found)["winRates"], snapshot);
-        // A match handed none, as every match from before migration 0085, keeps none.
         let plain = match_row(&id(), &p1.id, &p2.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&plain));
-        assert!(absent(
-            &j(&must(
-                q!(harness, t => t.matches_get(&plain.id)),
-                "the plain match"
-            )),
-            "winRates"
-        ));
+        q!(harness, matches_create(&plain));
+        assert!(absent(&j(&must(q!(harness, matches_get(&plain.id)), "the plain match")), "winRates"));
     }
 
     both_stores!(r3049000_a_match_row_keeps_its_win_rate_snapshot);
@@ -3110,7 +2552,7 @@ mod player_stats {
         harness: &StoreHarness,
     ) {
         let profile = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.player_stats_get(&profile.id)).is_none());
+        assert!(q!(harness, player_stats_get(&profile.id)).is_none());
 
         let now = harness.now();
         let initial_stats = json!({
@@ -3123,16 +2565,16 @@ mod player_stats {
             },
         });
 
-        q!(harness, t => t.player_stats_put(&profile.id, &bag(initial_stats.clone()), false, now));
-        let stored = q!(harness, t => t.player_stats_get(&profile.id));
+        q!(harness, player_stats_put(&profile.id, &bag(initial_stats.clone()), false, now));
+        let stored = q!(harness, player_stats_get(&profile.id));
         assert_eq!(
             j(&must(stored, "the stats row")),
             json!({ "profileId": profile.id, "stats": initial_stats, "isPrivate": false, "updatedAt": now })
         );
 
         let updated_stats = spread(initial_stats, json!({ "games": 11, "wins": 7 }));
-        q!(harness, t => t.player_stats_put(&profile.id, &bag(updated_stats.clone()), true, now + 1000));
-        let updated = q!(harness, t => t.player_stats_get(&profile.id));
+        q!(harness, player_stats_put(&profile.id, &bag(updated_stats.clone()), true, now + 1000));
+        let updated = q!(harness, player_stats_get(&profile.id));
         assert_eq!(
             j(&must(updated, "the stats row")),
             json!({ "profileId": profile.id, "stats": updated_stats, "isPrivate": true, "updatedAt": now + 1000 })
@@ -3142,17 +2584,11 @@ mod player_stats {
     async fn r654_list_public_excludes_private_players_respects_search_and_sorts_by_games_descending(
         harness: &StoreHarness,
     ) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
-        let p3 = active_profile(harness, None).await;
+        let [p1, p2, p3] = active_profiles(harness).await;
 
-        // R1436: each row shows its player's username, joined in from `profiles`.
+        // R1436: joined from `profiles`.
         let now = harness.now();
-        for (profile, name) in [
-            (&p1, "Alice_Wonderland"),
-            (&p2, "Bob_Builder"),
-            (&p3, "Alice_Secret"),
-        ] {
+        for (profile, name) in [(&p1, "Alice_Wonderland"), (&p2, "Bob_Builder"), (&p3, "Alice_Secret")] {
             let claim = UsernameClaim {
                 profile_id: profile.id.clone(),
                 base: name.to_string(),
@@ -3161,7 +2597,7 @@ mod player_stats {
                 at: now,
                 cooldown_ms: USERNAME_CHANGE_COOLDOWN_MS,
             };
-            q!(harness, t => t.profiles_claim_username(&claim));
+            q!(harness, profiles_claim_username(&claim));
         }
 
         let stats_1 = bag(json!({
@@ -3175,19 +2611,19 @@ mod player_stats {
                 "c-nemesis": { "playedAgainst": 10 },
             },
         }));
-        q!(harness, t => t.player_stats_put(&p1.id, &stats_1, false, now));
+        q!(harness, player_stats_put(&p1.id, &stats_1, false, now));
 
         let stats_2 = bag(json!({ "games": 100, "wins": 60, "losses": 40, "draws": 0 }));
-        q!(harness, t => t.player_stats_put(&p2.id, &stats_2, false, now + 500));
+        q!(harness, player_stats_put(&p2.id, &stats_2, false, now + 500));
 
         let stats_3 = bag(json!({ "games": 200, "wins": 150, "losses": 50, "draws": 0 }));
-        q!(harness, t => t.player_stats_put(&p3.id, &stats_3, true, now + 1000));
+        q!(harness, player_stats_put(&p3.id, &stats_3, true, now + 1000));
 
         let profile_ids =
             |rows: &[Value]| -> Vec<Value> { rows.iter().map(|row| row["profileId"].clone()).collect() };
 
         let public_all: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
                 .iter()
                 .map(j)
                 .collect();
@@ -3203,40 +2639,42 @@ mod player_stats {
             json!({ "nemesisCardId": "c-nemesis", "totalDestroyed": 2, "totalDefeated": 6 })
         );
 
-        let search_alice: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "search": "Alice", "limit": 10, "offset": 0 }))))
-                .iter()
-                .map(j)
-                .collect();
+        let search_alice: Vec<Value> = q!(
+            harness,
+            player_stats_list_public(&list_options(json!({ "search": "Alice", "limit": 10, "offset": 0 })))
+        )
+        .iter()
+        .map(j)
+        .collect();
         assert_eq!(profile_ids(&search_alice), vec![json!(p1.id)]);
-        // R1436: the search matches by the NFKC case fold (R1434), tag included.
+        // R1436: NFKC case fold (R1434), tag included.
         for term in ["alice_WONDERLAND", "ＢＯＢ", "bob_builder"] {
-            let found: Vec<Value> =
-                q!(harness, t => t.player_stats_list_public(&list_options(json!({ "search": term, "limit": 10, "offset": 0 }))))
-                    .iter()
-                    .map(j)
-                    .collect();
+            let found: Vec<Value> = q!(
+                harness,
+                player_stats_list_public(&list_options(json!({ "search": term, "limit": 10, "offset": 0 })))
+            )
+            .iter()
+            .map(j)
+            .collect();
             assert_eq!(found.len(), 1, "{}: search {term}", harness.name);
         }
-        let by_tag: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "search": "#1", "limit": 10, "offset": 0 }))))
-                .iter()
-                .map(j)
-                .collect();
-        assert!(
-            by_tag.is_empty(),
-            "{}: no public player carries a tag",
-            harness.name
-        );
+        let by_tag: Vec<Value> = q!(
+            harness,
+            player_stats_list_public(&list_options(json!({ "search": "#1", "limit": 10, "offset": 0 })))
+        )
+        .iter()
+        .map(j)
+        .collect();
+        assert!(by_tag.is_empty(), "{}: no public player carries a tag", harness.name);
 
         let page_1: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 1, "offset": 0 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 1, "offset": 0 }))))
                 .iter()
                 .map(j)
                 .collect();
         assert_eq!(profile_ids(&page_1), vec![json!(p2.id)]);
         let page_2: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 1, "offset": 1 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 1, "offset": 1 }))))
                 .iter()
                 .map(j)
                 .collect();
@@ -3244,8 +2682,7 @@ mod player_stats {
     }
 
     async fn r3911000_list_public_excludes_banned_profile_and_restores_on_unban(harness: &StoreHarness) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let now = harness.now();
 
         for (profile, name) in [(&p1, "Alice_Banned"), (&p2, "Bob_Active")] {
@@ -3257,61 +2694,49 @@ mod player_stats {
                 at: now,
                 cooldown_ms: USERNAME_CHANGE_COOLDOWN_MS,
             };
-            q!(harness, t => t.profiles_claim_username(&claim));
+            q!(harness, profiles_claim_username(&claim));
         }
 
         let stats_1 = bag(json!({ "games": 200, "wins": 150, "losses": 50, "draws": 0 }));
         let stats_2 = bag(json!({ "games": 100, "wins": 60, "losses": 40, "draws": 0 }));
-        q!(harness, t => t.player_stats_put(&p1.id, &stats_1, false, now));
-        q!(harness, t => t.player_stats_put(&p2.id, &stats_2, false, now + 500));
+        q!(harness, player_stats_put(&p1.id, &stats_1, false, now));
+        q!(harness, player_stats_put(&p2.id, &stats_2, false, now + 500));
 
         let profile_ids =
             |rows: &[Value]| -> Vec<Value> { rows.iter().map(|row| row["profileId"].clone()).collect() };
 
-        // Initially both appear
         let initial: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
                 .iter()
                 .map(j)
                 .collect();
         assert_eq!(profile_ids(&initial), vec![json!(p1.id), json!(p2.id)]);
 
-        // Ban p1
-        q!(harness, t => t.profiles_set_status(&p1.id, status("banned")));
+        q!(harness, profiles_set_status(&p1.id, status("banned")));
 
-        // p1 is excluded from public list
         let while_banned: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
                 .iter()
                 .map(j)
                 .collect();
         assert_eq!(profile_ids(&while_banned), vec![json!(p2.id)]);
 
-        // p1 is excluded from search
-        let search_banned: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "search": "Alice", "limit": 10, "offset": 0 }))))
-                .iter()
-                .map(j)
-                .collect();
-        assert!(
-            search_banned.is_empty(),
-            "{}: banned profile should not appear in search",
-            harness.name
-        );
+        let search_banned: Vec<Value> = q!(
+            harness,
+            player_stats_list_public(&list_options(json!({ "search": "Alice", "limit": 10, "offset": 0 })))
+        )
+        .iter()
+        .map(j)
+        .collect();
+        assert!(search_banned.is_empty(), "{}: banned profile should not appear in search", harness.name);
 
-        // Stored stats remain intact
-        let stored_p1 = q!(harness, t => t.player_stats_get(&p1.id));
-        assert!(
-            stored_p1.is_some(),
-            "stored stats must remain intact while banned"
-        );
+        let stored_p1 = q!(harness, player_stats_get(&p1.id));
+        assert!(stored_p1.is_some(), "stored stats must remain intact while banned");
 
-        // Unban p1
-        q!(harness, t => t.profiles_set_status(&p1.id, status("active")));
+        q!(harness, profiles_set_status(&p1.id, status("active")));
 
-        // p1 is restored to public list
         let after_unban: Vec<Value> =
-            q!(harness, t => t.player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
+            q!(harness, player_stats_list_public(&list_options(json!({ "limit": 10, "offset": 0 }))))
                 .iter()
                 .map(j)
                 .collect();
@@ -3325,34 +2750,42 @@ mod player_stats {
     );
 }
 
-/// R757000, R757001: the age check and the terms each account agreed to (migration 0034).
+/// R757000, R757001 (migration 0034).
 mod consent {
     use super::*;
 
     async fn r757000_keeps_the_first_age_check(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
-        let empty = q!(harness, t => t.consent_get(&profile.id));
+        let empty = q!(harness, consent_get(&profile.id));
         assert_eq!(
             j(&empty),
             json!({ "profileId": profile.id, "ageCheckedAt": null, "ageMin": null, "terms": [] })
         );
 
         let now = harness.now();
-        q!(harness, t => t.consent_record_age(&profile.id, 13, now));
-        q!(harness, t => t.consent_record_age(&profile.id, 16, now + 1000));
-        let consent = q!(harness, t => t.consent_get(&profile.id));
+        q!(harness, consent_record_age(&profile.id, 13, now));
+        q!(harness, consent_record_age(&profile.id, 16, now + 1000));
+        let consent = q!(harness, consent_get(&profile.id));
         assert_eq!(consent.age_checked_at, Some(now));
         assert_eq!(consent.age_min, Some(13));
         assert!(consent.terms.is_empty());
+        // #6128: `me_reads` reads the consent as `consent_get` does.
+        assert_eq!(q!(harness, me_reads(&profile.id)).consent, consent);
     }
 
     async fn r757001_records_each_version_once_oldest_first(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
-        q!(harness, t => t.consent_record_terms(&profile.id, "2026-10-13/2026-10-13", TermsSource::Signup, now));
-        q!(harness, t => t.consent_record_terms(&profile.id, "2027-01-02/2026-12-30", TermsSource::Reaccept, now + 2000));
-        q!(harness, t => t.consent_record_terms(&profile.id, "2026-10-13/2026-10-13", TermsSource::Reaccept, now + 3000));
-        let consent = q!(harness, t => t.consent_get(&profile.id));
+        q!(harness, consent_record_terms(&profile.id, "2026-10-13/2026-10-13", TermsSource::Signup, now));
+        q!(
+            harness,
+            consent_record_terms(&profile.id, "2027-01-02/2026-12-30", TermsSource::Reaccept, now + 2000)
+        );
+        q!(
+            harness,
+            consent_record_terms(&profile.id, "2026-10-13/2026-10-13", TermsSource::Reaccept, now + 3000)
+        );
+        let consent = q!(harness, consent_get(&profile.id));
         assert_eq!(
             j(&consent.terms),
             json!([
@@ -3361,17 +2794,18 @@ mod consent {
             ])
         );
         assert_eq!(consent.age_checked_at, None);
+        // #6128: `me_reads` reads the consent as `consent_get` does.
+        assert_eq!(q!(harness, me_reads(&profile.id)).consent, consent);
     }
 
     async fn r757001_consent_is_per_account(harness: &StoreHarness) {
-        let one = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [one, other] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.consent_record_age(&one.id, 13, now));
-        q!(harness, t => t.consent_record_terms(&one.id, "v1", TermsSource::Signup, now));
-        let theirs = q!(harness, t => t.consent_get(&other.id));
+        q!(harness, consent_record_age(&one.id, 13, now));
+        q!(harness, consent_record_terms(&one.id, "v1", TermsSource::Signup, now));
+        let theirs = q!(harness, consent_get(&other.id));
         assert_eq!((theirs.age_checked_at, theirs.terms.len()), (None, 0));
-        assert_eq!(q!(harness, t => t.consent_get(&one.id)).terms.len(), 1);
+        assert_eq!(q!(harness, consent_get(&one.id)).terms.len(), 1);
     }
 
     both_stores!(
@@ -3417,63 +2851,49 @@ mod series {
     }
 
     async fn r263_round_trips_a_series_row_exactly(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = series_row(harness, &a.id, &b.id, json!({}));
-        q!(harness, t => t.series_create(&row));
-        assert_eq!(q!(harness, t => t.series_get(&row.id)), Some(row.clone()));
-        assert!(q!(harness, t => t.series_get(&id())).is_none());
-        assert!(call!(harness, t => t.series_create(&row)).is_err());
+        q!(harness, series_create(&row));
+        assert_eq!(q!(harness, series_get(&row.id)), Some(row.clone()));
+        assert!(q!(harness, series_get(&id())).is_none());
+        assert!(call!(harness, series_create(&row)).is_err());
     }
 
     async fn r263_writes_a_transition_only_over_the_version_it_was_made_from(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = series_row(harness, &a.id, &b.id, json!({}));
-        q!(harness, t => t.series_create(&row));
+        q!(harness, series_create(&row));
         let mut picked = j(&row);
         picked["sides"][0]["pick"] = json!(2);
         picked["version"] = json!(version_of(&row) + 1);
         let picked: SeriesRow = from(picked);
-        assert!(q!(harness, t => t.series_update(&picked)));
-        let stale: SeriesRow = from(spread(
-            j(&row),
-            json!({ "status": "over", "version": version_of(&row) + 1 }),
-        ));
-        assert!(!q!(harness, t => t.series_update(&stale)));
-        assert_eq!(q!(harness, t => t.series_get(&row.id)), Some(picked));
+        assert!(q!(harness, series_update(&picked)));
+        let stale: SeriesRow =
+            from(spread(j(&row), json!({ "status": "over", "version": version_of(&row) + 1 })));
+        assert!(!q!(harness, series_update(&stale)));
+        assert_eq!(q!(harness, series_get(&row.id)), Some(picked));
     }
 
-    /// R604: the ranked flag rides along on the version-checked update, same as every field.
+    /// R604.
     async fn r604_round_trips_the_ranked_flag(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = series_row(harness, &a.id, &b.id, json!({ "ranked": true }));
-        q!(harness, t => t.series_create(&row));
-        assert_eq!(q!(harness, t => t.series_get(&row.id)), Some(row.clone()));
-        let moved: SeriesRow = from(without(
-            spread(j(&row), json!({ "version": version_of(&row) + 1 })),
-            "ranked",
-        ));
-        assert!(q!(harness, t => t.series_update(&moved)));
-        assert!(absent(
-            &j(&must(q!(harness, t => t.series_get(&row.id)), "the series")),
-            "ranked"
-        ));
+        q!(harness, series_create(&row));
+        assert_eq!(q!(harness, series_get(&row.id)), Some(row.clone()));
+        let moved: SeriesRow =
+            from(without(spread(j(&row), json!({ "version": version_of(&row) + 1 })), "ranked"));
+        assert!(q!(harness, series_update(&moved)));
+        assert!(absent(&j(&must(q!(harness, series_get(&row.id)), "the series")), "ranked"));
     }
 
     async fn r263_finds_a_series_by_the_match_it_is_playing_and_only_while_it_is_playing_it(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = series_row(harness, &a.id, &b.id, json!({}));
-        q!(harness, t => t.series_create(&row));
-        let next_match_id = must(
-            j(&row)["nextMatchId"].as_str().map(str::to_string),
-            "the next match id",
-        );
-        assert!(q!(harness, t => t.series_by_match(&next_match_id)).is_none());
+        q!(harness, series_create(&row));
+        let next_match_id = must(j(&row)["nextMatchId"].as_str().map(str::to_string), "the next match id");
+        assert!(q!(harness, series_by_match(&next_match_id)).is_none());
 
         let playing: SeriesRow = from(spread(
             j(&row),
@@ -3486,16 +2906,10 @@ mod series {
                 "version": version_of(&row) + 1,
             }),
         ));
-        assert!(q!(harness, t => t.series_update(&playing)));
-        assert_eq!(
-            q!(harness, t => t.series_by_match(&next_match_id)),
-            Some(playing.clone())
-        );
-        assert!(q!(harness, t => t.series_by_match(&id())).is_none());
-        assert_eq!(
-            q!(harness, t => t.series_with_game(&next_match_id)),
-            Some(playing.clone())
-        );
+        assert!(q!(harness, series_update(&playing)));
+        assert_eq!(q!(harness, series_by_match(&next_match_id)), Some(playing.clone()));
+        assert!(q!(harness, series_by_match(&id())).is_none());
+        assert_eq!(q!(harness, series_with_game(&next_match_id)), Some(playing.clone()));
 
         let next_id = id();
         let shown = j(&playing);
@@ -3515,19 +2929,14 @@ mod series {
                 "version": version_of(&playing) + 1,
             }),
         ));
-        assert!(q!(harness, t => t.series_update(&picking)));
-        assert!(q!(harness, t => t.series_by_match(&next_match_id)).is_none());
-        assert_eq!(
-            q!(harness, t => t.series_with_game(&next_match_id)),
-            Some(picking)
-        );
-        assert!(q!(harness, t => t.series_with_game(&next_id)).is_none());
+        assert!(q!(harness, series_update(&picking)));
+        assert!(q!(harness, series_by_match(&next_match_id)).is_none());
+        assert_eq!(q!(harness, series_with_game(&next_match_id)), Some(picking));
+        assert!(q!(harness, series_with_game(&next_id)).is_none());
     }
 
     async fn r263_lists_the_series_that_are_not_over_and_each_player_s(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let live = series_row(harness, &a.id, &b.id, json!({}));
         let done = series_row(
             harness,
@@ -3535,17 +2944,14 @@ mod series {
             &b.id,
             json!({ "status": "over", "winner": "p1", "endReason": "forfeit", "endedAt": harness.now() }),
         );
-        q!(harness, t => t.series_create(&live));
-        q!(harness, t => t.series_create(&done));
-        assert_eq!(
-            ids_of(&q!(harness, t => t.series_active())),
-            vec![live.id.clone()]
-        );
-        assert_eq!(
-            q!(harness, t => t.series_active_for(&b.id)).map(|row| row.id),
-            Some(live.id.clone())
-        );
-        assert!(q!(harness, t => t.series_active_for(&c.id)).is_none());
+        q!(harness, series_create(&live));
+        q!(harness, series_create(&done));
+        assert_eq!(ids_of(&q!(harness, series_active())), vec![live.id.clone()]);
+        assert_eq!(q!(harness, series_active_for(&b.id)).map(|row| row.id), Some(live.id.clone()));
+        assert!(q!(harness, series_active_for(&c.id)).is_none());
+        // #6128: `me_reads` reads each player's series as `series_active_for` does.
+        assert_eq!(q!(harness, me_reads(&b.id)).series, q!(harness, series_active_for(&b.id)));
+        assert!(q!(harness, me_reads(&c.id)).series.is_none());
     }
 
     both_stores!(
@@ -3563,10 +2969,9 @@ mod matches {
     use super::*;
 
     async fn live_match(harness: &StoreHarness) -> MatchRow {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let row = match_row(&id(), &p1.id, &p2.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
+        q!(harness, matches_create(&row));
         row
     }
 
@@ -3576,50 +2981,38 @@ mod matches {
 
     async fn round_trips_a_match_row_clocks_included(harness: &StoreHarness) {
         let row = live_match(harness).await;
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row.clone()));
-        assert!(q!(harness, t => t.matches_get(&id())).is_none());
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row.clone()));
+        assert!(q!(harness, matches_get(&id())).is_none());
     }
 
-    /// SPEC §9.1: an id that is not a uuid names no match, so it answers as a missing one does
-    /// (as `matches_seats` and `duos_matches_get` do) and not as a database error.
+    /// SPEC §9.1: as a missing match, not a database error.
     async fn a_malformed_match_id_is_no_match(harness: &StoreHarness) {
         live_match(harness).await;
-        assert!(q!(harness, t => t.matches_get("not-a-uuid")).is_none());
+        assert!(q!(harness, matches_get("not-a-uuid")).is_none());
     }
 
-    /// #4510: the portraits of the asked `live` and `over` matches in one read; an unknown id, a non-uuid
-    /// and an open room's reserved id are left out, and a match that carries none answers `null`.
+    /// #4510: unknown ids, non-uuids and an open room's reserved id are left out; none answers `null`.
     async fn s913_matches_portraits_answers_the_asked_live_and_over_matches_only(harness: &StoreHarness) {
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let dealt = match_row(&id(), &p1.id, &p2.id, harness, harness.now());
         let dealt: MatchRow = from(spread(j(&dealt), json!({ "portraits": ["gary", "timmy"] })));
-        q!(harness, t => t.matches_create(&dealt));
+        q!(harness, matches_create(&dealt));
         let bare = live_match(harness).await;
         let over = {
             let row = match_row(&id(), &p1.id, &p2.id, harness, harness.now());
             from::<MatchRow>(spread(j(&row), json!({ "portraits": ["dfender", "vanilla"] })))
         };
-        q!(harness, t => t.matches_create(&over));
-        q!(harness, t => t.matches_finish(&over.id, harness.now()));
+        q!(harness, matches_create(&over));
+        q!(harness, matches_finish(&over.id, harness.now()));
 
         let host = active_profile(harness, None).await;
-        q!(harness, t => t.rooms_create(&super::rooms::room(harness, "ABC234", &host.id, json!({}))));
+        q!(harness, rooms_create(&super::rooms::room(harness, "ABC234", &host.id, json!({}))));
         let open_id = id();
-        must(
-            q!(harness, t => t.rooms_claim("ABC234", &p1.id, &open_id, harness.now())),
-            "the claim",
-        );
+        must(q!(harness, rooms_claim("ABC234", &p1.id, &open_id, harness.now())), "the claim");
 
-        let asked = vec![
-            dealt.id.clone(),
-            bare.id.clone(),
-            over.id.clone(),
-            id(),
-            "not-a-uuid".to_string(),
-            open_id,
-        ];
-        let mut answer: Vec<(String, Value)> = q!(harness, t => t.matches_portraits(&asked))
+        let asked =
+            vec![dealt.id.clone(), bare.id.clone(), over.id.clone(), id(), "not-a-uuid".to_string(), open_id];
+        let mut answer: Vec<(String, Value)> = q!(harness, matches_portraits(&asked))
             .iter()
             .map(|(match_id, portraits)| (match_id.clone(), j(portraits)))
             .collect();
@@ -3631,125 +3024,89 @@ mod matches {
         ];
         expected.sort_by(|a, b| a.0.cmp(&b.0));
         assert_eq!(answer, expected, "{}", harness.name);
-        assert!(q!(harness, t => t.matches_portraits(&[])).is_empty());
-        assert!(q!(harness, t => t.matches_portraits(&["not-a-uuid".to_string()])).is_empty());
+        assert!(q!(harness, matches_portraits(&[])).is_empty());
+        assert!(q!(harness, matches_portraits(&["not-a-uuid".to_string()])).is_empty());
     }
 
     async fn refuses_a_second_match_with_the_same_id(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let again: MatchRow = from(spread(j(&row), json!({ "seed": "other" })));
-        assert!(call!(harness, t => t.matches_create(&again)).is_err());
+        assert!(call!(harness, matches_create(&again)).is_err());
     }
 
-    /// §9.3: "Append-only action log per match."
     async fn appends_actions_in_order_and_reads_them_back(harness: &StoreHarness) {
         let row = live_match(harness).await;
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
-        q!(harness, t => t.matches_append_actions(&[
-            action_row(&row.id, 2, "p2", "n2", harness.now()),
-            action_row(&row.id, 3, "p1", "n3", harness.now()),
-        ]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
+        q!(
+            harness,
+            matches_append_actions(&[
+                action_row(&row.id, 2, "p2", "n2", harness.now()),
+                action_row(&row.id, 3, "p1", "n3", harness.now()),
+            ])
+        );
 
-        let log: Vec<Value> = q!(harness, t => t.matches_actions(&row.id))
-            .iter()
-            .map(j)
-            .collect();
+        let log: Vec<Value> = q!(harness, matches_actions(&row.id)).iter().map(j).collect();
         let seqs: Vec<Value> = log.iter().map(|entry| entry["seq"].clone()).collect();
         assert_eq!(seqs, vec![json!(1), json!(2), json!(3)]);
         let actions: Vec<Value> = log.iter().map(|entry| entry["action"].clone()).collect();
-        assert_eq!(
-            actions,
-            vec![
-                j(&action("p1", "n1")),
-                j(&action("p2", "n2")),
-                j(&action("p1", "n3"))
-            ]
-        );
-        // `at` is the database's clock in Postgres (`match_actions` is append-only, so the caller
-        // cannot stamp it) — see KNOWN DIVERGENCES (action timestamps).
+        assert_eq!(actions, vec![j(&action("p1", "n1")), j(&action("p2", "n2")), j(&action("p1", "n3"))]);
+        // Postgres stamps `at` with the database's clock: KNOWN DIVERGENCES (action timestamps).
         assert!(log.iter().all(|entry| entry["at"].is_number()));
     }
 
-    /// §9.3, §9.5: a log reads back in seq's numeric order, past nine actions too. Postgres resolved
-    /// `select seq::text … order by seq` to the text column, which sorts 1, 10, 11, …, 2, …
+    /// §9.3, §9.5: numeric order (Postgres once sorted `seq::text`: 1, 10, 11, …, 2).
     async fn reads_a_log_of_ten_or_more_actions_back_in_seq_order(harness: &StoreHarness) {
         let row = live_match(harness).await;
         for seq in 1..=12 {
             let nonce = format!("n{seq}");
-            q!(harness, t => t.matches_append_actions(&[action_row(&row.id, seq, "p1", &nonce, harness.now())]));
+            q!(harness, matches_append_actions(&[action_row(&row.id, seq, "p1", &nonce, harness.now())]));
         }
-        let seqs: Vec<i64> = q!(harness, t => t.matches_actions(&row.id))
-            .iter()
-            .map(|entry| entry.seq)
-            .collect();
+        let seqs: Vec<i64> = q!(harness, matches_actions(&row.id)).iter().map(|entry| entry.seq).collect();
         assert_eq!(seqs, (1..=12).collect::<Vec<i64>>(), "{}", harness.name);
     }
 
-    /// #1825: the question the share route asks, answered without reading the log.
+    /// #1825: the share route's question.
     async fn tells_whether_a_log_holds_an_action_without_reading_it(harness: &StoreHarness) {
         let row = live_match(harness).await;
-        assert!(
-            !q!(harness, t => t.matches_has_actions(&row.id)),
-            "{}",
-            harness.name
-        );
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
-        assert!(
-            q!(harness, t => t.matches_has_actions(&row.id)),
-            "{}",
-            harness.name
-        );
-        assert!(
-            !q!(harness, t => t.matches_has_actions(&id())),
-            "{}",
-            harness.name
-        );
-        assert!(
-            !q!(harness, t => t.matches_has_actions("not-a-uuid")),
-            "{}",
-            harness.name
-        );
+        assert!(!q!(harness, matches_has_actions(&row.id)), "{}", harness.name);
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
+        assert!(q!(harness, matches_has_actions(&row.id)), "{}", harness.name);
+        assert!(!q!(harness, matches_has_actions(&id())), "{}", harness.name);
+        assert!(!q!(harness, matches_has_actions("not-a-uuid")), "{}", harness.name);
     }
 
     async fn refuses_a_seq_that_already_exists(harness: &StoreHarness) {
         let row = live_match(harness).await;
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
         assert!(
-            call!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p2", "clash", harness.now())]))
+            call!(harness, matches_append_actions(&[action_row(&row.id, 1, "p2", "clash", harness.now())]))
                 .is_err()
         );
-        assert_eq!(q!(harness, t => t.matches_actions(&row.id)).len(), 1);
+        assert_eq!(q!(harness, matches_actions(&row.id)).len(), 1);
     }
 
-    /// R776000: the log answers a nonce it already holds at the row's own seq with that row and writes
-    /// nothing (a write that committed and whose answer was lost can be sent again), and raises
-    /// `StoreError::SeqClash` for a new nonce at a taken seq and for a held nonce at another seq.
+    /// R776000: a held nonce at its own seq is a resend after a lost answer; any other clash at a seq
+    /// raises `StoreError::SeqClash`.
     async fn r776000_answers_a_repeated_nonce_at_its_seq_and_raises_a_seq_clash_otherwise(
         harness: &StoreHarness,
     ) {
         let row = live_match(harness).await;
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
-        assert_eq!(q!(harness, t => t.matches_actions(&row.id)).len(), 1);
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", harness.now())]));
+        assert_eq!(q!(harness, matches_actions(&row.id)).len(), 1);
 
-        let taken = call!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "other", harness.now())]))
-            .expect_err("a new nonce at a taken seq");
-        assert!(
-            matches!(taken, StoreError::SeqClash(_)),
-            "{}: {taken}",
-            harness.name
-        );
-        let moved = call!(harness, t => t.matches_append_actions(&[action_row(&row.id, 2, "p1", "n1", harness.now())]))
-            .expect_err("a held nonce at another seq");
-        assert!(
-            matches!(moved, StoreError::SeqClash(_)),
-            "{}: {moved}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.matches_actions(&row.id)).len(), 1);
+        let taken =
+            call!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "other", harness.now())]))
+                .expect_err("a new nonce at a taken seq");
+        assert!(matches!(taken, StoreError::SeqClash(_)), "{}: {taken}", harness.name);
+        let moved =
+            call!(harness, matches_append_actions(&[action_row(&row.id, 2, "p1", "n1", harness.now())]))
+                .expect_err("a held nonce at another seq");
+        assert!(matches!(moved, StoreError::SeqClash(_)), "{}: {moved}", harness.name);
+        assert_eq!(q!(harness, matches_actions(&row.id)).len(), 1);
 
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 2, "p1", "n2", harness.now())]));
-        assert_eq!(q!(harness, t => t.matches_actions(&row.id)).len(), 2);
+        q!(harness, matches_append_actions(&[action_row(&row.id, 2, "p1", "n2", harness.now())]));
+        assert_eq!(q!(harness, matches_actions(&row.id)).len(), 2);
     }
 
     async fn stores_the_clocks_the_clients_render(harness: &StoreHarness) {
@@ -3761,119 +3118,92 @@ mod matches {
             "graceDeadline": { "p1": now + 3_000, "p2": null },
             "ceilingAt": now + 4_000,
         }));
-        q!(harness, t => t.matches_set_clocks(&row.id, &next));
-        assert_eq!(
-            j(&must(q!(harness, t => t.matches_get(&row.id)), "the match"))["clocks"],
-            j(&next)
-        );
+        q!(harness, matches_set_clocks(&row.id, &next));
+        assert_eq!(j(&must(q!(harness, matches_get(&row.id)), "the match"))["clocks"], j(&next));
     }
 
-    /// R604: the queue's ranked flag survives the round trip; a room's absence reads unranked.
+    /// R604: a room's absence reads unranked.
     async fn r604_round_trips_the_ranked_flag(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let ranked: MatchRow = from(spread(
             j(&match_row(&id(), &a.id, &b.id, harness, harness.now())),
             json!({ "ranked": true }),
         ));
         let unranked = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&ranked));
-        q!(harness, t => t.matches_create(&unranked));
-        assert_eq!(
-            j(&must(
-                q!(harness, t => t.matches_get(&ranked.id)),
-                "the ranked match"
-            ))["ranked"],
-            true
-        );
-        assert!(absent(
-            &j(&must(
-                q!(harness, t => t.matches_get(&unranked.id)),
-                "the unranked match"
-            )),
-            "ranked"
-        ));
+        q!(harness, matches_create(&ranked));
+        q!(harness, matches_create(&unranked));
+        assert_eq!(j(&must(q!(harness, matches_get(&ranked.id)), "the ranked match"))["ranked"], true);
+        assert!(absent(&j(&must(q!(harness, matches_get(&unranked.id)), "the unranked match")), "ranked"));
     }
 
-    /// §9.5: a rematch's mode and stakes survive the round trip; their absence reads as "derive it"
-    /// and 1.
+    /// §9.5: their absence reads as "derive it" and 1.
     async fn round_trips_the_rematch_mode_and_stake(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let rematch: MatchRow = from(spread(
             j(&match_row(&id(), &a.id, &b.id, harness, harness.now())),
             json!({ "mode": "random", "stake": 2 }),
         ));
         let plain = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&rematch));
-        q!(harness, t => t.matches_create(&plain));
-        let got = j(&must(q!(harness, t => t.matches_get(&rematch.id)), "the rematch"));
+        q!(harness, matches_create(&rematch));
+        q!(harness, matches_create(&plain));
+        let got = j(&must(q!(harness, matches_get(&rematch.id)), "the rematch"));
         assert_eq!(got["mode"], "random");
         assert_eq!(got["stake"], 2);
-        let got_plain = j(&must(
-            q!(harness, t => t.matches_get(&plain.id)),
-            "the plain match",
-        ));
+        let got_plain = j(&must(q!(harness, matches_get(&plain.id)), "the plain match"));
         assert!(absent(&got_plain, "mode"));
         assert!(absent(&got_plain, "stake"));
-        assert_eq!(
-            j(&q!(harness, t => t.matches_mode_of(&rematch.id))),
-            json!("random")
-        );
+        assert_eq!(j(&q!(harness, matches_mode_of(&rematch.id))), json!("random"));
     }
 
     async fn r263_discards_a_reserved_match_id_without_touching_a_live_match(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
-        q!(harness, t => t.matches_discard_open(&row.id));
-        q!(harness, t => t.matches_discard_open(&id()));
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row));
+        q!(harness, matches_create(&row));
+        q!(harness, matches_discard_open(&row.id));
+        q!(harness, matches_discard_open(&id()));
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row));
     }
 
     async fn r679_forgets_a_voided_live_match_its_row_its_log_and_both_players_in_match_flags(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let row = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
-        q!(harness, t => t.profiles_set_in_match(&a.id, Some(row.id.as_str())));
-        q!(harness, t => t.profiles_set_in_match(&b.id, Some(row.id.as_str())));
-        q!(harness, t => t.matches_append_actions(&[
-            action_row(&row.id, 1, "p1", "n1", harness.now()),
-            action_row(&row.id, 2, "p2", "n2", harness.now()),
-        ]));
+        q!(harness, matches_create(&row));
+        q!(harness, profiles_set_in_match(&a.id, Some(row.id.as_str())));
+        q!(harness, profiles_set_in_match(&b.id, Some(row.id.as_str())));
+        q!(
+            harness,
+            matches_append_actions(&[
+                action_row(&row.id, 1, "p1", "n1", harness.now()),
+                action_row(&row.id, 2, "p2", "n2", harness.now()),
+            ])
+        );
 
-        q!(harness, t => t.matches_forget_voided(&row.id));
-        assert!(q!(harness, t => t.matches_get(&row.id)).is_none());
-        assert!(q!(harness, t => t.matches_actions(&row.id)).is_empty());
-        assert!(!live_ids(&q!(harness, t => t.matches_live())).contains(&row.id));
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"))["inMatchId"].is_null());
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&b.id)), "b"))["inMatchId"].is_null());
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(q!(harness, t => t.matches_get(&row.id)), Some(row.clone()));
-        q!(harness, t => t.matches_forget_voided(&id()));
+        q!(harness, matches_forget_voided(&row.id));
+        assert!(q!(harness, matches_get(&row.id)).is_none());
+        assert!(q!(harness, matches_actions(&row.id)).is_empty());
+        assert!(!live_ids(&q!(harness, matches_live())).contains(&row.id));
+        assert!(j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"))["inMatchId"].is_null());
+        assert!(j(&must(q!(harness, profiles_get_by_id(&b.id)), "b"))["inMatchId"].is_null());
+        q!(harness, matches_create(&row));
+        assert_eq!(q!(harness, matches_get(&row.id)), Some(row.clone()));
+        q!(harness, matches_forget_voided(&id()));
     }
 
     async fn r679_never_forgets_a_finished_match_or_one_with_a_result(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let finished = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&finished));
-        q!(harness, t => t.matches_finish(&finished.id, harness.now()));
-        q!(harness, t => t.matches_forget_voided(&finished.id));
+        q!(harness, matches_create(&finished));
+        q!(harness, matches_finish(&finished.id, harness.now()));
+        q!(harness, matches_forget_voided(&finished.id));
         assert_eq!(
-            j(&must(
-                q!(harness, t => t.matches_get(&finished.id)),
-                "the finished match"
-            ))["status"],
+            j(&must(q!(harness, matches_get(&finished.id)), "the finished match"))["status"],
             "finished"
         );
 
         let resulted = match_row(&id(), &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&resulted));
+        q!(harness, matches_create(&resulted));
         let result: ResultRow = from(json!({
             "matchId": resulted.id,
             "players": [a.id, b.id],
@@ -3884,68 +3214,59 @@ mod matches {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1000, 1000],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.matches_forget_voided(&resulted.id));
-        assert!(q!(harness, t => t.matches_get(&resulted.id)).is_some());
+        q!(harness, results_insert(&result));
+        q!(harness, matches_forget_voided(&resulted.id));
+        assert!(q!(harness, matches_get(&resulted.id)).is_some());
     }
 
     async fn finishes_a_match_and_drops_it_out_of_the_live_set(harness: &StoreHarness) {
         let row = live_match(harness).await;
-        assert!(live_ids(&q!(harness, t => t.matches_live())).contains(&row.id));
+        assert!(live_ids(&q!(harness, matches_live())).contains(&row.id));
 
         let at = harness.now();
-        q!(harness, t => t.matches_finish(&row.id, at));
-        let finished = j(&must(
-            q!(harness, t => t.matches_get(&row.id)),
-            "the finished match",
-        ));
+        q!(harness, matches_finish(&row.id, at));
+        let finished = j(&must(q!(harness, matches_get(&row.id)), "the finished match"));
         assert_eq!(finished["status"], "finished");
         assert_eq!(finished["finishedAt"].as_i64(), Some(at));
-        assert!(!live_ids(&q!(harness, t => t.matches_live())).contains(&row.id));
+        assert!(!live_ids(&q!(harness, matches_live())).contains(&row.id));
     }
 
-    /// R768 (migration 0035): no hash until the result writes one, `matches_create` never writes
-    /// one, and only the first written is kept.
+    /// R768 (migration 0035): `matches_create` never writes one; the first written is kept.
     async fn r768_records_a_final_hash_once(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let hash_of = |row: Option<MatchRow>| j(&must(row, "the match"))["finalHash"].clone();
-        assert_eq!(hash_of(q!(harness, t => t.matches_get(&row.id))), Value::Null);
-        q!(harness, t => t.matches_finish(&row.id, harness.now()));
-        q!(harness, t => t.matches_record_final_hash(&row.id, "hash-1"));
-        q!(harness, t => t.matches_record_final_hash(&row.id, "hash-2"));
-        assert_eq!(hash_of(q!(harness, t => t.matches_get(&row.id))), json!("hash-1"));
-        q!(harness, t => t.matches_record_final_hash(&id(), "hash-3"));
+        assert_eq!(hash_of(q!(harness, matches_get(&row.id))), Value::Null);
+        q!(harness, matches_finish(&row.id, harness.now()));
+        q!(harness, matches_record_final_hash(&row.id, "hash-1"));
+        q!(harness, matches_record_final_hash(&row.id, "hash-2"));
+        assert_eq!(hash_of(q!(harness, matches_get(&row.id))), json!("hash-1"));
+        q!(harness, matches_record_final_hash(&id(), "hash-3"));
 
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let forged: MatchRow = from(spread(
             j(&match_row(&id(), &a.id, &b.id, harness, harness.now())),
             json!({ "finalHash": "forged" }),
         ));
-        q!(harness, t => t.matches_create(&forged));
-        assert_eq!(hash_of(q!(harness, t => t.matches_get(&forged.id))), Value::Null);
+        q!(harness, matches_create(&forged));
+        assert_eq!(hash_of(q!(harness, matches_get(&forged.id))), Value::Null);
     }
 
     async fn r1450_never_reaps_a_live_or_a_finished_match(harness: &StoreHarness) {
         let now = harness.now();
-        let p1 = active_profile(harness, None).await;
-        let p2 = active_profile(harness, None).await;
+        let [p1, p2] = active_profiles(harness).await;
         let live = match_row(&id(), &p1.id, &p2.id, harness, now);
         let finished_row = match_row(&id(), &p1.id, &p2.id, harness, now);
-        q!(harness, t => t.matches_create(&live));
-        q!(harness, t => t.matches_create(&finished_row));
-        q!(harness, t => t.matches_finish(&finished_row.id, now));
+        q!(harness, matches_create(&live));
+        q!(harness, matches_create(&finished_row));
+        q!(harness, matches_finish(&finished_row.id, now));
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(now + 86_400_000)), 0);
-        assert_eq!(q!(harness, t => t.matches_get(&live.id)), Some(live));
-        let finished = j(&must(
-            q!(harness, t => t.matches_get(&finished_row.id)),
-            "finished match",
-        ));
+        assert_eq!(q!(harness, matches_reap_open(now + 86_400_000)), 0);
+        assert_eq!(q!(harness, matches_get(&live.id)), Some(live));
+        let finished = j(&must(q!(harness, matches_get(&finished_row.id)), "finished match"));
         assert_eq!(finished["status"], "finished");
     }
 
-    /// #1169: a checkpoint row as the actor writes one (its body opaque to the store).
+    /// #1169: body opaque to the store.
     fn checkpoint(match_id: &str, seq: i64, nonce: &str, body: &str, at: i64) -> MatchCheckpointRow {
         from(json!({
             "matchId": match_id,
@@ -3960,8 +3281,7 @@ mod matches {
         }))
     }
 
-    /// A stored checkpoint without its `at`, which only has to be a time: Postgres keeps it as a
-    /// `timestamptz`.
+    /// Without its `at`, which Postgres keeps as a `timestamptz`.
     fn stored(row: Option<MatchCheckpointRow>) -> Option<Value> {
         row.map(|row| {
             let mut value = j(&row);
@@ -3977,134 +3297,112 @@ mod matches {
         stored(Some(row.clone()))
     }
 
-    /// #1169: every field comes back as written, and only a later seq's checkpoint replaces it.
     async fn checkpoint_round_trips_and_only_a_later_seq_replaces_it(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
-        q!(harness, t => t.matches_append_actions(&[
-            action_row(&row.id, 1, "p1", "n1", now),
-            action_row(&row.id, 2, "p2", "n2", now),
-            action_row(&row.id, 3, "p1", "n3", now),
-        ]));
-        let second = checkpoint(&row.id, 2, "n2", "{\"at\":2}", now);
-        assert!(q!(harness, t => t.matches_put_checkpoint(&second)));
-        assert_eq!(
-            stored(q!(harness, t => t.matches_checkpoint(&row.id))),
-            written(&second)
+        q!(
+            harness,
+            matches_append_actions(&[
+                action_row(&row.id, 1, "p1", "n1", now),
+                action_row(&row.id, 2, "p2", "n2", now),
+                action_row(&row.id, 3, "p1", "n3", now),
+            ])
         );
+        let second = checkpoint(&row.id, 2, "n2", "{\"at\":2}", now);
+        assert!(q!(harness, matches_put_checkpoint(&second)));
+        assert_eq!(stored(q!(harness, matches_checkpoint(&row.id))), written(&second));
 
         let earlier = checkpoint(&row.id, 1, "n1", "{\"at\":1}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&earlier)));
+        assert!(!q!(harness, matches_put_checkpoint(&earlier)));
         let same = checkpoint(&row.id, 2, "n2", "{\"at\":\"again\"}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&same)));
-        assert_eq!(
-            stored(q!(harness, t => t.matches_checkpoint(&row.id))),
-            written(&second)
-        );
+        assert!(!q!(harness, matches_put_checkpoint(&same)));
+        assert_eq!(stored(q!(harness, matches_checkpoint(&row.id))), written(&second));
 
         let third = checkpoint(&row.id, 3, "n3", "{\"at\":3}", now);
-        assert!(q!(harness, t => t.matches_put_checkpoint(&third)));
-        assert_eq!(
-            stored(q!(harness, t => t.matches_checkpoint(&row.id))),
-            written(&third)
-        );
+        assert!(q!(harness, matches_put_checkpoint(&third)));
+        assert_eq!(stored(q!(harness, matches_checkpoint(&row.id))), written(&third));
     }
 
-    /// #1169: never for a row the log does not hold under that nonce, nor for a match that is not live.
+    /// #1169.
     async fn checkpoint_is_stored_only_for_a_logged_row_of_a_live_match(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
         let wrong_nonce = checkpoint(&row.id, 1, "other", "{}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&wrong_nonce)));
+        assert!(!q!(harness, matches_put_checkpoint(&wrong_nonce)));
         let unlogged = checkpoint(&row.id, 2, "n2", "{}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&unlogged)));
+        assert!(!q!(harness, matches_put_checkpoint(&unlogged)));
         let unknown = checkpoint(&id(), 1, "n1", "{}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&unknown)));
-        assert!(q!(harness, t => t.matches_checkpoint(&row.id)).is_none());
+        assert!(!q!(harness, matches_put_checkpoint(&unknown)));
+        assert!(q!(harness, matches_checkpoint(&row.id)).is_none());
 
-        q!(harness, t => t.matches_finish(&row.id, now));
+        q!(harness, matches_finish(&row.id, now));
         let finished = checkpoint(&row.id, 1, "n1", "{}", now);
-        assert!(!q!(harness, t => t.matches_put_checkpoint(&finished)));
-        assert!(q!(harness, t => t.matches_checkpoint(&row.id)).is_none());
+        assert!(!q!(harness, matches_put_checkpoint(&finished)));
+        assert!(q!(harness, matches_checkpoint(&row.id)).is_none());
     }
 
-    /// #4291 (C13): a put that runs while the match's ending is still uncommitted waits for it and
-    /// stores nothing, so a finished match never keeps a checkpoint (§9.3: "a match that ends drops
-    /// its checkpoint"). Each runs in a transaction of its own, as the actor's queue and the ending's
-    /// writer do.
+    /// #4291 (C13): a put during the uncommitted ending waits and stores nothing (§9.3: "a match
+    /// that ends drops its checkpoint"). Each runs in its own transaction.
     async fn a_checkpoint_written_as_its_match_finishes_never_outlives_the_ending(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
         let mut finishing = harness.db.begin(None).await.expect("begin");
         finishing
             .matches_finish(&row.id, now)
             .await
             .unwrap_or_else(|error| panic!("{}: the ending: {error}", harness.name));
         let saved = checkpoint(&row.id, 1, "n1", "{}", now);
-        let (stored, ()) = tokio::join!(
-            async { q!(harness, t => t.matches_put_checkpoint(&saved)) },
-            async {
-                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-                finishing.commit().await.expect("commit the ending");
-            },
-        );
+        let (stored, ()) = tokio::join!(async { q!(harness, matches_put_checkpoint(&saved)) }, async {
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            finishing.commit().await.expect("commit the ending");
+        },);
+        assert!(!stored, "{}: the put waits for the ending and stores nothing", harness.name);
         assert!(
-            !stored,
-            "{}: the put waits for the ending and stores nothing",
-            harness.name
-        );
-        assert!(
-            q!(harness, t => t.matches_checkpoint(&row.id)).is_none(),
+            q!(harness, matches_checkpoint(&row.id)).is_none(),
             "{}: the finished match keeps no checkpoint",
             harness.name
         );
     }
 
-    /// #1169: an ended match is never rebuilt from its checkpoint; another match keeps its own.
     async fn finishing_a_match_drops_its_checkpoint(harness: &StoreHarness) {
         let now = harness.now();
         let ending = live_match(harness).await;
         let other = live_match(harness).await;
         for row in [&ending, &other] {
-            q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
+            q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
             let saved = checkpoint(&row.id, 1, "n1", "{}", now);
-            assert!(q!(harness, t => t.matches_put_checkpoint(&saved)));
+            assert!(q!(harness, matches_put_checkpoint(&saved)));
         }
-        q!(harness, t => t.matches_finish(&ending.id, now));
-        assert!(q!(harness, t => t.matches_checkpoint(&ending.id)).is_none());
+        q!(harness, matches_finish(&ending.id, now));
+        assert!(q!(harness, matches_checkpoint(&ending.id)).is_none());
         assert_eq!(
-            stored(q!(harness, t => t.matches_checkpoint(&other.id))),
+            stored(q!(harness, matches_checkpoint(&other.id))),
             written(&checkpoint(&other.id, 1, "n1", "{}", now))
         );
     }
 
-    /// #1169, R679: a voided match's checkpoint goes with it.
     async fn voiding_a_match_drops_its_checkpoint(harness: &StoreHarness) {
         let row = live_match(harness).await;
         let now = harness.now();
-        q!(harness, t => t.matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
+        q!(harness, matches_append_actions(&[action_row(&row.id, 1, "p1", "n1", now)]));
         let saved = checkpoint(&row.id, 1, "n1", "{}", now);
-        assert!(q!(harness, t => t.matches_put_checkpoint(&saved)));
-        q!(harness, t => t.matches_forget_voided(&row.id));
-        assert!(q!(harness, t => t.matches_checkpoint(&row.id)).is_none());
+        assert!(q!(harness, matches_put_checkpoint(&saved)));
+        q!(harness, matches_forget_voided(&row.id));
+        assert!(q!(harness, matches_checkpoint(&row.id)).is_none());
     }
 
     async fn an_unknown_match_has_no_checkpoint(harness: &StoreHarness) {
-        assert!(q!(harness, t => t.matches_checkpoint(&id())).is_none());
+        assert!(q!(harness, matches_checkpoint(&id())).is_none());
     }
 
-    /// R112, #4712: the reaper's read, `matches_past_ceiling`, answers the live matches whose ceiling is at
-    /// or before its clock, each whole as `matches_get` reads it, and no match still in play, finished or
-    /// before its ceiling (a daily game's is left out too: `daily`'s case).
+    /// R112, #4712: whole as `matches_get` reads them; none in play, finished, early, or daily.
     async fn r112_the_reaper_reads_the_live_matches_past_their_ceiling_whole_and_no_other(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        // `match_row`'s ceiling is its start plus an hour (`clocks`).
         let ceiling = j(&clocks(now))["ceilingAt"].as_i64().expect("a ceiling") - now;
         let snapshot = json!({
             "patch": "v-4712",
@@ -4112,7 +3410,6 @@ mod matches {
             "cards": [{ "id": "core-001", "wins": 1, "games": 2 }],
         });
         let board = json!([{ "defId": "core-025", "radiant": false }]);
-        // Every column a fold reads, so the read is held to the whole row.
         let past: MatchRow = from(spread(
             j(&match_row(&id(), &a.id, &b.id, harness, now - ceiling - 1)),
             json!({
@@ -4126,36 +3423,25 @@ mod matches {
         let in_play = match_row(&id(), &a.id, &b.id, harness, now - ceiling + 1);
         let finished = match_row(&id(), &a.id, &b.id, harness, now - ceiling - 1);
         for row in [&past, &at_ceiling, &in_play, &finished] {
-            q!(harness, t => t.matches_create(row));
+            q!(harness, matches_create(row));
         }
-        q!(harness, t => t.matches_finish(&finished.id, now - 1));
+        q!(harness, matches_finish(&finished.id, now - 1));
 
-        let mut due = q!(harness, t => t.matches_past_ceiling(now));
+        let mut due = q!(harness, matches_past_ceiling(now));
         due.sort_by(|x, y| x.id.cmp(&y.id));
         let mut expected = vec![
-            must(
-                q!(harness, t => t.matches_get(&past.id)),
-                "the match past its ceiling",
-            ),
-            must(
-                q!(harness, t => t.matches_get(&at_ceiling.id)),
-                "the match at its ceiling",
-            ),
+            must(q!(harness, matches_get(&past.id)), "the match past its ceiling"),
+            must(q!(harness, matches_get(&at_ceiling.id)), "the match at its ceiling"),
         ];
         expected.sort_by(|x, y| x.id.cmp(&y.id));
         assert_eq!(due, expected, "{}", harness.name);
         assert_eq!(
-            j(must(
-                due.iter().find(|row| row.id == past.id),
-                "the match past its ceiling"
-            ))["winRates"],
+            j(must(due.iter().find(|row| row.id == past.id), "the match past its ceiling"))["winRates"],
             snapshot
         );
-        assert!(q!(harness, t => t.matches_past_ceiling(now - ceiling - 2)).is_empty());
-        let mut all: Vec<String> = q!(harness, t => t.matches_past_ceiling(now + ceiling))
-            .iter()
-            .map(|row| row.id.clone())
-            .collect();
+        assert!(q!(harness, matches_past_ceiling(now - ceiling - 2)).is_empty());
+        let mut all: Vec<String> =
+            q!(harness, matches_past_ceiling(now + ceiling)).iter().map(|row| row.id.clone()).collect();
         all.sort();
         let mut live = vec![past.id.clone(), at_ceiling.id.clone(), in_play.id.clone()];
         live.sort();
@@ -4191,8 +3477,6 @@ mod matches {
     );
 }
 
-// Rooms (SPEC §9.5's direct challenge)
-
 mod rooms {
     use super::*;
 
@@ -4218,9 +3502,9 @@ mod rooms {
     async fn creates_a_room_and_reads_it_back_by_code(harness: &StoreHarness) {
         let host = active_profile(harness, None).await;
         let created = room(harness, "ABC234", &host.id, json!({}));
-        assert!(q!(harness, t => t.rooms_create(&created)));
+        assert!(q!(harness, rooms_create(&created)));
 
-        let found = j(&must(q!(harness, t => t.rooms_get("ABC234")), "the room"));
+        let found = j(&must(q!(harness, rooms_get("ABC234")), "the room"));
         let created = j(&created);
         assert_eq!(found["hostProfileId"], host.id.as_str());
         assert_eq!(found["hostDeck"], created["hostDeck"]);
@@ -4228,57 +3512,45 @@ mod rooms {
         assert_eq!(found["expiresAt"], created["expiresAt"]);
         assert!(found["guestProfileId"].is_null());
         assert!(found["matchId"].is_null());
-        assert!(q!(harness, t => t.rooms_get("ZZZ999")).is_none());
+        assert!(q!(harness, rooms_get("ZZZ999")).is_none());
     }
 
     async fn r264_keeps_a_room_s_mode_and_a_best_of_3_host_s_frozen_trio(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let bo3 = room(
             harness,
             "BCD345",
             &host.id,
             json!({ "mode": "bo3", "hostDeck": [], "hostTrio": j(&frozen_trio(harness, None)) }),
         );
-        assert!(q!(harness, t => t.rooms_create(&bo3)));
-        let found = j(&must(q!(harness, t => t.rooms_get("BCD345")), "the room"));
+        assert!(q!(harness, rooms_create(&bo3)));
+        let found = j(&must(q!(harness, rooms_get("BCD345")), "the room"));
         assert_eq!(found["mode"], "bo3");
         assert_eq!(found["hostDeck"], json!([]));
         assert_eq!(found["hostTrio"], j(&frozen_trio(harness, None)));
 
-        let random = room(
-            harness,
-            "CDE456",
-            &host.id,
-            json!({ "mode": "random", "hostDeck": [] }),
-        );
-        q!(harness, t => t.rooms_create(&random));
-        let claimed = j(&must(
-            q!(harness, t => t.rooms_claim("CDE456", &guest.id, &id(), harness.now())),
-            "the claim",
-        ));
+        let random = room(harness, "CDE456", &host.id, json!({ "mode": "random", "hostDeck": [] }));
+        q!(harness, rooms_create(&random));
+        let claimed =
+            j(&must(q!(harness, rooms_claim("CDE456", &guest.id, &id(), harness.now())), "the claim"));
         assert_eq!(claimed["mode"], "random");
         assert!(claimed["hostTrio"].is_null());
     }
 
-    /// R1372, R924000: an All Random host's "More cards from" pick waits with the room until the
-    /// join (`matches.room_lean_set`, migration 0036), and a room that asked nothing reads none.
+    /// R1372, R924000: the "More cards from" pick (`matches.room_lean_set`, migration 0036).
     async fn r1372_r924000_keeps_an_all_random_host_s_lean_until_the_room_is_claimed(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let leaning = room(
             harness,
             "DEF567",
             &host.id,
             json!({ "mode": "random", "hostDeck": [], "hostLeanSet": "newest" }),
         );
-        assert!(q!(harness, t => t.rooms_create(&leaning)));
-        let found = j(&must(q!(harness, t => t.rooms_get("DEF567")), "the room"));
+        assert!(q!(harness, rooms_create(&leaning)));
+        let found = j(&must(q!(harness, rooms_get("DEF567")), "the room"));
         assert_eq!(found["hostLeanSet"], "newest");
-        let claimed = j(&must(
-            q!(harness, t => t.rooms_claim("DEF567", &guest.id, &id(), harness.now())),
-            "the claim",
-        ));
+        let claimed =
+            j(&must(q!(harness, rooms_claim("DEF567", &guest.id, &id(), harness.now())), "the claim"));
         assert_eq!(claimed["hostLeanSet"], "newest");
 
         let classic_plus = room(
@@ -4287,164 +3559,128 @@ mod rooms {
             &host.id,
             json!({ "mode": "random", "hostDeck": [], "hostLeanSet": "Classic+" }),
         );
-        assert!(q!(harness, t => t.rooms_create(&classic_plus)));
-        let found = j(&must(q!(harness, t => t.rooms_get("FGH789")), "the room"));
+        assert!(q!(harness, rooms_create(&classic_plus)));
+        let found = j(&must(q!(harness, rooms_get("FGH789")), "the room"));
         assert_eq!(found["hostLeanSet"], "Classic+");
 
-        let plain = room(
-            harness,
-            "EFG678",
-            &host.id,
-            json!({ "mode": "random", "hostDeck": [] }),
-        );
-        assert!(q!(harness, t => t.rooms_create(&plain)));
-        let found = j(&must(q!(harness, t => t.rooms_get("EFG678")), "the room"));
+        let plain = room(harness, "EFG678", &host.id, json!({ "mode": "random", "hostDeck": [] }));
+        assert!(q!(harness, rooms_create(&plain)));
+        let found = j(&must(q!(harness, rooms_get("EFG678")), "the room"));
         assert!(found["hostLeanSet"].is_null(), "{found}");
     }
 
     async fn refuses_a_code_that_is_already_taken(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
-        assert!(q!(harness, t => t.rooms_create(&room(harness, "ABC234", &host.id, json!({})))));
-        assert!(!q!(harness, t => t.rooms_create(&room(harness, "ABC234", &other.id, json!({})))));
+        let [host, other] = active_profiles(harness).await;
+        assert!(q!(harness, rooms_create(&room(harness, "ABC234", &host.id, json!({})))));
+        assert!(!q!(harness, rooms_create(&room(harness, "ABC234", &other.id, json!({})))));
     }
 
-    /// §9.5: the atomic single-claim — the loser of a join race never gets a second match.
+    /// §9.5: the loser of a join race never gets a second match.
     async fn lets_exactly_one_guest_claim_a_room(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let loser = active_profile(harness, None).await;
-        q!(harness, t => t.rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
+        let [host, guest, loser] = active_profiles(harness).await;
+        q!(harness, rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
 
         let match_id = id();
-        let claimed = j(&must(
-            q!(harness, t => t.rooms_claim("ABC234", &guest.id, &match_id, harness.now())),
-            "the claim",
-        ));
+        let claimed =
+            j(&must(q!(harness, rooms_claim("ABC234", &guest.id, &match_id, harness.now())), "the claim"));
         assert_eq!(claimed["guestProfileId"], guest.id.as_str());
         assert_eq!(claimed["matchId"], match_id.as_str());
         assert_eq!(claimed["hostDeck"], json!(deck_of(harness, 0)));
 
-        assert!(q!(harness, t => t.rooms_claim("ABC234", &loser.id, &id(), harness.now())).is_none());
+        assert!(q!(harness, rooms_claim("ABC234", &loser.id, &id(), harness.now())).is_none());
         assert_eq!(
-            j(&must(q!(harness, t => t.rooms_get("ABC234")), "the room"))["guestProfileId"],
+            j(&must(q!(harness, rooms_get("ABC234")), "the room"))["guestProfileId"],
             guest.id.as_str()
         );
     }
 
     async fn refuses_a_claim_after_the_room_has_expired(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.rooms_create(&room(harness, "ABC234", &host.id, json!({ "expiresAt": now + 1_000 }))));
-        assert!(q!(harness, t => t.rooms_claim("ABC234", &guest.id, &id(), now + 60_000)).is_none());
+        q!(harness, rooms_create(&room(harness, "ABC234", &host.id, json!({ "expiresAt": now + 1_000 }))));
+        assert!(q!(harness, rooms_claim("ABC234", &guest.id, &id(), now + 60_000)).is_none());
     }
 
-    /// The whole room path: create -> claim -> the match the registry then writes (§9.5).
     async fn becomes_a_live_match_once_the_registry_creates_it(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        q!(harness, t => t.rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
+        let [host, guest] = active_profiles(harness).await;
+        q!(harness, rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
 
         let match_id = id();
-        must(
-            q!(harness, t => t.rooms_claim("ABC234", &guest.id, &match_id, harness.now())),
-            "the claim",
-        );
+        must(q!(harness, rooms_claim("ABC234", &guest.id, &match_id, harness.now())), "the claim");
         let row = match_row(&match_id, &host.id, &guest.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
+        q!(harness, matches_create(&row));
 
-        assert_eq!(q!(harness, t => t.matches_get(&match_id)), Some(row));
-        assert!(
-            q!(harness, t => t.matches_live())
-                .iter()
-                .any(|live| live.id == match_id)
-        );
+        assert_eq!(q!(harness, matches_get(&match_id)), Some(row));
+        assert!(q!(harness, matches_live()).iter().any(|live| live.id == match_id));
     }
 
-    /// R768: a match's phase and seats, read whatever its status: a claimed room is `open`, the
-    /// match the registry writes for it `live`, then `over`; an unknown id is none.
+    /// R768: a claimed room is `open`, then `live`, then `over`; an unknown id is none.
     async fn r768_reads_a_match_s_seats_in_every_status_an_open_one_included(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        q!(harness, t => t.rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
+        let [host, guest] = active_profiles(harness).await;
+        q!(harness, rooms_create(&room(harness, "ABC234", &host.id, json!({}))));
         let match_id = id();
-        must(
-            q!(harness, t => t.rooms_claim("ABC234", &guest.id, &match_id, harness.now())),
-            "the claim",
-        );
+        must(q!(harness, rooms_claim("ABC234", &guest.id, &match_id, harness.now())), "the claim");
         let seats = |phase: &str| json!({ "phase": phase, "players": [host.id, guest.id] });
-        assert_eq!(j(&q!(harness, t => t.matches_seats(&match_id))), seats("open"));
+        assert_eq!(j(&q!(harness, matches_seats(&match_id))), seats("open"));
 
         let row = match_row(&match_id, &host.id, &guest.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(j(&q!(harness, t => t.matches_seats(&match_id))), seats("live"));
-        q!(harness, t => t.matches_finish(&match_id, harness.now()));
-        assert_eq!(j(&q!(harness, t => t.matches_seats(&match_id))), seats("over"));
-        assert!(q!(harness, t => t.matches_seats(&id())).is_none());
+        q!(harness, matches_create(&row));
+        assert_eq!(j(&q!(harness, matches_seats(&match_id))), seats("live"));
+        q!(harness, matches_finish(&match_id, harness.now()));
+        assert_eq!(j(&q!(harness, matches_seats(&match_id))), seats("over"));
+        assert!(q!(harness, matches_seats(&id())).is_none());
     }
 
     async fn r1450_reaps_an_expired_unjoined_room_and_frees_its_code(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [host, other] = active_profiles(harness).await;
         let now = harness.now();
         let expires_at = now + 1_000;
         let r = room(harness, "ABC234", &host.id, json!({ "expiresAt": expires_at }));
-        assert!(q!(harness, t => t.rooms_create(&r)));
+        assert!(q!(harness, rooms_create(&r)));
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(expires_at)), 0);
-        assert!(q!(harness, t => t.rooms_get("ABC234")).is_some());
+        assert_eq!(q!(harness, matches_reap_open(expires_at)), 0);
+        assert!(q!(harness, rooms_get("ABC234")).is_some());
         let second = room(harness, "ABC234", &other.id, json!({}));
-        assert!(!q!(harness, t => t.rooms_create(&second)));
+        assert!(!q!(harness, rooms_create(&second)));
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(expires_at + 1)), 1);
-        assert!(q!(harness, t => t.rooms_get("ABC234")).is_none());
-        assert!(q!(harness, t => t.rooms_create(&second)));
+        assert_eq!(q!(harness, matches_reap_open(expires_at + 1)), 1);
+        assert!(q!(harness, rooms_get("ABC234")).is_none());
+        assert!(q!(harness, rooms_create(&second)));
     }
 
     async fn r1450_reaps_a_claimed_room_whose_match_never_started_and_lets_both_players_go(
         harness: &StoreHarness,
     ) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
         let expires_at = now + 1_000;
 
         let room_a = room(harness, "ABC234", &host.id, json!({ "expiresAt": expires_at }));
-        assert!(q!(harness, t => t.rooms_create(&room_a)));
+        assert!(q!(harness, rooms_create(&room_a)));
         let stranded = id();
-        must(
-            q!(harness, t => t.rooms_claim("ABC234", &guest.id, &stranded, now)),
-            "claim stranded",
-        );
-        q!(harness, t => t.profiles_set_in_match(&host.id, Some(&stranded)));
-        q!(harness, t => t.profiles_set_in_match(&guest.id, Some(&stranded)));
+        must(q!(harness, rooms_claim("ABC234", &guest.id, &stranded, now)), "claim stranded");
+        q!(harness, profiles_set_in_match(&host.id, Some(&stranded)));
+        q!(harness, profiles_set_in_match(&guest.id, Some(&stranded)));
 
         let room_b = room(harness, "BCD345", &host.id, json!({ "expiresAt": expires_at }));
-        assert!(q!(harness, t => t.rooms_create(&room_b)));
+        assert!(q!(harness, rooms_create(&room_b)));
         let started = id();
-        must(
-            q!(harness, t => t.rooms_claim("BCD345", &guest.id, &started, now)),
-            "claim started",
-        );
+        must(q!(harness, rooms_claim("BCD345", &guest.id, &started, now)), "claim started");
         let started_row = match_row(&started, &host.id, &guest.id, harness, now);
-        q!(harness, t => t.matches_create(&started_row));
+        q!(harness, matches_create(&started_row));
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(now + 1_001)), 1);
+        assert_eq!(q!(harness, matches_reap_open(now + 1_001)), 1);
 
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&host.id)), "host"))["inMatchId"].is_null());
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&guest.id)), "guest"))["inMatchId"].is_null());
+        assert!(j(&must(q!(harness, profiles_get_by_id(&host.id)), "host"))["inMatchId"].is_null());
+        assert!(j(&must(q!(harness, profiles_get_by_id(&guest.id)), "guest"))["inMatchId"].is_null());
         let reissued = room(harness, "ABC234", &host.id, json!({}));
-        assert!(q!(harness, t => t.rooms_create(&reissued)));
-        assert_eq!(q!(harness, t => t.matches_get(&started)), Some(started_row));
+        assert!(q!(harness, rooms_create(&reissued)));
+        assert_eq!(q!(harness, matches_get(&started)), Some(started_row));
     }
 
-    /// R1075000: a host's open rooms are the ones nobody has claimed and whose expiry has not
-    /// passed, newest first; another host's, a claimed one and an expired one are not theirs to list.
+    /// R1075000: another host's, a claimed and an expired room are not listed.
     async fn r1075000_lists_a_host_s_open_rooms_newest_first(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [host, guest, other] = active_profiles(harness).await;
         let now = harness.now();
         for (code, owner, over) in [
             ("ABC234", &host.id, json!({ "createdAt": now - 2_000 })),
@@ -4453,35 +3689,22 @@ mod rooms {
             ("DEF567", &host.id, json!({})),
             ("EFG678", &other.id, json!({})),
         ] {
-            assert!(q!(harness, t => t.rooms_create(&room(harness, code, owner, over.clone()))));
+            assert!(q!(harness, rooms_create(&room(harness, code, owner, over.clone()))));
         }
-        must(
-            q!(harness, t => t.rooms_claim("DEF567", &guest.id, &id(), now)),
-            "the claim",
-        );
+        must(q!(harness, rooms_claim("DEF567", &guest.id, &id(), now)), "the claim");
 
         let codes = |rooms: Vec<Room>| -> Vec<String> { rooms.into_iter().map(|room| room.code).collect() };
-        assert_eq!(
-            codes(q!(harness, t => t.rooms_open_by_host(&host.id, now + 60_000))),
-            vec!["BCD345", "ABC234"]
-        );
-        assert_eq!(
-            codes(q!(harness, t => t.rooms_open_by_host(&other.id, now + 60_000))),
-            vec!["EFG678"]
-        );
-        assert!(codes(q!(harness, t => t.rooms_open_by_host(&guest.id, now + 60_000))).is_empty());
-        assert!(codes(q!(harness, t => t.rooms_open_by_host("not-a-uuid", now + 60_000))).is_empty());
+        assert_eq!(codes(q!(harness, rooms_open_by_host(&host.id, now + 60_000))), vec!["BCD345", "ABC234"]);
+        assert_eq!(codes(q!(harness, rooms_open_by_host(&other.id, now + 60_000))), vec!["EFG678"]);
+        assert!(codes(q!(harness, rooms_open_by_host(&guest.id, now + 60_000))).is_empty());
+        assert!(codes(q!(harness, rooms_open_by_host("not-a-uuid", now + 60_000))).is_empty());
     }
 
-    /// R890000: the advisory half of `MAX_OPEN_ROOMS_PER_HOST` counts the host's rooms nobody has
-    /// claimed and whose expiry has not passed; a claimed one, an expired one and another host's do
-    /// not count, and a malformed id holds none.
+    /// R890000: the advisory half of `MAX_OPEN_ROOMS_PER_HOST`: unclaimed, unexpired rooms.
     async fn r890000_counts_a_host_s_open_rooms_and_none_for_a_malformed_id(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [host, guest, other] = active_profiles(harness).await;
         let now = harness.now();
-        assert_eq!(q!(harness, t => t.rooms_count_open_by_host(&host.id, now)), 0);
+        assert_eq!(q!(harness, rooms_count_open_by_host(&host.id, now)), 0);
 
         for (code, owner, over) in [
             ("ABC234", &host.id, json!({})),
@@ -4489,30 +3712,15 @@ mod rooms {
             ("CDE456", &host.id, json!({ "expiresAt": now + 1_000 })),
             ("DEF567", &other.id, json!({})),
         ] {
-            assert!(q!(harness, t => t.rooms_create(&room(harness, code, owner, over.clone()))));
+            assert!(q!(harness, rooms_create(&room(harness, code, owner, over.clone()))));
         }
-        must(
-            q!(harness, t => t.rooms_claim("BCD345", &guest.id, &id(), now)),
-            "the claim",
-        );
+        must(q!(harness, rooms_claim("BCD345", &guest.id, &id(), now)), "the claim");
 
-        assert_eq!(q!(harness, t => t.rooms_count_open_by_host(&host.id, now)), 2);
-        assert_eq!(
-            q!(harness, t => t.rooms_count_open_by_host(&host.id, now + 60_000)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.rooms_count_open_by_host(&other.id, now + 60_000)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.rooms_count_open_by_host(&guest.id, now + 60_000)),
-            0
-        );
-        assert_eq!(
-            q!(harness, t => t.rooms_count_open_by_host("not-a-uuid", now + 60_000)),
-            0
-        );
+        assert_eq!(q!(harness, rooms_count_open_by_host(&host.id, now)), 2);
+        assert_eq!(q!(harness, rooms_count_open_by_host(&host.id, now + 60_000)), 1);
+        assert_eq!(q!(harness, rooms_count_open_by_host(&other.id, now + 60_000)), 1);
+        assert_eq!(q!(harness, rooms_count_open_by_host(&guest.id, now + 60_000)), 0);
+        assert_eq!(q!(harness, rooms_count_open_by_host("not-a-uuid", now + 60_000)), 0);
     }
 
     both_stores!(
@@ -4531,8 +3739,6 @@ mod rooms {
     );
 }
 
-// Tickets (SPEC §9.5's ranked queue)
-
 mod tickets {
     use super::*;
 
@@ -4544,7 +3750,7 @@ mod tickets {
                 "rating": 1000,
                 "mode": "bo1",
                 "deck": deck_of(harness, 0),
-                // R642: the Bo1 deck's frozen portrait; `null` reads as `vanilla`.
+                // R642: `null` reads as `vanilla`.
                 "portrait": null,
                 "trio": null,
                 "catalogVersion": harness.catalog_version,
@@ -4559,41 +3765,35 @@ mod tickets {
     async fn inserts_a_ticket_and_finds_the_profile_s_open_one(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let row = ticket(harness, &profile.id, json!({}));
-        q!(harness, t => t.tickets_insert(&row));
+        q!(harness, tickets_insert(&row));
 
-        assert_eq!(q!(harness, t => t.tickets_get(&row.id)), Some(row.clone()));
-        assert_eq!(
-            q!(harness, t => t.tickets_open_for_profile(&profile.id)),
-            Some(row.clone())
-        );
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 1);
-        assert_eq!(
-            ids_of(&q!(harness, t => t.tickets_list_open())),
-            vec![row.id.clone()]
-        );
+        assert_eq!(q!(harness, tickets_get(&row.id)), Some(row.clone()));
+        assert_eq!(q!(harness, tickets_open_for_profile(&profile.id)), Some(row.clone()));
+        // #6128: `me_reads` finds the open ticket.
+        assert!(q!(harness, me_reads(&profile.id)).queued);
+        assert_eq!(q!(harness, tickets_count_open()), 1);
+        assert_eq!(ids_of(&q!(harness, tickets_list_open())), vec![row.id.clone()]);
     }
 
     async fn r257_keeps_a_ticket_s_mode_and_a_best_of_3_ticket_s_trio_and_counts_the_open_tickets(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let bo3 = ticket(
             harness,
             &a.id,
             json!({ "mode": "bo3", "deck": [], "trio": j(&frozen_trio(harness, None)) }),
         );
         let random = ticket(harness, &b.id, json!({ "mode": "random", "deck": [] }));
-        q!(harness, t => t.tickets_insert(&bo3));
-        q!(harness, t => t.tickets_insert(&random));
-        q!(harness, t => t.tickets_insert(&ticket(harness, &c.id, json!({}))));
+        q!(harness, tickets_insert(&bo3));
+        q!(harness, tickets_insert(&random));
+        q!(harness, tickets_insert(&ticket(harness, &c.id, json!({}))));
 
-        assert_eq!(q!(harness, t => t.tickets_get(&bo3.id)), Some(bo3.clone()));
-        assert_eq!(q!(harness, t => t.tickets_get(&random.id)), Some(random.clone()));
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 3);
-        q!(harness, t => t.tickets_cancel(&random.id, harness.now()));
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 2);
+        assert_eq!(q!(harness, tickets_get(&bo3.id)), Some(bo3.clone()));
+        assert_eq!(q!(harness, tickets_get(&random.id)), Some(random.clone()));
+        assert_eq!(q!(harness, tickets_count_open()), 3);
+        q!(harness, tickets_cancel(&random.id, harness.now()));
+        assert_eq!(q!(harness, tickets_count_open()), 2);
     }
 
     async fn r642_keeps_a_best_of_3_ticket_s_per_deck_portraits_and_absence_stays_absent(
@@ -4604,192 +3804,154 @@ mod tickets {
         trio["decks"][0]["portrait"] = json!("gary");
         trio["decks"][1]["portrait"] = Value::Null;
         trio["decks"][2]["portrait"] = json!("timmy");
-        let bo3 = ticket(
-            harness,
-            &profile.id,
-            json!({ "mode": "bo3", "deck": [], "trio": trio }),
-        );
-        q!(harness, t => t.tickets_insert(&bo3));
-        assert_eq!(q!(harness, t => t.tickets_get(&bo3.id)), Some(bo3.clone()));
+        let bo3 = ticket(harness, &profile.id, json!({ "mode": "bo3", "deck": [], "trio": trio }));
+        q!(harness, tickets_insert(&bo3));
+        assert_eq!(q!(harness, tickets_get(&bo3.id)), Some(bo3.clone()));
 
         let mut legacy = j(&frozen_trio(harness, None));
         if let Some(deck) = legacy["decks"][0].as_object_mut() {
             deck.remove("portrait");
         }
         let owner = active_profile(harness, None).await;
-        let old = ticket(
-            harness,
-            &owner.id,
-            json!({ "mode": "bo3", "deck": [], "trio": legacy }),
-        );
-        q!(harness, t => t.tickets_insert(&old));
-        assert_eq!(q!(harness, t => t.tickets_get(&old.id)), Some(old.clone()));
+        let old = ticket(harness, &owner.id, json!({ "mode": "bo3", "deck": [], "trio": legacy }));
+        q!(harness, tickets_insert(&old));
+        assert_eq!(q!(harness, tickets_get(&old.id)), Some(old.clone()));
     }
 
     /// `tickets_profile_queued_key`: the race-proof half of §9.5's "not already queued".
     async fn refuses_a_second_open_ticket_for_one_profile(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
-        q!(harness, t => t.tickets_insert(&ticket(harness, &profile.id, json!({}))));
-        assert!(call!(harness, t => t.tickets_insert(&ticket(harness, &profile.id, json!({})))).is_err());
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 1);
+        q!(harness, tickets_insert(&ticket(harness, &profile.id, json!({}))));
+        assert!(call!(harness, tickets_insert(&ticket(harness, &profile.id, json!({})))).is_err());
+        assert_eq!(q!(harness, tickets_count_open()), 1);
     }
 
     async fn cancels_an_open_ticket_and_canceling_twice_is_harmless(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let row = ticket(harness, &profile.id, json!({}));
-        q!(harness, t => t.tickets_insert(&row));
+        q!(harness, tickets_insert(&row));
 
-        q!(harness, t => t.tickets_cancel(&row.id, harness.now()));
-        assert_eq!(
-            j(&must(q!(harness, t => t.tickets_get(&row.id)), "the ticket"))["status"],
-            "cancelled"
-        );
-        assert!(q!(harness, t => t.tickets_open_for_profile(&profile.id)).is_none());
-        q!(harness, t => t.tickets_cancel(&row.id, harness.now()));
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 0);
+        q!(harness, tickets_cancel(&row.id, harness.now()));
+        assert_eq!(j(&must(q!(harness, tickets_get(&row.id)), "the ticket"))["status"], "cancelled");
+        assert!(q!(harness, tickets_open_for_profile(&profile.id)).is_none());
+        // #6128: and no longer once it is cancelled.
+        assert!(!q!(harness, me_reads(&profile.id)).queued);
+        q!(harness, tickets_cancel(&row.id, harness.now()));
+        assert_eq!(q!(harness, tickets_count_open()), 0);
     }
 
-    /// §9.5: "both tickets are claimed in one atomic statement".
+    /// §9.5.
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let ta = ticket(harness, &a.id, json!({}));
         let tb = ticket(harness, &b.id, json!({}));
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
         let match_id = id();
-        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &match_id, harness.now())));
-        assert!(!q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &id(), harness.now())));
+        assert!(q!(harness, tickets_claim_pair(&ta.id, &tb.id, &match_id, harness.now())));
+        assert!(!q!(harness, tickets_claim_pair(&ta.id, &tb.id, &id(), harness.now())));
 
-        let claimed = j(&must(q!(harness, t => t.tickets_get(&ta.id)), "ticket a"));
+        let claimed = j(&must(q!(harness, tickets_get(&ta.id)), "ticket a"));
         assert_eq!(claimed["status"], "matched");
         assert_eq!(claimed["matchId"], match_id.as_str());
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 0);
+        assert_eq!(q!(harness, tickets_count_open()), 0);
     }
 
     async fn refuses_to_pair_a_ticket_with_itself(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let row = ticket(harness, &profile.id, json!({}));
-        q!(harness, t => t.tickets_insert(&row));
-        assert!(!q!(harness, t => t.tickets_claim_pair(&row.id, &row.id, &id(), harness.now())));
+        q!(harness, tickets_insert(&row));
+        assert!(!q!(harness, tickets_claim_pair(&row.id, &row.id, &id(), harness.now())));
     }
 
-    /// R1372, R924000: an All Random ticket's "More cards from" pick waits in the ticket until it is
-    /// paired (`tickets.lean_set`, migration 0036), and a ticket that asked nothing reads none.
+    /// R1372, R924000: the pick waits in the ticket (`tickets.lean_set`, migration 0036).
     async fn r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired(harness: &StoreHarness) {
         use jackioh_engine::{LeanPick, SetName};
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let leaning = ticket(
-            harness,
-            &a.id,
-            json!({ "mode": "random", "deck": [], "leanSet": "newest" }),
-        );
+        let [a, b, c] = active_profiles(harness).await;
+        let leaning = ticket(harness, &a.id, json!({ "mode": "random", "deck": [], "leanSet": "newest" }));
         let plain = ticket(harness, &b.id, json!({ "mode": "random", "deck": [] }));
-        let classic = ticket(
-            harness,
-            &c.id,
-            json!({ "mode": "random", "deck": [], "leanSet": "Classic" }),
-        );
-        q!(harness, t => t.tickets_insert(&leaning));
-        q!(harness, t => t.tickets_insert(&plain));
-        q!(harness, t => t.tickets_insert(&classic));
-        assert_eq!(
-            q!(harness, t => t.tickets_get(&leaning.id)),
-            Some(leaning.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.tickets_get(&classic.id)),
-            Some(classic.clone())
-        );
+        let classic = ticket(harness, &c.id, json!({ "mode": "random", "deck": [], "leanSet": "Classic" }));
+        q!(harness, tickets_insert(&leaning));
+        q!(harness, tickets_insert(&plain));
+        q!(harness, tickets_insert(&classic));
+        assert_eq!(q!(harness, tickets_get(&leaning.id)), Some(leaning.clone()));
+        assert_eq!(q!(harness, tickets_get(&classic.id)), Some(classic.clone()));
         assert_eq!(leaning.lean, Some(LeanPick::Newest));
         assert_eq!(plain.lean, None);
         assert_eq!(classic.lean, Some(LeanPick::Set(SetName::Classic)));
-        let open = q!(harness, t => t.tickets_list_open());
+        let open = q!(harness, tickets_list_open());
         let lean_of = |ticket_id: &str| open.iter().find(|row| row.id == ticket_id).map(|row| row.lean);
         assert_eq!(lean_of(&leaning.id), Some(Some(LeanPick::Newest)));
         assert_eq!(lean_of(&plain.id), Some(None));
         assert_eq!(lean_of(&classic.id), Some(Some(LeanPick::Set(SetName::Classic))));
         assert_eq!(
-            q!(harness, t => t.tickets_open_for_profile(&a.id)).map(|row| row.lean),
+            q!(harness, tickets_open_for_profile(&a.id)).map(|row| row.lean),
             Some(Some(LeanPick::Newest))
         );
     }
 
-    /// The whole queue path: claim the pair, then write the match the pair produced (§9.5).
     async fn becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let ta = ticket(harness, &a.id, json!({}));
         let tb = ticket(harness, &b.id, json!({}));
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
         let match_id = id();
-        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &match_id, harness.now())));
+        assert!(q!(harness, tickets_claim_pair(&ta.id, &tb.id, &match_id, harness.now())));
         let row = match_row(&match_id, &a.id, &b.id, harness, harness.now());
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(q!(harness, t => t.matches_get(&match_id)), Some(row));
+        q!(harness, matches_create(&row));
+        assert_eq!(q!(harness, matches_get(&match_id)), Some(row));
     }
 
     async fn r1450_reaps_a_pair_s_reservation_claimed_before_the_cutoff_and_lets_both_players_go(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let ta = ticket(harness, &a.id, json!({}));
         let tb = ticket(harness, &b.id, json!({}));
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
         let reserved = id();
         let claimed_at = harness.now();
-        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &reserved, claimed_at)));
-        q!(harness, t => t.profiles_set_in_match(&a.id, Some(&reserved)));
-        q!(harness, t => t.profiles_set_in_match(&b.id, Some(&reserved)));
+        assert!(q!(harness, tickets_claim_pair(&ta.id, &tb.id, &reserved, claimed_at)));
+        q!(harness, profiles_set_in_match(&a.id, Some(&reserved)));
+        q!(harness, profiles_set_in_match(&b.id, Some(&reserved)));
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(claimed_at)), 0);
-        assert_eq!(
-            j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"))["inMatchId"],
-            reserved.as_str()
-        );
+        assert_eq!(q!(harness, matches_reap_open(claimed_at)), 0);
+        assert_eq!(j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"))["inMatchId"], reserved.as_str());
 
-        assert_eq!(q!(harness, t => t.matches_reap_open(claimed_at + 1)), 1);
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"))["inMatchId"].is_null());
-        assert!(j(&must(q!(harness, t => t.profiles_get_by_id(&b.id)), "b"))["inMatchId"].is_null());
+        assert_eq!(q!(harness, matches_reap_open(claimed_at + 1)), 1);
+        assert!(j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"))["inMatchId"].is_null());
+        assert!(j(&must(q!(harness, profiles_get_by_id(&b.id)), "b"))["inMatchId"].is_null());
 
-        let ticket_a = j(&must(q!(harness, t => t.tickets_get(&ta.id)), "ticket a"));
+        let ticket_a = j(&must(q!(harness, tickets_get(&ta.id)), "ticket a"));
         assert_eq!(ticket_a["status"], "matched");
         assert!(ticket_a["matchId"].is_null());
     }
 
-    /// R890000: a pair's start undone discards the `open` row its claim reserved, and what pointed at it goes
-    /// with it, as Postgres's `on delete set null` (0004) lets go of it: both tickets stay matched with no
-    /// match, and both players' seats are free.
+    /// R890000: undoing a pair's start (Postgres's `on delete set null`, 0004): both tickets stay
+    /// matched, no match, seats free.
     async fn r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let ta = ticket(harness, &a.id, json!({}));
         let tb = ticket(harness, &b.id, json!({}));
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
         let reserved = id();
-        assert!(q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &reserved, harness.now())));
-        q!(harness, t => t.profiles_set_in_match(&a.id, Some(&reserved)));
-        q!(harness, t => t.profiles_set_in_match(&b.id, Some(&reserved)));
-        q!(harness, t => t.matches_discard_open(&reserved));
+        assert!(q!(harness, tickets_claim_pair(&ta.id, &tb.id, &reserved, harness.now())));
+        q!(harness, profiles_set_in_match(&a.id, Some(&reserved)));
+        q!(harness, profiles_set_in_match(&b.id, Some(&reserved)));
+        q!(harness, matches_discard_open(&reserved));
 
         for (ticket_id, profile_id, who) in [(&ta.id, &a.id, "a"), (&tb.id, &b.id, "b")] {
-            let row = j(&must(q!(harness, t => t.tickets_get(ticket_id)), who));
+            let row = j(&must(q!(harness, tickets_get(ticket_id)), who));
             assert_eq!(row["status"], "matched", "{who}'s ticket");
-            assert!(
-                row["matchId"].is_null(),
-                "{who}'s ticket still names the discarded match: {row}"
-            );
-            let profile = j(&must(q!(harness, t => t.profiles_get_by_id(profile_id)), who));
+            assert!(row["matchId"].is_null(), "{who}'s ticket still names the discarded match: {row}");
+            let profile = j(&must(q!(harness, profiles_get_by_id(profile_id)), who));
             assert!(
                 profile["inMatchId"].is_null(),
                 "{who} is still seated in the discarded match: {profile}"
@@ -4797,8 +3959,7 @@ mod tickets {
         }
     }
 
-    /// R640002: the waits the queue readout reads, enqueue to claim, of every ticket claimed at or
-    /// after the cut, oldest claim first and a pair's two by id; an open or canceled ticket has none.
+    /// R640002: enqueue to claim, oldest claim first and a pair's two by id.
     async fn r640002_lists_the_waits_of_tickets_claimed_since_and_no_others(harness: &StoreHarness) {
         let now = harness.now();
         let mut owners = Vec::new();
@@ -4806,40 +3967,22 @@ mod tickets {
             owners.push(active_profile(harness, None).await);
         }
         let queued = |owner: &Profile, mode: &str, enqueued_at: i64| {
-            let deck = if mode == "bo1" {
-                json!(deck_of(harness, 0))
-            } else {
-                json!([])
-            };
-            ticket(
-                harness,
-                &owner.id,
-                json!({ "mode": mode, "deck": deck, "enqueuedAt": enqueued_at }),
-            )
+            let deck = if mode == "bo1" { json!(deck_of(harness, 0)) } else { json!([]) };
+            ticket(harness, &owner.id, json!({ "mode": mode, "deck": deck, "enqueuedAt": enqueued_at }))
         };
-        let old = [
-            queued(&owners[0], "bo1", now - 60_000),
-            queued(&owners[1], "bo1", now - 50_000),
-        ];
-        let recent = [
-            queued(&owners[2], "bo1", now - 9_000),
-            queued(&owners[3], "bo1", now - 4_000),
-        ];
-        let random = [
-            queued(&owners[4], "random", now - 3_000),
-            queued(&owners[5], "random", now - 2_500),
-        ];
+        let old = [queued(&owners[0], "bo1", now - 60_000), queued(&owners[1], "bo1", now - 50_000)];
+        let recent = [queued(&owners[2], "bo1", now - 9_000), queued(&owners[3], "bo1", now - 4_000)];
+        let random = [queued(&owners[4], "random", now - 3_000), queued(&owners[5], "random", now - 2_500)];
         let open = queued(&owners[6], "bo1", now - 90_000);
         let gone = queued(&owners[7], "bo1", now - 90_000);
         for row in old.iter().chain(&recent).chain(&random).chain([&open, &gone]) {
-            q!(harness, t => t.tickets_insert(row));
+            q!(harness, tickets_insert(row));
         }
         for (pair, at) in [(&old, now - 40_000), (&recent, now - 1_000), (&random, now)] {
-            assert!(q!(harness, t => t.tickets_claim_pair(&pair[0].id, &pair[1].id, &id(), at)));
+            assert!(q!(harness, tickets_claim_pair(&pair[0].id, &pair[1].id, &id(), at)));
         }
-        q!(harness, t => t.tickets_cancel(&gone.id, now));
+        q!(harness, tickets_cancel(&gone.id, now));
 
-        // A pair is claimed at one instant, so its two come by id.
         let waits_of = |pair: &[Ticket; 2], at: i64| {
             let mut rows: Vec<&Ticket> = pair.iter().collect();
             rows.sort_by(|a, b| a.id.cmp(&b.id));
@@ -4847,109 +3990,76 @@ mod tickets {
                 .map(|row| json!({ "mode": row.mode, "waitedMs": at - row.enqueued_at }))
                 .collect::<Vec<Value>>()
         };
-        let expected: Vec<Value> = waits_of(&recent, now - 1_000)
-            .into_iter()
-            .chain(waits_of(&random, now))
-            .collect();
-        let waits: Vec<Value> = q!(harness, t => t.tickets_recent_waits(now - 30_000))
-            .iter()
-            .map(j)
-            .collect();
+        let expected: Vec<Value> =
+            waits_of(&recent, now - 1_000).into_iter().chain(waits_of(&random, now)).collect();
+        let waits: Vec<Value> = q!(harness, tickets_recent_waits(now - 30_000)).iter().map(j).collect();
         assert_eq!(waits, expected);
-        let from_recent: Vec<Value> = q!(harness, t => t.tickets_recent_waits(now - 1_000))
-            .iter()
-            .map(j)
-            .collect();
+        let from_recent: Vec<Value> = q!(harness, tickets_recent_waits(now - 1_000)).iter().map(j).collect();
         assert_eq!(from_recent, expected);
-        assert_eq!(q!(harness, t => t.tickets_recent_waits(now - 60_000)).len(), 6);
-        assert!(q!(harness, t => t.tickets_recent_waits(now + 1)).is_empty());
+        assert_eq!(q!(harness, tickets_recent_waits(now - 60_000)).len(), 6);
+        assert!(q!(harness, tickets_recent_waits(now + 1)).is_empty());
     }
 
-    /// R4446000: the purge deletes a cancelled ticket enqueued before its cutoff and nothing else: a
-    /// ticket enqueued at the cutoff or after it stays (so does a queued one, and a claimed one, whose
-    /// match still reads its mode from it).
+    /// R4446000: a claimed ticket stays, since its match reads its mode from it.
     async fn r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff(harness: &StoreHarness) {
         let cutoff = harness.now();
-        let queuer = active_profile(harness, None).await;
-        let first = active_profile(harness, None).await;
-        let second = active_profile(harness, None).await;
-        let leaver = active_profile(harness, None).await;
+        let [queuer, first, second, leaver] = active_profiles(harness).await;
         let old = cutoff - 9_000;
 
         let queued = ticket(harness, &queuer.id, json!({ "enqueuedAt": old }));
-        q!(harness, t => t.tickets_insert(&queued));
+        q!(harness, tickets_insert(&queued));
 
         let claimers: Vec<Ticket> = [&first, &second]
             .iter()
             .map(|profile| {
-                ticket(
-                    harness,
-                    &profile.id,
-                    json!({ "mode": "random", "deck": [], "enqueuedAt": old }),
-                )
+                ticket(harness, &profile.id, json!({ "mode": "random", "deck": [], "enqueuedAt": old }))
             })
             .collect();
         for row in &claimers {
-            q!(harness, t => t.tickets_insert(row));
+            q!(harness, tickets_insert(row));
         }
         let match_id = id();
         assert!(
-            q!(harness, t => t.tickets_claim_pair(&claimers[0].id, &claimers[1].id, &match_id, cutoff)),
+            q!(harness, tickets_claim_pair(&claimers[0].id, &claimers[1].id, &match_id, cutoff)),
             "{}",
             harness.name
         );
-        q!(harness, t => t.matches_create(&match_row(&match_id, &first.id, &second.id, harness, cutoff)));
+        q!(harness, matches_create(&match_row(&match_id, &first.id, &second.id, harness, cutoff)));
 
-        // One at a time: a profile holds one queued ticket at once.
         let mut cancelled = Vec::new();
         for enqueued_at in [cutoff - 1, cutoff, cutoff + 1] {
             let row = ticket(harness, &leaver.id, json!({ "enqueuedAt": enqueued_at }));
-            q!(harness, t => t.tickets_insert(&row));
-            q!(harness, t => t.tickets_cancel(&row.id, cutoff));
+            q!(harness, tickets_insert(&row));
+            q!(harness, tickets_cancel(&row.id, cutoff));
             cancelled.push(row);
         }
 
-        assert_eq!(q!(harness, t => t.tickets_purge(cutoff)), 1, "{}", harness.name);
-        assert!(
-            q!(harness, t => t.tickets_get(&cancelled[0].id)).is_none(),
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, tickets_purge(cutoff)), 1, "{}", harness.name);
+        assert!(q!(harness, tickets_get(&cancelled[0].id)).is_none(), "{}", harness.name);
         for row in &cancelled[1..] {
             assert_eq!(
-                q!(harness, t => t.tickets_get(&row.id)).map(|held| held.status),
+                q!(harness, tickets_get(&row.id)).map(|held| held.status),
                 Some(TicketStatus::Canceled),
                 "{}",
                 harness.name
             );
         }
-        assert_eq!(q!(harness, t => t.tickets_get(&queued.id)), Some(queued.clone()));
+        assert_eq!(q!(harness, tickets_get(&queued.id)), Some(queued.clone()));
         for row in &claimers {
             assert_eq!(
-                q!(harness, t => t.tickets_get(&row.id)).map(|held| held.status),
+                q!(harness, tickets_get(&row.id)).map(|held| held.status),
                 Some(TicketStatus::Matched),
                 "{}",
                 harness.name
             );
         }
-        assert_eq!(
-            j(&q!(harness, t => t.matches_mode_of(&match_id))),
-            json!("random")
-        );
+        assert_eq!(j(&q!(harness, matches_mode_of(&match_id))), json!("random"));
 
-        assert_eq!(q!(harness, t => t.tickets_purge(cutoff)), 0, "{}", harness.name);
-        assert_eq!(
-            q!(harness, t => t.tickets_purge(cutoff + 2)),
-            2,
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.tickets_get(&queued.id)), Some(queued));
-        assert!(q!(harness, t => t.tickets_get(&claimers[0].id)).is_some());
-        assert_eq!(
-            j(&q!(harness, t => t.matches_mode_of(&match_id))),
-            json!("random")
-        );
+        assert_eq!(q!(harness, tickets_purge(cutoff)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, tickets_purge(cutoff + 2)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, tickets_get(&queued.id)), Some(queued));
+        assert!(q!(harness, tickets_get(&claimers[0].id)).is_some());
+        assert_eq!(j(&q!(harness, matches_mode_of(&match_id))), json!("random"));
     }
 
     both_stores!(
@@ -4970,7 +4080,6 @@ mod tickets {
 }
 
 // Game records for the card statistics (SPEC §9.11, R376–R378)
-
 mod game_records {
     use super::*;
 
@@ -5001,13 +4110,12 @@ mod game_records {
         from(value)
     }
 
-    /// R1715000: a live id that sorts before every id of `mixed_records`, so it heads the fold's queue.
+    /// R1715000: sorts before every id of `mixed_records`, so it heads the fold's queue.
     const UNREADABLE_ID: &str = "a-unreadable";
 
-    /// R376: the mode a record is filed under is read off what made the match.
+    /// R376.
     async fn r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
 
         for (code, mode) in [("ABC234", "random"), ("BCD345", "bo1")] {
@@ -5023,15 +4131,12 @@ mod game_records {
                 "guestProfileId": null,
                 "matchId": null,
             }));
-            q!(harness, t => t.rooms_create(&room));
+            q!(harness, rooms_create(&room));
             let room_match = id();
-            must(
-                q!(harness, t => t.rooms_claim(code, &b.id, &room_match, now)),
-                "the claim",
-            );
-            q!(harness, t => t.matches_create(&match_row(&room_match, &a.id, &b.id, harness, now)));
-            assert_eq!(j(&q!(harness, t => t.matches_mode_of(&room_match))), json!(mode));
-            q!(harness, t => t.matches_finish(&room_match, now));
+            must(q!(harness, rooms_claim(code, &b.id, &room_match, now)), "the claim");
+            q!(harness, matches_create(&match_row(&room_match, &a.id, &b.id, harness, now)));
+            assert_eq!(j(&q!(harness, matches_mode_of(&room_match))), json!(mode));
+            q!(harness, matches_finish(&room_match, now));
         }
 
         let tickets: Vec<Ticket> = [&a.id, &b.id]
@@ -5052,15 +4157,12 @@ mod game_records {
             })
             .collect();
         for row in &tickets {
-            q!(harness, t => t.tickets_insert(row));
+            q!(harness, tickets_insert(row));
         }
         let queue_match = id();
-        assert!(q!(harness, t => t.tickets_claim_pair(&tickets[0].id, &tickets[1].id, &queue_match, now)));
-        q!(harness, t => t.matches_create(&match_row(&queue_match, &a.id, &b.id, harness, now)));
-        assert_eq!(
-            j(&q!(harness, t => t.matches_mode_of(&queue_match))),
-            json!("random")
-        );
+        assert!(q!(harness, tickets_claim_pair(&tickets[0].id, &tickets[1].id, &queue_match, now)));
+        q!(harness, matches_create(&match_row(&queue_match, &a.id, &b.id, harness, now)));
+        assert_eq!(j(&q!(harness, matches_mode_of(&queue_match))), json!("random"));
 
         let series_game = id();
         let series: SeriesRow = from(json!({
@@ -5084,50 +4186,40 @@ mod game_records {
             "endedAt": null,
             "version": 1,
         }));
-        q!(harness, t => t.series_create(&series));
-        q!(harness, t => t.matches_create(&match_row(&series_game, &b.id, &a.id, harness, now)));
-        assert_eq!(
-            j(&q!(harness, t => t.matches_mode_of(&series_game))),
-            json!("bo3")
-        );
+        q!(harness, series_create(&series));
+        q!(harness, matches_create(&match_row(&series_game, &b.id, &a.id, harness, now)));
+        assert_eq!(j(&q!(harness, matches_mode_of(&series_game))), json!("bo3"));
 
-        assert!(q!(harness, t => t.matches_mode_of(&id())).is_none());
+        assert!(q!(harness, matches_mode_of(&id())).is_none());
     }
 
     async fn r376_writes_one_record_per_game_and_refuses_a_second_with_the_same_id(harness: &StoreHarness) {
         let live = game_record(&id(), json!({}));
-        assert!(q!(harness, t => t.game_records_insert(&live)));
+        assert!(q!(harness, game_records_insert(&live)));
         let again: GameRecord = from(spread(j(&live), json!({ "patch": "v0.2.0" })));
-        assert!(!q!(harness, t => t.game_records_insert(&again)));
+        assert!(!q!(harness, game_records_insert(&again)));
         assert_eq!(
-            q!(harness, t => t.game_records_list(&query(json!({ "source": "live", "mode": null, "patch": null })))),
+            q!(harness, game_records_list(&query(json!({ "source": "live", "mode": null, "patch": null })))),
             vec![live]
         );
     }
 
-    /// R1367000: a record keeps the build that played it, and one written without a build reads back
-    /// without one; a build that names no commit is refused (`game_records_build_check`, 0047).
+    /// R1367000: a build naming no commit is refused (`game_records_build_check`, 0047).
     async fn r1367000_keeps_a_records_build_and_reads_one_written_without_it(harness: &StoreHarness) {
-        let built = game_record(
-            &id(),
-            json!({ "build": { "commit": "0123abc", "aiGeneration": 12 } }),
-        );
+        let built = game_record(&id(), json!({ "build": { "commit": "0123abc", "aiGeneration": 12 } }));
         let plain = game_record(&id(), json!({}));
-        assert_eq!(
-            built.build.as_ref().map(|build| build.ai_generation),
-            Some(Some(12))
-        );
+        assert_eq!(built.build.as_ref().map(|build| build.ai_generation), Some(Some(12)));
         assert_eq!(plain.build, None);
-        assert!(q!(harness, t => t.game_records_insert(&built)));
-        assert!(q!(harness, t => t.game_records_insert(&plain)));
+        assert!(q!(harness, game_records_insert(&built)));
+        assert!(q!(harness, game_records_insert(&plain)));
         let mut written = vec![built, plain];
         written.sort_by(|a, b| a.id.cmp(&b.id));
         assert_eq!(
-            q!(harness, t => t.game_records_list(&query(json!({ "source": "live", "mode": null, "patch": null })))),
+            q!(harness, game_records_list(&query(json!({ "source": "live", "mode": null, "patch": null })))),
             written
         );
         let no_commit = game_record(&id(), json!({ "build": { "commit": "" } }));
-        assert!(call!(harness, t => t.game_records_insert(&no_commit)).is_err());
+        assert!(call!(harness, game_records_insert(&no_commit)).is_err());
     }
 
     async fn r378_reads_development_records_only_when_asked_and_filters_by_mode_and_patch(
@@ -5146,11 +4238,11 @@ mod game_records {
             ),
         ];
         for record in records.iter().rev() {
-            assert!(q!(harness, t => t.game_records_insert(record)));
+            assert!(q!(harness, game_records_insert(record)));
         }
         async fn ids(harness: &StoreHarness, filter: Value) -> Vec<String> {
             let filter = query(filter);
-            ids_of(&q!(harness, t => t.game_records_list(&filter)))
+            ids_of(&q!(harness, game_records_list(&filter)))
         }
 
         assert_eq!(
@@ -5166,54 +4258,42 @@ mod game_records {
             ["a-live", "b-live", "dev:c", "dev:d"]
         );
         assert_eq!(
-            ids(
-                harness,
-                json!({ "source": "all", "mode": "random", "patch": null })
-            )
-            .await,
+            ids(harness, json!({ "source": "all", "mode": "random", "patch": null })).await,
             ["b-live", "dev:c", "dev:d"]
         );
         assert_eq!(
-            ids(
-                harness,
-                json!({ "source": "all", "mode": null, "patch": "v0.2.3" })
-            )
-            .await,
+            ids(harness, json!({ "source": "all", "mode": null, "patch": "v0.2.3" })).await,
             ["b-live", "dev:c"]
         );
         assert_eq!(
-            ids(
-                harness,
-                json!({ "source": "dev", "mode": "random", "patch": "v0.1.1" })
-            )
-            .await,
+            ids(harness, json!({ "source": "dev", "mode": "random", "patch": "v0.1.1" })).await,
             ["dev:d"]
         );
-        assert!(
-            ids(harness, json!({ "source": "live", "mode": "bo3", "patch": null }))
-                .await
-                .is_empty()
-        );
+        assert!(ids(harness, json!({ "source": "live", "mode": "bo3", "patch": null })).await.is_empty());
         assert_eq!(
-            q!(harness, t => t.game_records_list(&query(json!({ "source": "dev", "mode": null, "patch": "v0.2.3" })))),
+            q!(
+                harness,
+                game_records_list(&query(json!({ "source": "dev", "mode": null, "patch": "v0.2.3" })))
+            ),
             vec![records[2].clone()]
         );
     }
 
-    /// R378: neither kind of record can take the other's place under the one id.
+    /// R378.
     async fn r378_refuses_a_development_record_under_a_match_id_and_a_live_one_under_a_development_id(
         harness: &StoreHarness,
     ) {
         let dev = json!({ "source": "dev", "pilots": { "p1": "ai", "p2": "ai" } });
-        assert!(call!(harness, t => t.game_records_insert(&game_record(&id(), dev.clone()))).is_err());
-        assert!(call!(harness, t => t.game_records_insert(&game_record("dev:forged", json!({})))).is_err());
+        assert!(call!(harness, game_records_insert(&game_record(&id(), dev.clone()))).is_err());
+        assert!(call!(harness, game_records_insert(&game_record("dev:forged", json!({})))).is_err());
         assert!(
-            q!(harness, t => t.game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null })))).is_empty()
+            q!(harness, game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))))
+                .is_empty()
         );
     }
 
-    /// Records of both sources, every mode, two patches, human and AI seats, wins, a loss and a
-    /// draw, turns played, and one decklist taken twice in two orders.
+    /// Both sources, every mode, two patches, human and AI seats, every result, and one decklist
+    /// taken twice in two orders.
     fn mixed_records() -> Vec<GameRecord> {
         let seats = |p1: Value, p2: Value| json!({ "p1": p1, "p2": p2 });
         let seat = |deck: Value, opening: Value, drawn: Value, played: Value, turns: Value| json!({ "deck": deck, "opening": opening, "drawn": drawn, "played": played, "playedTurns": turns });
@@ -5269,7 +4349,6 @@ mod game_records {
         ]
     }
 
-    /// The totals the records make, folded in memory: what the store must hold once it wrote them.
     fn folded(records: &[GameRecord]) -> StatsTotals {
         let mut totals = StatsTotals::default();
         for record in records {
@@ -5278,8 +4357,7 @@ mod game_records {
         totals
     }
 
-    /// What `stats_totals_load(&every_total())` must answer once the records are folded: every
-    /// count, and no decklists, which `stats_decklists` reads.
+    /// What `stats_totals_load(&every_total())` answers once folded: no decklists.
     fn loaded(records: &[GameRecord]) -> StatsTotals {
         folded(records).select(GAME_SOURCES, None, None, true)
     }
@@ -5294,8 +4372,7 @@ mod game_records {
         }
     }
 
-    /// A match between `p1` and `p2` finished at `ended_at`, with a result unless `result` is
-    /// false, a final hash unless `hash` is false, and one logged action unless `log` is false.
+    /// Finished, with a result, a final hash and one logged action unless the flag says otherwise.
     async fn ended_match(
         harness: &StoreHarness,
         (p1, p2): (&str, &str),
@@ -5306,9 +4383,9 @@ mod game_records {
     ) -> String {
         let match_id = id();
         let now = harness.now();
-        q!(harness, t => t.matches_create(&match_row(&match_id, p1, p2, harness, now)));
+        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, now)));
         if log {
-            q!(harness, t => t.matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
+            q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
         }
         if result {
             let row: ResultRow = from(json!({
@@ -5321,33 +4398,30 @@ mod game_records {
                 "ratingBefore": [1000, 1000],
                 "ratingAfter": [1000, 1000],
             }));
-            q!(harness, t => t.results_insert(&row));
+            q!(harness, results_insert(&row));
         }
-        q!(harness, t => t.matches_finish(&match_id, ended_at));
+        q!(harness, matches_finish(&match_id, ended_at));
         if hash {
-            q!(harness, t => t.matches_record_final_hash(&match_id, "final-hash"));
+            q!(harness, matches_record_final_hash(&match_id, "final-hash"));
         }
         match_id
     }
 
-    /// R1596000: the finished matches with a result, a final hash and a kept log that hold no
-    /// record, even an emptied one, in `[ended_after, ended_before)`, earliest ended first.
+    /// R1596000: no record even an emptied one, in `[ended_after, ended_before)`, earliest first.
     async fn r1596000_lists_the_finished_matches_whose_record_was_never_filed(harness: &StoreHarness) {
         const DAY: i64 = 86_400_000;
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let after = now - 10_000;
         let before = now - 1_000;
-        // Every flag true unless the list says otherwise.
         let first = ended_match(harness, (&a.id, &b.id), after, true, true, true).await;
         let second = ended_match(harness, (&a.id, &b.id), before - 1, true, true, true).await;
         let _at_before = ended_match(harness, (&a.id, &b.id), before, true, true, true).await;
         let too_old = ended_match(harness, (&a.id, &b.id), after - 1, true, true, true).await;
         let filed = ended_match(harness, (&a.id, &b.id), after + 1, true, true, true).await;
-        q!(harness, t => t.game_records_insert(&game_record(&filed, json!({}))));
+        q!(harness, game_records_insert(&game_record(&filed, json!({}))));
         let emptied = ended_match(harness, (&a.id, &b.id), after + 2, true, true, true).await;
-        q!(harness, t => t.game_records_insert(&game_record(&emptied, json!({}))));
+        q!(harness, game_records_insert(&game_record(&emptied, json!({}))));
         harness.age_game_record(&emptied, 8 * DAY).await;
         let cutoffs: RetentionPurgeInput = from(json!({
             "codeAttemptsBefore": now - 30 * DAY,
@@ -5355,46 +4429,33 @@ mod game_records {
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
         }));
-        q!(harness, t => t.purge_expired(&cutoffs));
+        q!(harness, purge_expired(&cutoffs));
         let _no_result = ended_match(harness, (&a.id, &b.id), after + 3, false, true, true).await;
         let _no_hash = ended_match(harness, (&a.id, &b.id), after + 4, true, false, true).await;
         let _no_log = ended_match(harness, (&a.id, &b.id), after + 5, true, true, false).await;
         let live = id();
-        q!(harness, t => t.matches_create(&match_row(&live, &a.id, &b.id, harness, now)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&live, 1, "p1", "n1", now)]));
+        q!(harness, matches_create(&match_row(&live, &a.id, &b.id, harness, now)));
+        q!(harness, matches_append_actions(&[action_row(&live, 1, "p1", "n1", now)]));
 
-        assert_eq!(
-            q!(harness, t => t.game_records_unfiled(after, before)),
-            vec![first.clone(), second.clone()]
-        );
-        assert_eq!(
-            q!(harness, t => t.game_records_unfiled(0, before)),
-            vec![too_old, first, second]
-        );
+        assert_eq!(q!(harness, game_records_unfiled(after, before)), vec![first.clone(), second.clone()]);
+        assert_eq!(q!(harness, game_records_unfiled(0, before)), vec![too_old, first, second]);
     }
 
-    /// R1044000: a record written is folded into the totals once, in the transaction that writes
-    /// it, and the totals give every report the records gave.
+    /// R1044000: in the transaction that writes it.
     async fn r1044000_folds_each_record_written_once_and_reads_every_report_the_records_give(
         harness: &StoreHarness,
     ) {
         let records = mixed_records();
-        assert!(q!(harness, t => t.game_records_insert(&records[0])));
-        assert!(q!(harness, t => t.game_records_insert(&records[1])));
+        assert!(q!(harness, game_records_insert(&records[0])));
+        assert!(q!(harness, game_records_insert(&records[1])));
         let mut batch: Vec<GameRecord> = records[2..].to_vec();
         batch.push(records[2].clone());
-        let written = q!(harness, t => t.game_records_insert_batch(&batch));
+        let written = q!(harness, game_records_insert_batch(&batch));
         assert_eq!(written, [true, true, true, true, false]);
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![false; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![false; records.len()]);
 
         let expected = folded(&records);
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
         for source in [SourceFilter::Live, SourceFilter::Dev, SourceFilter::All] {
             for mode in [None, Some(GameMode::Bo1), Some(GameMode::Random)] {
                 for patch in [None, Some("v0.1.1".to_string())] {
@@ -5405,19 +4466,14 @@ mod game_records {
                         drills: false,
                         cards: CardRows::All,
                     };
-                    let totals = q!(harness, t => t.stats_totals_load(&query));
+                    let totals = q!(harness, stats_totals_load(&query));
                     assert_eq!(
                         totals,
                         expected.select(&sources_of(source), mode, patch.as_deref(), false),
                         "{query:?}"
                     );
                     for pilot in [PilotFilter::Human, PilotFilter::Ai, PilotFilter::Unified] {
-                        let filter = CardStatsFilter {
-                            source,
-                            mode,
-                            patch: patch.clone(),
-                            pilot,
-                        };
+                        let filter = CardStatsFilter { source, mode, patch: patch.clone(), pilot };
                         assert_eq!(
                             card_stats_of(&totals, &filter),
                             card_stats(&records, &filter),
@@ -5427,18 +4483,15 @@ mod game_records {
                 }
             }
         }
-        // The people's live Best-of-1 lists: one list in two orders, first held by m-a's p2.
-        let lists = q!(harness, t => t.stats_decklists("v0.1.1"));
+        let lists = q!(harness, stats_decklists("v0.1.1"));
         assert_eq!(lists, expected.decklists("v0.1.1"));
         assert_eq!(lists.len(), 2);
         assert_eq!(lists[0].first.record, "m-a");
         assert_eq!(lists[0].games, 2);
-        assert!(q!(harness, t => t.stats_decklists("v9")).is_empty());
+        assert!(q!(harness, stats_decklists("v9")).is_empty());
     }
 
-    /// R2089000: a record's Created cards are folded with its deck cards, into the same rows by
-    /// card, and the store loads them as the records give them: apart from the deck table, tokens
-    /// among them, and nothing from a record written without them.
+    /// R2089000: Created cards share the deck cards' rows, tokens among them; none without them.
     async fn r2089000_folds_the_created_figures_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let mut records = mixed_records();
         let deck = json!(["core-001", "core-002"]);
@@ -5452,11 +4505,8 @@ mod game_records {
                         "createdUnused": ["core-t-coin"] },
             } } }),
         ));
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
-        let totals = q!(harness, t => t.stats_totals_load(&every_total()));
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
+        let totals = q!(harness, stats_totals_load(&every_total()));
         assert_eq!(totals, loaded(&records));
         let filter = CardStatsFilter {
             source: SourceFilter::Live,
@@ -5468,26 +4518,16 @@ mod game_records {
         assert_eq!(report, card_stats(&records, &filter));
         let created: Vec<&str> = report.created.iter().map(|stats| stats.card.as_str()).collect();
         assert_eq!(created, ["core-t-coin", "core-t-rush"]);
-        assert!(
-            report
-                .cards
-                .iter()
-                .all(|stats| !stats.card.starts_with("core-t-"))
-        );
+        assert!(report.cards.iter().all(|stats| !stats.card.starts_with("core-t-")));
         let rush = &report.created[1];
-        assert_eq!(
-            (rush.created_played.games, rush.created_played_radiant.games),
-            (1, 1)
-        );
+        assert_eq!((rush.created_played.games, rush.created_played_radiant.games), (1, 1));
         assert_eq!(rush.created_not_played.games, 0);
         let before = mixed_records();
         assert_eq!(report.cards.len(), card_stats(&before, &filter).cards.len());
         assert!(card_stats(&before, &filter).created.is_empty());
     }
 
-    /// R4672003: a record's variants, its Created cards' makers and its picks are folded into the same
-    /// rows by card, inside each card's stats, and the store loads them as the records give them, a
-    /// second record adding to the first; a record written without them adds none.
+    /// R4672003: inside each card's stats, a second record adding to the first.
     async fn r4672003_folds_the_choices_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let mut records = mixed_records();
         let deck = json!(["core-001", "core-002"]);
@@ -5507,11 +4547,8 @@ mod game_records {
                 } } }),
             ));
         }
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
-        let totals = q!(harness, t => t.stats_totals_load(&every_total()));
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
+        let totals = q!(harness, stats_totals_load(&every_total()));
         assert_eq!(totals, loaded(&records));
         let filter = CardStatsFilter {
             source: SourceFilter::Live,
@@ -5525,16 +4562,8 @@ mod game_records {
         assert_eq!(cards, ["core-001", "core-002"]);
         let one = &report.choices[0].choices;
         let split = |radiant: (i32, i32), normal: (i32, i32)| FaceTally {
-            radiant: Tally {
-                games: radiant.0,
-                wins: radiant.1,
-                draws: 0,
-            },
-            normal: Tally {
-                games: normal.0,
-                wins: normal.1,
-                draws: 0,
-            },
+            radiant: Tally { games: radiant.0, wins: radiant.1, draws: 0 },
+            normal: Tally { games: normal.0, wins: normal.1, draws: 0 },
         };
         assert_eq!(one.variants["one"], split((2, 1), (0, 0)));
         assert_eq!(one.outputs["core-t-rush"], split((0, 0), (2, 1)));
@@ -5546,9 +4575,7 @@ mod game_records {
         assert!(card_stats(&mixed_records(), &filter).choices.is_empty());
     }
 
-    /// R4673001: a record whose plays carry their face is folded into each face's drills too, kept in the
-    /// same rows (`turns` and `co`) beside the card's own and loaded as the records give them, a later fold
-    /// adding to what an earlier one wrote; a record without face flags adds to neither face.
+    /// R4673001: `turns` and `co` per face, beside the card's own; without face flags, neither.
     async fn r4673001_keeps_each_faces_drills_and_loads_them_as_the_records_give(harness: &StoreHarness) {
         let deck = json!(["core-001", "core-002", "core-003"]);
         let faced = |id: &str, winner: &str, radiant: Value, turns: Value| {
@@ -5568,20 +4595,12 @@ mod game_records {
         ];
         let mut second = mixed_records();
         second.push(faced("m-face-3", "p1", json!([true, true]), json!([2, 5])));
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&first)),
-            vec![true; first.len()]
-        );
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&second)),
-            vec![true; second.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&first)), vec![true; first.len()]);
+        assert_eq!(q!(harness, game_records_insert_batch(&second)), vec![true; second.len()]);
         let records: Vec<GameRecord> = first.into_iter().chain(second).collect();
-        let totals = q!(harness, t => t.stats_totals_load(&every_total()));
+        let totals = q!(harness, stats_totals_load(&every_total()));
         assert_eq!(totals, loaded(&records));
 
-        // core-001 was played Radiant twice (won both) and normal once (lost), on turns 2, 2 and 3; p2's plays,
-        // without flags, are in neither face.
         let mut card = CardTotal::new("core-001");
         for cards in totals.cards.values() {
             if let Some(total) = cards.get("core-001") {
@@ -5595,9 +4614,7 @@ mod game_records {
         assert_eq!(radiant.co.get("core-003"), Some(&game(2, 2)));
         assert_eq!(normal.co.get("core-002"), Some(&game(1, 0)));
         assert!(card.turns[&3].games > normal.turns[&3].games);
-        // Without drills, no face's either.
-        let lean =
-            q!(harness, t => t.stats_totals_load(&StatsTotalsQuery { drills: false, ..every_total() }));
+        let lean = q!(harness, stats_totals_load(&StatsTotalsQuery { drills: false, ..every_total() }));
         assert!(
             lean.cards
                 .values()
@@ -5606,55 +4623,32 @@ mod game_records {
         );
     }
 
-    /// R1044000: a record written before the totals (migration 0041) is folded by
-    /// `game_records_fold_pending`, a batch at a time, the first in id order, and never twice.
+    /// R1044000: by `game_records_fold_pending`, in id order.
     async fn r1044000_folds_the_records_written_before_the_totals_once_a_batch_at_a_time(
         harness: &StoreHarness,
     ) {
         let records = mixed_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         harness.forget_game_record_folds().await;
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            StatsTotals::default()
-        );
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), StatsTotals::default());
 
         let mut sorted = records.clone();
         sorted.sort_by(|a, b| a.id.cmp(&b.id));
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(2)).folded, 2);
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&sorted[..2])
-        );
-        assert_eq!(
-            q!(harness, t => t.game_records_fold_pending(100)).folded,
-            records.len() - 2
-        );
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 0);
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_decklists("v0.1.1")),
-            folded(&records).decklists("v0.1.1")
-        );
+        assert_eq!(q!(harness, game_records_fold_pending(2)).folded, 2);
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&sorted[..2]));
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, records.len() - 2);
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, 0);
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
+        assert_eq!(q!(harness, stats_decklists("v0.1.1")), folded(&records).decklists("v0.1.1"));
     }
 
-    /// R1044001: the purge empties a folded record's detail once it is older than its cutoff and
-    /// keeps its id, so the same game is never written or folded again, and the totals stand. An
-    /// unfolded record keeps its detail until it is folded.
+    /// R1044001: the kept id means the game is never written or folded again; an unfolded record
+    /// keeps its detail.
     async fn r1044001_the_purge_empties_a_folded_records_detail_past_its_cutoff_and_keeps_its_id(
         harness: &StoreHarness,
     ) {
         let records = mixed_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         const DAY: i64 = 86_400_000;
         let now = harness.now();
         harness.age_game_record("m-a", 8 * DAY).await;
@@ -5665,67 +4659,40 @@ mod game_records {
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
         }));
-        let purged = q!(harness, t => t.purge_expired(&cutoffs));
+        let purged = q!(harness, purge_expired(&cutoffs));
         assert_eq!(j(&purged)["gameRecords"], json!(2));
-        let held = q!(harness, t => t.game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
+        let held =
+            q!(harness, game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
         assert_eq!(ids_of(&held), ["dev:v0.1.1:gather:2", "m-b", "m-c", "m-d"]);
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![false; records.len()]
-        );
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 0);
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![false; records.len()]);
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, 0);
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
 
         harness.reset().await;
-        assert!(q!(harness, t => t.game_records_insert(&records[0])));
+        assert!(q!(harness, game_records_insert(&records[0])));
         harness.forget_game_record_folds().await;
         harness.age_game_record(&records[0].id, 8 * DAY).await;
-        assert_eq!(
-            j(&q!(harness, t => t.purge_expired(&cutoffs)))["gameRecords"],
-            json!(0)
-        );
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 1);
-        assert_eq!(
-            j(&q!(harness, t => t.purge_expired(&cutoffs)))["gameRecords"],
-            json!(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records[..1])
-        );
+        assert_eq!(j(&q!(harness, purge_expired(&cutoffs)))["gameRecords"], json!(0));
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, 1);
+        assert_eq!(j(&q!(harness, purge_expired(&cutoffs)))["gameRecords"], json!(1));
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records[..1]));
     }
 
-    /// A game report's groups by patch, mode and source: the store reads its totals in no order.
+    /// The store reads its totals in no order.
     fn sorted(mut report: GameReport) -> GameReport {
-        report
-            .groups
-            .sort_by(|a, b| (&a.patch, a.mode, a.source).cmp(&(&b.patch, b.mode, b.source)));
+        report.groups.sort_by(|a, b| (&a.patch, a.mode, a.source).cmp(&(&b.patch, b.mode, b.source)));
         report
     }
 
-    /// R1994000: a record's whole game is folded with it, so its game figures read the same off the
-    /// totals once R1044001's purge has emptied its detail.
+    /// R1994000: once R1044001's purge has emptied its detail.
     async fn r1994000_a_records_game_figures_read_the_same_once_the_purge_empties_its_detail(
         harness: &StoreHarness,
     ) {
         let mut records = mixed_records();
-        // p2 went first and won at the turn cap, both seats carrying R1256000's six counts.
+        // p2 went first and won at the turn cap; R1256000's six counts per seat.
         let seat = |deck: &str, counts: [i32; 6]| {
-            let [
-                fatigue_draws,
-                fatigue_damage,
-                traps_set,
-                traps_fired,
-                switches,
-                upgrades,
-            ] = counts;
+            let [fatigue_draws, fatigue_damage, traps_set, traps_fired, switches, upgrades] = counts;
             json!({ "deck": [deck], "opening": [], "drawn": [], "played": [],
                     "fatigueDraws": fatigue_draws, "fatigueDamage": fatigue_damage, "trapsSet": traps_set,
                     "trapsFired": traps_fired, "positionSwitches": switches, "radiantUpgrades": upgrades })
@@ -5737,10 +4704,7 @@ mod game_records {
                 "p2": seat("core-002", [0, 0, 2, 0, 1, 1]),
             } } }),
         ));
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         let filters = [SourceFilter::Live, SourceFilter::All].map(|source| CardStatsFilter {
             source,
             mode: None,
@@ -5748,23 +4712,12 @@ mod game_records {
             pilot: PilotFilter::Unified,
         });
         let figures = |totals: &StatsTotals| -> Vec<GameReport> {
-            filters
-                .iter()
-                .map(|filter| sorted(game_figures_of(totals, filter)))
-                .collect()
+            filters.iter().map(|filter| sorted(game_figures_of(totals, filter))).collect()
         };
-        let expected: Vec<GameReport> = filters
-            .iter()
-            .map(|filter| sorted(game_report(&records, filter)))
-            .collect();
-        assert!(
-            expected[1].groups.iter().any(|group| group.figures.counted == 1),
-            "m-e's counts are read"
-        );
-        assert_eq!(
-            figures(&q!(harness, t => t.stats_totals_load(&every_total()))),
-            expected
-        );
+        let expected: Vec<GameReport> =
+            filters.iter().map(|filter| sorted(game_report(&records, filter))).collect();
+        assert!(expected[1].groups.iter().any(|group| group.figures.counted == 1), "m-e's counts are read");
+        assert_eq!(figures(&q!(harness, stats_totals_load(&every_total()))), expected);
 
         const DAY: i64 = 86_400_000;
         let now = harness.now();
@@ -5776,31 +4729,19 @@ mod game_records {
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
         }));
-        assert_eq!(
-            j(&q!(harness, t => t.purge_expired(&cutoffs)))["gameRecords"],
-            json!(2)
-        );
-        let held = q!(harness, t => t.game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
-        assert_eq!(
-            ids_of(&held),
-            ["dev:v0.1.1:gather:1", "dev:v0.1.1:gather:2", "m-b", "m-c", "m-d"]
-        );
-        assert_eq!(
-            figures(&q!(harness, t => t.stats_totals_load(&every_total()))),
-            expected
-        );
+        assert_eq!(j(&q!(harness, purge_expired(&cutoffs)))["gameRecords"], json!(2));
+        let held =
+            q!(harness, game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
+        assert_eq!(ids_of(&held), ["dev:v0.1.1:gather:1", "dev:v0.1.1:gather:2", "m-b", "m-c", "m-d"]);
+        assert_eq!(figures(&q!(harness, stats_totals_load(&every_total()))), expected);
     }
 
-    /// R1715000: a record whose detail does not read is set aside (marked folded with its detail
-    /// emptied, counted nowhere, answered) and the records behind it in the queue are folded.
+    /// R1715000: marked folded, detail emptied, counted nowhere, answered.
     async fn r1715000_sets_an_unreadable_record_aside_and_folds_every_record_behind_it(
         harness: &StoreHarness,
     ) {
         let records = mixed_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         harness.forget_game_record_folds().await;
         harness.plant_unreadable_game_record(UNREADABLE_ID).await;
         let message = parse_game_record(&unreadable_game_record_detail(UNREADABLE_ID))
@@ -5810,106 +4751,61 @@ mod game_records {
         sorted.sort_by(|a, b| a.id.cmp(&b.id));
 
         assert_eq!(
-            q!(harness, t => t.game_records_fold_pending(2)),
+            q!(harness, game_records_fold_pending(2)),
             FoldedRecords {
                 folded: 1,
-                unreadable: vec![UnreadableGameRecord {
-                    id: UNREADABLE_ID.into(),
-                    message,
-                }],
+                unreadable: vec![UnreadableGameRecord { id: UNREADABLE_ID.into(), message }],
             }
         );
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&sorted[..1]));
         assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&sorted[..1])
+            q!(harness, game_records_fold_pending(100)),
+            FoldedRecords { folded: records.len() - 1, unreadable: Vec::new() }
         );
-        assert_eq!(
-            q!(harness, t => t.game_records_fold_pending(100)),
-            FoldedRecords {
-                folded: records.len() - 1,
-                unreadable: Vec::new(),
-            }
-        );
-        assert_eq!(
-            q!(harness, t => t.game_records_fold_pending(100)),
-            FoldedRecords::default()
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
-        let held = q!(harness, t => t.game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
+        assert_eq!(q!(harness, game_records_fold_pending(100)), FoldedRecords::default());
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
+        let held =
+            q!(harness, game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
         assert_eq!(ids_of(&held), ids_of(&sorted));
         assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&[game_record(UNREADABLE_ID, json!({}))])),
+            q!(harness, game_records_insert_batch(&[game_record(UNREADABLE_ID, json!({}))])),
             vec![false]
         );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R1976000: a batch is folded into the totals once, with no row per record, leaving out each
-    /// record whose id the table holds and each repeat in the batch; the claim and the counts land
-    /// together.
+    /// R1976000: the claim and the counts land together; repeats in the batch are left out.
     async fn r1976000_folds_a_batch_once_with_no_record_and_leaves_out_the_ids_the_table_holds(
         harness: &StoreHarness,
     ) {
         let records = mixed_records();
         let batch = "a".repeat(64);
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records[..2])),
-            vec![true, true]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records[..2])), vec![true, true]);
         let mut file: Vec<GameRecord> = records.clone();
         file.push(records[4].clone());
         assert_eq!(
-            q!(harness, t => t.game_record_batch_fold(&batch, &file)),
-            Some(BatchFolded {
-                folded: records.len() - 2,
-                left_out: 3,
-            })
+            q!(harness, game_record_batch_fold(&batch, &file)),
+            Some(BatchFolded { folded: records.len() - 2, left_out: 3 })
         );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
-        assert_eq!(
-            q!(harness, t => t.game_record_batch_fold(&batch, &records[2..3])),
-            None
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
-        let held = q!(harness, t => t.game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
+        assert_eq!(q!(harness, game_record_batch_fold(&batch, &records[2..3])), None);
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
+        let held =
+            q!(harness, game_records_list(&query(json!({ "source": "all", "mode": null, "patch": null }))));
         let mut written = records[..2].to_vec();
         written.sort_by(|a, b| a.id.cmp(&b.id));
         assert_eq!(ids_of(&held), ids_of(&written));
-        // A batch is a SHA-256 in lowercase hex, or nothing is claimed.
-        assert!(call!(harness, t => t.game_record_batch_fold("not-a-sha", &records)).is_err());
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
+        assert!(call!(harness, game_record_batch_fold("not-a-sha", &records)).is_err());
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R4965000: a read that files the card totals keeps what filing the whole read keeps: none, all under
-    /// one patch, or one patch's as filed with the patches before it folded into the first of them. Postgres
-    /// files each row as it arrives; the fake files the whole read.
+    /// R4965000: Postgres files each row as it arrives; the fake files the whole read.
     async fn r4965000_a_filed_read_keeps_what_filing_the_whole_read_keeps(harness: &StoreHarness) {
         let records = mixed_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         let whole = folded(&records).select(GAME_SOURCES, None, None, false);
         let filing = CardFiling {
-            versions: ["v0.1.1", "v0.2.0", "v0.2.3"]
-                .map(str::to_string)
-                .into_iter()
-                .collect(),
+            versions: ["v0.1.1", "v0.2.0", "v0.2.3"].map(str::to_string).into_iter().collect(),
             kept_from: 2,
             kept_to: 2,
             also_kept: Vec::new(),
@@ -5921,36 +4817,26 @@ mod game_records {
                 .collect(),
         };
         for cards in [CardRows::None, CardRows::Merged, CardRows::Filed(filing)] {
-            let query = StatsTotalsQuery {
-                cards: cards.clone(),
-                drills: false,
-                ..every_total()
-            };
+            let query = StatsTotalsQuery { cards: cards.clone(), drills: false, ..every_total() };
             assert_eq!(
-                q!(harness, t => t.stats_totals_load(&query)),
+                q!(harness, stats_totals_load(&query)),
                 file_card_totals(whole.clone(), &cards),
                 "{cards:?}"
             );
         }
     }
 
-    /// #5129: the patches `r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals`
-    /// folds a record on.
+    /// #5129: the patches the every-patch read test folds a record on.
     const SCAN_PATCHES: [&str; 5] = ["v0.1.1", "v0.2.0", "v0.2.3", "v0.3.0", "v0.3.1"];
 
-    /// R5174000: a filing that folds no play version keeps a list of patches' totals, its run and the versions
-    /// it keeps beside it, and a read of those patches' rows alone keeps what filing the whole read keeps. The
-    /// run here is the middle two of four versions, and the fifth patch is kept beside it as a build's own.
+    /// R5174000: a filing that folds no play version keeps its kept run and the versions beside it.
     async fn r5174000_a_read_of_the_kept_run_keeps_what_filing_the_whole_read_keeps(harness: &StoreHarness) {
         let records: Vec<GameRecord> = SCAN_PATCHES
             .iter()
             .enumerate()
             .map(|(n, patch)| game_record(&format!("m-run-{n}"), json!({ "patch": patch })))
             .collect();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         let whole = folded(&records).select(GAME_SOURCES, None, None, false);
         let cards = CardRows::Filed(CardFiling {
             versions: SCAN_PATCHES[..4].iter().map(|patch| patch.to_string()).collect(),
@@ -5959,34 +4845,18 @@ mod game_records {
             also_kept: vec![SCAN_PATCHES[4].to_string()],
             folded: IndexMap::new(),
         });
-        assert_eq!(
-            cards.patches(),
-            Some(["v0.2.0", "v0.2.3", "v0.3.1"].map(str::to_string).to_vec())
-        );
-        let query = StatsTotalsQuery {
-            cards: cards.clone(),
-            drills: false,
-            ..every_total()
-        };
-        let read = q!(harness, t => t.stats_totals_load(&query));
+        assert_eq!(cards.patches(), Some(["v0.2.0", "v0.2.3", "v0.3.1"].map(str::to_string).to_vec()));
+        let query = StatsTotalsQuery { cards: cards.clone(), drills: false, ..every_total() };
+        let read = q!(harness, stats_totals_load(&query));
         let patches: IndexSet<&str> = read.cards.keys().map(|key| key.patch.as_str()).collect();
-        assert_eq!(
-            patches,
-            IndexSet::from(["v0.2.0", "v0.2.3", "v0.3.1"]),
-            "{}",
-            harness.name
-        );
+        assert_eq!(patches, IndexSet::from(["v0.2.0", "v0.2.3", "v0.3.1"]), "{}", harness.name);
         assert_eq!(read, file_card_totals(whole, &cards), "{}", harness.name);
     }
 
-    /// #5129: the read of every patch's totals (`kept_snapshot`'s, R3067000) goes over the card totals once,
-    /// however many patches the table holds. #4964 read it a patch at a time, after a `select distinct patch`.
-    /// Staging upserts each patch's rows as its records fold, so they lie scattered through the table, and each
-    /// patch's read went through most of the table's pages. The read took minutes, and every /stats request
-    /// was cancelled at the client's 75 s timeout until #4989 made it one read again. R5366000: the snapshot's
-    /// read (no drills) goes over `card_tallies` and never touches `card_totals`, which holds the drills alone.
-    /// Postgres counts the scans a transaction has made (`pg_stat_xact_user_tables`); the fake has no table to
-    /// scan.
+    /// #5129: `kept_snapshot`'s read (R3067000) scans the totals once, however many patches:
+    /// staging upserts scatter each patch's rows, so a read a patch at a time timed /stats out.
+    /// R5366000: it reads `card_tallies`, never `card_totals` (drills alone). Postgres counts a
+    /// transaction's scans (`pg_stat_xact_user_tables`); the fake has no table.
     async fn r5366000_the_every_patch_read_goes_over_the_tallies_once_and_never_the_card_totals(
         harness: &StoreHarness,
     ) {
@@ -5995,29 +4865,15 @@ mod game_records {
             .enumerate()
             .map(|(n, patch)| game_record(&format!("m-scan-{n}"), json!({ "patch": patch })))
             .collect();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
 
-        let mut tx = harness
-            .db
-            .begin(None)
-            .await
-            .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
+        let mut tx =
+            harness.db.begin(None).await.unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
         let totals = tx
-            .stats_totals_load(&StatsTotalsQuery {
-                drills: false,
-                ..every_total()
-            })
+            .stats_totals_load(&StatsTotalsQuery { drills: false, ..every_total() })
             .await
             .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
-        assert_eq!(
-            totals,
-            folded(&records).select(GAME_SOURCES, None, None, false),
-            "{}",
-            harness.name
-        );
+        assert_eq!(totals, folded(&records).select(GAME_SOURCES, None, None, false), "{}", harness.name);
         let patches: IndexSet<&str> = totals.cards.keys().map(|key| key.patch.as_str()).collect();
         assert_eq!(patches.len(), SCAN_PATCHES.len(), "{}: {patches:?}", harness.name);
         if let Tx::Pg(t) = &mut tx {
@@ -6037,15 +4893,12 @@ mod game_records {
                 );
             }
         }
-        tx.commit()
-            .await
-            .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+        tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     }
 
-    /// R5366000: records over three patches, both modes, every result, an AI seat, and every tally a card's
-    /// totals keep: Radiant plays and holds (R1147000, R5054000), Created cards and their makers (R2089000,
-    /// R4672003), a variant, a roll whose words change from record to record, and a pick (R4672003, R4707001),
-    /// and turn rows whose acting and facing cards include a Created one (R4552001, R4552002).
+    /// R5366000: three patches, both modes, every result, an AI seat, and every tally: Radiant
+    /// (R1147000, R5054000), Created and makers (R2089000, R4672003), a variant, a roll, a pick
+    /// (R4707001), and turn rows (R4552001, R4552002).
     fn tallies_records() -> Vec<GameRecord> {
         let made_by = json!({ "card": "core-001", "radiant": true });
         let rush = json!({ "card": "core-t-rush", "maker": "core-001" });
@@ -6111,10 +4964,7 @@ mod game_records {
         records
     }
 
-    /// R5366000: the records' tallies are added into `card_tallies` a fold at a time, and every read gives
-    /// back what the engine's fold of the records gives: with and without the drills, and with every patch's
-    /// totals merged (R1583000's play rates). Every kind of tally reaches the table and comes back, and a
-    /// rolled outcome keeps the newest record's words.
+    /// R5366000: merged across patches too (R1583000's play rates).
     async fn r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give(
         harness: &StoreHarness,
     ) {
@@ -6124,63 +4974,30 @@ mod game_records {
             .cloned()
             .partition(|record| record.id.ends_with("-0") || record.id.ends_with("-1"));
         for batch in [&first, &second] {
-            assert_eq!(
-                q!(harness, t => t.game_records_insert_batch(batch)),
-                vec![true; batch.len()]
-            );
+            assert_eq!(q!(harness, game_records_insert_batch(batch)), vec![true; batch.len()]);
         }
-        let totals = q!(harness, t => t.stats_totals_load(&every_total()));
+        let totals = q!(harness, stats_totals_load(&every_total()));
         assert_eq!(totals, loaded(&records));
         let whole = folded(&records).select(GAME_SOURCES, None, None, false);
-        let lean = StatsTotalsQuery {
-            drills: false,
-            ..every_total()
-        };
-        assert_eq!(q!(harness, t => t.stats_totals_load(&lean)), whole);
-        let merged = StatsTotalsQuery {
-            cards: CardRows::Merged,
-            ..lean
-        };
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&merged)),
-            file_card_totals(whole, &CardRows::Merged)
-        );
+        let lean = StatsTotalsQuery { drills: false, ..every_total() };
+        assert_eq!(q!(harness, stats_totals_load(&lean)), whole);
+        let merged = StatsTotalsQuery { cards: CardRows::Merged, ..lean };
+        assert_eq!(q!(harness, stats_totals_load(&merged)), file_card_totals(whole, &CardRows::Merged));
 
-        let stats: Vec<&CardStats> = totals
-            .cards
-            .values()
-            .flat_map(|cards| cards.values())
-            .map(|total| &total.stats)
-            .collect();
-        assert!(
-            stats.iter().any(|stats| stats.swing.get().is_some()),
-            "a swing tally"
-        );
-        assert!(
-            stats.iter().any(|stats| stats.created_swing.get().is_some()),
-            "a Created swing tally"
-        );
+        let stats: Vec<&CardStats> =
+            totals.cards.values().flat_map(|cards| cards.values()).map(|total| &total.stats).collect();
+        assert!(stats.iter().any(|stats| stats.swing.get().is_some()), "a swing tally");
+        assert!(stats.iter().any(|stats| stats.created_swing.get().is_some()), "a Created swing tally");
         assert!(stats.iter().any(|stats| stats.choices.get().is_some()), "choices");
-        assert!(
-            stats.iter().any(|stats| stats.seen_radiant.games > 0),
-            "seen Radiant"
-        );
-        assert!(
-            stats.iter().any(|stats| stats.created_played.games > 0),
-            "a Created play"
-        );
-        // Records 0 and 2 of a patch file under one key and roll the same outcome; the second's words stand.
+        assert!(stats.iter().any(|stats| stats.seen_radiant.games > 0), "seen Radiant");
+        assert!(stats.iter().any(|stats| stats.created_played.games > 0), "a Created play");
         let key = TotalsKey {
             patch: "v0.1.2".to_string(),
             source: GameSource::Live,
             mode: GameMode::Bo1,
             pilot: Pilot::Human,
         };
-        let choices = totals.cards[&key]["core-002"]
-            .stats
-            .choices
-            .get()
-            .expect("core-002's choices");
+        let choices = totals.cards[&key]["core-002"].stats.choices.get().expect("core-002's choices");
         let labels: Vec<&str> = choices
             .rolled
             .values()
@@ -6190,24 +5007,16 @@ mod game_records {
         assert_eq!(labels, ["Gain 2"]);
     }
 
-    /// R5366000: a fold adds its tallies to `card_tallies` without reading a row of it back: in the
-    /// transaction's counts (`pg_stat_xact_user_tables`) it scans the table never, and probes its key once
-    /// for each row it inserts or updates, which is the upsert's own check. The fake has no table.
+    /// R5366000: no scan, one key probe per row written (`pg_stat_xact_user_tables`). No fake table.
     async fn r5366000_a_fold_reads_no_row_of_the_tallies_back(harness: &StoreHarness) {
         let records = tallies_records();
         let (first, rest) = records.split_at(records.len() / 2);
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(first)),
-            vec![true; first.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(first)), vec![true; first.len()]);
         const COUNTS: &str = "select coalesce(seq_scan, 0), coalesce(idx_scan, 0), n_tup_ins, n_tup_upd
                                 from pg_stat_xact_user_tables
                                where schemaname = 'public' and relname = 'card_tallies'";
-        let mut tx = harness
-            .db
-            .begin(None)
-            .await
-            .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
+        let mut tx =
+            harness.db.begin(None).await.unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
         let mut before = None;
         if let Tx::Pg(t) = &mut tx {
             let counts: (i64, i64, i64, i64) = sqlx::query_as(COUNTS)
@@ -6226,12 +5035,8 @@ mod game_records {
                 .fetch_one(&mut **t)
                 .await
                 .expect("the transaction's counts of card_tallies");
-            let (scans, probes, inserted, updated) = (
-                after.0 - scans,
-                after.1 - probes,
-                after.2 - inserted,
-                after.3 - updated,
-            );
+            let (scans, probes, inserted, updated) =
+                (after.0 - scans, after.1 - probes, after.2 - inserted, after.3 - updated);
             assert_eq!(scans, 0, "the fold scanned card_tallies");
             assert!(updated > 0, "the fold added to no row it had written before");
             assert_eq!(
@@ -6241,29 +5046,18 @@ mod game_records {
                  updated)"
             );
         }
-        tx.commit()
-            .await
-            .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
-        assert_eq!(
-            q!(harness, t => t.stats_totals_load(&every_total())),
-            loaded(&records)
-        );
+        tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+        assert_eq!(q!(harness, stats_totals_load(&every_total())), loaded(&records));
     }
 
-    /// R5366000: migration 0106's back-fill moves every total a fold wrote before it. The records are folded,
-    /// every card's tallies are written back into `card_totals.stats` as a fold before 0106 wrote them (the
-    /// engine's `CardStats` as JSON), `card_tallies` is emptied, and 0106 runs again: every read gives back what
-    /// the engine's fold gives, and `stats` is gone. All in one transaction, rolled back. The fake has no
-    /// migration.
+    /// R5366000: migration 0106's back-fill: tallies written back into `card_totals.stats`,
+    /// `card_tallies` emptied, 0106 run again. One transaction, rolled back; not on the fake.
     async fn r5366000_the_back_fill_moves_every_total_the_records_folded_before_it(harness: &StoreHarness) {
         let Db::Pg(_) = &harness.db else {
             return;
         };
         let records = tallies_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records)),
-            vec![true; records.len()]
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
         let migration = jackioh_server::db::migrate::MIGRATIONS
             .iter()
             .find(|(file, _)| *file == "0106_card_tallies.sql")
@@ -6282,15 +5076,11 @@ mod game_records {
             }
         }
         let rows = columns[0].len();
-        let mut tx = harness
-            .db
-            .begin(None)
-            .await
-            .unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
+        let mut tx =
+            harness.db.begin(None).await.unwrap_or_else(|error| panic!("{}: begin: {error}", harness.name));
         let Tx::Pg(t) = &mut tx else {
             panic!("a Postgres store begins a Postgres transaction");
         };
-        // The migration's owner, as the runner applies it.
         sqlx::raw_sql("set local role postgres; alter table public.card_totals add column stats jsonb")
             .execute(&mut **t)
             .await
@@ -6313,10 +5103,7 @@ mod game_records {
         .await
         .expect("each card's stats");
         assert_eq!(usize::try_from(moved.rows_affected()).ok(), Some(rows));
-        sqlx::raw_sql("truncate public.card_tallies")
-            .execute(&mut **t)
-            .await
-            .expect("empty card_tallies");
+        sqlx::raw_sql("truncate public.card_tallies").execute(&mut **t).await.expect("empty card_tallies");
         sqlx::raw_sql(sqlx::AssertSqlSafe(migration))
             .execute(&mut **t)
             .await
@@ -6335,20 +5122,15 @@ mod game_records {
             .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
         assert_eq!(drilled, loaded(&records));
         let lean = tx
-            .stats_totals_load(&StatsTotalsQuery {
-                drills: false,
-                ..every_total()
-            })
+            .stats_totals_load(&StatsTotalsQuery { drills: false, ..every_total() })
             .await
             .unwrap_or_else(|error| panic!("{}: stats_totals_load: {error}", harness.name));
         assert_eq!(lean, engine.select(GAME_SOURCES, None, None, false));
-        // Rolled back: the schema stays as the migrations left it.
         drop(tx);
     }
 
-    /// R5364000 (migration 0105): a kept answer reads back as written, under its catalog version alone; a second
-    /// write over its key replaces it; the clear drops every one. Every call that folds a record into the totals
-    /// moves their generation by one, and one that folds none leaves it.
+    /// R5364000 (migration 0105): keyed by catalog version alone; a second write replaces it; the
+    /// clear drops all. A fold of a record moves the generation by one; a fold of none does not.
     async fn r5364000_stored_answers_round_trip_and_every_fold_moves_the_generation(harness: &StoreHarness) {
         let answer = |key: &str, generation: i64, build: Option<&str>, body: &[u8]| StatsAnswerRow {
             key: key.to_string(),
@@ -6358,79 +5140,386 @@ mod game_records {
             built_at: 1_700_000_000_000 + generation,
             body: body.to_vec(),
         };
-        assert_eq!(q!(harness, t => t.stats_totals_generation()), 0);
+        assert_eq!(q!(harness, stats_totals_generation()), 0);
         let cards = answer("cards?mode=all&face=all", 0, None, b"{\"cards\":[]}");
-        let games = answer(
-            "games?mode=all",
-            0,
-            Some(&"c".repeat(40)),
-            &[0, 159, 146, 150, 255],
-        );
-        q!(harness, t => t.stats_answers_put(&[cards.clone(), games.clone()]));
-        assert_eq!(
-            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
-            Some(cards.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")),
-            Some(games.clone())
-        );
-        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.6.9")), None);
-        assert_eq!(
-            q!(harness, t => t.stats_answers_get("play-rates", "v0.7.0")),
-            None
-        );
+        let games = answer("games?mode=all", 0, Some(&"c".repeat(40)), &[0, 159, 146, 150, 255]);
+        q!(harness, stats_answers_put(&[cards.clone(), games.clone()]));
+        assert_eq!(q!(harness, stats_answers_get(&cards.key, "v0.7.0")), Some(cards.clone()));
+        assert_eq!(q!(harness, stats_answers_get(&games.key, "v0.7.0")), Some(games.clone()));
+        assert_eq!(q!(harness, stats_answers_get(&cards.key, "v0.6.9")), None);
+        assert_eq!(q!(harness, stats_answers_get("play-rates", "v0.7.0")), None);
         let again = answer(&cards.key, 3, Some("abc1234"), b"{\"cards\":[1]}");
-        q!(harness, t => t.stats_answers_put(std::slice::from_ref(&again)));
-        assert_eq!(
-            q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")),
-            Some(again)
-        );
+        q!(harness, stats_answers_put(std::slice::from_ref(&again)));
+        assert_eq!(q!(harness, stats_answers_get(&cards.key, "v0.7.0")), Some(again));
 
         let records = mixed_records();
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records[..2])),
-            vec![true, true]
-        );
-        assert_eq!(q!(harness, t => t.stats_totals_generation()), 1);
-        assert_eq!(
-            q!(harness, t => t.game_records_insert_batch(&records[..2])),
-            vec![false, false]
-        );
-        assert_eq!(
-            q!(harness, t => t.stats_totals_generation()),
-            1,
-            "a write of no record moved the generation"
-        );
+        assert_eq!(q!(harness, game_records_insert_batch(&records[..2])), vec![true, true]);
+        assert_eq!(q!(harness, stats_totals_generation()), 1);
+        assert_eq!(q!(harness, game_records_insert_batch(&records[..2])), vec![false, false]);
+        assert_eq!(q!(harness, stats_totals_generation()), 1, "a write of no record moved the generation");
         let batch = "b".repeat(64);
-        assert!(q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])).is_some());
-        assert_eq!(q!(harness, t => t.stats_totals_generation()), 2);
-        assert_eq!(
-            q!(harness, t => t.game_record_batch_fold(&batch, &records[2..])),
-            None
-        );
+        assert!(q!(harness, game_record_batch_fold(&batch, &records[2..])).is_some());
+        assert_eq!(q!(harness, stats_totals_generation()), 2);
+        assert_eq!(q!(harness, game_record_batch_fold(&batch, &records[2..])), None);
         let held = "d".repeat(64);
         assert_eq!(
-            q!(harness, t => t.game_record_batch_fold(&held, &records[..2])),
-            Some(BatchFolded {
-                folded: 0,
-                left_out: 2,
-            })
+            q!(harness, game_record_batch_fold(&held, &records[..2])),
+            Some(BatchFolded { folded: 0, left_out: 2 })
         );
         assert_eq!(
-            q!(harness, t => t.stats_totals_generation()),
+            q!(harness, stats_totals_generation()),
             2,
             "a batch that folded nothing moved the generation"
         );
         harness.forget_game_record_folds().await;
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 2);
-        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
-        assert_eq!(q!(harness, t => t.game_records_fold_pending(100)).folded, 0);
-        assert_eq!(q!(harness, t => t.stats_totals_generation()), 3);
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, 2);
+        assert_eq!(q!(harness, stats_totals_generation()), 3);
+        assert_eq!(q!(harness, game_records_fold_pending(100)).folded, 0);
+        assert_eq!(q!(harness, stats_totals_generation()), 3);
 
-        q!(harness, t => t.stats_answers_clear());
-        assert_eq!(q!(harness, t => t.stats_answers_get(&cards.key, "v0.7.0")), None);
-        assert_eq!(q!(harness, t => t.stats_answers_get(&games.key, "v0.7.0")), None);
+        q!(harness, stats_answers_clear());
+        assert_eq!(q!(harness, stats_answers_get(&cards.key, "v0.7.0")), None);
+        assert_eq!(q!(harness, stats_answers_get(&games.key, "v0.7.0")), None);
+    }
+
+    /// R5368000: every version with games, so the roll-up's windows open at every major and patch.
+    fn roll_up_history() -> Vec<PatchStep> {
+        [
+            ("v0.1.0", PatchTier::Major),
+            ("v0.1.0b", PatchTier::Micro),
+            ("v0.1.1", PatchTier::Patch),
+            ("v0.1.1b", PatchTier::Micro),
+            ("v0.2.0", PatchTier::Major),
+            ("v0.2.0b", PatchTier::Micro),
+            ("v0.2.1", PatchTier::Patch),
+            ("v0.2.2", PatchTier::Patch),
+            ("v0.3.0", PatchTier::Major),
+            ("v0.3.1", PatchTier::Patch),
+            ("v0.3.1b", PatchTier::Micro),
+            ("v0.3.2", PatchTier::Patch),
+        ]
+        .into_iter()
+        .map(|(version, tier)| PatchStep { version: version.to_string(), tier, plays: Vec::new() })
+        .collect()
+    }
+
+    /// R5368000: core-001's first ends at a patch and its second opens at a micro; core-003's opens
+    /// at a major.
+    fn roll_up_plays(history: &[PatchStep]) -> Vec<PlayVersion> {
+        let span = |card: &str, from: usize, to: usize| PlayVersion {
+            id: format!("{card}@{}", history[from].version),
+            card: card.to_string(),
+            name: card.to_string(),
+            versions: history[from..=to].iter().map(|step| step.version.clone()).collect(),
+            live: to + 1 == history.len(),
+            iteration: 1,
+            iteration_letters: String::new(),
+        };
+        vec![
+            span("core-001", 0, 2),
+            span("core-001", 3, 11),
+            span("core-002", 0, 11),
+            span("core-003", 0, 7),
+            span("core-003", 8, 11),
+        ]
+    }
+
+    /// R5368000: a live Best-of-1, a live Best-of-3 against an AI and a dev run a version, with
+    /// co-plays, a swing tally, a variant, a roll and the token coin. The first dev run holds core-009,
+    /// which has no play version.
+    fn roll_up_records(history: &[PatchStep]) -> Vec<GameRecord> {
+        let rolled =
+            json!([{ "kind": "effect", "card": "core-002", "picked": [1], "labels": ["Gain 1"], "of": 10 }]);
+        let mut records = Vec::new();
+        for (at, step) in history.iter().enumerate() {
+            let version = step.version.as_str();
+            let sign = if at % 2 == 0 { 1 } else { -1 };
+            records.push(game_record(
+                &format!("m-{version}-bo1"),
+                json!({ "patch": version, "game": {
+                    "first": "p1", "winner": if at % 3 == 0 { "p2" } else { "p1" }, "reason": "hero-death", "turns": 8,
+                    "seats": {
+                        "p1": {
+                            "deck": ["core-001", "core-002", "core-003"], "opening": ["core-001"], "drawn": ["core-002"],
+                            "played": ["core-001", "core-002"], "playedTurns": [1, 3],
+                            "playedRadiant": [at % 2 == 0, false],
+                            "playedVariants": [{ "modes": ["one"] }, { "rolled": rolled }],
+                            "swingTurns": [
+                                { "turn": 1, "eval": 0, "facing": ["core-003"] },
+                                { "turn": 3, "eval": sign * 1_500_000, "acting": ["core-001"], "facing": ["core-003"] },
+                            ],
+                        },
+                        "p2": {
+                            "deck": ["core-002", "core-003"], "opening": ["core-003", "core-t-coin"], "drawn": [],
+                            "played": ["core-003"], "playedTurns": [2],
+                            "createdUnused": ["core-t-coin"], "createdUnusedSources": [null],
+                        },
+                    },
+                } }),
+            ));
+            records.push(game_record(
+                &format!("m-{version}-bo3"),
+                json!({ "patch": version, "mode": "bo3", "pilots": { "p1": "human", "p2": "ai" }, "game": {
+                    "first": "p2", "winner": if at % 4 == 1 { "draw" } else { "p1" }, "reason": "hero-death", "turns": 6,
+                    "seats": {
+                        "p1": {
+                            "deck": ["core-002", "core-003"], "opening": ["core-002"], "drawn": ["core-003"],
+                            "played": ["core-003"], "playedTurns": [2],
+                        },
+                        "p2": {
+                            "deck": ["core-001", "core-003"], "opening": ["core-001"], "drawn": [],
+                            "played": ["core-001"], "playedTurns": [1],
+                        },
+                    },
+                } }),
+            ));
+            let dev_deck =
+                if at == 0 { json!(["core-001", "core-009"]) } else { json!(["core-001", "core-003"]) };
+            records.push(game_record(
+                &format!("dev:{version}:gather:1"),
+                json!({ "source": "dev", "mode": "random", "patch": version, "pilots": { "p1": "ai", "p2": "ai" }, "game": {
+                    "first": "p1", "winner": "p2", "reason": "hero-death", "turns": 8,
+                    "seats": {
+                        "p1": {
+                            "deck": dev_deck, "opening": [dev_deck[1].clone()], "drawn": [],
+                            "played": [dev_deck[1].clone()], "playedTurns": [1],
+                        },
+                        "p2": {
+                            "deck": ["core-002", "core-003"], "opening": [], "drawn": ["core-002"],
+                            "played": ["core-002"], "playedTurns": [4],
+                        },
+                    },
+                } }),
+            ));
+        }
+        records
+    }
+
+    fn without(mut totals: StatsTotals, card: &str) -> StatsTotals {
+        for cards in totals.cards.values_mut() {
+            cards.shift_remove(card);
+        }
+        totals.cards.retain(|_, cards| !cards.is_empty());
+        totals
+    }
+
+    /// R5368000: each card's breakdowns alone (`thin_stats`).
+    fn thinned(mut totals: StatsTotals) -> StatsTotals {
+        for cards in totals.cards.values_mut() {
+            for total in cards.values_mut() {
+                total.stats = thin_stats(&total.stats);
+            }
+        }
+        totals
+    }
+
+    /// R5368000: at `rolled`'s versions, breakdowns alone (`thin_stats`).
+    fn thinned_at(mut totals: StatsTotals, rolled: &[String]) -> StatsTotals {
+        for (key, cards) in &mut totals.cards {
+            if !rolled.contains(&key.patch) {
+                continue;
+            }
+            for (card, total) in cards.iter_mut() {
+                *total = CardTotal { stats: thin_stats(&total.stats), ..CardTotal::new(card) };
+            }
+        }
+        totals
+    }
+
+    /// SPEC §11 R5368000: every read stays as it was (but a token's play rates, which no play version
+    /// files). A dev account's older patch, and a read of every total under its own patch, read
+    /// each rolled version without swing tallies and choices. A second roll moves nothing, a kept
+    /// version is refused, and a record folded later under a rolled version is rolled up once.
+    async fn r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice(harness: &StoreHarness) {
+        let history = roll_up_history();
+        let plays = roll_up_plays(&history);
+        let mut records = roll_up_records(&history);
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
+        let games_only = StatsTotalsQuery { cards: CardRows::None, drills: false, ..every_total() };
+        let current = "v0.3.2";
+        let filing_now = |records: &StatsTotals| snapshot_filing(&history, records, &plays, current);
+        let records_before = q!(harness, stats_totals_load(&games_only));
+        let filing = filing_now(&records_before);
+        assert_eq!(filing.kept_from, 4, "the kept run begins at v0.2.0");
+        let rolled: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
+
+        let kept = CardFiling { folded: IndexMap::new(), ..filing.clone() };
+        let older = CardFiling {
+            kept_from: 0,
+            kept_to: 2,
+            also_kept: Vec::new(),
+            folded: IndexMap::new(),
+            ..filing.clone()
+        };
+        let reads: Vec<(&str, StatsTotalsQuery, bool)> = vec![
+            (
+                "the kept run",
+                StatsTotalsQuery { cards: CardRows::Filed(kept), drills: false, ..every_total() },
+                false,
+            ),
+            (
+                "the play versions folded",
+                StatsTotalsQuery { cards: CardRows::Filed(filing.clone()), drills: false, ..every_total() },
+                false,
+            ),
+            (
+                "the play versions folded, with the drills",
+                StatsTotalsQuery { cards: CardRows::Filed(filing.clone()), ..every_total() },
+                false,
+            ),
+            (
+                "the play rates' merged read",
+                StatsTotalsQuery {
+                    source: SourceFilter::Live,
+                    cards: CardRows::Merged,
+                    drills: false,
+                    ..every_total()
+                },
+                false,
+            ),
+            (
+                "an older patch's reach",
+                StatsTotalsQuery { cards: CardRows::Filed(older), drills: false, ..every_total() },
+                true,
+            ),
+            (
+                "a rolled version by name",
+                StatsTotalsQuery { patch: Some("v0.1.1".to_string()), drills: false, ..every_total() },
+                true,
+            ),
+            (
+                "the current patch's drills",
+                StatsTotalsQuery { patch: Some(current.to_string()), ..every_total() },
+                false,
+            ),
+            ("the records and game totals", games_only.clone(), false),
+            ("every total under its own patch", every_total(), false),
+        ];
+        let mut before = Vec::new();
+        for (what, query, _) in &reads {
+            let read = q!(harness, stats_totals_load(query));
+            assert!(
+                *what == "the records and game totals" || !read.cards.is_empty(),
+                "{}: {what} reads no card total",
+                harness.name
+            );
+            before.push(read);
+        }
+        assert_eq!(
+            before[1],
+            file_card_totals(
+                folded(&records).select(GAME_SOURCES, None, None, false),
+                &CardRows::Filed(filing.clone())
+            ),
+            "{}",
+            harness.name
+        );
+        let rolled_stats: Vec<&CardStats> = before[1]
+            .cards
+            .iter()
+            .filter(|(key, _)| rolled.contains(&key.patch))
+            .flat_map(|(_, cards)| cards.values())
+            .map(|total| &total.stats)
+            .collect();
+        assert!(
+            rolled_stats.iter().any(|stats| stats.swing.get().is_some()),
+            "a rolled play version's swing tally"
+        );
+        assert!(
+            rolled_stats.iter().any(|stats| stats.choices.get().is_some()),
+            "a rolled play version's choices"
+        );
+        let has_coin = |read: &StatsTotals| {
+            read.cards
+                .iter()
+                .any(|(key, cards)| rolled.contains(&key.patch) && cards.contains_key("core-t-coin"))
+        };
+        assert!(has_coin(&before[5]), "the coin's row at a rolled version");
+        let answers_as_before = |after: &[StatsTotals], when: &str| {
+            for (((what, _, thin), was), now) in reads.iter().zip(&before).zip(after) {
+                let (was, now) = match *what {
+                    "the play rates' merged read" => {
+                        (without(was.clone(), "core-t-coin"), without(now.clone(), "core-t-coin"))
+                    }
+                    "every total under its own patch" => (thinned_at(was.clone(), &rolled), now.clone()),
+                    _ if *thin => (thinned(was.clone()), now.clone()),
+                    _ => (was.clone(), now.clone()),
+                };
+                assert_eq!(now, was, "{}: {what} {when}", harness.name);
+            }
+        };
+
+        assert_eq!(q!(harness, stats_card_patches_held(&rolled)), rolled, "{}", harness.name);
+        for version in &rolled {
+            let moved = q!(harness, stats_totals_roll_up(version, &filing));
+            assert!(moved > 0, "{}: {version} moved no row", harness.name);
+        }
+        assert_eq!(q!(harness, stats_card_patches_held(&rolled)), Vec::<String>::new(), "{}", harness.name);
+        let mut after = Vec::new();
+        for (_, query, _) in &reads {
+            after.push(q!(harness, stats_totals_load(query)));
+        }
+        answers_as_before(&after, "after the roll-up");
+        assert!(has_coin(&after[5]), "the coin's thin row");
+        for card in ["core-t-coin", "core-009"] {
+            assert!(
+                after[8].cards.iter().any(|(key, cards)| key.patch == "v0.1.0" && cards.contains_key(card)),
+                "{}: {card}'s row at v0.1.0, under its own patch",
+                harness.name
+            );
+        }
+
+        for version in &rolled {
+            assert_eq!(
+                q!(harness, stats_totals_roll_up(version, &filing)),
+                0,
+                "{}: {version} rolled up twice",
+                harness.name
+            );
+        }
+        assert!(call!(harness, stats_totals_roll_up("v0.2.0", &filing)).is_err());
+        assert!(call!(harness, stats_totals_roll_up("v9.9.9", &filing)).is_err());
+        let mut again = Vec::new();
+        for (_, query, _) in &reads {
+            again.push(q!(harness, stats_totals_load(query)));
+        }
+        answers_as_before(&again, "after a second roll-up");
+
+        let late = game_record("m-late-v0.1.1", json!({ "patch": "v0.1.1" }));
+        assert!(q!(harness, game_records_insert(&late)));
+        records.push(late);
+        let records_after = q!(harness, stats_totals_load(&games_only));
+        assert_eq!(filing_now(&records_after), filing, "the late record moves no run");
+        let expected = file_card_totals(
+            folded(&records).select(GAME_SOURCES, None, None, false),
+            &CardRows::Filed(filing.clone()),
+        );
+        assert_eq!(
+            q!(harness, stats_totals_load(&reads[1].1)),
+            expected,
+            "{}: the late record, before its roll-up",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, stats_card_patches_held(&rolled)),
+            vec!["v0.1.1".to_string()],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, stats_totals_roll_up("v0.1.1", &filing)) > 0);
+        assert_eq!(q!(harness, stats_totals_roll_up("v0.1.1", &filing)), 0);
+        assert_eq!(
+            q!(harness, stats_totals_load(&reads[1].1)),
+            expected,
+            "{}: the late record, rolled up",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, stats_totals_load(&reads[5].1)),
+            thinned(folded(&records).select(GAME_SOURCES, None, Some("v0.1.1"), false)),
+            "{}: the late record's thin row",
+            harness.name
+        );
     }
 
     both_stores!(
@@ -6456,19 +5545,18 @@ mod game_records {
         r5366000_folds_into_the_tallies_and_reads_back_every_total_the_records_give,
         r5366000_a_fold_reads_no_row_of_the_tallies_back,
         r5366000_the_back_fill_moves_every_total_the_records_folded_before_it,
+        r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice,
     );
 }
 
 // Results (SPEC §2.5, §9.5)
-
 mod results {
     use super::*;
 
     async fn writes_one_result_per_match_and_refuses_a_second(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
 
         let row: ResultRow = from(json!({
             "matchId": match_id,
@@ -6480,24 +5568,17 @@ mod results {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1016, 984],
         }));
-        q!(harness, t => t.results_insert(&row));
-        assert_eq!(
-            q!(harness, t => t.results_get_by_match(&match_id)),
-            Some(row.clone())
-        );
-        // The port's own refusal — `api/results.rs` retries on it, so it must not arrive untyped.
-        let refused = must(
-            call!(harness, t => t.results_insert(&row)).err(),
-            "the second result's refusal",
-        );
+        q!(harness, results_insert(&row));
+        assert_eq!(q!(harness, results_get_by_match(&match_id)), Some(row.clone()));
+        // `api/results.rs` retries on it, so it must arrive typed.
+        let refused = must(call!(harness, results_insert(&row)).err(), "the second result's refusal");
         assert!(matches!(refused, StoreError::Duplicate { .. }), "{refused}");
     }
 
     async fn records_a_draw_as_a_null_winner(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
         let row: ResultRow = from(json!({
             "matchId": match_id,
             "players": [a.id, b.id],
@@ -6508,27 +5589,20 @@ mod results {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1000, 1000],
         }));
-        q!(harness, t => t.results_insert(&row));
+        q!(harness, results_insert(&row));
         assert!(
-            j(&must(
-                q!(harness, t => t.results_get_by_match(&match_id)),
-                "the result"
-            ))["winnerProfileId"]
-                .is_null()
+            j(&must(q!(harness, results_get_by_match(&match_id)), "the result"))["winnerProfileId"].is_null()
         );
     }
 
     async fn returns_null_for_a_match_that_has_not_ended(harness: &StoreHarness) {
-        assert!(q!(harness, t => t.results_get_by_match(&id())).is_none());
+        assert!(q!(harness, results_get_by_match(&id())).is_none());
     }
 
-    /// R1843005, R1843004: issue #1843's four endings are results (migration 0059), each read back as
-    /// written, and each counts in the record as it ended for each side: `voted-out` the winner's win
-    /// and the removed player's loss, `both-voted-out` a draw for both, `fled` the fleer's win and the
-    /// other player's draw, `fled-decisive` the fleer's win and the other's loss.
+    /// R1843005, R1843004: `voted-out` win and loss, `both-voted-out` a draw each, `fled` the fleer's
+    /// win and a draw, `fled-decisive` the fleer's win and the other's loss.
     async fn r1843004_the_new_endings_are_results_and_count_for_each_side(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let endings = [
             ("voted-out", Some(a.id.clone())),
             ("both-voted-out", None),
@@ -6537,7 +5611,7 @@ mod results {
         ];
         for (reason, winner) in endings {
             let match_id = id();
-            q!(harness, t => t.matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
+            q!(harness, matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
             let row: ResultRow = from(json!({
                 "matchId": match_id,
                 "players": [a.id, b.id],
@@ -6548,29 +5622,16 @@ mod results {
                 "ratingBefore": [1000, 1000],
                 "ratingAfter": [1000, 1000],
             }));
-            q!(harness, t => t.results_insert(&row));
-            assert_eq!(
-                q!(harness, t => t.results_get_by_match(&match_id)),
-                Some(row),
-                "{reason}"
-            );
+            q!(harness, results_insert(&row));
+            assert_eq!(q!(harness, results_get_by_match(&match_id)), Some(row), "{reason}");
         }
-        assert_eq!(
-            j(&q!(harness, t => t.results_record_for(&a.id))),
-            json!({ "wins": 3, "losses": 0, "draws": 1 })
-        );
-        assert_eq!(
-            j(&q!(harness, t => t.results_record_for(&b.id))),
-            json!({ "wins": 0, "losses": 2, "draws": 2 })
-        );
+        assert_eq!(j(&q!(harness, results_record_for(&a.id))), json!({ "wins": 3, "losses": 0, "draws": 1 }));
+        assert_eq!(j(&q!(harness, results_record_for(&b.id))), json!({ "wins": 0, "losses": 2, "draws": 2 }));
     }
 
-    /// #4712: the record counts a profile's results from either seat, each once: Postgres sums one
-    /// count per seat, and a game lands in the count of the seat the profile held.
+    /// #4712: Postgres sums one count per seat.
     async fn the_record_counts_each_result_once_from_either_seat(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let games = [
             ((&a.id, &b.id), Some(&a.id), "concede"),
             ((&b.id, &a.id), Some(&a.id), "hero-death"),
@@ -6582,7 +5643,7 @@ mod results {
         ];
         for ((p1, p2), winner, reason) in games {
             let match_id = id();
-            q!(harness, t => t.matches_create(&match_row(&match_id, p1, p2, harness, harness.now())));
+            q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, harness.now())));
             let row: ResultRow = from(json!({
                 "matchId": match_id,
                 "players": [p1, p2],
@@ -6593,23 +5654,18 @@ mod results {
                 "ratingBefore": [1000, 1000],
                 "ratingAfter": [1000, 1000],
             }));
-            q!(harness, t => t.results_insert(&row));
+            q!(harness, results_insert(&row));
         }
         for (profile, record) in [
             (&a, json!({ "wins": 2, "losses": 2, "draws": 3 })),
             (&b, json!({ "wins": 1, "losses": 2, "draws": 1 })),
             (&c, json!({ "wins": 2, "losses": 0, "draws": 1 })),
         ] {
-            assert_eq!(
-                j(&q!(harness, t => t.results_record_for(&profile.id))),
-                record,
-                "{}",
-                harness.name
-            );
+            assert_eq!(j(&q!(harness, results_record_for(&profile.id))), record, "{}", harness.name);
         }
         let none = active_profile(harness, None).await;
         assert_eq!(
-            j(&q!(harness, t => t.results_record_for(&none.id))),
+            j(&q!(harness, results_record_for(&none.id))),
             json!({ "wins": 0, "losses": 0, "draws": 0 })
         );
     }
@@ -6624,7 +5680,6 @@ mod results {
 }
 
 // The ranked ladder (SPEC §9.12, R603–R612)
-
 mod ranked {
     use super::*;
 
@@ -6691,21 +5746,19 @@ mod ranked {
         let now = harness.now();
         let older = season("v0.1", now);
         let newer = season("v0.2", now + 1_000);
-        // The open serializer: a no-op where one process owns the store, a real advisory lock under
-        // Postgres — callable either way.
-        q!(harness, t => t.ranked_lock_seasons());
-        assert!(q!(harness, t => t.ranked_create_season(&newer)));
-        assert!(q!(harness, t => t.ranked_create_season(&older)));
+        // A no-op with one process owning the store, an advisory lock in Postgres.
+        q!(harness, ranked_lock_seasons());
+        assert!(q!(harness, ranked_create_season(&newer)));
+        assert!(q!(harness, ranked_create_season(&older)));
         let reopened: Season = from(spread(j(&newer), json!({ "patchVersion": "v0.2.4" })));
-        assert!(!q!(harness, t => t.ranked_create_season(&reopened)));
-        assert_eq!(q!(harness, t => t.ranked_seasons()), vec![older, newer]);
+        assert!(!q!(harness, ranked_create_season(&reopened)));
+        assert_eq!(q!(harness, ranked_seasons()), vec![older, newer]);
     }
 
     async fn r605_keeps_one_rank_row_per_player_per_season_put_rank_replacing_it(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
 
         let first = rank_row(
             harness,
@@ -6714,157 +5767,110 @@ mod ranked {
             json!({ "games": 7, "wins": 5, "losses": 2, "ladder": 40, "floor": 1, "streak": 3, "peakLadder": 40 }),
         );
         let other = rank_row(harness, "v0.1", &b.id, json!({ "games": 1, "wins": 1 }));
-        q!(harness, t => t.ranked_put_rank(&first));
-        q!(harness, t => t.ranked_put_rank(&other));
+        q!(harness, ranked_put_rank(&first));
+        q!(harness, ranked_put_rank(&other));
 
-        assert_eq!(
-            q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed)),
-            Some(first.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.ranked_rank("v0.1", &b.id, Ladder::Constructed)),
-            Some(other)
-        );
-        assert!(q!(harness, t => t.ranked_rank("v0.2", &a.id, Ladder::Constructed)).is_none());
-        assert!(q!(harness, t => t.ranked_rank("v0.1", &id(), Ladder::Constructed)).is_none());
+        assert_eq!(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed)), Some(first.clone()));
+        assert_eq!(q!(harness, ranked_rank("v0.1", &b.id, Ladder::Constructed)), Some(other));
+        assert!(q!(harness, ranked_rank("v0.2", &a.id, Ladder::Constructed)).is_none());
+        assert!(q!(harness, ranked_rank("v0.1", &id(), Ladder::Constructed)).is_none());
 
         let moved: SeasonRank = from(spread(
             j(&first),
             json!({ "games": 8, "wins": 6, "ladder": 42, "streak": 4, "updatedAt": now + 1 }),
         ));
-        q!(harness, t => t.ranked_put_rank(&moved));
-        assert_eq!(
-            q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed)),
-            Some(moved)
-        );
+        q!(harness, ranked_put_rank(&moved));
+        assert_eq!(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed)), Some(moved));
     }
 
     async fn r605_answers_a_season_s_standings_with_each_player_s_current_rating_in_profile_id_order(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
-        let rank_a = rank_row(
-            harness,
-            "v0.1",
-            &a.id,
-            json!({ "games": 3, "wins": 3, "ladder": 45 }),
-        );
-        let rank_b = rank_row(
-            harness,
-            "v0.1",
-            &b.id,
-            json!({ "games": 3, "losses": 3, "ladder": 30 }),
-        );
-        q!(harness, t => t.ranked_put_rank(&rank_a));
-        q!(harness, t => t.ranked_put_rank(&rank_b));
-        q!(harness, t => t.profiles_set_glicko(&a.id, Ladder::Constructed, &glicko(1123.5)));
-        q!(harness, t => t.profiles_set_glicko(&b.id, Ladder::Constructed, &glicko(877.25)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        let rank_a = rank_row(harness, "v0.1", &a.id, json!({ "games": 3, "wins": 3, "ladder": 45 }));
+        let rank_b = rank_row(harness, "v0.1", &b.id, json!({ "games": 3, "losses": 3, "ladder": 30 }));
+        q!(harness, ranked_put_rank(&rank_a));
+        q!(harness, ranked_put_rank(&rank_b));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Constructed, &glicko(1123.5)));
+        q!(harness, profiles_set_glicko(&b.id, Ladder::Constructed, &glicko(877.25)));
 
-        let standings: Vec<Value> = q!(harness, t => t.ranked_standings("v0.1", Ladder::Constructed))
-            .iter()
-            .map(j)
-            .collect();
+        let standings: Vec<Value> =
+            q!(harness, ranked_standings("v0.1", Ladder::Constructed)).iter().map(j).collect();
         let profile_ids: Vec<String> = standings
             .iter()
             .map(|standing| must(standing["profileId"].as_str().map(str::to_string), "a profile id"))
             .collect();
         assert_eq!(profile_ids, sorted(&[a.id.clone(), b.id.clone()]));
-        let of = |profile_id: &str| {
-            standings
-                .iter()
-                .find(|standing| standing["profileId"] == profile_id)
-                .cloned()
-        };
+        let of =
+            |profile_id: &str| standings.iter().find(|standing| standing["profileId"] == profile_id).cloned();
         assert_eq!(of(&a.id), Some(spread(j(&rank_a), json!({ "rating": 1123.5 }))));
         assert_eq!(of(&b.id), Some(spread(j(&rank_b), json!({ "rating": 877.25 }))));
-        assert!(q!(harness, t => t.ranked_standings("v0.2", Ladder::Constructed)).is_empty());
+        assert!(q!(harness, ranked_standings("v0.2", Ladder::Constructed)).is_empty());
     }
 
     async fn r607_lists_a_profile_s_badges_oldest_season_first(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
-        q!(harness, t => t.ranked_create_season(&season("v0.2", now + 1_000)));
-        q!(harness, t => t.ranked_put_rank(&rank_row(harness, "v0.2", &a.id, json!({ "games": 2 }))));
-        q!(harness, t => t.ranked_put_rank(&rank_row(harness, "v0.1", &a.id, json!({ "games": 9, "peakLadder": 55 }))));
-        let seasons: Vec<Value> = q!(harness, t => t.ranked_ranks_of(&a.id))
-            .iter()
-            .map(|row| j(row)["seasonId"].clone())
-            .collect();
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.2", now + 1_000)));
+        q!(harness, ranked_put_rank(&rank_row(harness, "v0.2", &a.id, json!({ "games": 2 }))));
+        q!(
+            harness,
+            ranked_put_rank(&rank_row(harness, "v0.1", &a.id, json!({ "games": 9, "peakLadder": 55 })))
+        );
+        let seasons: Vec<Value> =
+            q!(harness, ranked_ranks_of(&a.id)).iter().map(|row| j(row)["seasonId"].clone()).collect();
         assert_eq!(seasons, vec![json!("v0.1"), json!("v0.2")]);
-        assert!(q!(harness, t => t.ranked_ranks_of(&id())).is_empty());
+        assert!(q!(harness, ranked_ranks_of(&id())).is_empty());
     }
 
     async fn r608_keeps_the_best_jlorious_position_the_season_has_held(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
-        q!(harness, t => t.ranked_put_rank(&rank_row(harness, "v0.1", &a.id, json!({}))));
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 17));
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 80));
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 4));
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed))),
-            Some(4)
-        );
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &id(), 1));
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.2", Ladder::Constructed, &a.id, 1));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_put_rank(&rank_row(harness, "v0.1", &a.id, json!({}))));
+        q!(harness, ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 17));
+        q!(harness, ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 80));
+        q!(harness, ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &a.id, 4));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed))), Some(4));
+        q!(harness, ranked_note_peak_jlorious("v0.1", Ladder::Constructed, &id(), 1));
+        q!(harness, ranked_note_peak_jlorious("v0.2", Ladder::Constructed, &a.id, 1));
 
-        // `ranked_put_rank` merges the peak rather than replacing it: a rank row the player's own game wrote
-        // cannot undo a better position a bystander's game already recorded, and a null never
-        // erases — but a better position the writer computed still lands.
-        let row = j(&must(
-            q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed)),
-            "the rank",
-        ));
+        // `ranked_put_rank` merges the peak: a bystander's better position survives, a null never
+        // erases, and the writer's better position still lands.
+        let row = j(&must(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed)), "the rank"));
         let worse: SeasonRank = from(spread(row.clone(), json!({ "peakJlorious": 90 })));
-        q!(harness, t => t.ranked_put_rank(&worse));
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed))),
-            Some(4)
-        );
+        q!(harness, ranked_put_rank(&worse));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed))), Some(4));
         let unknown: SeasonRank = from(spread(row.clone(), json!({ "peakJlorious": null })));
-        q!(harness, t => t.ranked_put_rank(&unknown));
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed))),
-            Some(4)
-        );
+        q!(harness, ranked_put_rank(&unknown));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed))), Some(4));
         let better: SeasonRank = from(spread(row, json!({ "peakJlorious": 2 })));
-        q!(harness, t => t.ranked_put_rank(&better));
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed))),
-            Some(2)
-        );
+        q!(harness, ranked_put_rank(&better));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed))), Some(2));
     }
 
     async fn r610_keeps_each_bot_s_own_rating_upserted(harness: &StoreHarness) {
         let now = harness.now();
-        assert!(q!(harness, t => t.ranked_bot("ai-easy", Ladder::Constructed)).is_none());
+        assert!(q!(harness, ranked_bot("ai-easy", Ladder::Constructed)).is_none());
         let rating: BotRating = from(json!({
             "botId": "ai-easy",
             "glicko": { "rating": 1050.5, "deviation": 300.25, "volatility": 0.06 },
             "games": 3,
             "updatedAt": now,
         }));
-        q!(harness, t => t.ranked_put_bot(&rating));
-        assert_eq!(
-            q!(harness, t => t.ranked_bot("ai-easy", Ladder::Constructed)),
-            Some(rating.clone())
-        );
+        q!(harness, ranked_put_bot(&rating));
+        assert_eq!(q!(harness, ranked_bot("ai-easy", Ladder::Constructed)), Some(rating.clone()));
         let mut moved = j(&rating);
         moved["glicko"]["rating"] = json!(1036.25);
         moved["games"] = json!(4);
         moved["updatedAt"] = json!(now + 1);
         let moved: BotRating = from(moved);
-        q!(harness, t => t.ranked_put_bot(&moved));
-        assert_eq!(
-            q!(harness, t => t.ranked_bot("ai-easy", Ladder::Constructed)),
-            Some(moved)
-        );
-        assert!(q!(harness, t => t.ranked_bot("ai-hard", Ladder::Constructed)).is_none());
+        q!(harness, ranked_put_bot(&moved));
+        assert_eq!(q!(harness, ranked_bot("ai-easy", Ladder::Constructed)), Some(moved));
+        assert!(q!(harness, ranked_bot("ai-hard", Ladder::Constructed)).is_none());
     }
 
     async fn r1560000_keeps_the_ai_generation_a_bot_was_last_rated_on(harness: &StoreHarness) {
@@ -6875,63 +5881,44 @@ mod ranked {
             "games": 40,
             "updatedAt": now,
         }));
-        q!(harness, t => t.ranked_put_bot(&older));
+        q!(harness, ranked_put_bot(&older));
         assert_eq!(
-            must(
-                q!(harness, t => t.ranked_bot("ai-gen", Ladder::Constructed)),
-                "the row"
-            )
-            .ai_generation,
+            must(q!(harness, ranked_bot("ai-gen", Ladder::Constructed)), "the row").ai_generation,
             None
         );
         let mut stamped = j(&older);
         stamped["aiGeneration"] = json!(13);
         let stamped: BotRating = from(stamped);
-        q!(harness, t => t.ranked_put_bot(&stamped));
-        assert_eq!(
-            q!(harness, t => t.ranked_bot("ai-gen", Ladder::Constructed)),
-            Some(stamped.clone())
-        );
+        q!(harness, ranked_put_bot(&stamped));
+        assert_eq!(q!(harness, ranked_bot("ai-gen", Ladder::Constructed)), Some(stamped.clone()));
         let mut newer = j(&stamped);
         newer["aiGeneration"] = json!(14);
         let newer: BotRating = from(newer);
-        q!(harness, t => t.ranked_put_bot(&newer));
-        assert_eq!(
-            q!(harness, t => t.ranked_bot("ai-gen", Ladder::Constructed)),
-            Some(newer)
-        );
+        q!(harness, ranked_put_bot(&newer));
+        assert_eq!(q!(harness, ranked_bot("ai-gen", Ladder::Constructed)), Some(newer));
     }
 
     async fn r611_records_a_rated_game_once_and_answers_it_back_whole(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
         let row = rated_game(harness, &id(), "v0.1", &a, &b, json!({}));
-        q!(harness, t => t.ranked_record_game(&row));
-        assert_eq!(q!(harness, t => t.ranked_game(&row.id)), Some(row.clone()));
-        assert!(q!(harness, t => t.ranked_game(&id())).is_none());
+        q!(harness, ranked_record_game(&row));
+        assert_eq!(q!(harness, ranked_game(&row.id)), Some(row.clone()));
+        assert!(q!(harness, ranked_game(&id())).is_none());
         // R262's rate-once guard is the row's own id.
-        let refused = must(
-            call!(harness, t => t.ranked_record_game(&row)).err(),
-            "the second record's refusal",
-        );
+        let refused = must(call!(harness, ranked_record_game(&row)).err(), "the second record's refusal");
         assert!(
-            refused
-                .to_string()
-                .contains(&format!("rated_games already holds a row for {}", row.id)),
+            refused.to_string().contains(&format!("rated_games already holds a row for {}", row.id)),
             "{refused}"
         );
     }
 
-    /// R1843005: a ranked game issue #1843's endings ended is a rated game too (migration 0059's
-    /// `rated_games_reason_check`), read back whole: a fled game with the fleer's win and the other
-    /// side's draw on its two sides (R1843004), a removal, a double removal and a decisive flight.
+    /// R1843005: `rated_games_reason_check`, as R1843004 counts it.
     async fn r1843005_records_a_rated_game_each_new_ending_ended(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
         for (reason, winner_side) in [
             ("fled", json!(0)),
             ("fled-decisive", json!(1)),
@@ -6946,15 +5933,15 @@ mod ranked {
                 &b,
                 json!({ "reason": reason, "winnerSide": winner_side }),
             );
-            q!(harness, t => t.ranked_record_game(&row));
-            assert_eq!(q!(harness, t => t.ranked_game(&row.id)), Some(row), "{reason}");
+            q!(harness, ranked_record_game(&row));
+            assert_eq!(q!(harness, ranked_game(&row.id)), Some(row), "{reason}");
         }
     }
 
     async fn r611_records_a_bot_side_with_no_profile_and_no_rank(harness: &StoreHarness) {
         let a = active_profile(harness, None).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
         let row = rated_game(
             harness,
             &id(),
@@ -6987,15 +5974,14 @@ mod ranked {
                 ],
             }),
         );
-        q!(harness, t => t.ranked_record_game(&row));
-        assert_eq!(q!(harness, t => t.ranked_game(&row.id)), Some(row));
+        q!(harness, ranked_record_game(&row));
+        assert_eq!(q!(harness, ranked_game(&row.id)), Some(row));
     }
 
     async fn r748000_lists_rated_games_with_a_bot_side_since(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
         let person = json!({
             "profileId": a.id,
             "botId": null,
@@ -7040,34 +6026,27 @@ mod ranked {
             json!({ "endedAt": now - 1_000, "sides": [bot, person], "winnerSide": 1 }),
         );
         for row in [&people, &old, &recent, &latest] {
-            q!(harness, t => t.ranked_record_game(row));
+            q!(harness, ranked_record_game(row));
         }
 
         assert_eq!(
-            q!(harness, t => t.ranked_bot_games_since(now - 3_600_000)),
+            q!(harness, ranked_bot_games_since(now - 3_600_000)),
             vec![recent.clone(), latest.clone()]
         );
-        assert_eq!(
-            q!(harness, t => t.ranked_bot_games_since(0)),
-            vec![old, recent, latest]
-        );
-        assert!(q!(harness, t => t.ranked_bot_games_since(now)).is_empty());
+        assert_eq!(q!(harness, ranked_bot_games_since(0)), vec![old, recent, latest]);
+        assert!(q!(harness, ranked_bot_games_since(now)).is_empty());
     }
 
     async fn r609_reset_input_is_everyone_a_rated_game_touched_and_reset_ratings_writes_it(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
-        q!(harness, t => t.ranked_record_game(&rated_game(harness, &id(), "v0.1", &a, &b, json!({}))));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        q!(harness, ranked_record_game(&rated_game(harness, &id(), "v0.1", &a, &b, json!({}))));
 
-        let players: Vec<Value> = q!(harness, t => t.ranked_rated_players(Ladder::Constructed))
-            .iter()
-            .map(j)
-            .collect();
+        let players: Vec<Value> =
+            q!(harness, ranked_rated_players(Ladder::Constructed)).iter().map(j).collect();
         let profile_ids: Vec<String> = players
             .iter()
             .map(|player| must(player["profileId"].as_str().map(str::to_string), "a profile id"))
@@ -7082,136 +6061,81 @@ mod ranked {
             from(json!({ "profileId": a.id, "before": j(&glicko(1000.0)), "after": j(&soft_a) })),
             from(json!({ "profileId": b.id, "before": j(&glicko(1000.0)), "after": j(&soft_b) })),
         ];
-        q!(harness, t => t.ranked_reset_ratings(Ladder::Constructed, &changes));
-        let rated_a = j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"));
+        q!(harness, ranked_reset_ratings(Ladder::Constructed, &changes));
+        let rated_a = j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"));
         assert_eq!(rated_a["rating"].as_f64(), Some(1075.5));
         assert_eq!(rated_a["ratingDeviation"].as_f64(), Some(350.0));
-        assert_eq!(
-            j(&must(q!(harness, t => t.profiles_get_by_id(&b.id)), "b"))["rating"].as_f64(),
-            Some(1037.75)
-        );
-        assert_eq!(
-            j(&must(q!(harness, t => t.profiles_get_by_id(&c.id)), "c"))["rating"].as_f64(),
-            Some(1000.0)
-        );
-        // And an empty reset is legal (the first season's input can be empty).
-        q!(harness, t => t.ranked_reset_ratings(Ladder::Constructed, &[]));
+        assert_eq!(j(&must(q!(harness, profiles_get_by_id(&b.id)), "b"))["rating"].as_f64(), Some(1037.75));
+        assert_eq!(j(&must(q!(harness, profiles_get_by_id(&c.id)), "c"))["rating"].as_f64(), Some(1000.0));
+        q!(harness, ranked_reset_ratings(Ladder::Constructed, &[]));
     }
 
-    /// R2778000: each ladder's season rows, ratings, bot ratings and rated games apart, keyed and read by
-    /// the ladder, as migration 0076's keys hold them.
+    /// R2778000: apart, as migration 0076's keys hold them.
     async fn r2778000_keeps_each_ladder_s_rows_ratings_and_records_apart(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.ranked_create_season(&season("v0.1", now)));
-        q!(harness, t => t.profiles_set_glicko(&a.id, Ladder::Constructed, &glicko(1111.0)));
-        q!(harness, t => t.profiles_set_glicko(&a.id, Ladder::Random, &glicko(1234.5)));
-        let profile = j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"));
+        q!(harness, ranked_create_season(&season("v0.1", now)));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Constructed, &glicko(1111.0)));
+        q!(harness, profiles_set_glicko(&a.id, Ladder::Random, &glicko(1234.5)));
+        let profile = j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"));
         assert_eq!(profile["rating"].as_f64(), Some(1111.0));
         assert_eq!(profile["randomRating"].as_f64(), Some(1234.5));
-        // A new profile starts the All Random ladder at a new player's rating.
-        let fresh = j(&must(q!(harness, t => t.profiles_get_by_id(&b.id)), "b"));
+        let fresh = j(&must(q!(harness, profiles_get_by_id(&b.id)), "b"));
         assert_eq!(fresh["randomRating"].as_f64(), Some(1000.0));
         assert_eq!(fresh["randomRatingDeviation"].as_f64(), Some(350.0));
 
-        // One row per player per season per ladder: the second ladder's row is a row of its own.
         let constructed = rank_row(harness, "v0.1", &a.id, json!({ "games": 5, "ladder": 10 }));
-        let random = rank_row(
-            harness,
-            "v0.1",
-            &a.id,
-            json!({ "format": "random", "games": 7, "ladder": 20 }),
-        );
-        q!(harness, t => t.ranked_put_rank(&constructed));
-        q!(harness, t => t.ranked_put_rank(&random));
+        let random =
+            rank_row(harness, "v0.1", &a.id, json!({ "format": "random", "games": 7, "ladder": 20 }));
+        q!(harness, ranked_put_rank(&constructed));
+        q!(harness, ranked_put_rank(&random));
+        assert_eq!(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed)), Some(constructed.clone()));
+        assert_eq!(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Random)), Some(random.clone()));
         assert_eq!(
-            q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed)),
-            Some(constructed.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Random)),
-            Some(random.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.ranked_ranks_of(&a.id)),
+            q!(harness, ranked_ranks_of(&a.id)),
             vec![constructed.clone(), random.clone()],
             "both ladders' rows, Constructed first"
         );
 
-        // Each ladder's standings read its own rows at its own rating.
         let on = |standings: Vec<SeasonStanding>| -> Vec<(i64, f64)> {
-            standings
-                .iter()
-                .map(|standing| (i64::from(standing.rank.games), standing.rating))
-                .collect()
+            standings.iter().map(|standing| (i64::from(standing.rank.games), standing.rating)).collect()
         };
+        assert_eq!(on(q!(harness, ranked_standings("v0.1", Ladder::Constructed))), vec![(5, 1111.0)]);
+        assert_eq!(on(q!(harness, ranked_standings("v0.1", Ladder::Random))), vec![(7, 1234.5)]);
         assert_eq!(
-            on(q!(harness, t => t.ranked_standings("v0.1", Ladder::Constructed))),
-            vec![(5, 1111.0)]
-        );
-        assert_eq!(
-            on(q!(harness, t => t.ranked_standings("v0.1", Ladder::Random))),
-            vec![(7, 1234.5)]
-        );
-        assert_eq!(
-            on(
-                q!(harness, t => t.ranked_standings_subset("v0.1", Ladder::Random, std::slice::from_ref(&a.id), 99))
-            ),
+            on(q!(harness, ranked_standings_subset("v0.1", Ladder::Random, std::slice::from_ref(&a.id), 99))),
             vec![(7, 1234.5)]
         );
 
-        // A Jlorious peak lands on its own ladder's row alone.
-        q!(harness, t => t.ranked_note_peak_jlorious("v0.1", Ladder::Random, &a.id, 3));
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Random))),
-            Some(3)
-        );
-        assert_eq!(
-            peak_jlorious(q!(harness, t => t.ranked_rank("v0.1", &a.id, Ladder::Constructed))),
-            None
-        );
+        q!(harness, ranked_note_peak_jlorious("v0.1", Ladder::Random, &a.id, 3));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Random))), Some(3));
+        assert_eq!(peak_jlorious(q!(harness, ranked_rank("v0.1", &a.id, Ladder::Constructed))), None);
 
-        // A bot's rating per ladder, each upserted on its own.
         let bot = id();
         for (ladder, rating) in [("constructed", 1500.0), ("random", 900.0)] {
             let row: BotRating = from(json!({
                 "botId": bot, "format": ladder, "glicko": j(&glicko(rating)), "games": 1, "updatedAt": now,
             }));
-            q!(harness, t => t.ranked_put_bot(&row));
+            q!(harness, ranked_put_bot(&row));
         }
         assert_eq!(
-            q!(harness, t => t.ranked_bot(&bot, Ladder::Constructed)).map(|row| row.glicko.rating),
+            q!(harness, ranked_bot(&bot, Ladder::Constructed)).map(|row| row.glicko.rating),
             Some(1500.0)
         );
-        assert_eq!(
-            q!(harness, t => t.ranked_bot(&bot, Ladder::Random)).map(|row| row.glicko.rating),
-            Some(900.0)
-        );
+        assert_eq!(q!(harness, ranked_bot(&bot, Ladder::Random)).map(|row| row.glicko.rating), Some(900.0));
 
-        // A rated game records its ladder and answers it back; it makes a rated player of both ladders,
-        // each read at its own triple, and a reset on one ladder writes that ladder's alone.
         let game_id = id();
         let game = rated_game(harness, &game_id, "v0.1", &a, &b, json!({ "format": "random" }));
-        q!(harness, t => t.ranked_record_game(&game));
-        assert_eq!(
-            q!(harness, t => t.ranked_game(&game_id)).map(|row| row.format),
-            Some(Ladder::Random)
-        );
-        let players = q!(harness, t => t.ranked_rated_players(Ladder::Random));
-        let mine = players
-            .iter()
-            .find(|player| player.profile_id == a.id)
-            .map(|player| player.glicko.rating);
+        q!(harness, ranked_record_game(&game));
+        assert_eq!(q!(harness, ranked_game(&game_id)).map(|row| row.format), Some(Ladder::Random));
+        let players = q!(harness, ranked_rated_players(Ladder::Random));
+        let mine = players.iter().find(|player| player.profile_id == a.id).map(|player| player.glicko.rating);
         assert_eq!(mine, Some(1234.5));
         let change: ResetChange =
             from(json!({ "profileId": a.id, "before": j(&glicko(1234.5)), "after": j(&glicko(1200.0)) }));
-        q!(harness, t => t.ranked_reset_ratings(Ladder::Random, &[change]));
-        let reset = j(&must(q!(harness, t => t.profiles_get_by_id(&a.id)), "a"));
-        assert_eq!(
-            (reset["rating"].as_f64(), reset["randomRating"].as_f64()),
-            (Some(1111.0), Some(1200.0))
-        );
+        q!(harness, ranked_reset_ratings(Ladder::Random, &[change]));
+        let reset = j(&must(q!(harness, profiles_get_by_id(&a.id)), "a"));
+        assert_eq!((reset["rating"].as_f64(), reset["randomRating"].as_f64()), (Some(1111.0), Some(1200.0)));
     }
 
     both_stores!(
@@ -7235,24 +6159,22 @@ mod profiles_remove {
     use super::*;
     use jackioh_server::economy::store::GameJloreTotals;
 
-    /// Account deletion.
     async fn removes_the_profile_and_its_own_rows_and_keeps_the_other_player_s_finished_match(
         harness: &StoreHarness,
     ) {
-        let gone = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [gone, other] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.decks_upsert(&saved_deck(harness, &gone.id, json!({})), 10));
+        q!(harness, decks_upsert(&saved_deck(harness, &gone.id, json!({})), 10));
         let lessons: TutorialMergeInput =
             from(json!({ "profileId": gone.id, "completed": ["basics"], "hiddenChoice": null, "at": now }));
-        q!(harness, t => t.tutorial_merge(&lessons, 32));
+        q!(harness, tutorial_merge(&lessons, 32));
         let settings: PlayerSettingsMergeInput = from(json!({
             "profileId": gone.id,
             "groups": { "audio": { "at": 1, "values": { "master": 0.5 } } },
             "at": now,
         }));
         let limits: PlayerSettingsLimits = from(json!({ "maxGroups": 8, "maxBytes": 4096 }));
-        q!(harness, t => t.player_settings_merge(&settings, &limits));
+        q!(harness, player_settings_merge(&settings, &limits));
         let ticket: Ticket = from(json!({
             "id": id(),
             "profileId": gone.id,
@@ -7265,13 +6187,13 @@ mod profiles_remove {
             "status": "open",
             "matchId": null,
         }));
-        q!(harness, t => t.tickets_insert(&ticket));
+        q!(harness, tickets_insert(&ticket));
         let stats: IndexMap<String, Value> = from(json!({ "games": 1 }));
-        q!(harness, t => t.player_stats_put(&gone.id, &stats, false, now));
-        // R757000, R757001: its age check and terms acceptance (migration 0034).
-        q!(harness, t => t.consent_record_age(&gone.id, 13, now));
-        q!(harness, t => t.consent_record_terms(&gone.id, "v1", TermsSource::Signup, now));
-        q!(harness, t => t.consent_record_terms(&other.id, "v1", TermsSource::Signup, now));
+        q!(harness, player_stats_put(&gone.id, &stats, false, now));
+        // R757000, R757001: age check and terms acceptance (migration 0034).
+        q!(harness, consent_record_age(&gone.id, 13, now));
+        q!(harness, consent_record_terms(&gone.id, "v1", TermsSource::Signup, now));
+        q!(harness, consent_record_terms(&other.id, "v1", TermsSource::Signup, now));
         let room: Room = from(json!({
             "code": "QWERTZ",
             "hostProfileId": gone.id,
@@ -7284,7 +6206,7 @@ mod profiles_remove {
             "guestProfileId": null,
             "matchId": null,
         }));
-        q!(harness, t => t.rooms_create(&room));
+        q!(harness, rooms_create(&room));
         let attempt: CodeAttempt = from(json!({
             "profileId": gone.id,
             "ipHash": "ip-gone",
@@ -7292,11 +6214,11 @@ mod profiles_remove {
             "reason": "missing",
             "at": now,
         }));
-        q!(harness, t => t.codes_log_attempt(&attempt));
+        q!(harness, codes_log_attempt(&attempt));
 
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
+        q!(harness, matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
+        q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
         let result: ResultRow = from(json!({
             "matchId": match_id,
             "players": [gone.id, other.id],
@@ -7307,13 +6229,12 @@ mod profiles_remove {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1016, 984],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.matches_finish(&match_id, now));
+        q!(harness, results_insert(&result));
+        q!(harness, matches_finish(&match_id, now));
 
-        // R611's record of the same match (R611 keeps it for good, like `results`).
         let first_season: Season =
             from(json!({ "id": "v0.1", "patchVersion": "v0.1.1", "startedAt": now - 1 }));
-        q!(harness, t => t.ranked_create_season(&first_season));
+        q!(harness, ranked_create_season(&first_season));
         let rated: RatedGameRow = from(json!({
             "id": match_id,
             "kind": "match",
@@ -7328,59 +6249,47 @@ mod profiles_remove {
             "reason": "concede",
             "endedAt": now,
         }));
-        q!(harness, t => t.ranked_record_game(&rated));
+        q!(harness, ranked_record_game(&rated));
 
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
-        assert!(!q!(harness, t => t.profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert!(!q!(harness, profiles_remove(&gone.id)));
 
-        assert!(q!(harness, t => t.profiles_get_by_id(&gone.id)).is_none());
-        assert!(q!(harness, t => t.decks_list(&gone.id)).is_empty());
-        assert!(q!(harness, t => t.tutorial_get(&gone.id)).is_none());
-        assert!(q!(harness, t => t.player_settings_get(&gone.id)).is_none());
-        assert!(q!(harness, t => t.player_stats_get(&gone.id)).is_none());
-        let consent = q!(harness, t => t.consent_get(&gone.id));
+        assert!(q!(harness, profiles_get_by_id(&gone.id)).is_none());
+        assert!(q!(harness, decks_list(&gone.id)).is_empty());
+        assert!(q!(harness, tutorial_get(&gone.id)).is_none());
+        assert!(q!(harness, player_settings_get(&gone.id)).is_none());
+        assert!(q!(harness, player_stats_get(&gone.id)).is_none());
+        let consent = q!(harness, consent_get(&gone.id));
         assert_eq!((consent.age_checked_at, consent.terms.len()), (None, 0));
-        assert_eq!(q!(harness, t => t.consent_get(&other.id)).terms.len(), 1);
-        assert!(q!(harness, t => t.collection_get(&gone.id)).is_empty());
-        assert!(q!(harness, t => t.tickets_open_for_profile(&gone.id)).is_none());
-        assert!(q!(harness, t => t.rooms_get("QWERTZ")).is_none());
-        assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_profile(&gone.id, now - 60_000)),
-            0
-        );
-        assert_eq!(
-            q!(harness, t => t.codes_count_attempts_by_ip("ip-gone", now - 60_000)),
-            1
-        );
+        assert_eq!(q!(harness, consent_get(&other.id)).terms.len(), 1);
+        assert!(q!(harness, collection_get(&gone.id)).is_empty());
+        assert!(q!(harness, tickets_open_for_profile(&gone.id)).is_none());
+        assert!(q!(harness, rooms_get("QWERTZ")).is_none());
+        assert_eq!(q!(harness, codes_count_attempts_by_profile(&gone.id, now - 60_000)), 0);
+        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-gone", now - 60_000)), 1);
 
-        assert_eq!(q!(harness, t => t.matches_actions(&match_id)).len(), 1);
-        assert!(q!(harness, t => t.results_get_by_match(&match_id)).is_some());
+        assert_eq!(q!(harness, matches_actions(&match_id)).len(), 1);
+        assert!(q!(harness, results_get_by_match(&match_id)).is_some());
         assert_eq!(
-            j(&q!(harness, t => t.results_record_for(&other.id))),
+            j(&q!(harness, results_record_for(&other.id))),
             json!({ "wins": 0, "losses": 1, "draws": 0 })
         );
-        assert!(q!(harness, t => t.profiles_get_by_id(&other.id)).is_some());
+        assert!(q!(harness, profiles_get_by_id(&other.id)).is_some());
 
-        // The rated-game record stays whole too (R611): Postgres empties the deleted side's seat
-        // (`on delete set null`) while the memory store keeps the id — KNOWN DIVERGENCES — so only
-        // the record's survival and the other side are asserted across both.
-        let kept = j(&must(
-            q!(harness, t => t.ranked_game(&match_id)),
-            "the rated-game record",
-        ));
+        // R611: Postgres empties the deleted seat (`on delete set null`), the memory store keeps the id
+        // (KNOWN DIVERGENCES).
+        let kept = j(&must(q!(harness, ranked_game(&match_id)), "the rated-game record"));
         assert_eq!(kept["sides"][1]["profileId"], other.id.as_str());
     }
 
-    /// R1412: an effect that won the game (Meditative #8) always had a winner, so once that winner
-    /// deletes their account the game is still the other player's loss, not a draw. Postgres empties
-    /// the winner's seat (`on delete set null`), so `DECISIVE_REASONS` is what keeps it a loss there.
+    /// R1412: an effect win (Meditative #8) always had a winner; Postgres empties that seat once they
+    /// delete their account, so `DECISIVE_REASONS` keeps it the other's loss, not a draw.
     async fn r1412_a_won_by_effect_loss_to_a_deleted_winner_stays_a_loss(harness: &StoreHarness) {
-        let gone = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [gone, other] = active_profiles(harness).await;
         let now = harness.now();
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
+        q!(harness, matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
+        q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
         let result: ResultRow = from(json!({
             "matchId": match_id,
             "players": [gone.id, other.id],
@@ -7391,29 +6300,27 @@ mod profiles_remove {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1016, 984],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.matches_finish(&match_id, now));
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        q!(harness, results_insert(&result));
+        q!(harness, matches_finish(&match_id, now));
+        assert!(q!(harness, profiles_remove(&gone.id)));
         assert_eq!(
-            j(&q!(harness, t => t.results_record_for(&other.id))),
+            j(&q!(harness, results_record_for(&other.id))),
             json!({ "wins": 0, "losses": 1, "draws": 0 })
         );
     }
 
-    /// R1843004: once the winner deletes their account, a `voted-out` or `fled-decisive` game is
-    /// still the other player's loss (`DECISIVE_REASONS`), and a `fled` game still their draw.
+    /// R1843004: `DECISIVE_REASONS` keeps `voted-out` and `fled-decisive` a loss, `fled` a draw.
     async fn r1843004_a_deleted_winner_leaves_each_new_ending_as_it_was(harness: &StoreHarness) {
         for (reason, record) in [
             ("voted-out", json!({ "wins": 0, "losses": 1, "draws": 0 })),
             ("fled-decisive", json!({ "wins": 0, "losses": 1, "draws": 0 })),
             ("fled", json!({ "wins": 0, "losses": 0, "draws": 1 })),
         ] {
-            let gone = active_profile(harness, None).await;
-            let other = active_profile(harness, None).await;
+            let [gone, other] = active_profiles(harness).await;
             let now = harness.now();
             let match_id = id();
-            q!(harness, t => t.matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
-            q!(harness, t => t.matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
+            q!(harness, matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
+            q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
             let result: ResultRow = from(json!({
                 "matchId": match_id,
                 "players": [gone.id, other.id],
@@ -7424,33 +6331,23 @@ mod profiles_remove {
                 "ratingBefore": [1000, 1000],
                 "ratingAfter": [1016, 1000],
             }));
-            q!(harness, t => t.results_insert(&result));
-            q!(harness, t => t.matches_finish(&match_id, now));
-            assert_eq!(
-                j(&q!(harness, t => t.results_record_for(&other.id))),
-                record,
-                "{reason}, before the delete"
-            );
-            assert!(q!(harness, t => t.profiles_remove(&gone.id)));
-            assert_eq!(
-                j(&q!(harness, t => t.results_record_for(&other.id))),
-                record,
-                "{reason}, after the delete"
-            );
+            q!(harness, results_insert(&result));
+            q!(harness, matches_finish(&match_id, now));
+            assert_eq!(j(&q!(harness, results_record_for(&other.id))), record, "{reason}, before the delete");
+            assert!(q!(harness, profiles_remove(&gone.id)));
+            assert_eq!(j(&q!(harness, results_record_for(&other.id))), record, "{reason}, after the delete");
         }
     }
 
-    /// A finished match stays readable, its first seat whole, once its second player deletes their
-    /// account: Postgres empties the seat (migration 0012) and reads it back as the empty id, the
-    /// memory store keeps the id (KNOWN DIVERGENCES, deleted accounts), and neither reaches a query
-    /// as a uuid in the reads the rematch and ranks routes, the socket's reopen and the refile make.
+    /// Postgres reads a deleted seat as the empty id (migration 0012), the memory store keeps the id
+    /// (KNOWN DIVERGENCES, deleted accounts); neither reaches a query as a uuid in the rematch and
+    /// ranks routes, the socket's reopen or the refile.
     async fn a_finished_match_reads_back_once_its_second_player_is_deleted(harness: &StoreHarness) {
-        let other = active_profile(harness, None).await;
-        let gone = active_profile(harness, None).await;
+        let [other, gone] = active_profiles(harness).await;
         let now = harness.now();
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &other.id, &gone.id, harness, now)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
+        q!(harness, matches_create(&match_row(&match_id, &other.id, &gone.id, harness, now)));
+        q!(harness, matches_append_actions(&[action_row(&match_id, 1, "p1", "n1", now)]));
         let result: ResultRow = from(json!({
             "matchId": match_id,
             "players": [other.id, gone.id],
@@ -7461,11 +6358,11 @@ mod profiles_remove {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1016, 984],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.matches_finish(&match_id, now));
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        q!(harness, results_insert(&result));
+        q!(harness, matches_finish(&match_id, now));
+        assert!(q!(harness, profiles_remove(&gone.id)));
 
-        let row = must(q!(harness, t => t.matches_get(&match_id)), "the finished match");
+        let row = must(q!(harness, matches_get(&match_id)), "the finished match");
         assert_eq!(j(&row)["status"], "finished", "{}", harness.name);
         assert_eq!(row.players.0, other.id, "{}", harness.name);
         assert!(
@@ -7474,14 +6371,13 @@ mod profiles_remove {
             harness.name,
             row.players.1
         );
-        // The seats as the ranks read, the actor's rebuild and the refile hand them on.
         let seats = [row.players.0.clone(), row.players.1.clone()];
-        let profiles = q!(harness, t => t.profiles_get_many(&seats));
+        let profiles = q!(harness, profiles_get_many(&seats));
         assert_eq!(ids_of(&profiles), vec![other.id.clone()], "{}", harness.name);
-        // What `game_jlore_caps` asks of each seat when an actor is rebuilt on the finished match.
+        // What `game_jlore_caps` asks of each seat when an actor is rebuilt.
         for seat in &seats {
             assert_eq!(
-                q!(harness, t => t.economy_game_jlore_totals(seat, 0, now + 1, &match_id)),
+                q!(harness, economy_game_jlore_totals(seat, 0, now + 1, &match_id)),
                 GameJloreTotals::default(),
                 "{}: seat {seat:?}",
                 harness.name
@@ -7497,13 +6393,11 @@ mod profiles_remove {
     );
 }
 
-// Online replays (SPEC §9.3, R768)
-
 mod replays {
     use super::*;
 
-    /// A match between `p1` and `p2`, `actions` long, finished at `ended_at` with a result unless
-    /// `result` is false (`ended_at` none leaves it live).
+    /// `actions` long, finished at `ended_at` with a result unless `result` is false (no `ended_at`:
+    /// live).
     async fn a_match(
         harness: &StoreHarness,
         (p1, p2): (&str, &str),
@@ -7513,12 +6407,11 @@ mod replays {
     ) -> String {
         let match_id = id();
         let now = harness.now();
-        q!(harness, t => t.matches_create(&match_row(&match_id, p1, p2, harness, now)));
-        let rows: Vec<MatchActionRow> = (1..=actions)
-            .map(|seq| action_row(&match_id, seq, "p1", &format!("n{seq}"), now))
-            .collect();
+        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, now)));
+        let rows: Vec<MatchActionRow> =
+            (1..=actions).map(|seq| action_row(&match_id, seq, "p1", &format!("n{seq}"), now)).collect();
         if !rows.is_empty() {
-            q!(harness, t => t.matches_append_actions(&rows));
+            q!(harness, matches_append_actions(&rows));
         }
         if result {
             let row: ResultRow = from(json!({
@@ -7531,22 +6424,18 @@ mod replays {
                 "ratingBefore": [1000, 1000],
                 "ratingAfter": [1000, 1000],
             }));
-            q!(harness, t => t.results_insert(&row));
+            q!(harness, results_insert(&row));
         }
         if let Some(at) = ended_at {
-            q!(harness, t => t.matches_finish(&match_id, at));
+            q!(harness, matches_finish(&match_id, at));
         }
         match_id
     }
 
-    /// R768: the finished matches a profile held a seat in that have a result and a kept log,
-    /// newest ended first and paged, each with its row, its result and its log's length; and one
-    /// finished match with a result read by id, whatever is left of its log.
+    /// R768: with a result and a kept log, paged, each with row, result and log length; and one read
+    /// by id.
     async fn r768_lists_finished_matches_with_a_kept_log_newest_first(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let gone = active_profile(harness, None).await;
+        let [a, b, c, gone] = active_profiles(harness).await;
         let now = harness.now();
         let older = a_match(harness, (&a.id, &b.id), 2, Some(now - 4_000), true).await;
         let as_p2 = a_match(harness, (&b.id, &a.id), 1, Some(now - 3_000), true).await;
@@ -7556,63 +6445,51 @@ mod replays {
         let no_log = a_match(harness, (&a.id, &b.id), 0, Some(now), true).await;
         let live = a_match(harness, (&a.id, &b.id), 1, None, false).await;
         let others = a_match(harness, (&b.id, &c.id), 1, Some(now), true).await;
-        // A deleted opponent's seat empties in Postgres and keeps its id in memory (KNOWN
-        // DIVERGENCES, deleted accounts); either way the player keeps the replay.
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
 
-        let listed = q!(harness, t => t.replays_list_with_modes(&a.id, 10, 0));
+        let listed = q!(harness, replays_list_with_modes(&a.id, 10, None));
         let ids: Vec<&str> = listed.iter().map(|replay| replay.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            vec![newer.as_str(), deleted.as_str(), as_p2.as_str(), older.as_str()]
-        );
+        assert_eq!(ids, vec![newer.as_str(), deleted.as_str(), as_p2.as_str(), older.as_str()]);
         let actions: Vec<i64> = listed.iter().map(|replay| replay.actions).collect();
         assert_eq!(actions, vec![3, 1, 1, 2]);
         for replay in listed.iter().filter(|replay| replay.id != deleted) {
-            let row = must(q!(harness, t => t.matches_get(&replay.id)), "the match");
+            let row = must(q!(harness, matches_get(&replay.id)), "the match");
             assert_eq!(
-                (
-                    &replay.players,
-                    &replay.catalog_version,
-                    &replay.ranked,
-                    &replay.portraits
-                ),
+                (&replay.players, &replay.catalog_version, &replay.ranked, &replay.portraits),
                 (&row.players, &row.catalog_version, &row.ranked, &row.portraits)
             );
-            assert_eq!(
-                Some(&replay.result),
-                q!(harness, t => t.results_get_by_match(&replay.id)).as_ref()
-            );
+            assert_eq!(Some(&replay.result), q!(harness, results_get_by_match(&replay.id)).as_ref());
         }
         assert_eq!(listed[1].players.0, a.id);
         assert_eq!(listed[1].result.players.0, a.id);
 
-        for (offset, expected) in [
-            (0, vec![newer.clone(), deleted.clone()]),
-            (2, vec![as_p2.clone(), older.clone()]),
-            (4, Vec::new()),
+        let cursor_of = |id: &str, ended_at: i64| ReplayCursor { ended_at, id: id.to_string() };
+        for (before, expected) in [
+            (None, vec![newer.clone(), deleted.clone()]),
+            (Some(cursor_of(&deleted, now - 2_000)), vec![as_p2.clone(), older.clone()]),
+            (Some(cursor_of(&older, now - 4_000)), Vec::new()),
         ] {
-            let page = q!(harness, t => t.replays_list_with_modes(&a.id, 2, offset));
+            let page = q!(harness, replays_list_with_modes(&a.id, 2, before));
             let ids: Vec<String> = page.iter().map(|replay| replay.id.clone()).collect();
-            assert_eq!(ids, expected, "offset {offset}");
+            assert_eq!(ids, expected);
         }
-        let for_c = q!(harness, t => t.replays_list_with_modes(&c.id, 10, 0));
+        let for_c = q!(harness, replays_list_with_modes(&c.id, 10, None));
         let ids: Vec<String> = for_c.iter().map(|replay| replay.id.clone()).collect();
         assert_eq!(ids, vec![others]);
 
-        let read = must(q!(harness, t => t.replays_get(&newer)), "the replay");
-        let mode = q!(harness, t => t.matches_mode_of(&newer));
+        let read = must(q!(harness, replays_get(&newer)), "the replay");
+        let mode = q!(harness, matches_mode_of(&newer));
         assert_eq!(ReplayListRow::of(read, mode), listed[0]);
-        let purged = must(q!(harness, t => t.replays_get(&no_log)), "the purged replay");
+        let purged = must(q!(harness, replays_get(&no_log)), "the purged replay");
         assert_eq!(purged.actions, 0);
         for missing in [no_result, live, id()] {
-            assert!(q!(harness, t => t.replays_get(&missing)).is_none(), "{missing}");
+            assert!(q!(harness, replays_get(&missing)).is_none(), "{missing}");
         }
     }
 
-    /// One finished match's tail, as `a_match` leaves it: its actions, its result, then over.
+    /// The tail `a_match` leaves.
     async fn finish_match(harness: &StoreHarness, match_id: &str, (p1, p2): (&str, &str), ended_at: i64) {
-        q!(harness, t => t.matches_append_actions(&[action_row(match_id, 1, "p1", "n1", harness.now())]));
+        q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", harness.now())]));
         let row: ResultRow = from(json!({
             "matchId": match_id,
             "players": [p1, p2],
@@ -7623,33 +6500,25 @@ mod replays {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1000, 1000],
         }));
-        q!(harness, t => t.results_insert(&row));
-        q!(harness, t => t.matches_finish(match_id, ended_at));
+        q!(harness, results_insert(&row));
+        q!(harness, matches_finish(match_id, ended_at));
     }
 
-    /// The batched read answers what the per-row reads answer: the same rows in the same order for
-    /// every limit and offset, each paired with its mode — a series' game, a rematch's own mode, a
-    /// room, queue tickets, none — a deleted opponent's replay kept, and the resultless, logless,
-    /// live and foreign rows left out. #4712: Postgres reads each seat's matches apart and merges
-    /// them, so a game in either seat lands in its place, the id breaking a tie across the seats.
+    /// For every limit and offset, each mode (series game, rematch's own, room, tickets, none);
+    /// resultless, logless, live and foreign rows are left out. #4712: Postgres reads each seat apart
+    /// and merges, the id breaking a tie.
     async fn replays_list_with_modes_matches_the_per_row_reads(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let gone = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, gone, c] = active_profiles(harness).await;
         let now = harness.now();
 
         let plain = a_match(harness, (&a.id, &b.id), 2, Some(now - 9_000), true).await;
-        // The same end as `plain`, from the other seat.
         let tied = a_match(harness, (&c.id, &a.id), 1, Some(now - 9_000), true).await;
 
-        // A rematch states its own mode (R672).
+        // R672.
         let rematch_id = id();
-        let rematch: MatchRow = from(spread(
-            j(&match_row(&rematch_id, &a.id, &b.id, harness, now)),
-            json!({ "mode": "random" }),
-        ));
-        q!(harness, t => t.matches_create(&rematch));
+        let rematch: MatchRow =
+            from(spread(j(&match_row(&rematch_id, &a.id, &b.id, harness, now)), json!({ "mode": "random" })));
+        q!(harness, matches_create(&rematch));
         finish_match(harness, &rematch_id, (&a.id, &b.id), now - 8_000).await;
 
         let room: Room = from(json!({
@@ -7664,13 +6533,10 @@ mod replays {
             "guestProfileId": null,
             "matchId": null,
         }));
-        q!(harness, t => t.rooms_create(&room));
+        q!(harness, rooms_create(&room));
         let room_match = id();
-        must(
-            q!(harness, t => t.rooms_claim("ABC234", &b.id, &room_match, now)),
-            "the claim",
-        );
-        q!(harness, t => t.matches_create(&match_row(&room_match, &a.id, &b.id, harness, now)));
+        must(q!(harness, rooms_claim("ABC234", &b.id, &room_match, now)), "the claim");
+        q!(harness, matches_create(&match_row(&room_match, &a.id, &b.id, harness, now)));
         finish_match(harness, &room_match, (&a.id, &b.id), now - 7_000).await;
 
         let tickets: Vec<Ticket> = [&a.id, &b.id]
@@ -7691,11 +6557,11 @@ mod replays {
             })
             .collect();
         for row in &tickets {
-            q!(harness, t => t.tickets_insert(row));
+            q!(harness, tickets_insert(row));
         }
         let queue_match = id();
-        assert!(q!(harness, t => t.tickets_claim_pair(&tickets[0].id, &tickets[1].id, &queue_match, now)));
-        q!(harness, t => t.matches_create(&match_row(&queue_match, &a.id, &b.id, harness, now)));
+        assert!(q!(harness, tickets_claim_pair(&tickets[0].id, &tickets[1].id, &queue_match, now)));
+        q!(harness, matches_create(&match_row(&queue_match, &a.id, &b.id, harness, now)));
         finish_match(harness, &queue_match, (&a.id, &b.id), now - 6_000).await;
 
         let series_game = id();
@@ -7720,20 +6586,18 @@ mod replays {
             "endedAt": null,
             "version": 1,
         }));
-        q!(harness, t => t.series_create(&series));
-        q!(harness, t => t.matches_create(&match_row(&series_game, &b.id, &a.id, harness, now)));
+        q!(harness, series_create(&series));
+        q!(harness, matches_create(&match_row(&series_game, &b.id, &a.id, harness, now)));
         finish_match(harness, &series_game, (&b.id, &a.id), now - 5_000).await;
 
-        // A deleted opponent's replay is kept (KNOWN DIVERGENCES, deleted accounts).
         let deleted = a_match(harness, (&a.id, &gone.id), 1, Some(now - 4_000), true).await;
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
 
         let no_result = a_match(harness, (&a.id, &b.id), 1, Some(now - 3_000), false).await;
         let no_log = a_match(harness, (&a.id, &b.id), 0, Some(now - 2_000), true).await;
         let live = a_match(harness, (&a.id, &b.id), 1, None, false).await;
         let others = a_match(harness, (&b.id, &c.id), 1, Some(now - 1_000), true).await;
 
-        // The list's order, each row as `replays_get` and `matches_mode_of` read it by id.
         let mut ties = [plain.as_str(), tied.as_str()];
         ties.sort_by(|x, y| y.cmp(x));
         let order = [
@@ -7747,8 +6611,8 @@ mod replays {
         ];
         let mut whole: Vec<ReplayListRow> = Vec::with_capacity(order.len());
         for id in order {
-            let replay = must(q!(harness, t => t.replays_get(id)), "the replay");
-            let mode = q!(harness, t => t.matches_mode_of(id));
+            let replay = must(q!(harness, replays_get(id)), "the replay");
+            let mode = q!(harness, matches_mode_of(id));
             whole.push(ReplayListRow::of(replay, mode));
         }
         for (limit, offset) in [
@@ -7765,6 +6629,18 @@ mod replays {
             (0, 0),
             (3, i64::MAX),
         ] {
+            // The cursor is the edge of the row the offset starts at: none for the top, else the row
+            // before it, and the last row's once the offset runs past the end.
+            let before = if offset == 0 {
+                None
+            } else {
+                let anchor = usize::try_from(offset)
+                    .ok()
+                    .and_then(|at| whole.get(at.saturating_sub(1)))
+                    .or(whole.last())
+                    .expect("a row");
+                Some(ReplayCursor { ended_at: anchor.result.ended_at, id: anchor.id.clone() })
+            };
             let expected: Vec<ReplayListRow> = whole
                 .iter()
                 .skip(usize::try_from(offset).unwrap_or(usize::MAX))
@@ -7772,24 +6648,19 @@ mod replays {
                 .cloned()
                 .collect();
             assert_eq!(
-                q!(harness, t => t.replays_list_with_modes(&a.id, limit, offset)),
+                q!(harness, replays_list_with_modes(&a.id, limit, before)),
                 expected,
                 "limit {limit} offset {offset}",
             );
         }
 
-        let batched = q!(harness, t => t.replays_list_with_modes(&a.id, 10, 0));
+        let batched = q!(harness, replays_list_with_modes(&a.id, 10, None));
         let ids: Vec<&str> = batched.iter().map(|entry| entry.id.as_str()).collect();
         assert_eq!(ids, order);
         for missing in [&no_result, &no_log, &live, &others] {
             assert!(!ids.contains(&missing.as_str()), "{missing}");
         }
-        let mode_of = |id: &str| {
-            batched
-                .iter()
-                .find(|entry| entry.id == id)
-                .map(|entry| j(&entry.mode))
-        };
+        let mode_of = |id: &str| batched.iter().find(|entry| entry.id == id).map(|entry| j(&entry.mode));
         assert_eq!(mode_of(&plain), Some(Value::Null));
         assert_eq!(mode_of(&rematch_id), Some(json!("random")));
         assert_eq!(mode_of(&room_match), Some(json!("bo1")));
@@ -7807,12 +6678,10 @@ mod replays {
 mod purge_expired {
     use super::*;
 
-    /// Retention.
     async fn deletes_attempts_and_finished_logs_older_than_the_cutoffs_and_nothing_newer(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let day: i64 = 86_400_000;
         let old: CodeAttempt = from(json!({
@@ -7821,16 +6690,16 @@ mod purge_expired {
         let new: CodeAttempt = from(json!({
             "profileId": a.id, "ipHash": "ip-new", "result": "rejected", "reason": "missing", "at": now - 29 * day,
         }));
-        q!(harness, t => t.codes_log_attempt(&old));
-        q!(harness, t => t.codes_log_attempt(&new));
+        q!(harness, codes_log_attempt(&old));
+        q!(harness, codes_log_attempt(&new));
 
         let (old_match, recent_match, live_match) = (id(), id(), id());
         for match_id in [&old_match, &recent_match, &live_match] {
-            q!(harness, t => t.matches_create(&match_row(match_id, &a.id, &b.id, harness, now)));
-            q!(harness, t => t.matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
+            q!(harness, matches_create(&match_row(match_id, &a.id, &b.id, harness, now)));
+            q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
         }
-        q!(harness, t => t.matches_finish(&old_match, now - 91 * day));
-        q!(harness, t => t.matches_finish(&recent_match, now - 89 * day));
+        q!(harness, matches_finish(&old_match, now - 91 * day));
+        q!(harness, matches_finish(&recent_match, now - 89 * day));
 
         let cutoffs: RetentionPurgeInput = from(json!({
             "codeAttemptsBefore": now - 30 * day,
@@ -7838,30 +6707,29 @@ mod purge_expired {
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
         }));
-        let purged = q!(harness, t => t.purge_expired(&cutoffs));
+        let purged = q!(harness, purge_expired(&cutoffs));
         assert_eq!(
             j(&purged),
             json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
-        assert_eq!(q!(harness, t => t.codes_count_attempts_by_ip("ip-old", 0)), 0);
-        assert_eq!(q!(harness, t => t.codes_count_attempts_by_ip("ip-new", 0)), 1);
-        assert!(q!(harness, t => t.matches_actions(&old_match)).is_empty());
-        assert_eq!(q!(harness, t => t.matches_actions(&recent_match)).len(), 1);
-        assert_eq!(q!(harness, t => t.matches_actions(&live_match)).len(), 1);
-        assert!(q!(harness, t => t.matches_get(&old_match)).is_some());
+        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-old", 0)), 0);
+        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-new", 0)), 1);
+        assert!(q!(harness, matches_actions(&old_match)).is_empty());
+        assert_eq!(q!(harness, matches_actions(&recent_match)).len(), 1);
+        assert_eq!(q!(harness, matches_actions(&live_match)).len(), 1);
+        assert!(q!(harness, matches_get(&old_match)).is_some());
     }
 
     both_stores!(deletes_attempts_and_finished_logs_older_than_the_cutoffs_and_nothing_newer);
 }
 
-/// R1442: the play telemetry (migration 0029), keyed by match and seat, naming no profile.
+/// R1442 (migration 0029): keyed by match and seat, naming no profile.
 mod r1442_play_telemetry {
     use super::*;
 
     const DAY: i64 = 86_400_000;
 
-    /// One match's telemetry: a timing per seat, an emote, both seats' signals. `think_ms` is the
-    /// first timing's think time, so a second write can differ from the first in its values alone.
+    /// A timing per seat, an emote, both seats' signals; `think_ms` lets a second write differ.
     fn telemetry(match_id: &str, think_ms: i64) -> PlayTelemetry {
         from(json!({
             "actionTimings": [
@@ -7896,27 +6764,20 @@ mod r1442_play_telemetry {
         }))
     }
 
-    /// A match between `p1` and `p2`, finished at `ended_at` when it is given, else live.
     async fn a_match(harness: &StoreHarness, p1: &str, p2: &str, ended_at: Option<i64>) -> String {
         let match_id = id();
         let now = harness.now();
-        q!(harness, t => t.matches_create(&match_row(&match_id, p1, p2, harness, now)));
+        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, now)));
         if let Some(at) = ended_at {
-            q!(harness, t => t.matches_finish(&match_id, at));
+            q!(harness, matches_finish(&match_id, at));
         }
         match_id
     }
 
-    /// Which seats a match's rows of each table name, in the read's order.
     async fn seats_of(harness: &StoreHarness, match_id: &str) -> Value {
-        let held = j(&q!(harness, t => t.play_telemetry_of(match_id)));
+        let held = j(&q!(harness, play_telemetry_of(match_id)));
         let seats = |table: &str| -> Vec<Value> {
-            held[table]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|row| row["seat"].clone())
-                .collect()
+            held[table].as_array().into_iter().flatten().map(|row| row["seat"].clone()).collect()
         };
         json!({
             "timings": seats("actionTimings"),
@@ -7926,63 +6787,48 @@ mod r1442_play_telemetry {
     }
 
     async fn round_trips_and_a_second_write_changes_nothing(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let match_id = a_match(harness, &a.id, &b.id, Some(harness.now())).await;
         let written = telemetry(&match_id, 1_500);
-        q!(harness, t => t.play_telemetry_insert(&written));
-        assert_eq!(j(&q!(harness, t => t.play_telemetry_of(&match_id))), j(&written));
+        q!(harness, play_telemetry_insert(&written));
+        assert_eq!(j(&q!(harness, play_telemetry_of(&match_id))), j(&written));
 
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&match_id, 9_999)));
-        assert_eq!(j(&q!(harness, t => t.play_telemetry_of(&match_id))), j(&written));
-        assert_eq!(
-            j(&q!(harness, t => t.play_telemetry_timings())),
-            j(&written.action_timings)
-        );
-        assert_eq!(
-            j(&q!(harness, t => t.play_telemetry_of(&id()))),
-            j(&PlayTelemetry::default())
-        );
+        q!(harness, play_telemetry_insert(&telemetry(&match_id, 9_999)));
+        assert_eq!(j(&q!(harness, play_telemetry_of(&match_id))), j(&written));
+        assert_eq!(j(&q!(harness, play_telemetry_timings())), j(&written.action_timings));
+        assert_eq!(j(&q!(harness, play_telemetry_of(&id()))), j(&PlayTelemetry::default()));
     }
 
     async fn a_rematch_note_marks_only_its_seat(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let match_id = a_match(harness, &a.id, &b.id, Some(harness.now())).await;
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&match_id, 1_500)));
+        q!(harness, play_telemetry_insert(&telemetry(&match_id, 1_500)));
         let marks = |held: &Value| -> Vec<(bool, bool)> {
             held["matchSignals"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|row| {
-                    (
-                        row["rematchOffered"] == json!(true),
-                        row["rematchAccepted"] == json!(true),
-                    )
-                })
+                .map(|row| (row["rematchOffered"] == json!(true), row["rematchAccepted"] == json!(true)))
                 .collect()
         };
 
-        q!(harness, t => t.play_telemetry_note_rematch(&match_id, from(json!("p1")), false));
-        let held = j(&q!(harness, t => t.play_telemetry_of(&match_id)));
+        q!(harness, play_telemetry_note_rematch(&match_id, from(json!("p1")), false));
+        let held = j(&q!(harness, play_telemetry_of(&match_id)));
         assert_eq!(marks(&held), vec![(true, false), (false, false)]);
 
-        q!(harness, t => t.play_telemetry_note_rematch(&match_id, from(json!("p2")), true));
-        // A later offer that made nothing never takes back a rematch that was made.
-        q!(harness, t => t.play_telemetry_note_rematch(&match_id, from(json!("p2")), false));
-        let held = j(&q!(harness, t => t.play_telemetry_of(&match_id)));
+        q!(harness, play_telemetry_note_rematch(&match_id, from(json!("p2")), true));
+        q!(harness, play_telemetry_note_rematch(&match_id, from(json!("p2")), false));
+        let held = j(&q!(harness, play_telemetry_of(&match_id)));
         assert_eq!(marks(&held), vec![(true, false), (true, true)]);
         assert_eq!(held["matchSignals"][1]["timeouts"], 2);
 
-        q!(harness, t => t.play_telemetry_note_rematch(&id(), from(json!("p1")), true));
+        q!(harness, play_telemetry_note_rematch(&id(), from(json!("p1")), true));
     }
 
     async fn rows_for_a_match_the_store_does_not_hold_are_refused_and_the_result_stands(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let match_id = a_match(harness, &a.id, &b.id, None).await;
         let result: ResultRow = from(json!({
@@ -7995,42 +6841,28 @@ mod r1442_play_telemetry {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1016, 984],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.matches_finish(&match_id, now));
+        q!(harness, results_insert(&result));
+        q!(harness, matches_finish(&match_id, now));
 
         let mut stray = telemetry(&match_id, 1_500);
         stray.match_signals[1].match_id = id();
-        let refused = call!(harness, t => t.play_telemetry_insert(&stray));
-        assert!(
-            refused.is_err(),
-            "{}: a row naming no match was written",
-            harness.name
-        );
+        let refused = call!(harness, play_telemetry_insert(&stray));
+        assert!(refused.is_err(), "{}: a row naming no match was written", harness.name);
 
-        assert_eq!(
-            j(&q!(harness, t => t.play_telemetry_of(&match_id))),
-            j(&PlayTelemetry::default())
-        );
-        assert_eq!(
-            j(&must(
-                q!(harness, t => t.results_get_by_match(&match_id)),
-                "the result"
-            )),
-            j(&result)
-        );
+        assert_eq!(j(&q!(harness, play_telemetry_of(&match_id))), j(&PlayTelemetry::default()));
+        assert_eq!(j(&must(q!(harness, results_get_by_match(&match_id)), "the result")), j(&result));
     }
 
     async fn deleting_an_account_deletes_its_seats_rows_only(harness: &StoreHarness) {
-        let gone = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [gone, other] = active_profiles(harness).await;
         let now = harness.now();
         let first = a_match(harness, &gone.id, &other.id, Some(now)).await;
         let second = a_match(harness, &other.id, &gone.id, Some(now)).await;
         for match_id in [&first, &second] {
-            q!(harness, t => t.play_telemetry_insert(&telemetry(match_id, 1_500)));
+            q!(harness, play_telemetry_insert(&telemetry(match_id, 1_500)));
         }
 
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
 
         assert_eq!(
             seats_of(harness, &first).await,
@@ -8043,44 +6875,36 @@ mod r1442_play_telemetry {
     }
 
     async fn no_write_after_an_account_is_deleted_puts_its_seats_rows_back(harness: &StoreHarness) {
-        let gone = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
-        let also_gone = active_profile(harness, None).await;
+        let [gone, other, also_gone] = active_profiles(harness).await;
         let now = harness.now();
-        // Both finished with a log and no telemetry yet, as a match from before 0029 is, or one whose
-        // telemetry write failed.
         let kept = a_match(harness, &gone.id, &other.id, Some(now - DAY)).await;
         let orphaned = a_match(harness, &gone.id, &also_gone.id, Some(now - DAY)).await;
         for match_id in [&kept, &orphaned] {
-            q!(harness, t => t.matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
+            q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
         }
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
-        assert!(q!(harness, t => t.profiles_remove(&also_gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&also_gone.id)));
 
-        assert_eq!(q!(harness, t => t.play_telemetry_unfolded()), vec![kept.clone()]);
+        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![kept.clone()]);
 
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&kept, 1_500)));
+        q!(harness, play_telemetry_insert(&telemetry(&kept, 1_500)));
         assert_eq!(
             seats_of(harness, &kept).await,
             json!({ "timings": ["p2"], "emotes": ["p2"], "signals": ["p2"] })
         );
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&orphaned, 1_500)));
-        assert_eq!(
-            j(&q!(harness, t => t.play_telemetry_of(&orphaned))),
-            j(&PlayTelemetry::default())
-        );
-        assert!(q!(harness, t => t.play_telemetry_unfolded()).is_empty());
+        q!(harness, play_telemetry_insert(&telemetry(&orphaned, 1_500)));
+        assert_eq!(j(&q!(harness, play_telemetry_of(&orphaned))), j(&PlayTelemetry::default()));
+        assert!(q!(harness, play_telemetry_unfolded()).is_empty());
     }
 
     async fn the_purge_deletes_telemetry_past_its_cutoff(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let old = a_match(harness, &a.id, &b.id, Some(now - 366 * DAY)).await;
         let recent = a_match(harness, &a.id, &b.id, Some(now - 364 * DAY)).await;
         let live = a_match(harness, &a.id, &b.id, None).await;
         for match_id in [&old, &recent, &live] {
-            q!(harness, t => t.play_telemetry_insert(&telemetry(match_id, 1_500)));
+            q!(harness, play_telemetry_insert(&telemetry(match_id, 1_500)));
         }
 
         let cutoffs: RetentionPurgeInput = from(json!({
@@ -8089,27 +6913,20 @@ mod r1442_play_telemetry {
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
         }));
-        let purged = q!(harness, t => t.purge_expired(&cutoffs));
+        let purged = q!(harness, purge_expired(&cutoffs));
         assert_eq!(
             j(&purged),
             json!({ "codeAttempts": 0, "matchActions": 0, "playTelemetry": 5, "gameRecords": 0 })
         );
-        assert_eq!(
-            j(&q!(harness, t => t.play_telemetry_of(&old))),
-            j(&PlayTelemetry::default())
-        );
+        assert_eq!(j(&q!(harness, play_telemetry_of(&old))), j(&PlayTelemetry::default()));
         for kept in [&recent, &live] {
-            assert_eq!(
-                j(&q!(harness, t => t.play_telemetry_of(kept))),
-                j(&telemetry(kept, 1_500))
-            );
+            assert_eq!(j(&q!(harness, play_telemetry_of(kept))), j(&telemetry(kept, 1_500)));
         }
-        assert!(q!(harness, t => t.matches_get(&old)).is_some());
+        assert!(q!(harness, matches_get(&old)).is_some());
     }
 
     async fn unfolded_lists_finished_matches_with_a_log_and_no_timings(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let later = a_match(harness, &a.id, &b.id, Some(now - DAY)).await;
         let earlier = a_match(harness, &a.id, &b.id, Some(now - 2 * DAY)).await;
@@ -8117,24 +6934,20 @@ mod r1442_play_telemetry {
         a_match(harness, &a.id, &b.id, Some(now - 4 * DAY)).await;
         let live = a_match(harness, &a.id, &b.id, None).await;
         for match_id in [&later, &earlier, &folded, &live] {
-            q!(harness, t => t.matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
+            q!(harness, matches_append_actions(&[action_row(match_id, 1, "p1", "n1", now)]));
         }
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&folded, 1_500)));
+        q!(harness, play_telemetry_insert(&telemetry(&folded, 1_500)));
         let signals_only = PlayTelemetry {
             match_signals: telemetry(&later, 1_500).match_signals,
             ..PlayTelemetry::default()
         };
-        q!(harness, t => t.play_telemetry_insert(&signals_only));
+        q!(harness, play_telemetry_insert(&signals_only));
 
-        assert_eq!(
-            q!(harness, t => t.play_telemetry_unfolded()),
-            vec![earlier, later]
-        );
+        assert_eq!(q!(harness, play_telemetry_unfolded()), vec![earlier, later]);
     }
 
-    /// A finished match between `p1` and `p2`, ranked or not, with its result and its telemetry. A
-    /// `swapped` one ended after a Glitch's swap (R677), so its result credits each seat to the
-    /// account that began in the other.
+    /// Ranked or not, with result and telemetry. A `swapped` one ended after a Glitch's swap (R677),
+    /// crediting each seat to the account that began in the other.
     async fn finished_with(
         harness: &StoreHarness,
         players: (&str, &str),
@@ -8148,13 +6961,9 @@ mod r1442_play_telemetry {
         let now = harness.now();
         let mut row = match_row(&match_id, players.0, players.1, harness, now);
         row.ranked = ranked.then_some(true);
-        q!(harness, t => t.matches_create(&row));
-        q!(harness, t => t.matches_finish(&match_id, now));
-        let credited = if swapped {
-            [players.1, players.0]
-        } else {
-            [players.0, players.1]
-        };
+        q!(harness, matches_create(&row));
+        q!(harness, matches_finish(&match_id, now));
+        let credited = if swapped { [players.1, players.0] } else { [players.0, players.1] };
         let result: ResultRow = from(json!({
             "matchId": match_id,
             "players": credited,
@@ -8165,32 +6974,17 @@ mod r1442_play_telemetry {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1000, 1000],
         }));
-        q!(harness, t => t.results_insert(&result));
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&match_id, 1_500)));
+        q!(harness, results_insert(&result));
+        q!(harness, play_telemetry_insert(&telemetry(&match_id, 1_500)));
         match_id
     }
 
-    /// R639000: `timing-fit`'s reads: every emote, and every signals row beside how its match ended.
     async fn r639000_the_fit_reads_hold_emotes_and_signals_with_outcomes(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        // Ranked and won by `a` in p1: a rematch could follow.
+        let [a, b] = active_profiles(harness).await;
         let won = finished_with(harness, (&a.id, &b.id), false, true, Some(&a.id), "concede", 7).await;
-        // Unranked, and a draw: no winner, and no rematch the ladder fits on.
         let drawn = finished_with(harness, (&b.id, &a.id), false, false, None, "draw-accepted", 9).await;
-        // Ranked, won by `a` in p2, but a game of a series.
-        let series_game = finished_with(
-            harness,
-            (&b.id, &a.id),
-            false,
-            true,
-            Some(&a.id),
-            "hero-death",
-            11,
-        )
-        .await;
-        // Ranked, won by `a`, who began in p1 and played p2 after a Glitch's swap: the seat it began
-        // in won, whatever the result credits.
+        let series_game =
+            finished_with(harness, (&b.id, &a.id), false, true, Some(&a.id), "hero-death", 11).await;
         let swapped = finished_with(harness, (&a.id, &b.id), true, true, Some(&a.id), "hero-death", 13).await;
         let now = harness.now();
         let series: SeriesRow = from(json!({
@@ -8217,37 +7011,20 @@ mod r1442_play_telemetry {
             "endedAt": null,
             "version": 1,
         }));
-        q!(harness, t => t.series_create(&series));
+        q!(harness, series_create(&series));
         let live = a_match(harness, &a.id, &b.id, None).await;
-        q!(harness, t => t.play_telemetry_insert(&telemetry(&live, 1_500)));
+        q!(harness, play_telemetry_insert(&telemetry(&live, 1_500)));
 
-        let mut matches = [
-            won.clone(),
-            drawn.clone(),
-            series_game.clone(),
-            swapped.clone(),
-            live.clone(),
-        ];
+        let mut matches = [won.clone(), drawn.clone(), series_game.clone(), swapped.clone(), live.clone()];
         matches.sort();
-        let emotes = q!(harness, t => t.play_telemetry_emotes());
+        let emotes = q!(harness, play_telemetry_emotes());
         let expected: Vec<Value> = matches
             .iter()
-            .flat_map(|match_id| {
-                telemetry(match_id, 1_500)
-                    .emote_events
-                    .iter()
-                    .map(j)
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|match_id| telemetry(match_id, 1_500).emote_events.iter().map(j).collect::<Vec<_>>())
             .collect();
-        assert_eq!(
-            emotes.iter().map(j).collect::<Vec<_>>(),
-            expected,
-            "{}",
-            harness.name
-        );
+        assert_eq!(emotes.iter().map(j).collect::<Vec<_>>(), expected, "{}", harness.name);
 
-        let outcomes = q!(harness, t => t.play_telemetry_outcomes());
+        let outcomes = q!(harness, play_telemetry_outcomes());
         let read: Vec<(String, Value, Value, Value, i64, bool)> = outcomes
             .iter()
             .map(|row| {
@@ -8264,54 +7041,12 @@ mod r1442_play_telemetry {
         let mut ended = vec![
             (won.clone(), json!("p1"), json!(true), json!("concede"), 7, true),
             (won.clone(), json!("p2"), json!(false), json!("concede"), 7, true),
-            (
-                drawn.clone(),
-                json!("p1"),
-                Value::Null,
-                json!("draw-accepted"),
-                9,
-                false,
-            ),
-            (
-                drawn.clone(),
-                json!("p2"),
-                Value::Null,
-                json!("draw-accepted"),
-                9,
-                false,
-            ),
-            (
-                series_game.clone(),
-                json!("p1"),
-                json!(false),
-                json!("hero-death"),
-                11,
-                false,
-            ),
-            (
-                series_game.clone(),
-                json!("p2"),
-                json!(true),
-                json!("hero-death"),
-                11,
-                false,
-            ),
-            (
-                swapped.clone(),
-                json!("p1"),
-                json!(true),
-                json!("hero-death"),
-                13,
-                true,
-            ),
-            (
-                swapped.clone(),
-                json!("p2"),
-                json!(false),
-                json!("hero-death"),
-                13,
-                true,
-            ),
+            (drawn.clone(), json!("p1"), Value::Null, json!("draw-accepted"), 9, false),
+            (drawn.clone(), json!("p2"), Value::Null, json!("draw-accepted"), 9, false),
+            (series_game.clone(), json!("p1"), json!(false), json!("hero-death"), 11, false),
+            (series_game.clone(), json!("p2"), json!(true), json!("hero-death"), 11, false),
+            (swapped.clone(), json!("p1"), json!(true), json!("hero-death"), 13, true),
+            (swapped.clone(), json!("p2"), json!(false), json!("hero-death"), 13, true),
         ];
         ended.sort_by(|x, y| x.0.cmp(&y.0).then(x.1.to_string().cmp(&y.1.to_string())));
         assert_eq!(read, ended, "{}", harness.name);
@@ -8333,7 +7068,6 @@ mod r1442_play_telemetry {
 }
 
 // The ladder bots (R1453, R1454, R1452, migration 0032)
-
 mod bots {
     use super::*;
 
@@ -8374,7 +7108,6 @@ mod bots {
         }))
     }
 
-    /// R641000: a Conquest ticket, its trio frozen in.
     fn conquest_ticket(harness: &StoreHarness, profile_id: &str) -> Ticket {
         from(spread(
             j(&ticket(harness, profile_id)),
@@ -8382,11 +7115,10 @@ mod bots {
         ))
     }
 
-    /// A finished match between `p1` and `p2` that ended at `ended_at`, with its result.
     async fn played(harness: &StoreHarness, p1: &str, p2: &str, ended_at: i64) -> String {
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, p1, p2, harness, ended_at)));
-        q!(harness, t => t.matches_finish(&match_id, ended_at));
+        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, ended_at)));
+        q!(harness, matches_finish(&match_id, ended_at));
         let result: ResultRow = from(json!({
             "matchId": match_id,
             "players": [p1, p2],
@@ -8397,7 +7129,7 @@ mod bots {
             "ratingBefore": [1000, 1000],
             "ratingAfter": [1000, 1000],
         }));
-        q!(harness, t => t.results_insert(&result));
+        q!(harness, results_insert(&result));
         match_id
     }
 
@@ -8405,27 +7137,18 @@ mod bots {
         let now = harness.now();
         let older = new_bot(0, now - 3 * DAY, 800.0);
         let newer = new_bot(4, now - DAY, 1200.0);
-        q!(harness, t => t.bots_create(&newer));
-        q!(harness, t => t.bots_create(&older));
+        q!(harness, bots_create(&newer));
+        q!(harness, bots_create(&older));
 
-        let listed = q!(harness, t => t.bots_list());
+        let listed = q!(harness, bots_list());
         assert_eq!(
-            listed
-                .iter()
-                .map(|bot| bot.profile_id.clone())
-                .collect::<Vec<_>>(),
+            listed.iter().map(|bot| bot.profile_id.clone()).collect::<Vec<_>>(),
             vec![older.profile_id.clone(), newer.profile_id.clone()],
             "oldest profile first"
         );
         let first = &listed[0];
         assert_eq!(
-            (
-                first.strength,
-                first.speed,
-                first.persona,
-                first.active_from_hour,
-                first.active_hours
-            ),
+            (first.strength, first.speed, first.persona, first.active_from_hour, first.active_hours),
             (0, 1.25, PersonaName::Polite, 9, 12)
         );
         assert_eq!(first.created_at, now - 3 * DAY);
@@ -8433,20 +7156,12 @@ mod bots {
         assert!(first.decks.is_empty() && first.decks_catalog_version.is_none());
         assert!(first.retired_at.is_none() && first.in_match_id.is_none());
 
-        // The profile is an active one of kind bot, named the default `Player#n` (R1434), and its R610
-        // row starts at its seed rating with no games.
-        let profile = must(
-            q!(harness, t => t.profiles_get_by_id(&older.profile_id)),
-            "the bot's profile",
-        );
+        let profile = must(q!(harness, profiles_get_by_id(&older.profile_id)), "the bot's profile");
         assert_eq!(profile.kind, ProfileKind::Bot);
         assert_eq!(profile.status, ProfileStatus::Active);
         assert_eq!(profile.username_base, "Player");
         assert!(profile.username_tag.is_some());
-        let rating = must(
-            q!(harness, t => t.ranked_bot(&older.profile_id, Ladder::Constructed)),
-            "its R610 row",
-        );
+        let rating = must(q!(harness, ranked_bot(&older.profile_id, Ladder::Constructed)), "its R610 row");
         assert_eq!((rating.glicko.rating, rating.games), (800.0, 0));
 
         let person = active_profile(harness, None).await;
@@ -8456,256 +7171,213 @@ mod bots {
     async fn r1454_retire_and_decks(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
 
-        q!(harness, t => t.bots_set_retired(&bot.profile_id, Some(now)));
-        assert_eq!(q!(harness, t => t.bots_list())[0].retired_at, Some(now));
-        q!(harness, t => t.bots_set_retired(&bot.profile_id, None));
-        assert_eq!(q!(harness, t => t.bots_list())[0].retired_at, None);
+        q!(harness, bots_set_retired(&bot.profile_id, Some(now)));
+        assert_eq!(q!(harness, bots_list())[0].retired_at, Some(now));
+        q!(harness, bots_set_retired(&bot.profile_id, None));
+        assert_eq!(q!(harness, bots_list())[0].retired_at, None);
 
         let decks = vec![deck(harness)];
-        q!(harness, t => t.bots_set_decks(&bot.profile_id, &decks, "core-9"));
-        let listed = q!(harness, t => t.bots_list());
+        q!(harness, bots_set_decks(&bot.profile_id, &decks, "core-9"));
+        let listed = q!(harness, bots_list());
         assert_eq!(listed[0].decks, decks);
         assert_eq!(listed[0].decks_catalog_version.as_deref(), Some("core-9"));
 
         let unknown = id();
-        assert!(call!(harness, t => t.bots_set_retired(&unknown, Some(now))).is_err());
-        assert!(call!(harness, t => t.bots_set_decks(&unknown, &decks, "core-9")).is_err());
+        assert!(call!(harness, bots_set_retired(&unknown, Some(now))).is_err());
+        assert!(call!(harness, bots_set_decks(&unknown, &decks, "core-9")).is_err());
     }
 
     async fn r1453_claim_for_bot_is_single_shot(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let ta = ticket(harness, &a.id);
         let tb = ticket(harness, &b.id);
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
         let match_id = id();
-        assert!(q!(harness, t => t.tickets_claim_for_bot(&ta.id, &bot.profile_id, &match_id, now)));
-        let claimed = j(&must(q!(harness, t => t.tickets_get(&ta.id)), "ticket a"));
+        assert!(q!(harness, tickets_claim_for_bot(&ta.id, &bot.profile_id, &match_id, now)));
+        let claimed = j(&must(q!(harness, tickets_get(&ta.id)), "ticket a"));
         assert_eq!(claimed["status"], "matched");
         assert_eq!(claimed["matchId"], match_id.as_str());
-        assert_eq!(
-            q!(harness, t => t.bots_list())[0].in_match_id.as_deref(),
-            Some(match_id.as_str())
-        );
+        assert_eq!(q!(harness, bots_list())[0].in_match_id.as_deref(), Some(match_id.as_str()));
 
-        assert!(!q!(harness, t => t.tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
-        assert!(!q!(harness, t => t.tickets_claim_for_bot(&tb.id, &bot.profile_id, &id(), now)));
-        assert_eq!(
-            j(&must(q!(harness, t => t.tickets_get(&tb.id)), "ticket b"))["status"],
-            "open"
-        );
+        assert!(!q!(harness, tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
+        assert!(!q!(harness, tickets_claim_for_bot(&tb.id, &bot.profile_id, &id(), now)));
+        assert_eq!(j(&must(q!(harness, tickets_get(&tb.id)), "ticket b"))["status"], "open");
 
         let retired = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&retired));
-        q!(harness, t => t.bots_set_retired(&retired.profile_id, Some(now)));
-        assert!(!q!(harness, t => t.tickets_claim_for_bot(&tb.id, &retired.profile_id, &id(), now)));
-        assert!(!q!(harness, t => t.tickets_claim_for_bot(&tb.id, &a.id, &id(), now)));
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 1);
+        q!(harness, bots_create(&retired));
+        q!(harness, bots_set_retired(&retired.profile_id, Some(now)));
+        assert!(!q!(harness, tickets_claim_for_bot(&tb.id, &retired.profile_id, &id(), now)));
+        assert!(!q!(harness, tickets_claim_for_bot(&tb.id, &a.id, &id(), now)));
+        assert_eq!(q!(harness, tickets_count_open()), 1);
     }
 
     async fn r1453_a_pair_claim_that_lost_to_a_bot_leaves_the_other_ticket_queued(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let ta = ticket(harness, &a.id);
         let tb = ticket(harness, &b.id);
-        q!(harness, t => t.tickets_insert(&ta));
-        q!(harness, t => t.tickets_insert(&tb));
+        q!(harness, tickets_insert(&ta));
+        q!(harness, tickets_insert(&tb));
 
-        // A sweep claimed `a` for the bot while another listed `a` and `b` as a pair.
-        assert!(q!(harness, t => t.tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
-        assert!(!q!(harness, t => t.tickets_claim_pair(&ta.id, &tb.id, &id(), now)));
-        let left = j(&must(q!(harness, t => t.tickets_get(&tb.id)), "ticket b"));
+        // A sweep claimed `a` while another listed `a` and `b` as a pair.
+        assert!(q!(harness, tickets_claim_for_bot(&ta.id, &bot.profile_id, &id(), now)));
+        assert!(!q!(harness, tickets_claim_pair(&ta.id, &tb.id, &id(), now)));
+        let left = j(&must(q!(harness, tickets_get(&tb.id)), "ticket b"));
         assert_eq!(left["status"], "open");
         assert!(left["matchId"].is_null());
-        assert_eq!(q!(harness, t => t.tickets_count_open()), 1);
+        assert_eq!(q!(harness, tickets_count_open()), 1);
     }
 
     async fn r1453_recent_opponents_newest_first(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         played(harness, &a.id, &b.id, now - 3 * DAY).await;
         played(harness, &c.id, &a.id, now - 2 * DAY).await;
         played(harness, &a.id, &b.id, now - DAY).await;
         played(harness, &b.id, &c.id, now).await;
 
+        assert_eq!(q!(harness, results_recent_opponents(&a.id, 2)), vec![b.id.clone(), c.id.clone()]);
         assert_eq!(
-            q!(harness, t => t.results_recent_opponents(&a.id, 2)),
-            vec![b.id.clone(), c.id.clone()]
-        );
-        assert_eq!(
-            q!(harness, t => t.results_recent_opponents(&a.id, 5)),
+            q!(harness, results_recent_opponents(&a.id, 5)),
             vec![b.id.clone(), c.id.clone(), b.id.clone()]
         );
-        assert!(q!(harness, t => t.results_recent_opponents(&id(), 5)).is_empty());
+        assert!(q!(harness, results_recent_opponents(&id(), 5)).is_empty());
     }
 
     async fn r1454_active_humans_skip_bots(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let bot = new_bot(2, now - 30 * DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         played(harness, &a.id, &bot.profile_id, now - DAY).await;
         played(harness, &a.id, &b.id, now - 10 * DAY).await;
 
-        assert_eq!(q!(harness, t => t.results_count_active_humans(now - 7 * DAY)), 1);
-        assert_eq!(q!(harness, t => t.results_count_active_humans(now - 11 * DAY)), 2);
-        assert_eq!(q!(harness, t => t.results_count_active_humans(now)), 0);
+        assert_eq!(q!(harness, results_count_active_humans(now - 7 * DAY)), 1);
+        assert_eq!(q!(harness, results_count_active_humans(now - 11 * DAY)), 2);
+        assert_eq!(q!(harness, results_count_active_humans(now)), 0);
     }
 
     async fn r1454_a_claim_that_never_started_is_released(harness: &StoreHarness) {
         const MINUTE: i64 = 60_000;
         let now = harness.now();
-        // Claimed two minutes ago, its player put in the match, and never started: a cut-off start.
         let cut = new_bot(2, now - DAY, 1000.0);
         let a = active_profile(harness, None).await;
-        // Claimed just now: a start still going on.
         let going = new_bot(2, now - DAY, 1000.0);
         let b = active_profile(harness, None).await;
-        // Claimed two minutes ago and started: a match in play.
         let playing = new_bot(2, now - DAY, 1000.0);
         let c = active_profile(harness, None).await;
         let mut claims = Vec::new();
-        for (bot, person, at) in [
-            (&cut, &a, now - 2 * MINUTE),
-            (&going, &b, now),
-            (&playing, &c, now - 2 * MINUTE),
-        ] {
-            q!(harness, t => t.bots_create(bot));
+        for (bot, person, at) in
+            [(&cut, &a, now - 2 * MINUTE), (&going, &b, now), (&playing, &c, now - 2 * MINUTE)]
+        {
+            q!(harness, bots_create(bot));
             let ticket = ticket(harness, &person.id);
-            q!(harness, t => t.tickets_insert(&ticket));
+            q!(harness, tickets_insert(&ticket));
             let match_id = id();
-            assert!(q!(harness, t => t.tickets_claim_for_bot(&ticket.id, &bot.profile_id, &match_id, at)));
-            q!(harness, t => t.profiles_set_in_match(&person.id, Some(&match_id)));
+            assert!(q!(harness, tickets_claim_for_bot(&ticket.id, &bot.profile_id, &match_id, at)));
+            q!(harness, profiles_set_in_match(&person.id, Some(&match_id)));
             claims.push((ticket.id, match_id));
         }
         let started = &claims[2].1;
-        q!(harness, t => t.matches_create(&match_row(started, &c.id, &playing.profile_id, harness, now - 2 * MINUTE)));
+        q!(
+            harness,
+            matches_create(&match_row(started, &c.id, &playing.profile_id, harness, now - 2 * MINUTE))
+        );
 
-        assert_eq!(
-            q!(harness, t => t.bots_release_stale_starts(now - MINUTE)),
-            vec![cut.profile_id.clone()]
-        );
+        assert_eq!(q!(harness, bots_release_stale_starts(now - MINUTE)), vec![cut.profile_id.clone()]);
         let in_match = |bots: &[BotRow], bot: &NewBot| {
-            bots.iter()
-                .find(|row| row.profile_id == bot.profile_id)
-                .and_then(|row| row.in_match_id.clone())
+            bots.iter().find(|row| row.profile_id == bot.profile_id).and_then(|row| row.in_match_id.clone())
         };
-        let bots = q!(harness, t => t.bots_list());
+        let bots = q!(harness, bots_list());
         assert_eq!(in_match(&bots, &cut), None, "the cut-off start's bot is free");
-        assert_eq!(
-            in_match(&bots, &going),
-            Some(claims[1].1.clone()),
-            "a start going on keeps its bot"
-        );
-        assert_eq!(
-            in_match(&bots, &playing),
-            Some(started.clone()),
-            "a match in play keeps its bot"
-        );
-        let person = must(q!(harness, t => t.profiles_get_by_id(&a.id)), "player a");
+        assert_eq!(in_match(&bots, &going), Some(claims[1].1.clone()), "a start going on keeps its bot");
+        assert_eq!(in_match(&bots, &playing), Some(started.clone()), "a match in play keeps its bot");
+        let person = must(q!(harness, profiles_get_by_id(&a.id)), "player a");
         assert_eq!(person.in_match_id, None, "its player is let go with it");
-        let kept = must(q!(harness, t => t.profiles_get_by_id(&b.id)), "player b");
+        let kept = must(q!(harness, profiles_get_by_id(&b.id)), "player b");
         assert_eq!(kept.in_match_id, Some(claims[1].1.clone()));
-        let ticket = j(&must(
-            q!(harness, t => t.tickets_get(&claims[0].0)),
-            "the cut-off ticket",
-        ));
+        let ticket = j(&must(q!(harness, tickets_get(&claims[0].0)), "the cut-off ticket"));
         assert_eq!(ticket["status"], "matched", "the ticket stays claimed");
         assert!(ticket["matchId"].is_null(), "{ticket}");
 
-        assert!(q!(harness, t => t.bots_release_stale_starts(now - MINUTE)).is_empty());
+        assert!(q!(harness, bots_release_stale_starts(now - MINUTE)).is_empty());
     }
 
     async fn r1454_r1450_the_reaper_lets_a_bot_claim_go_that_never_started(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let person = active_profile(harness, None).await;
         let queued = ticket(harness, &person.id);
-        q!(harness, t => t.tickets_insert(&queued));
+        q!(harness, tickets_insert(&queued));
         let match_id = id();
-        assert!(q!(harness, t => t.tickets_claim_for_bot(&queued.id, &bot.profile_id, &match_id, now)));
-        q!(harness, t => t.profiles_set_in_match(&person.id, Some(&match_id)));
+        assert!(q!(harness, tickets_claim_for_bot(&queued.id, &bot.profile_id, &match_id, now)));
+        q!(harness, profiles_set_in_match(&person.id, Some(&match_id)));
 
-        // The claim is a reservation like a pair's: its `ceiling_at` is the claim's time.
-        assert_eq!(q!(harness, t => t.matches_reap_open(now)), 0);
-        assert_eq!(q!(harness, t => t.matches_reap_open(now + 1)), 1);
-        let bots = q!(harness, t => t.bots_list());
-        let held = bots
-            .iter()
-            .find(|row| row.profile_id == bot.profile_id)
-            .and_then(|row| row.in_match_id.clone());
+        assert_eq!(q!(harness, matches_reap_open(now)), 0);
+        assert_eq!(q!(harness, matches_reap_open(now + 1)), 1);
+        let bots = q!(harness, bots_list());
+        let held =
+            bots.iter().find(|row| row.profile_id == bot.profile_id).and_then(|row| row.in_match_id.clone());
         assert_eq!(held, None, "the bot is free");
-        let person = must(q!(harness, t => t.profiles_get_by_id(&person.id)), "the player");
+        let person = must(q!(harness, profiles_get_by_id(&person.id)), "the player");
         assert_eq!(person.in_match_id, None, "its player is let go with it");
-        let queued = j(&must(q!(harness, t => t.tickets_get(&queued.id)), "the ticket"));
+        let queued = j(&must(q!(harness, tickets_get(&queued.id)), "the ticket"));
         assert_eq!(queued["status"], "matched", "the ticket stays claimed");
         assert!(queued["matchId"].is_null(), "{queued}");
-        assert!(q!(harness, t => t.bots_release_stale_starts(now + 1)).is_empty());
+        assert!(q!(harness, bots_release_stale_starts(now + 1)).is_empty());
     }
 
-    /// R639000: a rematch's claim on a bot, with no ticket: single-shot, a free unretired bot only,
-    /// completed by the match's start and let go like a fallback's when the start never comes.
+    /// R639000: no ticket; completed by the match's start, let go when the start never comes.
     async fn r639000_a_rematch_claims_a_free_unretired_bot_once(harness: &StoreHarness) {
         const MINUTE: i64 = 60_000;
         let now = harness.now();
         let person = active_profile(harness, None).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let players = (person.id.clone(), bot.profile_id.clone());
         let version = harness.catalog_version.clone();
 
         let match_id = id();
-        assert!(
-            q!(harness, t => t.bots_claim_for_rematch(&bot.profile_id, &players, &match_id, &version, now))
-        );
-        assert_eq!(
-            q!(harness, t => t.bots_list())[0].in_match_id.as_deref(),
-            Some(match_id.as_str())
-        );
-        assert!(!q!(harness, t => t.bots_claim_for_rematch(&bot.profile_id, &players, &id(), &version, now)));
-        q!(harness, t => t.matches_create(&match_row(&match_id, &person.id, &bot.profile_id, harness, now)));
-        let started = must(q!(harness, t => t.matches_get(&match_id)), "the rematch");
+        assert!(q!(harness, bots_claim_for_rematch(&bot.profile_id, &players, &match_id, &version, now)));
+        assert_eq!(q!(harness, bots_list())[0].in_match_id.as_deref(), Some(match_id.as_str()));
+        assert!(!q!(harness, bots_claim_for_rematch(&bot.profile_id, &players, &id(), &version, now)));
+        q!(harness, matches_create(&match_row(&match_id, &person.id, &bot.profile_id, harness, now)));
+        let started = must(q!(harness, matches_get(&match_id)), "the rematch");
         assert_eq!(started.players, players);
-        assert!(q!(harness, t => t.bots_release_stale_starts(now + MINUTE)).is_empty());
+        assert!(q!(harness, bots_release_stale_starts(now + MINUTE)).is_empty());
 
         let retired = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&retired));
-        q!(harness, t => t.bots_set_retired(&retired.profile_id, Some(now)));
+        q!(harness, bots_create(&retired));
+        q!(harness, bots_set_retired(&retired.profile_id, Some(now)));
         let with_retired = (person.id.clone(), retired.profile_id.clone());
-        assert!(
-            !q!(harness, t => t.bots_claim_for_rematch(&retired.profile_id, &with_retired, &id(), &version, now))
-        );
+        assert!(!q!(
+            harness,
+            bots_claim_for_rematch(&retired.profile_id, &with_retired, &id(), &version, now)
+        ));
         let other = active_profile(harness, None).await;
         let with_person = (person.id.clone(), other.id.clone());
-        assert!(!q!(harness, t => t.bots_claim_for_rematch(&other.id, &with_person, &id(), &version, now)));
+        assert!(!q!(harness, bots_claim_for_rematch(&other.id, &with_person, &id(), &version, now)));
 
-        // A claim whose start never came is let go as a fallback's is (R1454).
         let cut = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&cut));
+        q!(harness, bots_create(&cut));
         let with_cut = (other.id.clone(), cut.profile_id.clone());
         let cut_match = id();
-        assert!(
-            q!(harness, t => t.bots_claim_for_rematch(&cut.profile_id, &with_cut, &cut_match, &version, now - 2 * MINUTE))
-        );
-        assert_eq!(
-            q!(harness, t => t.bots_release_stale_starts(now - MINUTE)),
-            vec![cut.profile_id.clone()]
-        );
-        let freed = q!(harness, t => t.bots_list());
+        assert!(q!(
+            harness,
+            bots_claim_for_rematch(&cut.profile_id, &with_cut, &cut_match, &version, now - 2 * MINUTE)
+        ));
+        assert_eq!(q!(harness, bots_release_stale_starts(now - MINUTE)), vec![cut.profile_id.clone()]);
+        let freed = q!(harness, bots_list());
         assert!(
             freed
                 .iter()
@@ -8715,80 +7387,60 @@ mod bots {
         );
     }
 
-    /// R640002: the games the queue readout counts are every result that ended at or after the cut,
-    /// a game against a ladder bot as much as any.
+    /// R640002: at or after the cut.
     async fn r640002_counts_the_results_that_ended_since_a_bot_s_game_included(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let bot = new_bot(2, now - 30 * DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         played(harness, &a.id, &bot.profile_id, now - 1_000).await;
         played(harness, &a.id, &b.id, now - 2_000).await;
         played(harness, &b.id, &a.id, now - DAY).await;
 
-        assert_eq!(q!(harness, t => t.results_count_since(now - 2_000)), 2);
-        assert_eq!(q!(harness, t => t.results_count_since(now - 1_999)), 1);
-        assert_eq!(q!(harness, t => t.results_count_since(now - 2 * DAY)), 3);
-        assert_eq!(q!(harness, t => t.results_count_since(now + 1)), 0);
+        assert_eq!(q!(harness, results_count_since(now - 2_000)), 2);
+        assert_eq!(q!(harness, results_count_since(now - 1_999)), 1);
+        assert_eq!(q!(harness, results_count_since(now - 2 * DAY)), 3);
+        assert_eq!(q!(harness, results_count_since(now + 1)), 0);
     }
 
-    /// R640002: a ticket a bot claimed waited from its enqueue to that claim, as a pair's does.
+    /// R640002: enqueue to claim, as a pair's.
     async fn r640002_a_ticket_claimed_for_a_bot_lists_its_wait(harness: &StoreHarness) {
         let now = harness.now();
         let person = active_profile(harness, None).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
-        let queued: Ticket = from(spread(
-            j(&ticket(harness, &person.id)),
-            json!({ "enqueuedAt": now - 25_000 }),
-        ));
-        q!(harness, t => t.tickets_insert(&queued));
-        assert!(q!(harness, t => t.tickets_claim_for_bot(&queued.id, &bot.profile_id, &id(), now - 5_000)));
+        q!(harness, bots_create(&bot));
+        let queued: Ticket =
+            from(spread(j(&ticket(harness, &person.id)), json!({ "enqueuedAt": now - 25_000 })));
+        q!(harness, tickets_insert(&queued));
+        assert!(q!(harness, tickets_claim_for_bot(&queued.id, &bot.profile_id, &id(), now - 5_000)));
 
-        let waits: Vec<Value> = q!(harness, t => t.tickets_recent_waits(now - 5_000))
-            .iter()
-            .map(j)
-            .collect();
+        let waits: Vec<Value> = q!(harness, tickets_recent_waits(now - 5_000)).iter().map(j).collect();
         assert_eq!(waits, vec![json!({ "mode": "bo1", "waitedMs": 20_000 })]);
-        assert!(q!(harness, t => t.tickets_recent_waits(now - 4_999)).is_empty());
+        assert!(q!(harness, tickets_recent_waits(now - 4_999)).is_empty());
     }
 
-    /// R640000: a ladder bot's season row is marked as one and reads the bot's own R610 rating, not
-    /// its profile's; a person's carries no mark at all.
+    /// R640000: the bot's own R610 rating, not its profile's; a person's row carries no mark.
     async fn r640000_standings_mark_a_bot_s_row_and_read_its_own_rating(harness: &StoreHarness) {
         let now = harness.now();
         let person = active_profile(harness, None).await;
         let bot = new_bot(2, now - DAY, 1150.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let season: Season = from(json!({ "id": "v0.1", "patchVersion": "v0.1.1", "startedAt": now }));
-        q!(harness, t => t.ranked_create_season(&season));
+        q!(harness, ranked_create_season(&season));
         for profile_id in [&person.id, &bot.profile_id] {
-            q!(harness, t => t.ranked_put_rank(&fresh_rank("v0.1", profile_id, now)));
+            q!(harness, ranked_put_rank(&fresh_rank("v0.1", profile_id, now)));
         }
 
-        let standings: Vec<Value> = q!(harness, t => t.ranked_standings("v0.1", Ladder::Constructed))
-            .iter()
-            .map(j)
-            .collect();
+        let standings: Vec<Value> =
+            q!(harness, ranked_standings("v0.1", Ladder::Constructed)).iter().map(j).collect();
         let of = |profile_id: &str| {
-            must(
-                standings
-                    .iter()
-                    .find(|standing| standing["profileId"] == profile_id)
-                    .cloned(),
-                "a standing",
-            )
+            must(standings.iter().find(|standing| standing["profileId"] == profile_id).cloned(), "a standing")
         };
         let bot_row = of(&bot.profile_id);
         assert_eq!(bot_row["bot"], json!(true), "{bot_row}");
         assert_eq!(bot_row["rating"].as_f64(), Some(1150.0), "{bot_row}");
         assert_ne!(
-            must(
-                q!(harness, t => t.profiles_get_by_id(&bot.profile_id)),
-                "the bot's profile"
-            )
-            .rating,
+            must(q!(harness, profiles_get_by_id(&bot.profile_id)), "the bot's profile").rating,
             1150.0,
             "premise: the profile's rating is not the bot's own"
         );
@@ -8797,10 +7449,9 @@ mod bots {
         assert_eq!(person_row["rating"].as_f64(), Some(person.rating));
     }
 
-    /// #2022: the rank reads' cut of a season, its asked rows and every row from the Jlorious floor
-    /// up, answers Jlorious (R608) and each asked rank as the whole season does: over ladder bots
-    /// (R640000), rating ties at Jlorious's cut, more Mythic Grape rows than Jlorious holds, rows
-    /// below Mythic Grape, unplaced rows, another season's row, an unknown id and a deleted seat.
+    /// #2022: the cut (asked rows, and every row from the Jlorious floor up) answers as the whole
+    /// season does (R608): over ladder bots (R640000), ties at the cut, rows below, unplaced rows,
+    /// an unknown id, a deleted seat.
     async fn ranked_standings_subset_answers_jlorious_and_every_asked_rank_as_the_whole_season_does(
         harness: &StoreHarness,
     ) {
@@ -8808,31 +7459,26 @@ mod bots {
         for (season_id, patch_version) in [("v0.1", "v0.1.1"), ("v0.2", "v0.2.0")] {
             let season: Season =
                 from(json!({ "id": season_id, "patchVersion": patch_version, "startedAt": now }));
-            q!(harness, t => t.ranked_create_season(&season));
+            q!(harness, ranked_create_season(&season));
         }
         let floor = jlorious_floor();
         fn placed(season_id: &str, profile_id: &str, ladder: Option<i32>, at: i64) -> SeasonRank {
-            from(spread(
-                j(&fresh_rank(season_id, profile_id, at)),
-                json!({ "games": 10, "ladder": ladder }),
-            ))
+            from(spread(j(&fresh_rank(season_id, profile_id, at)), json!({ "games": 10, "ladder": ladder })))
         }
         async fn person(harness: &StoreHarness, ladder: Option<i32>, rating: f64) -> String {
             let profile = active_profile(harness, None).await;
             let glicko: Glicko = from(json!({ "rating": rating, "deviation": 350, "volatility": 0.06 }));
-            q!(harness, t => t.ranked_put_rank(&placed("v0.1", &profile.id, ladder, harness.now())));
-            q!(harness, t => t.profiles_set_glicko(&profile.id, Ladder::Constructed, &glicko));
+            q!(harness, ranked_put_rank(&placed("v0.1", &profile.id, ladder, harness.now())));
+            q!(harness, profiles_set_glicko(&profile.id, Ladder::Constructed, &glicko));
             profile.id
         }
         async fn bot(harness: &StoreHarness, ladder: Option<i32>, seed_rating: f64) -> String {
             let bot = new_bot(2, harness.now() - DAY, seed_rating);
-            q!(harness, t => t.bots_create(&bot));
-            q!(harness, t => t.ranked_put_rank(&placed("v0.1", &bot.profile_id, ladder, harness.now())));
+            q!(harness, bots_create(&bot));
+            q!(harness, ranked_put_rank(&placed("v0.1", &bot.profile_id, ladder, harness.now())));
             bot.profile_id
         }
 
-        // One Mythic Grape person past Jlorious's size, rated in pairs, so the last place in and the
-        // first out tie on rating and the id decides.
         let mut mythic = Vec::new();
         for n in 0..i32::try_from(JLORIOUS_SIZE).expect("a size") + 1 {
             let ladder = floor + n % (LADDER_TOP - floor + 1);
@@ -8840,7 +7486,7 @@ mod bots {
         }
         let mythic_bot = bot(harness, Some(LADDER_TOP), 5000.0).await;
         let golden = person(harness, Some(floor - 1), 9000.0).await;
-        q!(harness, t => t.ranked_put_rank(&placed("v0.2", &golden, Some(LADDER_TOP), now)));
+        q!(harness, ranked_put_rank(&placed("v0.2", &golden, Some(LADDER_TOP), now)));
         person(harness, Some(0), 1000.0).await;
         bot(harness, Some(floor - 1), 1000.0).await;
         let raisin = person(harness, None, 1000.0).await;
@@ -8854,8 +7500,8 @@ mod bots {
             id(),
             String::new(),
         ];
-        let whole = q!(harness, t => t.ranked_standings("v0.1", Ladder::Constructed));
-        let shown = q!(harness, t => t.ranked_standings_subset("v0.1", Ladder::Constructed, &asked, floor));
+        let whole = q!(harness, ranked_standings("v0.1", Ladder::Constructed));
+        let shown = q!(harness, ranked_standings_subset("v0.1", Ladder::Constructed, &asked, floor));
         let expected: Vec<SeasonStanding> = whole
             .iter()
             .filter(|standing| {
@@ -8867,7 +7513,6 @@ mod bots {
         assert_eq!(shown, expected);
         assert!(shown.len() < whole.len(), "the cut leaves rows out");
 
-        // As `api/ranked.rs`'s `standings_of` and `rank_in` read them.
         let jlorious_of = |standings: &[SeasonStanding]| {
             let people: Vec<Standing> = standings
                 .iter()
@@ -8883,14 +7528,8 @@ mod bots {
         let jlorious = jlorious_of(&whole);
         assert_eq!(jlorious_of(&shown), jlorious);
         assert_eq!(jlorious.len(), JLORIOUS_SIZE);
-        assert!(
-            mythic.len() > JLORIOUS_SIZE,
-            "premise: more Mythic Grape players than Jlorious holds"
-        );
-        assert!(
-            !jlorious.contains(&mythic_bot),
-            "R640000: a bot takes no Jlorious place"
-        );
+        assert!(mythic.len() > JLORIOUS_SIZE, "premise: more Mythic Grape players than Jlorious holds");
+        assert!(!jlorious.contains(&mythic_bot), "R640000: a bot takes no Jlorious place");
         let rank_of = |standings: &[SeasonStanding], order: &[String], profile_id: &str| {
             visible_rank(
                 standings
@@ -8912,17 +7551,16 @@ mod bots {
         }
     }
 
-    /// R641000: a bot's Conquest trio is kept beside the catalog version it was dealt for, and its
-    /// Best-of-1 decks are left as they were.
+    /// R641000: its Best-of-1 decks are left as they were.
     async fn r641000_a_bot_s_trio_is_kept_for_its_catalog(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
-        let listed = q!(harness, t => t.bots_list());
+        q!(harness, bots_create(&bot));
+        let listed = q!(harness, bots_list());
         assert!(listed[0].trio.is_none() && listed[0].trio_catalog_version.is_none());
 
         let decks = vec![deck(harness)];
-        q!(harness, t => t.bots_set_decks(&bot.profile_id, &decks, "core-9"));
+        q!(harness, bots_set_decks(&bot.profile_id, &decks, "core-9"));
         let trio: FrozenTrio = from(spread(
             j(&frozen_trio(harness, Some("Conquest"))),
             json!({ "decks": [
@@ -8931,176 +7569,128 @@ mod bots {
                 { "name": "Deck 3", "cards": deck_of(harness, 2), "portrait": "vanilla" },
             ] }),
         ));
-        q!(harness, t => t.bots_set_trio(&bot.profile_id, &trio, "core-9"));
-        let listed = q!(harness, t => t.bots_list());
+        q!(harness, bots_set_trio(&bot.profile_id, &trio, "core-9"));
+        let listed = q!(harness, bots_list());
         assert_eq!(listed[0].trio.as_ref(), Some(&trio));
         assert_eq!(listed[0].trio_catalog_version.as_deref(), Some("core-9"));
         assert_eq!(listed[0].decks, decks, "the decks are left as they were");
 
         let unknown = id();
-        assert!(call!(harness, t => t.bots_set_trio(&unknown, &trio, "core-9")).is_err());
+        assert!(call!(harness, bots_set_trio(&unknown, &trio, "core-9")).is_err());
     }
 
-    /// R641000: a Conquest ticket's claim for a bot takes the ticket, single-shot, and puts the bot
-    /// in no match: the series written beside it holds the bot. A ticket of another mode is not a
-    /// series' to claim.
+    /// R641000: single-shot, the series holds the bot. Another mode's ticket is not a series' to claim.
     async fn r641000_a_series_claim_takes_the_ticket_and_puts_the_bot_in_no_match(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let conquest = conquest_ticket(harness, &a.id);
-        q!(harness, t => t.tickets_insert(&conquest));
+        q!(harness, tickets_insert(&conquest));
         let best_of_one = ticket(harness, &b.id);
-        q!(harness, t => t.tickets_insert(&best_of_one));
+        q!(harness, tickets_insert(&best_of_one));
 
-        assert!(
-            !q!(harness, t => t.tickets_claim_for_bot_series(&best_of_one.id, &bot.profile_id, &id(), now))
-        );
+        assert!(!q!(harness, tickets_claim_for_bot_series(&best_of_one.id, &bot.profile_id, &id(), now)));
         let match_id = id();
-        assert!(
-            q!(harness, t => t.tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &match_id, now))
-        );
-        let claimed = j(&must(
-            q!(harness, t => t.tickets_get(&conquest.id)),
-            "the Conquest ticket",
-        ));
+        assert!(q!(harness, tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &match_id, now)));
+        let claimed = j(&must(q!(harness, tickets_get(&conquest.id)), "the Conquest ticket"));
         assert_eq!(claimed["status"], "matched");
         assert_eq!(claimed["matchId"], match_id.as_str());
-        assert_eq!(
-            q!(harness, t => t.bots_list())[0].in_match_id,
-            None,
-            "the bot is in no match"
-        );
-        assert!(q!(harness, t => t.bots_release_stale_starts(now + DAY)).is_empty());
+        assert_eq!(q!(harness, bots_list())[0].in_match_id, None, "the bot is in no match");
+        assert!(q!(harness, bots_release_stale_starts(now + DAY)).is_empty());
 
-        assert!(!q!(harness, t => t.tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &id(), now)));
-        assert!(
-            !q!(harness, t => t.tickets_claim_for_bot_series(&best_of_one.id, &bot.profile_id, &id(), now))
-        );
+        assert!(!q!(harness, tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &id(), now)));
+        assert!(!q!(harness, tickets_claim_for_bot_series(&best_of_one.id, &bot.profile_id, &id(), now)));
         assert_eq!(
-            j(&must(
-                q!(harness, t => t.tickets_get(&best_of_one.id)),
-                "the Best-of-1 ticket"
-            ))["status"],
+            j(&must(q!(harness, tickets_get(&best_of_one.id)), "the Best-of-1 ticket"))["status"],
             "open"
         );
     }
 
-    /// R641000: a bot that is a side of a series not over is free to no claim, of any kind, until
-    /// the series ends.
+    /// R641000.
     async fn r641000_a_bot_in_a_series_not_over_is_claimed_by_nothing_else(harness: &StoreHarness) {
         let now = harness.now();
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let bot = new_bot(2, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let row = super::series::series_row(harness, &a.id, &bot.profile_id, json!({}));
-        q!(harness, t => t.series_create(&row));
+        q!(harness, series_create(&row));
         let best_of_one = ticket(harness, &b.id);
-        q!(harness, t => t.tickets_insert(&best_of_one));
+        q!(harness, tickets_insert(&best_of_one));
         let conquest = conquest_ticket(harness, &c.id);
-        q!(harness, t => t.tickets_insert(&conquest));
+        q!(harness, tickets_insert(&conquest));
         let players = (b.id.clone(), bot.profile_id.clone());
         let version = harness.catalog_version.clone();
 
-        assert!(!q!(harness, t => t.tickets_claim_for_bot(&best_of_one.id, &bot.profile_id, &id(), now)));
-        assert!(!q!(harness, t => t.tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &id(), now)));
-        assert!(!q!(harness, t => t.bots_claim_for_rematch(&bot.profile_id, &players, &id(), &version, now)));
-        assert_eq!(
-            q!(harness, t => t.tickets_count_open()),
-            2,
-            "both tickets wait on"
-        );
+        assert!(!q!(harness, tickets_claim_for_bot(&best_of_one.id, &bot.profile_id, &id(), now)));
+        assert!(!q!(harness, tickets_claim_for_bot_series(&conquest.id, &bot.profile_id, &id(), now)));
+        assert!(!q!(harness, bots_claim_for_rematch(&bot.profile_id, &players, &id(), &version, now)));
+        assert_eq!(q!(harness, tickets_count_open()), 2, "both tickets wait on");
 
-        let over = must(
-            forfeit_series(&row, PlayerId::P1, now).ok(),
-            "a forfeit between games",
-        );
-        assert!(q!(harness, t => t.series_update(&over)));
-        assert!(q!(harness, t => t.tickets_claim_for_bot(&best_of_one.id, &bot.profile_id, &id(), now)));
+        let over = must(forfeit_series(&row, PlayerId::P1, now).ok(), "a forfeit between games");
+        assert!(q!(harness, series_update(&over)));
+        assert!(q!(harness, tickets_claim_for_bot(&best_of_one.id, &bot.profile_id, &id(), now)));
     }
 
-    /// R1555000: a grind counts a grinding bot's rated wins and steps its strength up at the count,
-    /// to the strongest at most, its count back to 0 at each step, start and stop; its rating is
-    /// untouched. A bot not grinding, or an id that is no bot, counts nothing.
+    /// R1555000: steps the strength up at the count, to the strongest at most, the count back to 0;
+    /// the rating is untouched. A non-grinding bot, or none, counts nothing.
     async fn r1555000_a_grind_counts_its_wins_and_steps_the_strength(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(3, now - DAY, 1000.0);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let row = |bots: Vec<BotRow>| {
             let bot = must(bots.into_iter().next(), "the bot");
             (bot.grinding, bot.grind_wins, bot.strength)
         };
-        assert_eq!(row(q!(harness, t => t.bots_list())), (false, 0, 3));
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        assert_eq!(
-            row(q!(harness, t => t.bots_list())),
-            (false, 0, 3),
-            "not grinding"
-        );
+        assert_eq!(row(q!(harness, bots_list())), (false, 0, 3));
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        assert_eq!(row(q!(harness, bots_list())), (false, 0, 3), "not grinding");
 
-        q!(harness, t => t.bots_set_grinding(&bot.profile_id, true));
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        assert_eq!(row(q!(harness, t => t.bots_list())), (true, 1, 3));
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        assert_eq!(row(q!(harness, t => t.bots_list())), (true, 0, 4), "a step");
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        assert_eq!(
-            row(q!(harness, t => t.bots_list())),
-            (true, 0, 4),
-            "never past the strongest"
-        );
-        let rating = must(
-            q!(harness, t => t.ranked_bot(&bot.profile_id, Ladder::Constructed)),
-            "its R610 row",
-        );
+        q!(harness, bots_set_grinding(&bot.profile_id, true));
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        assert_eq!(row(q!(harness, bots_list())), (true, 1, 3));
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        assert_eq!(row(q!(harness, bots_list())), (true, 0, 4), "a step");
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        assert_eq!(row(q!(harness, bots_list())), (true, 0, 4), "never past the strongest");
+        let rating = must(q!(harness, ranked_bot(&bot.profile_id, Ladder::Constructed)), "its R610 row");
         assert_eq!(rating.glicko.rating, 1000.0, "a step moves no rating");
 
-        q!(harness, t => t.bots_note_grind_win(&bot.profile_id, 2, 4));
-        q!(harness, t => t.bots_set_grinding(&bot.profile_id, false));
-        assert_eq!(
-            row(q!(harness, t => t.bots_list())),
-            (false, 0, 4),
-            "the step is kept"
-        );
+        q!(harness, bots_note_grind_win(&bot.profile_id, 2, 4));
+        q!(harness, bots_set_grinding(&bot.profile_id, false));
+        assert_eq!(row(q!(harness, bots_list())), (false, 0, 4), "the step is kept");
 
-        assert!(call!(harness, t => t.bots_set_grinding(&id(), true)).is_err());
-        assert!(call!(harness, t => t.bots_note_grind_win("a-bare-rating", 2, 4)).is_ok());
+        assert!(call!(harness, bots_set_grinding(&id(), true)).is_err());
+        assert!(call!(harness, bots_note_grind_win("a-bare-rating", 2, 4)).is_ok());
     }
 
-    /// R1555000: a match between two bots claims both in one statement: two different free bots,
-    /// once, completed by the match's start and let go, both, when the start never comes.
+    /// R1555000: one statement, once; completed by the start, both let go when it never comes.
     async fn r1555000_a_pair_claim_takes_two_free_bots_once(harness: &StoreHarness) {
         const MINUTE: i64 = 60_000;
         let now = harness.now();
         let version = harness.catalog_version.clone();
         let made: [NewBot; 6] = std::array::from_fn(|_| new_bot(2, now - DAY, 1000.0));
         for bot in &made {
-            q!(harness, t => t.bots_create(bot));
+            q!(harness, bots_create(bot));
         }
         let [a, b, c, d, retired, in_series] = made.map(|bot| bot.profile_id);
-        q!(harness, t => t.bots_set_retired(&retired, Some(now)));
+        q!(harness, bots_set_retired(&retired, Some(now)));
         let person = active_profile(harness, None).await;
         let series = super::series::series_row(harness, &person.id, &in_series, json!({}));
-        q!(harness, t => t.series_create(&series));
+        q!(harness, series_create(&series));
         let in_match = |bots: &[BotRow], id: &str| {
-            bots.iter()
-                .find(|row| row.profile_id == id)
-                .and_then(|row| row.in_match_id.clone())
+            bots.iter().find(|row| row.profile_id == id).and_then(|row| row.in_match_id.clone())
         };
 
         let match_id = id();
         let pair = (a.clone(), b.clone());
-        assert!(q!(harness, t => t.bots_claim_pair(&pair, &match_id, &version, now)));
-        let bots = q!(harness, t => t.bots_list());
+        assert!(q!(harness, bots_claim_pair(&pair, &match_id, &version, now)));
+        let bots = q!(harness, bots_list());
         assert_eq!(in_match(&bots, &a), Some(match_id.clone()));
         assert_eq!(in_match(&bots, &b), Some(match_id.clone()));
-        assert!(!q!(harness, t => t.bots_claim_pair(&pair, &id(), &version, now)));
-        assert!(!q!(harness, t => t.bots_claim_pair(&(c.clone(), a.clone()), &id(), &version, now)));
+        assert!(!q!(harness, bots_claim_pair(&pair, &id(), &version, now)));
+        assert!(!q!(harness, bots_claim_pair(&(c.clone(), a.clone()), &id(), &version, now)));
 
         for refused in [
             (c.clone(), retired.clone()),
@@ -9108,50 +7698,44 @@ mod bots {
             (in_series.clone(), c.clone()),
             (c.clone(), c.clone()),
         ] {
-            assert!(
-                !q!(harness, t => t.bots_claim_pair(&refused, &id(), &version, now)),
-                "{refused:?}"
-            );
+            assert!(!q!(harness, bots_claim_pair(&refused, &id(), &version, now)), "{refused:?}");
         }
-        assert_eq!(in_match(&q!(harness, t => t.bots_list()), &c), None);
+        assert_eq!(in_match(&q!(harness, bots_list()), &c), None);
 
-        q!(harness, t => t.matches_create(&match_row(&match_id, &a, &b, harness, now)));
-        let started = must(q!(harness, t => t.matches_get(&match_id)), "the match");
+        q!(harness, matches_create(&match_row(&match_id, &a, &b, harness, now)));
+        let started = must(q!(harness, matches_get(&match_id)), "the match");
         assert_eq!(started.players, pair);
-        assert!(q!(harness, t => t.bots_release_stale_starts(now + MINUTE)).is_empty());
+        assert!(q!(harness, bots_release_stale_starts(now + MINUTE)).is_empty());
 
-        assert!(
-            q!(harness, t => t.bots_claim_pair(&(c.clone(), d.clone()), &id(), &version, now - 2 * MINUTE))
-        );
-        let mut released = q!(harness, t => t.bots_release_stale_starts(now - MINUTE));
+        assert!(q!(harness, bots_claim_pair(&(c.clone(), d.clone()), &id(), &version, now - 2 * MINUTE)));
+        let mut released = q!(harness, bots_release_stale_starts(now - MINUTE));
         released.sort();
         let mut both = vec![c.clone(), d.clone()];
         both.sort();
         assert_eq!(released, both);
-        let bots = q!(harness, t => t.bots_list());
+        let bots = q!(harness, bots_list());
         assert_eq!((in_match(&bots, &c), in_match(&bots, &d)), (None, None));
     }
 
-    /// R1555000: the kickoff's narrow read answers each bot's match, grinding and retirement, retired
-    /// ones included, in `bots_list`'s order.
+    /// R1555000: match, grinding and retirement, retired bots included.
     async fn r1555000_bots_states_answers_the_kickoffs_reads_in_the_lists_order(harness: &StoreHarness) {
         let now = harness.now();
         let version = harness.catalog_version.clone();
-        assert!(q!(harness, t => t.bots_states()).is_empty(), "no bot yet");
+        assert!(q!(harness, bots_states()).is_empty(), "no bot yet");
 
         let older = new_bot(1, now - 3 * DAY, 900.0);
         let retired = new_bot(3, now - 2 * DAY, 1000.0);
         let newer = new_bot(2, now - DAY, 1100.0);
         for bot in [&newer, &older, &retired] {
-            q!(harness, t => t.bots_create(bot));
+            q!(harness, bots_create(bot));
         }
-        q!(harness, t => t.bots_set_retired(&retired.profile_id, Some(now)));
-        q!(harness, t => t.bots_set_grinding(&newer.profile_id, true));
+        q!(harness, bots_set_retired(&retired.profile_id, Some(now)));
+        q!(harness, bots_set_grinding(&newer.profile_id, true));
         let match_id = id();
         let pair = (older.profile_id.clone(), newer.profile_id.clone());
-        assert!(q!(harness, t => t.bots_claim_pair(&pair, &match_id, &version, now)));
+        assert!(q!(harness, bots_claim_pair(&pair, &match_id, &version, now)));
 
-        let states = q!(harness, t => t.bots_states());
+        let states = q!(harness, bots_states());
         assert_eq!(
             states,
             vec![
@@ -9176,10 +7760,7 @@ mod bots {
             ],
             "oldest profile first, retired ones included"
         );
-        let listed: Vec<BotState> = q!(harness, t => t.bots_list())
-            .iter()
-            .map(BotState::from)
-            .collect();
+        let listed: Vec<BotState> = q!(harness, bots_list()).iter().map(BotState::from).collect();
         assert_eq!(states, listed, "the list's bots, in the list's order");
     }
 
@@ -9206,11 +7787,7 @@ mod bots {
     );
 }
 
-// Play together (#936): migration 0038's social rows and 0039's co-op rows
-
-/// SPEC S7 (migration 0038): friend requests, friendships, blocks, presence,
-/// challenges, rooms freed by a challenge, chat and replay shares, as `social/*` reads and writes
-/// them.
+/// SPEC S7 (migration 0038): the social tables as `social/*` reads and writes them.
 mod social {
     use super::*;
     use jackioh_engine::config::DUOS_HUMAN_TEAM;
@@ -9252,114 +7829,73 @@ mod social {
         must(row, "the challenge").state
     }
 
-    /// B43–B45: one request per direction and pair, never to oneself, listed oldest first, and
-    /// deleted one at a time or every one between a pair.
+    /// B43–B45: never to oneself, oldest first, deleted one at a time or every one between a pair.
     async fn s7_friend_requests_are_one_per_direction_and_go_between_a_pair(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let ab = request(&a.id, &b.id, now - 2_000);
         let ba = request(&b.id, &a.id, now - 1_000);
         let ca = request(&c.id, &a.id, now);
-        assert!(q!(harness, t => t.friends_request_create(&ab)));
+        assert!(q!(harness, friends_request_create(&ab)));
+        assert!(!q!(harness, friends_request_create(&request(&a.id, &b.id, now))), "a second request a to b");
+        assert!(q!(harness, friends_request_create(&ba)));
+        assert!(q!(harness, friends_request_create(&ca)));
         assert!(
-            !q!(harness, t => t.friends_request_create(&request(&a.id, &b.id, now))),
-            "a second request a to b"
-        );
-        assert!(q!(harness, t => t.friends_request_create(&ba)));
-        assert!(q!(harness, t => t.friends_request_create(&ca)));
-        assert!(
-            call!(harness, t => t.friends_request_create(&request(&a.id, &a.id, now))).is_err(),
+            call!(harness, friends_request_create(&request(&a.id, &a.id, now))).is_err(),
             "a request to oneself"
         );
 
-        assert_eq!(q!(harness, t => t.friends_request_get(&ab.id)), Some(ab.clone()));
-        assert_eq!(q!(harness, t => t.friends_request_get(&id())), None);
-        assert_eq!(
-            q!(harness, t => t.friends_request_between(&a.id, &b.id)),
-            Some(ab.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.friends_request_between(&b.id, &a.id)),
-            Some(ba.clone())
-        );
-        assert_eq!(q!(harness, t => t.friends_request_between(&a.id, &c.id)), None);
-        assert_eq!(
-            q!(harness, t => t.friends_requests_of(&a.id)),
-            vec![ab.clone(), ba.clone(), ca.clone()]
-        );
-        assert_eq!(
-            q!(harness, t => t.friends_requests_of(&b.id)),
-            vec![ab.clone(), ba.clone()]
-        );
+        assert_eq!(q!(harness, friends_request_get(&ab.id)), Some(ab.clone()));
+        assert_eq!(q!(harness, friends_request_get(&id())), None);
+        assert_eq!(q!(harness, friends_request_between(&a.id, &b.id)), Some(ab.clone()));
+        assert_eq!(q!(harness, friends_request_between(&b.id, &a.id)), Some(ba.clone()));
+        assert_eq!(q!(harness, friends_request_between(&a.id, &c.id)), None);
+        assert_eq!(q!(harness, friends_requests_of(&a.id)), vec![ab.clone(), ba.clone(), ca.clone()]);
+        assert_eq!(q!(harness, friends_requests_of(&b.id)), vec![ab.clone(), ba.clone()]);
 
-        assert!(q!(harness, t => t.friends_request_delete(&ca.id)));
-        assert!(!q!(harness, t => t.friends_request_delete(&ca.id)));
-        assert_eq!(
-            q!(harness, t => t.friends_requests_delete_between(&b.id, &a.id)),
-            2
-        );
-        assert!(q!(harness, t => t.friends_requests_of(&a.id)).is_empty());
+        assert!(q!(harness, friends_request_delete(&ca.id)));
+        assert!(!q!(harness, friends_request_delete(&ca.id)));
+        assert_eq!(q!(harness, friends_requests_delete_between(&b.id, &a.id)), 2);
+        assert!(q!(harness, friends_requests_of(&a.id)).is_empty());
     }
 
-    /// B44, B45: a friendship is one row per pair in the store's order, keeps its first date, takes
-    /// every request between the two with it, is counted for MAX_FRIENDS and is ended once.
+    /// B44, B45: in the store's order, keeps its first date, counts for MAX_FRIENDS, ends once.
     async fn s7_friendships_are_one_per_pair_and_take_the_requests_with_them(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        let made = q!(harness, t => t.friends_make(&b.id, &a.id, now - 2_000));
-        let (low, high) = if a.id < b.id {
-            (&a.id, &b.id)
-        } else {
-            (&b.id, &a.id)
-        };
+        let made = q!(harness, friends_make(&b.id, &a.id, now - 2_000));
+        let (low, high) = if a.id < b.id { (&a.id, &b.id) } else { (&b.id, &a.id) };
         assert_eq!((&made.a, &made.b, made.since), (low, high, now - 2_000));
-        assert_eq!(
-            q!(harness, t => t.friends_make(&a.id, &b.id, now)),
-            made,
-            "made again, the pair keeps its date"
-        );
-        assert_eq!(q!(harness, t => t.friends_get(&a.id, &b.id)), Some(made.clone()));
-        assert_eq!(q!(harness, t => t.friends_get(&b.id, &a.id)), Some(made.clone()));
-        assert_eq!(q!(harness, t => t.friends_get(&a.id, &c.id)), None);
+        assert_eq!(q!(harness, friends_make(&a.id, &b.id, now)), made, "made again, the pair keeps its date");
+        assert_eq!(q!(harness, friends_get(&a.id, &b.id)), Some(made.clone()));
+        assert_eq!(q!(harness, friends_get(&b.id, &a.id)), Some(made.clone()));
+        assert_eq!(q!(harness, friends_get(&a.id, &c.id)), None);
 
-        assert!(q!(harness, t => t.friends_request_create(&request(&c.id, &a.id, now))));
-        let with_c = q!(harness, t => t.friends_make(&a.id, &c.id, now - 1_000));
+        assert!(q!(harness, friends_request_create(&request(&c.id, &a.id, now))));
+        let with_c = q!(harness, friends_make(&a.id, &c.id, now - 1_000));
         assert!(
-            q!(harness, t => t.friends_request_between(&c.id, &a.id)).is_none(),
+            q!(harness, friends_request_between(&c.id, &a.id)).is_none(),
             "the friendship took the request"
         );
-        assert_eq!(
-            q!(harness, t => t.friends_of(&a.id)),
-            vec![made.clone(), with_c.clone()]
-        );
-        assert_eq!(q!(harness, t => t.friends_count(&a.id)), 2);
-        assert_eq!(q!(harness, t => t.friends_count(&b.id)), 1);
+        assert_eq!(q!(harness, friends_of(&a.id)), vec![made.clone(), with_c.clone()]);
+        assert_eq!(q!(harness, friends_count(&a.id)), 2);
+        assert_eq!(q!(harness, friends_count(&b.id)), 1);
         assert_eq!(made.other(&a.id), b.id);
 
-        assert!(
-            call!(harness, t => t.friends_make(&a.id, &a.id, now)).is_err(),
-            "a friend of oneself"
-        );
-        assert!(q!(harness, t => t.friends_remove(&b.id, &a.id)));
-        assert!(!q!(harness, t => t.friends_remove(&a.id, &b.id)));
-        assert_eq!(q!(harness, t => t.friends_count(&a.id)), 1);
+        assert!(call!(harness, friends_make(&a.id, &a.id, now)).is_err(), "a friend of oneself");
+        assert!(q!(harness, friends_remove(&b.id, &a.id)));
+        assert!(!q!(harness, friends_remove(&a.id, &b.id)));
+        assert_eq!(q!(harness, friends_count(&a.id)), 1);
     }
 
-    /// B46: a block has a direction, is judged either way, keeps its first date, is never of
-    /// oneself, and is lifted once.
+    /// B46: keeps its first date, never of oneself, lifted once.
     async fn s7_blocks_are_directed_and_judged_either_way(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.blocks_add(&a.id, &b.id, now - 2_000));
-        q!(harness, t => t.blocks_add(&a.id, &b.id, now));
-        q!(harness, t => t.blocks_add(&a.id, &c.id, now - 1_000));
-        let listed = j(&q!(harness, t => t.blocks_of(&a.id)));
+        q!(harness, blocks_add(&a.id, &b.id, now - 2_000));
+        q!(harness, blocks_add(&a.id, &b.id, now));
+        q!(harness, blocks_add(&a.id, &c.id, now - 1_000));
+        let listed = j(&q!(harness, blocks_of(&a.id)));
         assert_eq!(
             listed,
             json!([
@@ -9367,203 +7903,143 @@ mod social {
                 { "blocker": a.id, "blocked": c.id, "createdAt": now - 1_000 },
             ])
         );
-        assert!(q!(harness, t => t.blocks_of(&b.id)).is_empty());
-        assert!(q!(harness, t => t.blocks_between(&b.id, &a.id)));
-        assert!(!q!(harness, t => t.blocks_between(&b.id, &c.id)));
+        assert!(q!(harness, blocks_of(&b.id)).is_empty());
+        assert!(q!(harness, blocks_between(&b.id, &a.id)));
+        assert!(!q!(harness, blocks_between(&b.id, &c.id)));
+        assert!(call!(harness, blocks_add(&a.id, &a.id, now)).is_err(), "a block of oneself");
         assert!(
-            call!(harness, t => t.blocks_add(&a.id, &a.id, now)).is_err(),
-            "a block of oneself"
-        );
-        assert!(
-            call!(harness, t => t.blocks_add(&a.id, &a.id.to_ascii_uppercase(), now)).is_err(),
+            call!(harness, blocks_add(&a.id, &a.id.to_ascii_uppercase(), now)).is_err(),
             "a block of oneself with uppercase id"
         );
 
-        assert!(q!(harness, t => t.blocks_remove(&a.id, &b.id)));
-        assert!(!q!(harness, t => t.blocks_remove(&a.id, &b.id)));
-        assert!(!q!(harness, t => t.blocks_between(&a.id, &b.id)));
+        assert!(q!(harness, blocks_remove(&a.id, &b.id)));
+        assert!(!q!(harness, blocks_remove(&a.id, &b.id)));
+        assert!(!q!(harness, blocks_between(&a.id, &b.id)));
     }
 
-    /// B47: a heartbeat never moves back; profiles that never beat are left out. The client's id is
-    /// found only when a profile holds it.
+    /// B47: a heartbeat never moves back; profiles that never beat are left out.
     async fn s7_presence_and_profiles_find(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.presence_touch(&a.id, now));
-        q!(harness, t => t.presence_touch(&a.id, now - 5_000));
-        q!(harness, t => t.presence_touch(&b.id, now - 1_000));
-        let seen = q!(harness, t => t.presence_last_seen(&[a.id.clone(), b.id.clone(), c.id.clone()]));
+        q!(harness, presence_touch(&a.id, now));
+        q!(harness, presence_touch(&a.id, now - 5_000));
+        q!(harness, presence_touch(&b.id, now - 1_000));
+        let seen = q!(harness, presence_last_seen(&[a.id.clone(), b.id.clone(), c.id.clone()]));
         assert_eq!(
             seen.into_iter().collect::<Vec<(String, i64)>>(),
             vec![(a.id.clone(), now), (b.id.clone(), now - 1_000)]
         );
 
+        assert_eq!(must(q!(harness, profiles_find(&a.id)), "the profile").id, a.id);
         assert_eq!(
-            must(q!(harness, t => t.profiles_find(&a.id)), "the profile").id,
+            must(q!(harness, profiles_find(&a.id.to_ascii_uppercase())), "the profile with uppercase id").id,
             a.id
         );
-        assert_eq!(
-            must(
-                q!(harness, t => t.profiles_find(&a.id.to_ascii_uppercase())),
-                "the profile with uppercase id"
-            )
-            .id,
-            a.id
-        );
-        assert!(q!(harness, t => t.profiles_find("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8")).is_none());
-        assert!(q!(harness, t => t.profiles_find("not-a-uuid")).is_none());
-        assert!(q!(harness, t => t.profiles_find(&id())).is_none());
+        assert!(q!(harness, profiles_find("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8")).is_none());
+        assert!(q!(harness, profiles_find("not-a-uuid")).is_none());
+        assert!(q!(harness, profiles_find(&id())).is_none());
     }
 
-    /// B48, B49: one open, unlapsed challenge per challenger and friend; a lapsed one is expired by
-    /// the next; accepting is by the room's code and the challenged guest; closing moves only an
-    /// open one; a block closes every one between the pair.
+    /// B48, B49: one open per challenger and friend; a lapsed one is expired by the next; accepted by
+    /// the room's code and the challenged guest; a block closes every one.
     async fn s7_challenges_open_close_accept_and_lapse(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let ab = challenge(&a.id, &b.id, "ABC234", now - 2_000, now + 60_000);
         let ba = challenge(&b.id, &a.id, "BCD345", now - 1_000, now + 60_000);
-        assert!(q!(harness, t => t.challenges_create(&ab, now)));
+        assert!(q!(harness, challenges_create(&ab, now)));
         assert!(
-            !q!(harness, t => t.challenges_create(&challenge(&a.id, &b.id, "CDE456", now, now + 60_000), now)),
+            !q!(harness, challenges_create(&challenge(&a.id, &b.id, "CDE456", now, now + 60_000), now)),
             "a second open challenge a to b"
         );
-        assert!(q!(harness, t => t.challenges_create(&ba, now)));
-        assert_eq!(q!(harness, t => t.challenges_get(&ab.id)), Some(ab.clone()));
-        assert_eq!(
-            q!(harness, t => t.challenges_open_of(&a.id, now)),
-            vec![ab.clone(), ba.clone()]
-        );
-        assert_eq!(q!(harness, t => t.challenges_open_of(&c.id, now)), Vec::new());
-        assert_eq!(
-            q!(harness, t => t.challenges_open_for_room("ABC234", now)),
-            Some(ab.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.challenges_open_for_room("ABC234", now + 60_000)),
-            None
-        );
-        assert_eq!(q!(harness, t => t.challenges_open_for_room("ZZZ999", now)), None);
+        assert!(q!(harness, challenges_create(&ba, now)));
+        assert_eq!(q!(harness, challenges_get(&ab.id)), Some(ab.clone()));
+        assert_eq!(q!(harness, challenges_open_of(&a.id, now)), vec![ab.clone(), ba.clone()]);
+        assert_eq!(q!(harness, challenges_open_of(&c.id, now)), Vec::new());
+        assert_eq!(q!(harness, challenges_open_for_room("ABC234", now)), Some(ab.clone()));
+        assert_eq!(q!(harness, challenges_open_for_room("ABC234", now + 60_000)), None);
+        assert_eq!(q!(harness, challenges_open_for_room("ZZZ999", now)), None);
 
-        assert!(!q!(harness, t => t.challenges_accept_room("ABC234", &c.id, now)));
-        assert!(q!(harness, t => t.challenges_accept_room("ABC234", &b.id, now)));
-        assert_eq!(
-            state_of(q!(harness, t => t.challenges_get(&ab.id))),
-            ChallengeState::Accepted
-        );
-        assert!(q!(harness, t => t.challenges_close(&ab.id, ChallengeState::Declined)).is_none());
+        assert!(!q!(harness, challenges_accept_room("ABC234", &c.id, now)));
+        assert!(q!(harness, challenges_accept_room("ABC234", &b.id, now)));
+        assert_eq!(state_of(q!(harness, challenges_get(&ab.id))), ChallengeState::Accepted);
+        assert!(q!(harness, challenges_close(&ab.id, ChallengeState::Declined)).is_none());
 
-        let declined = must(
-            q!(harness, t => t.challenges_close(&ba.id, ChallengeState::Declined)),
-            "the declined challenge",
-        );
+        let declined =
+            must(q!(harness, challenges_close(&ba.id, ChallengeState::Declined)), "the declined challenge");
         assert_eq!(declined.state, ChallengeState::Declined);
-        assert!(q!(harness, t => t.challenges_close(&ba.id, ChallengeState::Canceled)).is_none());
+        assert!(q!(harness, challenges_close(&ba.id, ChallengeState::Canceled)).is_none());
 
         let lapsed = challenge(&a.id, &c.id, "DEF567", now - 10_000, now - 1);
-        assert!(q!(harness, t => t.challenges_create(&lapsed, now - 10_000)));
-        assert!(q!(harness, t => t.challenges_open_of(&a.id, now)).is_empty());
+        assert!(q!(harness, challenges_create(&lapsed, now - 10_000)));
+        assert!(q!(harness, challenges_open_of(&a.id, now)).is_empty());
         let next = challenge(&a.id, &c.id, "EFG678", now, now + 60_000);
-        assert!(q!(harness, t => t.challenges_create(&next, now)));
-        assert_eq!(
-            state_of(q!(harness, t => t.challenges_get(&lapsed.id))),
-            ChallengeState::Expired
-        );
+        assert!(q!(harness, challenges_create(&next, now)));
+        assert_eq!(state_of(q!(harness, challenges_get(&lapsed.id))), ChallengeState::Expired);
 
-        let closed = q!(harness, t => t.challenges_close_between(&c.id, &a.id, ChallengeState::Canceled));
+        let closed = q!(harness, challenges_close_between(&c.id, &a.id, ChallengeState::Canceled));
         assert_eq!(ids_of(&closed), vec![next.id.clone()]);
-        assert_eq!(
-            state_of(q!(harness, t => t.challenges_get(&next.id))),
-            ChallengeState::Canceled
-        );
+        assert_eq!(state_of(q!(harness, challenges_get(&next.id))), ChallengeState::Canceled);
     }
 
-    /// B49: a declined, canceled or blocked challenge frees its room: an unjoined room goes, a
-    /// joined one is never touched.
+    /// B49: declined, canceled or blocked, an unjoined room goes, a joined one never.
     async fn s7_a_freed_room_goes_only_while_unjoined(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        q!(harness, t => t.rooms_create(&super::rooms::room(harness, "GHJ234", &host.id, json!({}))));
-        assert!(q!(harness, t => t.rooms_release("GHJ234")));
-        assert!(q!(harness, t => t.rooms_get("GHJ234")).is_none());
-        assert!(!q!(harness, t => t.rooms_release("GHJ234")));
+        let [host, guest] = active_profiles(harness).await;
+        q!(harness, rooms_create(&super::rooms::room(harness, "GHJ234", &host.id, json!({}))));
+        assert!(q!(harness, rooms_release("GHJ234")));
+        assert!(q!(harness, rooms_get("GHJ234")).is_none());
+        assert!(!q!(harness, rooms_release("GHJ234")));
 
-        q!(harness, t => t.rooms_create(&super::rooms::room(harness, "HJK345", &host.id, json!({}))));
-        must(
-            q!(harness, t => t.rooms_claim("HJK345", &guest.id, &id(), harness.now())),
-            "the claim",
-        );
-        assert!(!q!(harness, t => t.rooms_release("HJK345")));
-        assert!(q!(harness, t => t.rooms_get("HJK345")).is_some());
+        q!(harness, rooms_create(&super::rooms::room(harness, "HJK345", &host.id, json!({}))));
+        must(q!(harness, rooms_claim("HJK345", &guest.id, &id(), harness.now())), "the claim");
+        assert!(!q!(harness, rooms_release("HJK345")));
+        assert!(q!(harness, rooms_get("HJK345")).is_some());
     }
 
-    /// B53: a message of 1 to CHAT_MAX_CHARS characters; a page between two, newest last; reading
-    /// marks only the reader's own; unread counts by sender; one report per reporter; the purge
-    /// takes old messages with their reports.
+    /// B53: 1 to CHAT_MAX_CHARS characters; newest last; reading marks the reader's own; one report
+    /// per reporter; the purge takes old messages with their reports.
     async fn s7_chat_pages_reads_reports_and_purges(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let m1 = message(&a.id, &b.id, "hi", now - 3_000);
         let m2 = message(&b.id, &a.id, "hello", now - 2_000);
         let m3 = message(&a.id, &b.id, "gg?", now - 1_000);
         let m4 = message(&a.id, &c.id, "hey", now);
         for row in [&m1, &m2, &m3, &m4] {
-            q!(harness, t => t.chat_insert(row));
+            q!(harness, chat_insert(row));
         }
-        assert!(call!(harness, t => t.chat_insert(&message(&a.id, &b.id, "", now))).is_err());
+        assert!(call!(harness, chat_insert(&message(&a.id, &b.id, "", now))).is_err());
         let too_long = "x".repeat(jackioh_server::config::CHAT_MAX_CHARS + 1);
-        assert!(call!(harness, t => t.chat_insert(&message(&a.id, &b.id, &too_long, now))).is_err());
-        assert_eq!(q!(harness, t => t.chat_get(&m1.id)), Some(m1.clone()));
-        assert_eq!(q!(harness, t => t.chat_get(&id())), None);
+        assert!(call!(harness, chat_insert(&message(&a.id, &b.id, &too_long, now))).is_err());
+        assert_eq!(q!(harness, chat_get(&m1.id)), Some(m1.clone()));
+        assert_eq!(q!(harness, chat_get(&id())), None);
 
         assert_eq!(
-            ids_of(&q!(harness, t => t.chat_page(&a.id, &b.id, None, 10))),
+            ids_of(&q!(harness, chat_page(&a.id, &b.id, None, 10))),
             vec![m1.id.clone(), m2.id.clone(), m3.id.clone()]
         );
         assert_eq!(
-            ids_of(&q!(harness, t => t.chat_page(&b.id, &a.id, None, 2))),
+            ids_of(&q!(harness, chat_page(&b.id, &a.id, None, 2))),
             vec![m2.id.clone(), m3.id.clone()]
         );
         assert_eq!(
-            ids_of(&q!(harness, t => t.chat_page(&a.id, &b.id, Some(&ChatCursor::of(&m3)), 10))),
+            ids_of(&q!(harness, chat_page(&a.id, &b.id, Some(&ChatCursor::of(&m3)), 10))),
             vec![m1.id.clone(), m2.id.clone()]
         );
         assert!(
-            q!(harness, t => t.chat_page("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8", &b.id, None, 10))
+            q!(harness, chat_page("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8", &b.id, None, 10))
                 .is_empty()
         );
 
         let unread = |rows: IndexMap<String, i64>| rows.into_iter().collect::<Vec<(String, i64)>>();
-        assert_eq!(
-            unread(q!(harness, t => t.chat_unread(&b.id))),
-            vec![(a.id.clone(), 2)]
-        );
-        assert_eq!(
-            unread(q!(harness, t => t.chat_unread(&a.id))),
-            vec![(b.id.clone(), 1)]
-        );
+        assert_eq!(unread(q!(harness, chat_unread(&b.id))), vec![(a.id.clone(), 2)]);
+        assert_eq!(unread(q!(harness, chat_unread(&a.id))), vec![(b.id.clone(), 1)]);
         let read_at = now + 1_000;
-        q!(harness, t => t.chat_mark_read(&b.id, &[m1.id.clone(), m2.id.clone(), m3.id.clone()], read_at));
-        assert_eq!(
-            must(q!(harness, t => t.chat_get(&m1.id)), "m1").read_at,
-            Some(read_at)
-        );
-        assert_eq!(
-            must(q!(harness, t => t.chat_get(&m2.id)), "m2").read_at,
-            None,
-            "b cannot read a's inbox"
-        );
-        assert!(q!(harness, t => t.chat_unread(&b.id)).is_empty());
-        assert_eq!(
-            unread(q!(harness, t => t.chat_unread(&c.id))),
-            vec![(a.id.clone(), 1)]
-        );
+        q!(harness, chat_mark_read(&b.id, &[m1.id.clone(), m2.id.clone(), m3.id.clone()], read_at));
+        assert_eq!(must(q!(harness, chat_get(&m1.id)), "m1").read_at, Some(read_at));
+        assert_eq!(must(q!(harness, chat_get(&m2.id)), "m2").read_at, None, "b cannot read a's inbox");
+        assert!(q!(harness, chat_unread(&b.id)).is_empty());
+        assert_eq!(unread(q!(harness, chat_unread(&c.id))), vec![(a.id.clone(), 1)]);
 
         let report = |reporter: &str, message_id: &str| -> ChatReportRow {
             from(json!({
@@ -9574,17 +8050,10 @@ mod social {
                 "createdAt": now,
             }))
         };
-        assert!(q!(harness, t => t.chat_report(&report(&b.id, &m1.id))));
-        assert!(
-            !q!(harness, t => t.chat_report(&report(&b.id, &m1.id))),
-            "reported once"
-        );
-        assert!(
-            call!(harness, t => t.chat_report(&report(&b.id, &id()))).is_err(),
-            "no such message"
-        );
+        assert!(q!(harness, chat_report(&report(&b.id, &m1.id))));
+        assert!(!q!(harness, chat_report(&report(&b.id, &m1.id))), "reported once");
+        assert!(call!(harness, chat_report(&report(&b.id, &id()))).is_err(), "no such message");
 
-        // #970: the operator's list, oldest report first, each with the message it reports.
         let later: ChatReportRow = from(json!({
             "id": id(),
             "messageId": m4.id,
@@ -9592,150 +8061,111 @@ mod social {
             "reason": "spam",
             "createdAt": now + 1_000,
         }));
-        assert!(q!(harness, t => t.chat_report(&later)));
+        assert!(q!(harness, chat_report(&later)));
         let listed = |rows: Vec<ChatReportListing>| -> Vec<(ChatMessageRow, String, String, i64)> {
             rows.into_iter()
-                .map(|row| {
-                    (
-                        row.message,
-                        row.report.reporter,
-                        row.report.reason,
-                        row.report.created_at,
-                    )
-                })
+                .map(|row| (row.message, row.report.reporter, row.report.reason, row.report.created_at))
                 .collect()
         };
-        let m1_read = must(q!(harness, t => t.chat_get(&m1.id)), "m1");
+        let m1_read = must(q!(harness, chat_get(&m1.id)), "m1");
         assert_eq!(
-            listed(q!(harness, t => t.chat_reports_all())),
+            listed(q!(harness, chat_reports_all())),
             vec![
                 (m1_read, b.id.clone(), "rude".to_string(), now),
                 (m4.clone(), c.id.clone(), "spam".to_string(), now + 1_000),
             ]
         );
 
-        assert_eq!(q!(harness, t => t.chat_purge(m2.created_at + 1)), 2);
+        assert_eq!(q!(harness, chat_purge(m2.created_at + 1)), 2);
         assert_eq!(
-            listed(q!(harness, t => t.chat_reports_all())),
+            listed(q!(harness, chat_reports_all())),
             vec![(m4.clone(), c.id.clone(), "spam".to_string(), now + 1_000)],
             "a report goes with its message"
         );
-        assert!(q!(harness, t => t.chat_get(&m1.id)).is_none());
-        assert_eq!(
-            ids_of(&q!(harness, t => t.chat_page(&a.id, &b.id, None, 10))),
-            vec![m3.id.clone()]
-        );
-        assert!(q!(harness, t => t.chat_report(&report(&b.id, &m3.id))));
+        assert!(q!(harness, chat_get(&m1.id)).is_none());
+        assert_eq!(ids_of(&q!(harness, chat_page(&a.id, &b.id, None, 10))), vec![m3.id.clone()]);
+        assert!(q!(harness, chat_report(&report(&b.id, &m3.id))));
     }
 
-    /// B52: a share is held once with its first date and read only while the sharer held a seat
-    /// in the finished match and the two are friends with neither blocking the other.
+    /// B52: held once with its first date; read only while the sharer held a seat and the two are
+    /// friends with neither blocking.
     async fn s7_replay_shares_are_read_while_friends_and_unblocked(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.friends_make(&a.id, &b.id, now - 10_000));
-        q!(harness, t => t.friends_make(&c.id, &b.id, now - 10_000));
+        q!(harness, friends_make(&a.id, &b.id, now - 10_000));
+        q!(harness, friends_make(&c.id, &b.id, now - 10_000));
         let over = id();
-        q!(harness, t => t.matches_create(&match_row(&over, &a.id, &c.id, harness, now - 9_000)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
-        q!(harness, t => t.matches_finish(&over, now - 5_000));
+        q!(harness, matches_create(&match_row(&over, &a.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
+        q!(harness, matches_finish(&over, now - 5_000));
         let live = id();
-        q!(harness, t => t.matches_create(&match_row(&live, &a.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_create(&match_row(&live, &a.id, &c.id, harness, now - 9_000)));
         let elsewhere = id();
-        q!(harness, t => t.matches_create(&match_row(&elsewhere, &b.id, &c.id, harness, now - 9_000)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&elsewhere, 1, "p1", "n1", now - 8_000)]));
-        q!(harness, t => t.matches_finish(&elsewhere, now - 5_000));
+        q!(harness, matches_create(&match_row(&elsewhere, &b.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_append_actions(&[action_row(&elsewhere, 1, "p1", "n1", now - 8_000)]));
+        q!(harness, matches_finish(&elsewhere, now - 5_000));
 
         let share = |match_id: &str, sharer: &str, at: i64| -> ReplayShare {
             from(json!({ "matchId": match_id, "sharer": sharer, "friend": b.id, "createdAt": at }))
         };
-        q!(harness, t => t.shares_put(&share(&over, &a.id, now - 3_000)));
-        q!(harness, t => t.shares_put(&share(&over, &a.id, now)));
-        q!(harness, t => t.shares_put(&share(&live, &a.id, now - 2_000)));
-        // a held no seat in `elsewhere`; the row is kept and never read.
-        q!(harness, t => t.shares_put(&share(&elsewhere, &a.id, now - 1_000)));
+        q!(harness, shares_put(&share(&over, &a.id, now - 3_000)));
+        q!(harness, shares_put(&share(&over, &a.id, now)));
+        q!(harness, shares_put(&share(&live, &a.id, now - 2_000)));
+        q!(harness, shares_put(&share(&elsewhere, &a.id, now - 1_000)));
         assert!(
-            call!(harness, t => t.shares_put(&from::<ReplayShare>(json!({
-                "matchId": over, "sharer": a.id, "friend": id(), "createdAt": now,
-            }))))
+            call!(
+                harness,
+                shares_put(&from::<ReplayShare>(json!({
+                    "matchId": over, "sharer": a.id, "friend": id(), "createdAt": now,
+                })))
+            )
             .is_err(),
             "a share with no profile"
         );
 
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![a.id.clone()]);
+        assert!(q!(harness, shares_sharers(&live, &b.id)).is_empty(), "a live match");
+        assert!(q!(harness, shares_sharers(&elsewhere, &b.id)).is_empty(), "not a seat");
         assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![a.id.clone()]
-        );
-        assert!(
-            q!(harness, t => t.shares_sharers(&live, &b.id)).is_empty(),
-            "a live match"
-        );
-        assert!(
-            q!(harness, t => t.shares_sharers(&elsewhere, &b.id)).is_empty(),
-            "not a seat"
-        );
-        assert_eq!(
-            j(&q!(harness, t => t.shares_for(&b.id, 10))),
+            j(&q!(harness, shares_for(&b.id, 10))),
             json!([{ "matchId": over, "sharer": a.id, "createdAt": now - 3_000, "endedAt": now - 5_000 }])
         );
 
-        q!(harness, t => t.shares_put(&share(&over, &c.id, now - 1_000)));
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![a.id.clone(), c.id.clone()]
-        );
-        assert_eq!(q!(harness, t => t.shares_for(&b.id, 10)).len(), 2);
+        q!(harness, shares_put(&share(&over, &c.id, now - 1_000)));
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![a.id.clone(), c.id.clone()]);
+        assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 2);
 
-        assert!(q!(harness, t => t.friends_remove(&a.id, &b.id)));
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![c.id.clone()]
-        );
-        q!(harness, t => t.friends_make(&a.id, &b.id, now));
-        q!(harness, t => t.blocks_add(&b.id, &a.id, now));
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![c.id.clone()]
-        );
-        assert!(q!(harness, t => t.blocks_remove(&b.id, &a.id)));
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![a.id.clone(), c.id.clone()]
-        );
+        assert!(q!(harness, friends_remove(&a.id, &b.id)));
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![c.id.clone()]);
+        q!(harness, friends_make(&a.id, &b.id, now));
+        q!(harness, blocks_add(&b.id, &a.id, now));
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![c.id.clone()]);
+        assert!(q!(harness, blocks_remove(&b.id, &a.id)));
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![a.id.clone(), c.id.clone()]);
 
-        q!(harness, t => t.shares_remove(&over, &a.id, &b.id));
-        q!(harness, t => t.shares_remove(&over, &a.id, &b.id));
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![c.id.clone()]
-        );
-        assert!(q!(harness, t => t.shares_sharers("not-a-uuid", &b.id)).is_empty());
+        q!(harness, shares_remove(&over, &a.id, &b.id));
+        q!(harness, shares_remove(&over, &a.id, &b.id));
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![c.id.clone()]);
+        assert!(q!(harness, shares_sharers("not-a-uuid", &b.id)).is_empty());
     }
 
-    /// §9.5's "or the retention purge takes the log": a share of a finished match is listed and
-    /// read while its log is kept, and neither once the purge has taken it.
+    /// §9.5's "or the retention purge takes the log".
     async fn s7_replay_shares_hide_a_match_whose_log_the_purge_took(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let day: i64 = 86_400_000;
-        q!(harness, t => t.friends_make(&a.id, &b.id, now - 92 * day));
+        q!(harness, friends_make(&a.id, &b.id, now - 92 * day));
         let over = id();
-        q!(harness, t => t.matches_create(&match_row(&over, &a.id, &b.id, harness, now - 92 * day)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 92 * day)]));
-        q!(harness, t => t.matches_finish(&over, now - 91 * day));
+        q!(harness, matches_create(&match_row(&over, &a.id, &b.id, harness, now - 92 * day)));
+        q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 92 * day)]));
+        q!(harness, matches_finish(&over, now - 91 * day));
         let share: ReplayShare = from(json!({
             "matchId": over, "sharer": a.id, "friend": b.id, "createdAt": now - 91 * day,
         }));
-        q!(harness, t => t.shares_put(&share));
+        q!(harness, shares_put(&share));
 
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&over, &b.id)),
-            vec![a.id.clone()]
-        );
-        assert_eq!(q!(harness, t => t.shares_for(&b.id, 10)).len(), 1);
+        assert_eq!(q!(harness, shares_sharers(&over, &b.id)), vec![a.id.clone()]);
+        assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 1);
 
         let cutoffs: RetentionPurgeInput = from(json!({
             "codeAttemptsBefore": now - 30 * day,
@@ -9743,40 +8173,36 @@ mod social {
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
         }));
-        q!(harness, t => t.purge_expired(&cutoffs));
-        assert!(q!(harness, t => t.matches_actions(&over)).is_empty());
-        assert!(!q!(harness, t => t.matches_has_actions(&over)));
-        assert!(q!(harness, t => t.shares_sharers(&over, &b.id)).is_empty());
-        assert!(q!(harness, t => t.shares_for(&b.id, 10)).is_empty());
+        q!(harness, purge_expired(&cutoffs));
+        assert!(q!(harness, matches_actions(&over)).is_empty());
+        assert!(!q!(harness, matches_has_actions(&over)));
+        assert!(q!(harness, shares_sharers(&over, &b.id)).is_empty());
+        assert!(q!(harness, shares_for(&b.id, 10)).is_empty());
     }
 
-    /// R4390001: a share whose match holds no action-log row is deleted, the purge having taken the
-    /// log, or the match never having existed; a share of a match whose log is held stays, and so
-    /// does what reads it.
+    /// R4390001: no log row (purged, or never existed) deletes the share; one with a log stays.
     async fn r4390001_shares_of_a_match_with_no_log_left_are_purged(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let day: i64 = 86_400_000;
-        q!(harness, t => t.friends_make(&a.id, &b.id, now - 92 * day));
+        q!(harness, friends_make(&a.id, &b.id, now - 92 * day));
         let old = id();
-        q!(harness, t => t.matches_create(&match_row(&old, &a.id, &b.id, harness, now - 92 * day)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&old, 1, "p1", "n1", now - 92 * day)]));
-        q!(harness, t => t.matches_finish(&old, now - 91 * day));
+        q!(harness, matches_create(&match_row(&old, &a.id, &b.id, harness, now - 92 * day)));
+        q!(harness, matches_append_actions(&[action_row(&old, 1, "p1", "n1", now - 92 * day)]));
+        q!(harness, matches_finish(&old, now - 91 * day));
         let recent = id();
-        q!(harness, t => t.matches_create(&match_row(&recent, &a.id, &b.id, harness, now - 2 * day)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&recent, 1, "p1", "n1", now - 2 * day)]));
-        q!(harness, t => t.matches_finish(&recent, now - day));
+        q!(harness, matches_create(&match_row(&recent, &a.id, &b.id, harness, now - 2 * day)));
+        q!(harness, matches_append_actions(&[action_row(&recent, 1, "p1", "n1", now - 2 * day)]));
+        q!(harness, matches_finish(&recent, now - day));
         for over in [&old, &recent] {
             let share: ReplayShare = from(json!({
                 "matchId": over, "sharer": a.id, "friend": b.id, "createdAt": now - day,
             }));
-            q!(harness, t => t.shares_put(&share));
+            q!(harness, shares_put(&share));
         }
 
-        // Both logs are held: nothing to delete.
-        assert_eq!(q!(harness, t => t.shares_purge_orphaned()), 0, "{}", harness.name);
-        assert_eq!(q!(harness, t => t.shares_for(&b.id, 10)).len(), 2);
+        assert_eq!(q!(harness, shares_purge_orphaned()), 0, "{}", harness.name);
+        assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 2);
 
         let cutoffs: RetentionPurgeInput = from(json!({
             "codeAttemptsBefore": now - 30 * day,
@@ -9784,168 +8210,122 @@ mod social {
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
         }));
-        q!(harness, t => t.purge_expired(&cutoffs));
+        q!(harness, purge_expired(&cutoffs));
         let never = id();
         let ghost: ReplayShare = from(json!({
             "matchId": never, "sharer": a.id, "friend": b.id, "createdAt": now - day,
         }));
-        q!(harness, t => t.shares_put(&ghost));
+        q!(harness, shares_put(&ghost));
 
-        // The share of the purged log and the share of the match that never was go; the held one stays.
-        assert_eq!(q!(harness, t => t.shares_purge_orphaned()), 2, "{}", harness.name);
-        assert_eq!(q!(harness, t => t.shares_purge_orphaned()), 0, "{}", harness.name);
-        let kept = q!(harness, t => t.shares_for(&b.id, 10));
+        assert_eq!(q!(harness, shares_purge_orphaned()), 2, "{}", harness.name);
+        assert_eq!(q!(harness, shares_purge_orphaned()), 0, "{}", harness.name);
+        let kept = q!(harness, shares_for(&b.id, 10));
         assert_eq!(kept.len(), 1, "{}", harness.name);
         assert_eq!(kept[0].match_id, recent);
-        assert_eq!(
-            q!(harness, t => t.shares_sharers(&recent, &b.id)),
-            vec![a.id.clone()],
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, shares_sharers(&recent, &b.id)), vec![a.id.clone()], "{}", harness.name);
     }
 
-    /// #1825: the list is the newest shares, at most `limit` of them.
     async fn s7_replay_shares_list_the_newest_up_to_the_limit(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.friends_make(&a.id, &b.id, now - 10_000));
+        q!(harness, friends_make(&a.id, &b.id, now - 10_000));
         let mut ids = Vec::new();
         for n in 0..3_i64 {
             let over = id();
-            q!(harness, t => t.matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
-            q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
-            q!(harness, t => t.matches_finish(&over, now - 5_000));
+            q!(harness, matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
+            q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
+            q!(harness, matches_finish(&over, now - 5_000));
             let share: ReplayShare = from(json!({
                 "matchId": over, "sharer": a.id, "friend": b.id, "createdAt": now - 3_000 + n * 1_000,
             }));
-            q!(harness, t => t.shares_put(&share));
+            q!(harness, shares_put(&share));
             ids.push(over);
         }
 
-        let newest_two: Vec<String> = q!(harness, t => t.shares_for(&b.id, 2))
-            .into_iter()
-            .map(|row| row.match_id)
-            .collect();
-        assert_eq!(
-            newest_two,
-            vec![ids[2].clone(), ids[1].clone()],
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.shares_for(&b.id, 3)).len(),
-            3,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.shares_for(&b.id, 10)).len(),
-            3,
-            "{}",
-            harness.name
-        );
+        let newest_two: Vec<String> =
+            q!(harness, shares_for(&b.id, 2)).into_iter().map(|row| row.match_id).collect();
+        assert_eq!(newest_two, vec![ids[2].clone(), ids[1].clone()], "{}", harness.name);
+        assert_eq!(q!(harness, shares_for(&b.id, 3)).len(), 3, "{}", harness.name);
+        assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 3, "{}", harness.name);
     }
 
-    /// R4391000 (#4391): `shares_put` answers whether it wrote a row, true for a new share and false
-    /// for one already held, which keeps its first `created_at`.
+    /// R4391000 (#4391): a held one keeps its first `created_at`.
     async fn r4391000_shares_put_reports_whether_it_wrote_a_row(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.friends_make(&a.id, &b.id, now - 10_000));
+        q!(harness, friends_make(&a.id, &b.id, now - 10_000));
         let mut shares = Vec::new();
         for _ in 0..2 {
             let over = id();
-            q!(harness, t => t.matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
-            q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
-            q!(harness, t => t.matches_finish(&over, now - 5_000));
+            q!(harness, matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
+            q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
+            q!(harness, matches_finish(&over, now - 5_000));
             let share: ReplayShare = from(json!({
                 "matchId": over, "sharer": a.id, "friend": b.id, "createdAt": now - 3_000,
             }));
             shares.push(share);
         }
 
-        assert!(q!(harness, t => t.shares_put(&shares[0])), "{}", harness.name);
-        assert!(!q!(harness, t => t.shares_put(&shares[0])), "{}", harness.name);
+        assert!(q!(harness, shares_put(&shares[0])), "{}", harness.name);
+        assert!(!q!(harness, shares_put(&shares[0])), "{}", harness.name);
         let later: ReplayShare = from(json!({
             "matchId": shares[0].match_id, "sharer": a.id, "friend": b.id, "createdAt": now - 1_000,
         }));
-        assert!(!q!(harness, t => t.shares_put(&later)), "{}", harness.name);
-        let held = q!(harness, t => t.shares_for(&b.id, 10));
+        assert!(!q!(harness, shares_put(&later)), "{}", harness.name);
+        let held = q!(harness, shares_for(&b.id, 10));
         assert_eq!(held.len(), 1, "{}", harness.name);
         assert_eq!(held[0].created_at, now - 3_000, "{}", harness.name);
 
-        assert!(q!(harness, t => t.shares_put(&shares[1])), "{}", harness.name);
-        q!(harness, t => t.shares_remove(&shares[0].match_id, &a.id, &b.id));
-        assert!(q!(harness, t => t.shares_put(&shares[0])), "{}", harness.name);
+        assert!(q!(harness, shares_put(&shares[1])), "{}", harness.name);
+        q!(harness, shares_remove(&shares[0].match_id, &a.id, &b.id));
+        assert!(q!(harness, shares_put(&shares[0])), "{}", harness.name);
     }
 
-    /// B47, B50 (#936 review): the friends list's set-based reads, one statement each however many
-    /// profiles are named: whom a series not over holds, each one's newest live co-op match, and whose
-    /// live 1v1 the viewer may watch (friends, unblocked, live, ranked or not, seating the friend and
-    /// not the viewer; no setting of the friend's refuses it, R2615000), and which co-op matches seat
-    /// someone the viewer stands blocked with (R2881000). Each answers in the order named.
+    /// B47, B50 (#936 review): one statement each however many profiles: series holds, newest live
+    /// co-op, watchable live 1v1s (friends, unblocked, the friend seated; no setting refuses it,
+    /// R2615000), and co-op matches seating someone blocked (R2881000).
     async fn s7_presence_reads_many_profiles_at_once(harness: &StoreHarness) {
-        let viewer = active_profile(harness, None).await;
-        let rival = active_profile(harness, None).await;
-        let watched = active_profile(harness, None).await;
-        let ranked = active_profile(harness, None).await;
-        let blocked = active_profile(harness, None).await;
-        let stranger = active_profile(harness, None).await;
-        let picking = active_profile(harness, None).await;
-        let coop = active_profile(harness, None).await;
-        let idle = active_profile(harness, None).await;
+        let [viewer, rival, watched, ranked, blocked, stranger, picking, coop, idle] =
+            active_profiles(harness).await;
         let now = harness.now();
         for friend in [&watched, &ranked, &blocked, &picking, &coop, &idle] {
-            q!(harness, t => t.friends_make(&viewer.id, &friend.id, now));
+            q!(harness, friends_make(&viewer.id, &friend.id, now));
         }
-        q!(harness, t => t.blocks_add(&blocked.id, &viewer.id, now));
+        q!(harness, blocks_add(&blocked.id, &viewer.id, now));
         let live = |p1: &str, ranked: bool| -> MatchRow {
-            from(spread(
-                j(&match_row(&id(), p1, &rival.id, harness, now)),
-                json!({ "ranked": ranked }),
-            ))
+            from(spread(j(&match_row(&id(), p1, &rival.id, harness, now)), json!({ "ranked": ranked })))
         };
-        for (player, is_ranked) in [
-            (&watched, false),
-            (&ranked, true),
-            (&blocked, false),
-            (&stranger, false),
-        ] {
+        for (player, is_ranked) in [(&watched, false), (&ranked, true), (&blocked, false), (&stranger, false)]
+        {
             let row = live(&player.id, is_ranked);
-            q!(harness, t => t.matches_create(&row));
-            q!(harness, t => t.profiles_set_in_match(&player.id, Some(row.id.as_str())));
+            q!(harness, matches_create(&row));
+            q!(harness, profiles_set_in_match(&player.id, Some(row.id.as_str())));
         }
         let against = match_row(&id(), &viewer.id, &idle.id, harness, now);
-        q!(harness, t => t.matches_create(&against));
-        q!(harness, t => t.profiles_set_in_match(&idle.id, Some(against.id.as_str())));
+        q!(harness, matches_create(&against));
+        q!(harness, profiles_set_in_match(&idle.id, Some(against.id.as_str())));
 
         let named: Vec<String> = [&idle, &watched, &ranked, &blocked, &stranger, &picking, &coop]
             .iter()
             .map(|profile| profile.id.clone())
             .collect();
         assert_eq!(
-            q!(harness, t => t.presence_watchable(&viewer.id, &named)),
+            q!(harness, presence_watchable(&viewer.id, &named)),
             vec![watched.id.clone(), ranked.id.clone()]
         );
-        assert!(q!(harness, t => t.presence_watchable("not-a-uuid", &named)).is_empty());
-        assert!(q!(harness, t => t.presence_watchable(&viewer.id, &[])).is_empty());
+        assert!(q!(harness, presence_watchable("not-a-uuid", &named)).is_empty());
+        assert!(q!(harness, presence_watchable(&viewer.id, &[])).is_empty());
 
-        q!(harness, t => t.series_create(&super::series::series_row(harness, &rival.id, &picking.id, json!({}))));
+        q!(harness, series_create(&super::series::series_row(harness, &rival.id, &picking.id, json!({}))));
         let finished = super::series::series_row(
             harness,
             &coop.id,
             &idle.id,
             json!({ "status": "over", "winner": "p1", "endReason": "forfeit", "endedAt": now }),
         );
-        q!(harness, t => t.series_create(&finished));
-        assert_eq!(
-            q!(harness, t => t.presence_in_series(&named)),
-            vec![picking.id.clone()]
-        );
-        assert!(q!(harness, t => t.presence_in_series(&[])).is_empty());
+        q!(harness, series_create(&finished));
+        assert_eq!(q!(harness, presence_in_series(&named)), vec![picking.id.clone()]);
+        assert!(q!(harness, presence_in_series(&[])).is_empty());
 
         let coop_match = |a1: &str, a2: &str, at: i64| -> DuosMatch {
             from(json!({
@@ -9969,188 +8349,149 @@ mod social {
         let newer = coop_match(&rival.id, &coop.id, now - 1_000);
         let ended = coop_match(&idle.id, &rival.id, now - 500);
         for row in [&older, &newer, &ended] {
-            q!(harness, t => t.duos_matches_create(row));
+            q!(harness, duos_matches_create(row));
         }
-        assert!(q!(harness, t => t.duos_matches_finish(&ended.id, &json!({ "outcome": "draw" }), now)));
+        assert!(q!(harness, duos_matches_finish(&ended.id, &json!({ "outcome": "draw" }), now)));
         assert_eq!(
-            q!(harness, t => t.presence_in_duos(&named))
-                .into_iter()
-                .collect::<Vec<(String, String)>>(),
-            vec![
-                (stranger.id.clone(), older.id.clone()),
-                (coop.id.clone(), newer.id.clone())
-            ]
+            q!(harness, presence_in_duos(&named)).into_iter().collect::<Vec<(String, String)>>(),
+            vec![(stranger.id.clone(), older.id.clone()), (coop.id.clone(), newer.id.clone())]
         );
-        assert!(q!(harness, t => t.presence_in_duos(&[])).is_empty());
+        assert!(q!(harness, presence_in_duos(&[])).is_empty());
 
-        // R2881000: the co-op matches seating someone the viewer stands blocked with, either way:
-        // `blocked` blocked the viewer, and the viewer now blocks `stranger`.
+        // R2881000: either way: `blocked` blocked the viewer, the viewer blocks `stranger`.
         let teamed = coop_match(&watched.id, &blocked.id, now - 250);
-        q!(harness, t => t.duos_matches_create(&teamed));
-        q!(harness, t => t.blocks_add(&viewer.id, &stranger.id, now));
+        q!(harness, duos_matches_create(&teamed));
+        q!(harness, blocks_add(&viewer.id, &stranger.id, now));
         let games: Vec<String> = [&newer.id, &teamed.id, &"not-a-uuid".to_string(), &older.id]
             .iter()
             .map(|id| id.to_string())
             .collect();
         assert_eq!(
-            q!(harness, t => t.presence_duos_blocked(&viewer.id, &games)),
+            q!(harness, presence_duos_blocked(&viewer.id, &games)),
             vec![teamed.id.clone(), older.id.clone()]
         );
-        assert!(q!(harness, t => t.presence_duos_blocked(&viewer.id, &[])).is_empty());
-        assert!(q!(harness, t => t.presence_duos_blocked("not-a-uuid", &games)).is_empty());
+        assert!(q!(harness, presence_duos_blocked(&viewer.id, &[])).is_empty());
+        assert!(q!(harness, presence_duos_blocked("not-a-uuid", &games)).is_empty());
     }
 
-    /// R1435000: the friends a sharer shared a finished match with, read as the friend's own read
-    /// judges each share (a seat in the finished match, friends, neither blocking), first shared
-    /// first, and only that sharer's.
+    /// R1435000: judged as the friend's own read (seat, friends, no block), first shared first.
     async fn r1435000_a_sharers_shares_are_read_while_each_friend_may_read_them(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
-        let d = active_profile(harness, None).await;
+        let [a, b, c, d] = active_profiles(harness).await;
         let now = harness.now();
         for (x, y) in [(&a, &b), (&a, &d), (&c, &b)] {
-            q!(harness, t => t.friends_make(&x.id, &y.id, now - 10_000));
+            q!(harness, friends_make(&x.id, &y.id, now - 10_000));
         }
         let over = id();
-        q!(harness, t => t.matches_create(&match_row(&over, &a.id, &c.id, harness, now - 9_000)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
-        q!(harness, t => t.matches_finish(&over, now - 5_000));
+        q!(harness, matches_create(&match_row(&over, &a.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
+        q!(harness, matches_finish(&over, now - 5_000));
         let live = id();
-        q!(harness, t => t.matches_create(&match_row(&live, &a.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_create(&match_row(&live, &a.id, &c.id, harness, now - 9_000)));
         let elsewhere = id();
-        q!(harness, t => t.matches_create(&match_row(&elsewhere, &b.id, &c.id, harness, now - 9_000)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&elsewhere, 1, "p1", "n1", now - 8_000)]));
-        q!(harness, t => t.matches_finish(&elsewhere, now - 5_000));
+        q!(harness, matches_create(&match_row(&elsewhere, &b.id, &c.id, harness, now - 9_000)));
+        q!(harness, matches_append_actions(&[action_row(&elsewhere, 1, "p1", "n1", now - 8_000)]));
+        q!(harness, matches_finish(&elsewhere, now - 5_000));
 
         let share = |match_id: &str, sharer: &str, friend: &str, at: i64| -> ReplayShare {
             from(json!({ "matchId": match_id, "sharer": sharer, "friend": friend, "createdAt": at }))
         };
-        q!(harness, t => t.shares_put(&share(&over, &a.id, &d.id, now - 2_000)));
-        q!(harness, t => t.shares_put(&share(&over, &a.id, &b.id, now - 3_000)));
-        q!(harness, t => t.shares_put(&share(&over, &c.id, &b.id, now - 1_000)));
-        q!(harness, t => t.shares_put(&share(&live, &a.id, &b.id, now - 1_000)));
-        // a held no seat in `elsewhere`; the row is kept and never read.
-        q!(harness, t => t.shares_put(&share(&elsewhere, &a.id, &b.id, now - 1_000)));
+        q!(harness, shares_put(&share(&over, &a.id, &d.id, now - 2_000)));
+        q!(harness, shares_put(&share(&over, &a.id, &b.id, now - 3_000)));
+        q!(harness, shares_put(&share(&over, &c.id, &b.id, now - 1_000)));
+        q!(harness, shares_put(&share(&live, &a.id, &b.id, now - 1_000)));
+        // a held no seat in `elsewhere`: kept, never read.
+        q!(harness, shares_put(&share(&elsewhere, &a.id, &b.id, now - 1_000)));
 
-        assert_eq!(
-            q!(harness, t => t.shares_by(&over, &a.id)),
-            vec![b.id.clone(), d.id.clone()]
-        );
-        assert_eq!(q!(harness, t => t.shares_by(&over, &c.id)), vec![b.id.clone()]);
-        assert!(
-            q!(harness, t => t.shares_by(&over, &b.id)).is_empty(),
-            "b shared nothing"
-        );
-        assert!(
-            q!(harness, t => t.shares_by(&live, &a.id)).is_empty(),
-            "a live match"
-        );
-        assert!(
-            q!(harness, t => t.shares_by(&elsewhere, &a.id)).is_empty(),
-            "not a seat"
-        );
+        assert_eq!(q!(harness, shares_by(&over, &a.id)), vec![b.id.clone(), d.id.clone()]);
+        assert_eq!(q!(harness, shares_by(&over, &c.id)), vec![b.id.clone()]);
+        assert!(q!(harness, shares_by(&over, &b.id)).is_empty(), "b shared nothing");
+        assert!(q!(harness, shares_by(&live, &a.id)).is_empty(), "a live match");
+        assert!(q!(harness, shares_by(&elsewhere, &a.id)).is_empty(), "not a seat");
 
-        assert!(q!(harness, t => t.friends_remove(&a.id, &d.id)));
-        assert_eq!(q!(harness, t => t.shares_by(&over, &a.id)), vec![b.id.clone()]);
-        q!(harness, t => t.blocks_add(&b.id, &a.id, now));
-        assert!(q!(harness, t => t.shares_by(&over, &a.id)).is_empty());
-        assert!(q!(harness, t => t.blocks_remove(&b.id, &a.id)));
-        assert_eq!(q!(harness, t => t.shares_by(&over, &a.id)), vec![b.id.clone()]);
+        assert!(q!(harness, friends_remove(&a.id, &d.id)));
+        assert_eq!(q!(harness, shares_by(&over, &a.id)), vec![b.id.clone()]);
+        q!(harness, blocks_add(&b.id, &a.id, now));
+        assert!(q!(harness, shares_by(&over, &a.id)).is_empty());
+        assert!(q!(harness, blocks_remove(&b.id, &a.id)));
+        assert_eq!(q!(harness, shares_by(&over, &a.id)), vec![b.id.clone()]);
 
-        q!(harness, t => t.shares_remove(&over, &a.id, &b.id));
-        assert!(q!(harness, t => t.shares_by(&over, &a.id)).is_empty());
-        assert!(q!(harness, t => t.shares_by("not-a-uuid", &a.id)).is_empty());
+        q!(harness, shares_remove(&over, &a.id, &b.id));
+        assert!(q!(harness, shares_by(&over, &a.id)).is_empty());
+        assert!(q!(harness, shares_by("not-a-uuid", &a.id)).is_empty());
     }
 
-    /// B46, B52 (#936 review): an unfriend or a block deletes every share between the two, either
-    /// way, and no other.
+    /// B46, B52 (#936 review): either way.
     async fn s7_shares_between_a_pair_go_together(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let over = id();
-        q!(harness, t => t.matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
-        q!(harness, t => t.matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
-        q!(harness, t => t.matches_finish(&over, now - 5_000));
+        q!(harness, matches_create(&match_row(&over, &a.id, &b.id, harness, now - 9_000)));
+        q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", now - 8_000)]));
+        q!(harness, matches_finish(&over, now - 5_000));
         for (sharer, friend) in [(&a, &b), (&b, &a), (&a, &c), (&b, &c)] {
-            q!(harness, t => t.friends_make(&sharer.id, &friend.id, now - 10_000));
+            q!(harness, friends_make(&sharer.id, &friend.id, now - 10_000));
             let share: ReplayShare = from(json!({
                 "matchId": over, "sharer": sharer.id, "friend": friend.id, "createdAt": now,
             }));
-            q!(harness, t => t.shares_put(&share));
+            q!(harness, shares_put(&share));
         }
 
-        assert_eq!(q!(harness, t => t.shares_remove_between(&b.id, &a.id)), 2);
-        assert_eq!(q!(harness, t => t.shares_remove_between(&a.id, &b.id)), 0);
-        assert!(q!(harness, t => t.shares_sharers(&over, &a.id)).is_empty());
-        assert!(q!(harness, t => t.shares_sharers(&over, &b.id)).is_empty());
-        assert_eq!(
-            sorted(&q!(harness, t => t.shares_sharers(&over, &c.id))),
-            sorted(&[a.id.clone(), b.id.clone()])
-        );
-        assert_eq!(q!(harness, t => t.shares_remove_between("not-a-uuid", &a.id)), 0);
+        assert_eq!(q!(harness, shares_remove_between(&b.id, &a.id)), 2);
+        assert_eq!(q!(harness, shares_remove_between(&a.id, &b.id)), 0);
+        assert!(q!(harness, shares_sharers(&over, &a.id)).is_empty());
+        assert!(q!(harness, shares_sharers(&over, &b.id)).is_empty());
+        assert_eq!(sorted(&q!(harness, shares_sharers(&over, &c.id))), sorted(&[a.id.clone(), b.id.clone()]));
+        assert_eq!(q!(harness, shares_remove_between("not-a-uuid", &a.id)), 0);
     }
 
-    /// B49 (#936 review): the sweeper's purge deletes every challenge lapsed by now, open or
-    /// closed, and none that has not.
+    /// B49 (#936 review): open or closed.
     async fn s7_challenges_lapsed_by_now_are_purged_whatever_their_state(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let open = challenge(&a.id, &b.id, "KLM234", now - 3_000, now - 1);
         let declined = challenge(&b.id, &a.id, "LMN345", now - 3_000, now);
         let live = challenge(&a.id, &c.id, "MNP456", now - 3_000, now + 1);
         for row in [&open, &declined, &live] {
-            assert!(q!(harness, t => t.challenges_create(row, now - 3_000)));
+            assert!(q!(harness, challenges_create(row, now - 3_000)));
         }
-        assert!(q!(harness, t => t.challenges_close(&declined.id, ChallengeState::Declined)).is_some());
+        assert!(q!(harness, challenges_close(&declined.id, ChallengeState::Declined)).is_some());
 
-        assert_eq!(q!(harness, t => t.challenges_purge(now)), 2);
+        assert_eq!(q!(harness, challenges_purge(now)), 2);
 
-        assert!(q!(harness, t => t.challenges_get(&open.id)).is_none());
-        assert!(q!(harness, t => t.challenges_get(&declined.id)).is_none());
-        assert_eq!(q!(harness, t => t.challenges_get(&live.id)), Some(live.clone()));
-        assert_eq!(q!(harness, t => t.challenges_purge(now)), 0);
+        assert!(q!(harness, challenges_get(&open.id)).is_none());
+        assert!(q!(harness, challenges_get(&declined.id)).is_none());
+        assert_eq!(q!(harness, challenges_get(&live.id)), Some(live.clone()));
+        assert_eq!(q!(harness, challenges_purge(now)), 0);
     }
 
-    /// 0038's cascade: a deleted profile takes every social row that names it.
     async fn s7_a_deleted_profile_takes_its_social_rows(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.friends_make(&a.id, &b.id, now));
-        q!(harness, t => t.friends_make(&b.id, &c.id, now));
-        assert!(q!(harness, t => t.friends_request_create(&request(&c.id, &a.id, now))));
-        q!(harness, t => t.blocks_add(&c.id, &a.id, now));
-        q!(harness, t => t.presence_touch(&a.id, now));
-        assert!(
-            q!(harness, t => t.challenges_create(&challenge(&b.id, &a.id, "JKL456", now, now + 60_000), now))
-        );
-        q!(harness, t => t.chat_insert(&message(&b.id, &a.id, "bye", now)));
-        q!(harness, t => t.chat_insert(&message(&b.id, &c.id, "stay", now)));
+        q!(harness, friends_make(&a.id, &b.id, now));
+        q!(harness, friends_make(&b.id, &c.id, now));
+        assert!(q!(harness, friends_request_create(&request(&c.id, &a.id, now))));
+        q!(harness, blocks_add(&c.id, &a.id, now));
+        q!(harness, presence_touch(&a.id, now));
+        assert!(q!(harness, challenges_create(&challenge(&b.id, &a.id, "JKL456", now, now + 60_000), now)));
+        q!(harness, chat_insert(&message(&b.id, &a.id, "bye", now)));
+        q!(harness, chat_insert(&message(&b.id, &c.id, "stay", now)));
 
-        assert!(q!(harness, t => t.profiles_remove(&a.id)));
-        let left = q!(harness, t => t.friends_of(&b.id));
+        assert!(q!(harness, profiles_remove(&a.id)));
+        let left = q!(harness, friends_of(&b.id));
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].other(&b.id), c.id);
-        assert!(q!(harness, t => t.friends_requests_of(&c.id)).is_empty());
-        assert!(q!(harness, t => t.blocks_of(&c.id)).is_empty());
-        assert!(q!(harness, t => t.presence_last_seen(std::slice::from_ref(&a.id))).is_empty());
-        assert!(q!(harness, t => t.challenges_open_of(&b.id, now)).is_empty());
-        assert!(q!(harness, t => t.chat_page(&b.id, &a.id, None, 10)).is_empty());
-        assert_eq!(q!(harness, t => t.chat_page(&b.id, &c.id, None, 10)).len(), 1);
+        assert!(q!(harness, friends_requests_of(&c.id)).is_empty());
+        assert!(q!(harness, blocks_of(&c.id)).is_empty());
+        assert!(q!(harness, presence_last_seen(std::slice::from_ref(&a.id))).is_empty());
+        assert!(q!(harness, challenges_open_of(&b.id, now)).is_empty());
+        assert!(q!(harness, chat_page(&b.id, &a.id, None, 10)).is_empty());
+        assert_eq!(q!(harness, chat_page(&b.id, &c.id, None, 10)).len(), 1);
     }
 
-    /// R1384000: pages run in `(created_at, id)` order, so a burst sharing one instant is read once
-    /// each, in order, whichever edge a page ends on, and a page between two reads either way.
+    /// R1384000: `(created_at, id)` order reads a burst in one instant once each, wherever a page ends.
     async fn r1384000_chat_pages_run_in_time_then_id_order_across_a_tie(harness: &StoreHarness) {
         const PAGE: i64 = 2;
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let mut rows = vec![message(&a.id, &b.id, "before the tie", now - 2_000)];
         for n in 0..5 {
@@ -10159,14 +8500,14 @@ mod social {
         }
         rows.push(message(&a.id, &b.id, "after the tie", now));
         for row in &rows {
-            q!(harness, t => t.chat_insert(row));
+            q!(harness, chat_insert(row));
         }
         rows.sort_by(|x, y| (x.created_at, &x.id).cmp(&(y.created_at, &y.id)));
 
         let mut read_back: Vec<String> = Vec::new();
         let mut before: Option<ChatCursor> = None;
         for _ in 0..=rows.len() {
-            let page = q!(harness, t => t.chat_page(&a.id, &b.id, before.as_ref(), PAGE));
+            let page = q!(harness, chat_page(&a.id, &b.id, before.as_ref(), PAGE));
             let Some(oldest) = page.first() else { break };
             before = Some(ChatCursor::of(oldest));
             read_back.splice(0..0, ids_of(&page));
@@ -10174,7 +8515,7 @@ mod social {
         assert_eq!(read_back, ids_of(&rows));
 
         assert_eq!(
-            ids_of(&q!(harness, t => t.chat_page(&b.id, &a.id, Some(&ChatCursor::of(&rows[3])), 10))),
+            ids_of(&q!(harness, chat_page(&b.id, &a.id, Some(&ChatCursor::of(&rows[3])), 10))),
             ids_of(&rows[..3])
         );
     }
@@ -10257,7 +8598,7 @@ mod duos {
         }))
     }
 
-    /// #4169: a co-op checkpoint row as the actor writes one (its body opaque to the store).
+    /// #4169.
     fn checkpoint(match_id: &str, seq: i64, nonce: &str, body: &str, at: i64) -> MatchCheckpointRow {
         from(json!({
             "matchId": match_id,
@@ -10272,8 +8613,7 @@ mod duos {
         }))
     }
 
-    /// A stored checkpoint without its `at`, which only has to be a time: Postgres keeps it as a
-    /// `timestamptz`.
+    /// Without its `at` (a `timestamptz` in Postgres).
     fn stored(row: Option<MatchCheckpointRow>) -> Option<Value> {
         row.map(|row| {
             let mut value = j(&row);
@@ -10285,50 +8625,36 @@ mod duos {
         })
     }
 
-    /// #4169: a co-op match with its log's first `rows` rows, `n-1` on.
     async fn logged_match(harness: &StoreHarness, row: &DuosMatch, rows: i64) {
-        q!(harness, t => t.duos_matches_create(row));
+        q!(harness, duos_matches_create(row));
         for seq in 1..=rows {
-            q!(harness, t => t.duos_actions_append(&logged(&row.id, seq, &format!("n-{seq}"), harness.now())));
+            q!(harness, duos_actions_append(&logged(&row.id, seq, &format!("n-{seq}"), harness.now())));
         }
     }
 
-    /// #4169: every field comes back as written, and only a later seq's checkpoint replaces it.
     async fn s6_a_coop_checkpoint_round_trips_and_only_a_later_seq_replaces_it(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
+        let [a1, a2] = active_profiles(harness).await;
         let now = harness.now();
         let row = duos_match(&a1.id, &a2.id, now);
         logged_match(harness, &row, 3).await;
         let second = checkpoint(&row.id, 2, "n-2", "{\"at\":2}", now);
-        assert!(q!(harness, t => t.duos_matches_put_checkpoint(&second)));
-        assert_eq!(
-            stored(q!(harness, t => t.duos_matches_checkpoint(&row.id))),
-            stored(Some(second.clone()))
-        );
+        assert!(q!(harness, duos_matches_put_checkpoint(&second)));
+        assert_eq!(stored(q!(harness, duos_matches_checkpoint(&row.id))), stored(Some(second.clone())));
 
         let earlier = checkpoint(&row.id, 1, "n-1", "{\"at\":1}", now);
-        assert!(!q!(harness, t => t.duos_matches_put_checkpoint(&earlier)));
+        assert!(!q!(harness, duos_matches_put_checkpoint(&earlier)));
         let same = checkpoint(&row.id, 2, "n-2", "{\"at\":\"again\"}", now);
-        assert!(!q!(harness, t => t.duos_matches_put_checkpoint(&same)));
-        assert_eq!(
-            stored(q!(harness, t => t.duos_matches_checkpoint(&row.id))),
-            stored(Some(second.clone()))
-        );
+        assert!(!q!(harness, duos_matches_put_checkpoint(&same)));
+        assert_eq!(stored(q!(harness, duos_matches_checkpoint(&row.id))), stored(Some(second.clone())));
 
         let third = checkpoint(&row.id, 3, "n-3", "{\"at\":3}", now);
-        assert!(q!(harness, t => t.duos_matches_put_checkpoint(&third)));
-        assert_eq!(
-            stored(q!(harness, t => t.duos_matches_checkpoint(&row.id))),
-            stored(Some(third))
-        );
+        assert!(q!(harness, duos_matches_put_checkpoint(&third)));
+        assert_eq!(stored(q!(harness, duos_matches_checkpoint(&row.id))), stored(Some(third)));
     }
 
-    /// #4169: never for a row the log does not hold under that nonce, nor for a match that has ended or
-    /// is not there.
+    /// #4169: nor for a match ended or absent.
     async fn s6_a_coop_checkpoint_is_stored_only_for_a_logged_row_of_a_live_match(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
+        let [a1, a2] = active_profiles(harness).await;
         let now = harness.now();
         let row = duos_match(&a1.id, &a2.id, now);
         logged_match(harness, &row, 1).await;
@@ -10338,31 +8664,24 @@ mod duos {
             checkpoint(&id(), 1, "n-1", "{}", now),
             checkpoint("not-a-uuid", 1, "n-1", "{}", now),
         ] {
-            assert!(
-                !q!(harness, t => t.duos_matches_put_checkpoint(&refused)),
-                "{refused:?}"
-            );
+            assert!(!q!(harness, duos_matches_put_checkpoint(&refused)), "{refused:?}");
         }
-        assert!(q!(harness, t => t.duos_matches_checkpoint(&row.id)).is_none());
-        assert!(q!(harness, t => t.duos_matches_checkpoint(&id())).is_none());
-        assert!(q!(harness, t => t.duos_matches_checkpoint("not-a-uuid")).is_none());
+        assert!(q!(harness, duos_matches_checkpoint(&row.id)).is_none());
+        assert!(q!(harness, duos_matches_checkpoint(&id())).is_none());
+        assert!(q!(harness, duos_matches_checkpoint("not-a-uuid")).is_none());
 
         let result = json!({ "outcome": "draw", "winner": null, "reason": "turnCap" });
-        assert!(q!(harness, t => t.duos_matches_finish(&row.id, &result, now + 1_000)));
+        assert!(q!(harness, duos_matches_finish(&row.id, &result, now + 1_000)));
         let ended = checkpoint(&row.id, 1, "n-1", "{}", now);
-        assert!(!q!(harness, t => t.duos_matches_put_checkpoint(&ended)));
-        assert!(q!(harness, t => t.duos_matches_checkpoint(&row.id)).is_none());
+        assert!(!q!(harness, duos_matches_put_checkpoint(&ended)));
+        assert!(q!(harness, duos_matches_checkpoint(&row.id)).is_none());
     }
 
-    /// #4169: an ended co-op or 2v2 match is never rebuilt from its checkpoint, so its ending drops it,
-    /// and no later write puts it back; every other match keeps its own.
+    /// #4169: no later write puts it back, and every other match keeps its own.
     async fn s6_finishing_a_coop_or_two_v_two_match_drops_its_checkpoint_and_no_other(
         harness: &StoreHarness,
     ) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
-        let b1 = active_profile(harness, None).await;
-        let b2 = active_profile(harness, None).await;
+        let [a1, a2, b1, b2] = active_profiles(harness).await;
         let now = harness.now();
         let coop = duos_match(&a1.id, &a2.id, now);
         let made = duos_match(&a1.id, &a2.id, now);
@@ -10374,229 +8693,174 @@ mod duos {
         let other = duos_match(&a1.id, &a2.id, now);
         for row in [&coop, &two_v_two, &other] {
             logged_match(harness, row, 2).await;
-            assert!(
-                q!(harness, t => t.duos_matches_put_checkpoint(&checkpoint(&row.id, 2, "n-2", "{}", now)))
-            );
+            assert!(q!(harness, duos_matches_put_checkpoint(&checkpoint(&row.id, 2, "n-2", "{}", now))));
         }
 
         let result = json!({ "outcome": "win", "winner": "a", "reason": "concede" });
         for (ended, kept) in [(&coop, vec![&two_v_two, &other]), (&two_v_two, vec![&other])] {
-            assert!(q!(harness, t => t.duos_matches_finish(&ended.id, &result, now + 1_000)));
-            assert!(q!(harness, t => t.duos_matches_checkpoint(&ended.id)).is_none());
+            assert!(q!(harness, duos_matches_finish(&ended.id, &result, now + 1_000)));
+            assert!(q!(harness, duos_matches_checkpoint(&ended.id)).is_none());
             assert!(
-                !q!(harness, t => t.duos_matches_put_checkpoint(&checkpoint(&ended.id, 2, "n-2", "{}", now))),
+                !q!(harness, duos_matches_put_checkpoint(&checkpoint(&ended.id, 2, "n-2", "{}", now))),
                 "an ended match takes no checkpoint"
             );
             for row in kept {
                 assert_eq!(
-                    stored(q!(harness, t => t.duos_matches_checkpoint(&row.id))),
+                    stored(q!(harness, duos_matches_checkpoint(&row.id))),
                     stored(Some(checkpoint(&row.id, 2, "n-2", "{}", now)))
                 );
             }
         }
-        let ended = must(q!(harness, t => t.duos_matches_get(&two_v_two.id)), "the 2v2");
-        assert_eq!(
-            (ended.b1.as_str(), ended.b2.as_str()),
-            (b1.id.as_str(), b2.id.as_str())
-        );
+        let ended = must(q!(harness, duos_matches_get(&two_v_two.id)), "the 2v2");
+        assert_eq!((ended.b1.as_str(), ended.b2.as_str()), (b1.id.as_str(), b2.id.as_str()));
     }
 
-    /// B33, B34: a code is held once; the claim is single-shot, never the host's and never past
-    /// the expiry; only the host deletes an unjoined room; the reaper keeps a joined one longer.
+    /// B33, B34: held once; single-shot, never the host's, never past expiry; only the host deletes an
+    /// unjoined room; the reaper keeps a joined one longer.
     async fn s6_rooms_are_claimed_once_and_reaped(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let third = active_profile(harness, None).await;
+        let [host, guest, third] = active_profiles(harness).await;
         let now = harness.now();
         let made = room("DUOSAB", &host.id, now, now + 600_000);
-        assert!(q!(harness, t => t.duos_rooms_create(&made)));
-        assert!(!q!(harness, t => t.duos_rooms_create(&room("DUOSAB", &guest.id, now, now + 600_000))));
-        assert_eq!(q!(harness, t => t.duos_rooms_get("DUOSAB")), Some(made.clone()));
-        assert_eq!(q!(harness, t => t.duos_rooms_get("ZZZZZZ")), None);
+        assert!(q!(harness, duos_rooms_create(&made)));
+        assert!(!q!(harness, duos_rooms_create(&room("DUOSAB", &guest.id, now, now + 600_000))));
+        assert_eq!(q!(harness, duos_rooms_get("DUOSAB")), Some(made.clone()));
+        assert_eq!(q!(harness, duos_rooms_get("ZZZZZZ")), None);
 
         let choice = DuosChoice::Random { lean: None };
         let match_id = id();
         assert_eq!(
-            q!(harness, t => t.duos_rooms_claim("DUOSAB", &host.id, &choice, &id(), now)),
+            q!(harness, duos_rooms_claim("DUOSAB", &host.id, &choice, &id(), now)),
             DuosRoomClaimOutcome::Unavailable
         );
-        let claimed = claimed(q!(harness, t => t.duos_rooms_claim(
-            "DUOSAB", &guest.id, &choice, &match_id, now
-        )));
+        let claimed = claimed(q!(harness, duos_rooms_claim("DUOSAB", &guest.id, &choice, &match_id, now)));
         assert_eq!(claimed.guest.as_deref(), Some(guest.id.as_str()));
         assert_eq!(claimed.guest_choice, Some(choice.clone()));
         assert_eq!(claimed.match_id.as_deref(), Some(match_id.as_str()));
+        assert_eq!(q!(harness, duos_rooms_get("DUOSAB")), Some(claimed.clone()));
         assert_eq!(
-            q!(harness, t => t.duos_rooms_get("DUOSAB")),
-            Some(claimed.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_claim("DUOSAB", &third.id, &choice, &id(), now)),
+            q!(harness, duos_rooms_claim("DUOSAB", &third.id, &choice, &id(), now)),
             DuosRoomClaimOutcome::Unavailable
         );
-        assert!(
-            !q!(harness, t => t.duos_rooms_delete("DUOSAB", &host.id)),
-            "a joined room stays"
-        );
+        assert!(!q!(harness, duos_rooms_delete("DUOSAB", &host.id)), "a joined room stays");
 
         let lapsed = room("DUOSCD", &host.id, now - 700_000, now - 100_000);
-        assert!(q!(harness, t => t.duos_rooms_create(&lapsed)));
+        assert!(q!(harness, duos_rooms_create(&lapsed)));
         assert_eq!(
-            q!(harness, t => t.duos_rooms_claim("DUOSCD", &guest.id, &choice, &id(), now)),
+            q!(harness, duos_rooms_claim("DUOSCD", &guest.id, &choice, &id(), now)),
             DuosRoomClaimOutcome::Unavailable
         );
         let open = room("DUOSEF", &host.id, now, now + 600_000);
-        assert!(q!(harness, t => t.duos_rooms_create(&open)));
-        assert!(
-            !q!(harness, t => t.duos_rooms_delete("DUOSEF", &guest.id)),
-            "not the host"
-        );
-        assert!(!q!(harness, t => t.duos_rooms_delete("DUOSEF", "not-a-uuid")));
-        assert!(q!(harness, t => t.duos_rooms_delete("DUOSEF", &host.id)));
-        assert!(q!(harness, t => t.duos_rooms_get("DUOSEF")).is_none());
+        assert!(q!(harness, duos_rooms_create(&open)));
+        assert!(!q!(harness, duos_rooms_delete("DUOSEF", &guest.id)), "not the host");
+        assert!(!q!(harness, duos_rooms_delete("DUOSEF", "not-a-uuid")));
+        assert!(q!(harness, duos_rooms_delete("DUOSEF", &host.id)));
+        assert!(q!(harness, duos_rooms_get("DUOSEF")).is_none());
 
-        assert_eq!(q!(harness, t => t.duos_rooms_reap(now, now)), 1);
-        assert!(q!(harness, t => t.duos_rooms_get("DUOSAB")).is_some());
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_reap(now + 600_000, now + 600_000)),
-            1
-        );
-        assert!(q!(harness, t => t.duos_rooms_get("DUOSAB")).is_none());
+        assert_eq!(q!(harness, duos_rooms_reap(now, now)), 1);
+        assert!(q!(harness, duos_rooms_get("DUOSAB")).is_some());
+        assert_eq!(q!(harness, duos_rooms_reap(now + 600_000, now + 600_000)), 1);
+        assert!(q!(harness, duos_rooms_get("DUOSAB")).is_none());
     }
 
-    /// B40, B42: a match is live until its result is written, once; the live one names either
-    /// seat; the log is gapless by seq and deduped by nonce.
+    /// B40, B42: live until its result is written; gapless by seq, deduped by nonce.
     async fn s6_matches_finish_once_and_the_log_is_append_only(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [a1, a2, other] = active_profiles(harness).await;
         let now = harness.now();
         let row = duos_match(&a1.id, &a2.id, now - 1_000);
-        q!(harness, t => t.duos_matches_create(&row));
-        assert!(
-            call!(harness, t => t.duos_matches_create(&row)).is_err(),
-            "an id written twice"
-        );
-        assert_eq!(q!(harness, t => t.duos_matches_get(&row.id)), Some(row.clone()));
-        assert_eq!(q!(harness, t => t.duos_matches_get("not-a-uuid")), None);
-        assert_eq!(
-            q!(harness, t => t.duos_matches_live_for(&a1.id)),
-            Some(row.id.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.duos_matches_live_for(&a2.id)),
-            Some(row.id.clone())
-        );
-        assert_eq!(q!(harness, t => t.duos_matches_live_for(&other.id)), None);
-        assert_eq!(q!(harness, t => t.duos_matches_live()), vec![row.id.clone()]);
+        q!(harness, duos_matches_create(&row));
+        assert!(call!(harness, duos_matches_create(&row)).is_err(), "an id written twice");
+        assert_eq!(q!(harness, duos_matches_get(&row.id)), Some(row.clone()));
+        assert_eq!(q!(harness, duos_matches_get("not-a-uuid")), None);
+        assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), Some(row.id.clone()));
+        assert_eq!(q!(harness, duos_matches_live_for(&a2.id)), Some(row.id.clone()));
+        assert_eq!(q!(harness, duos_matches_live_for(&other.id)), None);
+        // #6128: `me_reads` reads the live co-op match as `duos_matches_live_for` does.
+        assert_eq!(q!(harness, me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
+        assert_eq!(q!(harness, me_reads(&other.id)).duos_match_id, None);
+        assert_eq!(q!(harness, duos_matches_live()), vec![row.id.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
-        q!(harness, t => t.duos_actions_append(&first));
-        q!(harness, t => t.duos_actions_append(&first));
+        q!(harness, duos_actions_append(&first));
+        q!(harness, duos_actions_append(&first));
         assert!(matches!(
-            call!(harness, t => t.duos_actions_append(&logged(&row.id, 1, "n-2", now))),
+            call!(harness, duos_actions_append(&logged(&row.id, 1, "n-2", now))),
             Err(StoreError::SeqClash(_))
         ));
         assert!(matches!(
-            call!(harness, t => t.duos_actions_append(&logged(&row.id, 2, "n-1", now))),
+            call!(harness, duos_actions_append(&logged(&row.id, 2, "n-1", now))),
             Err(StoreError::SeqClash(_))
         ));
         let second = logged(&row.id, 2, "n-2", now + 1);
-        q!(harness, t => t.duos_actions_append(&second));
-        assert!(call!(harness, t => t.duos_actions_append(&logged(&id(), 1, "n-1", now))).is_err());
-        assert_eq!(
-            q!(harness, t => t.duos_actions(&row.id)),
-            vec![first.clone(), second.clone()]
-        );
+        q!(harness, duos_actions_append(&second));
+        assert!(call!(harness, duos_actions_append(&logged(&id(), 1, "n-1", now))).is_err());
+        assert_eq!(q!(harness, duos_actions(&row.id)), vec![first.clone(), second.clone()]);
 
         let result = json!({ "outcome": "win", "winner": "a", "reason": "poolEmptied" });
-        assert!(q!(harness, t => t.duos_matches_finish(&row.id, &result, now + 5_000)));
-        assert!(
-            !q!(harness, t => t.duos_matches_finish(&row.id, &json!({ "outcome": "draw" }), now + 6_000))
-        );
-        let ended = must(q!(harness, t => t.duos_matches_get(&row.id)), "the match");
+        assert!(q!(harness, duos_matches_finish(&row.id, &result, now + 5_000)));
+        assert!(!q!(harness, duos_matches_finish(&row.id, &json!({ "outcome": "draw" }), now + 6_000)));
+        let ended = must(q!(harness, duos_matches_get(&row.id)), "the match");
         assert_eq!((ended.ended_at, ended.result), (Some(now + 5_000), Some(result)));
-        assert_eq!(q!(harness, t => t.duos_matches_live_for(&a1.id)), None);
-        assert!(q!(harness, t => t.duos_matches_live()).is_empty());
+        assert_eq!(q!(harness, duos_matches_live_for(&a1.id)), None);
+        assert_eq!(q!(harness, me_reads(&a1.id)).duos_match_id, None);
+        assert!(q!(harness, duos_matches_live()).is_empty());
     }
 
-    /// 0039's cascade takes a deleted account's rooms; 0051 empties its seat on a finished co-op
-    /// match, which keeps its result and its log for the teammate, and both stores read the emptied
-    /// seat back as the empty id, as a 1v1 seat reads (R1497000).
+    /// 0039's cascade takes the rooms; 0051 empties the seat, result and log kept, read as the empty
+    /// id in both stores (R1497000).
     async fn r1497000_a_deleted_profile_takes_its_rooms_and_empties_its_seat_on_a_finished_match(
         harness: &StoreHarness,
     ) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
+        let [a1, a2] = active_profiles(harness).await;
         let now = harness.now();
-        assert!(q!(harness, t => t.duos_rooms_create(&room("DUOSGH", &a2.id, now, now + 600_000))));
-        assert!(q!(harness, t => t.duos_rooms_create(&room("DUOSJK", &a1.id, now, now + 600_000))));
+        assert!(q!(harness, duos_rooms_create(&room("DUOSGH", &a2.id, now, now + 600_000))));
+        assert!(q!(harness, duos_rooms_create(&room("DUOSJK", &a1.id, now, now + 600_000))));
         let row = duos_match(&a1.id, &a2.id, now);
-        q!(harness, t => t.duos_matches_create(&row));
-        q!(harness, t => t.duos_actions_append(&logged(&row.id, 1, "n-1", now)));
+        q!(harness, duos_matches_create(&row));
+        q!(harness, duos_actions_append(&logged(&row.id, 1, "n-1", now)));
         let result = json!({ "outcome": "win", "winner": "a", "reason": "poolEmptied" });
-        assert!(q!(harness, t => t.duos_matches_finish(&row.id, &result, now + 1_000)));
+        assert!(q!(harness, duos_matches_finish(&row.id, &result, now + 1_000)));
 
-        assert!(q!(harness, t => t.profiles_remove(&a2.id)));
-        assert!(q!(harness, t => t.duos_rooms_get("DUOSGH")).is_none());
-        assert!(q!(harness, t => t.duos_rooms_get("DUOSJK")).is_some());
-        let kept = must(
-            q!(harness, t => t.duos_matches_get(&row.id)),
-            "the finished match stays",
-        );
+        assert!(q!(harness, profiles_remove(&a2.id)));
+        assert!(q!(harness, duos_rooms_get("DUOSGH")).is_none());
+        assert!(q!(harness, duos_rooms_get("DUOSJK")).is_some());
+        let kept = must(q!(harness, duos_matches_get(&row.id)), "the finished match stays");
         assert_eq!((kept.a1.as_str(), kept.a2.as_str()), (a1.id.as_str(), ""));
         assert_eq!((kept.ended_at, kept.result), (Some(now + 1_000), Some(result)));
-        assert_eq!(q!(harness, t => t.duos_actions(&row.id)).len(), 1);
-        assert!(q!(harness, t => t.profiles_get_by_id(&a1.id)).is_some());
+        assert_eq!(q!(harness, duos_actions(&row.id)).len(), 1);
+        assert!(q!(harness, profiles_get_by_id(&a1.id)).is_some());
 
-        assert!(q!(harness, t => t.profiles_remove(&a1.id)));
-        let emptied = must(
-            q!(harness, t => t.duos_matches_get(&row.id)),
-            "the match outlives both people",
-        );
+        assert!(q!(harness, profiles_remove(&a1.id)));
+        let emptied = must(q!(harness, duos_matches_get(&row.id)), "the match outlives both people");
         assert_eq!((emptied.a1.as_str(), emptied.a2.as_str()), ("", ""));
     }
 
-    /// 0051's check, and the fake's refusal of it: a profile seated in a live co-op match is not
-    /// deleted, from either seat, and the match and its log are left as they were; once the match
-    /// has ended the same delete goes through (R1497000).
+    /// 0051's check and the fake's refusal; once ended the delete goes through (R1497000).
     async fn r1497000_a_profile_seated_in_a_live_co_op_match_is_not_deleted(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
+        let [a1, a2] = active_profiles(harness).await;
         let now = harness.now();
         let row = duos_match(&a1.id, &a2.id, now);
-        q!(harness, t => t.duos_matches_create(&row));
-        q!(harness, t => t.duos_actions_append(&logged(&row.id, 1, "n-1", now)));
+        q!(harness, duos_matches_create(&row));
+        q!(harness, duos_actions_append(&logged(&row.id, 1, "n-1", now)));
 
         for seated in [&a1, &a2] {
-            assert!(
-                call!(harness, t => t.profiles_remove(&seated.id)).is_err(),
-                "a seat of a live co-op match"
-            );
-            assert!(q!(harness, t => t.profiles_get_by_id(&seated.id)).is_some());
+            assert!(call!(harness, profiles_remove(&seated.id)).is_err(), "a seat of a live co-op match");
+            assert!(q!(harness, profiles_get_by_id(&seated.id)).is_some());
         }
-        assert_eq!(q!(harness, t => t.duos_matches_get(&row.id)), Some(row.clone()));
-        assert_eq!(q!(harness, t => t.duos_actions(&row.id)).len(), 1);
-        assert_eq!(
-            q!(harness, t => t.duos_matches_live_for(&a2.id)),
-            Some(row.id.clone())
-        );
+        assert_eq!(q!(harness, duos_matches_get(&row.id)), Some(row.clone()));
+        assert_eq!(q!(harness, duos_actions(&row.id)).len(), 1);
+        assert_eq!(q!(harness, duos_matches_live_for(&a2.id)), Some(row.id.clone()));
 
         let result = json!({ "outcome": "draw", "winner": null, "reason": "turnCap" });
-        assert!(q!(harness, t => t.duos_matches_finish(&row.id, &result, now + 1_000)));
-        assert!(q!(harness, t => t.profiles_remove(&a2.id)));
-        let ended = must(q!(harness, t => t.duos_matches_get(&row.id)), "the match");
+        assert!(q!(harness, duos_matches_finish(&row.id, &result, now + 1_000)));
+        assert!(q!(harness, profiles_remove(&a2.id)));
+        let ended = must(q!(harness, duos_matches_get(&row.id)), "the match");
         assert_eq!((ended.a1.as_str(), ended.a2.as_str()), (a1.id.as_str(), ""));
     }
 
-    /// R3731003, migration 0091: a 2v2's match keeps team B's people, each found live by their own seat;
-    /// a live one's team B person is not deleted, and once it has ended the seat empties, as 0051's
-    /// rule for a1 and a2 has it (R1497000).
+    /// R3731003, migration 0091: each found live by their own seat; the seat empties once ended
+    /// (R1497000).
     async fn r3731003_a_two_v_two_match_keeps_team_bs_people(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
-        let b1 = active_profile(harness, None).await;
-        let b2 = active_profile(harness, None).await;
+        let [a1, a2, b1, b2] = active_profiles(harness).await;
         let now = harness.now();
         let made = duos_match(&a1.id, &a2.id, now);
         let row: DuosMatch = from(spread(
@@ -10604,69 +8868,53 @@ mod duos {
             json!({ "b1": b1.id, "b2": b2.id, "difficulty": "easy", "options": spread(j(&made.options), json!({ "teamB": "people" })) }),
         ));
         assert_eq!(row.team_b(), jackioh_shared::host::DuosTeamB::People);
-        q!(harness, t => t.duos_matches_create(&row));
-        assert_eq!(q!(harness, t => t.duos_matches_get(&row.id)), Some(row.clone()));
+        q!(harness, duos_matches_create(&row));
+        assert_eq!(q!(harness, duos_matches_get(&row.id)), Some(row.clone()));
         for seated in [&b1, &b2] {
-            assert_eq!(
-                q!(harness, t => t.duos_matches_live_for(&seated.id)),
-                Some(row.id.clone())
-            );
-            assert!(
-                call!(harness, t => t.profiles_remove(&seated.id)).is_err(),
-                "team B's seat of a live 2v2"
-            );
+            assert_eq!(q!(harness, duos_matches_live_for(&seated.id)), Some(row.id.clone()));
+            assert!(call!(harness, profiles_remove(&seated.id)).is_err(), "team B's seat of a live 2v2");
         }
-        assert_eq!(q!(harness, t => t.duos_matches_get(&row.id)), Some(row.clone()));
+        assert_eq!(q!(harness, duos_matches_get(&row.id)), Some(row.clone()));
 
         let result = json!({ "outcome": "win", "winner": "a", "reason": "concede" });
-        assert!(q!(harness, t => t.duos_matches_finish(&row.id, &result, now + 1_000)));
-        assert_eq!(q!(harness, t => t.duos_matches_live_for(&b1.id)), None);
-        assert!(q!(harness, t => t.profiles_remove(&b1.id)));
-        let ended = must(q!(harness, t => t.duos_matches_get(&row.id)), "the match");
+        assert!(q!(harness, duos_matches_finish(&row.id, &result, now + 1_000)));
+        assert_eq!(q!(harness, duos_matches_live_for(&b1.id)), None);
+        assert!(q!(harness, profiles_remove(&b1.id)));
+        let ended = must(q!(harness, duos_matches_get(&row.id)), "the match");
         assert_eq!((ended.b1.as_str(), ended.b2.as_str()), ("", b2.id.as_str()));
         assert_eq!(ended.team_b(), jackioh_shared::host::DuosTeamB::People);
     }
 
-    /// §13.9, the retention purge: a co-op match's log goes once the match ended before the cutoff,
-    /// as a 1v1 match's; a match that ended later, or is live, keeps its log; the row stays.
+    /// §13.9: as a 1v1's; a later or live one keeps its log; the row stays.
     async fn s6_the_purge_takes_the_logs_of_matches_that_ended_before_the_cutoff(harness: &StoreHarness) {
-        let a1 = active_profile(harness, None).await;
-        let a2 = active_profile(harness, None).await;
+        let [a1, a2] = active_profiles(harness).await;
         let now = harness.now();
         let result = json!({ "outcome": "draw", "winner": null, "reason": "turnCap" });
         let old = duos_match(&a1.id, &a2.id, now - 30_000);
         let recent = duos_match(&a1.id, &a2.id, now - 20_000);
         let live = duos_match(&a1.id, &a2.id, now - 10_000);
         for row in [&old, &recent, &live] {
-            q!(harness, t => t.duos_matches_create(row));
-            q!(harness, t => t.duos_actions_append(&logged(&row.id, 1, "n-1", now - 9_000)));
-            q!(harness, t => t.duos_actions_append(&logged(&row.id, 2, "n-2", now - 8_000)));
+            q!(harness, duos_matches_create(row));
+            q!(harness, duos_actions_append(&logged(&row.id, 1, "n-1", now - 9_000)));
+            q!(harness, duos_actions_append(&logged(&row.id, 2, "n-2", now - 8_000)));
         }
-        assert!(q!(harness, t => t.duos_matches_finish(&old.id, &result, now - 5_000)));
-        assert!(q!(harness, t => t.duos_matches_finish(&recent.id, &result, now - 1_000)));
+        assert!(q!(harness, duos_matches_finish(&old.id, &result, now - 5_000)));
+        assert!(q!(harness, duos_matches_finish(&recent.id, &result, now - 1_000)));
 
-        assert_eq!(q!(harness, t => t.duos_actions_purge(now - 2_000)), 2);
+        assert_eq!(q!(harness, duos_actions_purge(now - 2_000)), 2);
 
-        assert!(q!(harness, t => t.duos_actions(&old.id)).is_empty());
-        assert_eq!(q!(harness, t => t.duos_actions(&recent.id)).len(), 2);
-        assert_eq!(q!(harness, t => t.duos_actions(&live.id)).len(), 2);
-        let kept = must(
-            q!(harness, t => t.duos_matches_get(&old.id)),
-            "the match row stays",
-        );
+        assert!(q!(harness, duos_actions(&old.id)).is_empty());
+        assert_eq!(q!(harness, duos_actions(&recent.id)).len(), 2);
+        assert_eq!(q!(harness, duos_actions(&live.id)).len(), 2);
+        let kept = must(q!(harness, duos_matches_get(&old.id)), "the match row stays");
         assert_eq!(kept.result, Some(result));
     }
 
-    /// R890000, R1047002: a host's open co-op rooms are the unjoined, unexpired ones, counted by
-    /// host; a claimed room and a lapsed one are not, and a malformed id holds none.
+    /// R890000, R1047002: a claimed or lapsed room is not, and a malformed id holds none.
     async fn r1047002_open_co_op_rooms_are_counted_by_host(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_count_open_by_host(&host.id, now)),
-            0
-        );
+        assert_eq!(q!(harness, duos_rooms_count_open_by_host(&host.id, now)), 0);
 
         for (code, owner, made, expires) in [
             ("DUOSLM", &host.id, now, now + 600_000),
@@ -10674,61 +8922,39 @@ mod duos {
             ("DUOSQR", &host.id, now - 700_000, now - 100_000),
             ("DUOSTV", &guest.id, now, now + 600_000),
         ] {
-            assert!(q!(harness, t => t.duos_rooms_create(&room(code, owner, made, expires))));
+            assert!(q!(harness, duos_rooms_create(&room(code, owner, made, expires))));
         }
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_count_open_by_host(&host.id, now)),
-            2
-        );
+        assert_eq!(q!(harness, duos_rooms_count_open_by_host(&host.id, now)), 2);
 
         let choice = DuosChoice::Random { lean: None };
-        claimed(q!(harness, t => t.duos_rooms_claim(
-            "DUOSNP",
-            &guest.id,
-            &choice,
-            &id(),
-            now
-        )));
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_count_open_by_host(&host.id, now)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_count_open_by_host(&guest.id, now)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.duos_rooms_count_open_by_host("not-a-uuid", now)),
-            0
-        );
+        claimed(q!(harness, duos_rooms_claim("DUOSNP", &guest.id, &choice, &id(), now)));
+        assert_eq!(q!(harness, duos_rooms_count_open_by_host(&host.id, now)), 1);
+        assert_eq!(q!(harness, duos_rooms_count_open_by_host(&guest.id, now)), 1);
+        assert_eq!(q!(harness, duos_rooms_count_open_by_host("not-a-uuid", now)), 0);
     }
 
-    /// §13.9: a code is no key past a block. A block either way present at the claim makes it
-    /// write nothing; once it is lifted, the same claim goes through.
+    /// §13.9: a code is no key past a block; once lifted, the same claim goes through.
     async fn s6_a_block_either_way_defeats_the_claim(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
         let made = room("DUOSWX", &host.id, now, now + 600_000);
-        assert!(q!(harness, t => t.duos_rooms_create(&made)));
+        assert!(q!(harness, duos_rooms_create(&made)));
         let choice = DuosChoice::Random { lean: None };
         for (blocker, blocked) in [(&host.id, &guest.id), (&guest.id, &host.id)] {
-            q!(harness, t => t.blocks_add(blocker, blocked, now));
+            q!(harness, blocks_add(blocker, blocked, now));
             assert_eq!(
-                q!(harness, t => t.duos_rooms_claim("DUOSWX", &guest.id, &choice, &id(), now)),
+                q!(harness, duos_rooms_claim("DUOSWX", &guest.id, &choice, &id(), now)),
                 DuosRoomClaimOutcome::Blocked
             );
             assert_eq!(
-                q!(harness, t => t.duos_rooms_get("DUOSWX")),
+                q!(harness, duos_rooms_get("DUOSWX")),
                 Some(made.clone()),
                 "a blocked claim writes nothing"
             );
-            assert!(q!(harness, t => t.blocks_remove(blocker, blocked)));
+            assert!(q!(harness, blocks_remove(blocker, blocked)));
         }
         let match_id = id();
-        let claimed = claimed(q!(harness, t => t.duos_rooms_claim(
-            "DUOSWX", &guest.id, &choice, &match_id, now
-        )));
+        let claimed = claimed(q!(harness, duos_rooms_claim("DUOSWX", &guest.id, &choice, &match_id, now)));
         assert_eq!(claimed.guest.as_deref(), Some(guest.id.as_str()));
         assert_eq!(claimed.match_id.as_deref(), Some(match_id.as_str()));
     }
@@ -10779,17 +9005,15 @@ mod lobbies {
         }))
     }
 
-    /// R3730000: a code is held once; an update writes only over the revision it read, every
-    /// column but the code, the host and the creation; a delete takes the row.
+    /// R3730000: an update writes only over the revision it read, never the code, host or creation.
     async fn r3730000_creates_reads_updates_by_revision_and_deletes(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
         let made = lobby("LOBBAB", &host.id, FORMAT_DUEL, now, now + 900_000);
-        assert!(q!(harness, t => t.lobbies_create(&made)));
-        assert!(!q!(harness, t => t.lobbies_create(&lobby("LOBBAB", &guest.id, FORMAT_COOP, now, now))));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBAB")), Some(made.clone()));
-        assert_eq!(q!(harness, t => t.lobbies_get("ZZZZZZ")), None);
+        assert!(q!(harness, lobbies_create(&made)));
+        assert!(!q!(harness, lobbies_create(&lobby("LOBBAB", &guest.id, FORMAT_COOP, now, now))));
+        assert_eq!(q!(harness, lobbies_get("LOBBAB")), Some(made.clone()));
+        assert_eq!(q!(harness, lobbies_get("ZZZZZZ")), None);
 
         let pick = json!({ "choice": { "mode": "random", "leanSet": "newest" }, "frozen": { "mode": "random", "leanSet": "newest" } });
         let next: Lobby = from(spread(
@@ -10807,30 +9031,23 @@ mod lobbies {
                 "startedAt": now + 1_000,
             }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&next, 0)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBAB")), Some(next.clone()));
-        // A write that read revision 0 loses to the one that landed.
+        assert!(q!(harness, lobbies_update(&next, 0)));
+        assert_eq!(q!(harness, lobbies_get("LOBBAB")), Some(next.clone()));
         let stale: Lobby = from(spread(j(&made), json!({ "rev": 1 })));
-        assert!(!q!(harness, t => t.lobbies_update(&stale, 0)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBAB")), Some(next.clone()));
-        // The code, host and creation are not written.
+        assert!(!q!(harness, lobbies_update(&stale, 0)));
+        assert_eq!(q!(harness, lobbies_get("LOBBAB")), Some(next.clone()));
         let moved: Lobby = from(spread(j(&next), json!({ "rev": 2, "createdAt": now + 5 })));
-        assert!(q!(harness, t => t.lobbies_update(&moved, 1)));
-        assert_eq!(
-            q!(harness, t => t.lobbies_get("LOBBAB")).map(|row| row.created_at),
-            Some(now)
-        );
+        assert!(q!(harness, lobbies_update(&moved, 1)));
+        assert_eq!(q!(harness, lobbies_get("LOBBAB")).map(|row| row.created_at), Some(now));
 
-        assert!(q!(harness, t => t.lobbies_delete("LOBBAB")));
-        assert!(!q!(harness, t => t.lobbies_delete("LOBBAB")));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBAB")), None);
+        assert!(q!(harness, lobbies_delete("LOBBAB")));
+        assert!(!q!(harness, lobbies_delete("LOBBAB")));
+        assert_eq!(q!(harness, lobbies_get("LOBBAB")), None);
     }
 
-    /// R3730004: a host's open lobbies are counted per format, unstarted and unexpired; a member's
-    /// unexpired lobbies list newest first; the reaper takes the expired.
+    /// R3730004: per format, unstarted and unexpired; a member's list newest first.
     async fn r3730004_counts_lists_and_reaps(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let now = harness.now();
         for (code, format, at, expires_at) in [
             ("LOBBCA", FORMAT_DUEL, now - 2_000, now + 900_000),
@@ -10838,61 +9055,33 @@ mod lobbies {
             ("LOBBCC", FORMAT_COOP, now, now + 600_000),
             ("LOBBCD", FORMAT_DUEL, now - 900_000, now - 1),
         ] {
-            assert!(q!(harness, t => t.lobbies_create(&lobby(code, &host.id, format, at, expires_at))));
+            assert!(q!(harness, lobbies_create(&lobby(code, &host.id, format, at, expires_at))));
         }
         let started: Lobby = from(spread(
-            j(&lobby(
-                "LOBBCB",
-                &host.id,
-                FORMAT_DUEL,
-                now - 1_000,
-                now + 900_000,
-            )),
+            j(&lobby("LOBBCB", &host.id, FORMAT_DUEL, now - 1_000, now + 900_000)),
             json!({ "guest": guest.id, "rev": 1, "startedAt": now }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&started, 0)));
+        assert!(q!(harness, lobbies_update(&started, 0)));
 
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host(&host.id, FORMAT_DUEL, now)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host(&host.id, FORMAT_COOP, now)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host(&guest.id, FORMAT_DUEL, now)),
-            0
-        );
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host("not-a-uuid", FORMAT_DUEL, now)),
-            0
-        );
+        assert_eq!(q!(harness, lobbies_count_open_by_host(&host.id, FORMAT_DUEL, now)), 1);
+        assert_eq!(q!(harness, lobbies_count_open_by_host(&host.id, FORMAT_COOP, now)), 1);
+        assert_eq!(q!(harness, lobbies_count_open_by_host(&guest.id, FORMAT_DUEL, now)), 0);
+        assert_eq!(q!(harness, lobbies_count_open_by_host("not-a-uuid", FORMAT_DUEL, now)), 0);
 
         let codes = |lobbies: Vec<Lobby>| lobbies.into_iter().map(|row| row.code).collect::<Vec<_>>();
-        assert_eq!(
-            codes(q!(harness, t => t.lobbies_of_member(&host.id, now))),
-            ["LOBBCC", "LOBBCB", "LOBBCA"]
-        );
-        assert_eq!(
-            codes(q!(harness, t => t.lobbies_of_member(&guest.id, now))),
-            ["LOBBCB"]
-        );
+        assert_eq!(codes(q!(harness, lobbies_of_member(&host.id, now))), ["LOBBCC", "LOBBCB", "LOBBCA"]);
+        assert_eq!(codes(q!(harness, lobbies_of_member(&guest.id, now))), ["LOBBCB"]);
 
-        assert_eq!(q!(harness, t => t.lobbies_reap(now)), 1);
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBCD")), None);
-        assert_eq!(q!(harness, t => t.lobbies_reap(now + 600_000)), 1);
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBCC")), None);
+        assert_eq!(q!(harness, lobbies_reap(now)), 1);
+        assert_eq!(q!(harness, lobbies_get("LOBBCD")), None);
+        assert_eq!(q!(harness, lobbies_reap(now + 600_000)), 1);
+        assert_eq!(q!(harness, lobbies_get("LOBBCC")), None);
     }
 
-    /// R3732001: the lobbies of a set of hosts that a friend may still enter, newest first: unstarted,
-    /// unexpired and with the guest seat empty; a host outside the set, a started, a seated and an
-    /// expired lobby are left out, and an empty set or a name that is no id reads nothing.
+    /// R3732001: unstarted, unexpired, guest seat empty, newest first; an empty set or a non-id name
+    /// reads nothing.
     async fn r3732001_lists_open_lobbies_of_hosts(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
-        let outside = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, other, outside, guest] = active_profiles(harness).await;
         let now = harness.now();
         for (code, owner, at, expires_at) in [
             ("LOBBEA", &host.id, now - 2_000, now + 900_000),
@@ -10903,53 +9092,34 @@ mod lobbies {
             ("LOBBEF", &host.id, now - 900_000, now - 1),
             ("LOBBEG", &outside.id, now, now + 900_000),
         ] {
-            assert!(q!(harness, t => t.lobbies_create(&lobby(code, owner, FORMAT_DUEL, at, expires_at))));
+            assert!(q!(harness, lobbies_create(&lobby(code, owner, FORMAT_DUEL, at, expires_at))));
         }
         let seated: Lobby = from(spread(
-            j(&lobby(
-                "LOBBED",
-                &host.id,
-                FORMAT_DUEL,
-                now - 4_000,
-                now + 900_000,
-            )),
+            j(&lobby("LOBBED", &host.id, FORMAT_DUEL, now - 4_000, now + 900_000)),
             json!({ "guest": guest.id, "rev": 1 }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&seated, 0)));
+        assert!(q!(harness, lobbies_update(&seated, 0)));
         let started: Lobby = from(spread(
-            j(&lobby(
-                "LOBBEE",
-                &host.id,
-                FORMAT_DUEL,
-                now - 5_000,
-                now + 900_000,
-            )),
+            j(&lobby("LOBBEE", &host.id, FORMAT_DUEL, now - 5_000, now + 900_000)),
             json!({ "rev": 1, "startedAt": now }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&started, 0)));
+        assert!(q!(harness, lobbies_update(&started, 0)));
 
         let codes = |lobbies: Vec<Lobby>| lobbies.into_iter().map(|row| row.code).collect::<Vec<_>>();
         let hosts = vec![host.id.clone(), other.id.clone(), "not-a-uuid".to_string()];
+        assert_eq!(codes(q!(harness, lobbies_open_of_hosts(&hosts, now))), ["LOBBEB", "LOBBEA", "LOBBEC"]);
         assert_eq!(
-            codes(q!(harness, t => t.lobbies_open_of_hosts(&hosts, now))),
-            ["LOBBEB", "LOBBEA", "LOBBEC"]
-        );
-        assert_eq!(
-            codes(q!(harness, t => t.lobbies_open_of_hosts(std::slice::from_ref(&outside.id), now))),
+            codes(q!(harness, lobbies_open_of_hosts(std::slice::from_ref(&outside.id), now))),
             ["LOBBEG"]
         );
-        assert!(q!(harness, t => t.lobbies_open_of_hosts(&[], now)).is_empty());
-        assert!(q!(harness, t => t.lobbies_open_of_hosts(&["not-a-uuid".to_string()], now)).is_empty());
+        assert!(q!(harness, lobbies_open_of_hosts(&[], now)).is_empty());
+        assert!(q!(harness, lobbies_open_of_hosts(&["not-a-uuid".to_string()], now)).is_empty());
     }
 
-    /// R3732001: a 2v2 lobby stays listed until every guest seat is taken. A seated 1v1 or co-op
-    /// lobby (whose `others` are always empty) stays unlisted, as do a full and a started 2v2.
+    /// R3732001: a seated 1v1 or co-op lobby (its `others` always empty), a full and a started 2v2
+    /// stay unlisted.
     async fn r3732001_lists_two_v_two_lobbies_with_an_empty_seat(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let second = active_profile(harness, None).await;
-        let third = active_profile(harness, None).await;
-        let fourth = active_profile(harness, None).await;
+        let [host, guest, second, third, fourth] = active_profiles(harness).await;
         let now = harness.now();
         let two_v_two = |code: &str, at: i64| -> Lobby {
             from(spread(
@@ -10973,7 +9143,7 @@ mod lobbies {
             } else {
                 two_v_two(code, at)
             };
-            assert!(q!(harness, t => t.lobbies_create(&made)));
+            assert!(q!(harness, lobbies_create(&made)));
         }
         let seat = |code: &str, at: i64, over: Value| -> Lobby {
             let format = if code == "LOBBFE" {
@@ -10986,9 +9156,6 @@ mod lobbies {
             from(spread(j(&format), over))
         };
         let empty = |profile: Option<String>| json!({ "profile": profile, "pick": null, "ready": false });
-        // LOBBFA: guest and guest2 taken, guest3 empty. LOBBFB: guest and guest3 taken, guest2
-        // empty. LOBBFC: every guest seat taken. LOBBFD: started with an empty seat. LOBBFE and
-        // LOBBFF: a seated 1v1 and co-op lobby, whose `others` are always empty. LOBBFG: untouched.
         for (code, at, over) in [
             (
                 "LOBBFA",
@@ -11021,62 +9188,46 @@ mod lobbies {
             ("LOBBFE", now - 5_000, json!({ "guest": guest.id, "rev": 1 })),
             ("LOBBFF", now - 6_000, json!({ "guest": fourth.id, "rev": 1 })),
         ] {
-            assert!(q!(harness, t => t.lobbies_update(&seat(code, at, over), 0)));
+            assert!(q!(harness, lobbies_update(&seat(code, at, over), 0)));
         }
 
         let codes = |lobbies: Vec<Lobby>| lobbies.into_iter().map(|row| row.code).collect::<Vec<_>>();
         assert_eq!(
-            codes(q!(harness, t => t.lobbies_open_of_hosts(std::slice::from_ref(&host.id), now))),
+            codes(q!(harness, lobbies_open_of_hosts(std::slice::from_ref(&host.id), now))),
             ["LOBBFA", "LOBBFB", "LOBBFG"]
         );
     }
 
-    /// Migration 0090: a deleted profile takes the lobbies it hosts or sits in.
+    /// Migration 0090.
     async fn r3730000_a_deleted_profile_takes_its_lobbies(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [host, guest, other] = active_profiles(harness).await;
         let now = harness.now();
-        assert!(
-            q!(harness, t => t.lobbies_create(&lobby("LOBBDA", &host.id, FORMAT_DUEL, now, now + 900_000)))
-        );
-        assert!(
-            q!(harness, t => t.lobbies_create(&lobby("LOBBDB", &other.id, FORMAT_COOP, now, now + 600_000)))
-        );
+        assert!(q!(harness, lobbies_create(&lobby("LOBBDA", &host.id, FORMAT_DUEL, now, now + 900_000))));
+        assert!(q!(harness, lobbies_create(&lobby("LOBBDB", &other.id, FORMAT_COOP, now, now + 600_000))));
         let seated: Lobby = from(spread(
             j(&lobby("LOBBDB", &other.id, FORMAT_COOP, now, now + 600_000)),
             json!({ "guest": guest.id, "rev": 1 }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&seated, 0)));
-        assert!(q!(harness, t => t.profiles_remove(&host.id)));
-        assert!(q!(harness, t => t.profiles_remove(&guest.id)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBDA")), None);
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBDB")), None);
+        assert!(q!(harness, lobbies_update(&seated, 0)));
+        assert!(q!(harness, profiles_remove(&host.id)));
+        assert!(q!(harness, profiles_remove(&guest.id)));
+        assert_eq!(q!(harness, lobbies_get("LOBBDA")), None);
+        assert_eq!(q!(harness, lobbies_get("LOBBDB")), None);
     }
 
-    /// R3731000, migration 0091: a 2v2 lobby keeps its other team's seats, picks and Readys; each of
-    /// them finds it as a member; no one sits in two seats; and a deleted member of the other team
-    /// takes the lobby.
+    /// R3731000, migration 0091: a 2v2 lobby keeps its other team's seats, picks and Readys; each
+    /// finds it as a member; no one sits in two seats; a deleted member of the other team takes it.
     async fn r3731000_a_two_v_two_lobby_keeps_its_other_team(harness: &StoreHarness) {
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
-        let third = active_profile(harness, None).await;
-        let fourth = active_profile(harness, None).await;
+        let [host, guest, third, fourth] = active_profiles(harness).await;
         let now = harness.now();
         let made: Lobby = from(spread(
             j(&lobby("LOBBTA", &host.id, FORMAT_COOP, now, now + 600_000)),
             json!({ "settings": { "format": "2v2" } }),
         ));
-        assert!(q!(harness, t => t.lobbies_create(&made)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBTA")), Some(made.clone()));
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host(&host.id, FORMAT_TWO_V_TWO, now)),
-            1
-        );
-        assert_eq!(
-            q!(harness, t => t.lobbies_count_open_by_host(&host.id, FORMAT_COOP, now)),
-            0
-        );
+        assert!(q!(harness, lobbies_create(&made)));
+        assert_eq!(q!(harness, lobbies_get("LOBBTA")), Some(made.clone()));
+        assert_eq!(q!(harness, lobbies_count_open_by_host(&host.id, FORMAT_TWO_V_TWO, now)), 1);
+        assert_eq!(q!(harness, lobbies_count_open_by_host(&host.id, FORMAT_COOP, now)), 0);
 
         let pick = json!({ "choice": { "mode": "random", "leanSet": "newest" }, "frozen": { "mode": "random", "leanSet": "newest" } });
         let next: Lobby = from(spread(
@@ -11090,14 +9241,13 @@ mod lobbies {
                 "rev": 1,
             }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&next, 0)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBTA")), Some(next.clone()));
+        assert!(q!(harness, lobbies_update(&next, 0)));
+        assert_eq!(q!(harness, lobbies_get("LOBBTA")), Some(next.clone()));
         for member in [&third, &fourth] {
-            let held = q!(harness, t => t.lobbies_of_member(&member.id, now));
+            let held = q!(harness, lobbies_of_member(&member.id, now));
             assert_eq!(held, vec![next.clone()]);
         }
 
-        // One person in two seats is refused, and the lobby stays as it was.
         let twice: Lobby = from(spread(
             j(&next),
             json!({
@@ -11108,11 +9258,11 @@ mod lobbies {
                 "rev": 2,
             }),
         ));
-        assert!(call!(harness, t => t.lobbies_update(&twice, 1)).is_err());
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBTA")), Some(next.clone()));
+        assert!(call!(harness, lobbies_update(&twice, 1)).is_err());
+        assert_eq!(q!(harness, lobbies_get("LOBBTA")), Some(next.clone()));
 
-        assert!(q!(harness, t => t.profiles_remove(&fourth.id)));
-        assert_eq!(q!(harness, t => t.lobbies_get("LOBBTA")), None);
+        assert!(q!(harness, profiles_remove(&fourth.id)));
+        assert_eq!(q!(harness, lobbies_get("LOBBTA")), None);
     }
 
     both_stores!(
@@ -11124,8 +9274,6 @@ mod lobbies {
         r3731000_a_two_v_two_lobby_keeps_its_other_team,
     );
 }
-
-// The economy (SPEC §14.11; migration 0045)
 
 mod economy {
     use super::*;
@@ -11140,10 +9288,7 @@ mod economy {
 
     /// A practice claim as the burn keeps it (R2422000): a loss on a log of no actions.
     fn practice_claim() -> PracticeClaim {
-        PracticeClaim {
-            result: ClaimedResult::Loss,
-            log: Vec::new(),
-        }
+        PracticeClaim { result: ClaimedResult::Loss, log: Vec::new() }
     }
 
     fn jlore(profile_id: &str, delta: i64, reason: &str, dev: bool, at: i64) -> JloreGrant {
@@ -11194,22 +9339,20 @@ mod economy {
         }))
     }
 
-    /// Every economy read of a profile, as one JSON value.
     async fn economy_of(harness: &StoreHarness, profile_id: &str) -> Value {
         json!({
-            "jlore": q!(harness, t => t.economy_jlore_get(profile_id)),
-            "inventory": j(&q!(harness, t => t.economy_inventory_get(profile_id))),
-            "counters": j(&q!(harness, t => t.economy_counters_get(profile_id))),
-            "tracks": j(&q!(harness, t => t.economy_tracks_get(profile_id))),
-            "quests": j(&q!(harness, t => t.economy_quests_get(profile_id))),
-            "cosmetics": j(&q!(harness, t => t.economy_cosmetics_get(profile_id))),
-            // R3335001: the Fleet track's XP and level, read over an empty day so its XP today is 0.
-            "fleet": j(&q!(harness, t => t.economy_fleet_get(profile_id, 0, 0))),
-            "ledger": j(&q!(harness, t => t.economy_ledger_get(profile_id))),
+            "jlore": q!(harness, economy_jlore_get(profile_id)),
+            "inventory": j(&q!(harness, economy_inventory_get(profile_id))),
+            "counters": j(&q!(harness, economy_counters_get(profile_id))),
+            "tracks": j(&q!(harness, economy_tracks_get(profile_id))),
+            "quests": j(&q!(harness, economy_quests_get(profile_id))),
+            "cosmetics": j(&q!(harness, economy_cosmetics_get(profile_id))),
+            // R3335001: the Fleet track's XP and level, read over an empty day (XP today 0).
+            "fleet": j(&q!(harness, economy_fleet_get(profile_id, 0, 0))),
+            "ledger": j(&q!(harness, economy_ledger_get(profile_id))),
         })
     }
 
-    /// What `economy_of` reads of a profile with no economy at all.
     fn no_economy() -> Value {
         json!({
             "jlore": 0,
@@ -11223,7 +9366,6 @@ mod economy {
         })
     }
 
-    /// One write of every kind, in `t`; the error's text on a failure.
     async fn write_one_of_each(
         t: &mut Tx<'_>,
         harness: &StoreHarness,
@@ -11232,34 +9374,17 @@ mod economy {
     ) -> Result<(), String> {
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
         let shown = |error: StoreError| error.to_string();
-        t.economy_jlore_grant(&jlore(profile_id, 100, "game", false, at))
-            .await
-            .map_err(shown)?;
-        t.economy_inventory_grant(&item(profile_id, "global_pack", "", 1, at))
-            .await
-            .map_err(shown)?;
-        t.economy_counters_grant(&counter(profile_id, "pity_epic", "", 1, at))
-            .await
-            .map_err(shown)?;
-        t.economy_tracks_grant(&track(profile_id, "Core", [10, 0, 0], at))
-            .await
-            .map_err(shown)?;
-        t.economy_quests_change(&quest(profile_id, "win-games", "arrived", 0, at))
-            .await
-            .map_err(shown)?;
-        t.economy_quests_set_next_due(profile_id, Some(at + 1))
-            .await
-            .map_err(shown)?;
+        t.economy_jlore_grant(&jlore(profile_id, 100, "game", false, at)).await.map_err(shown)?;
+        t.economy_inventory_grant(&item(profile_id, "global_pack", "", 1, at)).await.map_err(shown)?;
+        t.economy_counters_grant(&counter(profile_id, "pity_epic", "", 1, at)).await.map_err(shown)?;
+        t.economy_tracks_grant(&track(profile_id, "Core", [10, 0, 0], at)).await.map_err(shown)?;
+        t.economy_quests_change(&quest(profile_id, "win-games", "arrived", 0, at)).await.map_err(shown)?;
+        t.economy_quests_set_next_due(profile_id, Some(at + 1)).await.map_err(shown)?;
         t.economy_cosmetics_grant(&cosmetic(profile_id, Some(&card_id), FOIL_COSMETIC, 1, at))
             .await
             .map_err(shown)?;
-        t.economy_cosmetics_grant(&cosmetic(profile_id, None, BOARD_COSMETIC, 1, at))
-            .await
-            .map_err(shown)?;
-        // R3335001: the Fleet track's row and its ledger row.
-        t.economy_fleet_grant(&fleet(profile_id, [10, 0], "game", at))
-            .await
-            .map_err(shown)?;
+        t.economy_cosmetics_grant(&cosmetic(profile_id, None, BOARD_COSMETIC, 1, at)).await.map_err(shown)?;
+        t.economy_fleet_grant(&fleet(profile_id, [10, 0], "game", at)).await.map_err(shown)?;
         Ok(())
     }
 
@@ -11268,22 +9393,19 @@ mod economy {
     async fn jlore_adds_spends_and_refuses_what_the_wallet_cannot_cover(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&profile.id)), 0);
+        assert_eq!(q!(harness, economy_jlore_get(&profile.id)), 0);
+        assert_eq!(q!(harness, economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))), Some(100));
         assert_eq!(
-            q!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))),
-            Some(100)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, -30, "pack_purchase", false, now + 1))),
+            q!(harness, economy_jlore_grant(&jlore(&profile.id, -30, "pack_purchase", false, now + 1))),
             Some(70)
         );
         assert_eq!(
-            q!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, -71, "pack_purchase", false, now + 2))),
+            q!(harness, economy_jlore_grant(&jlore(&profile.id, -71, "pack_purchase", false, now + 2))),
             None
         );
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&profile.id)), 70);
+        assert_eq!(q!(harness, economy_jlore_get(&profile.id)), 70);
 
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
         assert_eq!(
             j(&ledger.jlore),
             json!([
@@ -11293,97 +9415,54 @@ mod economy {
         );
     }
 
-    /// §14.10: a dev grant is always marked `dev`, and a row of another reason may be marked too;
-    /// §14.11: a grant of nothing is no row. Each refusal is an error that writes nothing.
+    /// §14.10: a dev grant is always marked `dev`; §14.11: a grant of nothing is no row. Each refusal
+    /// writes nothing.
     async fn a_dev_reason_needs_the_dev_mark_and_a_zero_delta_is_refused(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
-        assert_eq!(
-            q!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, 500, "dev", true, now))),
-            Some(500)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, 10, "quest", true, now))),
-            Some(510)
-        );
+        assert_eq!(q!(harness, economy_jlore_grant(&jlore(&profile.id, 500, "dev", true, now))), Some(500));
+        assert_eq!(q!(harness, economy_jlore_grant(&jlore(&profile.id, 10, "quest", true, now))), Some(510));
+        assert!(call!(harness, economy_jlore_grant(&jlore(&profile.id, 5, "dev", false, now))).is_err());
+        assert!(call!(harness, economy_jlore_grant(&jlore(&profile.id, 0, "game", false, now))).is_err());
+        let unmarked =
+            InventoryGrant { reason: from(json!("dev")), ..item(&profile.id, "global_pack", "", 1, now) };
+        assert!(call!(harness, economy_inventory_grant(&unmarked)).is_err());
         assert!(
-            call!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, 5, "dev", false, now))).is_err()
-        );
-        assert!(
-            call!(harness, t => t.economy_jlore_grant(&jlore(&profile.id, 0, "game", false, now))).is_err()
-        );
-        let unmarked = InventoryGrant {
-            reason: from(json!("dev")),
-            ..item(&profile.id, "global_pack", "", 1, now)
-        };
-        assert!(call!(harness, t => t.economy_inventory_grant(&unmarked)).is_err());
-        assert!(
-            call!(harness, t => t.economy_inventory_grant(&item(&profile.id, "global_pack", "", 0, now)))
-                .is_err()
+            call!(harness, economy_inventory_grant(&item(&profile.id, "global_pack", "", 0, now))).is_err()
         );
 
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&profile.id)), 510);
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
-        let marks: Vec<(String, bool)> = ledger
-            .jlore
-            .iter()
-            .map(|grant| (lit(&grant.reason), grant.dev))
-            .collect();
-        assert_eq!(
-            marks,
-            vec![("dev".to_string(), true), ("quest".to_string(), true)]
-        );
+        assert_eq!(q!(harness, economy_jlore_get(&profile.id)), 510);
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        let marks: Vec<(String, bool)> =
+            ledger.jlore.iter().map(|grant| (lit(&grant.reason), grant.dev)).collect();
+        assert_eq!(marks, vec![("dev".to_string(), true), ("quest".to_string(), true)]);
         assert!(ledger.inventory.is_empty());
     }
 
-    /// §14.3, §14.5, §14.6: packs by kind and tokens by rarity, each its own count, a count spent to
-    /// zero kept; a key its item does not take is refused.
+    /// §14.3, §14.5, §14.6: packs by kind and tokens by rarity, each its own count; a key its item
+    /// does not take is refused.
     async fn inventory_counts_packs_and_tokens_by_kind(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
         let grant = |name: &str, key: &str, delta: i64| item(&profile.id, name, key, delta, now);
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("set_pack", "Core", 2))),
-            Some(2)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("set_pack", "Core", -1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("set_pack", "Core", -1))),
-            Some(0)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("global_pack", "", 1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("card_token", "", 1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("cosmetic_token", "Rare", 3))),
-            Some(3)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_inventory_grant(&grant("cosmetic_pack", "", -1))),
-            None
-        );
-        for (name, key) in [
-            ("global_pack", "Core"),
-            ("cosmetic_token", ""),
-            ("set_pack", ""),
-            ("cosmetic_token", "Token"),
-        ] {
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("set_pack", "Core", 2))), Some(2));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("set_pack", "Core", -1))), Some(1));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("set_pack", "Core", -1))), Some(0));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("global_pack", "", 1))), Some(1));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("card_token", "", 1))), Some(1));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("cosmetic_token", "Rare", 3))), Some(3));
+        assert_eq!(q!(harness, economy_inventory_grant(&grant("cosmetic_pack", "", -1))), None);
+        for (name, key) in
+            [("global_pack", "Core"), ("cosmetic_token", ""), ("set_pack", ""), ("cosmetic_token", "Token")]
+        {
             assert!(
-                call!(harness, t => t.economy_inventory_grant(&grant(name, key, 1))).is_err(),
+                call!(harness, economy_inventory_grant(&grant(name, key, 1))).is_err(),
                 "{name} keyed {key:?}"
             );
         }
 
         assert_eq!(
-            j(&q!(harness, t => t.economy_inventory_get(&profile.id))),
+            j(&q!(harness, economy_inventory_get(&profile.id))),
             json!([
                 { "item": "card_token", "key": "", "count": 1 },
                 { "item": "cosmetic_token", "key": "Rare", "count": 3 },
@@ -11391,52 +9470,29 @@ mod economy {
                 { "item": "set_pack", "key": "Core", "count": 0 },
             ])
         );
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
         let deltas: Vec<i64> = ledger.inventory.iter().map(|row| row.delta).collect();
         assert_eq!(deltas, vec![2, -1, -1, 1, 1, 3]);
         assert_eq!(j(&ledger.inventory[0])["reference"], json!("pack:1"));
     }
 
-    /// §14.4–§14.6: a pity counter per rarity, kept over all packs or per pack, and the account's
-    /// bars, cycle and Chase Shard; none goes below zero, and only a pity counter names a pack.
+    /// §14.4–§14.6: a pity counter per rarity (over all packs or per pack) and the account's bars,
+    /// cycle and Chase Shard; none goes below zero, and only a pity counter names a pack.
     async fn counters_keep_pity_per_rarity_and_the_bars(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
         let grant = |name: &str, pack: &str, delta: i64| counter(&profile.id, name, pack, delta, now);
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("pity_epic", "", 3))),
-            Some(3)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("pity_epic", "", -3))),
-            Some(0)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("pity_mythic", "global", 1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("card_token_bar", "", 40))),
-            Some(40)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("cosmetic_token_cycle", "", 1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("chase_shard_bar", "", 1))),
-            Some(1)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_counters_grant(&grant("pity_legendary", "", -1))),
-            None
-        );
-        assert!(
-            call!(harness, t => t.economy_counters_grant(&grant("card_token_bar", "global", 1))).is_err()
-        );
+        assert_eq!(q!(harness, economy_counters_grant(&grant("pity_epic", "", 3))), Some(3));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("pity_epic", "", -3))), Some(0));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("pity_mythic", "global", 1))), Some(1));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("card_token_bar", "", 40))), Some(40));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("cosmetic_token_cycle", "", 1))), Some(1));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("chase_shard_bar", "", 1))), Some(1));
+        assert_eq!(q!(harness, economy_counters_grant(&grant("pity_legendary", "", -1))), None);
+        assert!(call!(harness, economy_counters_grant(&grant("card_token_bar", "global", 1))).is_err());
 
         assert_eq!(
-            j(&q!(harness, t => t.economy_counters_get(&profile.id))),
+            j(&q!(harness, economy_counters_get(&profile.id))),
             json!([
                 { "counter": "card_token_bar", "pack": "", "value": 40 },
                 { "counter": "chase_shard_bar", "pack": "", "value": 1 },
@@ -11445,54 +9501,38 @@ mod economy {
                 { "counter": "pity_mythic", "pack": "global", "value": 1 },
             ])
         );
-        assert_eq!(
-            q!(harness, t => t.economy_ledger_get(&profile.id)).counters.len(),
-            6
-        );
+        assert_eq!(q!(harness, economy_ledger_get(&profile.id)).counters.len(), 6);
     }
 
-    /// §14.7: a track starts at its first level with no XP; it gains XP, levels and rewards paid,
-    /// never XP below zero, a level below the first, or more levels paid than reached.
+    /// §14.7: a track starts at its first level with no XP; never XP below zero, a level below the
+    /// first, or more levels paid than reached.
     async fn a_set_track_gains_xp_levels_and_claims_rewards(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
         let first = SET_TRACK_FIRST_LEVEL;
         let grant = |set_id: &str, change: [i64; 3]| track(&profile.id, set_id, change, now);
         let core = |xp: i64, level: i64, rewards: i64| json!({ "setId": "Core", "xp": xp, "level": level, "rewardsClaimed": rewards });
-        assert_eq!(
-            j(&q!(harness, t => t.economy_tracks_grant(&grant("Core", [50, 0, 0])))),
-            core(50, first, 0)
-        );
-        assert_eq!(
-            j(&q!(harness, t => t.economy_tracks_grant(&grant("Core", [0, 1, 2])))),
-            core(50, first + 1, 2)
-        );
+        assert_eq!(j(&q!(harness, economy_tracks_grant(&grant("Core", [50, 0, 0])))), core(50, first, 0));
+        assert_eq!(j(&q!(harness, economy_tracks_grant(&grant("Core", [0, 1, 2])))), core(50, first + 1, 2));
         for change in [[0, 0, 1], [-60, 0, 0], [0, -2, 0], [0, 0, -3]] {
-            assert_eq!(
-                q!(harness, t => t.economy_tracks_grant(&grant("Core", change))),
-                None,
-                "{change:?}"
-            );
+            assert_eq!(q!(harness, economy_tracks_grant(&grant("Core", change))), None, "{change:?}");
         }
-        assert!(call!(harness, t => t.economy_tracks_grant(&grant("Core", [0, 0, 0]))).is_err());
+        assert!(call!(harness, economy_tracks_grant(&grant("Core", [0, 0, 0]))).is_err());
         assert_eq!(
-            j(&q!(harness, t => t.economy_tracks_grant(&grant("Classic", [10, 0, 0])))),
+            j(&q!(harness, economy_tracks_grant(&grant("Classic", [10, 0, 0])))),
             json!({ "setId": "Classic", "xp": 10, "level": first, "rewardsClaimed": 0 })
         );
 
         assert_eq!(
-            j(&q!(harness, t => t.economy_tracks_get(&profile.id))),
+            j(&q!(harness, economy_tracks_get(&profile.id))),
             json!([
                 { "setId": "Classic", "xp": 10, "level": first, "rewardsClaimed": 0 },
                 core(50, first + 1, 2),
             ])
         );
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
-        let changes: Vec<(String, i64, i64, i64)> = ledger
-            .tracks
-            .iter()
-            .map(|row| (row.set_id.clone(), row.xp, row.levels, row.rewards))
-            .collect();
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        let changes: Vec<(String, i64, i64, i64)> =
+            ledger.tracks.iter().map(|row| (row.set_id.clone(), row.xp, row.levels, row.rewards)).collect();
         assert_eq!(
             changes,
             vec![
@@ -11511,20 +9551,16 @@ mod economy {
         let change = |quest_id: &str, change: &str, progress: i64, at: i64| {
             quest(&profile.id, quest_id, change, progress, at)
         };
-        assert!(q!(harness, t => t.economy_quests_change(&change("win-games", "arrived", 0, now))));
-        assert!(!q!(harness, t => t.economy_quests_change(&change("win-games", "arrived", 0, now + 1))));
-        assert!(q!(harness, t => t.economy_quests_change(&change("win-games", "progressed", 2, now + 2))));
-        assert!(!q!(harness, t => t.economy_quests_change(&change("win-games", "progressed", -3, now + 3))));
-        assert!(!q!(harness, t => t.economy_quests_change(&change("play-spells", "progressed", 1, now + 3))));
-        assert!(q!(harness, t => t.economy_quests_change(&change("play-spells", "arrived", 0, now + 4))));
-        assert!(
-            call!(harness, t => t.economy_quests_change(&change("win-games", "progressed", 0, now))).is_err()
-        );
-        assert!(
-            call!(harness, t => t.economy_quests_change(&change("deal-damage", "arrived", 1, now))).is_err()
-        );
+        assert!(q!(harness, economy_quests_change(&change("win-games", "arrived", 0, now))));
+        assert!(!q!(harness, economy_quests_change(&change("win-games", "arrived", 0, now + 1))));
+        assert!(q!(harness, economy_quests_change(&change("win-games", "progressed", 2, now + 2))));
+        assert!(!q!(harness, economy_quests_change(&change("win-games", "progressed", -3, now + 3))));
+        assert!(!q!(harness, economy_quests_change(&change("play-spells", "progressed", 1, now + 3))));
+        assert!(q!(harness, economy_quests_change(&change("play-spells", "arrived", 0, now + 4))));
+        assert!(call!(harness, economy_quests_change(&change("win-games", "progressed", 0, now))).is_err());
+        assert!(call!(harness, economy_quests_change(&change("deal-damage", "arrived", 1, now))).is_err());
 
-        let book = q!(harness, t => t.economy_quests_get(&profile.id));
+        let book = q!(harness, economy_quests_get(&profile.id));
         assert_eq!(
             j(&book),
             json!({
@@ -11535,31 +9571,19 @@ mod economy {
                 "nextDueAt": null,
             })
         );
-        q!(harness, t => t.economy_quests_set_next_due(&profile.id, Some(now + 60_000)));
-        assert_eq!(
-            q!(harness, t => t.economy_quests_get(&profile.id)).next_due_at,
-            Some(now + 60_000)
-        );
-        q!(harness, t => t.economy_quests_set_next_due(&profile.id, None));
-        assert_eq!(
-            q!(harness, t => t.economy_quests_get(&profile.id)).next_due_at,
-            None
-        );
+        q!(harness, economy_quests_set_next_due(&profile.id, Some(now + 60_000)));
+        assert_eq!(q!(harness, economy_quests_get(&profile.id)).next_due_at, Some(now + 60_000));
+        q!(harness, economy_quests_set_next_due(&profile.id, None));
+        assert_eq!(q!(harness, economy_quests_get(&profile.id)).next_due_at, None);
 
-        assert!(q!(harness, t => t.economy_quests_change(&change("win-games", "completed", 0, now + 5))));
-        assert!(!q!(harness, t => t.economy_quests_change(&change("win-games", "completed", 0, now + 6))));
-        assert!(q!(harness, t => t.economy_quests_change(&change("play-spells", "removed", 0, now + 7))));
-        assert_eq!(
-            q!(harness, t => t.economy_quests_get(&profile.id)).held,
-            Vec::new()
-        );
+        assert!(q!(harness, economy_quests_change(&change("win-games", "completed", 0, now + 5))));
+        assert!(!q!(harness, economy_quests_change(&change("win-games", "completed", 0, now + 6))));
+        assert!(q!(harness, economy_quests_change(&change("play-spells", "removed", 0, now + 7))));
+        assert_eq!(q!(harness, economy_quests_get(&profile.id)).held, Vec::new());
 
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
-        let changes: Vec<(String, String, i64)> = ledger
-            .quests
-            .iter()
-            .map(|row| (row.quest_id.clone(), lit(&row.change), row.progress))
-            .collect();
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        let changes: Vec<(String, String, i64)> =
+            ledger.quests.iter().map(|row| (row.quest_id.clone(), lit(&row.change), row.progress)).collect();
         assert_eq!(
             changes,
             vec![
@@ -11572,8 +9596,7 @@ mod economy {
         );
     }
 
-    /// §14.2: a per-card cosmetic is owned once on each card, an account cosmetic once on the
-    /// account; a clear of one not owned changes nothing.
+    /// §14.2: a per-card cosmetic is owned once on each card, an account cosmetic once on the account.
     async fn a_cosmetic_is_owned_once_per_card_and_per_account(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -11582,20 +9605,17 @@ mod economy {
         let grant = |card_id: Option<&str>, cosmetic_id: &str, delta: i64| {
             cosmetic(&profile.id, card_id, cosmetic_id, delta, now)
         };
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant(Some(&second), FOIL_COSMETIC, 1))));
-        assert!(!q!(harness, t => t.economy_cosmetics_grant(&grant(Some(&second), FOIL_COSMETIC, 1))));
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant(Some(&first), FOIL_COSMETIC, 1))));
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, 1))));
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, -1))));
-        assert!(!q!(harness, t => t.economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, -1))));
-        // The account's holding is apart from every card's: an id owned on cards is new to it.
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant(None, FOIL_COSMETIC, 1))));
-        assert!(
-            call!(harness, t => t.economy_cosmetics_grant(&grant(Some(&first), BOARD_COSMETIC, 2))).is_err()
-        );
+        assert!(q!(harness, economy_cosmetics_grant(&grant(Some(&second), FOIL_COSMETIC, 1))));
+        assert!(!q!(harness, economy_cosmetics_grant(&grant(Some(&second), FOIL_COSMETIC, 1))));
+        assert!(q!(harness, economy_cosmetics_grant(&grant(Some(&first), FOIL_COSMETIC, 1))));
+        assert!(q!(harness, economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, 1))));
+        assert!(q!(harness, economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, -1))));
+        assert!(!q!(harness, economy_cosmetics_grant(&grant(None, BOARD_COSMETIC, -1))));
+        assert!(q!(harness, economy_cosmetics_grant(&grant(None, FOIL_COSMETIC, 1))));
+        assert!(call!(harness, economy_cosmetics_grant(&grant(Some(&first), BOARD_COSMETIC, 2))).is_err());
 
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetics_get(&profile.id))),
+            j(&q!(harness, economy_cosmetics_get(&profile.id))),
             json!({
                 "cards": [
                     { "cardId": first, "cosmeticId": FOIL_COSMETIC },
@@ -11604,21 +9624,12 @@ mod economy {
                 "account": [FOIL_COSMETIC],
             })
         );
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
-        let rows: Vec<(Option<String>, i64)> = ledger
-            .cosmetics
-            .iter()
-            .map(|row| (row.card_id.clone(), row.delta))
-            .collect();
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        let rows: Vec<(Option<String>, i64)> =
+            ledger.cosmetics.iter().map(|row| (row.card_id.clone(), row.delta)).collect();
         assert_eq!(
             rows,
-            vec![
-                (Some(second.clone()), 1),
-                (Some(first.clone()), 1),
-                (None, 1),
-                (None, -1),
-                (None, 1),
-            ]
+            vec![(Some(second.clone()), 1), (Some(first.clone()), 1), (None, 1), (None, -1), (None, 1),]
         );
     }
 
@@ -11630,7 +9641,6 @@ mod economy {
         let failed: Result<(), String> = async {
             let mut t = harness.db.begin(None).await.map_err(|error| error.to_string())?;
             write_one_of_each(&mut t, harness, &profile.id, now).await?;
-            // The fault: `t` is dropped here without a commit, which is the rollback.
             Err::<(), String>("fault injected after every write".to_string())
         }
         .await;
@@ -11638,10 +9648,8 @@ mod economy {
         assert_eq!(economy_of(harness, &profile.id).await, no_economy());
     }
 
-    /// 0012's rule: every economy row of a deleted account goes with it, and nobody else's does.
     async fn a_deleted_account_takes_its_economy_with_it(harness: &StoreHarness) {
-        let gone = pending_profile(harness, None).await;
-        let kept = pending_profile(harness, None).await;
+        let [gone, kept] = pending_profiles(harness).await;
         let now = harness.now();
         for profile_id in [&gone.id, &kept.id] {
             let mut t = harness.db.begin(None).await.expect("begin");
@@ -11653,18 +9661,16 @@ mod economy {
         let before = economy_of(harness, &kept.id).await;
         assert_ne!(before, no_economy());
 
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)));
+        assert!(q!(harness, profiles_remove(&gone.id)));
         assert_eq!(economy_of(harness, &gone.id).await, no_economy());
         assert_eq!(economy_of(harness, &kept.id).await, before);
     }
 
-    /// §14.8, R1303001: a practice seed reads back for its own profile alone, with its setup; a
-    /// claim burns it once, keeping the claim (R2422000), and no other profile's claim does; a prune
-    /// deletes the profile's seeds issued before its time, unclaimed or settled, and no other
-    /// profile's.
+    /// §14.8, R1303001: a practice seed reads back for its own profile alone; a claim burns it once,
+    /// keeping the claim (R2422000); a prune deletes the profile's seeds issued before its time,
+    /// unclaimed or settled.
     async fn practice_seeds_issue_claim_once_and_prune(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
         let now = harness.now();
         let claim = practice_claim();
@@ -11678,55 +9684,36 @@ mod economy {
             }))
         };
         let (old, new) = (seed("seed-old", now - 10), seed("seed-new", now));
-        q!(harness, t => t.economy_practice_seed_insert(&old));
-        q!(harness, t => t.economy_practice_seed_insert(&new));
+        q!(harness, economy_practice_seed_insert(&old));
+        q!(harness, economy_practice_seed_insert(&new));
+        assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")), Some(new.clone()));
+        assert_eq!(q!(harness, economy_practice_seed_get(&other.id, "seed-new")), None);
+
+        assert!(!q!(harness, economy_practice_seed_claim(&other.id, "seed-new", now + 1, &claim)));
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-new", now + 1, &claim)));
+        assert!(!q!(harness, economy_practice_seed_claim(&owner.id, "seed-new", now + 2, &claim)));
         assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-new")),
-            Some(new.clone())
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&other.id, "seed-new")),
-            None
+            q!(harness, economy_practice_seed_get(&owner.id, "seed-new")),
+            Some(PracticeSeed { claimed_at: Some(now + 1), claim: Some(claim.clone()), ..new.clone() })
         );
 
-        assert!(!q!(harness, t => t.economy_practice_seed_claim(&other.id, "seed-new", now + 1, &claim)));
-        assert!(q!(harness, t => t.economy_practice_seed_claim(&owner.id, "seed-new", now + 1, &claim)));
-        assert!(!q!(harness, t => t.economy_practice_seed_claim(&owner.id, "seed-new", now + 2, &claim)));
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-new")),
-            Some(PracticeSeed {
-                claimed_at: Some(now + 1),
-                claim: Some(claim.clone()),
-                ..new.clone()
-            })
-        );
-
-        q!(harness, t => t.economy_practice_seeds_prune(&other.id, now + 100));
-        q!(harness, t => t.economy_practice_seeds_prune(&owner.id, now));
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-old")),
-            None
-        );
-        assert!(q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-new")).is_some());
-        assert!(q!(harness, t => t.economy_practice_seed_settle(
-            &owner.id,
-            "seed-new",
-            PracticeOutcome::Refused,
-            now + 2
-        )));
-        q!(harness, t => t.economy_practice_seeds_prune(&owner.id, now + 1));
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-new")),
-            None
-        );
+        q!(harness, economy_practice_seeds_prune(&other.id, now + 100));
+        q!(harness, economy_practice_seeds_prune(&owner.id, now));
+        assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-old")), None);
+        assert!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")).is_some());
+        assert!(q!(
+            harness,
+            economy_practice_seed_settle(&owner.id, "seed-new", PracticeOutcome::Refused, now + 2)
+        ));
+        q!(harness, economy_practice_seeds_prune(&owner.id, now + 1));
+        assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")), None);
     }
 
     /// R1483000: the day's `game` Jlore sums the profile's own `game` rows with `at` in the half-open
-    /// window, a quest's, a track's and a pack's rows and another profile's apart, with the share
-    /// one reference wrote beside it.
+    /// window, with one reference's share beside it; a quest's, a track's, a pack's and another
+    /// profile's rows are apart.
     async fn r1483000_game_jlore_totals_use_one_window_reason_and_reference(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let (day_start, day_end) = (10 * 86_400_000_i64, 11 * 86_400_000_i64);
         let row = |profile_id: &str, delta: i64, reason: &str, reference: &str, at: i64| -> JloreGrant {
             from(json!({
@@ -11744,59 +9731,28 @@ mod economy {
             row(&owner.id, -30, "pack_purchase", "m1", day_start + 3),
             row(&other.id, 500, "game", "m1", day_start + 4),
         ] {
-            q!(harness, t => t.economy_jlore_grant(&grant));
+            q!(harness, economy_jlore_grant(&grant));
         }
         let totals = |profile_id: &str, reference: &str, window: (i64, i64)| {
             let (profile_id, reference) = (profile_id.to_string(), reference.to_string());
-            async move {
-                q!(harness, t => t.economy_game_jlore_totals(&profile_id, window.0, window.1, &reference))
-            }
+            async move { q!(harness, economy_game_jlore_totals(&profile_id, window.0, window.1, &reference)) }
         };
         let window = (day_start, day_end);
-        assert_eq!(
-            totals(&owner.id, "m1", window).await,
-            GameJloreTotals {
-                day: 120,
-                reference: 100
-            }
-        );
-        assert_eq!(
-            totals(&owner.id, "m2", window).await,
-            GameJloreTotals {
-                day: 120,
-                reference: 20
-            }
-        );
-        assert_eq!(
-            totals(&owner.id, "m3", window).await,
-            GameJloreTotals {
-                day: 120,
-                reference: 0
-            }
-        );
-        assert_eq!(
-            totals(&other.id, "m1", window).await,
-            GameJloreTotals {
-                day: 500,
-                reference: 500
-            }
-        );
+        assert_eq!(totals(&owner.id, "m1", window).await, GameJloreTotals { day: 120, reference: 100 });
+        assert_eq!(totals(&owner.id, "m2", window).await, GameJloreTotals { day: 120, reference: 20 });
+        assert_eq!(totals(&owner.id, "m3", window).await, GameJloreTotals { day: 120, reference: 0 });
+        assert_eq!(totals(&other.id, "m1", window).await, GameJloreTotals { day: 500, reference: 500 });
         assert_eq!(
             totals(&owner.id, "m1", (day_end, day_end + 1)).await,
             GameJloreTotals { day: 7, reference: 0 }
         );
-        assert_eq!(
-            totals(&owner.id, "m1", (day_start + 5, day_end - 1)).await,
-            GameJloreTotals::default()
-        );
+        assert_eq!(totals(&owner.id, "m1", (day_start + 5, day_end - 1)).await, GameJloreTotals::default());
     }
 
-    /// R2210000: the quests a profile replaced in a window are its own `removed` rows with the
-    /// reason `quest` and `at` in the half-open window: a completed quest, a `removed` row going
-    /// live wrote (reason `launch`) and another profile's apart.
+    /// R2210000: the quests a profile replaced in a window are its own `removed` rows with the reason
+    /// `quest` and `at` in the half-open window; a completed quest or a `launch` row is apart.
     async fn r2210000_removed_quest_count_uses_one_window_change_and_reason(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let (day_start, day_end) = (10 * 86_400_000_i64, 11 * 86_400_000_i64);
         let launch = |quest_id: &str, change: &str, at: i64| -> QuestGrant {
             from(json!({
@@ -11818,11 +9774,11 @@ mod economy {
             launch("play-cards", "removed", day_start + 2),
             quest(&other.id, "win-games", "removed", 0, day_start + 3),
         ] {
-            assert!(q!(harness, t => t.economy_quests_change(&grant)));
+            assert!(q!(harness, economy_quests_change(&grant)));
         }
         let count = |profile_id: &str, window: (i64, i64)| {
             let profile_id = profile_id.to_string();
-            async move { q!(harness, t => t.economy_quests_removed_count(&profile_id, window.0, window.1)) }
+            async move { q!(harness, economy_quests_removed_count(&profile_id, window.0, window.1)) }
         };
         assert_eq!(count(&owner.id, (day_start, day_end)).await, 2);
         assert_eq!(count(&owner.id, (day_end, day_end + 1)).await, 1);
@@ -11830,14 +9786,12 @@ mod economy {
         assert_eq!(count(&other.id, (day_start, day_end)).await, 1);
     }
 
-    /// R1483000: a profile's open seeds are the ones unclaimed and issued at or after the time given,
-    /// its own alone: a settled seed and a lapsed one do not count, nor another profile's (R3500001:
-    /// a claim not yet settled counts, `r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses`).
+    /// R1483000: a profile's open seeds are its own unclaimed ones issued at or after the time given;
+    /// a settled or lapsed seed does not count (R3500001: an unsettled claim counts).
     async fn r1483000_open_practice_seed_count_excludes_settled_expired_and_other_accounts(
         harness: &StoreHarness,
     ) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let seed = |name: &str, profile_id: &str, issued_at: i64| -> PracticeSeed {
             from(json!({
@@ -11855,37 +9809,32 @@ mod economy {
             seed("seed-lapsed", &owner.id, now - 1000),
             seed("seed-theirs", &other.id, now),
         ] {
-            q!(harness, t => t.economy_practice_seed_insert(&held));
+            q!(harness, economy_practice_seed_insert(&held));
         }
         let claim = practice_claim();
-        assert!(q!(harness, t => t.economy_practice_seed_claim(&owner.id, "seed-claimed", now + 1, &claim)));
-        assert!(
-            q!(harness, t => t.economy_practice_seed_settle(&owner.id, "seed-claimed", PracticeOutcome::Paid, now + 2))
-        );
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-claimed", now + 1, &claim)));
+        assert!(q!(
+            harness,
+            economy_practice_seed_settle(&owner.id, "seed-claimed", PracticeOutcome::Paid, now + 2)
+        ));
         let open = |profile_id: &str, since: i64| {
             let profile_id = profile_id.to_string();
-            async move { q!(harness, t => t.economy_practice_seeds_open(&profile_id, since)) }
+            async move { q!(harness, economy_practice_seeds_open(&profile_id, since)) }
         };
         assert_eq!(open(&owner.id, now - 100).await, 2);
-        assert_eq!(
-            open(&owner.id, now - 5).await,
-            2,
-            "a seed issued at the time counts"
-        );
+        assert_eq!(open(&owner.id, now - 5).await, 2, "a seed issued at the time counts");
         assert_eq!(open(&owner.id, now).await, 1);
         assert_eq!(open(&owner.id, now + 1).await, 0);
         assert_eq!(open(&other.id, now - 100).await, 1);
     }
 
-    /// R3500001: a seed claimed and not yet settled counts toward the open seeds, so a claim waiting
-    /// for its check keeps its place (`PRACTICE_SEEDS_OPEN_MAX` of them refuse another seed); a settle,
-    /// paid or refused, frees it, and a claim whose settle never came stops counting when its seed
-    /// lapses. Another profile's claims never count.
+    /// R3500001: a claimed, unsettled seed counts toward the open seeds, so a claim waiting for its
+    /// check keeps its place (`PRACTICE_SEEDS_OPEN_MAX` refuse another seed); a settle frees it, and
+    /// a claim whose settle never came stops counting when its seed lapses. Another profile's never count.
     async fn r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses(
         harness: &StoreHarness,
     ) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let seed = |name: &str, profile_id: &str, issued_at: i64| -> PracticeSeed {
             from(json!({
@@ -11903,7 +9852,7 @@ mod economy {
             seed("seed-lapsed", &owner.id, now - 1000),
             seed("seed-theirs", &other.id, now),
         ] {
-            q!(harness, t => t.economy_practice_seed_insert(&held));
+            q!(harness, economy_practice_seed_insert(&held));
         }
         let claim = practice_claim();
         for (profile_id, name) in [
@@ -11913,30 +9862,27 @@ mod economy {
             (&owner.id, "seed-lapsed"),
             (&other.id, "seed-theirs"),
         ] {
-            assert!(q!(harness, t => t.economy_practice_seed_claim(profile_id, name, now + 1, &claim)));
+            assert!(q!(harness, economy_practice_seed_claim(profile_id, name, now + 1, &claim)));
         }
         let open = |profile_id: &str, since: i64| {
             let profile_id = profile_id.to_string();
-            async move { q!(harness, t => t.economy_practice_seeds_open(&profile_id, since)) }
+            async move { q!(harness, economy_practice_seeds_open(&profile_id, since)) }
         };
         let settle = |profile_id: &str, name: &str, outcome: PracticeOutcome| {
             let (profile_id, name) = (profile_id.to_string(), name.to_string());
             async move {
                 assert!(
-                    q!(harness, t => t.economy_practice_seed_settle(&profile_id, &name, outcome, now + 2)),
+                    q!(harness, economy_practice_seed_settle(&profile_id, &name, outcome, now + 2)),
                     "{name} settles"
                 );
             }
         };
 
-        // Three claims not yet settled hold three places: a fourth seed is refused.
         assert_eq!(open(&owner.id, now - 100).await, 3);
         assert!(open(&owner.id, now - 100).await >= PRACTICE_SEEDS_OPEN_MAX);
-        // The lapsed one counts only while its seed is within the lifetime the caller gives.
         assert_eq!(open(&owner.id, now - 2000).await, 4);
         assert_eq!(open(&other.id, now - 100).await, 1);
 
-        // A settle frees its place, paid or refused; one of a lapsed seed changes nothing.
         settle(&owner.id, "seed-a", PracticeOutcome::Paid).await;
         assert_eq!(open(&owner.id, now - 100).await, 2);
         settle(&owner.id, "seed-b", PracticeOutcome::Refused).await;
@@ -11945,22 +9891,15 @@ mod economy {
         assert_eq!(open(&owner.id, now - 100).await, 1);
         assert_eq!(open(&owner.id, now - 2000).await, 1);
 
-        // An unclaimed seed counts as it did.
-        q!(harness, t => t.economy_practice_seed_insert(&seed("seed-d", &owner.id, now)));
+        q!(harness, economy_practice_seed_insert(&seed("seed-d", &owner.id, now)));
         assert_eq!(open(&owner.id, now - 100).await, 2);
-        assert_eq!(
-            open(&other.id, now - 100).await,
-            1,
-            "another profile's unsettled claim stays its own"
-        );
+        assert_eq!(open(&other.id, now - 100).await, 1, "another profile's unsettled claim stays its own");
     }
 
-    /// R2379000: a release deletes the owner's unclaimed seed alone: another profile's release
-    /// of it, the owner's of a claimed one and of one never issued answer false and change
-    /// nothing, and a second release of a gone seed answers false.
+    /// R2379000: a release deletes the owner's unclaimed seed alone: another profile's release, the
+    /// owner's of a claimed or never-issued one, and a second release answer false and change nothing.
     async fn r2379000_a_practice_seed_release_deletes_only_the_owners_unclaimed_seed(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let card_id = must(harness.playable_ids.first().cloned(), "a card");
         let now = harness.now();
         let seed = |name: &str| -> PracticeSeed {
@@ -11974,38 +9913,26 @@ mod economy {
         };
         let (open, claimed) = (seed("seed-open"), seed("seed-claimed"));
         let claim = practice_claim();
-        q!(harness, t => t.economy_practice_seed_insert(&open));
-        q!(harness, t => t.economy_practice_seed_insert(&claimed));
-        assert!(q!(harness, t => t.economy_practice_seed_claim(&owner.id, "seed-claimed", now + 1, &claim)));
+        q!(harness, economy_practice_seed_insert(&open));
+        q!(harness, economy_practice_seed_insert(&claimed));
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-claimed", now + 1, &claim)));
 
-        assert!(!q!(harness, t => t.economy_practice_seed_release(&other.id, "seed-open")));
+        assert!(!q!(harness, economy_practice_seed_release(&other.id, "seed-open")));
+        assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-open")), Some(open.clone()));
+        assert!(!q!(harness, economy_practice_seed_release(&owner.id, "seed-claimed")));
         assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-open")),
-            Some(open.clone())
+            q!(harness, economy_practice_seed_get(&owner.id, "seed-claimed")),
+            Some(PracticeSeed { claimed_at: Some(now + 1), claim: Some(claim.clone()), ..claimed.clone() })
         );
-        assert!(!q!(harness, t => t.economy_practice_seed_release(&owner.id, "seed-claimed")));
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-claimed")),
-            Some(PracticeSeed {
-                claimed_at: Some(now + 1),
-                claim: Some(claim.clone()),
-                ..claimed.clone()
-            })
-        );
-        assert!(!q!(harness, t => t.economy_practice_seed_release(&owner.id, "seed-never")));
+        assert!(!q!(harness, economy_practice_seed_release(&owner.id, "seed-never")));
 
-        assert!(q!(harness, t => t.economy_practice_seed_release(&owner.id, "seed-open")));
-        assert_eq!(
-            q!(harness, t => t.economy_practice_seed_get(&owner.id, "seed-open")),
-            None
-        );
-        assert!(!q!(harness, t => t.economy_practice_seed_release(&owner.id, "seed-open")));
+        assert!(q!(harness, economy_practice_seed_release(&owner.id, "seed-open")));
+        assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-open")), None);
+        assert!(!q!(harness, economy_practice_seed_release(&owner.id, "seed-open")));
     }
 
-    /// R2422000: a burn keeps its claim until the claim settles, and it settles once.
     async fn r2422000_a_practice_claim_is_kept_until_it_settles_once(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let claim = practice_claim();
         let seed = |name: &str, profile_id: &str, claimed_at: Option<i64>| -> PracticeSeed {
@@ -12023,12 +9950,12 @@ mod economy {
             seed("seed-legacy", &owner.id, Some(now - 50)),
             seed("seed-theirs", &other.id, None),
         ] {
-            q!(harness, t => t.economy_practice_seed_insert(&held));
+            q!(harness, economy_practice_seed_insert(&held));
         }
-        assert!(q!(harness, t => t.economy_practice_seed_claim(&owner.id, "seed-mine", now - 20, &claim)));
-        assert!(q!(harness, t => t.economy_practice_seed_claim(&other.id, "seed-theirs", now - 10, &claim)));
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-mine", now - 20, &claim)));
+        assert!(q!(harness, economy_practice_seed_claim(&other.id, "seed-theirs", now - 10, &claim)));
         let unsettled = |claimed_before: i64| async move {
-            q!(harness, t => t.economy_practice_seeds_unsettled(claimed_before))
+            q!(harness, economy_practice_seeds_unsettled(claimed_before))
                 .into_iter()
                 .map(|held| (held.seed, held.profile_id, held.claim))
                 .collect::<Vec<_>>()
@@ -12047,12 +9974,12 @@ mod economy {
         );
 
         let paid = PracticeOutcome::Paid;
-        assert!(!q!(harness, t => t.economy_practice_seed_settle(&other.id, "seed-mine", paid, now)));
-        assert!(!q!(harness, t => t.economy_practice_seed_settle(&owner.id, "seed-open", paid, now)));
-        q!(harness, t => t.economy_practice_seeds_prune(&owner.id, now));
+        assert!(!q!(harness, economy_practice_seed_settle(&other.id, "seed-mine", paid, now)));
+        assert!(!q!(harness, economy_practice_seed_settle(&owner.id, "seed-open", paid, now)));
+        q!(harness, economy_practice_seeds_prune(&owner.id, now));
         let held = |name: &'static str| {
             let profile_id = owner.id.clone();
-            async move { q!(harness, t => t.economy_practice_seed_get(&profile_id, name)) }
+            async move { q!(harness, economy_practice_seed_get(&profile_id, name)) }
         };
         assert_eq!(
             held("seed-mine").await.map(|held| (held.claim, held.settled)),
@@ -12070,7 +9997,7 @@ mod economy {
                     .await
                     .unwrap_or_else(|error| panic!("{}: the settle: {error}", harness.name))
             );
-            // `t` is dropped here without a commit: the rollback takes the mark with it.
+            // Dropped without a commit: the rollback takes the mark with it.
         }
         assert_eq!(held("seed-mine").await.and_then(|held| held.settled), None);
 
@@ -12093,54 +10020,33 @@ mod economy {
             }
         };
         let (first, second) = tokio::join!(settle(now + 1), settle(now + 2));
-        assert!(
-            first != second,
-            "{}: exactly one settle marks the seed ({first}, {second})",
-            harness.name
-        );
-        let ledger = q!(harness, t => t.economy_ledger_get(&owner.id));
-        assert_eq!(
-            ledger.jlore.iter().map(|grant| grant.delta).collect::<Vec<_>>(),
-            vec![10]
-        );
+        assert!(first != second, "{}: exactly one settle marks the seed ({first}, {second})", harness.name);
+        let ledger = q!(harness, economy_ledger_get(&owner.id));
+        assert_eq!(ledger.jlore.iter().map(|grant| grant.delta).collect::<Vec<_>>(), vec![10]);
         let at = if first { now + 1 } else { now + 2 };
         let settled = must(held("seed-mine").await, "seed-mine");
         assert_eq!(
             (settled.claim, settled.settled),
-            (
-                None,
-                Some(PracticeSettled {
-                    outcome: PracticeOutcome::Paid,
-                    at
-                })
-            )
+            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at }))
         );
-        assert!(!q!(harness, t => t.economy_practice_seed_settle(
-            &owner.id,
-            "seed-mine",
-            PracticeOutcome::Refused,
-            now + 3
-        )));
+        assert!(!q!(
+            harness,
+            economy_practice_seed_settle(&owner.id, "seed-mine", PracticeOutcome::Refused, now + 3)
+        ));
         assert_eq!(
             unsettled(now + 100).await,
             vec![("seed-theirs".to_string(), other.id.clone(), Some(claim.clone()))]
         );
 
-        q!(harness, t => t.economy_practice_seeds_prune(&owner.id, now));
-        assert_eq!(
-            held("seed-mine").await,
-            None,
-            "a settled claim goes with the prune"
-        );
+        q!(harness, economy_practice_seeds_prune(&owner.id, now));
+        assert_eq!(held("seed-mine").await, None, "a settled claim goes with the prune");
     }
 
-    /// R4317001: the purge deletes every account's seeds issued before the time that are unclaimed or
-    /// settled, answers how many, and keeps a seed issued at the time or after and a claim not yet settled.
+    /// R4317001: answers how many; keeps a later seed and an unsettled claim.
     async fn r4317001_the_practice_seeds_purge_deletes_every_accounts_lapsed_unclaimed_and_settled_seeds(
         harness: &StoreHarness,
     ) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let claim = practice_claim();
         let seed = |name: &str, profile_id: &str, issued_at: i64, claimed_at: Option<i64>| -> PracticeSeed {
@@ -12161,24 +10067,22 @@ mod economy {
             seed("theirs-open", &other.id, now - 100, None),
             seed("theirs-fresh", &other.id, now + 10, None),
         ] {
-            q!(harness, t => t.economy_practice_seed_insert(&held));
+            q!(harness, economy_practice_seed_insert(&held));
         }
         for name in ["mine-settled", "mine-claimed"] {
-            assert!(q!(harness, t => t.economy_practice_seed_claim(&owner.id, name, now - 20, &claim)));
+            assert!(q!(harness, economy_practice_seed_claim(&owner.id, name, now - 20, &claim)));
         }
-        assert!(q!(harness, t => t.economy_practice_seed_settle(
-            &owner.id,
-            "mine-settled",
-            PracticeOutcome::Paid,
-            now - 10
-        )));
+        assert!(q!(
+            harness,
+            economy_practice_seed_settle(&owner.id, "mine-settled", PracticeOutcome::Paid, now - 10)
+        ));
         let held = |profile_id: &str, name: &'static str| {
             let profile_id = profile_id.to_string();
-            async move { q!(harness, t => t.economy_practice_seed_get(&profile_id, name)).is_some() }
+            async move { q!(harness, economy_practice_seed_get(&profile_id, name)).is_some() }
         };
 
         assert_eq!(
-            q!(harness, t => t.economy_practice_seeds_purge(now)),
+            q!(harness, economy_practice_seeds_purge(now)),
             4,
             "{}: mine-open, mine-settled, mine-legacy and theirs-open",
             harness.name
@@ -12191,42 +10095,34 @@ mod economy {
             "{}: another account's seed is purged too",
             harness.name
         );
-        for (profile_id, name) in [
-            (&owner.id, "mine-claimed"),
-            (&owner.id, "mine-fresh"),
-            (&other.id, "theirs-fresh"),
-        ] {
+        for (profile_id, name) in
+            [(&owner.id, "mine-claimed"), (&owner.id, "mine-fresh"), (&other.id, "theirs-fresh")]
+        {
             assert!(held(profile_id, name).await, "{}: {name} stays", harness.name);
         }
-        assert_eq!(q!(harness, t => t.economy_practice_seeds_purge(now)), 0);
+        assert_eq!(q!(harness, economy_practice_seeds_purge(now)), 0);
 
-        // Settled, the claim goes with the next purge.
-        assert!(q!(harness, t => t.economy_practice_seed_settle(
-            &owner.id,
-            "mine-claimed",
-            PracticeOutcome::Refused,
-            now
-        )));
-        assert_eq!(q!(harness, t => t.economy_practice_seeds_purge(now)), 1);
+        assert!(q!(
+            harness,
+            economy_practice_seed_settle(&owner.id, "mine-claimed", PracticeOutcome::Refused, now)
+        ));
+        assert_eq!(q!(harness, economy_practice_seeds_purge(now)), 1);
         assert!(!held(&owner.id, "mine-claimed").await);
         assert!(held(&owner.id, "mine-fresh").await);
         assert!(held(&other.id, "theirs-fresh").await);
     }
 
-    /// R1301003: a pack opening takes the account's economy lock for its transaction. Taken in
-    /// turn, each transaction gets it, a rolled-back one lets it go, and the lock writes no row.
+    /// R1301003: each gets it in turn, a rolled-back one lets it go, and it writes no row.
     async fn r1301003_the_economy_lock_is_taken_per_transaction(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
         let rolled_back: Result<(), String> = async {
             let mut t = harness.db.begin(None).await.map_err(|error| error.to_string())?;
-            t.economy_lock_account(&profile.id)
-                .await
-                .map_err(|error| error.to_string())?;
+            t.economy_lock_account(&profile.id).await.map_err(|error| error.to_string())?;
             t.economy_jlore_grant(&jlore(&profile.id, 100, "game", false, now))
                 .await
                 .map_err(|error| error.to_string())?;
-            // `t` is dropped here without a commit: the rollback, which releases the lock.
+            // `t` dropped without a commit: the rollback releases the lock.
             Err::<(), String>("the opening failed".to_string())
         }
         .await;
@@ -12241,38 +10137,30 @@ mod economy {
                 .unwrap_or_else(|error| panic!("{}: the grant: {error}", harness.name));
             t.commit().await.expect("commit");
         }
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&profile.id)), 50);
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
-        assert_eq!(
-            ledger.jlore.iter().map(|grant| grant.delta).collect::<Vec<_>>(),
-            vec![30, 20]
-        );
+        assert_eq!(q!(harness, economy_jlore_get(&profile.id)), 50);
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
+        assert_eq!(ledger.jlore.iter().map(|grant| grant.delta).collect::<Vec<_>>(), vec![30, 20]);
         let mut rest = ledger;
         rest.jlore.clear();
         assert_eq!(rest, EconomyLedger::default());
     }
 
-    /// R1827000: a portrait is an account cosmetic. An account made after migration 0057's grant
-    /// owns none, vanilla being a starter that needs no row, until one is granted on no card, which
-    /// writes its ledger row like any account cosmetic.
+    /// R1827000: after migration 0057's grant none is owned (vanilla needs no row) until granted on no
+    /// card, with a ledger row.
     async fn r1827000_a_new_account_owns_no_portrait_until_one_is_granted_on_no_card(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetics_get(&profile.id))),
+            j(&q!(harness, economy_cosmetics_get(&profile.id))),
             json!({ "cards": [], "account": [] })
         );
-        assert!(
-            q!(harness, t => t.economy_cosmetics_grant(&cosmetic(&profile.id, None, "portrait-gary", 1, now)))
-        );
-        assert!(
-            !q!(harness, t => t.economy_cosmetics_grant(&cosmetic(&profile.id, None, "portrait-gary", 1, now)))
-        );
+        assert!(q!(harness, economy_cosmetics_grant(&cosmetic(&profile.id, None, "portrait-gary", 1, now))));
+        assert!(!q!(harness, economy_cosmetics_grant(&cosmetic(&profile.id, None, "portrait-gary", 1, now))));
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetics_get(&profile.id))),
+            j(&q!(harness, economy_cosmetics_get(&profile.id))),
             json!({ "cards": [], "account": ["portrait-gary"] })
         );
-        let ledger = q!(harness, t => t.economy_ledger_get(&profile.id));
+        let ledger = q!(harness, economy_ledger_get(&profile.id));
         let rows: Vec<(Option<String>, String, i64)> = ledger
             .cosmetics
             .iter()
@@ -12281,13 +10169,10 @@ mod economy {
         assert_eq!(rows, vec![(None, "portrait-gary".to_string(), 1)]);
     }
 
-    /// R2124000: a spend's key keeps one answer per account and key: its owner reads it back with
-    /// its route, hash, status and body, another account reads nothing and may keep the same key,
-    /// the same account's second write of a key is refused, what the checks refuse is refused, the
-    /// sweep takes the keys written before its time, and a deleted account takes its keys with it.
+    /// R2124000: the owner reads back route, hash, status and body; another account reads nothing and
+    /// may reuse the key; a second write is refused; the sweep and a deleted account take keys.
     async fn r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let key = id();
         let now = harness.now();
         let row = |profile_id: &str, created_at: i64| -> IdempotencyRow {
@@ -12298,85 +10183,62 @@ mod economy {
             }))
         };
         let kept = row(&owner.id, now - 10);
-        q!(harness, t => t.economy_idempotency_put(&kept));
-        assert_eq!(
-            q!(harness, t => t.economy_idempotency_get(&owner.id, &key)),
-            Some(kept.clone())
-        );
-        assert_eq!(q!(harness, t => t.economy_idempotency_get(&other.id, &key)), None);
-        assert_eq!(
-            q!(harness, t => t.economy_idempotency_get(&owner.id, &id())),
-            None
-        );
+        q!(harness, economy_idempotency_put(&kept));
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &key)), Some(kept.clone()));
+        assert_eq!(q!(harness, economy_idempotency_get(&other.id, &key)), None);
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &id())), None);
         assert!(
-            call!(harness, t => t.economy_idempotency_put(&kept)).is_err(),
+            call!(harness, economy_idempotency_put(&kept)).is_err(),
             "{}: a second write of one key",
             harness.name
         );
         for refused in [
-            IdempotencyRow {
-                status: 404,
-                ..row(&owner.id, now)
-            },
-            IdempotencyRow {
-                body_hash: "AB".repeat(32),
-                ..row(&owner.id, now)
-            },
-            IdempotencyRow {
-                body_hash: "ab".repeat(31),
-                ..row(&owner.id, now)
-            },
+            IdempotencyRow { status: 404, ..row(&owner.id, now) },
+            IdempotencyRow { body_hash: "AB".repeat(32), ..row(&owner.id, now) },
+            IdempotencyRow { body_hash: "ab".repeat(31), ..row(&owner.id, now) },
         ] {
             let refused = IdempotencyRow { key: id(), ..refused };
             assert!(
-                call!(harness, t => t.economy_idempotency_put(&refused)).is_err(),
+                call!(harness, economy_idempotency_put(&refused)).is_err(),
                 "{}: {refused:?}",
                 harness.name
             );
         }
         let theirs = row(&other.id, now);
-        q!(harness, t => t.economy_idempotency_put(&theirs));
-        assert_eq!(
-            q!(harness, t => t.economy_idempotency_get(&other.id, &key)),
-            Some(theirs.clone())
-        );
+        q!(harness, economy_idempotency_put(&theirs));
+        assert_eq!(q!(harness, economy_idempotency_get(&other.id, &key)), Some(theirs.clone()));
 
-        assert_eq!(q!(harness, t => t.economy_idempotency_sweep(now - 5)), 1);
-        assert_eq!(q!(harness, t => t.economy_idempotency_get(&owner.id, &key)), None);
-        assert!(q!(harness, t => t.economy_idempotency_get(&other.id, &key)).is_some());
-        assert_eq!(q!(harness, t => t.economy_idempotency_sweep(now - 5)), 0);
+        let edge = IdempotencyRow { key: id(), ..row(&owner.id, now - 5) };
+        q!(harness, economy_idempotency_put(&edge));
 
-        assert!(q!(harness, t => t.profiles_remove(&other.id)));
-        assert_eq!(q!(harness, t => t.economy_idempotency_get(&other.id, &key)), None);
+        assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 1);
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &key)), None);
+        assert!(q!(harness, economy_idempotency_get(&other.id, &key)).is_some());
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &edge.key)), Some(edge.clone()));
+        assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 0);
+
+        assert!(q!(harness, profiles_remove(&other.id)));
+        assert_eq!(q!(harness, economy_idempotency_get(&other.id, &key)), None);
     }
 
-    /// R2875000: a news claim is kept once per account and entry: the first answers true, the same
-    /// claim again false and writes nothing, another account keeps its own, an id that is no slug is
-    /// refused, both ledgers a reward lands in take the reason `news` (migration 0077), and a deleted
-    /// account takes its claims with it.
+    /// R2875000: a repeat answers false and writes nothing; a non-slug id is refused; the reward's
+    /// ledgers take the reason `news` (migration 0077); a deleted account takes its claims.
     async fn r2875000_a_news_claim_is_kept_once_per_account_and_entry(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
+        assert_eq!(q!(harness, economy_news_claims_get(&owner.id)), Vec::<String>::new());
+        assert!(q!(harness, economy_news_claim(&owner.id, "patch-v0-5-11d", now)));
+        assert!(!q!(harness, economy_news_claim(&owner.id, "patch-v0-5-11d", now + 1)));
+        assert!(q!(harness, economy_news_claim(&owner.id, "an-alert", now + 2)));
         assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&owner.id)),
-            Vec::<String>::new()
-        );
-        assert!(q!(harness, t => t.economy_news_claim(&owner.id, "patch-v0-5-11d", now)));
-        assert!(!q!(harness, t => t.economy_news_claim(&owner.id, "patch-v0-5-11d", now + 1)));
-        assert!(q!(harness, t => t.economy_news_claim(&owner.id, "an-alert", now + 2)));
-        assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&owner.id)),
+            q!(harness, economy_news_claims_get(&owner.id)),
             vec!["an-alert".to_string(), "patch-v0-5-11d".to_string()]
         );
-        assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&other.id)),
-            Vec::<String>::new()
-        );
-        assert!(q!(harness, t => t.economy_news_claim(&other.id, "patch-v0-5-11d", now)));
+        assert_eq!(q!(harness, economy_news_claims_get(&other.id)), Vec::<String>::new());
+        assert!(q!(harness, economy_news_claim(&other.id, "patch-v0-5-11d", now)));
         for refused in ["Patch-V0", "", "9-lives", "a b"] {
             assert!(
-                call!(harness, t => t.economy_news_claim(&owner.id, refused, now)).is_err(),
+                call!(harness, economy_news_claim(&owner.id, refused, now)).is_err(),
                 "{}: {refused:?}",
                 harness.name
             );
@@ -12386,168 +10248,125 @@ mod economy {
             reference: Some("an-alert".to_string()),
             ..jlore(&owner.id, 20, "news", false, now)
         };
-        assert_eq!(q!(harness, t => t.economy_jlore_grant(&news)), Some(20));
+        assert_eq!(q!(harness, economy_jlore_grant(&news)), Some(20));
         let pack = InventoryGrant {
             reason: from(json!("news")),
             reference: Some("patch-v0-5-11d".to_string()),
             ..item(&owner.id, "global_pack", "", 1, now)
         };
-        assert_eq!(q!(harness, t => t.economy_inventory_grant(&pack)), Some(1));
-        let ledger = q!(harness, t => t.economy_ledger_get(&owner.id));
+        assert_eq!(q!(harness, economy_inventory_grant(&pack)), Some(1));
+        let ledger = q!(harness, economy_ledger_get(&owner.id));
         assert_eq!(j(&ledger.jlore)[0]["reason"], json!("news"));
         assert_eq!(j(&ledger.inventory)[0]["reason"], json!("news"));
 
-        assert!(q!(harness, t => t.profiles_remove(&other.id)));
-        assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&other.id)),
-            Vec::<String>::new()
-        );
-        assert_eq!(q!(harness, t => t.economy_news_claims_get(&owner.id)).len(), 2);
+        assert!(q!(harness, profiles_remove(&other.id)));
+        assert_eq!(q!(harness, economy_news_claims_get(&other.id)), Vec::<String>::new());
+        assert_eq!(q!(harness, economy_news_claims_get(&owner.id)).len(), 2);
     }
 
-    /// R3191000: Claim all's batch writes leave what the same writes one at a time would: the
-    /// claims answer the ids the profile did not hold, in the order given, and a duplicate or an id
-    /// that is no slug is refused; a payout moves each balance by the sum of its grants and writes
-    /// one ledger row per grant, in order; a spend, a second account or a key that does not fit its
-    /// item is refused, writing nothing; and an empty batch writes nothing.
+    /// R3191000: claims answer the ids not held, in order; a duplicate or non-slug id is refused; one
+    /// ledger row per grant, in order; a spend, a second account or a misfit key is refused, writing
+    /// nothing; an empty batch writes nothing.
     async fn r3191000_batch_news_claims_and_payouts_write_what_one_at_a_time_would(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let ids = |list: &[&str]| list.iter().map(|id| (*id).to_string()).collect::<Vec<String>>();
 
-        assert!(q!(harness, t => t.economy_news_claim(&owner.id, "held", now)));
+        assert!(q!(harness, economy_news_claim(&owner.id, "held", now)));
         assert_eq!(
-            q!(harness, t => t.economy_news_claim_all(&owner.id, &ids(&["zeta", "held", "alpha"]), now + 1)),
+            q!(harness, economy_news_claim_all(&owner.id, &ids(&["zeta", "held", "alpha"]), now + 1)),
             ids(&["zeta", "alpha"])
         );
         assert_eq!(
-            q!(harness, t => t.economy_news_claim_all(&owner.id, &ids(&["zeta"]), now + 2)),
+            q!(harness, economy_news_claim_all(&owner.id, &ids(&["zeta"]), now + 2)),
             Vec::<String>::new()
         );
-        assert_eq!(
-            q!(harness, t => t.economy_news_claim_all(&owner.id, &[], now + 2)),
-            Vec::<String>::new()
-        );
+        assert_eq!(q!(harness, economy_news_claim_all(&owner.id, &[], now + 2)), Vec::<String>::new());
         for refused in [ids(&["fine", "fine"]), ids(&["fine", "Not-A-Slug"])] {
             assert!(
-                call!(harness, t => t.economy_news_claim_all(&owner.id, &refused, now)).is_err(),
+                call!(harness, economy_news_claim_all(&owner.id, &refused, now)).is_err(),
                 "{}: {refused:?}",
                 harness.name
             );
         }
-        assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&owner.id)),
-            ids(&["alpha", "held", "zeta"])
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_news_claims_get(&other.id)),
-            Vec::<String>::new()
-        );
+        assert_eq!(q!(harness, economy_news_claims_get(&owner.id)), ids(&["alpha", "held", "zeta"]));
+        assert_eq!(q!(harness, economy_news_claims_get(&other.id)), Vec::<String>::new());
 
         let news_jlore = |delta: i64, reference: &str, at: i64| JloreGrant {
             reference: Some(reference.to_string()),
             ..jlore(&owner.id, delta, "news", false, at)
         };
-        // The first batch makes the wallet, the second adds to it.
-        q!(harness, t => t.economy_jlore_grant_all(&[news_jlore(20, "a", now), news_jlore(30, "b", now + 1)]));
-        q!(harness, t => t.economy_jlore_grant_all(&[news_jlore(5, "c", now + 2)]));
-        q!(harness, t => t.economy_jlore_grant_all(&[]));
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&owner.id)), 55);
+        q!(harness, economy_jlore_grant_all(&[news_jlore(20, "a", now), news_jlore(30, "b", now + 1)]));
+        q!(harness, economy_jlore_grant_all(&[news_jlore(5, "c", now + 2)]));
+        q!(harness, economy_jlore_grant_all(&[]));
+        assert_eq!(q!(harness, economy_jlore_get(&owner.id)), 55);
 
         let news_item = |name: &str, key: &str, delta: i64, reference: &str| InventoryGrant {
             reason: from(json!("news")),
             reference: Some(reference.to_string()),
             ..item(&owner.id, name, key, delta, now)
         };
-        q!(harness, t => t.economy_inventory_grant_all(&[
-            news_item("global_pack", "", 1, "d"),
-            news_item("cosmetic_token", "Epic", 1, "e"),
-            news_item("global_pack", "", 2, "f"),
-        ]));
-        q!(harness, t => t.economy_inventory_grant_all(&[news_item("global_pack", "", 1, "g")]));
-        q!(harness, t => t.economy_inventory_grant_all(&[]));
+        q!(
+            harness,
+            economy_inventory_grant_all(&[
+                news_item("global_pack", "", 1, "d"),
+                news_item("cosmetic_token", "Epic", 1, "e"),
+                news_item("global_pack", "", 2, "f"),
+            ])
+        );
+        q!(harness, economy_inventory_grant_all(&[news_item("global_pack", "", 1, "g")]));
+        q!(harness, economy_inventory_grant_all(&[]));
         assert_eq!(
-            j(&q!(harness, t => t.economy_inventory_get(&owner.id))),
+            j(&q!(harness, economy_inventory_get(&owner.id))),
             json!([
                 { "item": "cosmetic_token", "key": "Epic", "count": 1 },
                 { "item": "global_pack", "key": "", "count": 4 },
             ])
         );
-        let ledger = q!(harness, t => t.economy_ledger_get(&owner.id));
+        let ledger = q!(harness, economy_ledger_get(&owner.id));
         let rows = |refs: Vec<(Option<String>, i64)>| refs;
         assert_eq!(
-            rows(
-                ledger
-                    .jlore
-                    .iter()
-                    .map(|row| (row.reference.clone(), row.delta))
-                    .collect()
-            ),
+            rows(ledger.jlore.iter().map(|row| (row.reference.clone(), row.delta)).collect()),
             [("a", 20), ("b", 30), ("c", 5)].map(|(id, delta)| (Some(id.to_string()), delta))
         );
         assert_eq!(
-            rows(
-                ledger
-                    .inventory
-                    .iter()
-                    .map(|row| (row.reference.clone(), row.delta))
-                    .collect()
-            ),
+            rows(ledger.inventory.iter().map(|row| (row.reference.clone(), row.delta)).collect()),
             [("d", 1), ("e", 1), ("f", 2), ("g", 1)].map(|(id, delta)| (Some(id.to_string()), delta))
         );
         assert!(ledger.jlore.iter().all(|row| j(&row.reason) == json!("news")));
         assert!(ledger.inventory.iter().all(|row| j(&row.reason) == json!("news")));
 
         let before = economy_of(harness, &owner.id).await;
-        let theirs = JloreGrant {
-            profile_id: other.id.clone(),
-            ..news_jlore(10, "h", now)
-        };
+        let theirs = JloreGrant { profile_id: other.id.clone(), ..news_jlore(10, "h", now) };
         for (what, refused) in [
-            (
-                "a spend",
-                vec![news_jlore(10, "h", now), news_jlore(-1, "i", now)],
-            ),
+            ("a spend", vec![news_jlore(10, "h", now), news_jlore(-1, "i", now)]),
             ("two accounts", vec![news_jlore(10, "h", now), theirs]),
         ] {
-            assert!(
-                call!(harness, t => t.economy_jlore_grant_all(&refused)).is_err(),
-                "{}: {what}",
-                harness.name
-            );
+            assert!(call!(harness, economy_jlore_grant_all(&refused)).is_err(), "{}: {what}", harness.name);
         }
         for (what, refused) in [
             ("a spend", news_item("global_pack", "", -1, "j")),
-            (
-                "a key the item does not take",
-                news_item("global_pack", "Core", 1, "k"),
-            ),
+            ("a key the item does not take", news_item("global_pack", "Core", 1, "k")),
         ] {
             assert!(
-                call!(harness, t => t.economy_inventory_grant_all(&[news_item("card_token", "", 1, "l"), refused.clone()]))
-                    .is_err(),
+                call!(
+                    harness,
+                    economy_inventory_grant_all(&[news_item("card_token", "", 1, "l"), refused.clone()])
+                )
+                .is_err(),
                 "{}: {what}",
                 harness.name
             );
         }
-        assert_eq!(
-            economy_of(harness, &owner.id).await,
-            before,
-            "a refused batch writes nothing"
-        );
-        assert_eq!(q!(harness, t => t.economy_jlore_get(&other.id)), 0);
+        assert_eq!(economy_of(harness, &owner.id).await, before, "a refused batch writes nothing");
+        assert_eq!(q!(harness, economy_jlore_get(&other.id)), 0);
     }
 
-    /// R3212000: Open all's batch writes, spends among them, leave what the same writes one at a time
-    /// would: each count moves by the sum of its grants and each grant writes its ledger row, in order;
-    /// a batch that would take a count below 0 where its grant falls (a spend before the grant that
-    /// would cover it too) or own a cosmetic owned already answers false and writes nothing; a
-    /// cosmetic listed twice, a clear, a grant of 0 and a second account are refused, writing nothing;
-    /// and an empty batch writes nothing.
+    /// R3212000: each grant writes its ledger row; a count going below 0 where its grant falls, or a
+    /// cosmetic already owned, answers false and writes nothing; a cosmetic listed twice, a clear, a
+    /// grant of 0 and a second account are refused.
     async fn r3212000_batch_writes_with_spends_write_what_one_at_a_time_would(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let card = must(harness.playable_ids.first().cloned(), "a card");
         let second = must(harness.playable_ids.get(1).cloned(), "a second card");
@@ -12556,177 +10375,188 @@ mod economy {
             ..item(&owner.id, name, key, delta, now)
         };
 
-        q!(harness, t => t.economy_inventory_grant(&tagged("set_pack", "Core", 3, "bought")));
-        assert!(q!(harness, t => t.economy_inventory_write_all(&[
-            tagged("set_pack", "Core", -1, "a"),
-            tagged("card_token", "", 2, "b"),
-            tagged("set_pack", "Core", -1, "c"),
-            tagged("global_pack", "", 1, "d"),
-        ])));
+        q!(harness, economy_inventory_grant(&tagged("set_pack", "Core", 3, "bought")));
+        assert!(q!(
+            harness,
+            economy_inventory_write_all(&[
+                tagged("set_pack", "Core", -1, "a"),
+                tagged("card_token", "", 2, "b"),
+                tagged("set_pack", "Core", -1, "c"),
+                tagged("global_pack", "", 1, "d"),
+            ])
+        ));
         assert_eq!(
-            j(&q!(harness, t => t.economy_inventory_get(&owner.id))),
+            j(&q!(harness, economy_inventory_get(&owner.id))),
             json!([
                 { "item": "card_token", "key": "", "count": 2 },
                 { "item": "global_pack", "key": "", "count": 1 },
                 { "item": "set_pack", "key": "Core", "count": 1 },
             ])
         );
-        q!(harness, t => t.economy_counters_grant(&counter(&owner.id, "pity_epic", "", 2, now)));
-        assert!(q!(harness, t => t.economy_counters_write_all(&[
-            counter(&owner.id, "pity_epic", "", -2, now),
-            counter(&owner.id, "card_token_bar", "", 5, now),
-            counter(&owner.id, "pity_epic", "", 1, now),
-        ])));
+        q!(harness, economy_counters_grant(&counter(&owner.id, "pity_epic", "", 2, now)));
+        assert!(q!(
+            harness,
+            economy_counters_write_all(&[
+                counter(&owner.id, "pity_epic", "", -2, now),
+                counter(&owner.id, "card_token_bar", "", 5, now),
+                counter(&owner.id, "pity_epic", "", 1, now),
+            ])
+        ));
         assert_eq!(
-            j(&q!(harness, t => t.economy_counters_get(&owner.id))),
+            j(&q!(harness, economy_counters_get(&owner.id))),
             json!([
                 { "counter": "card_token_bar", "pack": "", "value": 5 },
                 { "counter": "pity_epic", "pack": "", "value": 1 },
             ])
         );
-        assert!(q!(harness, t => t.economy_cosmetics_grant_all(&[
-            cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, 1, now),
-            cosmetic(&owner.id, None, BOARD_COSMETIC, 1, now),
-        ])));
+        assert!(q!(
+            harness,
+            economy_cosmetics_grant_all(&[
+                cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, 1, now),
+                cosmetic(&owner.id, None, BOARD_COSMETIC, 1, now),
+            ])
+        ));
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetics_get(&owner.id))),
+            j(&q!(harness, economy_cosmetics_get(&owner.id))),
             json!({ "cards": [{ "cardId": card, "cosmeticId": FOIL_COSMETIC }], "account": [BOARD_COSMETIC] })
         );
         for empty in [
-            q!(harness, t => t.economy_inventory_write_all(&[])),
-            q!(harness, t => t.economy_counters_write_all(&[])),
-            q!(harness, t => t.economy_cosmetics_grant_all(&[])),
+            q!(harness, economy_inventory_write_all(&[])),
+            q!(harness, economy_counters_write_all(&[])),
+            q!(harness, economy_cosmetics_grant_all(&[])),
         ] {
             assert!(empty, "{}: an empty batch fits", harness.name);
         }
-        let ledger = q!(harness, t => t.economy_ledger_get(&owner.id));
+        let ledger = q!(harness, economy_ledger_get(&owner.id));
         assert_eq!(
-            ledger
-                .inventory
-                .iter()
-                .map(|row| (row.reference.clone(), row.delta))
-                .collect::<Vec<_>>(),
+            ledger.inventory.iter().map(|row| (row.reference.clone(), row.delta)).collect::<Vec<_>>(),
             [("bought", 3), ("a", -1), ("b", 2), ("c", -1), ("d", 1)]
                 .map(|(reference, delta)| (Some(reference.to_string()), delta))
         );
-        assert_eq!(
-            ledger.counters.iter().map(|row| row.delta).collect::<Vec<_>>(),
-            [2, -2, 5, 1]
-        );
+        assert_eq!(ledger.counters.iter().map(|row| row.delta).collect::<Vec<_>>(), [2, -2, 5, 1]);
         assert_eq!(ledger.cosmetics.len(), 2);
 
         let before = economy_of(harness, &owner.id).await;
-        // One at a time would refuse each of these, so the batch writes none of it.
         for (what, fits) in [
             (
                 "two spends of one pack held",
-                q!(harness, t => t.economy_inventory_write_all(&[
-                    tagged("card_token", "", 1, "e"),
-                    tagged("set_pack", "Core", -1, "f"),
-                    tagged("set_pack", "Core", -1, "g"),
-                ])),
+                q!(
+                    harness,
+                    economy_inventory_write_all(&[
+                        tagged("card_token", "", 1, "e"),
+                        tagged("set_pack", "Core", -1, "f"),
+                        tagged("set_pack", "Core", -1, "g"),
+                    ])
+                ),
             ),
             (
                 "a spend before the grant that covers it",
-                q!(harness, t => t.economy_inventory_write_all(&[
-                    tagged("global_pack", "", -2, "h"),
-                    tagged("global_pack", "", 5, "i"),
-                ])),
+                q!(
+                    harness,
+                    economy_inventory_write_all(&[
+                        tagged("global_pack", "", -2, "h"),
+                        tagged("global_pack", "", 5, "i"),
+                    ])
+                ),
             ),
             (
                 "a counter below 0",
-                q!(harness, t => t.economy_counters_write_all(&[
-                    counter(&owner.id, "pity_mythic", "", 1, now),
-                    counter(&owner.id, "card_token_bar", "", -6, now),
-                ])),
+                q!(
+                    harness,
+                    economy_counters_write_all(&[
+                        counter(&owner.id, "pity_mythic", "", 1, now),
+                        counter(&owner.id, "card_token_bar", "", -6, now),
+                    ])
+                ),
             ),
             (
                 "a cosmetic owned already",
-                q!(harness, t => t.economy_cosmetics_grant_all(&[
-                    cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
-                    cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, 1, now),
-                ])),
+                q!(
+                    harness,
+                    economy_cosmetics_grant_all(&[
+                        cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
+                        cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, 1, now),
+                    ])
+                ),
             ),
         ] {
             assert!(!fits, "{}: {what}", harness.name);
-            assert_eq!(
-                economy_of(harness, &owner.id).await,
-                before,
-                "{}: {what}",
-                harness.name
-            );
+            assert_eq!(economy_of(harness, &owner.id).await, before, "{}: {what}", harness.name);
         }
-        let theirs = InventoryGrant {
-            profile_id: other.id.clone(),
-            ..tagged("card_token", "", 1, "j")
-        };
+        let theirs = InventoryGrant { profile_id: other.id.clone(), ..tagged("card_token", "", 1, "j") };
         for (what, refused) in [
             (
                 "two accounts' inventory",
-                call!(harness, t => t.economy_inventory_write_all(&[tagged("card_token", "", 1, "k"), theirs.clone()]))
-                    .is_err(),
+                call!(
+                    harness,
+                    economy_inventory_write_all(&[tagged("card_token", "", 1, "k"), theirs.clone()])
+                )
+                .is_err(),
             ),
             (
                 "a grant of 0",
-                call!(harness, t => t.economy_inventory_write_all(&[tagged("card_token", "", 0, "l")])).is_err(),
+                call!(harness, economy_inventory_write_all(&[tagged("card_token", "", 0, "l")])).is_err(),
             ),
             (
                 "two accounts' counters",
-                call!(harness, t => t.economy_counters_write_all(&[
-                    counter(&owner.id, "pity_mythic", "", 1, now),
-                    counter(&other.id, "pity_mythic", "", 1, now),
-                ]))
+                call!(
+                    harness,
+                    economy_counters_write_all(&[
+                        counter(&owner.id, "pity_mythic", "", 1, now),
+                        counter(&other.id, "pity_mythic", "", 1, now),
+                    ])
+                )
                 .is_err(),
             ),
             (
                 "a cosmetic listed twice",
-                call!(harness, t => t.economy_cosmetics_grant_all(&[
-                    cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
-                    cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
-                ]))
+                call!(
+                    harness,
+                    economy_cosmetics_grant_all(&[
+                        cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
+                        cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
+                    ])
+                )
                 .is_err(),
             ),
             (
                 "a clear",
-                call!(harness, t => t.economy_cosmetics_grant_all(&[
-                    cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, -1, now),
-                ]))
+                call!(
+                    harness,
+                    economy_cosmetics_grant_all(&[cosmetic(&owner.id, Some(&card), FOIL_COSMETIC, -1, now),])
+                )
                 .is_err(),
             ),
             (
                 "two accounts' cosmetics",
-                call!(harness, t => t.economy_cosmetics_grant_all(&[
-                    cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
-                    cosmetic(&other.id, Some(&second), FOIL_COSMETIC, 1, now),
-                ]))
+                call!(
+                    harness,
+                    economy_cosmetics_grant_all(&[
+                        cosmetic(&owner.id, Some(&second), FOIL_COSMETIC, 1, now),
+                        cosmetic(&other.id, Some(&second), FOIL_COSMETIC, 1, now),
+                    ])
+                )
                 .is_err(),
             ),
         ] {
             assert!(refused, "{}: {what}", harness.name);
         }
-        assert_eq!(
-            economy_of(harness, &owner.id).await,
-            before,
-            "a refused batch writes nothing"
-        );
+        assert_eq!(economy_of(harness, &owner.id).await, before, "a refused batch writes nothing");
         assert_eq!(economy_of(harness, &other.id).await, no_economy());
     }
 
-    /// `profile_id`'s economy and collection, its id written as `ID`, so two accounts' compare.
+    /// Its id written as `ID`, so two accounts compare.
     async fn holdings_of(harness: &StoreHarness, profile_id: &str) -> String {
         json!({
             "economy": economy_of(harness, profile_id).await,
-            "collection": j(&q!(harness, t => t.collection_get(profile_id))),
+            "collection": j(&q!(harness, collection_get(profile_id))),
         })
         .to_string()
         .replace(profile_id, "ID")
     }
 
-    /// R3212000: an Open all of N packs (`open_packs_in`, one batch of writes) leaves every holding
-    /// and every ledger row, in order, that N openings one at a time (`open_pack_in`) leave from the
-    /// same seeds and the same records: the cards, the cosmetics on a card and on the account, the
-    /// pity counters, both bars and what they pay. More seeds than packs held is refused, writing
-    /// nothing.
+    /// R3212000: `open_packs_in` against `open_pack_in` from the same seeds and records. More seeds
+    /// than packs held is refused, writing nothing.
     async fn r3212000_open_all_of_n_writes_what_n_openings_one_at_a_time_write(harness: &StoreHarness) {
         use jackioh_engine::SetName;
         use jackioh_engine::wire::PrintedRarity;
@@ -12764,10 +10594,7 @@ mod economy {
                 .playable_ids
                 .iter()
                 .zip(rarities)
-                .map(|(id, rarity)| PoolCard {
-                    id: id.clone(),
-                    rarity,
-                })
+                .map(|(id, rarity)| PoolCard { id: id.clone(), rarity })
                 .collect(),
             registry: vec![
                 fixture(FOIL_COSMETIC, CosmeticKind::Foil, CosmeticRarity::Rare),
@@ -12776,16 +10603,17 @@ mod economy {
             catalog: CATALOG_VERSION.to_string(),
         };
         let packs = 6;
-        let one = pending_profile(harness, None).await;
-        let all = pending_profile(harness, None).await;
-        let short = pending_profile(harness, None).await;
+        let [one, all, short] = pending_profiles(harness).await;
         let at = harness.now();
         for profile in [&one, &all, &short] {
-            q!(harness, t => t.economy_inventory_grant(&InventoryGrant {
-                reason: from(json!("pack_purchase")),
-                reference: None,
-                ..item(&profile.id, "set_pack", "Core", packs, at)
-            }));
+            q!(
+                harness,
+                economy_inventory_grant(&InventoryGrant {
+                    reason: from(json!("pack_purchase")),
+                    reference: None,
+                    ..item(&profile.id, "set_pack", "Core", packs, at)
+                })
+            );
         }
         let seeds: Vec<String> = (0..packs).map(|n| format!("r3212000-{n}")).collect();
 
@@ -12801,19 +10629,10 @@ mod economy {
             open_packs_in(&mut t, &all.id, &inputs, &seeds, at).await
         });
         assert_eq!(batch, opened, "{}", harness.name);
-        // Six cards in thirty slots: cards unlocked, then duplicates that drop cosmetics or fill the bars.
         let slots: Vec<_> = opened.iter().flat_map(|opened| &opened.slots).collect();
         assert!(slots.iter().any(|slot| slot.grant == SlotGrant::Card));
-        assert!(
-            slots
-                .iter()
-                .any(|slot| matches!(slot.grant, SlotGrant::Cosmetic { .. }))
-        );
-        assert!(
-            slots
-                .iter()
-                .any(|slot| matches!(slot.grant, SlotGrant::Bars { .. }))
-        );
+        assert!(slots.iter().any(|slot| matches!(slot.grant, SlotGrant::Cosmetic { .. })));
+        assert!(slots.iter().any(|slot| matches!(slot.grant, SlotGrant::Bars { .. })));
         assert_eq!(opened.last().map(|opened| opened.unopened), Some(0));
         assert_eq!(
             holdings_of(harness, &all.id).await,
@@ -12836,24 +10655,21 @@ mod economy {
         assert_eq!(holdings_of(harness, &short.id).await, before, "{}", harness.name);
     }
 
-    /// #2884, migration 0078: a claim's count adds one to its bucket on the UTC day of its time,
-    /// every bucket taken (on Postgres, by the outcome check too), a day's last millisecond on that
-    /// day; a count whose transaction rolls back adds nothing; the list is oldest day first, its
-    /// outcomes in byte order.
+    /// #2884, migration 0078: on Postgres every bucket taken, by the outcome check too; a rolled-back
+    /// count adds nothing; oldest day first, outcomes in byte order.
     async fn practice_claims_count_once_per_bucket_and_utc_day(harness: &StoreHarness) {
         let day = 86_400_000_i64;
-        assert_eq!(q!(harness, t => t.economy_practice_claim_counts()), Vec::new());
+        assert_eq!(q!(harness, economy_practice_claim_counts()), Vec::new());
         for bucket in ClaimBucket::ALL {
-            q!(harness, t => t.economy_practice_claim_count(*bucket, 10 * day));
+            q!(harness, economy_practice_claim_count(*bucket, 10 * day));
         }
-        q!(harness, t => t.economy_practice_claim_count(ClaimBucket::Paid, 11 * day - 1));
-        q!(harness, t => t.economy_practice_claim_count(ClaimBucket::Refused(ClaimRefusal::Expired), 11 * day));
+        q!(harness, economy_practice_claim_count(ClaimBucket::Paid, 11 * day - 1));
+        q!(harness, economy_practice_claim_count(ClaimBucket::Refused(ClaimRefusal::Expired), 11 * day));
         {
             let mut t = harness.db.begin(None).await.expect("begin");
             t.economy_practice_claim_count(ClaimBucket::Paid, 10 * day)
                 .await
                 .unwrap_or_else(|error| panic!("{}: the count: {error}", harness.name));
-            // Dropped without a commit: the rollback.
         }
         let row = |day: &str, outcome: &str, count: i64| PracticeClaimCount {
             day: day.to_string(),
@@ -12861,7 +10677,7 @@ mod economy {
             count,
         };
         assert_eq!(
-            q!(harness, t => t.economy_practice_claim_counts()),
+            q!(harness, economy_practice_claim_counts()),
             vec![
                 row("1970-01-11", "already_claimed", 1),
                 row("1970-01-11", "does_not_fold", 1),
@@ -12880,47 +10696,32 @@ mod economy {
     }
 
     fn proficiency(card_id: &str, plays: i64, level: i64, stamp: Option<i64>) -> CardProficiency {
-        CardProficiency {
-            card_id: card_id.to_string(),
-            plays,
-            level,
-            stamp,
-        }
+        CardProficiency { card_id: card_id.to_string(), plays, level, stamp }
     }
 
-    /// R3013000: a put writes each card's plays and level, inserting a new card and replacing a held
-    /// one's; a read is the account's own, by card (`collate "C"`); a row migration 0081's checks
-    /// refuse (an id that is no slug, no play, a level past the curve, a card listed twice) is refused,
-    /// writing nothing; and a deleted account takes its rows with it.
+    /// R3013000: by card (`collate "C"`); what migration 0081's checks refuse (non-slug id, no play,
+    /// level past the curve, repeated card) writes nothing; a deleted account takes its rows.
     async fn r3013000_proficiency_rows_are_the_accounts_own_and_go_with_it(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
-        assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)),
-            Vec::new()
+        assert_eq!(q!(harness, economy_card_proficiency_get(&owner.id)), Vec::new());
+        q!(
+            harness,
+            economy_card_proficiency_put(
+                &owner.id,
+                &[proficiency("core-009", 2, 0, None), proficiency("core-008", 3, 1, None)],
+                now
+            )
         );
-        q!(harness, t => t.economy_card_proficiency_put(
-            &owner.id,
-            &[proficiency("core-009", 2, 0, None), proficiency("core-008", 3, 1, None)],
-            now
-        ));
-        q!(harness, t => t.economy_card_proficiency_put(
-            &owner.id,
-            &[proficiency("core-009", 15, 2, None)],
-            now + 1
-        ));
-        assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)),
-            vec![
-                proficiency("core-008", 3, 1, None),
-                proficiency("core-009", 15, 2, None)
-            ]
+        q!(
+            harness,
+            economy_card_proficiency_put(&owner.id, &[proficiency("core-009", 15, 2, None)], now + 1)
         );
         assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&other.id)),
-            Vec::new()
+            q!(harness, economy_card_proficiency_get(&owner.id)),
+            vec![proficiency("core-008", 3, 1, None), proficiency("core-009", 15, 2, None)]
         );
+        assert_eq!(q!(harness, economy_card_proficiency_get(&other.id)), Vec::new());
         let top = i64::try_from(PROFICIENCY_LEVELS).expect("a few levels");
         for refused in [
             vec![proficiency("Core-008", 3, 1, None)],
@@ -12929,39 +10730,22 @@ mod economy {
             vec![proficiency("core-008", 0, 0, None)],
             vec![proficiency("core-008", 3, -1, None)],
             vec![proficiency("core-008", 3, top + 1, None)],
-            vec![
-                proficiency("core-001", 3, 1, None),
-                proficiency("core-001", 4, 1, None),
-            ],
-            // One refused row refuses the lot.
-            vec![
-                proficiency("core-001", 3, 1, None),
-                proficiency("core-002", 0, 0, None),
-            ],
+            vec![proficiency("core-001", 3, 1, None), proficiency("core-001", 4, 1, None)],
+            vec![proficiency("core-001", 3, 1, None), proficiency("core-002", 0, 0, None)],
         ] {
             assert!(
-                call!(harness, t => t.economy_card_proficiency_put(&owner.id, &refused, now)).is_err(),
+                call!(harness, economy_card_proficiency_put(&owner.id, &refused, now)).is_err(),
                 "{}: {refused:?}",
                 harness.name
             );
         }
-        assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)).len(),
-            2
-        );
-        // An empty put writes nothing.
-        q!(harness, t => t.economy_card_proficiency_put(&other.id, &[], now));
-        q!(harness, t => t.economy_card_proficiency_put(&other.id, &[proficiency("core-008", 1, 0, None)], now));
+        assert_eq!(q!(harness, economy_card_proficiency_get(&owner.id)).len(), 2);
+        q!(harness, economy_card_proficiency_put(&other.id, &[], now));
+        q!(harness, economy_card_proficiency_put(&other.id, &[proficiency("core-008", 1, 0, None)], now));
 
-        assert!(q!(harness, t => t.profiles_remove(&other.id)));
-        assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&other.id)),
-            Vec::new()
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)).len(),
-            2
-        );
+        assert!(q!(harness, profiles_remove(&other.id)));
+        assert_eq!(q!(harness, economy_card_proficiency_get(&other.id)), Vec::new());
+        assert_eq!(q!(harness, economy_card_proficiency_get(&owner.id)).len(), 2);
     }
 
     fn fleet(profile_id: &str, change: [i64; 2], reason: &str, at: i64) -> FleetGrant {
@@ -12972,56 +10756,36 @@ mod economy {
         }))
     }
 
-    /// R3335001: a Fleet track starts at level 0 with no XP; a grant moves its row and writes its ledger row; the
-    /// day's XP is the account's own `game` rows in the window, not a dev grant's nor another day's; a grant of
-    /// nothing or of a reason migration 0086 refuses is refused, and one that would leave no track (XP below zero,
-    /// a level below 0 or past `FLEET_TRACK_LEVELS`) answers false, writing nothing; a deleted account takes its
-    /// rows with it.
+    /// R3335001: starts at level 0; the day's XP is the account's own `game` rows in the window; a
+    /// grant of nothing or of a reason migration 0086 refuses is refused, and one leaving no track
+    /// (XP below zero, a level below 0 or past `FLEET_TRACK_LEVELS`) answers false.
     async fn r3335001_a_fleet_grant_moves_the_row_and_sums_by_day(harness: &StoreHarness) {
-        let owner = pending_profile(harness, None).await;
-        let other = pending_profile(harness, None).await;
+        let [owner, other] = pending_profiles(harness).await;
         let now = harness.now();
         let (from_ms, until_ms) = (now - 1000, now + 1000);
         let track = |xp: i64, level: i64, xp_today: i64| FleetTrack { xp, level, xp_today };
-        assert_eq!(
-            q!(harness, t => t.economy_fleet_get(&owner.id, from_ms, until_ms)),
-            FleetTrack::default()
-        );
-        assert!(q!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [100, 0], "game", now))));
-        assert!(q!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [50, 0], "dev", now))));
-        assert!(q!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [30, 0], "game", now - 5000))));
-        assert!(q!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [0, 1], "game", now))));
-        assert!(q!(harness, t => t.economy_fleet_grant(&fleet(&other.id, [70, 0], "game", now))));
-        assert_eq!(
-            q!(harness, t => t.economy_fleet_get(&owner.id, from_ms, until_ms)),
-            track(180, 1, 100)
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_fleet_get(&other.id, from_ms, until_ms)),
-            track(70, 0, 70)
-        );
+        assert_eq!(q!(harness, economy_fleet_get(&owner.id, from_ms, until_ms)), FleetTrack::default());
+        assert!(q!(harness, economy_fleet_grant(&fleet(&owner.id, [100, 0], "game", now))));
+        assert!(q!(harness, economy_fleet_grant(&fleet(&owner.id, [50, 0], "dev", now))));
+        assert!(q!(harness, economy_fleet_grant(&fleet(&owner.id, [30, 0], "game", now - 5000))));
+        assert!(q!(harness, economy_fleet_grant(&fleet(&owner.id, [0, 1], "game", now))));
+        assert!(q!(harness, economy_fleet_grant(&fleet(&other.id, [70, 0], "game", now))));
+        assert_eq!(q!(harness, economy_fleet_get(&owner.id, from_ms, until_ms)), track(180, 1, 100));
+        assert_eq!(q!(harness, economy_fleet_get(&other.id, from_ms, until_ms)), track(70, 0, 70));
         let top = i64::from(FLEET_TRACK_LEVELS);
         for change in [[-181, 0], [0, -2], [0, top]] {
             assert!(
-                !q!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, change, "game", now))),
+                !q!(harness, economy_fleet_grant(&fleet(&owner.id, change, "game", now))),
                 "{}: {change:?}",
                 harness.name
             );
         }
-        assert!(call!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [0, 0], "game", now))).is_err());
-        assert!(
-            call!(harness, t => t.economy_fleet_grant(&fleet(&owner.id, [10, 0], "track", now))).is_err()
-        );
-        assert_eq!(
-            q!(harness, t => t.economy_fleet_get(&owner.id, from_ms, until_ms)),
-            track(180, 1, 100)
-        );
-        let ledger = q!(harness, t => t.economy_ledger_get(&owner.id));
-        let rows: Vec<(i64, i64, EconomyReason, bool)> = ledger
-            .fleet
-            .iter()
-            .map(|row| (row.xp, row.levels, row.reason, row.dev))
-            .collect();
+        assert!(call!(harness, economy_fleet_grant(&fleet(&owner.id, [0, 0], "game", now))).is_err());
+        assert!(call!(harness, economy_fleet_grant(&fleet(&owner.id, [10, 0], "track", now))).is_err());
+        assert_eq!(q!(harness, economy_fleet_get(&owner.id, from_ms, until_ms)), track(180, 1, 100));
+        let ledger = q!(harness, economy_ledger_get(&owner.id));
+        let rows: Vec<(i64, i64, EconomyReason, bool)> =
+            ledger.fleet.iter().map(|row| (row.xp, row.levels, row.reason, row.dev)).collect();
         assert_eq!(
             rows,
             vec![
@@ -13031,23 +10795,14 @@ mod economy {
                 (0, 1, EconomyReason::Game, false),
             ]
         );
-        assert!(
-            ledger
-                .fleet
-                .iter()
-                .all(|row| row.reference.as_deref() == Some("m-3335"))
-        );
+        assert!(ledger.fleet.iter().all(|row| row.reference.as_deref() == Some("m-3335")));
 
-        assert!(q!(harness, t => t.profiles_remove(&other.id)));
-        assert_eq!(
-            q!(harness, t => t.economy_fleet_get(&other.id, from_ms, until_ms)),
-            FleetTrack::default()
-        );
-        assert_eq!(q!(harness, t => t.economy_ledger_get(&owner.id)).fleet.len(), 4);
+        assert!(q!(harness, profiles_remove(&other.id)));
+        assert_eq!(q!(harness, economy_fleet_get(&other.id, from_ms, until_ms)), FleetTrack::default());
+        assert_eq!(q!(harness, economy_ledger_get(&owner.id)).fleet.len(), 4);
     }
 
-    /// R3335003: the Jlorious Starship is a registry row both stores take (migration 0086), owned once on the
-    /// account, a second grant of it writing nothing, with its ledger row of the reason `jlorious`.
+    /// R3335003: a registry row both stores take (migration 0086), its ledger reason `jlorious`.
     async fn r3335003_the_jlorious_starship_is_owned_once(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
         let now = harness.now();
@@ -13055,74 +10810,67 @@ mod economy {
             "profileId": profile.id, "cardId": null, "cosmeticId": JLORIOUS_STARSHIP, "delta": 1,
             "reason": "jlorious", "reference": "j-1", "dev": false, "at": now,
         }));
-        assert!(q!(harness, t => t.economy_cosmetics_grant(&grant)));
-        assert!(!q!(harness, t => t.economy_cosmetics_grant(&grant)));
+        assert!(q!(harness, economy_cosmetics_grant(&grant)));
+        assert!(!q!(harness, economy_cosmetics_grant(&grant)));
         assert_eq!(
-            q!(harness, t => t.economy_cosmetics_get(&profile.id)).account,
+            q!(harness, economy_cosmetics_get(&profile.id)).account,
             vec![JLORIOUS_STARSHIP.to_string()]
         );
-        let rows: Vec<(String, EconomyReason, Option<String>)> =
-            q!(harness, t => t.economy_ledger_get(&profile.id))
-                .cosmetics
-                .into_iter()
-                .map(|row| (row.cosmetic_id, row.reason, row.reference))
-                .collect();
+        let rows: Vec<(String, EconomyReason, Option<String>)> = q!(harness, economy_ledger_get(&profile.id))
+            .cosmetics
+            .into_iter()
+            .map(|row| (row.cosmetic_id, row.reason, row.reference))
+            .collect();
         assert_eq!(
             rows,
-            vec![(
-                JLORIOUS_STARSHIP.to_string(),
-                EconomyReason::Jlorious,
-                Some("j-1".to_string())
-            )]
+            vec![(JLORIOUS_STARSHIP.to_string(), EconomyReason::Jlorious, Some("j-1".to_string()))]
         );
     }
 
-    /// R3013001: a stamp is kept on a card's row only at or below the row's level, and cleared with
-    /// `None`: one above it, or for a card with no row, answers false and writes nothing; one outside
-    /// `1..=PROFICIENCY_LEVELS` is refused; a put of plays and level keeps the stamp, and one that
-    /// would leave it above the level is refused.
+    /// R3013001: cleared with `None`; above the level or with no row answers false; outside
+    /// `1..=PROFICIENCY_LEVELS` is refused; a put drops a stamp it would leave above the level.
     async fn r3013001_a_stamp_is_kept_only_at_or_below_its_level(harness: &StoreHarness) {
         let owner = pending_profile(harness, None).await;
         let now = harness.now();
-        q!(harness, t => t.economy_card_proficiency_put(&owner.id, &[proficiency("core-008", 15, 2, None)], now));
-        assert!(!q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-008", Some(3), now)));
-        assert!(!q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-009", Some(1), now)));
-        assert!(!q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-009", None, now)));
+        q!(harness, economy_card_proficiency_put(&owner.id, &[proficiency("core-008", 15, 2, None)], now));
+        assert!(!q!(harness, economy_card_proficiency_stamp(&owner.id, "core-008", Some(3), now)));
+        assert!(!q!(harness, economy_card_proficiency_stamp(&owner.id, "core-009", Some(1), now)));
+        assert!(!q!(harness, economy_card_proficiency_stamp(&owner.id, "core-009", None, now)));
         assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)),
+            q!(harness, economy_card_proficiency_get(&owner.id)),
             vec![proficiency("core-008", 15, 2, None)]
         );
         let top = i64::try_from(PROFICIENCY_LEVELS).expect("a few levels");
         for refused in [0, -1, top + 1] {
             assert!(
-                call!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-008", Some(refused), now))
+                call!(harness, economy_card_proficiency_stamp(&owner.id, "core-008", Some(refused), now))
                     .is_err(),
                 "{}: {refused}",
                 harness.name
             );
         }
-        assert!(q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-008", Some(2), now)));
-        assert!(q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-008", Some(1), now + 1)));
-        // A put of plays and level leaves the stamp as it was.
-        q!(harness, t => t.economy_card_proficiency_put(&owner.id, &[proficiency("core-008", 16, 2, None)], now + 2));
+        assert!(q!(harness, economy_card_proficiency_stamp(&owner.id, "core-008", Some(2), now)));
+        assert!(q!(harness, economy_card_proficiency_stamp(&owner.id, "core-008", Some(1), now + 1)));
+        q!(
+            harness,
+            economy_card_proficiency_put(&owner.id, &[proficiency("core-008", 16, 2, None)], now + 2)
+        );
         assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)),
+            q!(harness, economy_card_proficiency_get(&owner.id)),
             vec![proficiency("core-008", 16, 2, Some(1))]
         );
-        // A level below the stamp it wears is refused, as migration 0081's stamp check refuses it.
         assert!(
-            call!(harness, t => t.economy_card_proficiency_put(
-                &owner.id,
-                &[proficiency("core-008", 16, 0, None)],
-                now + 3
-            ))
+            call!(
+                harness,
+                economy_card_proficiency_put(&owner.id, &[proficiency("core-008", 16, 0, None)], now + 3)
+            )
             .is_err(),
             "{}",
             harness.name
         );
-        assert!(q!(harness, t => t.economy_card_proficiency_stamp(&owner.id, "core-008", None, now + 4)));
+        assert!(q!(harness, economy_card_proficiency_stamp(&owner.id, "core-008", None, now + 4)));
         assert_eq!(
-            q!(harness, t => t.economy_card_proficiency_get(&owner.id)),
+            q!(harness, economy_card_proficiency_get(&owner.id)),
             vec![proficiency("core-008", 16, 2, None)]
         );
     }
@@ -13162,9 +10910,9 @@ mod economy {
 
 // Cosmetic loadouts (SPEC §14.2, #1834; migration 0061)
 
-/// Migration 0061: an account's own picks for its cards (R1834000), the slots and loadouts a ticket,
-/// a room, a trio and a match freeze (R1834002), a ladder bot's wardrobe and picks and what people
-/// own that it may (R1834005), and the people's seats `cosmetics-fit` reads (R1834006).
+/// Migration 0061: an account's own picks for its cards (R1834000), what a ticket, room, trio and
+/// match freeze (R1834002), a ladder bot's wardrobe and picks and what people own (R1834005), and
+/// the people's seats `cosmetics-fit` reads (R1834006).
 mod cosmetic_loadouts {
     use super::*;
     use jackioh_server::bots::cosmetics::BotCosmetics;
@@ -13180,9 +10928,8 @@ mod cosmetic_loadouts {
         from(value)
     }
 
-    /// The account's card picks, as their JSON.
     async fn picks_of(harness: &StoreHarness, profile_id: &str) -> Value {
-        j(&q!(harness, t => t.economy_card_picks_get(profile_id)))
+        j(&q!(harness, economy_card_picks_get(profile_id)))
     }
 
     fn new_bot(created_at: i64) -> NewBot {
@@ -13213,7 +10960,7 @@ mod cosmetic_loadouts {
         }))
     }
 
-    /// A seat's loadout: `table` on the playmat, every other slot its kind's default, and `cards`.
+    /// `table` on the playmat, every other slot its kind's default, and `cards`.
     fn loadout(table: &str, cards: Value) -> Loadout {
         from(json!({
             "seat": {
@@ -13243,96 +10990,81 @@ mod cosmetic_loadouts {
         ))
     }
 
-    /// R1834000: a put writes one card's picks whole (what it leaves out is gone) and one with
-    /// nothing in it deletes the row; the device's one-time upload writes only cards with no row,
-    /// never one held, and answers how many it wrote; an id the registry does not know is kept as
-    /// written; a read is the account's own, by card; deleting the account takes its rows.
+    /// R1834000: an empty put deletes the row; the one-time upload writes only cards with no row and
+    /// answers how many; an unknown id is kept as written; deleting the account takes its rows.
     async fn r1834000_card_picks_put_upload_get_cascade(harness: &StoreHarness) {
-        let profile = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [profile, other] = active_profiles(harness).await;
         let now = harness.now();
         assert_eq!(picks_of(harness, &profile.id).await, json!([]));
 
-        q!(harness, t => t.economy_card_picks_put(
-            &profile.id, &picks(json!({ "cardId": "core-002", "foil": "foil-rainbow" })), now));
+        q!(
+            harness,
+            economy_card_picks_put(
+                &profile.id,
+                &picks(json!({ "cardId": "core-002", "foil": "foil-rainbow" })),
+                now
+            )
+        );
         assert_eq!(
             picks_of(harness, &profile.id).await,
             json!([{ "cardId": "core-002", "foil": "foil-rainbow" }])
         );
         let second = json!({ "cardId": "core-002", "finish": "finish-linen", "border": "border-wood", "fullArt": false });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(second.clone()), now + 1));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(second.clone()), now + 1));
         assert_eq!(picks_of(harness, &profile.id).await, json!([second]));
-        // An id the registry does not know (a newer client's) is kept as written; a read sorts by card.
         let newer = json!({ "cardId": "core-001", "foil": "foil-from-a-newer-client" });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(newer.clone()), now + 2));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(newer.clone()), now + 2));
         assert_eq!(picks_of(harness, &profile.id).await, json!([newer, second]));
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(json!({ "cardId": "core-001" })), now + 3));
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(json!({ "cardId": "core-009" })), now + 3));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(json!({ "cardId": "core-001" })), now + 3));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(json!({ "cardId": "core-009" })), now + 3));
         assert_eq!(picks_of(harness, &profile.id).await, json!([second]));
 
-        // The upload passes over the card held (core-002) and the one with nothing in it (core-004).
         let upload = vec![
             picks(json!({ "cardId": "core-002", "foil": "foil-cracked-ice" })),
             picks(json!({ "cardId": "core-005", "fullArt": true })),
             picks(json!({ "cardId": "core-004" })),
             picks(json!({ "cardId": "core-003", "border": "border-bone" })),
         ];
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, now + 4)),
-            2
-        );
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, now + 4)), 2);
         let held = json!([
             second,
             { "cardId": "core-003", "border": "border-bone" },
             { "cardId": "core-005", "fullArt": true },
         ]);
         assert_eq!(picks_of(harness, &profile.id).await, held);
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, now + 5)),
-            0
-        );
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, now + 5)), 0);
         assert_eq!(picks_of(harness, &profile.id).await, held);
 
         assert_eq!(picks_of(harness, &other.id).await, json!([]));
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&other.id, &upload[..1], now + 6)),
-            1
-        );
+        assert_eq!(q!(harness, economy_card_picks_upload(&other.id, &upload[..1], now + 6)), 1);
         let others = json!([{ "cardId": "core-002", "foil": "foil-cracked-ice" }]);
         assert_eq!(picks_of(harness, &other.id).await, others);
         assert_eq!(picks_of(harness, &profile.id).await, held);
 
-        assert!(q!(harness, t => t.profiles_remove(&profile.id)));
+        assert!(q!(harness, profiles_remove(&profile.id)));
         assert_eq!(picks_of(harness, &profile.id).await, json!([]));
         assert_eq!(picks_of(harness, &other.id).await, others);
     }
 
-    /// R2655000: a card's full-art pick keeps a full art's id as written (migration 0072's
-    /// `full_art_id`), beside `true` and `false`, through a put and an upload; a put of a switch
-    /// takes the id away, and an id the registry does not know is kept too.
+    /// R2655000: migration 0072's `full_art_id`; a put of a switch takes the id away.
     async fn r2655000_card_picks_keep_a_full_art_id(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
         let signed =
             json!({ "cardId": "core-008", "foil": "foil-rainbow", "fullArt": "full-art-mr-vanilla-signed" });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(signed.clone()), now));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(signed.clone()), now));
         assert_eq!(picks_of(harness, &profile.id).await, json!([signed]));
-        // A switch replaces the id whole: off, then on (the Epic), each with no id left behind.
         let off = json!({ "cardId": "core-008", "fullArt": false });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(off.clone()), now + 1));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(off.clone()), now + 1));
         assert_eq!(picks_of(harness, &profile.id).await, json!([off]));
         let epic = json!({ "cardId": "core-008", "fullArt": true });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(epic.clone()), now + 2));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(epic.clone()), now + 2));
         assert_eq!(picks_of(harness, &profile.id).await, json!([epic]));
-        // The upload writes an id too, one this build does not know among them.
         let upload = vec![
             picks(json!({ "cardId": "core-004", "fullArt": "full-art-gary-the-gambler-animated" })),
             picks(json!({ "cardId": "core-011", "fullArt": "full-art-from-a-newer-client" })),
         ];
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, now + 3)),
-            2
-        );
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, now + 3)), 2);
         assert_eq!(
             picks_of(harness, &profile.id).await,
             json!([
@@ -13343,27 +11075,18 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R2715000: a card's full-art pick keeps a card's Animated art's id as written (migration
-    /// 0075 widens 0072's check on `full_art_id` to `animated-…`), through a put and an upload, and
-    /// a put of `true` takes it away.
+    /// R2715000: migration 0075 widens 0072's check to `animated-…`; `true` takes it away.
     async fn r2715000_card_picks_keep_an_animated_art_id(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
         let animated = json!({ "cardId": "core-008", "fullArt": "animated-mr-vanilla" });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(animated.clone()), now));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(animated.clone()), now));
         assert_eq!(picks_of(harness, &profile.id).await, json!([animated]));
-        // `true` is the still Epic, with no id left behind.
         let epic = json!({ "cardId": "core-008", "fullArt": true });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(epic.clone()), now + 1));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(epic.clone()), now + 1));
         assert_eq!(picks_of(harness, &profile.id).await, json!([epic]));
-        // The upload writes one too.
-        let upload = vec![picks(
-            json!({ "cardId": "core-004", "fullArt": "animated-gary-the-gambler" }),
-        )];
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, now + 2)),
-            1
-        );
+        let upload = vec![picks(json!({ "cardId": "core-004", "fullArt": "animated-gary-the-gambler" }))];
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, now + 2)), 1);
         assert_eq!(
             picks_of(harness, &profile.id).await,
             json!([
@@ -13373,10 +11096,8 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R2725000: a card's pick keeps a version's id and its augments as written (migration 0079's
-    /// `augments`, and the `full_art_id` check widened to `version-…`), through a put and an upload, a row
-    /// of augments alone among them; a put with none takes them away, and an id the registry does not know
-    /// is kept too.
+    /// R2725000: migration 0079's `augments`, `full_art_id` widened to `version-…`; a put with none
+    /// takes them away.
     async fn r2725000_card_picks_keep_augments(harness: &StoreHarness) {
         let profile = active_profile(harness, None).await;
         let now = harness.now();
@@ -13385,22 +11106,16 @@ mod cosmetic_loadouts {
             "fullArt": "version-full-art",
             "augments": ["augment-signature", "augment-animated"],
         });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(both.clone()), now));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(both.clone()), now));
         assert_eq!(picks_of(harness, &profile.id).await, json!([both]));
-        // A put writes the row whole: the version kept, the augments gone.
         let version = json!({ "cardId": "core-022", "fullArt": "version-full-art" });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(version.clone()), now + 1));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(version.clone()), now + 1));
         assert_eq!(picks_of(harness, &profile.id).await, json!([version]));
-        // Augments alone are a row; the upload writes them too, one this build does not know among them.
         let alone = json!({ "cardId": "core-008", "augments": ["augment-animated"] });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(alone.clone()), now + 2));
-        let upload = vec![picks(
-            json!({ "cardId": "core-004", "augments": ["augment-from-a-newer-client"] }),
-        )];
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, now + 3)),
-            1
-        );
+        q!(harness, economy_card_picks_put(&profile.id, &picks(alone.clone()), now + 2));
+        let upload =
+            vec![picks(json!({ "cardId": "core-004", "augments": ["augment-from-a-newer-client"] }))];
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, now + 3)), 1);
         assert_eq!(
             picks_of(harness, &profile.id).await,
             json!([
@@ -13409,9 +11124,8 @@ mod cosmetic_loadouts {
                 version,
             ])
         );
-        // An empty list is no pick: the row of augments alone is deleted.
         let none = json!({ "cardId": "core-008", "augments": [] });
-        q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(none), now + 4));
+        q!(harness, economy_card_picks_put(&profile.id, &picks(none), now + 4));
         assert_eq!(
             picks_of(harness, &profile.id).await,
             json!([
@@ -13421,9 +11135,7 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R3015005: a card's pick keeps every level's id as written (each within migration 0079's `full_art_id`
-    /// check), the one level its card wears, through a put and an upload; the store reads no ownership or offer,
-    /// which the route holds.
+    /// R3015005: within migration 0079's check; the route holds ownership and offer, not the store.
     async fn r3015005_card_picks_keep_every_level_id(harness: &StoreHarness) {
         use jackioh_server::cosmetics::registry;
         let profile = active_profile(harness, None).await;
@@ -13439,67 +11151,45 @@ mod cosmetic_loadouts {
         for id in levels {
             at += 1;
             last = json!({ "cardId": "core-022", "fullArt": id });
-            q!(harness, t => t.economy_card_picks_put(&profile.id, &picks(last.clone()), at));
+            q!(harness, economy_card_picks_put(&profile.id, &picks(last.clone()), at));
             assert_eq!(picks_of(harness, &profile.id).await, json!([last]), "{id}");
         }
-        // The upload writes a level on a card with no row, and leaves the held one.
         let signed = json!({ "cardId": "core-004", "fullArt": "version-full-art-signed" });
-        let upload = vec![
-            picks(signed.clone()),
-            picks(json!({ "cardId": "core-022", "fullArt": false })),
-        ];
-        assert_eq!(
-            q!(harness, t => t.economy_card_picks_upload(&profile.id, &upload, at + 1)),
-            1
-        );
+        let upload = vec![picks(signed.clone()), picks(json!({ "cardId": "core-022", "fullArt": false }))];
+        assert_eq!(q!(harness, economy_card_picks_upload(&profile.id, &upload, at + 1)), 1);
         assert_eq!(picks_of(harness, &profile.id).await, json!([signed, last]));
     }
 
-    /// R1834002: a Best-of-1 ticket and a room freeze their deck's slots beside the deck, a trio's
-    /// decks theirs inside it, a match both seats' loadouts, and a bot's decks and trio theirs; each
-    /// reads back as it was written, and one written without them reads back without them.
+    /// R1834002: tickets, rooms, trios, matches and bots; each reads back as written, or without.
     async fn r1834002_frozen_slots_and_loadouts_round_trip(harness: &StoreHarness) {
         let now = harness.now();
         let slots = json!({ "table": "table-felt", "cardBack": "card-back-lacquer" });
         let every =
             json!({ "table": "table-neon-grid", "field": "field-rain", "cardBack": "card-back-starfield" });
 
-        let queued = active_profile(harness, None).await;
-        let plain = active_profile(harness, None).await;
-        let conquest = active_profile(harness, None).await;
+        let [queued, plain, conquest] = active_profiles(harness).await;
         let bo1 = ticket(harness, &queued.id, json!({ "deckSlots": slots }));
         let bare = ticket(harness, &plain.id, json!({}));
         let mut trio = j(&frozen_trio(harness, None));
         trio["decks"][0]["slots"] = every.clone();
         trio["decks"][2]["slots"] = json!({ "field": "field-embers" });
-        let bo3 = ticket(
-            harness,
-            &conquest.id,
-            json!({ "mode": "bo3", "deck": [], "trio": trio }),
-        );
+        let bo3 = ticket(harness, &conquest.id, json!({ "mode": "bo3", "deck": [], "trio": trio }));
         for row in [&bo1, &bare, &bo3] {
-            q!(harness, t => t.tickets_insert(row));
-            assert_eq!(q!(harness, t => t.tickets_get(&row.id)), Some(row.clone()));
+            q!(harness, tickets_insert(row));
+            assert_eq!(q!(harness, tickets_get(&row.id)), Some(row.clone()));
         }
         assert!(absent(&j(&bare), "deckSlots"));
 
-        let host = active_profile(harness, None).await;
-        let guest = active_profile(harness, None).await;
+        let [host, guest] = active_profiles(harness).await;
         let room = super::rooms::room(harness, "SLT234", &host.id, json!({ "hostDeckSlots": slots }));
-        assert!(q!(harness, t => t.rooms_create(&room)));
-        let found = j(&must(q!(harness, t => t.rooms_get("SLT234")), "the room"));
+        assert!(q!(harness, rooms_create(&room)));
+        let found = j(&must(q!(harness, rooms_get("SLT234")), "the room"));
         assert_eq!(found["hostDeckSlots"], slots);
-        let claimed = j(&must(
-            q!(harness, t => t.rooms_claim("SLT234", &guest.id, &id(), now)),
-            "the claim",
-        ));
+        let claimed = j(&must(q!(harness, rooms_claim("SLT234", &guest.id, &id(), now)), "the claim"));
         assert_eq!(claimed["hostDeckSlots"], slots);
         let unpicked = super::rooms::room(harness, "SLT345", &host.id, json!({}));
-        assert!(q!(harness, t => t.rooms_create(&unpicked)));
-        assert!(absent(
-            &j(&must(q!(harness, t => t.rooms_get("SLT345")), "the room")),
-            "hostDeckSlots"
-        ));
+        assert!(q!(harness, rooms_create(&unpicked)));
+        assert!(absent(&j(&must(q!(harness, rooms_get("SLT345")), "the room")), "hostDeckSlots"));
 
         let frozen = (
             loadout(
@@ -13511,25 +11201,19 @@ mod cosmetic_loadouts {
         let dressed = id();
         let mut row = match_row(&dressed, &queued.id, &plain.id, harness, now);
         row.loadouts = Some(frozen.clone());
-        q!(harness, t => t.matches_create(&row));
-        assert_eq!(
-            must(q!(harness, t => t.matches_get(&dressed)), "the match").loadouts,
-            Some(frozen)
-        );
+        q!(harness, matches_create(&row));
+        assert_eq!(must(q!(harness, matches_get(&dressed)), "the match").loadouts, Some(frozen));
         let undressed = id();
-        q!(harness, t => t.matches_create(&match_row(&undressed, &conquest.id, &host.id, harness, now)));
-        assert_eq!(
-            must(q!(harness, t => t.matches_get(&undressed)), "the match").loadouts,
-            None
-        );
+        q!(harness, matches_create(&match_row(&undressed, &conquest.id, &host.id, harness, now)));
+        assert_eq!(must(q!(harness, matches_get(&undressed)), "the match").loadouts, None);
 
         let bot = new_bot(now - DAY);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let decks: Vec<BotDeck> = from(json!([
             { "cards": deck_of(harness, 0), "portrait": "vanilla", "slots": every },
             { "cards": deck_of(harness, 1), "portrait": "gary" },
         ]));
-        q!(harness, t => t.bots_set_decks(&bot.profile_id, &decks, "core-9"));
+        q!(harness, bots_set_decks(&bot.profile_id, &decks, "core-9"));
         let bot_trio: FrozenTrio = from(json!({
             "name": "Conquest",
             "decks": [
@@ -13538,23 +11222,19 @@ mod cosmetic_loadouts {
                 { "name": "Deck 3", "cards": deck_of(harness, 2), "portrait": "vanilla", "slots": slots },
             ],
         }));
-        q!(harness, t => t.bots_set_trio(&bot.profile_id, &bot_trio, "core-9"));
-        let listed = q!(harness, t => t.bots_list());
-        let row = must(
-            listed.iter().find(|row| row.profile_id == bot.profile_id),
-            "the bot",
-        );
+        q!(harness, bots_set_trio(&bot.profile_id, &bot_trio, "core-9"));
+        let listed = q!(harness, bots_list());
+        let row = must(listed.iter().find(|row| row.profile_id == bot.profile_id), "the bot");
         assert_eq!(row.decks, decks);
         assert_eq!(row.trio.as_ref(), Some(&bot_trio));
     }
 
-    /// R1834005: a bot's wardrobe and picks are written whole to its own row and read back from
-    /// it, nowhere in the ledger; a bot that does not exist takes no write.
+    /// R1834005: nowhere in the ledger; a missing bot takes no write.
     async fn r1834005_bots_keep_their_cosmetics(harness: &StoreHarness) {
         let now = harness.now();
         let bot = new_bot(now - DAY);
-        q!(harness, t => t.bots_create(&bot));
-        assert_eq!(q!(harness, t => t.bots_list())[0].cosmetics, None);
+        q!(harness, bots_create(&bot));
+        assert_eq!(q!(harness, bots_list())[0].cosmetics, None);
 
         let drawn: BotCosmetics = from(json!({
             "wardrobe": {
@@ -13568,44 +11248,35 @@ mod cosmetic_loadouts {
             "cards": [{ "cardId": "core-001", "fullArt": false }, { "cardId": "core-002", "border": "border-wood" }],
             "drawnAt": now,
         }));
-        q!(harness, t => t.bots_set_cosmetics(&bot.profile_id, &drawn));
-        assert_eq!(
-            q!(harness, t => t.bots_list())[0].cosmetics.as_ref(),
-            Some(&drawn)
-        );
+        q!(harness, bots_set_cosmetics(&bot.profile_id, &drawn));
+        assert_eq!(q!(harness, bots_list())[0].cosmetics.as_ref(), Some(&drawn));
 
         let aged: BotCosmetics = from(json!({
             "wardrobe": { "cards": [], "account": [] },
             "account": { "picks": { "table": "table-wood" }, "fullArt": true },
             "drawnAt": now + 7 * DAY,
         }));
-        q!(harness, t => t.bots_set_cosmetics(&bot.profile_id, &aged));
-        let listed = q!(harness, t => t.bots_list());
+        q!(harness, bots_set_cosmetics(&bot.profile_id, &aged));
+        let listed = q!(harness, bots_list());
         assert_eq!(listed[0].cosmetics.as_ref(), Some(&aged));
         assert!(listed[0].decks.is_empty(), "the rest of the row is as it was");
 
         let unknown = id();
-        assert!(call!(harness, t => t.bots_set_cosmetics(&unknown, &aged)).is_err());
+        assert!(call!(harness, bots_set_cosmetics(&unknown, &aged)).is_err());
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetics_get(&bot.profile_id))),
+            j(&q!(harness, economy_cosmetics_get(&bot.profile_id))),
             json!({ "cards": [], "account": [] })
         );
-        assert!(
-            q!(harness, t => t.economy_ledger_get(&bot.profile_id))
-                .cosmetics
-                .is_empty()
-        );
+        assert!(q!(harness, economy_ledger_get(&bot.profile_id)).cosmetics.is_empty());
         assert_eq!(picks_of(harness, &bot.profile_id).await, json!([]));
     }
 
-    /// R1834005: how many people own each cosmetic where it is held, and when the first of them was
-    /// granted it: a bot's holdings and grants count for nothing, nor does a grant since taken back.
+    /// R1834005: a bot's holdings and a grant since taken back count for nothing.
     async fn r1834005_cosmetic_owners_count_people_and_their_first_grant(harness: &StoreHarness) {
         let now = harness.now();
-        let anna = active_profile(harness, None).await;
-        let boris = active_profile(harness, None).await;
+        let [anna, boris] = active_profiles(harness).await;
         let bot = new_bot(now - 30 * DAY);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let card = must(harness.playable_ids.first().cloned(), "a card");
         let other_card = must(harness.playable_ids.get(1).cloned(), "a second card");
         for row in [
@@ -13617,10 +11288,10 @@ mod cosmetic_loadouts {
             grant(&boris.id, Some(&other_card), FOIL_COSMETIC, 1, now - 4 * DAY),
             grant(&boris.id, Some(&other_card), FOIL_COSMETIC, -1, now - DAY),
         ] {
-            assert!(q!(harness, t => t.economy_cosmetics_grant(&row)));
+            assert!(q!(harness, economy_cosmetics_grant(&row)));
         }
         assert_eq!(
-            j(&q!(harness, t => t.economy_cosmetic_owners())),
+            j(&q!(harness, economy_cosmetic_owners())),
             json!([
                 { "cosmeticId": BOARD_COSMETIC, "cardId": null, "owners": 1, "firstGrantedAt": now - 2 * DAY },
                 { "cosmeticId": FOIL_COSMETIC, "cardId": card, "owners": 2, "firstGrantedAt": now - 5 * DAY },
@@ -13628,25 +11299,17 @@ mod cosmetic_loadouts {
         );
     }
 
-    /// R1834006: the seats `cosmetics-fit` reads are people's, of matches begun at or after the
-    /// cutoff that froze loadouts, oldest first and in seat order; a bot's seat, a match from
-    /// before the cutoff and one with no loadouts give none. `read_samples` adds what each of those
-    /// people owns, and nothing of the bot.
+    /// R1834006: at or after the cutoff, oldest first; a bot's seat, an older match and one with no
+    /// loadouts give none. `read_samples` adds what those people own.
     async fn r1834006_samples_are_people_only(harness: &StoreHarness) {
         let now = harness.now();
-        let anna = active_profile(harness, None).await;
-        let boris = active_profile(harness, None).await;
+        let [anna, boris] = active_profiles(harness).await;
         let bot = new_bot(now - DAY);
-        q!(harness, t => t.bots_create(&bot));
+        q!(harness, bots_create(&bot));
         let card = must(harness.playable_ids.first().cloned(), "a card");
-        assert!(
-            q!(harness, t => t.economy_cosmetics_grant(&grant(&anna.id, Some(&card), FOIL_COSMETIC, 1, now)))
-        );
+        assert!(q!(harness, economy_cosmetics_grant(&grant(&anna.id, Some(&card), FOIL_COSMETIC, 1, now))));
 
-        let anna_wore = loadout(
-            "table-felt",
-            json!([{ "cardId": "core-002", "foil": "foil-rainbow" }]),
-        );
+        let anna_wore = loadout("table-felt", json!([{ "cardId": "core-002", "foil": "foil-rainbow" }]));
         let boris_wore = loadout("table-neon-grid", json!([]));
         let boris_later = loadout("table-wood", json!([]));
         let bot_wore = loadout("table-tavern", json!([]));
@@ -13657,13 +11320,7 @@ mod cosmetic_loadouts {
         };
         let (old, people, against_bot, bare) = (id(), id(), id(), id());
         for row in [
-            create(
-                &old,
-                &anna.id,
-                &boris.id,
-                now - 2 * HOUR,
-                Some((boris_wore.clone(), anna_wore.clone())),
-            ),
+            create(&old, &anna.id, &boris.id, now - 2 * HOUR, Some((boris_wore.clone(), anna_wore.clone()))),
             create(
                 &people,
                 &anna.id,
@@ -13680,7 +11337,7 @@ mod cosmetic_loadouts {
             ),
             create(&bare, &boris.id, &anna.id, now - 5 * MINUTE, None),
         ] {
-            q!(harness, t => t.matches_create(&row));
+            q!(harness, matches_create(&row));
         }
 
         let seat = |profile: &Profile, at: i64, slot: usize, wore: &Loadout| {
@@ -13695,17 +11352,12 @@ mod cosmetic_loadouts {
             seat(&boris, now - 10 * MINUTE, 0, &boris_later),
         ]);
         let since = now - HOUR;
-        assert_eq!(j(&q!(harness, t => t.matches_loadout_samples(since))), recent);
-        let mut all = vec![
-            seat(&anna, now - 2 * HOUR, 0, &boris_wore),
-            seat(&boris, now - 2 * HOUR, 1, &anna_wore),
-        ];
+        assert_eq!(j(&q!(harness, matches_loadout_samples(since))), recent);
+        let mut all =
+            vec![seat(&anna, now - 2 * HOUR, 0, &boris_wore), seat(&boris, now - 2 * HOUR, 1, &anna_wore)];
         all.extend(recent.as_array().cloned().unwrap_or_default());
-        assert_eq!(
-            j(&q!(harness, t => t.matches_loadout_samples(now - 3 * HOUR))),
-            Value::Array(all)
-        );
-        assert_eq!(j(&q!(harness, t => t.matches_loadout_samples(now))), json!([]));
+        assert_eq!(j(&q!(harness, matches_loadout_samples(now - 3 * HOUR))), Value::Array(all));
+        assert_eq!(j(&q!(harness, matches_loadout_samples(now))), json!([]));
 
         let (samples, owned) = read_samples(&harness.db, since)
             .await
@@ -13733,9 +11385,8 @@ mod cosmetic_loadouts {
     );
 }
 
-/// R1523000: the seat ledger's epoch (migration 0054's `app.seat_epoch`). A claim fences on the epoch
-/// its server booted on; once a newer server's bump has moved it on, the claim's transaction writes
-/// nothing.
+/// R1523000: migration 0054's `app.seat_epoch`. Once a newer server's bump moves the epoch on, a
+/// claim fenced on the old one writes nothing.
 mod r1523000_seat_epoch {
     use super::*;
 
@@ -13760,58 +11411,40 @@ mod r1523000_seat_epoch {
     async fn r1523000_a_fence_on_an_older_epoch_refuses_and_its_transaction_writes_nothing(
         harness: &StoreHarness,
     ) {
-        let profile = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [profile, other] = active_profiles(harness).await;
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &profile.id, &other.id, harness, harness.now())));
+        q!(harness, matches_create(&match_row(&match_id, &profile.id, &other.id, harness, harness.now())));
 
-        let older = q!(harness, t => t.seats_bump_epoch());
-        let current = q!(harness, t => t.seats_bump_epoch());
-        assert_eq!(
-            current,
-            older + 1,
-            "{}: a bump moves the epoch on by one",
-            harness.name
-        );
+        let older = q!(harness, seats_bump_epoch());
+        let current = q!(harness, seats_bump_epoch());
+        assert_eq!(current, older + 1, "{}: a bump moves the epoch on by one", harness.name);
 
         let fenced = claim(harness, older, &profile.id, &match_id).await;
+        assert!(matches!(fenced, Err(StoreError::Fenced)), "{}: {fenced:?}", harness.name);
         assert!(
-            matches!(fenced, Err(StoreError::Fenced)),
-            "{}: {fenced:?}",
-            harness.name
-        );
-        assert!(
-            flag_of(q!(harness, t => t.profiles_get_by_id(&profile.id))).is_null(),
+            flag_of(q!(harness, profiles_get_by_id(&profile.id))).is_null(),
             "{}: the fenced claim wrote nothing",
             harness.name
         );
 
-        // The control: the epoch the newest server booted on lets the same claim land.
+        // The control: the newest epoch lets the same claim land.
         let landed = claim(harness, current, &profile.id, &match_id).await;
         assert!(matches!(landed, Ok(true)), "{}: {landed:?}", harness.name);
-        assert_eq!(
-            flag_of(q!(harness, t => t.profiles_get_by_id(&profile.id))),
-            match_id.as_str()
-        );
+        assert_eq!(flag_of(q!(harness, profiles_get_by_id(&profile.id))), match_id.as_str());
     }
 
     async fn r1523000_lists_every_profile_seated_in_a_match(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let free = active_profile(harness, None).await;
+        let [a, b, free] = active_profiles(harness).await;
         let match_id = id();
-        q!(harness, t => t.matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
-        q!(harness, t => t.profiles_set_in_match(&a.id, Some(match_id.as_str())));
-        q!(harness, t => t.profiles_set_in_match(&b.id, Some(match_id.as_str())));
+        q!(harness, matches_create(&match_row(&match_id, &a.id, &b.id, harness, harness.now())));
+        q!(harness, profiles_set_in_match(&a.id, Some(match_id.as_str())));
+        q!(harness, profiles_set_in_match(&b.id, Some(match_id.as_str())));
 
-        let seated = q!(harness, t => t.profiles_seated());
+        let seated = q!(harness, profiles_seated());
         let mut expected = vec![a.id.clone(), b.id.clone()];
         expected.sort();
         assert_eq!(
-            seated
-                .iter()
-                .map(|row| row.profile_id.clone())
-                .collect::<Vec<_>>(),
+            seated.iter().map(|row| row.profile_id.clone()).collect::<Vec<_>>(),
             expected,
             "{}: by profile id, the free one left out",
             harness.name
@@ -13829,8 +11462,8 @@ mod r1523000_seat_epoch {
 mod tx {
     use super::*;
 
-    /// The inner transaction. A Rust transaction is one `Tx` handle, so a nested transaction is the
-    /// outer handle passed down: it can only join, never open a second one.
+    /// The inner transaction: a Rust transaction is one `Tx` handle, so a nested one is the outer
+    /// handle passed down and can only join.
     async fn inner(t: &mut Tx<'_>, profile_id: &str) -> Result<(), String> {
         let rating: Glicko = from(json!({ "rating": 1234, "deviation": 350, "volatility": 0.06 }));
         t.profiles_set_glicko(profile_id, Ladder::Constructed, &rating)
@@ -13843,16 +11476,12 @@ mod tx {
         let failed: Result<(), String> = async {
             let mut t = harness.db.begin(None).await.map_err(|error| error.to_string())?;
             inner(&mut t, &profile.id).await?;
-            // `t` is dropped here without a commit: the outer transaction rolls back.
             Err::<(), String>("outer fails after the inner one returned".to_string())
         }
         .await;
         assert!(must(failed.err(), "the outer failure").contains("outer fails"));
 
-        let after = j(&must(
-            q!(harness, t => t.profiles_get_by_id(&profile.id)),
-            "the profile",
-        ));
+        let after = j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the profile"));
         assert_eq!(after["rating"].as_f64(), Some(1000.0));
     }
 
@@ -13863,10 +11492,7 @@ mod tx {
         assert_eq!(value, 42);
     }
 
-    both_stores!(
-        joins_a_nested_transaction_rather_than_opening_a_second_one,
-        returns_the_callback_s_value,
-    );
+    both_stores!(joins_a_nested_transaction_rather_than_opening_a_second_one, returns_the_callback_s_value,);
 }
 
 mod ping {
@@ -13879,10 +11505,8 @@ mod ping {
     both_stores!(answers_while_the_store_is_up);
 }
 
-// The dev dashboard (SPEC §14.10, §14.13; issue #3074; migration 0080)
-
-/// Migration 0080: the audit of every dev and admin action (R3074000), the hand-set ratings and
-/// their ledger (R3074001), and the news posts (R3074003).
+/// Migration 0080 (SPEC §14.10, §14.13): the audit of every dev and admin action (R3074000), the
+/// hand-set ratings and their ledger (R3074001), and the news posts (R3074003).
 mod dev_dashboard {
     use super::*;
     use jackioh_server::admin::store::{
@@ -13900,23 +11524,16 @@ mod dev_dashboard {
         }
     }
 
-    /// R3074000: an audit row is appended with an id that grows, read back newest first (of two at
-    /// once, the later written first) as written, a route that is no dev or admin route is refused,
-    /// and a deleted account's rows stay and forget who.
+    /// R3074000: an audit row is appended with a growing id and read newest first; a route that is no
+    /// dev or admin route is refused; a deleted account's rows stay and forget who.
     async fn r3074000_an_audit_row_is_kept_newest_first_and_outlives_its_account(harness: &StoreHarness) {
-        let dev = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
-        let first = q!(harness, t => t.admin_actions_append(&action(&dev.id, "POST /api/dev/jlore", now)));
-        let second = q!(harness, t => t.admin_actions_append(&action(&dev.id, "PUT /api/admin/rating", now)));
-        let third =
-            q!(harness, t => t.admin_actions_append(&action(&other.id, "POST /api/admin/news", now - 1)));
-        assert!(
-            first < second && first != third,
-            "{}: {first} {second} {third}",
-            harness.name
-        );
-        let recent = q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 10));
+        let first = q!(harness, admin_actions_append(&action(&dev.id, "POST /api/dev/jlore", now)));
+        let second = q!(harness, admin_actions_append(&action(&dev.id, "PUT /api/admin/rating", now)));
+        let third = q!(harness, admin_actions_append(&action(&other.id, "POST /api/admin/news", now - 1)));
+        assert!(first < second && first != third, "{}: {first} {second} {third}", harness.name);
+        let recent = q!(harness, admin_actions_page(&AdminActionFilter::default(), 10));
         let order: Vec<(i64, &str)> = recent.iter().map(|row| (row.id, row.route.as_str())).collect();
         assert_eq!(
             order,
@@ -13933,40 +11550,25 @@ mod dev_dashboard {
         assert_eq!(recent[0].before, json!({ "jlore": 0 }));
         assert_eq!(recent[0].after, json!({ "jlore": 5 }));
         assert_eq!(recent[0].at, now);
-        assert_eq!(
-            q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 1)).len(),
-            1
-        );
-        for refused in [
-            "GET /api/news",
-            "POST /api/dev",
-            "FETCH /api/dev/jlore",
-            "/api/admin/me",
-        ] {
+        assert_eq!(q!(harness, admin_actions_page(&AdminActionFilter::default(), 1)).len(), 1);
+        for refused in ["GET /api/news", "POST /api/dev", "FETCH /api/dev/jlore", "/api/admin/me"] {
             assert!(
-                call!(harness, t => t.admin_actions_append(&action(&dev.id, refused, now))).is_err(),
+                call!(harness, admin_actions_append(&action(&dev.id, refused, now))).is_err(),
                 "{}: {refused}",
                 harness.name
             );
         }
 
-        assert!(q!(harness, t => t.profiles_remove(&dev.id)));
-        let kept = q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 10));
+        assert!(q!(harness, profiles_remove(&dev.id)));
+        let kept = q!(harness, admin_actions_page(&AdminActionFilter::default(), 10));
         assert_eq!(kept.len(), 3, "{}: the rows outlive the account", harness.name);
         let owners: Vec<Option<&str>> = kept.iter().map(|row| row.profile_id.as_deref()).collect();
-        assert_eq!(
-            owners,
-            vec![None, None, Some(other.id.as_str())],
-            "{}",
-            harness.name
-        );
+        assert_eq!(owners, vec![None, None, Some(other.id.as_str())], "{}", harness.name);
     }
 
-    /// The audit reads back by cursor and filter: pages newest first with no gaps or repeats,
-    /// and `profile_id` and `route` narrow the read to exact matches.
+    /// Pages newest first with no gaps or repeats; `profile_id` and `route` narrow to exact matches.
     async fn audit_pages_by_cursor_and_filter(harness: &StoreHarness) {
-        let dev = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
         let jlore = "POST /api/dev/jlore";
         let rating = "PUT /api/admin/rating";
@@ -13979,88 +11581,96 @@ mod dev_dashboard {
         ];
         let mut ids = Vec::new();
         for (who, route, at) in wrote {
-            ids.push(q!(harness, t => t.admin_actions_append(&action(who, route, at))));
+            ids.push(q!(harness, admin_actions_append(&action(who, route, at))));
         }
         let order = |rows: Vec<jackioh_server::admin::store::AdminAction>| -> Vec<i64> {
             rows.into_iter().map(|row| row.id).collect()
         };
-        let first = q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 2));
+        let first = q!(harness, admin_actions_page(&AdminActionFilter::default(), 2));
         assert_eq!(order(first.clone()), vec![ids[4], ids[3]], "{}", harness.name);
-        let second = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                before_id: Some(first[1].id),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let second = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(first[1].id), ..AdminActionFilter::default() },
+                2
+            )
+        );
         assert_eq!(order(second.clone()), vec![ids[2], ids[1]], "{}", harness.name);
-        let third = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                before_id: Some(second[1].id),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let third = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(second[1].id), ..AdminActionFilter::default() },
+                2
+            )
+        );
         assert_eq!(order(third), vec![ids[0]], "{}", harness.name);
 
-        let of_dev = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                profile_id: Some(dev.id.clone()),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let of_dev = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { profile_id: Some(dev.id.clone()), ..AdminActionFilter::default() },
+                2
+            )
+        );
         assert_eq!(order(of_dev), vec![ids[4], ids[2]], "{}", harness.name);
-        let of_rating = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                route: Some(rating.to_string()),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let of_rating = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { route: Some(rating.to_string()), ..AdminActionFilter::default() },
+                2
+            )
+        );
         assert_eq!(order(of_rating), vec![ids[3], ids[2]], "{}", harness.name);
-        let of_dev_rating = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                profile_id: Some(dev.id.clone()),
-                route: Some(rating.to_string()),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let of_dev_rating = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter {
+                    profile_id: Some(dev.id.clone()),
+                    route: Some(rating.to_string()),
+                    ..AdminActionFilter::default()
+                },
+                2
+            )
+        );
         assert_eq!(order(of_dev_rating), vec![ids[2]], "{}", harness.name);
-        let past_oldest = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                before_id: Some(ids[0]),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let past_oldest = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(ids[0]), ..AdminActionFilter::default() },
+                2
+            )
+        );
         assert!(past_oldest.is_empty(), "{}: nothing older", harness.name);
-        let unknown = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                profile_id: Some("no such account".to_string()),
-                ..AdminActionFilter::default()
-            },
-            2
-        ));
+        let unknown = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter {
+                    profile_id: Some("no such account".to_string()),
+                    ..AdminActionFilter::default()
+                },
+                2
+            )
+        );
         assert!(unknown.is_empty(), "{}", harness.name);
     }
 
-    /// Every audit row appears exactly once when `at` and `id` disagree: the `before_id`
-    /// cursor follows the `(at desc, id desc)` sort key, not the row id.
+    /// Every row appears once when `at` and `id` disagree: `before_id` follows the `(at desc, id desc)`
+    /// sort key, not the row id.
     async fn audit_pages_when_at_and_id_disagree(harness: &StoreHarness) {
         let dev = active_profile(harness, None).await;
         let now = harness.now();
         let mut ids = Vec::new();
         for at in [now + 1, now, now + 2] {
-            // ids ascend, `at` does not.
-            ids.push(
-                q!(harness, t => t.admin_actions_append(&action(dev.id.as_str(), "POST /api/dev/jlore", at))),
-            );
+            ids.push(q!(harness, admin_actions_append(&action(dev.id.as_str(), "POST /api/dev/jlore", at))));
         }
-        let first = q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 2));
-        let second = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter { before_id: Some(first[1].id), ..AdminActionFilter::default() }, 2));
+        let first = q!(harness, admin_actions_page(&AdminActionFilter::default(), 2));
+        let second = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(first[1].id), ..AdminActionFilter::default() },
+                2
+            )
+        );
         let mut seen: Vec<i64> = first.iter().chain(second.iter()).map(|row| row.id).collect();
         seen.sort_unstable();
         let mut all = ids.clone();
@@ -14068,11 +11678,10 @@ mod dev_dashboard {
         assert_eq!(seen, all, "{}: every row exactly once", harness.name);
     }
 
-    /// The audit reads back by window: `since` and `until` bound `at` on both ends, inclusive,
-    /// composed with the other filters and `before_id` paging, newest first inside the window.
+    /// `since` and `until` bound `at` inclusively, compose with the other filters and `before_id`
+    /// paging, newest first.
     async fn audit_pages_by_since_and_until(harness: &StoreHarness) {
-        let dev = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
         let jlore = "POST /api/dev/jlore";
         let rating = "PUT /api/admin/rating";
@@ -14085,7 +11694,7 @@ mod dev_dashboard {
         ];
         let mut ids = Vec::new();
         for (who, route, at) in wrote {
-            ids.push(q!(harness, t => t.admin_actions_append(&action(who, route, at))));
+            ids.push(q!(harness, admin_actions_append(&action(who, route, at))));
         }
         let order = |rows: Vec<jackioh_server::admin::store::AdminAction>| -> Vec<i64> {
             rows.into_iter().map(|row| row.id).collect()
@@ -14095,68 +11704,57 @@ mod dev_dashboard {
             until,
             ..AdminActionFilter::default()
         };
-        // A middle window answers exactly its rows, newest first, the shared `at` broken by id.
-        let middle = q!(harness, t => t.admin_actions_page(&window(Some(now + 1), Some(now + 2)), 10));
+        let middle = q!(harness, admin_actions_page(&window(Some(now + 1), Some(now + 2)), 10));
         assert_eq!(order(middle), vec![ids[3], ids[2], ids[1]], "{}", harness.name);
-        // Both ends are inside: a point window keeps the rows written at it.
-        let point = q!(harness, t => t.admin_actions_page(&window(Some(now + 2), Some(now + 2)), 10));
+        let point = q!(harness, admin_actions_page(&window(Some(now + 2), Some(now + 2)), 10));
         assert_eq!(order(point), vec![ids[3], ids[2]], "{}", harness.name);
-        // One bound alone constrains its end alone.
-        let from = q!(harness, t => t.admin_actions_page(&window(Some(now + 2), None), 10));
+        let from = q!(harness, admin_actions_page(&window(Some(now + 2), None), 10));
         assert_eq!(order(from), vec![ids[4], ids[3], ids[2]], "{}", harness.name);
-        let to = q!(harness, t => t.admin_actions_page(&window(None, Some(now + 1)), 10));
+        let to = q!(harness, admin_actions_page(&window(None, Some(now + 1)), 10));
         assert_eq!(order(to), vec![ids[1], ids[0]], "{}", harness.name);
-        // The window composes with the acting account and the route.
-        let of_dev = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                profile_id: Some(dev.id.clone()),
-                ..window(Some(now + 1), Some(now + 2))
-            },
-            10
-        ));
-        assert_eq!(order(of_dev), vec![ids[2]], "{}", harness.name);
-        let of_jlore = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                route: Some(jlore.to_string()),
-                ..window(Some(now + 1), Some(now + 2))
-            },
-            10
-        ));
-        assert_eq!(order(of_jlore), vec![ids[1]], "{}", harness.name);
-        // `before_id` pages inside the window with no gaps or repeats.
-        let first = q!(harness, t => t.admin_actions_page(&window(Some(now + 1), Some(now + 2)), 2));
-        assert_eq!(order(first.clone()), vec![ids[3], ids[2]], "{}", harness.name);
-        let second = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                before_id: Some(first[1].id),
-                ..window(Some(now + 1), Some(now + 2))
-            },
-            2
-        ));
-        assert_eq!(order(second.clone()), vec![ids[1]], "{}", harness.name);
-        let past_oldest = q!(harness, t => t.admin_actions_page(
-            &AdminActionFilter {
-                before_id: Some(second[0].id),
-                ..window(Some(now + 1), Some(now + 2))
-            },
-            2
-        ));
-        assert!(
-            past_oldest.is_empty(),
-            "{}: nothing older in the window",
-            harness.name
+        let of_dev = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter {
+                    profile_id: Some(dev.id.clone()),
+                    ..window(Some(now + 1), Some(now + 2))
+                },
+                10
+            )
         );
-        // A window past every row answers nothing.
-        let empty = q!(harness, t => t.admin_actions_page(&window(Some(now + 10), Some(now + 20)), 10));
+        assert_eq!(order(of_dev), vec![ids[2]], "{}", harness.name);
+        let of_jlore = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { route: Some(jlore.to_string()), ..window(Some(now + 1), Some(now + 2)) },
+                10
+            )
+        );
+        assert_eq!(order(of_jlore), vec![ids[1]], "{}", harness.name);
+        let first = q!(harness, admin_actions_page(&window(Some(now + 1), Some(now + 2)), 2));
+        assert_eq!(order(first.clone()), vec![ids[3], ids[2]], "{}", harness.name);
+        let second = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(first[1].id), ..window(Some(now + 1), Some(now + 2)) },
+                2
+            )
+        );
+        assert_eq!(order(second.clone()), vec![ids[1]], "{}", harness.name);
+        let past_oldest = q!(
+            harness,
+            admin_actions_page(
+                &AdminActionFilter { before_id: Some(second[0].id), ..window(Some(now + 1), Some(now + 2)) },
+                2
+            )
+        );
+        assert!(past_oldest.is_empty(), "{}: nothing older in the window", harness.name);
+        let empty = q!(harness, admin_actions_page(&window(Some(now + 10), Some(now + 20)), 10));
         assert!(empty.is_empty(), "{}", harness.name);
     }
 
     fn glicko(rating: f64) -> Glicko {
-        Glicko {
-            rating,
-            deviation: 120.0,
-            volatility: 0.06,
-        }
+        Glicko { rating, deviation: 120.0, volatility: 0.06 }
     }
 
     /// R3074001: a ladder is hand-set once, keeping the first earned rating; a second keep writes
@@ -14171,25 +11769,22 @@ mod dev_dashboard {
             earned: glicko(rating),
             set_at: now,
         };
-        assert!(q!(harness, t => t.admin_hand_set_get(&dev.id)).is_empty());
-        assert!(q!(harness, t => t.admin_hand_set_keep(&held(Ladder::Random, 1100.0))));
-        assert!(q!(harness, t => t.admin_hand_set_keep(&held(Ladder::Constructed, 1000.0))));
-        assert!(!q!(harness, t => t.admin_hand_set_keep(&held(Ladder::Constructed, 2500.0))));
+        assert!(q!(harness, admin_hand_set_get(&dev.id)).is_empty());
+        assert!(q!(harness, admin_hand_set_keep(&held(Ladder::Random, 1100.0))));
+        assert!(q!(harness, admin_hand_set_keep(&held(Ladder::Constructed, 1000.0))));
+        assert!(!q!(harness, admin_hand_set_keep(&held(Ladder::Constructed, 2500.0))));
         assert_eq!(
-            q!(harness, t => t.admin_hand_set_get(&dev.id)),
+            q!(harness, admin_hand_set_get(&dev.id)),
             vec![held(Ladder::Constructed, 1000.0), held(Ladder::Random, 1100.0)],
             "{}: Constructed first, the first earned rating kept",
             harness.name
         );
         assert_eq!(
-            q!(harness, t => t.admin_hand_set_clear(&dev.id, Ladder::Constructed)),
+            q!(harness, admin_hand_set_clear(&dev.id, Ladder::Constructed)),
             Some(held(Ladder::Constructed, 1000.0))
         );
-        assert_eq!(
-            q!(harness, t => t.admin_hand_set_clear(&dev.id, Ladder::Constructed)),
-            None
-        );
-        assert_eq!(q!(harness, t => t.admin_hand_set_get(&dev.id)).len(), 1);
+        assert_eq!(q!(harness, admin_hand_set_clear(&dev.id, Ladder::Constructed)), None);
+        assert_eq!(q!(harness, admin_hand_set_get(&dev.id)).len(), 1);
 
         let grant = |change: RatingChange, before: f64, after: f64, at: i64| RatingGrant {
             profile_id: dev.id.clone(),
@@ -14200,77 +11795,72 @@ mod dev_dashboard {
             dev: true,
             at,
         };
-        q!(harness, t => t.admin_rating_grants_append(&grant(RatingChange::Set, 1000.0, 2000.0, now)));
-        q!(harness, t => t.admin_rating_grants_append(&grant(RatingChange::Reset, 2000.0, 1000.0, now + 1)));
+        q!(harness, admin_rating_grants_append(&grant(RatingChange::Set, 1000.0, 2000.0, now)));
+        q!(harness, admin_rating_grants_append(&grant(RatingChange::Reset, 2000.0, 1000.0, now + 1)));
         assert_eq!(
-            q!(harness, t => t.admin_rating_grants_of(&dev.id)),
+            q!(harness, admin_rating_grants_of(&dev.id)),
             vec![
                 grant(RatingChange::Set, 1000.0, 2000.0, now),
                 grant(RatingChange::Reset, 2000.0, 1000.0, now + 1),
             ]
         );
-        let unmarked = RatingGrant {
-            dev: false,
-            ..grant(RatingChange::Set, 1.0, 2.0, now)
-        };
-        assert!(call!(harness, t => t.admin_rating_grants_append(&unmarked)).is_err());
+        let unmarked = RatingGrant { dev: false, ..grant(RatingChange::Set, 1.0, 2.0, now) };
+        assert!(call!(harness, admin_rating_grants_append(&unmarked)).is_err());
 
-        assert!(q!(harness, t => t.profiles_remove(&dev.id)));
-        assert!(q!(harness, t => t.admin_hand_set_get(&dev.id)).is_empty());
-        assert!(q!(harness, t => t.admin_rating_grants_of(&dev.id)).is_empty());
+        assert!(q!(harness, profiles_remove(&dev.id)));
+        assert!(q!(harness, admin_hand_set_get(&dev.id)).is_empty());
+        assert!(q!(harness, admin_rating_grants_of(&dev.id)).is_empty());
     }
 
-    /// R3074001: a season row on a hand-set ladder reads `hand_set`, on that ladder alone.
     async fn r3074001_standings_mark_a_hand_set_ladder(harness: &StoreHarness) {
-        let dev = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
         let season: Season = from(json!({ "id": "v9.9", "patchVersion": "v9.9.1", "startedAt": now }));
-        q!(harness, t => t.ranked_create_season(&season));
+        q!(harness, ranked_create_season(&season));
         for ladder in Ladder::ALL {
             for profile in [&dev, &other] {
-                let row = SeasonRank {
-                    format: ladder,
-                    ..fresh_rank(&season.id, &profile.id, now)
-                };
-                q!(harness, t => t.ranked_put_rank(&row));
+                let row = SeasonRank { format: ladder, ..fresh_rank(&season.id, &profile.id, now) };
+                q!(harness, ranked_put_rank(&row));
             }
         }
         let marked = |standings: Vec<SeasonStanding>| -> Vec<(String, bool)> {
-            standings
-                .into_iter()
-                .map(|standing| (standing.rank.profile_id, standing.hand_set))
-                .collect()
+            standings.into_iter().map(|standing| (standing.rank.profile_id, standing.hand_set)).collect()
         };
         let mut expected = vec![(dev.id.clone(), false), (other.id.clone(), false)];
         expected.sort();
-        assert_eq!(
-            marked(q!(harness, t => t.ranked_standings(&season.id, Ladder::Constructed))),
-            expected
-        );
+        assert_eq!(marked(q!(harness, ranked_standings(&season.id, Ladder::Constructed))), expected);
 
-        q!(harness, t => t.admin_hand_set_keep(&HandSetRating {
-            profile_id: dev.id.clone(),
-            ladder: Ladder::Constructed,
-            earned: glicko(1000.0),
-            set_at: now,
-        }));
+        q!(
+            harness,
+            admin_hand_set_keep(&HandSetRating {
+                profile_id: dev.id.clone(),
+                ladder: Ladder::Constructed,
+                earned: glicko(1000.0),
+                set_at: now,
+            })
+        );
         let mut expected = vec![(dev.id.clone(), true), (other.id.clone(), false)];
         expected.sort();
         assert_eq!(
-            marked(q!(harness, t => t.ranked_standings(&season.id, Ladder::Constructed))),
+            marked(q!(harness, ranked_standings(&season.id, Ladder::Constructed))),
             expected,
             "{}",
             harness.name
         );
         assert_eq!(
-            marked(
-                q!(harness, t => t.ranked_standings_subset(&season.id, Ladder::Constructed, std::slice::from_ref(&dev.id), i32::MAX))
-            ),
+            marked(q!(
+                harness,
+                ranked_standings_subset(
+                    &season.id,
+                    Ladder::Constructed,
+                    std::slice::from_ref(&dev.id),
+                    i32::MAX
+                )
+            )),
             vec![(dev.id.clone(), true)]
         );
         assert!(
-            q!(harness, t => t.ranked_standings(&season.id, Ladder::Random))
+            q!(harness, ranked_standings(&season.id, Ladder::Random))
                 .iter()
                 .all(|standing| !standing.hand_set),
             "{}: the other ladder is its own",
@@ -14289,9 +11879,8 @@ mod dev_dashboard {
         }
     }
 
-    /// R3074003: a post is kept under a free `post-` id, read back as written, listed newest first
-    /// (of two at once, the lower id first), standing only inside its window and until it is taken
-    /// down, taken down once; a deleted author's posts stay and forget who.
+    /// R3074003: a post is kept under a free `post-` id, listed newest first, standing only inside its
+    /// window and until taken down, once; a deleted author's posts stay and forget who.
     async fn r3074003_posts_are_kept_listed_and_taken_down_once(harness: &StoreHarness) {
         let dev = active_profile(harness, None).await;
         let now = harness.now();
@@ -14299,85 +11888,48 @@ mod dev_dashboard {
         let b = post("post-b", now, &dev.id);
         let a = post("post-a", now, &dev.id);
         for written in [&older, &b, &a] {
-            q!(harness, t => t.admin_posts_create(written));
+            q!(harness, admin_posts_create(written));
         }
-        assert!(
-            call!(harness, t => t.admin_posts_create(&post("post-a", now, &dev.id))).is_err(),
-            "a taken id"
-        );
-        for refused in [
-            "news-1",
-            "post-",
-            "post-Upper",
-            "post--x",
-            "post-a b",
-            "patch-v0-5-11d",
-        ] {
+        assert!(call!(harness, admin_posts_create(&post("post-a", now, &dev.id))).is_err(), "a taken id");
+        for refused in ["news-1", "post-", "post-Upper", "post--x", "post-a b", "patch-v0-5-11d"] {
             assert!(
-                call!(harness, t => t.admin_posts_create(&post(refused, now, &dev.id))).is_err(),
+                call!(harness, admin_posts_create(&post(refused, now, &dev.id))).is_err(),
                 "{}: {refused}",
                 harness.name
             );
         }
-        let blank = NewsPost {
-            title: "  ".to_string(),
-            ..post("post-blank", now, &dev.id)
-        };
-        assert!(call!(harness, t => t.admin_posts_create(&blank)).is_err());
+        let blank = NewsPost { title: "  ".to_string(), ..post("post-blank", now, &dev.id) };
+        assert!(call!(harness, admin_posts_create(&blank)).is_err());
 
-        assert_eq!(q!(harness, t => t.admin_posts_get("post-a")), Some(a.clone()));
-        assert_eq!(q!(harness, t => t.admin_posts_get("post-none")), None);
+        assert_eq!(q!(harness, admin_posts_get("post-a")), Some(a.clone()));
+        assert_eq!(q!(harness, admin_posts_get("post-none")), None);
         let ids = |posts: Vec<NewsPost>| -> Vec<String> { posts.into_iter().map(|post| post.id).collect() };
         assert_eq!(
-            ids(q!(harness, t => t.admin_posts_recent(10))),
+            ids(q!(harness, admin_posts_recent(10))),
             vec!["post-a", "post-b", "post-older"],
             "{}",
             harness.name
         );
-        assert_eq!(ids(q!(harness, t => t.admin_posts_recent(1))), vec!["post-a"]);
+        assert_eq!(ids(q!(harness, admin_posts_recent(1))), vec!["post-a"]);
+        assert_eq!(ids(q!(harness, admin_posts_standing(now - 5, now))), vec!["post-a", "post-b"]);
         assert_eq!(
-            ids(q!(harness, t => t.admin_posts_standing(now - 5, now))),
-            vec!["post-a", "post-b"]
-        );
-        assert_eq!(
-            ids(q!(harness, t => t.admin_posts_standing(now - 10, now - 10))),
+            ids(q!(harness, admin_posts_standing(now - 10, now - 10))),
             vec!["post-older"],
             "{}: both ends inside",
             harness.name
         );
 
-        let down = q!(harness, t => t.admin_posts_take_down("post-a", now + 5));
-        assert_eq!(
-            down,
-            Some(NewsPost {
-                taken_down_at: Some(now + 5),
-                ..a.clone()
-            })
-        );
-        assert_eq!(
-            q!(harness, t => t.admin_posts_take_down("post-a", now + 6)),
-            None,
-            "once"
-        );
-        assert_eq!(q!(harness, t => t.admin_posts_take_down("post-none", now)), None);
-        assert_eq!(
-            ids(q!(harness, t => t.admin_posts_standing(now - 5, now + 10))),
-            vec!["post-b"]
-        );
-        assert_eq!(
-            q!(harness, t => t.admin_posts_recent(10)).len(),
-            3,
-            "a post taken down stays"
-        );
+        let down = q!(harness, admin_posts_take_down("post-a", now + 5));
+        assert_eq!(down, Some(NewsPost { taken_down_at: Some(now + 5), ..a.clone() }));
+        assert_eq!(q!(harness, admin_posts_take_down("post-a", now + 6)), None, "once");
+        assert_eq!(q!(harness, admin_posts_take_down("post-none", now)), None);
+        assert_eq!(ids(q!(harness, admin_posts_standing(now - 5, now + 10))), vec!["post-b"]);
+        assert_eq!(q!(harness, admin_posts_recent(10)).len(), 3, "a post taken down stays");
 
-        assert!(q!(harness, t => t.profiles_remove(&dev.id)));
-        let kept = q!(harness, t => t.admin_posts_recent(10));
+        assert!(q!(harness, profiles_remove(&dev.id)));
+        let kept = q!(harness, admin_posts_recent(10));
         assert_eq!(kept.len(), 3, "{}", harness.name);
-        assert!(
-            kept.iter().all(|post| post.posted_by.is_none()),
-            "{}: {kept:?}",
-            harness.name
-        );
+        assert!(kept.iter().all(|post| post.posted_by.is_none()), "{}: {kept:?}", harness.name);
     }
 
     both_stores!(
@@ -14408,9 +11960,8 @@ mod moderate_audit {
     /// A profile id no account has: a uuid, since Postgres binds the id as one.
     const UNKNOWN_PROFILE: &str = "d0000000-0000-4000-8000-000000414100";
 
-    /// The audit, newest first.
     async fn audit(harness: &StoreHarness) -> Vec<AdminAction> {
-        q!(harness, t => t.admin_actions_page(&AdminActionFilter::default(), 10))
+        q!(harness, admin_actions_page(&AdminActionFilter::default(), 10))
     }
 
     /// `row` is a lever's: no profile, `route`, and the request and the states before and after.
@@ -14423,13 +11974,7 @@ mod moderate_audit {
         after: Value,
     ) {
         assert_eq!(
-            (
-                row.profile_id.as_deref(),
-                row.route.as_str(),
-                &row.request,
-                &row.before,
-                &row.after
-            ),
+            (row.profile_id.as_deref(), row.route.as_str(), &row.request, &row.before, &row.after),
             (None, route, &request, &before, &after),
             "{}",
             harness.name
@@ -14443,10 +11988,7 @@ mod moderate_audit {
         let id = profile.id.as_str();
         let request = json!({ "profileId": id });
 
-        assert_eq!(
-            ban_profile(&harness.db, id).await.expect("the ban lands"),
-            format!("banned {id}")
-        );
+        assert_eq!(ban_profile(&harness.db, id).await.expect("the ban lands"), format!("banned {id}"));
         let rows = audit(harness).await;
         assert_eq!(rows.len(), 1, "{}: {rows:?}", harness.name);
         assert_lever_row(
@@ -14459,9 +12001,7 @@ mod moderate_audit {
         );
 
         assert_eq!(
-            ban_profile(&harness.db, id)
-                .await
-                .expect("the second ban answers"),
+            ban_profile(&harness.db, id).await.expect("the second ban answers"),
             format!("already banned {id}")
         );
         let error = ban_profile(&harness.db, UNKNOWN_PROFILE)
@@ -14471,10 +12011,7 @@ mod moderate_audit {
         assert_eq!(error, format!("no such profile {UNKNOWN_PROFILE}"));
         assert_eq!(audit(harness).await.len(), 1, "{}", harness.name);
 
-        assert_eq!(
-            unban_profile(&harness.db, id).await.expect("the unban lands"),
-            format!("unbanned {id}")
-        );
+        assert_eq!(unban_profile(&harness.db, id).await.expect("the unban lands"), format!("unbanned {id}"));
         let rows = audit(harness).await;
         assert_eq!(rows.len(), 2, "{}: {rows:?}", harness.name);
         assert_lever_row(
@@ -14487,9 +12024,7 @@ mod moderate_audit {
         );
 
         assert_eq!(
-            unban_profile(&harness.db, id)
-                .await
-                .expect("the second unban answers"),
+            unban_profile(&harness.db, id).await.expect("the second unban answers"),
             format!("already active {id}")
         );
         let pending = pending_profile(harness, None).await;
@@ -14506,9 +12041,7 @@ mod moderate_audit {
         assert_eq!(audit(harness).await.len(), 2, "{}", harness.name);
 
         assert_eq!(
-            ban_profile(&harness.db, &pending.id)
-                .await
-                .expect("the pending ban lands"),
+            ban_profile(&harness.db, &pending.id).await.expect("the pending ban lands"),
             format!("banned {}", pending.id)
         );
         let rows = audit(harness).await;
@@ -14523,25 +12056,17 @@ mod moderate_audit {
         );
     }
 
-    /// A revoke writes one row naming the code by its stored hash, never the code in any spelling;
-    /// a second revoke, an unknown code and a malformed one write none.
+    /// A revoke writes one row naming the code by its stored hash, never the code in any spelling.
     async fn revoke_code_writes_the_hash_and_never_the_code(harness: &StoreHarness) {
-        let minted = mint_invite_code(
-            MintDeps {
-                db: &harness.db,
-                code_pepper: PEPPER,
-            },
-            MintInput::default(),
-        )
-        .await
-        .unwrap_or_else(|error| panic!("{}: a code is minted: {error}", harness.name));
+        let minted =
+            mint_invite_code(MintDeps { db: &harness.db, code_pepper: PEPPER }, MintInput::default())
+                .await
+                .unwrap_or_else(|error| panic!("{}: a code is minted: {error}", harness.name));
         let canonical = canonical_invite_code(&minted.formatted).expect("a minted code is canonical");
         let hash = hashes_for_pepper(PEPPER).code(&canonical);
 
         assert_eq!(
-            revoke_code(&harness.db, PEPPER, &minted.formatted)
-                .await
-                .expect("the revoke lands"),
+            revoke_code(&harness.db, PEPPER, &minted.formatted).await.expect("the revoke lands"),
             format!("revoked {canonical}")
         );
         let rows = audit(harness).await;
@@ -14555,11 +12080,7 @@ mod moderate_audit {
             json!({ "revoked": true }),
         );
         let written = serde_json::to_string(&rows[0]).expect("the row serializes");
-        for spelling in [
-            minted.formatted.clone(),
-            canonical.clone(),
-            canonical.replace('-', ""),
-        ] {
+        for spelling in [minted.formatted.clone(), canonical.clone(), canonical.replace('-', "")] {
             assert!(
                 !written.contains(&spelling),
                 "{}: the row holds the code {spelling}: {written}",
@@ -14568,9 +12089,7 @@ mod moderate_audit {
         }
 
         assert_eq!(
-            revoke_code(&harness.db, PEPPER, &minted.formatted)
-                .await
-                .expect("the second revoke answers"),
+            revoke_code(&harness.db, PEPPER, &minted.formatted).await.expect("the second revoke answers"),
             format!("already revoked {canonical}")
         );
         let error = revoke_code(&harness.db, PEPPER, "ABCD-EFGH-JKLM-NPQR")
@@ -14586,19 +12105,10 @@ mod moderate_audit {
         assert_eq!(audit(harness).await.len(), 1, "{}", harness.name);
     }
 
-    /// Pausing and resuming redemption each write a row with the switch before and after; setting it
-    /// to where it already stands writes none.
     async fn redemption_writes_a_row_only_when_the_switch_moves(harness: &StoreHarness) {
+        assert_eq!(set_redemption(&harness.db, false).await.expect("the switch flips"), "redemption paused");
         assert_eq!(
-            set_redemption(&harness.db, false)
-                .await
-                .expect("the switch flips"),
-            "redemption paused"
-        );
-        assert_eq!(
-            set_redemption(&harness.db, false)
-                .await
-                .expect("the switch answers"),
+            set_redemption(&harness.db, false).await.expect("the switch answers"),
             "redemption already paused"
         );
         let rows = audit(harness).await;
@@ -14612,14 +12122,9 @@ mod moderate_audit {
             json!({ "enabled": false }),
         );
 
+        assert_eq!(set_redemption(&harness.db, true).await.expect("the switch flips"), "redemption resumed");
         assert_eq!(
-            set_redemption(&harness.db, true).await.expect("the switch flips"),
-            "redemption resumed"
-        );
-        assert_eq!(
-            set_redemption(&harness.db, true)
-                .await
-                .expect("the switch answers"),
+            set_redemption(&harness.db, true).await.expect("the switch answers"),
             "redemption already resumed"
         );
         let rows = audit(harness).await;
@@ -14634,17 +12139,20 @@ mod moderate_audit {
         );
     }
 
-    /// The route guard takes each lever's route, with no profile, and refuses every name near one:
-    /// an allow list, not a prefix.
+    /// The route guard takes each lever's route, with no profile, and refuses every name near one
+    /// (an allow list, not a prefix).
     async fn the_route_guard_takes_each_lever_and_no_name_near_one(harness: &StoreHarness) {
         for route in MODERATE_ROUTES {
-            q!(harness, t => t.admin_actions_append(&NewAdminAction::lever(
-                route,
-                json!({}),
-                json!({}),
-                json!({}),
-                harness.now(),
-            )));
+            q!(
+                harness,
+                admin_actions_append(&NewAdminAction::lever(
+                    route,
+                    json!({}),
+                    json!({}),
+                    json!({}),
+                    harness.now(),
+                ))
+            );
         }
         for near in [
             "CLI moderate ban ",
@@ -14656,13 +12164,16 @@ mod moderate_audit {
             "CLI moderate redemption on",
             "CLI mint-code",
         ] {
-            let outcome = call!(harness, t => t.admin_actions_append(&NewAdminAction::lever(
-                near,
-                json!({}),
-                json!({}),
-                json!({}),
-                harness.now(),
-            )));
+            let outcome = call!(
+                harness,
+                admin_actions_append(&NewAdminAction::lever(
+                    near,
+                    json!({}),
+                    json!({}),
+                    json!({}),
+                    harness.now(),
+                ))
+            );
             assert!(outcome.is_err(), "{}: {near:?} was taken", harness.name);
         }
         let routes: Vec<String> = audit(harness).await.into_iter().map(|row| row.route).collect();
@@ -14682,45 +12193,43 @@ mod moderate_audit {
 mod r3290000_banned_standings {
     use super::*;
 
-    /// R3290000: a season row reads `banned` from its player's `profiles.status`, on every ladder and in both
-    /// standings reads, and reads `false` again once the ban is lifted.
+    /// R3290000: a season row reads `banned` from its player's `profiles.status`, on every ladder and
+    /// in both standings reads, and `false` again once the ban is lifted.
     async fn r3290000_standings_mark_a_banned_account(harness: &StoreHarness) {
-        let banned = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [banned, other] = active_profiles(harness).await;
         let now = harness.now();
         let season: Season = from(json!({ "id": "v9.8", "patchVersion": "v9.8.1", "startedAt": now }));
-        q!(harness, t => t.ranked_create_season(&season));
+        q!(harness, ranked_create_season(&season));
         for ladder in Ladder::ALL {
             for profile in [&banned, &other] {
-                let row = SeasonRank {
-                    format: ladder,
-                    ..fresh_rank(&season.id, &profile.id, now)
-                };
-                q!(harness, t => t.ranked_put_rank(&row));
+                let row = SeasonRank { format: ladder, ..fresh_rank(&season.id, &profile.id, now) };
+                q!(harness, ranked_put_rank(&row));
             }
         }
         let marked = |standings: Vec<SeasonStanding>| -> Vec<(String, bool)> {
-            standings
-                .into_iter()
-                .map(|standing| (standing.rank.profile_id, standing.banned))
-                .collect()
+            standings.into_iter().map(|standing| (standing.rank.profile_id, standing.banned)).collect()
         };
-        // Active, banned, active again: the mark follows the account's status, read live.
         for (account, is_banned) in [("active", false), ("banned", true), ("active", false)] {
-            q!(harness, t => t.profiles_set_status(&banned.id, status(account)));
+            q!(harness, profiles_set_status(&banned.id, status(account)));
             let mut whole = vec![(banned.id.clone(), is_banned), (other.id.clone(), false)];
             whole.sort();
             for ladder in Ladder::ALL {
                 assert_eq!(
-                    marked(q!(harness, t => t.ranked_standings(&season.id, ladder))),
+                    marked(q!(harness, ranked_standings(&season.id, ladder))),
                     whole,
                     "{}: {account}, {ladder:?}",
                     harness.name
                 );
                 assert_eq!(
-                    marked(
-                        q!(harness, t => t.ranked_standings_subset(&season.id, ladder, std::slice::from_ref(&banned.id), i32::MAX))
-                    ),
+                    marked(q!(
+                        harness,
+                        ranked_standings_subset(
+                            &season.id,
+                            ladder,
+                            std::slice::from_ref(&banned.id),
+                            i32::MAX
+                        )
+                    )),
                     vec![(banned.id.clone(), is_banned)],
                     "{}: {account}, {ladder:?}, the subset",
                     harness.name
@@ -14760,15 +12269,10 @@ mod daily {
     }
 
     fn board(turn: i32) -> DailyBoard {
-        DailyBoard {
-            turn,
-            life: PerPlayer::new(30, 28),
-            seats_swapped: false,
-            result: None,
-        }
+        DailyBoard { turn, life: PerPlayer::new(30, 28), seats_swapped: false, result: None }
     }
 
-    /// The match row first (`daily_games.match_id` is its foreign key), then the daily game beside it.
+    /// The match row first (`daily_games.match_id` is its foreign key).
     async fn daily_game(
         harness: &StoreHarness,
         p1: &str,
@@ -14777,7 +12281,7 @@ mod daily {
         next_deadline_at: Option<i64>,
     ) -> DailyGameRow {
         let row = match_row(&id(), p1, p2, harness, created_at);
-        q!(harness, t => t.matches_create(&row));
+        q!(harness, matches_create(&row));
         let game = DailyGameRow {
             match_id: row.id.clone(),
             players: (p1.to_string(), p2.to_string()),
@@ -14790,7 +12294,7 @@ mod daily {
             created_at,
             ended_at: None,
         };
-        q!(harness, t => t.daily_games_create(&game));
+        q!(harness, daily_games_create(&game));
         game
     }
 
@@ -14831,15 +12335,7 @@ mod daily {
     }
 
     fn seek(from_profile: &str, mode: QueueMode, days: i32, at: i64, expires_at: i64) -> DailyInviteRow {
-        invite(
-            DailyInviteKind::Seek,
-            from_profile,
-            None,
-            mode,
-            days,
-            at,
-            expires_at,
-        )
+        invite(DailyInviteKind::Seek, from_profile, None, mode, days, at, expires_at)
     }
 
     fn match_ids(rows: &[DailyGameRow]) -> Vec<String> {
@@ -14850,7 +12346,7 @@ mod daily {
         must(row, "the invite").state
     }
 
-    /// R5440000: what `seek` does, in two statements: the oldest fitting seek is read, then claimed by
+    /// R5440000: what `seek` does in two statements: the oldest fitting seek is read, then claimed by
     /// its id. `None` when none fits or the claim is refused.
     async fn take(
         harness: &StoreHarness,
@@ -14860,8 +12356,8 @@ mod daily {
         match_id: &str,
         now: i64,
     ) -> Option<DailyInviteRow> {
-        let waiting = q!(harness, t => t.daily_seek_peek(mode, days, me, now))?;
-        q!(harness, t => t.daily_seek_claim(&waiting.id, mode, days, me, match_id, now))
+        let waiting = q!(harness, daily_seek_peek(mode, days, me, now))?;
+        q!(harness, daily_seek_claim(&waiting.id, mode, days, me, match_id, now))
     }
 
     fn push_sub(profile_id: &str, endpoint: &str, at: i64) -> PushSubRow {
@@ -14875,168 +12371,112 @@ mod daily {
         }
     }
 
-    /// §9.13: a daily game is one row beside its match, read back whole; a player's list is the
-    /// running games either seat, oldest first, then the newest ended ones up to the count asked; a
-    /// move writes a running game only.
+    /// §9.13: a daily game is one row beside its match; a player's list is the running games either
+    /// seat, oldest first, then the newest ended up to the count; a move writes a running game only.
     async fn s913_daily_games_round_trip_list_and_end(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let first = daily_game(harness, &a.id, &b.id, now - 3_000, Some(now + 1_000)).await;
         let second = daily_game(harness, &c.id, &a.id, now - 2_000, Some(now + 2_000)).await;
         let third = daily_game(harness, &a.id, &c.id, now - 1_000, Some(now + 3_000)).await;
 
         assert!(
-            call!(harness, t => t.daily_games_create(&first)).is_err(),
+            call!(harness, daily_games_create(&first)).is_err(),
             "{}: a second daily game for one match",
             harness.name
         );
-        let orphan = DailyGameRow {
-            match_id: id(),
-            ..first.clone()
-        };
+        let orphan = DailyGameRow { match_id: id(), ..first.clone() };
         assert!(
-            call!(harness, t => t.daily_games_create(&orphan)).is_err(),
+            call!(harness, daily_games_create(&orphan)).is_err(),
             "{}: a daily game with no match row",
             harness.name
         );
-        let bo3 = DailyGameRow {
-            match_id: id(),
-            mode: QueueMode::Bo3,
-            ..first.clone()
-        };
-        q!(harness, t => t.matches_create(&match_row(&bo3.match_id, &a.id, &b.id, harness, now)));
+        let bo3 = DailyGameRow { match_id: id(), mode: QueueMode::Bo3, ..first.clone() };
+        q!(harness, matches_create(&match_row(&bo3.match_id, &a.id, &b.id, harness, now)));
         assert!(
-            call!(harness, t => t.daily_games_create(&bo3)).is_err(),
+            call!(harness, daily_games_create(&bo3)).is_err(),
             "{}: a Best-of-3 daily game",
             harness.name
         );
-        let two_days = DailyGameRow {
-            per_move_days: 2,
-            ..bo3.clone()
-        };
+        let two_days = DailyGameRow { per_move_days: 2, ..bo3.clone() };
         assert!(
-            call!(harness, t => t.daily_games_create(&DailyGameRow { mode: QueueMode::Bo1, ..two_days }))
-                .is_err(),
+            call!(harness, daily_games_create(&DailyGameRow { mode: QueueMode::Bo1, ..two_days })).is_err(),
             "{}: two days per move",
             harness.name
         );
 
+        assert_eq!(q!(harness, daily_games_get(&first.match_id)), Some(first.clone()));
+        assert_eq!(q!(harness, daily_games_get(&id())), None);
+        assert_eq!(q!(harness, daily_games_get("not-a-uuid")), None);
         assert_eq!(
-            q!(harness, t => t.daily_games_get(&first.match_id)),
-            Some(first.clone())
-        );
-        assert_eq!(q!(harness, t => t.daily_games_get(&id())), None);
-        assert_eq!(q!(harness, t => t.daily_games_get("not-a-uuid")), None);
-        assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_of(&a.id, 10))),
+            match_ids(&q!(harness, daily_games_of(&a.id, 10))),
             match_ids(&[first.clone(), second.clone(), third.clone()]),
             "{}",
             harness.name
         );
-        assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_of(&b.id, 10))),
-            vec![first.match_id.clone()]
-        );
-        assert!(q!(harness, t => t.daily_games_of("not-a-uuid", 10)).is_empty());
+        assert_eq!(match_ids(&q!(harness, daily_games_of(&b.id, 10))), vec![first.match_id.clone()]);
+        assert!(q!(harness, daily_games_of("not-a-uuid", 10)).is_empty());
 
-        // A move: the clock, the board, the deadline and the seq are written; an ending writes
-        // `ended_at`.
         let moved = clock(DAYS, PlayerId::P2, now);
-        assert!(
-            q!(harness, t => t.daily_games_put(&first.match_id, 0, &moved, &board(2), Some(now + 9_000), None))
-        );
-        let read = must(
-            q!(harness, t => t.daily_games_get(&first.match_id)),
-            "the moved game",
-        );
+        assert!(q!(harness, daily_games_put(&first.match_id, 0, &moved, &board(2), Some(now + 9_000), None)));
+        let read = must(q!(harness, daily_games_get(&first.match_id)), "the moved game");
         assert_eq!(
-            (
-                read.clock.clone(),
-                read.board.clone(),
-                read.next_deadline_at,
-                read.seq,
-                read.ended_at
-            ),
+            (read.clock.clone(), read.board.clone(), read.next_deadline_at, read.seq, read.ended_at),
             (moved.clone(), board(2), Some(now + 9_000), 1, None),
             "{}",
             harness.name
         );
-        // A second write after the seq the first wrote after (two requests that read one seq) writes
-        // nothing, so the clock stays the logged move's.
+        // Two requests that read one seq: the second writes nothing, so the clock stays the logged move's.
         assert!(
-            !q!(harness, t => t.daily_games_put(&first.match_id, 0, &DailyClock::new(DAYS), &board(7), None, None)),
+            !q!(harness, daily_games_put(&first.match_id, 0, &DailyClock::new(DAYS), &board(7), None, None)),
             "{}: a write after a seq already moved on",
             harness.name
         );
         assert!(
-            !q!(harness, t => t.daily_games_put(&first.match_id, 5, &DailyClock::new(DAYS), &board(7), None, None)),
+            !q!(harness, daily_games_put(&first.match_id, 5, &DailyClock::new(DAYS), &board(7), None, None)),
             "{}: a write after a seq not yet reached",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.daily_games_get(&first.match_id)),
-            Some(read),
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, daily_games_get(&first.match_id)), Some(read), "{}", harness.name);
         let over = DailyClock::new(DAYS);
-        let ended = DailyBoard {
-            result: Some(from(json!({ "winner": "p1", "reason": "concede" }))),
-            ..board(4)
-        };
+        let ended =
+            DailyBoard { result: Some(from(json!({ "winner": "p1", "reason": "concede" }))), ..board(4) };
+        assert!(q!(harness, daily_games_put(&second.match_id, 0, &over, &ended, None, Some(now - 500))));
+        assert!(q!(harness, daily_games_put(&third.match_id, 0, &over, &ended, None, Some(now - 100))));
         assert!(
-            q!(harness, t => t.daily_games_put(&second.match_id, 0, &over, &ended, None, Some(now - 500)))
-        );
-        assert!(
-            q!(harness, t => t.daily_games_put(&third.match_id, 0, &over, &ended, None, Some(now - 100)))
-        );
-        assert!(
-            !q!(harness, t => t.daily_games_put(&third.match_id, 1, &moved, &board(9), Some(now), None)),
+            !q!(harness, daily_games_put(&third.match_id, 1, &moved, &board(9), Some(now), None)),
             "{}: an ended game is written again",
             harness.name
         );
-        assert!(!q!(harness, t => t.daily_games_put(&id(), 0, &moved, &board(9), None, None)));
-        let third_read = must(
-            q!(harness, t => t.daily_games_get(&third.match_id)),
-            "the ended game",
-        );
+        assert!(!q!(harness, daily_games_put(&id(), 0, &moved, &board(9), None, None)));
+        let third_read = must(q!(harness, daily_games_get(&third.match_id)), "the ended game");
         assert_eq!(
             (third_read.board, third_read.ended_at, third_read.next_deadline_at),
             (ended.clone(), Some(now - 100), None)
         );
 
-        // Running first, then the newest ended first, as many as asked.
         assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_of(&a.id, 10))),
+            match_ids(&q!(harness, daily_games_of(&a.id, 10))),
             match_ids(&[first.clone(), third.clone(), second.clone()]),
             "{}",
             harness.name
         );
         assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_of(&a.id, 1))),
+            match_ids(&q!(harness, daily_games_of(&a.id, 1))),
             match_ids(&[first.clone(), third.clone()])
         );
-        assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_of(&a.id, 0))),
-            vec![first.match_id.clone()]
-        );
-        assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_running())),
-            vec![first.match_id.clone()]
-        );
+        assert_eq!(match_ids(&q!(harness, daily_games_of(&a.id, 0))), vec![first.match_id.clone()]);
+        assert_eq!(match_ids(&q!(harness, daily_games_running())), vec![first.match_id.clone()]);
     }
 
-    /// §9.13: the sweep reads the running games whose earliest deadline has passed, and the games
-    /// over whose match is still `live` (a result whose write failed), earliest first; `matches_live`
-    /// (the reaper's and a restart's read) leaves every daily match out.
+    /// §9.13: the sweep reads running games past their earliest deadline, and games over whose match
+    /// is still `live` (a failed result write), earliest first; `matches_live` (the reaper's and a
+    /// restart's read) leaves every daily match out.
     async fn s913_daily_games_due_by_deadline_and_left_out_of_the_live_matches(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let live = match_row(&id(), &a.id, &b.id, harness, now);
-        q!(harness, t => t.matches_create(&live));
+        q!(harness, matches_create(&live));
         let late = daily_game(harness, &a.id, &b.id, now - 5_000, Some(now - 10)).await;
         let later = daily_game(harness, &b.id, &a.id, now - 4_000, Some(now + 60_000)).await;
         let ended = daily_game(harness, &a.id, &b.id, now - 3_000, Some(now - 20)).await;
@@ -15044,33 +12484,49 @@ mod daily {
         let latest = daily_game(harness, &a.id, &b.id, now - 1_000, Some(now - 30)).await;
         let at_now = daily_game(harness, &b.id, &a.id, now - 500, Some(now)).await;
         let finished = daily_game(harness, &a.id, &b.id, now - 400, Some(now - 40)).await;
-        assert!(
-            q!(harness, t => t.daily_games_put(&ended.match_id, 0, &DailyClock::new(DAYS), &board(3), Some(now - 20), Some(now - 1)))
-        );
-        assert!(
-            q!(harness, t => t.daily_games_put(&finished.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 2)))
-        );
-        // Its result landed: the match is over, and nothing is left to write.
-        q!(harness, t => t.matches_finish(&finished.match_id, now));
-        // #4510: a game over whose match is still `live` is due from its end on; one whose match is `over`
-        // is not; and a running game is due from its deadline on, not before.
+        assert!(q!(
+            harness,
+            daily_games_put(
+                &ended.match_id,
+                0,
+                &DailyClock::new(DAYS),
+                &board(3),
+                Some(now - 20),
+                Some(now - 1)
+            )
+        ));
+        assert!(q!(
+            harness,
+            daily_games_put(&finished.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 2))
+        ));
+        q!(harness, matches_finish(&finished.match_id, now));
         let unwritten = daily_game(harness, &b.id, &a.id, now - 300, None).await;
-        assert!(
-            q!(harness, t => t.daily_games_put(&unwritten.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 25)))
-        );
+        assert!(q!(
+            harness,
+            daily_games_put(&unwritten.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 25))
+        ));
         let written = daily_game(harness, &a.id, &b.id, now - 200, None).await;
-        assert!(
-            q!(harness, t => t.daily_games_put(&written.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 5)))
-        );
-        q!(harness, t => t.matches_finish(&written.match_id, now));
+        assert!(q!(
+            harness,
+            daily_games_put(&written.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now - 5))
+        ));
+        q!(harness, matches_finish(&written.match_id, now));
         let unwritten_later = daily_game(harness, &b.id, &a.id, now - 100, None).await;
-        assert!(
-            q!(harness, t => t.daily_games_put(&unwritten_later.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now + 60_000)))
-        );
+        assert!(q!(
+            harness,
+            daily_games_put(
+                &unwritten_later.match_id,
+                0,
+                &DailyClock::new(DAYS),
+                &board(3),
+                None,
+                Some(now + 60_000)
+            )
+        ));
         let next = daily_game(harness, &a.id, &b.id, now - 50, Some(now + 1)).await;
 
         assert_eq!(
-            q!(harness, t => t.daily_games_due(now)),
+            q!(harness, daily_games_due(now)),
             vec![
                 latest.match_id.clone(),
                 unwritten.match_id.clone(),
@@ -15081,9 +12537,9 @@ mod daily {
             "{}",
             harness.name
         );
-        assert!(q!(harness, t => t.daily_games_due(now - 1_000)).is_empty());
+        assert!(q!(harness, daily_games_due(now - 1_000)).is_empty());
         assert_eq!(
-            q!(harness, t => t.daily_games_due(now + 1)),
+            q!(harness, daily_games_due(now + 1)),
             vec![
                 latest.match_id.clone(),
                 unwritten.match_id.clone(),
@@ -15095,104 +12551,68 @@ mod daily {
             "{}",
             harness.name
         );
-        // At its end the `live` game over is due, and the match id breaks the tie with the running game
-        // whose deadline falls on the same millisecond.
         let mut tied = [unwritten_later.match_id.clone(), later.match_id.clone()];
         tied.sort();
-        let due_late = q!(harness, t => t.daily_games_due(now + 60_000));
+        let due_late = q!(harness, daily_games_due(now + 60_000));
         assert_eq!(due_late.len(), 8, "{}", harness.name);
         assert_eq!(due_late[6..], tied[..], "{}", harness.name);
         assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_running())),
+            match_ids(&q!(harness, daily_games_running())),
             match_ids(&[late, later, unheld, latest, at_now, next]),
             "{}",
             harness.name
         );
-        let live_ids: Vec<String> = q!(harness, t => t.matches_live())
-            .iter()
-            .map(|row| row.id.clone())
-            .collect();
+        let live_ids: Vec<String> = q!(harness, matches_live()).iter().map(|row| row.id.clone()).collect();
         assert_eq!(live_ids, vec![live.id.clone()], "{}", harness.name);
-        // #4712: so does the reaper's own read, every daily match's row past its ceiling by then.
         let ceiling = live.clocks.ceiling_at;
-        let due_ids: Vec<String> = q!(harness, t => t.matches_past_ceiling(ceiling))
-            .iter()
-            .map(|row| row.id.clone())
-            .collect();
+        let due_ids: Vec<String> =
+            q!(harness, matches_past_ceiling(ceiling)).iter().map(|row| row.id.clone()).collect();
         assert_eq!(due_ids, vec![live.id.clone()], "{}", harness.name);
     }
 
     /// §9.13's cap: running games either seat, and the open seeks and challenges sent, unlapsed.
     async fn s913_daily_active_count_counts_running_games_and_open_sends(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         daily_game(harness, &a.id, &b.id, now - 5_000, Some(now + 1_000)).await;
         let ended = daily_game(harness, &b.id, &a.id, now - 4_000, Some(now + 1_000)).await;
-        assert!(
-            q!(harness, t => t.daily_games_put(&ended.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now)))
-        );
-        assert!(
-            q!(harness, t => t.daily_invites_create(&seek(&a.id, QueueMode::Bo1, DAYS, now, now + 60_000), now))
-        );
-        assert!(
-            q!(harness, t => t.daily_invites_create(&seek(&a.id, QueueMode::Random, DAYS, now - 9_000, now - 1), now - 9_000))
-        );
-        assert!(q!(harness, t => t.daily_invites_create(&challenge(&a.id, &c.id, now, now + 60_000), now)));
-        assert!(q!(harness, t => t.daily_invites_create(&challenge(&b.id, &a.id, now, now + 60_000), now)));
+        assert!(q!(
+            harness,
+            daily_games_put(&ended.match_id, 0, &DailyClock::new(DAYS), &board(3), None, Some(now))
+        ));
+        assert!(q!(
+            harness,
+            daily_invites_create(&seek(&a.id, QueueMode::Bo1, DAYS, now, now + 60_000), now)
+        ));
+        assert!(q!(
+            harness,
+            daily_invites_create(&seek(&a.id, QueueMode::Random, DAYS, now - 9_000, now - 1), now - 9_000)
+        ));
+        assert!(q!(harness, daily_invites_create(&challenge(&a.id, &c.id, now, now + 60_000), now)));
+        assert!(q!(harness, daily_invites_create(&challenge(&b.id, &a.id, now, now + 60_000), now)));
         let declined = challenge(&a.id, &b.id, now, now + 60_000);
-        assert!(q!(harness, t => t.daily_invites_create(&declined, now)));
-        assert!(
-            q!(harness, t => t.daily_invites_close(&declined.id, DailyInviteState::Declined, None)).is_some()
-        );
+        assert!(q!(harness, daily_invites_create(&declined, now)));
+        assert!(q!(harness, daily_invites_close(&declined.id, DailyInviteState::Declined, None)).is_some());
 
-        assert_eq!(
-            q!(harness, t => t.daily_active_count(&a.id, now)),
-            3,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.daily_active_count(&b.id, now)),
-            2,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.daily_active_count(&c.id, now)),
-            0,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.daily_active_count(&a.id, now + 60_000)),
-            1,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, daily_active_count(&a.id, now)), 3, "{}", harness.name);
+        assert_eq!(q!(harness, daily_active_count(&b.id, now)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, daily_active_count(&c.id, now)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, daily_active_count(&a.id, now + 60_000)), 1, "{}", harness.name);
     }
 
     /// R3727004, #3842: two sends racing for an account's twentieth place, each counting under
     /// `daily_lock_account` and writing only while the count leaves room. The first has counted and
-    /// holds its transaction open as the second begins: the second's lock waits for the first's
-    /// commit, so it counts the first's seek and is refused; without the lock both count nineteen and
-    /// both write.
+    /// holds its transaction open as the second begins: the second's lock waits for the commit, so it
+    /// counts the first's seek and is refused; without the lock both count nineteen and both write.
     async fn r3727004_two_sends_racing_for_the_last_daily_place_write_one(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let cap = i64::from(DAILY_MAX_ACTIVE_GAMES);
         let (a_id, b_id) = (a.id.as_str(), b.id.as_str());
         for n in 1..cap {
             daily_game(harness, a_id, b_id, now - 10_000 + n, Some(now + 60_000)).await;
         }
-        assert_eq!(
-            q!(harness, t => t.daily_active_count(a_id, now)),
-            cap - 1,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, daily_active_count(a_id, now)), cap - 1, "{}", harness.name);
 
         let mut first = harness.db.begin(None).await.expect("begin");
         first
@@ -15234,26 +12654,20 @@ mod daily {
         let (second_written, first_written) = tokio::join!(second, rest_of_first);
 
         assert!(first_written, "{}: the first send is written", harness.name);
-        assert!(
-            !second_written,
-            "{}: the second send counts the first's and is refused",
-            harness.name
-        );
+        assert!(!second_written, "{}: the second send counts the first's and is refused", harness.name);
         assert_eq!(
-            q!(harness, t => t.daily_active_count(a_id, now)),
+            q!(harness, daily_active_count(a_id, now)),
             cap,
             "{}: the account holds the cap, no more",
             harness.name
         );
     }
 
-    /// §9.13: one open challenge per sender and friend, one open seek per sender, mode and days, a
-    /// lapsed one expired as the next is sent; closed from open only; closed between a pair; the
-    /// sweep expires what lapsed. The schema's checks refuse what no invite may be.
+    /// §9.13: one open challenge per sender and friend, one open seek per sender, mode and days; a
+    /// lapsed one is expired as the next is sent; closed from open only; the schema's checks refuse
+    /// what no invite may be.
     async fn s913_daily_invites_one_open_per_key_close_and_expire(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let ab = challenge(&a.id, &b.id, now - 6_000, now + 60_000);
         let ba = challenge(&b.id, &a.id, now - 5_000, now + 60_000);
@@ -15261,114 +12675,61 @@ mod daily {
         let seek_week = seek(&a.id, QueueMode::Bo1, 7, now - 3_000, now + 60_000);
         let seek_random = seek(&a.id, QueueMode::Random, DAYS, now - 2_000, now + 60_000);
         for row in [&ab, &ba, &seek_bo1, &seek_week, &seek_random] {
-            assert!(
-                q!(harness, t => t.daily_invites_create(row, now)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(row, now)), "{}", harness.name);
         }
         assert!(
-            !q!(harness, t => t.daily_invites_create(&challenge(&a.id, &b.id, now, now + 60_000), now)),
+            !q!(harness, daily_invites_create(&challenge(&a.id, &b.id, now, now + 60_000), now)),
             "{}: a second open challenge a to b",
             harness.name
         );
         assert!(
-            !q!(harness, t => t.daily_invites_create(&seek(&a.id, QueueMode::Bo1, DAYS, now, now + 60_000), now)),
+            !q!(harness, daily_invites_create(&seek(&a.id, QueueMode::Bo1, DAYS, now, now + 60_000), now)),
             "{}: a second open seek of one mode and time",
             harness.name
         );
-        let reused = DailyInviteRow {
-            id: ab.id.clone(),
-            ..seek(&c.id, QueueMode::Bo1, DAYS, now, now + 60_000)
-        };
-        assert!(
-            call!(harness, t => t.daily_invites_create(&reused, now)).is_err(),
-            "{}: a reused id",
-            harness.name
-        );
+        let reused =
+            DailyInviteRow { id: ab.id.clone(), ..seek(&c.id, QueueMode::Bo1, DAYS, now, now + 60_000) };
+        assert!(call!(harness, daily_invites_create(&reused, now)).is_err(), "{}: a reused id", harness.name);
         let refused = [
-            (
-                "a challenge to oneself",
-                challenge(&a.id, &a.id, now, now + 60_000),
-            ),
+            ("a challenge to oneself", challenge(&a.id, &a.id, now, now + 60_000)),
             (
                 "a challenge to nobody",
-                invite(
-                    DailyInviteKind::Challenge,
-                    &a.id,
-                    None,
-                    QueueMode::Bo1,
-                    DAYS,
-                    now,
-                    now + 60_000,
-                ),
+                invite(DailyInviteKind::Challenge, &a.id, None, QueueMode::Bo1, DAYS, now, now + 60_000),
             ),
             (
                 "a seek to somebody",
-                invite(
-                    DailyInviteKind::Seek,
-                    &a.id,
-                    Some(&c.id),
-                    QueueMode::Bo1,
-                    DAYS,
-                    now,
-                    now + 60_000,
-                ),
+                invite(DailyInviteKind::Seek, &a.id, Some(&c.id), QueueMode::Bo1, DAYS, now, now + 60_000),
             ),
-            (
-                "a Best-of-3 seek",
-                seek(&c.id, QueueMode::Bo3, DAYS, now, now + 60_000),
-            ),
-            (
-                "two days per move",
-                seek(&c.id, QueueMode::Bo1, 2, now, now + 60_000),
-            ),
+            ("a Best-of-3 seek", seek(&c.id, QueueMode::Bo3, DAYS, now, now + 60_000)),
+            ("two days per move", seek(&c.id, QueueMode::Bo1, 2, now, now + 60_000)),
         ];
         for (what, row) in &refused {
-            assert!(
-                call!(harness, t => t.daily_invites_create(row, now)).is_err(),
-                "{}: {what}",
-                harness.name
-            );
+            assert!(call!(harness, daily_invites_create(row, now)).is_err(), "{}: {what}", harness.name);
         }
 
-        assert_eq!(q!(harness, t => t.daily_invites_get(&ab.id)), Some(ab.clone()));
-        assert_eq!(q!(harness, t => t.daily_invites_get(&id())), None);
-        assert_eq!(q!(harness, t => t.daily_invites_get("not-a-uuid")), None);
+        assert_eq!(q!(harness, daily_invites_get(&ab.id)), Some(ab.clone()));
+        assert_eq!(q!(harness, daily_invites_get(&id())), None);
+        assert_eq!(q!(harness, daily_invites_get("not-a-uuid")), None);
         assert_eq!(
-            q!(harness, t => t.daily_invites_open_of(&a.id, now)),
-            vec![
-                ab.clone(),
-                ba.clone(),
-                seek_bo1.clone(),
-                seek_week.clone(),
-                seek_random.clone()
-            ],
+            q!(harness, daily_invites_open_of(&a.id, now)),
+            vec![ab.clone(), ba.clone(), seek_bo1.clone(), seek_week.clone(), seek_random.clone()],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.daily_invites_open_of(&b.id, now)),
-            vec![ab.clone(), ba.clone()]
-        );
-        assert!(q!(harness, t => t.daily_invites_open_of(&c.id, now)).is_empty());
-        assert!(q!(harness, t => t.daily_invites_open_of(&a.id, now + 60_000)).is_empty());
+        assert_eq!(q!(harness, daily_invites_open_of(&b.id, now)), vec![ab.clone(), ba.clone()]);
+        assert!(q!(harness, daily_invites_open_of(&c.id, now)).is_empty());
+        assert!(q!(harness, daily_invites_open_of(&a.id, now + 60_000)).is_empty());
 
-        // A lapsed challenge leaves the reads at once and is expired when the next of its pair is sent.
         let lapsed = challenge(&a.id, &c.id, now - 10_000, now - 1);
-        assert!(q!(harness, t => t.daily_invites_create(&lapsed, now - 10_000)));
-        assert!(!ids_of(&q!(harness, t => t.daily_invites_open_of(&c.id, now))).contains(&lapsed.id));
+        assert!(q!(harness, daily_invites_create(&lapsed, now - 10_000)));
+        assert!(!ids_of(&q!(harness, daily_invites_open_of(&c.id, now))).contains(&lapsed.id));
         let next = challenge(&a.id, &c.id, now, now + 60_000);
-        assert!(q!(harness, t => t.daily_invites_create(&next, now)));
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&lapsed.id))),
-            DailyInviteState::Expired
-        );
+        assert!(q!(harness, daily_invites_create(&next, now)));
+        assert_eq!(state_of(q!(harness, daily_invites_get(&lapsed.id))), DailyInviteState::Expired);
 
-        // Closed from open only, naming the match it made.
         let made = id();
         let accepted = must(
-            q!(harness, t => t.daily_invites_close(&ab.id, DailyInviteState::Accepted, Some(&made))),
+            q!(harness, daily_invites_close(&ab.id, DailyInviteState::Accepted, Some(&made))),
             "the accepted challenge",
         );
         assert_eq!(
@@ -15377,37 +12738,24 @@ mod daily {
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.daily_invites_get(&ab.id)),
-            Some(accepted.clone())
-        );
-        assert!(q!(harness, t => t.daily_invites_close(&ab.id, DailyInviteState::Declined, None)).is_none());
+        assert_eq!(q!(harness, daily_invites_get(&ab.id)), Some(accepted.clone()));
+        assert!(q!(harness, daily_invites_close(&ab.id, DailyInviteState::Declined, None)).is_none());
         let cancelled = must(
-            q!(harness, t => t.daily_invites_close(&seek_week.id, DailyInviteState::Cancelled, None)),
+            q!(harness, daily_invites_close(&seek_week.id, DailyInviteState::Cancelled, None)),
             "the cancelled seek",
         );
-        assert_eq!(
-            (cancelled.state, cancelled.match_id),
-            (DailyInviteState::Cancelled, None)
-        );
+        assert_eq!((cancelled.state, cancelled.match_id), (DailyInviteState::Cancelled, None));
 
-        // Between a pair: the open challenges either way, no seek.
-        let closed =
-            q!(harness, t => t.daily_invites_close_between(&c.id, &a.id, DailyInviteState::Cancelled));
+        let closed = q!(harness, daily_invites_close_between(&c.id, &a.id, DailyInviteState::Cancelled));
         assert_eq!(ids_of(&closed), vec![next.id.clone()], "{}", harness.name);
         assert!(closed.iter().all(|row| row.state == DailyInviteState::Cancelled));
         assert!(
-            q!(harness, t => t.daily_invites_close_between(&c.id, &a.id, DailyInviteState::Cancelled))
-                .is_empty()
+            q!(harness, daily_invites_close_between(&c.id, &a.id, DailyInviteState::Cancelled)).is_empty()
         );
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&ba.id))),
-            DailyInviteState::Open
-        );
+        assert_eq!(state_of(q!(harness, daily_invites_get(&ba.id))), DailyInviteState::Open);
 
-        // The sweep: every open one lapsed by then, oldest first; the closed ones stay as they are.
-        assert!(q!(harness, t => t.daily_invites_expire(now)).is_empty());
-        let expired = q!(harness, t => t.daily_invites_expire(now + 60_000));
+        assert!(q!(harness, daily_invites_expire(now)).is_empty());
+        let expired = q!(harness, daily_invites_expire(now + 60_000));
         assert_eq!(
             ids_of(&expired),
             vec![ba.id.clone(), seek_bo1.id.clone(), seek_random.id.clone()],
@@ -15415,21 +12763,14 @@ mod daily {
             harness.name
         );
         assert!(expired.iter().all(|row| row.state == DailyInviteState::Expired));
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&ab.id))),
-            DailyInviteState::Accepted
-        );
-        assert!(q!(harness, t => t.daily_invites_expire(now + 60_000)).is_empty());
+        assert_eq!(state_of(q!(harness, daily_invites_get(&ab.id))), DailyInviteState::Accepted);
+        assert!(q!(harness, daily_invites_expire(now + 60_000)).is_empty());
     }
 
     /// §9.13: a seek is taken by the oldest open one of the same mode and days, not lapsed, from
-    /// another profile, with no block either way, and moved to paired naming the match.
+    /// another profile with no block either way, and moved to paired naming the match.
     async fn s913_daily_seek_claim_takes_the_oldest_fitting_unblocked_seek(harness: &StoreHarness) {
-        let me = active_profile(harness, None).await;
-        let blocked_by_me = active_profile(harness, None).await;
-        let blocking_me = active_profile(harness, None).await;
-        let fits = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [me, blocked_by_me, blocking_me, fits, other] = active_profiles(harness).await;
         let now = harness.now();
         let lapsed = seek(&other.id, QueueMode::Bo1, DAYS, now - 9_000, now - 1);
         let first = seek(&blocked_by_me.id, QueueMode::Bo1, DAYS, now - 8_000, now + 60_000);
@@ -15440,76 +12781,48 @@ mod daily {
         let week = seek(&other.id, QueueMode::Bo1, 7, now - 3_000, now + 60_000);
         let to_me = challenge(&other.id, &me.id, now - 10_000, now + 60_000);
         for row in [&lapsed, &first, &second, &mine, &third, &random, &week, &to_me] {
-            assert!(
-                q!(harness, t => t.daily_invites_create(row, now - 10_000)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
         }
-        q!(harness, t => t.blocks_add(&me.id, &blocked_by_me.id, now));
-        q!(harness, t => t.blocks_add(&blocking_me.id, &me.id, now));
+        q!(harness, blocks_add(&me.id, &blocked_by_me.id, now));
+        q!(harness, blocks_add(&blocking_me.id, &me.id, now));
 
         let match_one = id();
-        let paired = must(
-            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await,
-            "the seek that fits",
-        );
+        let paired =
+            must(take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await, "the seek that fits");
         assert_eq!(paired.id, third.id, "{}", harness.name);
         assert_eq!(
             (paired.state, paired.match_id.clone()),
             (DailyInviteState::Paired, Some(match_one.clone()))
         );
-        assert_eq!(q!(harness, t => t.daily_invites_get(&third.id)), Some(paired));
+        assert_eq!(q!(harness, daily_invites_get(&third.id)), Some(paired));
         assert_eq!(
             take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
             None,
             "{}: only blocked, lapsed and own seeks are left",
             harness.name
         );
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&mine.id))),
-            DailyInviteState::Open
-        );
+        assert_eq!(state_of(q!(harness, daily_invites_get(&mine.id))), DailyInviteState::Open);
 
-        // A lifted block opens its seek again; the other side's block still holds.
-        assert!(q!(harness, t => t.blocks_remove(&me.id, &blocked_by_me.id)));
+        assert!(q!(harness, blocks_remove(&me.id, &blocked_by_me.id)));
         let match_two = id();
-        let next = must(
-            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await,
-            "the unblocked seek",
-        );
+        let next =
+            must(take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await, "the unblocked seek");
         assert_eq!((next.id, next.match_id), (first.id.clone(), Some(match_two)));
-        assert_eq!(
-            take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
-            None
-        );
-        let took = must(
-            take(harness, QueueMode::Random, DAYS, &me.id, &id(), now).await,
-            "the All Random seek",
-        );
+        assert_eq!(take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await, None);
+        let took =
+            must(take(harness, QueueMode::Random, DAYS, &me.id, &id(), now).await, "the All Random seek");
         assert_eq!(took.id, random.id);
         assert_eq!(
-            must(
-                take(harness, QueueMode::Bo1, 7, &me.id, &id(), now).await,
-                "the week's seek"
-            )
-            .id,
+            must(take(harness, QueueMode::Bo1, 7, &me.id, &id(), now).await, "the week's seek").id,
             week.id
         );
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&lapsed.id))),
-            DailyInviteState::Open
-        );
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&to_me.id))),
-            DailyInviteState::Open
-        );
+        assert_eq!(state_of(q!(harness, daily_invites_get(&lapsed.id))), DailyInviteState::Open);
+        assert_eq!(state_of(q!(harness, daily_invites_get(&to_me.id))), DailyInviteState::Open);
     }
 
-    /// R5440000, §9.13: the read claims nothing; the claim by id moves that seek to paired once, and
-    /// the second claim of it is refused with the first's match id kept; a seek that no longer fits
-    /// (canceled, blocked either way, lapsed, banned seeker, own, another mode or days) is refused and
-    /// left open.
+    /// R5440000, §9.13: the read claims nothing; the claim by id moves that seek to paired once and a
+    /// second claim is refused with the first's match id kept; a seek that no longer fits is refused
+    /// and left open.
     async fn r5440000_a_seek_claim_by_id_is_refused_the_second_time_and_when_the_seek_no_longer_fits(
         harness: &StoreHarness,
     ) {
@@ -15530,69 +12843,41 @@ mod daily {
         let lapsed = seek(&seekers[5].id, QueueMode::Bo1, DAYS, now - 4_000, now + 1_000);
         let banned = seek(&seekers[6].id, QueueMode::Bo1, DAYS, now - 3_000, now + 60_000);
         let mine = seek(&me.id, QueueMode::Bo1, DAYS, now - 2_000, now + 60_000);
-        let all = [
-            &first,
-            &later,
-            &canceled,
-            &blocked_by_me,
-            &blocking_me,
-            &lapsed,
-            &banned,
-            &mine,
-        ];
+        let all = [&first, &later, &canceled, &blocked_by_me, &blocking_me, &lapsed, &banned, &mine];
         for row in all {
-            assert!(
-                q!(harness, t => t.daily_invites_create(row, now - 10_000)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
         }
 
-        // The read answers the oldest fitting seek and leaves it open.
-        let peeked = must(
-            q!(harness, t => t.daily_seek_peek(QueueMode::Bo1, DAYS, &me.id, now)),
-            "the oldest fitting seek",
-        );
+        let peeked =
+            must(q!(harness, daily_seek_peek(QueueMode::Bo1, DAYS, &me.id, now)), "the oldest fitting seek");
         assert_eq!(peeked.id, first.id, "{}", harness.name);
         assert_eq!(peeked.state, DailyInviteState::Open);
-        assert_eq!(
-            state_of(q!(harness, t => t.daily_invites_get(&first.id))),
-            DailyInviteState::Open
-        );
+        assert_eq!(state_of(q!(harness, daily_invites_get(&first.id))), DailyInviteState::Open);
 
-        // The first claim pairs it; the second is refused and the stored match id stays the first's.
         let match_one = id();
         let paired = must(
-            q!(harness, t => t.daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
+            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &match_one, now)),
             "the first claim",
         );
         assert_eq!(
             (paired.id.clone(), paired.state, paired.match_id.clone()),
-            (
-                first.id.clone(),
-                DailyInviteState::Paired,
-                Some(match_one.clone())
-            )
+            (first.id.clone(), DailyInviteState::Paired, Some(match_one.clone()))
         );
         assert_eq!(
-            q!(harness, t => t.daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)),
+            q!(harness, daily_seek_claim(&first.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)),
             None,
             "{}: the second claim of one seek",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.daily_invites_get(&first.id)).and_then(|row| row.match_id),
-            Some(match_one)
-        );
+        assert_eq!(q!(harness, daily_invites_get(&first.id)).and_then(|row| row.match_id), Some(match_one));
 
-        // A seek that no longer fits is refused and left open.
-        q!(harness, t => t.daily_invites_close(&canceled.id, DailyInviteState::Cancelled, None));
-        q!(harness, t => t.blocks_add(&me.id, &seekers[3].id, now));
-        q!(harness, t => t.blocks_add(&seekers[4].id, &me.id, now));
-        q!(harness, t => t.profiles_set_status(&seekers[6].id, status("banned")));
+        q!(harness, daily_invites_close(&canceled.id, DailyInviteState::Cancelled, None));
+        q!(harness, blocks_add(&me.id, &seekers[3].id, now));
+        q!(harness, blocks_add(&seekers[4].id, &me.id, now));
+        q!(harness, profiles_set_status(&seekers[6].id, status("banned")));
         let refused = |row: &DailyInviteRow, mode: QueueMode, days: i32, at: i64| {
             let (row_id, claimer) = (row.id.clone(), me.id.clone());
-            async move { q!(harness, t => t.daily_seek_claim(&row_id, mode, days, &claimer, &id(), at)) }
+            async move { q!(harness, daily_seek_claim(&row_id, mode, days, &claimer, &id(), at)) }
         };
         assert_eq!(refused(&canceled, QueueMode::Bo1, DAYS, now).await, None);
         assert_eq!(refused(&blocked_by_me, QueueMode::Bo1, DAYS, now).await, None);
@@ -15611,7 +12896,7 @@ mod daily {
             (&mine, true),
             (&later, true),
         ] {
-            let state = state_of(q!(harness, t => t.daily_invites_get(&row.id)));
+            let state = state_of(q!(harness, daily_invites_get(&row.id)));
             assert_eq!(
                 state == DailyInviteState::Open,
                 open,
@@ -15620,10 +12905,8 @@ mod daily {
                 row.id
             );
         }
-        // The one that still fits is claimable by its id.
         assert!(
-            q!(harness, t => t.daily_seek_claim(&later.id, QueueMode::Bo1, DAYS, &me.id, &id(), now))
-                .is_some(),
+            q!(harness, daily_seek_claim(&later.id, QueueMode::Bo1, DAYS, &me.id, &id(), now)).is_some(),
             "{}",
             harness.name
         );
@@ -15632,37 +12915,27 @@ mod daily {
     /// R4019000: a banned profile's open seek is passed over by `daily_seek_claim`, and its open
     /// challenge stays out of `daily_invites_open_of`; both work again once the ban is lifted.
     async fn r4019000_banned_seeks_and_challenges_wait_out_the_ban(harness: &StoreHarness) {
-        let me = active_profile(harness, None).await;
-        let banned = active_profile(harness, None).await;
-        let other = active_profile(harness, None).await;
+        let [me, banned, other] = active_profiles(harness).await;
         let now = harness.now();
-        q!(harness, t => t.profiles_set_status(&banned.id, status("banned")));
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
         let banned_seek = seek(&banned.id, QueueMode::Bo1, DAYS, now - 8_000, now + 60_000);
         let other_seek = seek(&other.id, QueueMode::Bo1, DAYS, now - 7_000, now + 60_000);
         let challenge = challenge(&banned.id, &me.id, now - 6_000, now + 60_000);
         for row in [&banned_seek, &other_seek, &challenge] {
-            assert!(
-                q!(harness, t => t.daily_invites_create(row, now - 10_000)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(row, now - 10_000)), "{}", harness.name);
         }
 
-        // The banned seek is passed over for the active one, and the banned challenge is hidden.
         let match_one = id();
-        let paired = must(
-            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await,
-            "the active seek",
-        );
+        let paired =
+            must(take(harness, QueueMode::Bo1, DAYS, &me.id, &match_one, now).await, "the active seek");
         assert_eq!(paired.id, other_seek.id, "{}", harness.name);
         assert!(
-            !ids_of(&q!(harness, t => t.daily_invites_open_of(&me.id, now))).contains(&challenge.id),
+            !ids_of(&q!(harness, daily_invites_open_of(&me.id, now))).contains(&challenge.id),
             "{}: no banned challenge in the inbox",
             harness.name
         );
 
-        // With the other seeker banned too, nothing is left to claim.
-        q!(harness, t => t.profiles_set_status(&other.id, status("banned")));
+        q!(harness, profiles_set_status(&other.id, status("banned")));
         assert_eq!(
             take(harness, QueueMode::Bo1, DAYS, &me.id, &id(), now).await,
             None,
@@ -15670,63 +12943,43 @@ mod daily {
             harness.name
         );
 
-        // Unbanned, the oldest seek pairs again and the challenge lists again.
-        q!(harness, t => t.profiles_set_status(&banned.id, status("active")));
-        q!(harness, t => t.profiles_set_status(&other.id, status("active")));
+        q!(harness, profiles_set_status(&banned.id, status("active")));
+        q!(harness, profiles_set_status(&other.id, status("active")));
         let match_two = id();
-        let next = must(
-            take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await,
-            "the unbanned seek",
-        );
+        let next =
+            must(take(harness, QueueMode::Bo1, DAYS, &me.id, &match_two, now).await, "the unbanned seek");
         assert_eq!(next.id, banned_seek.id, "{}", harness.name);
         assert!(
-            ids_of(&q!(harness, t => t.daily_invites_open_of(&me.id, now))).contains(&challenge.id),
+            ids_of(&q!(harness, daily_invites_open_of(&me.id, now))).contains(&challenge.id),
             "{}: the challenge is back",
             harness.name
         );
     }
 
-    /// §9.13, RFC 8058: an account's notice settings start at email on with a token of its own, keep
-    /// that token, take each time sent, and an unsubscribe by the token turns email off.
+    /// §9.13, RFC 8058: notice settings start at email on with a token of their own, keep it, take
+    /// each time sent, and an unsubscribe by the token turns email off.
     async fn s913_daily_notify_defaults_settings_and_unsubscribe(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
-        let first = q!(harness, t => t.daily_notify_get(&a.id));
+        let first = q!(harness, daily_notify_get(&a.id));
         assert_eq!(
-            (
-                first.profile_id.clone(),
-                first.email_on,
-                first.last_email_at,
-                first.last_push_at
-            ),
+            (first.profile_id.clone(), first.email_on, first.last_email_at, first.last_push_at),
             (a.id.clone(), true, None, None),
             "{}",
             harness.name
         );
-        assert!(
-            uuid::Uuid::parse_str(&first.unsubscribe_token).is_ok(),
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.daily_notify_get(&a.id)), first);
+        assert!(uuid::Uuid::parse_str(&first.unsubscribe_token).is_ok(), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)), first);
 
-        let off = q!(harness, t => t.daily_notify_put(&a.id, false));
-        assert_eq!(
-            off,
-            DailyNotifyRow {
-                email_on: false,
-                ..first.clone()
-            }
-        );
-        assert_eq!(q!(harness, t => t.daily_notify_put(&a.id, true)), first);
+        let off = q!(harness, daily_notify_put(&a.id, false));
+        assert_eq!(off, DailyNotifyRow { email_on: false, ..first.clone() });
+        assert_eq!(q!(harness, daily_notify_put(&a.id, true)), first);
 
-        q!(harness, t => t.daily_notify_sent(&a.id, Some(now - 2_000), None));
-        q!(harness, t => t.daily_notify_sent(&a.id, None, Some(now - 1_000)));
-        q!(harness, t => t.daily_notify_sent(&a.id, None, None));
+        q!(harness, daily_notify_sent(&a.id, Some(now - 2_000), None));
+        q!(harness, daily_notify_sent(&a.id, None, Some(now - 1_000)));
+        q!(harness, daily_notify_sent(&a.id, None, None));
         assert_eq!(
-            q!(harness, t => t.daily_notify_get(&a.id)),
+            q!(harness, daily_notify_get(&a.id)),
             DailyNotifyRow {
                 last_email_at: Some(now - 2_000),
                 last_push_at: Some(now - 1_000),
@@ -15736,241 +12989,176 @@ mod daily {
             harness.name
         );
 
-        // A write to an account with no row writes the row's defaults with it.
-        let b_off = q!(harness, t => t.daily_notify_put(&b.id, false));
+        let b_off = q!(harness, daily_notify_put(&b.id, false));
         assert_eq!((b_off.email_on, b_off.last_email_at), (false, None));
-        q!(harness, t => t.daily_notify_sent(&c.id, None, Some(now)));
-        let c_row = q!(harness, t => t.daily_notify_get(&c.id));
-        assert_eq!(
-            (c_row.email_on, c_row.last_email_at, c_row.last_push_at),
-            (true, None, Some(now))
-        );
-        let tokens: IndexSet<String> = [&first, &b_off, &c_row]
-            .iter()
-            .map(|row| row.unsubscribe_token.clone())
-            .collect();
-        assert_eq!(
-            tokens.len(),
-            3,
-            "{}: each account's token is its own",
-            harness.name
-        );
+        q!(harness, daily_notify_sent(&c.id, None, Some(now)));
+        let c_row = q!(harness, daily_notify_get(&c.id));
+        assert_eq!((c_row.email_on, c_row.last_email_at, c_row.last_push_at), (true, None, Some(now)));
+        let tokens: IndexSet<String> =
+            [&first, &b_off, &c_row].iter().map(|row| row.unsubscribe_token.clone()).collect();
+        assert_eq!(tokens.len(), 3, "{}: each account's token is its own", harness.name);
 
-        assert!(q!(harness, t => t.daily_notify_unsubscribe(&first.unsubscribe_token)));
-        assert!(!q!(harness, t => t.daily_notify_get(&a.id)).email_on);
-        assert!(q!(harness, t => t.daily_notify_unsubscribe(&first.unsubscribe_token)));
-        assert!(q!(harness, t => t.daily_notify_get(&c.id)).email_on);
-        assert!(!q!(harness, t => t.daily_notify_unsubscribe(&id())));
-        assert!(!q!(harness, t => t.daily_notify_unsubscribe("not-a-token")));
+        assert!(q!(harness, daily_notify_unsubscribe(&first.unsubscribe_token)));
+        assert!(!q!(harness, daily_notify_get(&a.id)).email_on);
+        assert!(q!(harness, daily_notify_unsubscribe(&first.unsubscribe_token)));
+        assert!(q!(harness, daily_notify_get(&c.id)).email_on);
+        assert!(!q!(harness, daily_notify_unsubscribe(&id())));
+        assert!(!q!(harness, daily_notify_unsubscribe("not-a-token")));
+        assert!(!q!(harness, daily_notify_unsubscribe("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8")));
         assert!(
-            !q!(harness, t => t.daily_notify_unsubscribe("urn:uuid:67e55044-10b1-426f-9247-bb680e5fe0c8"))
-        );
-        assert!(
-            call!(harness, t => t.daily_notify_get(&id())).is_err(),
+            call!(harness, daily_notify_get(&id())).is_err(),
             "{}: notice settings for no account",
             harness.name
         );
     }
 
-    /// §9.13: one subscription per endpoint, an account's oldest first; a re-subscription keeps its
-    /// row's id and takes the rest; a delete with an account deletes only that account's.
+    /// §9.13: one subscription per endpoint; a re-subscription keeps its row's id and takes the rest;
+    /// a delete with an account deletes only that account's.
     async fn s913_push_subscriptions_are_one_per_endpoint(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let one = push_sub(&a.id, "https://push.example.test/one", now - 3_000);
         let two = push_sub(&a.id, "https://push.example.test/two", now - 2_000);
         let three = push_sub(&b.id, "https://push.example.test/three", now - 1_000);
         for row in [&one, &two, &three] {
-            q!(harness, t => t.push_subs_add(row));
+            q!(harness, push_subs_add(row));
         }
-        assert_eq!(
-            q!(harness, t => t.push_subs_of(&a.id)),
-            vec![one.clone(), two.clone()],
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.push_subs_of(&b.id)), vec![three.clone()]);
-        assert!(q!(harness, t => t.push_subs_of("not-a-uuid")).is_empty());
+        assert_eq!(q!(harness, push_subs_of(&a.id)), vec![one.clone(), two.clone()], "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_of(&b.id)), vec![three.clone()]);
+        assert!(q!(harness, push_subs_of("not-a-uuid")).is_empty());
 
-        // The same browser signs in as b: one row, its id kept, the rest b's.
         let again = PushSubRow {
             p256dh: "p256dh-again".to_string(),
             auth: "auth-again".to_string(),
             created_at: now,
             ..push_sub(&b.id, &one.endpoint, now)
         };
-        q!(harness, t => t.push_subs_add(&again));
+        q!(harness, push_subs_add(&again));
+        assert_eq!(q!(harness, push_subs_of(&a.id)), vec![two.clone()], "{}", harness.name);
         assert_eq!(
-            q!(harness, t => t.push_subs_of(&a.id)),
-            vec![two.clone()],
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.push_subs_of(&b.id)),
-            vec![
-                three.clone(),
-                PushSubRow {
-                    id: one.id.clone(),
-                    ..again.clone()
-                }
-            ],
+            q!(harness, push_subs_of(&b.id)),
+            vec![three.clone(), PushSubRow { id: one.id.clone(), ..again.clone() }],
             "{}",
             harness.name
         );
         assert!(
-            call!(harness, t => t.push_subs_add(&PushSubRow { id: two.id.clone(), ..push_sub(&a.id, "https://push.example.test/four", now) })).is_err(),
+            call!(
+                harness,
+                push_subs_add(&PushSubRow {
+                    id: two.id.clone(),
+                    ..push_sub(&a.id, "https://push.example.test/four", now)
+                })
+            )
+            .is_err(),
             "{}: a reused id under another endpoint",
             harness.name
         );
         assert!(
-            call!(harness, t => t.push_subs_add(&push_sub(&id(), "https://push.example.test/five", now)))
-                .is_err(),
+            call!(harness, push_subs_add(&push_sub(&id(), "https://push.example.test/five", now))).is_err(),
             "{}: a subscription for no account",
             harness.name
         );
 
-        assert!(
-            !q!(harness, t => t.push_subs_delete(&two.endpoint, Some(&b.id))),
-            "{}",
-            harness.name
-        );
-        assert!(q!(harness, t => t.push_subs_delete(&two.endpoint, Some(&a.id))));
-        assert!(!q!(harness, t => t.push_subs_delete(&two.endpoint, Some(&a.id))));
-        assert!(q!(harness, t => t.push_subs_delete(&three.endpoint, None)));
-        assert!(!q!(harness, t => t.push_subs_delete(&three.endpoint, None)));
-        assert!(!q!(harness, t => t.push_subs_delete(&one.endpoint, Some("not-a-uuid"))));
-        assert!(q!(harness, t => t.push_subs_of(&a.id)).is_empty());
-        assert_eq!(
-            ids_of(&q!(harness, t => t.push_subs_of(&b.id))),
-            vec![one.id.clone()]
-        );
+        assert!(!q!(harness, push_subs_delete(&two.endpoint, Some(&b.id))), "{}", harness.name);
+        assert!(q!(harness, push_subs_delete(&two.endpoint, Some(&a.id))));
+        assert!(!q!(harness, push_subs_delete(&two.endpoint, Some(&a.id))));
+        assert!(q!(harness, push_subs_delete(&three.endpoint, None)));
+        assert!(!q!(harness, push_subs_delete(&three.endpoint, None)));
+        assert!(!q!(harness, push_subs_delete(&one.endpoint, Some("not-a-uuid"))));
+        assert!(q!(harness, push_subs_of(&a.id)).is_empty());
+        assert_eq!(ids_of(&q!(harness, push_subs_of(&b.id))), vec![one.id.clone()]);
     }
 
-    /// R4621000: a deleted account empties its seat on a daily game it held, once its match is over
-    /// (0012's rule, migration 0100), and the game stays for the other player, read back the same but
-    /// for that seat; it takes the invites it sent or received, its notice settings and subscriptions,
-    /// and nobody else's.
+    /// R4621000: a deleted account empties its seat on a daily game once its match is over (0012's
+    /// rule, migration 0100); the game stays for the other player; it takes its invites, notice
+    /// settings and subscriptions, and nobody else's.
     async fn r4621000_a_deleted_profile_empties_its_daily_seats_and_takes_its_other_daily_rows(
         harness: &StoreHarness,
     ) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let gone = daily_game(harness, &a.id, &b.id, now - 2_000, None).await;
         let stays = daily_game(harness, &b.id, &c.id, now - 1_000, None).await;
         for game in [&gone, &stays] {
-            assert!(
-                q!(harness, t => t.daily_games_put(&game.match_id, 0, &DailyClock::new(DAYS), &board(5), None, Some(now)))
-            );
-            q!(harness, t => t.matches_finish(&game.match_id, now));
+            assert!(q!(
+                harness,
+                daily_games_put(&game.match_id, 0, &DailyClock::new(DAYS), &board(5), None, Some(now))
+            ));
+            q!(harness, matches_finish(&game.match_id, now));
         }
         let to_a = challenge(&b.id, &a.id, now, now + 60_000);
         let from_a = seek(&a.id, QueueMode::Bo1, DAYS, now, now + 60_000);
         let b_c = challenge(&b.id, &c.id, now, now + 60_000);
         for row in [&to_a, &from_a, &b_c] {
-            assert!(q!(harness, t => t.daily_invites_create(row, now)));
+            assert!(q!(harness, daily_invites_create(row, now)));
         }
-        let token = q!(harness, t => t.daily_notify_get(&a.id)).unsubscribe_token;
-        q!(harness, t => t.daily_notify_get(&b.id));
-        q!(harness, t => t.push_subs_add(&push_sub(&a.id, "https://push.example.test/a", now)));
-        q!(harness, t => t.push_subs_add(&push_sub(&b.id, "https://push.example.test/b", now)));
-        let before = must(
-            q!(harness, t => t.daily_games_get(&gone.match_id)),
-            "the finished game",
-        );
+        let token = q!(harness, daily_notify_get(&a.id)).unsubscribe_token;
+        q!(harness, daily_notify_get(&b.id));
+        q!(harness, push_subs_add(&push_sub(&a.id, "https://push.example.test/a", now)));
+        q!(harness, push_subs_add(&push_sub(&b.id, "https://push.example.test/b", now)));
+        let before = must(q!(harness, daily_games_get(&gone.match_id)), "the finished game");
 
-        assert!(q!(harness, t => t.profiles_remove(&a.id)));
+        assert!(q!(harness, profiles_remove(&a.id)));
         assert_eq!(
-            q!(harness, t => t.daily_games_get(&gone.match_id)),
-            Some(DailyGameRow {
-                players: (String::new(), b.id.clone()),
-                ..before
-            }),
+            q!(harness, daily_games_get(&gone.match_id)),
+            Some(DailyGameRow { players: (String::new(), b.id.clone()), ..before }),
             "{}: the finished game stays, its deleted seat empty",
             harness.name
         );
-        let mut listed = match_ids(&q!(harness, t => t.daily_games_of(&b.id, 10)));
+        let mut listed = match_ids(&q!(harness, daily_games_of(&b.id, 10)));
         listed.sort();
         let mut both = vec![gone.match_id.clone(), stays.match_id.clone()];
         both.sort();
         assert_eq!(listed, both, "{}", harness.name);
-        assert!(
-            q!(harness, t => t.daily_games_of(&a.id, 10)).is_empty(),
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.daily_invites_get(&to_a.id)), None);
-        assert_eq!(q!(harness, t => t.daily_invites_get(&from_a.id)), None);
-        assert_eq!(
-            ids_of(&q!(harness, t => t.daily_invites_open_of(&b.id, now))),
-            vec![b_c.id.clone()]
-        );
-        assert!(
-            !q!(harness, t => t.daily_notify_unsubscribe(&token)),
-            "{}",
-            harness.name
-        );
-        assert!(q!(harness, t => t.daily_notify_get(&b.id)).email_on);
-        assert_eq!(q!(harness, t => t.push_subs_of(&b.id)).len(), 1);
-        assert!(!q!(harness, t => t.push_subs_delete("https://push.example.test/a", None)));
+        assert!(q!(harness, daily_games_of(&a.id, 10)).is_empty(), "{}", harness.name);
+        assert_eq!(q!(harness, daily_invites_get(&to_a.id)), None);
+        assert_eq!(q!(harness, daily_invites_get(&from_a.id)), None);
+        assert_eq!(ids_of(&q!(harness, daily_invites_open_of(&b.id, now))), vec![b_c.id.clone()]);
+        assert!(!q!(harness, daily_notify_unsubscribe(&token)), "{}", harness.name);
+        assert!(q!(harness, daily_notify_get(&b.id)).email_on);
+        assert_eq!(q!(harness, push_subs_of(&b.id)).len(), 1);
+        assert!(!q!(harness, push_subs_delete("https://push.example.test/a", None)));
     }
 
     /// R3727008: 0012's `matches_seats_filled_unless_over_check` on a daily game's match, and the
-    /// fake's refusal of it: a profile seated in a running daily game is not deleted, from either
-    /// seat, and the game is left as it was; once its match is over the same delete goes through.
+    /// fake's refusal of it: a profile seated in a running daily game is not deleted; once over, it is.
     async fn r3727008_a_profile_seated_in_a_running_daily_game_is_not_deleted(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let game = daily_game(harness, &a.id, &b.id, now, Some(now + 1_000)).await;
 
         for seated in [&a, &b] {
             assert!(
-                call!(harness, t => t.profiles_remove(&seated.id)).is_err(),
+                call!(harness, profiles_remove(&seated.id)).is_err(),
                 "{}: a seat of a running daily game",
                 harness.name
             );
-            assert!(q!(harness, t => t.profiles_get_by_id(&seated.id)).is_some());
+            assert!(q!(harness, profiles_get_by_id(&seated.id)).is_some());
         }
-        assert_eq!(
-            q!(harness, t => t.daily_games_get(&game.match_id)),
-            Some(game.clone())
-        );
-        assert_eq!(
-            match_ids(&q!(harness, t => t.daily_games_running())),
-            vec![game.match_id.clone()]
-        );
+        assert_eq!(q!(harness, daily_games_get(&game.match_id)), Some(game.clone()));
+        assert_eq!(match_ids(&q!(harness, daily_games_running())), vec![game.match_id.clone()]);
 
-        assert!(
-            q!(harness, t => t.daily_games_put(&game.match_id, 0, &DailyClock::new(DAYS), &board(5), None, Some(now)))
-        );
-        q!(harness, t => t.matches_finish(&game.match_id, now));
-        assert!(q!(harness, t => t.profiles_remove(&b.id)));
-        assert_eq!(q!(harness, t => t.profiles_get_by_id(&b.id)), None);
+        assert!(q!(
+            harness,
+            daily_games_put(&game.match_id, 0, &DailyClock::new(DAYS), &board(5), None, Some(now))
+        ));
+        q!(harness, matches_finish(&game.match_id, now));
+        assert!(q!(harness, profiles_remove(&b.id)));
+        assert_eq!(q!(harness, profiles_get_by_id(&b.id)), None);
     }
 
     /// R679's void forgets a live match as if it never was, its daily game with it.
     async fn s913_a_voided_match_takes_its_daily_game(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
+        let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let game = daily_game(harness, &a.id, &b.id, now, Some(now + 1_000)).await;
-        q!(harness, t => t.matches_forget_voided(&game.match_id));
-        assert_eq!(
-            q!(harness, t => t.daily_games_get(&game.match_id)),
-            None,
-            "{}",
-            harness.name
-        );
-        assert!(q!(harness, t => t.daily_games_running()).is_empty());
+        q!(harness, matches_forget_voided(&game.match_id));
+        assert_eq!(q!(harness, daily_games_get(&game.match_id)), None, "{}", harness.name);
+        assert!(q!(harness, daily_games_running()).is_empty());
     }
 
     /// #3843: migration 0092's count of the player mail. Each UTC day takes `cap` claims and refuses
-    /// the next, counts on its own, takes one more after a release, never goes below 0 however many
-    /// releases, and a cap of 0 takes none.
+    /// the next, takes one more after a release, never goes below 0, and a cap of 0 takes none.
     async fn s913_daily_email_claims_stop_at_each_days_cap(harness: &StoreHarness) {
         let today = 20_000 * MS_PER_DAY;
         let tomorrow = today + MS_PER_DAY;
@@ -15981,62 +13169,33 @@ mod daily {
             (tomorrow, 2, true, "each day counts its own"),
         ];
         for (day, cap, taken, what) in claims {
-            assert_eq!(
-                q!(harness, t => t.daily_email_claim(day, cap)),
-                taken,
-                "{}: {what}",
-                harness.name
-            );
+            assert_eq!(q!(harness, daily_email_claim(day, cap)), taken, "{}: {what}", harness.name);
         }
-        q!(harness, t => t.daily_email_release(today));
-        assert!(
-            q!(harness, t => t.daily_email_claim(today, 2)),
-            "{}: one given back is taken again",
-            harness.name
-        );
-        assert!(
-            !q!(harness, t => t.daily_email_claim(today, 2)),
-            "{}: and the day is full again",
-            harness.name
-        );
+        q!(harness, daily_email_release(today));
+        assert!(q!(harness, daily_email_claim(today, 2)), "{}: one given back is taken again", harness.name);
+        assert!(!q!(harness, daily_email_claim(today, 2)), "{}: and the day is full again", harness.name);
 
         let after = tomorrow + MS_PER_DAY;
+        assert!(q!(harness, daily_email_claim(after, 1)), "{}", harness.name);
+        q!(harness, daily_email_release(after));
+        q!(harness, daily_email_release(after));
+        assert!(q!(harness, daily_email_claim(after, 1)), "{}: two releases of one claim", harness.name);
+        assert!(!q!(harness, daily_email_claim(after, 1)), "{}: the count never went below 0", harness.name);
         assert!(
-            q!(harness, t => t.daily_email_claim(after, 1)),
-            "{}",
-            harness.name
-        );
-        q!(harness, t => t.daily_email_release(after));
-        q!(harness, t => t.daily_email_release(after));
-        assert!(
-            q!(harness, t => t.daily_email_claim(after, 1)),
-            "{}: two releases of one claim",
-            harness.name
-        );
-        assert!(
-            !q!(harness, t => t.daily_email_claim(after, 1)),
-            "{}: the count never went below 0",
-            harness.name
-        );
-        assert!(
-            !q!(harness, t => t.daily_email_claim(after + MS_PER_DAY, 0)),
+            !q!(harness, daily_email_claim(after + MS_PER_DAY, 0)),
             "{}: a cap of 0 takes none",
             harness.name
         );
     }
 
-    /// R4390000: every invite lapsed by `now` (`expires_at <= now`) is deleted whatever its state, a
-    /// challenge or a seek alike, open, accepted, declined, cancelled, expired or paired; one not yet
-    /// lapsed stays, in any state, and a second pass takes nothing.
+    /// R4390000: every invite lapsed by `now` (`expires_at <= now`) is deleted whatever its kind or
+    /// state; one not yet lapsed stays, and a second pass takes nothing.
     async fn r4390000_daily_invites_lapsed_by_now_are_purged_whatever_their_state(harness: &StoreHarness) {
-        let a = active_profile(harness, None).await;
-        let b = active_profile(harness, None).await;
-        let c = active_profile(harness, None).await;
+        let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
         let made = now - 10_000;
         let mut gone: Vec<String> = Vec::new();
 
-        // Each one lapses exactly at `now`, the boundary, and is closed before the next of its key.
         for state in [
             DailyInviteState::Accepted,
             DailyInviteState::Declined,
@@ -16044,76 +13203,49 @@ mod daily {
             DailyInviteState::Expired,
         ] {
             let row = challenge(&a.id, &b.id, made, now);
-            assert!(
-                q!(harness, t => t.daily_invites_create(&row, made)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(&row, made)), "{}", harness.name);
             let matched = matches!(state, DailyInviteState::Accepted).then(id);
             must(
-                q!(harness, t => t.daily_invites_close(&row.id, state, matched.as_deref())),
+                q!(harness, daily_invites_close(&row.id, state, matched.as_deref())),
                 "the closed challenge",
             );
             gone.push(row.id);
         }
-        for state in [
-            DailyInviteState::Paired,
-            DailyInviteState::Cancelled,
-            DailyInviteState::Expired,
-        ] {
+        for state in [DailyInviteState::Paired, DailyInviteState::Cancelled, DailyInviteState::Expired] {
             let row = seek(&a.id, QueueMode::Bo1, DAYS, made, now);
-            assert!(
-                q!(harness, t => t.daily_invites_create(&row, made)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(&row, made)), "{}", harness.name);
             let matched = matches!(state, DailyInviteState::Paired).then(id);
-            must(
-                q!(harness, t => t.daily_invites_close(&row.id, state, matched.as_deref())),
-                "the closed seek",
-            );
+            must(q!(harness, daily_invites_close(&row.id, state, matched.as_deref())), "the closed seek");
             gone.push(row.id);
         }
-        // Open and lapsed, the sweep not having expired them yet.
-        for row in [
-            challenge(&a.id, &b.id, made, now - 1),
-            seek(&a.id, QueueMode::Bo1, DAYS, made, now - 1),
-        ] {
-            assert!(
-                q!(harness, t => t.daily_invites_create(&row, made)),
-                "{}",
-                harness.name
-            );
+        for row in [challenge(&a.id, &b.id, made, now - 1), seek(&a.id, QueueMode::Bo1, DAYS, made, now - 1)]
+        {
+            assert!(q!(harness, daily_invites_create(&row, made)), "{}", harness.name);
             gone.push(row.id);
         }
 
-        // One tick short of lapsing: open, and closed from open, are kept.
         let open_challenge = challenge(&a.id, &c.id, made, now + 1);
         let accepted = challenge(&c.id, &a.id, made, now + 1);
         let open_seek = seek(&b.id, QueueMode::Random, DAYS, made, now + 1);
         for row in [&open_challenge, &accepted, &open_seek] {
-            assert!(
-                q!(harness, t => t.daily_invites_create(row, made)),
-                "{}",
-                harness.name
-            );
+            assert!(q!(harness, daily_invites_create(row, made)), "{}", harness.name);
         }
         let matched = id();
         must(
-            q!(harness, t => t.daily_invites_close(&accepted.id, DailyInviteState::Accepted, Some(&matched))),
+            q!(harness, daily_invites_close(&accepted.id, DailyInviteState::Accepted, Some(&matched))),
             "the accepted challenge",
         );
         let kept = [open_challenge.id, accepted.id, open_seek.id];
 
         assert_eq!(
-            q!(harness, t => t.daily_invites_purge(now)),
+            q!(harness, daily_invites_purge(now)),
             i64::try_from(gone.len()).unwrap_or(i64::MAX),
             "{}",
             harness.name
         );
         for invite_id in &gone {
             assert_eq!(
-                q!(harness, t => t.daily_invites_get(invite_id)),
+                q!(harness, daily_invites_get(invite_id)),
                 None,
                 "{}: {invite_id} is deleted",
                 harness.name
@@ -16121,36 +13253,16 @@ mod daily {
         }
         for invite_id in &kept {
             assert!(
-                q!(harness, t => t.daily_invites_get(invite_id)).is_some(),
+                q!(harness, daily_invites_get(invite_id)).is_some(),
                 "{}: {invite_id} is kept",
                 harness.name
             );
         }
-        assert_eq!(
-            q!(harness, t => t.daily_invites_purge(now)),
-            0,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, daily_invites_purge(now)), 0, "{}", harness.name);
         // R4691000: the next to lapse, whatever its state, is what the sweep is next due for.
-        assert_eq!(
-            q!(harness, t => t.daily_invites_next_lapse()),
-            Some(now + 1),
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.daily_invites_purge(now + 1)),
-            3,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.daily_invites_next_lapse()),
-            None,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, daily_invites_next_lapse()), Some(now + 1), "{}", harness.name);
+        assert_eq!(q!(harness, daily_invites_purge(now + 1)), 3, "{}", harness.name);
+        assert_eq!(q!(harness, daily_invites_next_lapse()), None, "{}", harness.name);
     }
 
     both_stores!(
@@ -16197,20 +13309,39 @@ mod r4039000_notifications {
     }
 
     fn subjects(rows: &[NotificationRow]) -> Vec<String> {
-        rows.iter()
-            .map(|row| row.subject.clone().unwrap_or_default())
-            .collect()
+        rows.iter().map(|row| row.subject.clone().unwrap_or_default()).collect()
     }
 
-    /// R4039000: a row is written as asked and read back whole; a new row replaces its account's
-    /// unread row of the same kind, actor and subject (never a read one, nor another account's or
-    /// actor's), and past `keep` an account loses only its own oldest.
+    fn answered(
+        to: &str,
+        actor: Option<&str>,
+        subject: &str,
+        match_id: Option<&str>,
+        at: i64,
+    ) -> NewNotification {
+        NewNotification {
+            profile_id: to.to_string(),
+            kind: NotificationKind::DailyAnswered,
+            actor_id: actor.map(str::to_string),
+            subject: Some(subject.to_string()),
+            payload: match match_id {
+                Some(match_id) => json!({ "answer": "accepted", "matchId": match_id }),
+                None => json!({ "answer": "declined" }),
+            },
+            created_at: at,
+            read: false,
+        }
+    }
+
+    /// R4039000: a new row replaces its account's unread row of the same kind, actor and subject
+    /// (never a read one, nor another's); past `keep` an account loses only its own oldest.
     async fn r4039000_add_replaces_an_unread_row_and_keeps_the_newest(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
-        let cy = active_profile(harness, None).await;
+        let [ana, bo, cy] = active_profiles(harness).await;
         let at = harness.now();
-        let first = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 10));
+        let first = q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 10)
+        );
         assert_eq!(
             first,
             NotificationRow {
@@ -16226,337 +13357,379 @@ mod r4039000_notifications {
             "{}",
             harness.name
         );
-        // Another actor, another kind, another account: three rows of their own.
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "game-1", at), 10));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, Some(&bo.id), "game-1", at), 10));
-        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 10));
-        // The same kind, actor and subject: the newer replaces the unread one.
-        let second = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 1), 10));
-        assert!(
-            second.id > first.id,
-            "{}: a newer row has the larger id",
-            harness.name
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "game-1", at), 10)
         );
-        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 10));
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, Some(&bo.id), "game-1", at), 10)
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&cy.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 10)
+        );
+        let second = q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 1),
+                10
+            )
+        );
+        assert!(second.id > first.id, "{}: a newer row has the larger id", harness.name);
+        let anas = q!(harness, notifications_page(&ana.id, None, 10));
         assert_eq!(anas.len(), 3, "{}: {anas:?}", harness.name);
         assert_eq!(anas[0], second, "{}", harness.name);
         assert!(!anas.iter().any(|row| row.id == first.id), "{}", harness.name);
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&cy.id, None, 10)).len(),
-            1,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, notifications_page(&cy.id, None, 10)).len(), 1, "{}", harness.name);
 
-        // A read row stays when the next one comes.
-        q!(harness, t => t.notifications_mark_read(&ana.id, Some(second.id), at + 2));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 3), 10));
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)).len(),
-            4,
-            "{}",
-            harness.name
+        q!(harness, notifications_mark_read(&ana.id, Some(second.id), at + 2));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 3),
+                10
+            )
         );
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 10)).len(), 4, "{}", harness.name);
 
-        // The cap: Ana keeps her newest 3, Cy his one.
         for n in 0..3 {
-            q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &format!("replay-{n}"), at + 4), 3));
+            q!(
+                harness,
+                notifications_add(
+                    &notice(
+                        &ana.id,
+                        NotificationKind::ReplayShared,
+                        Some(&bo.id),
+                        &format!("replay-{n}"),
+                        at + 4
+                    ),
+                    3
+                )
+            );
         }
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&ana.id, None, 10))),
             vec!["replay-2", "replay-1", "replay-0"],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&cy.id, None, 10)).len(),
-            1,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, notifications_page(&cy.id, None, 10)).len(), 1, "{}", harness.name);
     }
 
-    /// R4039000: a page is one account's rows, newest first, below `before`, `limit` of them.
     async fn r4039000_page_reads_newest_first_before_an_id(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
+        let [ana, bo] = active_profiles(harness).await;
         let at = harness.now();
         let mut ids = Vec::new();
+        // `friendAccepted` counts without a request behind it (R5535000).
         for n in 0..5 {
-            let row = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), &format!("request-{n}"), at + n), 100));
+            let row = q!(
+                harness,
+                notifications_add(
+                    &notice(
+                        &ana.id,
+                        NotificationKind::FriendAccepted,
+                        Some(&bo.id),
+                        &format!("request-{n}"),
+                        at + n
+                    ),
+                    100
+                )
+            );
             ids.push(row.id);
         }
-        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::FriendAccepted, Some(&ana.id), "request-x", at), 100));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&bo.id, NotificationKind::FriendAccepted, Some(&ana.id), "request-x", at),
+                100
+            )
+        );
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 2))),
+            subjects(&q!(harness, notifications_page(&ana.id, None, 2))),
             vec!["request-4", "request-3"],
             "{}",
             harness.name
         );
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, Some(ids[3]), 2))),
+            subjects(&q!(harness, notifications_page(&ana.id, Some(ids[3]), 2))),
             vec!["request-2", "request-1"],
             "{}",
             harness.name
         );
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, Some(ids[1]), 2))),
+            subjects(&q!(harness, notifications_page(&ana.id, Some(ids[1]), 2))),
             vec!["request-0"],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, Some(ids[0]), 2)),
-            Vec::new(),
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_page("not-a-uuid", None, 2)),
-            Vec::new(),
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
-            5,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, notifications_page(&ana.id, Some(ids[0]), 2)), Vec::new(), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page("not-a-uuid", None, 2)), Vec::new(), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 5, "{}", harness.name);
     }
 
-    /// R4039000: marking read touches only its own account's unread rows, up to an id inclusive or all
-    /// of them, and stamps each with its time once; a delete takes only its own account's rows.
+    /// R4039000: marking read touches only its own account's unread rows, up to an id inclusive or
+    /// all, stamping each once; a delete takes only its own account's rows.
     async fn r4039000_mark_read_touches_only_its_profile_up_to_an_id(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
+        use jackioh_server::db::store::ReplayShare;
+        let [ana, bo] = active_profiles(harness).await;
         let at = harness.now();
+        // R5604000: each row counts while its share is held, one match per row.
         let mut ids = Vec::new();
-        for n in 0..3 {
-            let row = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &format!("replay-{n}"), at), 100));
+        for _ in 0..3 {
+            let over = id();
+            q!(
+                harness,
+                shares_put(&ReplayShare {
+                    match_id: over.clone(),
+                    sharer: bo.id.clone(),
+                    friend: ana.id.clone(),
+                    created_at: at,
+                })
+            );
+            let row = q!(
+                harness,
+                notifications_add(
+                    &notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at),
+                    100
+                )
+            );
             ids.push(row.id);
         }
-        let bos = q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::ReplayShared, Some(&ana.id), "replay-b", at), 100));
+        let bos_match = id();
+        q!(
+            harness,
+            shares_put(&ReplayShare {
+                match_id: bos_match.clone(),
+                sharer: ana.id.clone(),
+                friend: bo.id.clone(),
+                created_at: at,
+            })
+        );
+        let bos = q!(
+            harness,
+            notifications_add(
+                &notice(&bo.id, NotificationKind::ReplayShared, Some(&ana.id), &bos_match, at),
+                100
+            )
+        );
         assert_eq!(
-            q!(harness, t => t.notifications_mark_read(&ana.id, Some(ids[1]), at + 5)),
+            q!(harness, notifications_mark_read(&ana.id, Some(ids[1]), at + 5)),
             2,
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
-            1,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&bo.id, at)),
-            1,
-            "{}",
-            harness.name
-        );
-        // Bo's row is past Ana's id, and no read of Ana's touches it.
-        assert_eq!(
-            q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 6)),
-            1,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 7)),
-            0,
-            "{}",
-            harness.name
-        );
-        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 10));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&bo.id, at)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_mark_read(&ana.id, None, at + 6)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_mark_read(&ana.id, None, at + 7)), 0, "{}", harness.name);
+        let anas = q!(harness, notifications_page(&ana.id, None, 10));
         assert_eq!(
             anas.iter().map(|row| row.read_at).collect::<Vec<_>>(),
             vec![Some(at + 6), Some(at + 5), Some(at + 5)],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&bo.id, at)),
-            1,
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, notifications_unread(&bo.id, at)), 1, "{}", harness.name);
 
-        assert_eq!(
-            q!(harness, t => t.notifications_delete(&ana.id, &[ids[0], bos.id])),
-            1,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)).len(),
-            2,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&bo.id, None, 10)),
-            vec![bos],
-            "{}",
-            harness.name
-        );
+        assert_eq!(q!(harness, notifications_delete(&ana.id, &[ids[0], bos.id])), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 10)).len(), 2, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page(&bo.id, None, 10)), vec![bos], "{}", harness.name);
     }
 
-    /// R4039000: the purge takes every row written before its cutoff, read or not, and none at or
-    /// after it.
+    /// R4039000: the purge takes every row written before its cutoff, read or not.
     async fn r4039000_purge_drops_rows_before_its_cutoff(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
+        let [ana, bo] = active_profiles(harness).await;
         let at = harness.now();
         for (n, written) in [at - 10, at - 1, at, at + 1].into_iter().enumerate() {
-            q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), &format!("lobby-{n}"), written), 100));
+            q!(
+                harness,
+                notifications_add(
+                    &notice(
+                        &ana.id,
+                        NotificationKind::LobbyInvite,
+                        Some(&bo.id),
+                        &format!("lobby-{n}"),
+                        written
+                    ),
+                    100
+                )
+            );
         }
-        q!(harness, t => t.notifications_mark_read(&ana.id, None, at));
-        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::LobbyInvite, Some(&ana.id), "lobby-b", at - 10), 100));
+        q!(harness, notifications_mark_read(&ana.id, None, at));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&bo.id, NotificationKind::LobbyInvite, Some(&ana.id), "lobby-b", at - 10),
+                100
+            )
+        );
         // R4691000: the oldest row, whoever it tells, is what the purge is next due for.
+        assert_eq!(q!(harness, notifications_oldest_at()), Some(at - 10), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_purge(at)), 3, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_oldest_at()), Some(at), "{}", harness.name);
         assert_eq!(
-            q!(harness, t => t.notifications_oldest_at()),
-            Some(at - 10),
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.notifications_purge(at)), 3, "{}", harness.name);
-        assert_eq!(
-            q!(harness, t => t.notifications_oldest_at()),
-            Some(at),
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&ana.id, None, 10))),
             vec!["lobby-3", "lobby-2"],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&bo.id, None, 10)),
-            Vec::new(),
-            "{}",
-            harness.name
-        );
-        assert_eq!(q!(harness, t => t.notifications_purge(at)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page(&bo.id, None, 10)), Vec::new(), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_purge(at)), 0, "{}", harness.name);
     }
 
-    /// Migration 0093: a deleted profile takes the rows that tell it and the rows it is the actor of,
-    /// and no other.
+    /// Migration 0093: a deleted profile takes the rows that tell it and those it is the actor of.
     async fn r4039000_a_deleted_profile_takes_its_rows_both_ways(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
-        let gone = active_profile(harness, None).await;
+        let [ana, bo, gone] = active_profiles(harness).await;
         let at = harness.now();
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&gone.id), "game-1", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&gone.id, NotificationKind::DailyMove, Some(&ana.id), "game-1", at), 100));
-        let kept = q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-2", at), 100));
-        assert!(q!(harness, t => t.profiles_remove(&gone.id)), "{}", harness.name);
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)),
-            vec![kept],
-            "{}",
-            harness.name
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&gone.id), "game-1", at),
+                100
+            )
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&gone.id, None, 10)),
-            Vec::new(),
-            "{}",
-            harness.name
+        q!(
+            harness,
+            notifications_add(
+                &notice(&gone.id, NotificationKind::DailyMove, Some(&ana.id), "game-1", at),
+                100
+            )
         );
+        let kept = q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-2", at), 100)
+        );
+        assert!(q!(harness, profiles_remove(&gone.id)), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 10)), vec![kept], "{}", harness.name);
+        assert_eq!(q!(harness, notifications_page(&gone.id, None, 10)), Vec::new(), "{}", harness.name);
     }
 
     /// R4233000: `notifications_mark_subject` marks only its account's unread rows of one of the
-    /// kinds about the subject (by the actor when one is given): another challenge's row, another
-    /// kind's, another actor's, another account's and read rows stay; a second call marks nothing;
-    /// nothing is deleted and no read row turns unread.
+    /// kinds about the subject (by the actor when given); a second call marks nothing.
     async fn r4233000_mark_subject_marks_only_matching_kind_subject_and_actor(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
-        let cy = active_profile(harness, None).await;
+        let [ana, bo, cy] = active_profiles(harness).await;
         let at = harness.now();
-        // A read row of the same kind, actor and subject stays read and is never replaced.
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-0", at), 100));
-        q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 1));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-0", at + 2), 100));
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)).len(),
-            2,
-            "{}",
-            harness.name
+        // `dailyAnswered` counts without a challenge behind it (R5535000).
+        // A read row of the same kind, actor and subject stays read, never replaced.
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyAnswered, Some(&bo.id), "ch-0", at),
+                100
+            )
         );
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-1", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-2", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "ch-1", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyChallenge, Some(&cy.id), "ch-1", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-1", at), 100));
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)).len(),
-            6,
-            "{}",
-            harness.name
+        q!(harness, notifications_mark_read(&ana.id, None, at + 1));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyAnswered, Some(&bo.id), "ch-0", at + 2),
+                100
+            )
         );
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 10)).len(), 2, "{}", harness.name);
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyAnswered, Some(&bo.id), "ch-1", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyAnswered, Some(&bo.id), "ch-2", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "ch-1", at), 100)
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyAnswered, Some(&cy.id), "ch-1", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&cy.id, NotificationKind::DailyAnswered, Some(&bo.id), "ch-1", at),
+                100
+            )
+        );
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 10)).len(), 6, "{}", harness.name);
 
         assert_eq!(
-            q!(harness, t => t.notifications_mark_subject(&ana.id, &[NotificationKind::DailyChallenge], "ch-1", Some(&bo.id), at + 3)),
+            q!(
+                harness,
+                notifications_mark_subject(
+                    &ana.id,
+                    &[NotificationKind::DailyAnswered],
+                    "ch-1",
+                    Some(&bo.id),
+                    at + 3
+                )
+            ),
             1,
             "{}",
             harness.name
         );
-        let anas = q!(harness, t => t.notifications_page(&ana.id, None, 10));
+        let anas = q!(harness, notifications_page(&ana.id, None, 10));
         assert_eq!(
             anas.iter()
                 .find(|row| row.subject.as_deref() == Some("ch-1")
-                    && row.kind == NotificationKind::DailyChallenge
+                    && row.kind == NotificationKind::DailyAnswered
                     && row.actor_id.as_deref() == Some(bo.id.as_str()))
                 .and_then(|row| row.read_at),
             Some(at + 3),
             "{}: {anas:?}",
             harness.name
         );
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at + 3)), 4, "{}", harness.name);
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at + 3)),
-            4,
-            "{}",
-            harness.name
-        );
-        // The mark changes nothing twice, touches no other account and unreads nothing.
-        assert_eq!(
-            q!(harness, t => t.notifications_mark_subject(&ana.id, &[NotificationKind::DailyChallenge], "ch-1", Some(&bo.id), at + 4)),
+            q!(
+                harness,
+                notifications_mark_subject(
+                    &ana.id,
+                    &[NotificationKind::DailyAnswered],
+                    "ch-1",
+                    Some(&bo.id),
+                    at + 4
+                )
+            ),
             0,
             "{}",
             harness.name
         );
+        assert_eq!(q!(harness, notifications_unread(&cy.id, at + 4)), 1, "{}", harness.name);
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&cy.id, at + 4)),
-            1,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_page(&ana.id, None, 10)).len(),
+            q!(harness, notifications_page(&ana.id, None, 10)).len(),
             6,
             "{}: nothing deleted",
             harness.name
         );
 
-        // With no actor every actor's rows of the kinds match: the other kind's and the other
-        // actor's go, the other challenge's stays.
         assert_eq!(
-            q!(harness, t => t.notifications_mark_subject(&ana.id, &[NotificationKind::DailyChallenge, NotificationKind::DailyMove], "ch-1", None, at + 5)),
+            q!(
+                harness,
+                notifications_mark_subject(
+                    &ana.id,
+                    &[NotificationKind::DailyAnswered, NotificationKind::DailyMove],
+                    "ch-1",
+                    None,
+                    at + 5
+                )
+            ),
             2,
             "{}",
             harness.name
         );
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at + 5)), 2, "{}", harness.name);
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at + 5)),
-            2,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 10)))
+            subjects(&q!(harness, notifications_page(&ana.id, None, 10)))
                 .into_iter()
                 .filter(|subject| subject == "ch-2")
                 .count(),
@@ -16566,13 +13739,140 @@ mod r4039000_notifications {
         );
     }
 
+    /// R5638000: `notifications_mark_game` marks only its account's unread rows about that daily
+    /// game: `dailyMove` and `dailyEnded` by subject, the accepted `dailyAnswered` by its payload's
+    /// `matchId`. A declined answer, other kinds, other games', other accounts' and read rows stay.
+    async fn r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows(harness: &StoreHarness) {
+        let [ana, bo, cy] = active_profiles(harness).await;
+        let at = harness.now();
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100)
+        );
+        q!(harness, notifications_mark_read(&ana.id, None, at + 1));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyEnded, Some(&bo.id), "game-1", at + 2),
+                100
+            )
+        );
+        q!(harness, notifications_add(&answered(&ana.id, Some(&bo.id), "ch-9", Some("game-1"), at + 2), 100));
+        q!(harness, notifications_add(&answered(&ana.id, Some(&bo.id), "ch-8", None, at + 2), 100));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), "game-1", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "ch-7", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "req-1", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendAccepted, Some(&bo.id), "fr-1", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), "lobby-1", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-2", at + 2),
+                100
+            )
+        );
+        q!(harness, notifications_add(&answered(&ana.id, Some(&bo.id), "ch-6", Some("game-2"), at + 2), 100));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&cy.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at + 2),
+                100
+            )
+        );
+        q!(harness, notifications_add(&answered(&cy.id, Some(&bo.id), "ch-5", Some("game-1"), at + 2), 100));
+        assert_eq!(q!(harness, notifications_page(&ana.id, None, 20)).len(), 12, "{}", harness.name);
+
+        assert_eq!(q!(harness, notifications_mark_game(&ana.id, "game-1", at + 3)), 3, "{}", harness.name);
+        let anas = q!(harness, notifications_page(&ana.id, None, 20));
+        let read_at = |kind: NotificationKind, subject: &str| {
+            anas.iter()
+                .filter(|row| row.kind == kind && row.subject.as_deref() == Some(subject))
+                .map(|row| row.read_at)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            read_at(NotificationKind::DailyMove, "game-1"),
+            vec![Some(at + 3), Some(at + 1)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        assert_eq!(
+            read_at(NotificationKind::DailyEnded, "game-1"),
+            vec![Some(at + 3)],
+            "{}: {anas:?}",
+            harness.name
+        );
+        let accept = anas
+            .iter()
+            .find(|row| row.kind == NotificationKind::DailyAnswered && row.subject.as_deref() == Some("ch-9"))
+            .expect("the accepted answer");
+        assert_eq!(accept.read_at, Some(at + 3), "{}: {anas:?}", harness.name);
+        for (kind, subject) in [
+            (NotificationKind::DailyAnswered, "ch-8"),
+            (NotificationKind::ReplayShared, "game-1"),
+            (NotificationKind::DailyChallenge, "ch-7"),
+            (NotificationKind::FriendRequest, "req-1"),
+            (NotificationKind::FriendAccepted, "fr-1"),
+            (NotificationKind::LobbyInvite, "lobby-1"),
+            (NotificationKind::DailyMove, "game-2"),
+            (NotificationKind::DailyAnswered, "ch-6"),
+        ] {
+            assert_eq!(read_at(kind, subject), vec![None], "{}: {kind:?} {subject}", harness.name);
+        }
+        let cys = q!(harness, notifications_page(&cy.id, None, 10));
+        assert!(cys.iter().all(|row| row.read_at.is_none()), "{}: {cys:?}", harness.name);
+        assert_eq!(q!(harness, notifications_mark_game(&ana.id, "game-1", at + 4)), 0, "{}", harness.name);
+        assert_eq!(
+            q!(harness, notifications_page(&ana.id, None, 20)).len(),
+            12,
+            "{}: nothing deleted",
+            harness.name
+        );
+    }
+
     /// R4233000: `notifications_unread` leaves out a `lobbyInvite` whose lobby is gone, started or
-    /// expired, while other kinds count and the rows stay listed.
+    /// expired; other kinds count and the rows stay listed.
     async fn r4233000_unread_leaves_out_a_dead_lobby_invite(harness: &StoreHarness) {
         use jackioh_server::lobby::store::Lobby;
 
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
+        let [ana, bo] = active_profiles(harness).await;
         let at = harness.now();
         fn lobby(code: &str, host: &str, at: i64, expires_at: i64, started_at: Option<i64>) -> Lobby {
             from(json!({
@@ -16593,170 +13893,328 @@ mod r4039000_notifications {
                 "startedAt": started_at,
             }))
         }
-        assert!(q!(harness, t => t.lobbies_create(&lobby("LOBBAB", &bo.id, at, at + 900_000, None))));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), "LOBBAB", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100));
+        assert!(q!(harness, lobbies_create(&lobby("LOBBAB", &bo.id, at, at + 900_000, None))));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::LobbyInvite, Some(&bo.id), "LOBBAB", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100)
+        );
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            q!(harness, notifications_unread(&ana.id, at)),
             2,
             "{}: an open lobby's invite counts",
             harness.name
         );
 
-        // Started: the invite counts nowhere.
         let started: Lobby = from(spread(
             j(&lobby("LOBBAB", &bo.id, at, at + 900_000, None)),
             json!({ "rev": 1, "startedAt": at + 1 }),
         ));
-        assert!(q!(harness, t => t.lobbies_update(&started, 0)));
+        assert!(q!(harness, lobbies_update(&started, 0)));
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at + 1)),
+            q!(harness, notifications_unread(&ana.id, at + 1)),
             1,
             "{}: a started lobby's invite counts nowhere",
             harness.name
         );
 
-        // Expired, then gone: still nowhere, while the other kind counts.
-        let expired: Lobby = from(spread(
-            j(&started),
-            json!({ "rev": 2, "startedAt": null, "expiresAt": at - 1 }),
-        ));
-        assert!(q!(harness, t => t.lobbies_update(&expired, 1)));
+        let expired: Lobby =
+            from(spread(j(&started), json!({ "rev": 2, "startedAt": null, "expiresAt": at - 1 })));
+        assert!(q!(harness, lobbies_update(&expired, 1)));
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            q!(harness, notifications_unread(&ana.id, at)),
             1,
             "{}: an expired lobby's invite counts nowhere",
             harness.name
         );
-        assert!(q!(harness, t => t.lobbies_delete("LOBBAB")));
+        assert!(q!(harness, lobbies_delete("LOBBAB")));
         assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
+            q!(harness, notifications_unread(&ana.id, at)),
             1,
             "{}: a gone lobby's invite counts nowhere",
             harness.name
         );
 
-        // Nothing deleted, nothing read: both rows stay listed.
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&ana.id, None, 10))),
             vec!["game-1", "LOBBAB"],
             "{}",
             harness.name
         );
     }
 
-    /// R4348000: `notifications_delete_between` deletes only the rows whose recipient is one
-    /// of the two and whose actor is the other, either way, read or not: a third party's rows
-    /// and rows with no actor stay, and a second call deletes nothing.
+    /// R4348000: `notifications_delete_between` deletes only rows whose recipient is one of the two
+    /// and whose actor is the other, either way, read or not; a second call deletes nothing.
     async fn r4348000_delete_between_removes_only_the_pairs_rows_either_way(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
-        let cy = active_profile(harness, None).await;
+        let [ana, bo, cy] = active_profiles(harness).await;
         let at = harness.now();
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "ab", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::FriendAccepted, Some(&ana.id), "ba", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::FriendRequest, Some(&cy.id), "ac", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::FriendRequest, Some(&cy.id), "bc", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&cy.id, NotificationKind::FriendRequest, Some(&bo.id), "cb", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, None, "sys", at), 100));
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
-            3,
-            "{}",
-            harness.name
+        // `friendAccepted` counts without a request behind it (R5535000).
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendAccepted, Some(&bo.id), "ab", at),
+                100
+            )
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&bo.id, at)),
-            2,
-            "{}",
-            harness.name
+        q!(
+            harness,
+            notifications_add(
+                &notice(&bo.id, NotificationKind::FriendAccepted, Some(&ana.id), "ba", at),
+                100
+            )
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_delete_between(&ana.id, &bo.id)),
-            2,
-            "{}",
-            harness.name
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendAccepted, Some(&cy.id), "ac", at),
+                100
+            )
         );
+        q!(
+            harness,
+            notifications_add(&notice(&bo.id, NotificationKind::FriendAccepted, Some(&cy.id), "bc", at), 100)
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&cy.id, NotificationKind::FriendAccepted, Some(&bo.id), "cb", at), 100)
+        );
+        q!(harness, notifications_add(&notice(&ana.id, NotificationKind::DailyEnded, None, "sys", at), 100));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 3, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&bo.id, at)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_delete_between(&ana.id, &bo.id)), 2, "{}", harness.name);
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&ana.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&ana.id, None, 10))),
             vec!["sys", "ac"],
             "{}",
             harness.name
         );
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&bo.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&bo.id, None, 10))),
             vec!["bc"],
             "{}",
             harness.name
         );
         assert_eq!(
-            subjects(&q!(harness, t => t.notifications_page(&cy.id, None, 10))),
+            subjects(&q!(harness, notifications_page(&cy.id, None, 10))),
             vec!["cb"],
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&ana.id, at)),
-            2,
-            "{}",
-            harness.name
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&bo.id, at)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_delete_between(&ana.id, &bo.id)), 0, "{}", harness.name);
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-9", at), 100)
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_unread(&bo.id, at)),
-            1,
-            "{}",
-            harness.name
-        );
-        assert_eq!(
-            q!(harness, t => t.notifications_delete_between(&ana.id, &bo.id)),
-            0,
-            "{}",
-            harness.name
-        );
-        // A read row between the two goes too.
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-9", at), 100));
-        q!(harness, t => t.notifications_mark_read(&ana.id, None, at + 1));
-        assert_eq!(
-            q!(harness, t => t.notifications_delete_between(&ana.id, &bo.id)),
-            1,
-            "{}",
-            harness.name
-        );
+        q!(harness, notifications_mark_read(&ana.id, None, at + 1));
+        assert_eq!(q!(harness, notifications_delete_between(&ana.id, &bo.id)), 1, "{}", harness.name);
     }
 
-    /// R5476000: `notifications_invitees` lists every profile whose feed holds a `lobbyInvite`
-    /// about one lobby code, read or not, and none holding another kind or another code about.
+    /// R5476000: `notifications_invitees` lists every profile whose feed holds a `lobbyInvite` about
+    /// one lobby code, read or not, and none holding another kind or code.
     async fn r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby(harness: &StoreHarness) {
-        let ana = active_profile(harness, None).await;
-        let bo = active_profile(harness, None).await;
-        let cy = active_profile(harness, None).await;
+        let [ana, bo, cy] = active_profiles(harness).await;
         let at = harness.now();
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
-        q!(harness, t => t.notifications_add(&notice(&bo.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at), 100));
-        // Bo reads the feed, Ana does not: both still hold the tab invite.
-        q!(harness, t => t.notifications_mark_read(&bo.id, None, at + 1));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "LOBBAB", at + 2), 100));
-        q!(harness, t => t.notifications_add(&notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "OTHER", at + 3), 100));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&bo.id, NotificationKind::LobbyInvite, Some(&cy.id), "LOBBAB", at),
+                100
+            )
+        );
+        q!(harness, notifications_mark_read(&bo.id, None, at + 1));
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyMove, Some(&cy.id), "LOBBAB", at + 2),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::LobbyInvite, Some(&cy.id), "OTHER", at + 3),
+                100
+            )
+        );
         let mut holding = vec![ana.id.clone(), bo.id.clone()];
         holding.sort();
-        assert_eq!(
-            q!(harness, t => t.notifications_invitees("LOBBAB")),
-            holding,
+        assert_eq!(q!(harness, notifications_invitees("LOBBAB")), holding, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_invitees("OTHER")), vec![ana.id.clone()], "{}", harness.name);
+        assert_eq!(q!(harness, notifications_invitees("MISSING")), Vec::<String>::new(), "{}", harness.name);
+    }
+
+    /// R5535000: `notifications_unread` counts a `friendRequest` only while its request to the row's
+    /// owner is there, and a `dailyChallenge` only while its challenge is open and unlapsed at `now`;
+    /// a subject that is no id or names another account's counts nowhere. Other kinds count.
+    async fn r5535000_unread_counts_a_request_or_challenge_only_while_it_waits(harness: &StoreHarness) {
+        use jackioh_server::db::store::{
+            DailyInviteKind, DailyInviteRow, DailyInviteState, FriendRequestRow, QueueMode,
+        };
+        let [ana, bo, cy] = active_profiles(harness).await;
+        let at = harness.now();
+        let request = FriendRequestRow {
+            id: id(),
+            from_profile: bo.id.clone(),
+            to_profile: ana.id.clone(),
+            created_at: at,
+        };
+        assert!(q!(harness, friends_request_create(&request)), "{}", harness.name);
+        let challenge = DailyInviteRow {
+            id: id(),
+            kind: DailyInviteKind::Challenge,
+            from_profile: bo.id.clone(),
+            to_profile: Some(ana.id.clone()),
+            mode: QueueMode::Bo1,
+            per_move_days: 3,
+            choice: json!({ "deck": { "name": "Aggro", "cards": ["core-001", "core-002"] } }),
+            state: DailyInviteState::Open,
+            match_id: None,
+            created_at: at,
+            expires_at: at + 60_000,
+        };
+        assert!(q!(harness, daily_invites_create(&challenge, at)), "{}", harness.name);
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), &request.id, at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), &challenge.id, at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::FriendRequest, Some(&bo.id), "not-a-request", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::DailyChallenge, Some(&bo.id), "not-a-challenge", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::DailyMove, Some(&bo.id), "game-1", at), 100)
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&cy.id, NotificationKind::FriendRequest, Some(&bo.id), &request.id, at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&cy.id, NotificationKind::DailyChallenge, Some(&bo.id), &challenge.id, at),
+                100
+            )
+        );
+
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 3, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&cy.id, at)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at + 60_000)), 2, "{}", harness.name);
+        assert!(q!(harness, friends_request_delete(&request.id)), "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 2, "{}", harness.name);
+        assert!(
+            q!(harness, daily_invites_close(&challenge.id, DailyInviteState::Cancelled, None)).is_some(),
             "{}",
             harness.name
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_invitees("OTHER")),
-            vec![ana.id.clone()],
-            "{}",
-            harness.name
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 1, "{}", harness.name);
+        let anas = q!(harness, notifications_page(&ana.id, None, 10));
+        assert_eq!(anas.len(), 5, "{}: {anas:?}", harness.name);
+        assert!(anas.iter().all(|row| row.read_at.is_none()), "{}: {anas:?}", harness.name);
+    }
+
+    /// R5604000: `notifications_unread` counts a `replayShared` only while its share is held: a
+    /// take-back, an unfriending and the purge of a logless match's share each stop it, while the
+    /// other seat's row keeps counting; a subject naming no share counts nowhere.
+    async fn r5604000_unread_counts_a_share_only_while_it_is_held(harness: &StoreHarness) {
+        use jackioh_server::db::store::ReplayShare;
+        let [ana, bo, cy] = active_profiles(harness).await;
+        let at = harness.now();
+        let over = id();
+        q!(harness, matches_create(&match_row(&over, &ana.id, &bo.id, harness, at)));
+        q!(harness, matches_append_actions(&[action_row(&over, 1, "p1", "n1", at)]));
+        let logless = id();
+        let share = |match_id: &str, sharer: &str| ReplayShare {
+            match_id: match_id.to_string(),
+            sharer: sharer.to_string(),
+            friend: ana.id.clone(),
+            created_at: at,
+        };
+        q!(harness, shares_put(&share(&over, &bo.id)));
+        q!(harness, shares_put(&share(&logless, &bo.id)));
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at), 100)
         );
-        assert_eq!(
-            q!(harness, t => t.notifications_invitees("MISSING")),
-            Vec::<String>::new(),
-            "{}",
-            harness.name
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), &logless, at),
+                100
+            )
         );
+        q!(
+            harness,
+            notifications_add(
+                &notice(&ana.id, NotificationKind::ReplayShared, Some(&bo.id), "not-a-share", at),
+                100
+            )
+        );
+        q!(
+            harness,
+            notifications_add(&notice(&cy.id, NotificationKind::ReplayShared, Some(&bo.id), &over, at), 100)
+        );
+
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 2, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&cy.id, at)), 0, "{}", harness.name);
+        q!(harness, shares_remove(&over, &bo.id, &ana.id));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, shares_purge_orphaned()), 1, "{}", harness.name);
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 0, "{}", harness.name);
+        q!(harness, shares_put(&share(&over, &bo.id)));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 1, "{}", harness.name);
+        q!(harness, shares_remove_between(&bo.id, &ana.id));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 0, "{}", harness.name);
+        q!(harness, shares_put(&share(&over, &bo.id)));
+        q!(harness, shares_put(&share(&over, &cy.id)));
+        q!(
+            harness,
+            notifications_add(&notice(&ana.id, NotificationKind::ReplayShared, Some(&cy.id), &over, at), 100)
+        );
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 2, "{}", harness.name);
+        q!(harness, shares_remove(&over, &bo.id, &ana.id));
+        assert_eq!(q!(harness, notifications_unread(&ana.id, at)), 1, "{}", harness.name);
+        let anas = q!(harness, notifications_page(&ana.id, None, 10));
+        assert_eq!(anas.len(), 4, "{}: {anas:?}", harness.name);
+        assert!(anas.iter().all(|row| row.read_at.is_none()), "{}: {anas:?}", harness.name);
     }
 
     both_stores!(
@@ -16766,8 +14224,11 @@ mod r4039000_notifications {
         r4039000_purge_drops_rows_before_its_cutoff,
         r4039000_a_deleted_profile_takes_its_rows_both_ways,
         r4233000_mark_subject_marks_only_matching_kind_subject_and_actor,
+        r5638000_mark_game_marks_only_its_games_move_ended_and_accept_rows,
         r4233000_unread_leaves_out_a_dead_lobby_invite,
         r4348000_delete_between_removes_only_the_pairs_rows_either_way,
         r5476000_invitees_lists_every_profile_holding_an_invite_for_its_lobby,
+        r5535000_unread_counts_a_request_or_challenge_only_while_it_waits,
+        r5604000_unread_counts_a_share_only_while_it_is_held,
     );
 }

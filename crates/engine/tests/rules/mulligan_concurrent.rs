@@ -1,14 +1,11 @@
 //! The concurrent mulligan and the draw offer's lifetime (SPEC §2.1, §2.5, §10.1, §10.8, R265–R269).
 //!
-//!  - R265: both seats' mulligans open at once, either may answer first, and the second answer
-//!    resolves both in seat order — so the game is the same whichever seat answered first, and a
-//!    state waiting on one answer survives JSON and replays exactly.
+//!  - R265: both mulligans open at once; the second answer resolves both in seat order.
 //!  - R266: an answer is sealed: the other seat learns only that it is in.
-//!  - R267: a sealed answer is read at resolution, against the hand as it stands then.
-//!  - R268: a timed-out mulligan keeps the whole hand, and only the timing-out seat's.
-//!  - R269: a draw offer stands until it is answered or its offerer's turn ends, both seats see it,
-//!    and one that lapses blocks nothing.
-//!  - R36: a declined offer's block shows on its offerer's view alone, as the turns it still covers.
+//!  - R267: a sealed answer is read against the hand at resolution.
+//!  - R268: a timed-out mulligan keeps the timing-out seat's whole hand.
+//!  - R269: a draw offer stands until answered or its offerer's turn ends.
+//!  - R36: a declined offer's block shows on its offerer's view alone.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -21,7 +18,7 @@ use crate::rules::fixtures::scripts::{hinder, super_virus};
 
 const SEATS: [PlayerId; 2] = [P1, P2];
 
-/// A random subset of the seat's offered cards, drawn from the test's own stream.
+/// A random subset of the seat's offered cards, from the test's own stream.
 fn some_keep(state: &GameState, player: PlayerId, pick: &mut Rng) -> Vec<String> {
     let prompt = mulligan_prompt_for(state, player).unwrap_or_else(|| panic!("{player} owes no mulligan"));
     prompt
@@ -37,7 +34,7 @@ struct Answered {
     log: Vec<Action>,
 }
 
-/// Both seats answer, in `order`, each with its keep list; the log is what a table would record.
+/// Both seats answer in `order`; the log is what a table records.
 fn answer_in(begun: &GameState, order: &[PlayerId], keep: &PerPlayer<Vec<String>>) -> Answered {
     let mut state = begun.clone();
     let mut log: Vec<Action> = Vec::new();
@@ -101,9 +98,9 @@ mod r265_the_mulligans_are_open_at_once {
     #[test]
     fn r265_the_order_does_not_matter_with_cast_on_draw_replacements_and_a_handicapped_seat_either() {
         setup_catalog();
-        // Hinder and Super-Virus are cast when drawn, so replacement draws cast, draw the match rng and
-        // touch both seats (§2.4, R70); a Hard seat mulligans four cards as p1 (R182). Super-Virus is a
-        // token, so it joins each library after the decks are checked.
+        // Hinder and Super-Virus cast when drawn, so replacements cast, draw the match rng and touch both
+        // seats (§2.4, R70); a Hard p1 mulligans four (R182). Super-Virus is a token, so it joins each
+        // library after the deck check.
         let hard = AI_DIFFICULTY.hard;
         let handicaps = PerPlayerOpt {
             p1: Some(hard),
@@ -126,7 +123,7 @@ mod r265_the_mulligans_are_open_at_once {
                 game.players[seat].library.push(virus);
             }
             let begun = begin_game(&game).state;
-            // Every opening card goes back, so each seat draws as many replacements as it can.
+            // Every opening card goes back, so each seat draws all it can.
             let keep = PerPlayer {
                 p1: Vec::new(),
                 p2: Vec::new(),
@@ -145,7 +142,7 @@ mod r265_the_mulligans_are_open_at_once {
                 casts += 1;
             }
         }
-        // Not vacuous: some of these setups cast a replacement.
+        // Not vacuous: some setups cast a replacement.
         assert!(casts > 0);
     }
 
@@ -225,7 +222,7 @@ mod r266_an_answer_is_sealed_until_both_are_in {
 
         assert_eq!(ids(&kept_none.players.p1.hand), hand);
 
-        // p2's view is the same whatever p1 chose (§9.1, rule 7): p1 is ready, and that is all.
+        // p2's view is the same whatever p1 chose (§9.1, rule 7): p1 is ready, no more.
         let seen = view_for(&kept_all, P2);
         assert_eq!(view_for(&kept_none, P2), seen);
         assert_eq!(
@@ -250,7 +247,7 @@ mod r266_an_answer_is_sealed_until_both_are_in {
                 .contains("\"kept\"")
         );
 
-        // p1 sees its own answer and waits on p2's, whose options it is never shown.
+        // p1 sees its own answer, never p2's options.
         let own = view_for(&kept_none, P1);
         assert_eq!(
             own.mulligan,
@@ -273,7 +270,7 @@ mod r266_an_answer_is_sealed_until_both_are_in {
             Some(hand.clone())
         );
 
-        // An answer is a set (R221): two spellings of one answer are one state.
+        // An answer is a set (R221): two spellings are one state.
         let two_cards: Vec<String> = hand[..2].to_vec();
         let mut reversed = two_cards.clone();
         reversed.reverse();
@@ -316,8 +313,8 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
     fn r267_returns_only_the_offered_cards_it_did_not_keep_that_are_still_in_the_hand_a_card_that_arrived_since_stays()
      {
         setup_catalog();
-        // A cast-on-draw card that reaches into the other seat's hand: it discards one of its cards at
-        // random and gives it a new one. p1's replacement draw casts it before p2's answer resolves.
+        // A cast-on-draw card that discards a random card from the other hand and gives a new one; p1's
+        // replacement draw casts it before p2's answer resolves.
         let meddler: CardDef = json_as(json!({
             "id": "fx-r267-meddler",
             "index": "R267",
@@ -374,7 +371,7 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
             &state,
             input(json!({ "type": "mulligan", "keep": [kept], "playerId": "p2" })),
         );
-        // p1 returns one card; its replacement is the meddler, cast as it is drawn (§2.4, R70).
+        // p1 returns one card; the meddler replaces it, cast as drawn (§2.4, R70).
         let p1_keep: Vec<String> = ids(&state.players.p1.hand[1..]);
         state = act(
             &state,
@@ -398,7 +395,7 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
             "the card the meddler gave p2 is still in its hand"
         );
         assert!(ids(&side.hand).contains(&kept));
-        // Returned: the offered cards p2 did not keep, less the one the meddler discarded.
+        // Returned: the offered cards p2 did not keep, less the meddler's discard.
         let returned: Vec<String> = offered
             .iter()
             .filter(|id| **id != kept && !discarded.contains(id))
@@ -408,7 +405,7 @@ mod r267_a_sealed_answer_is_read_against_the_hand_at_resolution {
             assert!(!side.hand.iter().any(|card| &card.id == id));
             assert!(side.library.iter().any(|card| &card.id == id));
         }
-        // The kept card, the new one, a replacement for each returned card, and The Coin if dealt.
+        // The kept card, the new one, a replacement per returned card, The Coin if dealt.
         let coins = side.hand.iter().filter(|card| card.def_id == "t-coin").count();
         assert_eq!(side.hand.len(), 2 + returned.len() + coins);
     }
@@ -437,7 +434,7 @@ mod r268_a_mulligan_whose_clock_runs_out {
         assert_eq!(timed.state.rng_cursor, begun.rng_cursor);
         assert_eq!(timed.state.turn, 0);
 
-        // A second expiry for a seat that has answered does nothing at all.
+        // A second expiry for an answered seat does nothing.
         let again = reduce(
             &timed.state,
             &Action::new(ActionBody::Timeout, P2, "r268-p2-again"),
@@ -446,7 +443,7 @@ mod r268_a_mulligan_whose_clock_runs_out {
         assert_eq!(again.state.mulligan, timed.state.mulligan);
         assert_eq!(again.state.rng_cursor, timed.state.rng_cursor);
 
-        // The other seat's expiry answers its own the same way, and the game begins with both hands.
+        // The other seat's expiry answers its own alike; the game begins.
         let p1_hand: Vec<String> = ids(&begun.players.p1.hand);
         let started = reduce(&again.state, &Action::new(ActionBody::Timeout, P1, "r268-p1"));
         assert_eq!(started.error, None);
@@ -497,7 +494,7 @@ mod r269_a_draw_offer_s_lifetime {
                 .any(|action| action.action_type() == ActionType::OfferDraw)
         );
 
-        // p1 plays on and ends the turn without an answer: the offer lapses.
+        // p1 ends the turn without an answer: the offer lapses.
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         for seat in SEATS {
             assert!(view_for(&state, seat).draw_offer.is_none());
@@ -515,12 +512,12 @@ mod r269_a_draw_offer_s_lifetime {
         );
         assert_eq!(state.players.p1.draw_offer.blocked_until, None);
 
-        // A lapsed offer is not a declined one: p1 may offer again on its next turn (R36 blocks a decline).
+        // Lapsed is not declined: p1 may offer again next turn (R36 blocks a decline).
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p2" })));
         assert_eq!(state.active, P1);
         assert!(legal_actions(&state, P1).contains(&ActionBody::OfferDraw));
 
-        // An answered offer is gone at once, from both views.
+        // An answered offer leaves both views at once.
         state = act(&state, input(json!({ "type": "offerDraw", "playerId": "p1" })));
         state = act(
             &state,
@@ -581,7 +578,7 @@ mod r269_a_draw_offer_s_lifetime {
     #[test]
     fn r36_a_declined_offer_names_its_offerer_s_blocked_turns_on_their_view_alone_until_the_block_lifts() {
         let mut state = playing("r36-view");
-        // R82 must not end a turn by itself: the test ends each one.
+        // R82 must not end a turn by itself: the test ends each.
         for seat in SEATS {
             state.players[seat].auto_end_turn = Some(false);
         }
@@ -596,8 +593,8 @@ mod r269_a_draw_offer_s_lifetime {
             input(json!({ "type": "answerDraw", "accept": false, "playerId": "p2" })),
         );
 
-        // Now (the decline's own turn, not counted), then after each turn end: each count holds through
-        // the opponent's turn and p1's next one, and the block is gone once p1's last blocked turn ends.
+        // Now (the decline's turn, uncounted), then after each turn end: each count holds through the
+        // opponent's turn and p1's next; the block goes when p1's last blocked turn ends.
         let mut expected = vec![Some(DRAW_OFFER_BLOCK_TURNS)];
         for left in (1..=DRAW_OFFER_BLOCK_TURNS).rev() {
             expected.extend([Some(left), Some(left)]);
@@ -613,13 +610,13 @@ mod r269_a_draw_offer_s_lifetime {
                 blocked,
                 "checkpoint {at}"
             );
-            // CLAUDE.md rule 7, BUILD M3-T6's stringify check: p2's view names nothing of p1's block.
+            // CLAUDE.md rule 7, BUILD M3-T6's stringify check: p2's view names nothing of the block.
             let theirs = serde_json::to_string(&view_for(&state, P2)).expect("a PlayerView serializes");
             assert!(
                 !theirs.contains("drawOfferBlockedTurns"),
                 "checkpoint {at}: {theirs}"
             );
-            // R36 still decides: on p1's turn the offer is refused exactly while the view counts a block.
+            // R36 still decides: on p1's turn the offer is refused exactly while a block is counted.
             if state.active == P1 {
                 assert_eq!(
                     legal_actions(&state, P1).contains(&ActionBody::OfferDraw),

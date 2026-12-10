@@ -1,20 +1,14 @@
-//! SPEC §8.12 S+ #20 B-Patch, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Epic.
-//!   Base:    "Cast on draw: Flip a coin. Heads: Buff every card on the field and in both hands.
-//!            Tails: Nerf them."
-//!   Radiant: "Lucky 1" and the same.
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`): the one coin is flipped in the Cry, so every card
-//! the walk reaches is Buffed or every one Nerfed, never a mix (R3557000). Heads is the Buff, so Lucky 1
-//! (catalog data on the Radiant face) gives the second flip that keeps heads (R1440). A card that
-//! cannot be Buffed or Nerfed is skipped by the verb. A hand's and a deck's changes are silent to the
-//! other seat (R440). Declares no numbers.
+//! SPEC §8.12 S+ #20 B-Patch (R1420, R3535000).
+//! Cast on draw (§6.2): one coin flipped in the Cry, so every card is Buffed or every one Nerfed
+//! (R3557000). Heads is the Buff, so Lucky 1 gives the second flip keeping heads (R1440). Unchangeable
+//! cards are skipped by the verb; hand and deck changes are silent to the other seat (R440).
 
 use jackioh_engine::effects::{degrade, upgrade};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-020";
 
-/// The card's Lucky X, printed plus given (R1438), plus its controller's Luck (R987).
+/// Its Lucky X, printed plus given (R1438), plus its controller's Luck (R987).
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_.as_ref().map_or(0, |own| lucky_on(ctx.sink.state, own)) + luck_of(ctx.sink.state, ctx.controller)
 }
@@ -26,7 +20,6 @@ fn patch() -> Script {
             ..StaticFlags::default()
         }),
         cry: Some(hook(|ctx| {
-            // One flip for the whole effect (R3557000); heads Buffs.
             let lucky = lucky_of(ctx);
             let scope = json!({ "side": "any", "zones": ["field", "hand"] });
             if ctx.rng.lucky_coin(lucky) {
@@ -40,23 +33,18 @@ fn patch() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Lucky 1 is the Radiant face's printed keyword: catalog data.
     let base = patch();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S+ #20 B-Patch — SPEC §8.12 row 20 (R3557000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const NETHER: &str = "core-088"; // Twisting Nether: a Spell with nothing a Nerf could take away.
+    const BODY: &str = "core-019";
 
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -74,7 +62,6 @@ mod tests {
         events.iter().filter(|event| event.event_type().as_str() == kind).count()
     }
 
-    /// The (upgraded, degraded) counts the draw of B-Patch leaves.
     fn flipped(seed: &str, radiant: bool) -> (usize, usize) {
         let mut s = board(seed, radiant);
         s.start_turn();
@@ -90,9 +77,67 @@ mod tests {
             let (up, down) = flipped(seed, false);
             let (wanted, other) = if buff { (up, down) } else { (down, up) };
             assert_eq!(other, 0, "{seed}: no card got the other change");
-            // p1's two units' worth: its field Menace and the drawn-over hand cards, p2's field and hand,
-            // 
+            // p1's two units' worth: field Menace and drawn-over hand cards, p2's field and hand.
             assert!(wanted >= 5, "{seed}: every field card and every hand card changed ({wanted})");
+        }
+    }
+
+    /// Every card plain, so each card in the scope takes the change: two sides' hands and fields
+    /// against their libraries and graveyards.
+    fn scope_board(seed: &str, radiant: bool) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [VANILLA, VANILLA],
+                "field": [VANILLA, VANILLA],
+                "graveyard": [VANILLA],
+                "library": [{ "def": ID, "radiant": radiant }, VANILLA, VANILLA],
+            },
+            "p2": {
+                "hand": [VANILLA, VANILLA],
+                "field": [VANILLA],
+                "graveyard": [VANILLA],
+                "library": [VANILLA, VANILLA, VANILLA],
+            },
+        }))
+    }
+
+    #[test]
+    fn r3557000_it_changes_every_field_and_hand_card_of_both_sides_and_no_library_or_graveyard_card() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for buff in [true, false] {
+                let seed = seed_where(&format!("r3557000-scope-{radiant}-{buff}"), |seed| {
+                    let mut s = scope_board(seed, radiant);
+                    s.start_turn();
+                    (count(s.events(), "upgraded") > 0) == buff
+                });
+                let mut s = scope_board(&seed, radiant);
+                let mut inside = Vec::new();
+                let mut outside = Vec::new();
+                for player in [P1, P2] {
+                    inside.extend(s.hand(player).into_iter().map(|card| card.id));
+                    for lane in 1..=5 {
+                        inside.extend(s.unit(player, lane).map(|card| card.id));
+                        inside.extend(s.backrow(player, lane).map(|card| card.id));
+                    }
+                    for zone in ["library", "graveyard"] {
+                        outside.extend(
+                            s.pile(player, zone).into_iter().filter(|card| card.def_id != ID).map(|card| card.id),
+                        );
+                    }
+                }
+                s.start_turn();
+                let up = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
+                let down = collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone());
+                let (mut changed, other) = if buff { (up, down) } else { (down, up) };
+                let case = format!("{seed}: radiant {radiant}, buff {buff}");
+                assert!(other.is_empty(), "{case}: no card got the other change ({other:?})");
+                assert!(outside.iter().all(|id| !changed.contains(id)), "{case}: no library or graveyard card");
+                changed.sort();
+                inside.sort();
+                assert_eq!(changed, inside, "{case}: every field and hand card of both sides, once each");
+            }
         }
     }
 
@@ -103,7 +148,7 @@ mod tests {
         let mut s = board(&seed, false);
         s.start_turn();
         let nether = s.card(NETHER).id.clone();
-        // R440: a card no change reaches draws the bare cue `none`, as every hidden card's change does.
+        // R440: a card no change reaches draws the bare cue `none`.
         let touched = s
             .events()
             .iter()
@@ -119,20 +164,17 @@ mod tests {
         let buffed = seed_where("r3557000-radiant", |seed| flipped(seed, true).0 > 0);
         let (up, down) = flipped(&buffed, true);
         assert!(up > 0 && down == 0);
-        // Lucky 1: the Radiant face flips twice and keeps heads, so it Buffs more often than the base face.
         let seeds: Vec<String> = (0..40).map(|n| format!("r3557000-lucky-{n}")).collect();
         let base = seeds.iter().filter(|seed| flipped(seed, false).0 > 0).count();
         let lucky = seeds.iter().filter(|seed| flipped(seed, true).0 > 0).count();
         assert!(lucky > base, "Lucky 1 buffs more often: {lucky} against {base}");
     }
 
-    /// R987, R1440: its controller's Luck flips that many more coins, heads kept. No card gives Luck since
-    /// R3140000, so Feng Shui's kept v0.5.11r script, "You have Luck 1", lends it, against today's Feng
-    /// Shui on the same board and seeds: Luck never turns a Buff into a Nerf, and turns some Nerf into a
-    /// Buff.
+    /// R987, R1440: Luck flips more coins, heads kept. No card gives Luck since R3140000, so Feng
+    /// Shui's kept v0.5.11r script lends it: Luck never turns a Buff into a Nerf, and turns some Nerf into a Buff.
     #[test]
     fn r987_its_controllers_luck_flips_one_more_coin_and_keeps_heads() {
-        const FENG_SHUI: &str = "meditative-040"; // Feng Shui: "You have Luck 1" through v0.5.11r
+        const FENG_SHUI: &str = "meditative-040";
         crate::register_all();
         let buffs = |seed: &str| {
             let mut s = scenario(json!({

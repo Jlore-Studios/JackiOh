@@ -91,11 +91,6 @@
         "en": "Tradable\nChoose one. You also win while it holds: hero {health}+ Health; graveyard {graveyard}+ cards; or Units {board}+/{board}+. Draw {draw}."
       }
     },
-    "meditative-021": {
-      "radiant": {
-        "en": "{chance}% chance: Steal your opponent's hand.\nEmbiggened (+1): {paidChance}% instead.\nEnd of turn: Add a Radiant API Key Fishing to hand."
-      }
-    },
     "meditative-022": {
       "base": 1,
       "radiant": 1
@@ -172,14 +167,6 @@
     "meditative-098": {
       "radiant": {
         "en": "Tradable\nChoose an empty lane. Lock the rest until your next turn. This turn, cast Book of Buff on each card put there."
-      }
-    },
-    "meditativeplus-001": {
-      "base": {
-        "en": "Add a random Wincon card to your hand, and a card that helps it win: its plan."
-      },
-      "radiant": {
-        "en": "Add a random Radiant Wincon card to your hand, and its Radiant plan: a card that helps it win."
       }
     },
     "meditativeplus-004": {
@@ -285,10 +272,10 @@
     },
     "stinkyscape-077": {
       "base": {
-        "en": "Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       },
       "radiant": {
-        "en": "Lucky 1, Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       }
     },
     "stinkyscape-087": {
@@ -411,6 +398,12 @@
         "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less.\nEvolves at {zeroes|(0) Cost card|(0) Cost cards} in hand.\nEvolve: Poisonous."
       }
     },
+    "classicplus-073-1": {
+      "radiant": {
+        "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",
+        "zh": "幸运1，突袭，暴怒，先攻，践踏\n攻击一个单位时使其变形成为一个随机经典或经典+单位；幸运保留较弱的那个。"
+      }
+    },
     "stinkyscapeplus-007": {
       "base": {
         "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
@@ -443,20 +436,22 @@
         "en": "Lucky 1\nStart of turn: Gain {mana} mana, draw {card|card|cards}.\nEnd of turn: {chance}% to blow up, {damage} to your hero. Activate: Discard a Thorium: skip it."
       }
     },
-    "stinkyscapeplus-009": {
-      "base": {
-        "en": "Starship Piece\nActivate: A Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      },
-      "radiant": {
-        "en": "Starship Piece\nActivate: A Radiant Drone Interceptor attacks an enemy. Extra turn cooldown.\nActivate: The same, no cooldown."
-      }
-    },
     "stinkyscapeplus-061-1": {
       "base": {
         "en": "Brittle 4\nEnd of turn: Every Unit eats a Shawarma: 1st, +{health} Health; 2nd, Can't attack; 3rd, Can't Defend and Brittle {brittle2}; no more."
       },
       "radiant": {
         "en": "Brittle 4\nEnd of turn: Shawarmas: +{health} Health; Can't attack; Can't Defend, Brittle {brittle2}; no more. Yours eat one.\nActivate: Tribute this."
+      }
+    },
+    "stinkyscapeplus-066": {
+      "base": {
+        "en": "Can't attack, Taunt\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/16; gains Divine Shield on surviving an attack.",
+        "zh": "无法攻击，嘲讽\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/16；在一次攻击中存活时获得圣盾。"
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt, Armor 2\nEnd of turn: Gain Divine Shield.\nEmbiggened (+3): GIGA, 0/32; gains Divine Shield on surviving an attack.",
+        "zh": "无法攻击，嘲讽，护甲2\n回合结束时：获得圣盾。\n加码(+3)：巨型，0/32；在一次攻击中存活时获得圣盾。"
       }
     },
     "stinkyscapeplus-072": {
@@ -469,10 +464,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and at the start of each turn."
+        "en": "Exile your hand, deck, graveyard and board. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn start."
       },
       "radiant": {
-        "en": "Exile your hand, deck and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch one now and each turn end."
+        "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
       }
     },
     "stinkyscapeplus-087": {
@@ -481,14 +476,6 @@
       },
       "radiant": {
         "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
-      }
-    },
-    "stinkyscapeplus-089": {
-      "base": {
-        "en": "Starts last in your deck.\nWhile this is in your deck: When your exile has {card|card|cards}, cast this.\nAdd a random Terminus card to your hand."
-      },
-      "radiant": {
-        "en": "Starts last in your deck.\nWhile this is in your deck: When your exile has {card|card|cards}, cast this.\nAdd a random Radiant Terminus card to your hand."
       }
     },
     "stinkyscapeplus-098": {
@@ -608,6 +595,42 @@
       "radiant": {
         "en": "Immune to Spells\nStart of turn: Get two random Radiant Infinite Assault cards, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       }
+    },
+    "stinkyscapeplusplus-022": {
+      "radiant": {
+        "en": "Durability 4\nActivate: Add a Radiant Scanning Probe mk1.\nActivate: Add a Radiant Scanning Probe mk2.",
+        "zh": "耐久4\n激活：将一张光辉扫描探测器mk1置入你的手牌。\n激活：将一张光辉扫描探测器mk2置入你的手牌。"
+      }
+    },
+    "stinkyscapeplusplus-040": {
+      "base": {
+        "en": "Aura: Your Units have its stance: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Switch stance at random.",
+        "zh": "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：随机切换姿态。"
+      },
+      "radiant": {
+        "en": "Aura: Your Units have the stance you choose: Immune to Spells, Armor 10, Indestructible or Evasive.\nStart of turn: Choose another.",
+        "zh": "光环：你的单位拥有你选择的姿态：法术免疫、护甲10、不可摧毁或闪避。\n回合开始时：选择另一种姿态。"
+      }
+    },
+    "stinkyscapeplusplus-042": {
+      "base": 2,
+      "radiant": 2
+    },
+    "felinorsvshumans-087": {
+      "base": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      },
+      "radiant": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      }
+    },
+    "stinkyscapeplus-082": {
+      "base": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
+      },
+      "radiant": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
+      }
     }
   },
   "long": [
@@ -621,7 +644,6 @@
     "meditative-049-1 radiant",
     "meditative-095 base",
     "meditative-095 radiant",
-    "meditativeplus-001 radiant",
     "core-093 base",
     "core-093 radiant",
     "core-095 base",
@@ -642,6 +664,8 @@
     "felinorsvshumans-100 base",
     "felinorsvshumans-100 radiant",
     "felinorsvshumans-112 base",
-    "felinorsvshumans-112 radiant"
+    "felinorsvshumans-112 radiant",
+    "stinkyscapeplusplus-042 base",
+    "stinkyscapeplusplus-042 radiant"
   ]
 }

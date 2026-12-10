@@ -8,6 +8,7 @@
 // (`galleryBoardOf`: Felinor Fiender's over three Felinors; R3334004 Starfleet Commander's over a
 // Dormant Starship).
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { DORMANT_STARSHIP_ID } from "../../cards/fused.ts";
@@ -779,7 +780,6 @@ type FixtureOf = (view: PlayerView, instanceId: string, player: PlayerId, defId:
 
 const cry = (instanceId: string, player: PlayerId, defId: string): GameEvent => ({ type: "hookResolving", sourceId: instanceId, defId, controller: player, hook: "cry" });
 const fired = (instanceId: string, player: PlayerId, defId: string): GameEvent => ({ type: "trapFired", instanceId, defId, controller: player, row: "backrow", lane: GALLERY_TRAP_LANE });
-const otherOf = (player: PlayerId): PlayerId => (player === "p1" ? "p2" : "p1");
 
 /** R2800000: a board clear's set piece, on the wipe fixture under its hook's marker. */
 const wipeFixture: FixtureOf = (view, instanceId, player, defId) => [cry(instanceId, player, defId), ...motifFixture("wipe", view, instanceId, player)];
@@ -832,13 +832,13 @@ export const SET_PIECE_FIXTURES: { readonly [K in SetPieceKey]: FixtureOf } = {
   ],
   lastExam: (_view, instanceId, player, defId) => [
     cry(instanceId, player, defId),
-    { type: "damage", sourceId: instanceId, targetId: `hero-${otherOf(player)}`, amount: GALLERY_EXAM_DAMAGE, combat: false },
+    { type: "damage", sourceId: instanceId, targetId: `hero-${opponentOf(player)}`, amount: GALLERY_EXAM_DAMAGE, combat: false },
   ],
   eventHorizon: (_view, instanceId, player, defId) => [cry(instanceId, player, defId), { type: "modifierChanged", player, modifierId: "extraTurns", added: true }],
   lastWord: (_view, instanceId, player, defId) => [
     fired(instanceId, player, defId),
     { type: "enteredGraveyard", instanceId, defId, owner: player },
-    { type: "modifierChanged", player: otherOf(player), modifierId: "fx-turn-ends", added: true },
+    { type: "modifierChanged", player: opponentOf(player), modifierId: "fx-turn-ends", added: true },
     { type: "modifierChanged", player, modifierId: "fx-charge", added: true },
   ],
   finalDestination: (view, instanceId, player, defId) => {
@@ -847,12 +847,12 @@ export const SET_PIECE_FIXTURES: { readonly [K in SetPieceKey]: FixtureOf } = {
     return [
       fired(instanceId, player, defId),
       ...GALLERY_LOCKED_LANES.flatMap((lane) =>
-        [otherOf(player), player].flatMap((who) => (["units", "backrow"] as const).map((row): GameEvent => ({ type: "locked", player: who, row, lane }))),
+        [opponentOf(player), player].flatMap((who) => (["units", "backrow"] as const).map((row): GameEvent => ({ type: "locked", player: who, row, lane }))),
       ),
-      ...[player, otherOf(player)].map((who): GameEvent => ({ type: "healthSet", player: who, health: GALLERY_FINAL_HEALTH, sourceId: instanceId })),
+      ...[player, opponentOf(player)].map((who): GameEvent => ({ type: "healthSet", player: who, health: GALLERY_FINAL_HEALTH, sourceId: instanceId })),
       ...(spell === undefined
-        ? [{ type: "discarded", instanceId: "fx-discarded-1", defId: "core-016", owner: otherOf(player) } satisfies GameEvent]
-        : [{ type: "discarded", instanceId: spell.instanceId, defId: spell.defId, owner: otherOf(player) } satisfies GameEvent]),
+        ? [{ type: "discarded", instanceId: "fx-discarded-1", defId: "core-016", owner: opponentOf(player) } satisfies GameEvent]
+        : [{ type: "discarded", instanceId: spell.instanceId, defId: spell.defId, owner: opponentOf(player) } satisfies GameEvent]),
       { type: "enteredGraveyard", instanceId, defId, owner: player },
     ];
   },

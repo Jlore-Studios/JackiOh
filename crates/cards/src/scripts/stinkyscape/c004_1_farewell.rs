@@ -1,21 +1,15 @@
 //! S #4.1 Farewell (SPEC §8.10 row S 4.1, SPEC §7; §3.2, §6.3 Exile, R11, R68, R1839000, R1857002,
-//! R1870001): (4) Spell, Terminus, Token (printed Mythic), one of Olivian Expanse's picks.
-//!   Base:    "Exile all permanents and every card in both graveyards."
-//!   Radiant: "… every card in both graveyards, both hands and both decks."
-//!
-//! Engine: `exile_all_piles` over both sides' unit zones and backrows, in R68's order: each Stack pile
-//! goes whole, the cards it uncovers on the next pass, and a face-down card goes as a face-up one does;
-//! a Dormant card stays, since no effect reaches it (R1839000). Then `exile_matching` over each
-//! graveyard, its caster's first; the Radiant face then each hand and library the same way, so each
-//! player's next draw is a fatigue draw (R1870001). An exile fires no Death (§6.2), and a unit token
-//! ceases to exist (R11).
+//! R1870001).
+//! `exile_all_piles` over both sides' unit zones and backrows in R68's order: a Stack goes whole, what it
+//! uncovers next pass, a face-down card as face-up; a Dormant card stays (R1839000). Then `exile_matching`
+//! per graveyard, caster's first, and on Radiant each hand and library (next draw is fatigue, R1870001).
+//! No Death fires (§6.2); a unit token ceases (R11).
 
 use jackioh_engine::effects::{exile_all_piles, exile_matching};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-004-1";
 
-/// Every card of both players' `zones`, its caster's first.
 fn exile_both(zones: &[&str]) -> [Effect; 2] {
     ["self", "enemy"].map(|player| exile_matching(json_as(json!({ "zones": zones, "player": player }))))
 }
@@ -40,22 +34,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #4.1 Farewell — SPEC §8.10 row S 4.1, BUILD M12 row S 4.1 (R1870001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FAREWELL: &str = "stinkyscape-004-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SHEEPLE: &str = "classic-082"; // Sheeople: Death: draw 1
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
+    const SHEEPLE: &str = "classic-082";
+    const WELL: &str = "core-006";
+    const HONEYPOT: &str = "core-060";
 
     fn farewell(radiant: bool) -> Value {
         json!({ "def": FAREWELL, "radiant": radiant })
@@ -218,21 +204,14 @@ mod tests {
         #[test]
         fn r1870001_radiant_next_draw_is_fatigue() {
             let mut s = board(true);
-            // With both hands and boards gone neither turn holds anything meaningful (R345).
+            // Both hands and boards gone: neither turn holds anything meaningful (R345).
             for player in [P1, P2] {
                 s.state_mut().players[player].auto_end_turn = Some(false);
             }
             s.play(FAREWELL, json!({}));
             s.end_turn();
             assert_eq!(s.state().active, P2);
-            let fatigued: Vec<PlayerId> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Fatigue { player, .. } => Some(*player),
-                    _ => None,
-                })
-                .collect();
+            let fatigued: Vec<PlayerId> = collect_events!(s.last_events(), GameEvent::Fatigue { player, .. } => *player);
             assert_eq!(fatigued, vec![P2], "p2's draw is a fatigue draw");
         }
     }

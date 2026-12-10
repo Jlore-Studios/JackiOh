@@ -1,0 +1,212 @@
+{
+ "packages": [
+  {
+   "name": "jackioh-ai",
+   "manifest_path": "/repo/crates/ai/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-engine",
+   "manifest_path": "/repo/crates/engine/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-cards",
+   "manifest_path": "/repo/crates/cards/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-run",
+   "manifest_path": "/repo/crates/run/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-server",
+   "manifest_path": "/repo/crates/server/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-ai",
+     "path": "/repo/crates/ai"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-shared",
+     "path": "/repo/crates/shared"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-shared",
+   "manifest_path": "/repo/crates/shared/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-ai",
+     "path": "/repo/crates/ai"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-run",
+     "path": "/repo/crates/run"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-tools",
+   "manifest_path": "/repo/crates/tools/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-ai",
+     "path": "/repo/crates/ai"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-run",
+     "path": "/repo/crates/run"
+    },
+    {
+     "name": "jackioh-shared",
+     "path": "/repo/crates/shared"
+    },
+    {
+     "name": "jackioh-wasm-core",
+     "path": "/repo/crates/wasm/core"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-wasm-core",
+   "manifest_path": "/repo/crates/wasm/core/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-ai",
+     "path": "/repo/crates/ai"
+    },
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-run",
+     "path": "/repo/crates/run"
+    },
+    {
+     "name": "jackioh-shared",
+     "path": "/repo/crates/shared"
+    },
+    {
+     "name": "jackioh-run",
+     "path": "/repo/crates/run"
+    },
+    {
+     "name": "jackioh-shared",
+     "path": "/repo/crates/shared"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-wasm",
+   "manifest_path": "/repo/crates/wasm/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-wasm-core",
+     "path": "/repo/crates/wasm/core"
+    }
+   ]
+  },
+  {
+   "name": "jackioh-wasm-c",
+   "manifest_path": "/repo/crates/wasm/c/Cargo.toml",
+   "dependencies": [
+    {
+     "name": "jackioh-cards",
+     "path": "/repo/crates/cards"
+    },
+    {
+     "name": "jackioh-wasm-core",
+     "path": "/repo/crates/wasm/core"
+    },
+    {
+     "name": "jackioh-engine",
+     "path": "/repo/crates/engine"
+    },
+    {
+     "name": "jackioh-shared",
+     "path": "/repo/crates/shared"
+    },
+    {
+     "name": "jackioh-wasm-core",
+     "path": "/repo/crates/wasm/core"
+    }
+   ]
+  }
+ ]
+}

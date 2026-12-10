@@ -5,7 +5,7 @@
 // leaves the list at once (the store's `hide`) and its DELETE waits for the undo window
 // (`undo/hold.ts`); anything that needs it gone first sends the held DELETE at once.
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from "react";
 
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
@@ -480,13 +480,12 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
   // On phones, follow a disappearing half's focus to the newly visible half.
   const railRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const [moveFocus, setMoveFocus] = useState<"editor" | "list" | null>(null);
+  // A fresh object per request, so asking for the same half twice moves the focus twice.
+  const [moveFocus, setMoveFocus] = useState<{ to: "editor" | "list" } | null>(null);
   useEffect(() => {
-    if (moveFocus === null) return;
-    setMoveFocus(null);
-    if (!halvesTakeTurns()) return;
+    if (moveFocus === null || !halvesTakeTurns()) return;
     const target =
-      moveFocus === "editor"
+      moveFocus.to === "editor"
         ? mainRef.current?.querySelector<HTMLElement>(`[data-testid="${WORKSHOP_BACK}"]`)
         : (railRef.current?.querySelector<HTMLElement>('[aria-current="true"]') ??
           railRef.current?.querySelector<HTMLElement>("button"));
@@ -506,7 +505,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
     setOpen(next);
     setView(next === null ? "list" : "editor");
     // Import panels focus their paste fields themselves.
-    if (next !== null && next.kind !== "import" && next.kind !== "trio-import") setMoveFocus("editor");
+    if (next !== null && next.kind !== "import" && next.kind !== "trio-import") setMoveFocus({ to: "editor" });
   };
 
   const newDeck = (): void => {
@@ -519,10 +518,13 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
   // R2118000: the command menu's New deck (`/decks?new=deck`). The query is read off the address
   // itself and dropped first, so a second run of this effect (StrictMode) makes none.
   const asksNewDeck = wantsNewDeck(useSearch());
-  useEffect(() => {
-    if (!asksNewDeck || !wantsNewDeck(window.location.search)) return;
+  const makeAskedDeck = useEffectEvent(() => {
     navigate(paths.decks, { replace: true, force: true });
     newDeck();
+  });
+  useEffect(() => {
+    if (!asksNewDeck || !wantsNewDeck(window.location.search)) return;
+    makeAskedDeck();
   }, [asksNewDeck]);
 
   // #2096: trios name decks by id (R252), so every trio naming the original still does.
@@ -541,7 +543,7 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
 
   const backToList = (): void => {
     setView("list");
-    setMoveFocus("list");
+    setMoveFocus({ to: "list" });
     setHistory((current) => emptyHistory(current.deckId));
   };
 
@@ -568,18 +570,17 @@ export default function DeckWorkshop(props: DeckWorkshopProps): ReactElement {
     store.updateDeck(openDeck.id, step.patch);
   };
 
-  // #2099: the keys, outside text fields; a ref, as ReplayPlayer's arrows, holds this render's history.
-  const historyKeys = useRef<(event: KeyboardEvent) => void>(() => undefined);
-  historyKeys.current = (event) => {
+  // #2099: the keys, outside text fields; an effect event reads the latest render's history.
+  const historyKeys = useEffectEvent((event: KeyboardEvent): void => {
     const asked = historyKey(event);
     if (asked === null || openDeck === null || event.defaultPrevented || inTextField(event.target)) return;
     event.preventDefault();
     if (asked === "undo") undo();
     else redo();
-  };
+  });
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => {
-      historyKeys.current(event);
+      historyKeys(event);
     };
     window.addEventListener("keydown", listener);
     return () => {

@@ -10,18 +10,23 @@
 // bearer to the socket (R194, R1115000); the gate keys the route by the provider session, so a new
 // session opens a new socket.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody } from "@jackioh/shared";
 import { DISCONNECT_GRACE_SECONDS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
 
-import { getAudioEngine } from "../audio/index.ts";
+import { BoardScopeContext } from "../audio/boardScope.ts";
+import { getAudioEngine, useTurnClockAlarm } from "../audio/index.ts";
+import type { AudioScope } from "../audio/types.ts";
 import { CatalogContext } from "../game/catalog.ts";
+import { useFrameFor, useReducedMotion } from "../game/Clock.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import { connectionWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
+import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
@@ -69,8 +74,8 @@ function ConnectionLine({ state, onReconnect }: { state: DuosConnection; onRecon
   );
 }
 
-/** B38: the round clock, beside End turn, while a round is running on one. */
-function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement | null {
+/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
+function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
   useEffect(() => {
@@ -82,18 +87,80 @@ function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement
       window.clearInterval(timer);
     };
   }, [deadline]);
-  if (clock === null) return null;
-  const left = remainingMs(deadline, clock);
+  return clock === null ? null : remainingMs(deadline, clock);
+}
+
+/**
+ * B38: the round clock, beside End turn, while a round is running on one. R6224000: it reads R439's last 30
+ * seconds (`data-urgency`) on every seat that sees it, as the 1v1 turn clock's line does.
+ */
+function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement | null {
+  const left = useRoundLeft(clock);
+  const reduced = useReducedMotion();
   if (left === null) return null;
+  const seconds = Math.ceil(left / MS_PER_SECOND);
   return (
     <span
       className="clock turn-mechanism-clock duos-clock"
       data-testid={duosTestid.clock}
       data-ms={Math.round(left)}
+      data-urgency={urgencyLevelFor(left)}
+      data-motion={reduced ? "reduced" : "full"}
       title={t("Time left in this round")}
     >
-      {formatSeconds(Math.ceil(left / MS_PER_SECOND))}
+      <span key={seconds} className="duos-clock-digits">
+        {formatSeconds(seconds)}
+      </span>
     </span>
+  );
+}
+
+/** R5633000: the alarm's own scope; it closes when the board leaves, cutting booked beats. */
+function useAlarmScope(): AudioScope {
+  const scopeRef = useRef<AudioScope | null>(null);
+  const scope = (scopeRef.current ??= getAudioEngine().scope());
+  useEffect(() => {
+    if (scopeRef.current === null) scopeRef.current = getAudioEngine().scope();
+    return () => {
+      scopeRef.current?.close();
+      scopeRef.current = null;
+    };
+  }, []);
+  return scope;
+}
+
+/** R6224000: the round clock's beats and buzz, fed by the remaining time and gated as `RoundAlarm` says. */
+function RoundBeats({ left, waiting, running }: { left: number | null; waiting: boolean; running: boolean }): null {
+  // The page repaints at most once a second while hidden (R506); under jsdom `document` is undefined or visible.
+  const hidden = typeof document === "undefined" ? false : document.visibilityState === "hidden";
+  useTurnClockAlarm(left, waiting, hidden);
+  useRopeBuzz(left, running);
+  return null;
+}
+
+/**
+ * R6224000: the co-op round clock's alarm (R439, R506, R4562000, R268) and buzz (R6125000). It sits above the
+ * board, not inside `RoundClock`, because `DuosBoard`'s portal hands the clock to whichever duel is showing and
+ * a flip remounts that `Game`; the alarm's memory here survives the flip, so no second falls twice. It owns
+ * its audio scope, closed when the board leaves (R5633000). `waiting`: the game waits on the viewer's seat
+ * (a mulligan owed, its running turn, a prompt held); `running`: that seat's own running round alone.
+ * Renders nothing.
+ */
+function RoundAlarm({
+  clock,
+  waiting,
+  running,
+}: {
+  clock: DuosClockReading | null;
+  waiting: boolean;
+  running: boolean;
+}): ReactElement {
+  const left = useRoundLeft(clock);
+  const scope = useAlarmScope();
+  return (
+    <BoardScopeContext.Provider value={scope}>
+      <RoundBeats left={left} waiting={waiting} running={running} />
+    </BoardScopeContext.Provider>
   );
 }
 
@@ -183,7 +250,9 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   // BUILD M5-T3's `window.__jackioh` outside production: the own duel's view-derived state, which the
   // shared Cypress commands read (`cy.keepMulligans` waits on it), and a duel move's dispatch.
   const latest = useRef(match);
-  latest.current = match;
+  useLayoutEffect(() => {
+    latest.current = match;
+  });
   useEffect(
     () =>
       installDevHandle({
@@ -210,13 +279,18 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
 
   const view = match.view;
   const slot = view === null ? 0 : duelOf(view.seat);
+  // R6224000: a clock frame older than the view's round is not read: the server pushes the view, then its clock.
+  const clock = useFrameFor(match.clock, view === null || view.result !== null ? null : String(view.round));
   // #1792: the tab says when the game waits on the seat, so a match in a background tab is found: a
   // prompt it holds, its mulligan's included, even once it has ended its turn (§13.3); otherwise its
   // own turn, once the round is running (round 0 is the mulligans, §13.2) and until it ends it.
-  const yourMove =
+  const ownRound =
     view !== null &&
     view.result === null &&
-    awaitsYou(view.own, view.round > 0 && view.own.active === view.own.viewer && view.team.ended[slot] !== true);
+    view.round > 0 &&
+    view.own.active === view.own.viewer &&
+    view.team.ended[slot] !== true;
+  const yourMove = view !== null && view.result === null && awaitsYou(view.own, ownRound);
   useEffect(() => {
     document.title = yourMove ? `${t("Your turn")} · ${SITE_NAME}` : documentTitleFor(paths.duos(matchId));
   }, [yourMove, matchId, locale]);
@@ -244,8 +318,10 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     sideline.receive(watcherEmote.watcher, watcherEmote.emote);
   }, [watcherEmote, sideline]);
 
-  const chrome: DuosChrome = useMemo(
-    () => ({
+  const chrome: DuosChrome = useMemo(() => {
+    // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
+    void locale;
+    return {
       back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />,
       status: (
         <>
@@ -267,7 +343,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
           ) : null}
         </>
       ),
-      clock: <RoundClock clock={match.clock} />,
+      clock: <RoundClock clock={clock} />,
       teammate: match.teammate,
       onLeave: () => {
         navigate(paths.together);
@@ -280,9 +356,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
         setWatching(true);
       },
       playAgain,
-    }),
-    // `locale`: the words are drawn in the reader's language, and follow a switch (#711).
-    [match.connection, match.connect, match.clock, match.teammate, match.watchers, matchId, locale, playAgain],
+    };
+  }, [match.connection, match.connect, clock, match.teammate, match.watchers, matchId, locale, playAgain],
   );
 
   if (view === null) {
@@ -362,6 +437,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
 
   return (
     <div className="app-shell app-shell--wide">
+      <RoundAlarm clock={clock} waiting={yourMove} running={ownRound} />
       <CatalogContext.Provider value={lookup}>
         <DuosChromeContext.Provider value={chrome}>
           <DuosBoard

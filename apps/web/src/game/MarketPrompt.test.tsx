@@ -10,6 +10,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { PendingOption, PlayerView } from "@jackioh/shared";
 
 import { INSPECT_HOVER, INSPECT_SHEET, closeInspect } from "../cards/index.ts";
+import { INSPECT_COMPLEXITY } from "../cards/inspect/testids.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/index.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Prompt from "./Prompt.tsx";
@@ -137,6 +138,8 @@ describe("#552 a lot shows its card on a touch hold, and only a tap buys it", ()
       vi.advanceTimersByTime(LONG_PRESS_MS);
     });
     expect(screen.getByTestId(INSPECT_HOVER)).toHaveTextContent(CATALOG["core-080"]?.name ?? "core-080");
+    // R693: a match hides the lines of code and, with them, the level (R5558000).
+    expect(screen.queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
     fireEvent.pointerUp(lot, { pointerType: "touch", pointerId: 1 });
     expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
     fireEvent.click(lot);

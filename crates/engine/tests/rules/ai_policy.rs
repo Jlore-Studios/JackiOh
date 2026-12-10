@@ -1,6 +1,6 @@
-//! The random legal-action policy of SPEC §10.7 (BUILD M3-T7, R44): determinism from the seed, a choice that
-//! is always one `legalActions` offered, the end-of-turn rule, uniform prompt answers and a playout that
-//! always terminates. The endless fixture card lives here, not in a shared fixture (BUILD §0).
+//! SPEC §10.7's random legal-action policy (BUILD M3-T7, R44): seed determinism, choices within
+//! `legalActions`, the end-of-turn rule, uniform prompt answers, a terminating playout. The endless fixture
+//! card lives here (BUILD §0).
 
 use jackioh_engine::effects::choose_mode;
 use jackioh_engine::subsystems::ai_policy::{
@@ -11,10 +11,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::{big_body, plain};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, slot};
 
-/// No Core counterpart: answering its prompt re-opens the same prompt, so the policy is never offered an
-/// `endTurn`. It proves the playout guard, since nothing else in the engine can loop forever.
+/// Its prompt re-opens when answered, so no `endTurn` is offered: it proves the playout guard.
 fn endless_question() -> CardDef {
     json_as(json!({
         "id": "ai-endless-question",
@@ -54,7 +53,7 @@ fn endless_scripts() -> CardScripts {
     }
 }
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase on turn 4, so nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -75,12 +74,12 @@ fn busy_board(seed: &str) -> GameState {
     let mut state = board(seed);
     in_hand(&mut state, "fx-1", P1, 2);
     in_hand(&mut state, "fx-2", P1, 2);
-    put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-    put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+    put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     state
 }
 
-/// A resume nothing can service: answering the prompt then just clears it (§10.6).
+/// A resume nothing can service: answering just clears the prompt (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: "ai-no-script".into(),
@@ -127,7 +126,7 @@ fn sequence(state: &GameState, seed: &str, steps: usize) -> Vec<Option<ActionBod
     (0..steps).map(|_| choose_action(state, P1, &mut rng)).collect()
 }
 
-/// The sink's own state (moved in place), the events it collected and the playout's result.
+/// The sink's state, its events and the playout's result.
 fn playout(seed: &str) -> (GameState, Vec<GameEvent>, PlayoutResult) {
     let mut original = busy_board(seed);
     let mut events: Vec<GameEvent> = Vec::new();
@@ -155,7 +154,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             choose_action(&state, P1, &mut Rng::new("policy", 0))
         );
         assert_eq!(sequence(&state, "policy", 12), sequence(&state, "policy", 12));
-        // A different seed walks a different sequence, so the seed is really what decides.
+        // A different seed walks a different sequence.
         assert_ne!(
             sequence(&state, "other-policy", 12),
             sequence(&state, "policy", 12)
@@ -175,7 +174,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             assert!(!AI_SKIPPED_ACTIONS.contains(&chosen.action_type()));
         }
 
-        // The filter is doing work: `legalActions` does offer those, and `skip: []` is the literal set.
+        // `legalActions` does offer those; `skip: []` is the literal set.
         assert!(action_types(&offered).contains(&ActionType::Concede));
         assert!(action_types(&offered).contains(&ActionType::OfferDraw));
         assert!(
@@ -200,7 +199,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         assert_eq!(choose_action(&state, P1, &mut rng), Some(ActionBody::EndTurn));
         assert_eq!(rng.cursor(), 0);
 
-        // With other actions available it ends the turn only on the AI_END_TURN_PROBABILITY roll.
+        // With other actions open it ends the turn only on the AI_END_TURN_PROBABILITY roll.
         let busy = busy_board("sometimes-end-turn");
         let ends = (0..200)
             .map(|i| choose_action(&busy, P1, &mut Rng::new(&format!("roll-{i}"), 0)))
@@ -213,8 +212,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_answers_the_open_prompt_of_its_own_player_uniformly_and_nothing_for_the_other_player() {
         let mut state = board("prompt");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         open_prompt(&mut sink, target_prompt(P1, "pick one", &["a", "b", "c"]));
 
@@ -236,7 +234,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
                 picked.insert(option.clone());
             }
         }
-        // Uniform over the options, so all three come up across 40 seeds.
+        // Uniform: all three options come up across 40 seeds.
         let mut sorted: Vec<String> = picked.into_iter().collect();
         sorted.sort();
         assert_eq!(sorted, vec!["a", "b", "c"]);
@@ -266,7 +264,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
             assert!(!AI_SKIPPED_ACTIONS.contains(&action.action_type()));
         }
 
-        // The turn really passed, and the sink's own state object is the one that moved.
+        // The turn passed, and the sink's own state object moved.
         assert_eq!(first_state.active, P2);
         let ended: Vec<Value> = events_of_type(&first_events, GameEventType::TurnEnded)
             .iter()
@@ -286,8 +284,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_play_out_turn_stops_when_the_open_prompt_belongs_to_the_other_player() {
         let mut state = busy_board("elsewhere");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         open_prompt(&mut sink, target_prompt(P2, "not yours", &["x", "y"]));
 
@@ -302,8 +299,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_play_out_turn_stops_when_the_game_is_over_or_the_turn_has_already_passed() {
         fn play_out(mut state: GameState) -> PlayoutResult {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             play_out_turn(&mut sink, P1, PolicyOptions::default())
         }
@@ -335,13 +331,12 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     fn r44_play_out_turn_stops_at_the_step_cap_instead_of_looping_forever() {
         let mut state = board("endless");
         in_hand(&mut state, &endless_question().id, P1, 1);
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
 
         let result = play_out_turn(&mut sink, P1, PolicyOptions::default());
 
-        // Each answer re-opens the prompt, so no `endTurn` is ever offered: only the guard stops it.
+        // Each answer re-opens the prompt: only the guard stops it.
         assert_eq!(
             result.actions.first().map(|action| action.action_type()),
             Some(ActionType::Play)
@@ -355,7 +350,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
         );
         assert!(sink.state.result.is_none());
 
-        // Nonces are unique, so no action was silently deduped into an earlier one's events.
+        // Nonces are unique: no action was deduped into an earlier one's events.
         let nonces: IndexSet<&str> = result
             .actions
             .iter()

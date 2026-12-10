@@ -1,11 +1,9 @@
-//! Anomalies and the Scanning Probes (Stinkyscape, issue #1855; the set plan's "Anomalies (M08)";
-//! R1855000–R1855003): two verbs, proved on fixture scripts until the set's cards use them (S20).
+//! Anomalies and the Scanning Probes (Stinkyscape, #1855, M08; R1855000–R1855003), on fixture scripts until
+//! the set uses them (S20).
 //!
-//! - `replace_board`: "exile your board and replace it with a precreated one"; once the whole board
-//!   is laid each laid Unit's Cry fires, its choices drawn at random (R1855001, the designer's answer).
-//!   Not `swap` with `what: board`, #87's exchange of the two sides' boards (`effects::swap`, R88, R171).
-//! - `scan_for_anomaly`: the Scanning Probes' roll: a Radiant find, a plain one or a miss, each miss
-//!   raising that player's later chances (R1855003).
+//! - `replace_board`: exile your board for a preset one, then each laid Unit's Cry fires, choices random
+//!   (R1855001); not #87's `swap` (R88, R171).
+//! - `scan_for_anomaly`: Radiant, plain or miss, each miss raising later odds (R1855003).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -30,51 +28,45 @@ use super::add_to_hand::{AddToHandArgs, add_to_hand};
 use super::summon::{SummonPlacement, row_of, summon_fresh, summon_fresh_standing};
 use super::targets::{BoardScope, ScopeSide, cards_in_scope_aimed};
 
-/// One card of a preset board: its definition, the zone it is laid in, and how it lies there.
+/// One preset card: definition, zone, and how it lies.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct PresetCard {
     pub def_id: String,
-    /// The card's own row (§5.1): an entry in the other row lays nothing, but a Unit with Flying named
-    /// in the backrow stands there (R1081000, R1879001).
+    /// Its row (§5.1); a Flying Unit may stand in the backrow (R1081000, R1879001), else the other row lays
+    /// nothing.
     pub row: Row,
     pub lane: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// A Unit laid in Defense Position (`DEF`) is switched there by the effect (R20); Attack is the
-    /// default a summon lands in.
+    /// `DEF` switches a laid Unit to Defense (R20); Attack is the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<Position>,
-    /// R1855002: riders the card's own text reads, written into its memory as it lands (R862's shape;
-    /// `effects::tray::RESOURCE_POOL_KEY` is one).
+    /// R1855002: memory riders set as it lands (R862's shape, e.g. `effects::tray::RESOURCE_POOL_KEY`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<IndexMap<String, Value>>,
-    /// R1879002: laid on top of the Unit an earlier entry of this replacement laid in its unit zone, a
-    /// layered pile's later card (R1842000); in an empty zone it is laid as any entry, and on a card
-    /// the replacement did not lay (a Dormant one, say) nothing.
+    /// R1879002: laid atop a Unit this replacement laid there (R1842000); plain in an empty zone, never on
+    /// another card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
 }
 
-/// `replaceBoard`'s argument: the preset, laid in list order.
+/// `replaceBoard`'s argument, laid in order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ReplaceBoardArgs {
     pub board: Vec<PresetCard>,
-    /// R3337000: the code of the Anomaly the preset is, which `boardReplaced` names; none for a
-    /// replacement that lays no Anomaly.
+    /// R3337000: the Anomaly's code `boardReplaced` names, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anomaly: Option<String>,
 }
 
-/// R1855001: the mark on a laid Unit whose Cry is owed, its entry's place in the preset, taken off as
-/// it fires, so the Cry finds the card the preset laid wherever it stands by then.
+/// R1855001: a laid Unit's owed-Cry mark (its preset index).
 pub const PRESET_CRY_OWED_KEY: &str = "presetCryOwed";
 
-/// R1855001: take every owed-Cry mark off the field, so one an earlier replacement left (on a card a
-/// Stack buried) is never read as this replacement's.
+/// R1855001: clear stale owed-Cry marks (one under a Stack).
 fn clear_owed_cries(state: &mut GameState) {
     for player in PLAYER_IDS {
         let side = &mut state.players[player];
@@ -92,8 +84,7 @@ fn clear_owed_cries(state: &mut GameState) {
     }
 }
 
-/// R1855000–R1855002: the part's list (the exile, one lay per entry, one Cry per entry) is built from
-/// `args` alone, so a rebuild after a pause resumes where it stopped (R113).
+/// R1855000–R1855002: built from `args` alone, so a rebuild resumes after a pause (R113).
 pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
     lazy_part("replaceBoard", move |ctx, _memo| {
         let player = ctx.controller;
@@ -105,8 +96,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                 anomaly: anomaly.clone(),
             });
             clear_owed_cries(at.state);
-            // R1855000: Dormant cards (R1839000) and ones immune to the card (E35) stay. A card beneath
-            // a Stack is reached on a later pass; `seen` ends the walk on a card that does not leave.
+            // R1855000: Dormant (R1839000) and immune (E35) cards stay; `seen` stops at one that stays.
             let scope = BoardScope {
                 side: Some(ScopeSide::SelfSide),
                 rows: Some(vec![Row::Units, Row::Backrow]),
@@ -133,8 +123,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                 let radiant = entry.radiant == Some(true);
                 let card_type = card_type_of_face(at.state, &entry.def_id, radiant);
                 let is_unit = card_type == CardType::Unit;
-                // R1879001: a Flexible Unit named in the backrow stands there, as a Flexible play
-                // may (Flying has it innately, R3543000).
+                // R1879001: a Flexible Unit may stand in the backrow (Flying innately, R3543000).
                 let stands =
                     entry.row == Row::Backrow && is_unit && prints_flying(at.state, &entry.def_id, radiant);
                 if row_of(card_type) != Some(entry.row) && !stands {
@@ -145,7 +134,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                     row: entry.row,
                     lane: entry.lane,
                 };
-                // R1879002: on top only of a card this replacement laid, which still bears its mark.
+                // R1879002: only on a card this replacement laid, still marked.
                 let stack = entry.stack == Some(true)
                     && entry.row == Row::Units
                     && card_at(at.state, slot)
@@ -186,10 +175,10 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                 }
             })
         }));
-        // One per entry: only an entry that laid a Unit left a mark to find (R1879001).
+        // One per entry; only a laid Unit left a mark (R1879001).
         effects.extend(args.board.iter().enumerate().map(|(index, _)| {
             Effect::new("replaceBoardCry", move |at| {
-                // R1855001: a card that has left the field lost its mark with its memory (R78, R174).
+                // R1855001: a card gone lost its mark with its memory (R78, R174).
                 let mark = json!(index);
                 let Some(id) = permanents_on_field(at.state, player)
                     .into_iter()
@@ -204,7 +193,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
                 }) else {
                     return;
                 };
-                // R1855001: a triggered Cry (R467), every choice random (R452's), across a pause.
+                // R1855001: a triggered Cry (R467), choices random (R452's), across a pause.
                 trigger_random_cry_of(&mut at.sink, &card, player);
             })
         }));
@@ -212,8 +201,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
     })
 }
 
-/// R1879001: whether a face of `def_id` prints a Flexible keyword (Flying has it innately,
-/// R3543000).
+/// R1879001: whether a face of `def_id` prints a Flexible keyword (Flying innately, R3543000).
 fn prints_flying(state: &GameState, def_id: &str, radiant: bool) -> bool {
     running_face_of(state, def_id, radiant)
         .keywords
@@ -221,7 +209,7 @@ fn prints_flying(state: &GameState, def_id: &str, radiant: bool) -> bool {
         .any(|keyword| crate::layers::grants_flexible(keyword.kind()))
 }
 
-/// R1855003: what a scan finds, worst first, so a Lucky roll keeps the greatest.
+/// R1855003: scan results worst first, so Lucky keeps the best.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AnomalyScan {
     Miss,
@@ -229,8 +217,7 @@ pub enum AnomalyScan {
     Radiant,
 }
 
-/// R1855003: a player's Radiant and plain chances, out of `ANOMALY_ROLL_SIDES`, after `misses` misses:
-/// each miss adds its step to both, and the two never sum past the roll.
+/// R1855003: Radiant and plain chances in `ANOMALY_ROLL_SIDES` after `misses`, each miss a step, capped.
 pub fn anomaly_chances(misses: i32) -> (i32, i32) {
     let misses = misses.max(0);
     let radiant = ANOMALY_RADIANT_CHANCE
@@ -242,7 +229,7 @@ pub fn anomaly_chances(misses: i32) -> (i32, i32) {
     (radiant, plain)
 }
 
-/// R1855003: what `roll` finds after `misses` misses: the lowest rolls Radiant, the next plain.
+/// R1855003: what `roll` finds: lowest Radiant, next plain.
 pub fn anomaly_scan_of(roll: i32, misses: i32) -> AnomalyScan {
     let (radiant, plain) = anomaly_chances(misses);
     if roll < radiant {
@@ -254,7 +241,7 @@ pub fn anomaly_scan_of(roll: i32, misses: i32) -> AnomalyScan {
     }
 }
 
-/// `scanForAnomaly`'s argument: the card a find adds to the hand (Anomaly Found!).
+/// `scanForAnomaly`'s argument: the card a find adds.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -262,9 +249,8 @@ pub struct ScanForAnomalyArgs {
     pub def_id: String,
 }
 
-/// R1855003: the Scanning Probes' one roll, a luck-based one (R1438): the card's Lucky and its
-/// controller's Luck roll again and keep the best. A miss counts for the controller
-/// (`PlayerState.anomaly_misses`), silently; a find adds the card and keeps the count.
+/// R1855003: the Probes' roll, luck-based (R1438), keeping the best; a miss counts silently
+/// (`PlayerState.anomaly_misses`).
 pub fn scan_for_anomaly(args: ScanForAnomalyArgs) -> Effect {
     Effect::new("scanForAnomaly", move |ctx| {
         let player = ctx.controller;

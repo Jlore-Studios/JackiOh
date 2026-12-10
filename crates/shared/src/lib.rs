@@ -1,30 +1,23 @@
-//! The logic the server and its clients share (#2956, Part B), pure by CLAUDE.md rule 4: the server
-//! calls it natively, and the browser and Roblox call it through a body in `jackioh-wasm-core`.
-//! `README.md` is the contract (the host contract among it); this file is the map.
+//! The logic the server and its clients share (#2956, Part B), pure by CLAUDE.md rule 4: the server calls it
+//! natively, the browser and Roblox through a body in `jackioh-wasm-core`. `README.md` is the contract (the
+//! host contract among it); this file is the map.
 //!
-//! The first thing in is the Conquest series rules, from `crates/server` (#3098):
-//! [`series`] holds the rows and the transitions over them (SPEC §9.5, R330–R337), [`deck`] what a
-//! ticket, a room or a series freezes of a player's decks, and [`config`] their numbers. Next is the
-//! match host's decisions (#3101): [`host`] holds the clocks, the disconnect grace, the rematch offers and
-//! the relays as one state machine, `step(host, event, now) -> (host, outputs)`. Then the loadout
-//! visibility rule (SPEC §10.8, R1834003, #3102): [`loadout`] decides what a seat wears when its match
-//! starts (R1834002) and when a card's cosmetics may be shown without leaking a decklist. Then the ranked
-//! ladder (#3105): [`ranked`] holds the Glicko-2 ratings, the visible ladder, the seasons, one rated game
-//! decided as data and the leaderboard's sort key. Then the
-//! ladder bots (#3103): a bot is a seat of that machine, and [`bots`] holds what its moves, pace, aim, emotes
-//! and habits are made of, the loadout it wears (R1834005) and the queue's and the pool's decisions around it.
-//!
-//! Then the collection economy's rolls (#3104): [`cosmetics`] is the cosmetics registry (data compiled in,
-//! SPEC §14.2) and [`economy`] what is decided over plain records: a card pack's and a cosmetic pack's
-//! roll, pity, the token bars, the set-track curve and its reward table (SPEC §14.3 to §14.7), each
-//! `decide(records, inputs, seed, now_ms) -> outcome`, the grants and the new records as data.
-//!
-//! Then [`face`] is what a card face prints, worked out from the catalog and a view in the reader's words
-//! (#3106), and last [`log`] is the game log's lines, from the events a view gives, in the same words and
-//! spans (#3108).
-//!
-//! Then the daily games (#3727, SPEC §9.13): `host::daily` is their clock, and [`notify`] what their
-//! "your move" emails and pushes send.
+//! - [`series`], [`deck`], [`config`]: Conquest series rows and transitions (SPEC §9.5, R330–R337, #3098),
+//!   what a ticket, room or series freezes of a player's decks, and their numbers.
+//! - [`host`] (#3101): the match host's clocks, disconnect grace, rematch offers and relays as one state
+//!   machine, `step(host, event, now) -> (host, outputs)`.
+//! - [`loadout`] (SPEC §10.8, R1834003, #3102): what a seat wears when its match starts (R1834002) and when a
+//!   card's cosmetics may be shown without leaking a decklist.
+//! - [`ranked`] (#3105): Glicko-2 ratings, the visible ladder, seasons, one rated game as data, the
+//!   leaderboard's sort key.
+//! - [`bots`] (#3103): a ladder bot is a seat of that machine: its moves, pace, aim, emotes, habits, loadout
+//!   (R1834005), the queue's and pool's decisions.
+//! - [`cosmetics`] (data compiled in, SPEC §14.2) and [`economy`] (#3104): pack rolls, pity, token bars, the
+//!   set-track curve and reward table (SPEC §14.3 to §14.7), each `decide(records, inputs, seed, now_ms) ->
+//!   outcome`, grants and new records as data.
+//! - [`face`] (#3106): what a card face prints; [`log`] (#3108): the game log's lines.
+//! - Daily games (#3727, SPEC §9.13): `host::daily` is their clock, [`notify`] their "your move" emails and
+//!   pushes.
 
 pub mod bots;
 pub mod config;
@@ -39,8 +32,8 @@ pub mod notify;
 pub mod ranked;
 pub mod series;
 
-/// A field with three states — absent, `null`, a value — kept apart:
-/// `None` is absent, `Some(None)` is `null`, `Some(Some(x))` is `x`. Used with
+/// A field with three states (absent, `null`, a value) kept apart: `None` is absent, `Some(None)` is
+/// `null`, `Some(Some(x))` is `x`. Used with
 /// `#[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]`.
 pub mod absent_or_null {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};

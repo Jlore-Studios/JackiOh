@@ -1,79 +1,56 @@
-//! SPEC §8.12 S+ #142 Call to Chaos (Mindustrial-Swarm Edition) (R28, R87, R423, R436, R3570000–R3570005),
-//! a card of the Stinkyscape+ set (R1420, R3535000). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One of the following random effects: add 2 random Paperclip cards to your hand, they cost
-//!            (0), replenish 2 mana; add 2 random Evolved Swarm cards to your hand, they cost (0); summon
-//!            two random Radiant Units, make them GIGA; summon or cast 3 random Jlockeed cards; add 2
-//!            random Terminus cards to your hand, replenish 3 mana; add the Toxopid to your hand, it costs
-//!            (2); Toxic 3 and Burn 1 all enemies; for the rest of the game, when you launch a Starship,
-//!            cast a random Call to Chaos and summon a random (2) Cost Weapon; summon a Mindustrial Golem
-//!            and a Swarm Golem; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!   Issue #3996 cut the two strongest entries' declared numbers (R3996200): `card3` 5 → 4 and `burn`
-//!   3 → 2, on both faces; the numbers are catalog data, so a replay of v0.6.5b reads its own. Issue #4154
-//!   cut every entry with a count of 3 or more and the Burn by one (R4154303): `card`, `card2` and `card4`
-//!   3 → 2, `card3` 4 → 3 and `burn` 2 → 1, so a replay of v0.6.6h reads its own as well. Issue #4783 cut
-//!   the two entries it judged out of line by about a fifth (R4783032): the Terminus entry's replenish 4
-//!   → 3 and the Toxopid's price (0) → (2), declared since then as `replenish` and `toxopidCost` on both
-//!   faces and read with `param_or`, so a replay of a definition that declares neither (v0.6.13h and
-//!   before) reads 4 and (0) and no script is kept (R2657006).
-//!
-//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MS_EFFECTS`,
-//! `subsystems/call_to_chaos_mindustrial_swarm.rs`): the roll, the announcement both players read (R436), the
-//! chain cap counting every edition's casts (R28) and the Radiant's order (R423) are shared by every edition.
-//! The face is passed explicitly, as C+ #73's file does. R3570000 reads the designer's text: "Refresh" is
-//! Replenish (§6.3, R364), the Toxopid is S+ #121, a Jlockeed pool takes Units (R3570003); the rest are
-//! R3570001 (Evolved), R3570002 (GIGA), R3570004 (the launch watch) and R3570005 (the recursion that never
-//! draws this card). Its Golems are S+ #142.1 and #142.2 (R3570006).
+//! SPEC §8.12 S+ #142 Call to Chaos (Mindustrial-Swarm Edition) (R28, R87, R423, R436, R3570000–R3570005,
+//! R1420, R3535000).
+//! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_MS_EFFECTS`): the roll,
+//! announcement (R436), chain cap (R28) and Radiant order (R423) are shared; the face is passed explicitly.
+//! R3570000: "Refresh" is Replenish (§6.3, R364), Toxopid is S+ #121, a Jlockeed pool takes Units (R3570003);
+//! R3570001 Evolved, R3570002 GIGA, R3570004 launch watch, R3570005 recursion never draws this card; Golems
+//! R3570006.
+//! Numbers are catalog data read with `param`/`param_or`, cut by R3996200, R4154303 and R4783032, so older
+//! replays read their own; a definition declaring neither `replenish` nor `toxopidCost` reads 4 and (0);
+//! `script_before_5700` rolls the table before R5700056.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-142";
 
-pub fn script() -> CardScripts {
-    // §8.12: "One of the following random effects".
-    let base = Script {
-        cry: Some(hook(|_ctx| {
+/// §8.12, R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_MS_EFFECTS),
+                radiant: Some(radiant),
+                table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
-
-    // §8.12, R423: three different random effects of the ten, resolved in the order the list writes them.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_MS_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
-// S+ #142 Call to Chaos (Mindustrial-Swarm Edition) — SPEC §8.12 row 142, R3570000–R3570005.
+pub fn script() -> CardScripts {
+    rolling(subsystems::CHAOS_MS_EFFECTS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_MS_EFFECTS_BEFORE_5700)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{built_starship, card_def, filler, js, launch_starship, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const WASP: &str = "stinkyscape-091"; // The Propagation's Wasp: Swarm, "Evolve: Gain Flying"
     const TOXOPID: &str = "stinkyscapeplus-121";
     const MINDUSTRIAL_GOLEM: &str = "stinkyscapeplus-142-1";
     const SWARM_GOLEM: &str = "stinkyscapeplus-142-2";
     const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal: a Starship Piece
 
-    /// What every Call to Chaos prints.
     const CALL_PRICE: i32 = 4;
     const SEED: &str = "chaos-mindustrial-swarm";
     /// How many cursors the sweeps of the table walk.
@@ -123,7 +100,6 @@ mod tests {
         s
     }
 
-    /// The base face, rolling `entry`.
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
@@ -179,18 +155,15 @@ mod tests {
             }
         }
         assert_eq!(subsystems::CHAOS_MS_EFFECTS.len(), 10);
-        // The badge of entry 8 is its own clause.
         assert_eq!(label_of("launchWatch"), subsystems::CHAOS_MS_LAUNCH_WATCH_LABEL);
     }
 
-    /// R3996200, R4154303: issue #3996 cut the Jlockeed entry's count 5 → 4 and the afflict entry's Burn
-    /// 3 → 2; issue #4154 cut the three counts of 3 to 2, the Jlockeed count to 3 and the Burn to 1, on both
-    /// faces, and left the Toxic as it was.
+    /// R3996200, R4154303, R5700056: the cuts' counts, on both faces; the Toxic is unchanged.
     #[test]
-    fn r3996200_r4154303_the_nerfs_cut_the_counts_and_the_burn_and_leave_the_toxic() {
+    fn r3996200_r4154303_r5700056_the_nerfs_cut_the_counts_and_the_burn_and_leave_the_toxic() {
         crate::register_all();
         let def = card_def(ID);
-        for (key, value) in [("card", 2), ("card2", 2), ("card3", 3), ("card4", 2), ("toxic", 3), ("burn", 1)] {
+        for (key, value) in [("card", 1), ("card2", 3), ("card3", 3), ("card4", 2), ("toxic", 3), ("burn", 1)] {
             let declared = def
                 .params
                 .as_ref()
@@ -200,8 +173,7 @@ mod tests {
         }
     }
 
-    /// R4783032: issue #4783 cut the Terminus entry's replenish 4 → 3 and raised the Toxopid's price
-    /// (0) → (2), both declared on both faces.
+    /// R4783032: Terminus replenish 4 → 3 and Toxopid price (0) → (2), both faces.
     #[test]
     fn r4783032_the_terminus_replenish_is_3_and_the_toxopid_costs_2_on_both_faces() {
         crate::register_all();
@@ -218,8 +190,7 @@ mod tests {
         assert_eq!(label_of("toxopid"), "Add the Toxopid to your hand, it costs (2)");
     }
 
-    /// R4783032, R2657006: under a definition that declares neither number, as every one through
-    /// v0.6.13h, the Terminus entry replenishes 4 and the Toxopid costs (0), as they printed then.
+    /// R4783032, R2657006: a definition declaring neither number replenishes 4 and prices the Toxopid (0).
     #[test]
     fn r4783032_r2657006_a_definition_declaring_neither_number_replenishes_4_and_adds_the_toxopid_at_0() {
         crate::under_kept_as(
@@ -250,6 +221,22 @@ mod tests {
                 assert_eq!(cost_of(&s, &toxopid), 0);
             },
         );
+    }
+
+    #[test]
+    fn r767000_r5700056_the_kept_script_rolls_the_table_before_5700_its_giga_units_of_any_cost() {
+        let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
+        let (kept, now) = (labels(subsystems::CHAOS_MS_EFFECTS_BEFORE_5700), labels(subsystems::CHAOS_MS_EFFECTS));
+        assert_eq!(kept[..3], ["Add 2 random Paperclip cards to your hand, they cost (0), replenish 2 mana", "Add 2 random Evolved Swarm cards to your hand, they cost (0)", "Summon two random Radiant Units, make them GIGA"]);
+        assert_eq!(kept[3..], now[3..]);
+        crate::under_kept(ID, script_before_5700(), || {
+            let cheap = (0..GAMES * 4).any(|n| {
+                let s = chaos_seeded(&format!("{SEED}-giga-{n}"), "giga");
+                assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!([kept[2]]));
+                s.unit(P1, 1).is_some_and(|unit| catalog::query_cost(&card_def(&unit.def_id)) < CHAOS_MS_GIGA_MIN_COST)
+            });
+            assert!(cheap, "some GIGA Unit costs less than (3)");
+        });
     }
 
     #[test]
@@ -292,13 +279,13 @@ mod tests {
         }
 
         #[test]
-        fn r3570000_r4154303_entry_paperclips_adds_two_paperclip_cards_at_zero_then_replenishes_two() {
+        fn r3570000_r5700056_entry_paperclips_adds_one_paperclip_card_at_zero_then_replenishes_two() {
             assert_eq!((CHAOS_MS_CARD_COST, CHAOS_MS_PAPERCLIP_REPLENISH), (0, 2));
             let mut p1 = side(false, json!([]));
             p1["mana"] = json!(CALL_PRICE);
             let s = chaos("paperclips", p1, json!({ "hand": [VANILLA] }));
             let added = added_to(&s, P1);
-            assert_eq!(added.len(), 2);
+            assert_eq!(added.len(), 1);
             for card in &added {
                 assert!(has_tag(&card.def_id, Tag::Paperclip), "{}", card.def_id);
                 assert_eq!(card.cost_override, Some(0));
@@ -320,24 +307,24 @@ mod tests {
             let Value::Array(hand) = &mut p1["hand"] else {
                 panic!("a hand");
             };
-            while (hand.len() as i32) < HAND_CAP {
+            while (hand.len() as i32) <= HAND_CAP {
                 hand.push(json!(VANILLA));
             }
             let s = chaos("paperclips", p1, json!({ "hand": [VANILLA] }));
-            assert!(added_to(&s, P1).len() < 2, "the full hand burned some");
+            assert!(added_to(&s, P1).is_empty(), "the hand the Call leaves full burned it");
             let mana = &s.state().players.p1.mana;
             assert_eq!(mana.current, CHAOS_MS_PAPERCLIP_REPLENISH.min(mana.max));
         }
 
         #[test]
-        fn r3570001_r4154303_entry_swarm_adds_two_swarm_cards_at_zero_marked_where_they_can_evolve() {
+        fn r3570001_r5700056_entry_swarm_adds_three_swarm_cards_at_zero_marked_where_they_can_evolve() {
             // Over the games every card added is a Swarm card of the shipped or held sets, never a token,
             // at (0), marked evolved exactly when its text prints an Evolve hook.
             let mut wasp_game: Option<Scenario> = None;
             for n in 0..400 {
                 let s = chaos_seeded(&format!("{SEED}-swarm-{n}"), "swarm");
                 let added = added_to(&s, P1);
-                assert_eq!(added.len(), 2);
+                assert_eq!(added.len(), 3);
                 for card in &added {
                     let def = card_def(&card.def_id);
                     assert!(def.tags.contains(&Tag::Swarm) && !def.token, "{}", def.id);
@@ -369,16 +356,16 @@ mod tests {
             with_unique_draws(true, || {
                 let s = chaos_seeded(&format!("{SEED}-unique"), "swarm");
                 let mut ids: Vec<String> = added_to(&s, P1).into_iter().map(|card| card.def_id).collect();
-                assert_eq!(ids.len(), 2);
+                assert_eq!(ids.len(), 3);
                 ids.sort();
                 ids.dedup();
-                assert_eq!(ids.len(), 2, "E9: two different cards");
+                assert_eq!(ids.len(), 3, "E9: three different cards");
             });
         }
 
         #[test]
-        fn r3570002_entry_giga_summons_two_radiant_giga_units() {
-            assert_eq!(CHAOS_MS_GIGA_UNITS, 2);
+        fn r3570002_r5700056_entry_giga_summons_two_radiant_giga_units_of_3_or_more() {
+            assert_eq!((CHAOS_MS_GIGA_UNITS, CHAOS_MS_GIGA_MIN_COST), (2, 3));
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-giga-{n}"), "giga");
                 // Each takes the leftmost four-zone fit (R3546000): lanes 1 and 3.
@@ -390,6 +377,7 @@ mod tests {
                     assert_eq!(card.giga, Some(true), "{}", card.def_id);
                     let def = card_def(&card.def_id);
                     assert_eq!(def.type_, CardType::Unit);
+                    assert!(catalog::query_cost(&def) >= CHAOS_MS_GIGA_MIN_COST, "{}", def.id);
                     // R380: a pool that names no set draws the sets that ship.
                     assert!(set_ships(def.set), "{}", def.id);
                 }
@@ -441,7 +429,7 @@ mod tests {
             assert!(summons > 0 && casts > 0, "{summons} summoned, {casts} cast");
         }
 
-        /// R4783032: the replenish is the declared `replenish`, 3 since issue #4783 (4 before).
+        /// R4783032: the replenish is the declared `replenish`.
         #[test]
         fn r3570000_r4154303_r4783032_entry_terminus_adds_two_terminus_cards_then_replenishes_three() {
             const REPLENISH: i32 = 3;
@@ -471,7 +459,7 @@ mod tests {
             assert!(tokens > 0, "R3570000: the Terminus pool takes tokens");
         }
 
-        /// R4783032: the Toxopid's price is the declared `toxopidCost`, (2) since issue #4783 ((0) before).
+        /// R4783032: the Toxopid's price is the declared `toxopidCost`.
         #[test]
         fn r3570000_r4154300_r4783032_entry_toxopid_adds_the_toxopid_at_2_and_nothing_else() {
             const PRICE: i32 = 2;
@@ -481,8 +469,7 @@ mod tests {
             assert_eq!(toxopids.len(), 1);
             assert_eq!(toxopids[0].cost_override, Some(PRICE));
             assert_eq!(cost_of(&s, toxopids[0]), PRICE);
-            // Since issue #4154 its first hand arrival adds no Crawler (R4154300; through v0.6.6h it did,
-            // R3560000).
+            // No Crawler on its first hand arrival (R4154300; R3560000 before v0.6.6h).
             let others: Vec<&CardInstance> = added.iter().filter(|card| card.def_id != TOXOPID).collect();
             assert!(others.is_empty(), "{others:?}");
         }
@@ -579,9 +566,7 @@ mod tests {
             assert!(!s.unit_at(P1, 1).radiant && !s.unit_at(P1, 2).radiant);
         }
 
-        /// R3570005: the tenth entry's own pick never draws this card, though the pool holds it since the
-        /// set ships; another edition's recursion may. The other editions run nothing here, so a pick
-        /// of this card could only be the tenth entry's.
+        /// R3570005: the tenth entry's own pick never draws this card; no other edition runs here.
         #[test]
         fn r3570005_entry_recast_never_casts_this_edition() {
             crate::register_all();
@@ -645,7 +630,7 @@ mod tests {
                     .iter()
                     .filter(|card| has_tag(&card.def_id, Tag::Paperclip))
                     .count(),
-                2
+                1
             );
             assert_eq!(added.iter().filter(|card| card.def_id == TOXOPID).count(), 1);
             assert_eq!(s.unit_at(P1, 1).def_id, MINDUSTRIAL_GOLEM);
@@ -662,6 +647,20 @@ mod tests {
                     .map(|name| order.iter().position(|each| each == name).unwrap_or(usize::MAX))
                     .collect();
                 assert!(places.windows(2).all(|pair| pair[0] < pair[1]), "{names:?}");
+            }
+        }
+
+        #[test]
+        fn r5700056_the_radiant_face_s_changed_entries_add_one_paperclip_three_swarm_cards_and_giga_units_of_3_or_more() {
+            let cursor = cursor_where(SEED, |at| rolled_names(SEED, at, true)[..3] == ["paperclips", "swarm", "giga"]);
+            let s = chaos_in(SEED, cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
+            let added = added_to(&s, P1);
+            assert_eq!(added.iter().filter(|card| has_tag(&card.def_id, Tag::Paperclip)).count(), 1);
+            assert_eq!(added.iter().filter(|card| has_tag(&card.def_id, Tag::Swarm)).count(), 3);
+            for lane in [1, 3] {
+                let unit = s.unit(P1, lane).expect("a GIGA Unit");
+                assert!(unit.radiant && unit.giga == Some(true));
+                assert!(catalog::query_cost(&card_def(&unit.def_id)) >= CHAOS_MS_GIGA_MIN_COST);
             }
         }
 

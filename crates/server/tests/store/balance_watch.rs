@@ -1,5 +1,5 @@
-//! `cli/balance_watch.rs` (balance-watch) advisory outlier watch (SPEC §9.11, #699, R1451).
-//! Verifies high/low win rate flagging, played delta alerts, sample gating, and `--file` reports.
+//! `cli/balance_watch.rs` (balance-watch) advisory outlier watch (SPEC §9.11, #699, R1451): high and
+//! low win rate flags, played delta alerts, sample gating, `--file` reports.
 
 use std::path::PathBuf;
 
@@ -16,7 +16,6 @@ use jackioh_server::db::store::Db;
 
 const PATCH: &str = "v0.3.0b";
 
-/// `{ ...base, ...partial }` on two JSON objects.
 fn spread(mut base: Value, partial: Value) -> Value {
     if let (Value::Object(into), Value::Object(from)) = (&mut base, partial) {
         for (key, value) in from {
@@ -57,7 +56,6 @@ fn record_of(value: Value) -> GameRecord {
     serde_json::from_value(value).expect("a well-formed game record")
 }
 
-/// One game with fixed seats and variable winner to isolate card win rate.
 fn fixed(
     id: &str,
     source: &str,
@@ -74,14 +72,7 @@ fn fixed(
 }
 
 fn dev_game(id: &str, p1_card: &str, p2_card: &str, winner_is_p1: bool) -> GameRecord {
-    fixed(
-        id,
-        "dev",
-        json!({ "p1": "ai", "p2": "ai" }),
-        p1_card,
-        p2_card,
-        winner_is_p1,
-    )
+    fixed(id, "dev", json!({ "p1": "ai", "p2": "ai" }), p1_card, p2_card, winner_is_p1)
 }
 
 fn args(list: &[&str]) -> Vec<String> {
@@ -96,9 +87,7 @@ async fn seed(records: &[GameRecord]) -> Db {
     let db = Db::fake();
     let mut tx = db.begin(None).await.expect("a transaction");
     for record in records {
-        tx.game_records_insert(record)
-            .await
-            .expect("the record is written");
+        tx.game_records_insert(record).await.expect("the record is written");
     }
     tx.commit().await.expect("the records commit");
     db
@@ -118,9 +107,7 @@ mod parse_balance_watch_args_cases {
 
     #[test]
     fn parse_requires_patch_and_defaults_source_to_all() {
-        let error = parse_balance_watch_args(&args(&[]))
-            .expect_err("no arguments are refused")
-            .to_string();
+        let error = parse_balance_watch_args(&args(&[])).expect_err("no arguments are refused").to_string();
         assert!(error.contains("--patch"), "{error}");
         assert!(error.contains("Usage:"), "{error}");
         let parsed = options(&["--patch=v0.3.0b"]);
@@ -176,25 +163,15 @@ mod z_score_cases {
 mod balance_watch_report_cases {
     use super::*;
 
-    /// Forty development games where p1's card wins 32 (80%) and forty where p1's card wins 20
-    /// (50%). Each game's other seat holds a card seen once only, so no filler gathers games.
+    /// Forty development games where p1's card wins 32 (80%) and forty where it wins 20 (50%). Each
+    /// game's other seat holds a card seen once only, so no filler gathers games.
     async fn planted() -> Db {
         let mut records = Vec::new();
         for n in 0..40 {
             let strong_filler = format!("bw-strong-filler-{n}");
-            records.push(dev_game(
-                &format!("dev:strong:{n}"),
-                "bw-strong",
-                &strong_filler,
-                n < 32,
-            ));
+            records.push(dev_game(&format!("dev:strong:{n}"), "bw-strong", &strong_filler, n < 32));
             let fair_filler = format!("bw-fair-filler-{n}");
-            records.push(dev_game(
-                &format!("dev:fair:{n}"),
-                "bw-fair",
-                &fair_filler,
-                n < 20,
-            ));
+            records.push(dev_game(&format!("dev:fair:{n}"), "bw-fair", &fair_filler, n < 20));
         }
         seed(&records).await
     }
@@ -202,9 +179,7 @@ mod balance_watch_report_cases {
     #[tokio::test]
     async fn flags_a_planted_80_percent_card_and_leaves_a_50_percent_card_silent() {
         let db = planted().await;
-        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
+        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
         assert!(report.provisional, "no live games: provisional");
         assert_eq!(cards(&report.high), vec!["bw-strong"]);
         let strong = &report.high[0];
@@ -231,9 +206,7 @@ mod balance_watch_report_cases {
             records.push(dev_game(&format!("dev:weak:{n}"), "bw-weak", &filler, n < 8));
         }
         let db = seed(&records).await;
-        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
+        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
         assert_eq!(cards(&report.low), vec!["bw-weak"]);
         assert!(report.high.is_empty());
         assert!(!report.not_enough.contains(&"bw-weak".to_owned()));
@@ -241,20 +214,13 @@ mod balance_watch_report_cases {
 
     #[tokio::test]
     async fn flags_a_large_played_delta_at_a_flat_in_deck_rate() {
-        // Delta flags when played rate diverges from in-deck baseline.
+        // Delta flags when the played rate diverges from the in-deck baseline.
         let mut records = Vec::new();
         for n in 0..40 {
-            records.push(dev_game(
-                &format!("dev:tricky:{n}"),
-                "bw-tricky",
-                "bw-tricky",
-                n < 28,
-            ));
+            records.push(dev_game(&format!("dev:tricky:{n}"), "bw-tricky", "bw-tricky", n < 28));
         }
         let db = seed(&records).await;
-        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
+        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
         assert!(report.high.is_empty(), "{:?}", report.high);
         assert!(report.low.is_empty(), "{:?}", report.low);
         assert_eq!(cards(&report.delta), vec!["bw-tricky"]);
@@ -270,9 +236,7 @@ mod balance_watch_report_cases {
             records.push(dev_game(&format!("dev:rare:{n}"), "bw-rare", &filler, true));
         }
         let db = seed(&records).await;
-        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
+        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
         assert!(report.not_enough.contains(&"bw-rare".to_owned()));
         for list in [&report.high, &report.low, &report.delta, &report.watched] {
             assert!(!cards(list).contains(&"bw-rare"), "bw-rare flagged: {list:?}");
@@ -305,9 +269,7 @@ mod balance_watch_report_cases {
             dev_game("dev:one:1", "bw-dev-card", "bw-dev-filler", false),
         ];
         let db = seed(&records).await;
-        let blended = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
+        let blended = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
         assert!(blended.provisional);
         assert_eq!(blended.live_games, 2);
         assert_eq!(blended.games, 4);
@@ -323,7 +285,6 @@ mod balance_watch_report_cases {
 
     #[tokio::test]
     async fn counts_seats_like_the_public_endpoint() {
-        // R1451: a live human-vs-bot game counts the human seat only, a development game both.
         let mut records = Vec::new();
         for n in 0..20 {
             records.push(fixed(
@@ -339,24 +300,13 @@ mod balance_watch_report_cases {
             records.push(dev_game(&format!("dev:both:{n}"), "bw-dev", "bw-dev", true));
         }
         let db = seed(&records).await;
-        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"]))
-            .await
-            .expect("a report");
-        // Twenty human seats at 100%: watched (20–39 games), never flagged — both seats would be
-        // forty games and flag high.
-        let human = report
-            .watched
-            .iter()
-            .find(|row| row.card == "bw-human")
-            .expect("bw-human is watched");
+        let report = balance_watch_report(&db, &options(&["--patch=v0.3.0b"])).await.expect("a report");
+        // Twenty human seats at 100%: watched (20–39 games), never flagged (both seats would be forty
+        // games and flag high).
+        let human = report.watched.iter().find(|row| row.card == "bw-human").expect("bw-human is watched");
         assert_eq!((human.games, human.win_rate), (20, 1.0));
         assert!(!cards(&report.high).contains(&"bw-human"));
-        // Ten development games at 100% over both seats: twenty games, ten wins.
-        let dev = report
-            .watched
-            .iter()
-            .find(|row| row.card == "bw-dev")
-            .expect("bw-dev is watched");
+        let dev = report.watched.iter().find(|row| row.card == "bw-dev").expect("bw-dev is watched");
         assert_eq!((dev.games, dev.win_rate), (20, 0.5));
         assert!(!report.not_enough.contains(&"bw-dev".to_owned()));
     }
@@ -365,8 +315,8 @@ mod balance_watch_report_cases {
 mod balance_watch_file_cases {
     use super::*;
 
-    /// Forty games of the strong card (32 wins) and of the tricky card (the played-delta fixture),
-    /// one live game, and one game of another patch.
+    /// Forty games of the strong card (32 wins) and of the tricky card (the played-delta fixture), one
+    /// live game, and one game of another patch.
     fn fixture() -> Vec<GameRecord> {
         let mut records = Vec::new();
         for n in 0..40 {
@@ -376,12 +326,7 @@ mod balance_watch_file_cases {
                 &format!("bw-strong-filler-{n}"),
                 n < 32,
             ));
-            records.push(dev_game(
-                &format!("dev:tricky:{n}"),
-                "bw-tricky",
-                "bw-tricky",
-                n < 28,
-            ));
+            records.push(dev_game(&format!("dev:tricky:{n}"), "bw-tricky", "bw-tricky", n < 28));
         }
         records.push(fixed(
             "live-1",
@@ -407,7 +352,6 @@ mod balance_watch_file_cases {
         let db = seed(&records).await;
         let dir = temp_dir();
         std::fs::create_dir_all(&dir).expect("a temp directory");
-        // The second file repeats three records of the first: one record per id.
         let first = dir.join("a.jsonl");
         let second = dir.join("b.jsonl");
         std::fs::write(&first, render_records(&records[..41]).unwrap()).expect("the first file");
@@ -418,17 +362,10 @@ mod balance_watch_file_cases {
         .expect("the second file");
         let paths = [first, second];
 
-        for argv in [
-            &["--patch=v0.3.0b"][..],
-            &["--patch=v0.3.0b", "--source=live"][..],
-        ] {
+        for argv in [&["--patch=v0.3.0b"][..], &["--patch=v0.3.0b", "--source=live"][..]] {
             let opts = options(argv);
-            let from_store = balance_watch_report(&db, &opts)
-                .await
-                .expect("the store's report");
-            let from_files = balance_watch_report_from_files(&paths, &opts)
-                .await
-                .expect("the files' report");
+            let from_store = balance_watch_report(&db, &opts).await.expect("the store's report");
+            let from_files = balance_watch_report_from_files(&paths, &opts).await.expect("the files' report");
             assert_eq!(from_files, from_store, "{argv:?}");
             assert_eq!(
                 render_balance_watch(&from_files, &nobody),
@@ -441,10 +378,7 @@ mod balance_watch_file_cases {
             .await
             .expect("the files' report");
         assert_eq!(cards(&report.high), vec!["bw-strong"]);
-        assert_eq!(
-            report.high[0].games, 40,
-            "the other patch is out, a repeat counts once"
-        );
+        assert_eq!(report.high[0].games, 40, "the other patch is out, a repeat counts once");
         assert_eq!(cards(&report.delta), vec!["bw-tricky"]);
         assert_eq!(report.live_games, 1);
         std::fs::remove_dir_all(&dir).expect("the temp directory goes");
@@ -462,10 +396,7 @@ mod balance_watch_file_cases {
             .await
             .expect_err("a line that is not a record is refused")
             .to_string();
-        assert!(
-            error.starts_with(&format!("{}: line 2: ", bad.display())),
-            "{error}"
-        );
+        assert!(error.starts_with(&format!("{}: line 2: ", bad.display())), "{error}");
         let missing = dir.join("missing.jsonl");
         let error = balance_watch_report_from_files(std::slice::from_ref(&missing), &opts)
             .await

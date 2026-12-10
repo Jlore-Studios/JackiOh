@@ -57,6 +57,7 @@ vi.doMock("../wasm/index.ts", async (importOriginal) => {
 
 const wasm = await import("../wasm/index.ts");
 const { App } = await import("../main.tsx");
+const { routeChunks } = await import("./chunks.tsx");
 // After the mock, like `main.tsx`: a static import would load the real module before `doMock`.
 const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.tsx");
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
@@ -308,6 +309,42 @@ describe("#778 a screen that calls the engine", () => {
     // The gate is still checking the account: the download did not wait for it.
     expect(screen.getByTestId(shellTestid.loading)).toBeTruthy();
     expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
+  });
+
+  it("R6058000 /practice asks for its own code while the engine's module is still loading", async () => {
+    // `startScreen` reads `routeChunks.practice.load` as it calls it; the lazy screen holds its own
+    // reference, so this counts only the early ask.
+    const load = vi.spyOn(routeChunks.practice, "load");
+    serveAs("active");
+    at("/practice");
+    render(<App />);
+
+    expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
+    // The module is not in, and the screen is not drawn, yet its chunk is on its way.
+    expect(arrived).toBe(false);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it("R6058000 a failed module's retry asks for the screen's code again, sharing the one import", async () => {
+    // The Almanac, not `/practice`: under this file's mock the practice chunk cannot be imported before
+    // the module arrives (the real loader, already loaded by the test setup, runs `whenWasmLoaded` at
+    // once and meets the mock's throw), so its import is forgotten and asked again, as a failed one is.
+    const load = vi.spyOn(routeChunks.almanac, "load");
+    serveAs("active");
+    at("/almanac");
+    render(<App />);
+    expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+    const first = load.mock.results[0]?.value as Promise<unknown>;
+    await first;
+
+    await fail();
+    fireEvent.click(await screen.findByTestId(shellTestid.retry));
+
+    expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(2);
+    // `routeChunk` keeps one import: the second ask is the first's promise, not a second download.
+    expect(load.mock.results[1]?.value).toBe(first);
   });
 
   it("R2630001 with no session nothing starts: the gate sends the player to sign in", async () => {

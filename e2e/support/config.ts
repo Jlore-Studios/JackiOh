@@ -1,6 +1,19 @@
 // A6: routes, endpoints, and fixtures are overridden through Cypress `expose`.
 
-import { DECK_SIZE } from "../../apps/web/src/wire/engineConfig.ts";
+import {
+  BACKROW_ZONES,
+  DECK_SIZE,
+  HAND_CAP,
+  HERO_HEALTH,
+  LIBRARY_CAP,
+  LOADOUT_DECKS,
+  MAX_COPIES,
+  MAX_MANA,
+  OPENING_DRAW,
+  TURN_CAP_PLAYER_TURNS,
+  UNIT_ZONES,
+} from "../../apps/web/src/wire/engineConfig.ts";
+import { ROOM_CODE_LENGTH } from "../../apps/web/src/wire/serverConfig.ts";
 
 function env(key: string, fallback: string): string {
   const value: unknown = Cypress.expose(key);
@@ -43,6 +56,8 @@ export const routes = {
   collectionTab: (tab: "cards" | "decks" | "cosmetics" | "progress") => `${env("collectionRoute", "/collection")}?section=${tab}`,
   /** #1577, R1580000: where spec 45 buys, opens and redeems. */
   shop: () => env("shopRoute", "/shop"),
+  /** #5818: the storefront at one category, by its `?c=`, as `collectionTab` names a Collection tab. */
+  shopCategory: (category: "featured" | "packs" | "cosmetics" | "tokens") => `${env("shopRoute", "/shop")}?c=${category}`,
   /** #3727: the Daily screen, and one daily game's board. */
   daily: () => env("dailyRoute", "/daily"),
   dailyGame: (matchId: string) => `${env("dailyRoute", "/daily")}/${matchId}`,
@@ -161,18 +176,18 @@ export type MenuSize = (typeof MENU_SIZES)[number];
 export const constants = {
   /** §2.6 L2, the engine's own (`crates/engine/src/config.rs`, via the web's wire layer). */
   DECK_SIZE,
-  MAX_COPIES: 1,
-  MAX_MANA: 4,
-  HERO_HEALTH: 30,
-  TURN_CAP_PLAYER_TURNS: 60,
-  HAND_CAP: 10,
-  UNIT_ZONES: 5,
-  BACKROW_ZONES: 5,
-  OPENING_DRAW: [3, 4] as const,
-  ROOM_CODE_LENGTH: 6,
-  DECKS_PER_LOADOUT: 3,
+  MAX_COPIES,
+  MAX_MANA,
+  HERO_HEALTH,
+  TURN_CAP_PLAYER_TURNS,
+  HAND_CAP,
+  UNIT_ZONES,
+  BACKROW_ZONES,
+  OPENING_DRAW,
+  ROOM_CODE_LENGTH,
+  DECKS_PER_LOADOUT: LOADOUT_DECKS,
   /** R80: a library holds at most this many cards (`LIBRARY_CAP`), so no handicap deck is larger. */
-  LIBRARY_CAP: 60,
+  LIBRARY_CAP,
 };
 
 /** R201: spec 25 seeds effects settings so its screenshot catches a notice. */

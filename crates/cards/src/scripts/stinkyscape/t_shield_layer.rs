@@ -1,15 +1,10 @@
-//! S T-shield-layer Drone Battleship (Shield Layer) (SPEC §8.10 row T-shield-layer): (5) Unit, Token
-//! (printed Mythic), 12/12 with Armor 4 → 24/24 with Armor 8, a token of the Stinkyscape set.
-//!   Both faces: "Flying, Ranged, Can't attack, Taunt, Armor 4\nAura: Lethal damage your hero or your other
-//!   Units would take is redirected to this." (Armor 8 on the Radiant face)
-//! Engine: the top of the Drone Battleship's pile (S #36, R1842000). Flying, Ranged, Can't attack, Taunt and
-//!   Armor are catalog keywords; flying, in Attack Position its Taunt binds only Flying and Ranged attackers
-//!   (§6.1 Flying). It is no Starship (R3038002): no Starship tag, so it is never launched and no piece
-//!   fuses into it. Unan's lethal guard (R1204): `ReplacementDef { on: LethalHit, instead: redirect
-//!   SelfCard }`, so a lethal hit on its controller's hero or another of their Units is dealt to it
-//!   instead, through its own Armor, while it tops its pile (R1842001); a buried card acts for nothing
-//!   (R13), and when it dies the Propagation Layer beneath resumes. A unit token: it ceases to exist off the
-//!   field (R11).
+//! S T-shield-layer Drone Battleship (Shield Layer) (SPEC §8.10 row T-shield-layer; §6.1; R1842000, R3038002, R1204, R1842001, R13, R11).
+//! Top of the Drone Battleship's pile (S #36, R1842000); keywords are catalog data, and its Taunt in Attack
+//! Position binds only Flying and Ranged attackers (§6.1). No Starship tag (R3038002), so never launched and
+//! nothing fuses into it. Unan's lethal guard (R1204): `ReplacementDef { on: LethalHit, instead: redirect
+//! SelfCard }` deals a lethal hit on its controller's hero or other Units to it through its own Armor while
+//! it tops its pile (R1842001); a buried card acts for nothing (R13), and its death resumes the Propagation
+//! Layer. A unit token (R11).
 
 use jackioh_engine::prelude::*;
 
@@ -36,15 +31,9 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S T-shield-layer — SPEC §8.10 row T-shield-layer, BUILD M12 row S T-shield-layer.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHIELD: &str = "stinkyscape-t-shield-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
@@ -52,10 +41,10 @@ mod tests {
     const ALLY: &str = "stand-in (1) 4/4 R12/12";
     const BURN: &str = "classic-036"; // Burn: deal {damage} damage
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: Rush
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     const HIT: i32 = 9;
+    /// Past its 12 Health through Armor 4.
+    const LETHAL: i32 = 20;
 
     fn guarded(radiant: bool, p1: Value, p2: Value) -> Scenario {
         let p1 = crate::merged(
@@ -107,6 +96,16 @@ mod tests {
     }
 
     #[test]
+    fn r460_a_lethal_hit_on_itself_it_never_catches() {
+        let mut s = guarded(false, json!({}), json!({}));
+        set_param(s.card_mut(BURN), "damage", LETHAL);
+        let shield = s.card(SHIELD).id.clone();
+        burn(&mut s, at(&shield));
+        assert_eq!(redirects(&s), 0);
+        assert_eq!(top(&s).def_id, PROPAGATION, "the Propagation Layer resumes (R13)");
+    }
+
+    #[test]
     fn r1842001_the_hero_is_guarded() {
         let mut s = guarded(false, json!({ "health": 5 }), json!({}));
         burn(&mut s, json!({ "pick": "hero", "player": "p1" }));
@@ -143,8 +142,7 @@ mod tests {
 
     #[test]
     fn taunt_flying_and_ranged_enemies_must_attack_it_first() {
-        // R3038002: it has Flying, so in Attack Position its Taunt binds only Flying and Ranged
-        // attackers (§6.1 Flying); one with neither attacks around it and never at it.
+        // R3038002: it has Flying, so its Taunt in Attack Position binds only Flying and Ranged attackers (§6.1).
         let mut s = guarded(false, json!({}), json!({ "field": [STRIKER, STRIKER] }));
         let (flier, walker) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
         crate::give_flying(&mut s, &flier);
@@ -183,9 +181,8 @@ mod tests {
         assert_eq!(s.stats(shield.as_str()).health, 24 - (HIT - 8), "9 through Armor 8");
     }
 
-    /// R3038002: no Starship. It prints Flying and Ranged where it printed the Starship keyword and
-    /// carries no Starship tag, so it offers no launch and takes no piece: a dying piece summons its
-    /// controller a Dormant Starship instead.
+    /// R3038002: no Starship. It prints Flying and Ranged and has no Starship tag, so it offers no launch
+    /// and takes no piece: a dying piece summons its controller a Dormant Starship instead.
     #[test]
     fn r3038002_it_has_flying_and_ranged_is_never_launched_and_takes_no_piece() {
         use jackioh_engine::prelude::{STARSHIP_LAUNCH_ABILITY, is_launched_starship, tags_of};

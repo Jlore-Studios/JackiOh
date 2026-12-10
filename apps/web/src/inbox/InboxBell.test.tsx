@@ -1,25 +1,30 @@
 // R3729002: the inbox's bell and panel. The server is a stubbed `fetch` (`test/stubServer.ts`) and the shell's
 // toast is rendered beside the bell, as `main.tsx` mounts it: it is the one social poll the bell reads
 // (`together/socialPoll.ts`). Each answer in the panel calls its own route and reads the lists again; a
-// refusal shows in the server's words.
+// refusal shows in the server's words. R5659000: with the notification toast mounted too and a fake social socket,
+// an answer in the panel takes the toast of that request or challenge away.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
+import type { FeedNotification } from "../net/notifications.ts";
 import type { Challenge, FriendRequest, PlayerRef, SharedReplay } from "../net/social.ts";
 import { readSession } from "../net/session.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
+import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { settle } from "../test/settle.ts";
-import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChallengeToast } from "../together/ChallengeToast.tsx";
 import { CHALLENGE_CHOICE_KEY } from "../together/challengeChoice.ts";
 import { SOCIAL_POLL_MS } from "../together/config.ts";
+import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import { challengeToastTestid } from "../together/testids.ts";
 import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY } from "./config.ts";
 import { resetFeedForTests } from "./feed.ts";
 import { forgetInvites, noteInvite } from "./invites.ts";
 import { InboxBell } from "./InboxBell.tsx";
+import { NotificationToast } from "./NotificationToast.tsx";
 import { replayKey } from "./order.ts";
 import { resetInboxForTests } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
@@ -106,7 +111,7 @@ const DECKS = {
 };
 
 /** The reads the bell makes, and a plain answer to each answer the panel sends; `state` changes as the stub is answered. */
-function serve(state: World, special?: (call: Call) => Reply | undefined): StubServer {
+function serve(state: World, special?: (call: Call) => Reply | Promise<Reply> | undefined): StubServer {
   return stubServer((call) => {
     const answer = special?.(call);
     if (answer !== undefined) return answer;
@@ -687,6 +692,237 @@ describe("R3729002 what the bell reads", () => {
       await settle({ macrotasks: 3 });
       expect(kinds(panel)).toEqual(["request"]);
       expect(screen.getByTestId(inboxTestid.badge)).toHaveTextContent("1");
+    },
+    TEST_MS,
+  );
+});
+
+describe("R5659000 an answer in the panel takes its toast away", () => {
+  function shellWithToast(): void {
+    render(
+      <>
+        <ChallengeToast />
+        <NotificationToast />
+        <InboxBell />
+      </>,
+    );
+  }
+
+  function feedRow(id: number, kind: "friendRequest" | "dailyChallenge", subject: string): FeedNotification {
+    return {
+      id,
+      kind,
+      actor: kind === "friendRequest" ? BOB : ANN,
+      subject,
+      payload: kind === "dailyChallenge" ? { mode: "random", perMoveDays: 3 } : {},
+      createdAt: Date.now(),
+      read: false,
+    };
+  }
+
+  function keyed(panel: HTMLElement, key: string): HTMLElement {
+    return must(panel.querySelector<HTMLElement>(`[data-testid="${inboxTestid.item}"][data-key="${key}"]`), `the ${key} row`);
+  }
+
+  async function liveSocket(fake: { sockets: FakeSocket[] }): Promise<FakeSocket> {
+    await waitFor(() => {
+      expect(fake.sockets.length).toBeGreaterThan(0);
+    }, SOON);
+    const socket = must(fake.sockets.at(-1), "the tab's social socket");
+    socket.open();
+    return socket;
+  }
+
+  it(
+    "R5659000 accepting or declining a friend request, or declining a daily challenge, takes the toast of that one and no other",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      try {
+        signIn("tok-inbox");
+        const server = serve(
+          world({
+            requests: [REQUEST, { ...REQUEST, requestId: "rq-2", createdAt: "2026-10-15T09:00:00.000Z" }],
+            daily: { games: [], challenges: { incoming: [dailyChallenge("dc-1")], outgoing: [] }, seeks: [], waiting: 0 },
+          }),
+        );
+        shellWithToast();
+        const panel = await openPanel();
+        await waitFor(() => {
+          expect(within(panel).getAllByTestId(inboxTestid.item)).toHaveLength(3);
+        }, SOON);
+        const socket = await liveSocket(fake);
+
+        socket.deliver({ type: "notification", notification: feedRow(1, "friendRequest", "rq-1") });
+        expect(await screen.findByTestId(inboxTestid.toast, undefined, SOON)).toHaveAttribute("data-kind", "friendRequest");
+
+        // Another request answered: its subject differs, so the toast stays.
+        fireEvent.click(within(keyed(panel, "request:rq-2")).getByTestId(inboxTestid.decline));
+        await waitFor(() => {
+          expect(server.to("POST", "/api/friends/requests/rq-2/decline")).toHaveLength(1);
+        }, SOON);
+        await settle();
+        expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "friendRequest");
+
+        await waitFor(() => {
+          expect(within(keyed(panel, "request:rq-1")).getByTestId(inboxTestid.accept)).toBeEnabled();
+        }, SOON);
+        fireEvent.click(within(keyed(panel, "request:rq-1")).getByTestId(inboxTestid.accept));
+        await waitFor(() => {
+          expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+        }, SOON);
+        expect(server.to("POST", "/api/friends/requests/rq-1/accept")).toHaveLength(1);
+
+        socket.deliver({ type: "notification", notification: feedRow(2, "dailyChallenge", "dc-1") });
+        expect(await screen.findByTestId(inboxTestid.toast, undefined, SOON)).toHaveAttribute("data-kind", "dailyChallenge");
+        await waitFor(() => {
+          expect(within(keyed(panel, "dailyChallenge:dc-1")).getByTestId(inboxTestid.decline)).toBeEnabled();
+        }, SOON);
+        fireEvent.click(within(keyed(panel, "dailyChallenge:dc-1")).getByTestId(inboxTestid.decline));
+        await waitFor(() => {
+          expect(screen.queryByTestId(inboxTestid.toast)).toBeNull();
+        }, SOON);
+        expect(server.to("POST", "/api/daily/challenges/dc-1/decline")).toHaveLength(1);
+      } finally {
+        setSocialSocketFactory(null);
+      }
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5659000 a refused answer leaves the toast",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      try {
+        signIn("tok-inbox");
+        serve(world({ requests: [REQUEST] }), (call) =>
+          call.method === "POST" && call.path.endsWith("/accept") ? refusal(409, "friend_limit", "You have as many friends as a list can hold.") : undefined,
+        );
+        shellWithToast();
+        const panel = await openPanel();
+        await waitFor(() => {
+          expect(within(panel).getAllByTestId(inboxTestid.item)).toHaveLength(1);
+        }, SOON);
+        const socket = await liveSocket(fake);
+        socket.deliver({ type: "notification", notification: feedRow(1, "friendRequest", "rq-1") });
+        expect(await screen.findByTestId(inboxTestid.toast, undefined, SOON)).toHaveAttribute("data-kind", "friendRequest");
+
+        fireEvent.click(within(keyed(panel, "request:rq-1")).getByTestId(inboxTestid.accept));
+        expect(await within(panel).findByTestId(inboxTestid.error, undefined, SOON)).toHaveTextContent("You have as many friends as a list can hold.");
+        await settle();
+        expect(screen.getByTestId(inboxTestid.toast)).toHaveAttribute("data-kind", "friendRequest");
+      } finally {
+        setSocialSocketFactory(null);
+      }
+    },
+    TEST_MS,
+  );
+});
+
+describe("R5857000 the inbox says when it is still checking, or could not check, its lists", () => {
+  const LISTS = new Set(["/api/daily", "/api/friends", "/api/replays/shared"]);
+
+  it(
+    "R5857000 reads failing on first load show a notice with Try again, never the empty state, and Try again lists what waits",
+    async () => {
+      signIn("tok-inbox");
+      let failing = true;
+      const server = serve(world({ requests: [REQUEST], shared: [SHARED] }), (call) =>
+        failing && call.method === "GET" && LISTS.has(call.path) ? refusal(500, "internal", "Out of reach.") : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+      const notice = await within(panel).findByTestId(inboxTestid.unchecked, undefined, SOON);
+      expect(notice).toHaveTextContent("Could not check your daily games, your friend requests, and your shared replays.");
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+      expect(panel).not.toHaveTextContent("Nothing is waiting for you.");
+
+      failing = false;
+      const before = reads(server, "/api/friends");
+      fireEvent.click(within(panel).getByTestId(inboxTestid.retry));
+      await waitFor(() => {
+        expect(kinds(panel)).toEqual(["request", "replay"]);
+      }, SOON);
+      expect(reads(server, "/api/friends")).toBeGreaterThan(before);
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 reads held unanswered show Checking\u2026, not the empty state",
+    async () => {
+      signIn("tok-inbox");
+      serve(world(), (call) => (call.method === "GET" && LISTS.has(call.path) ? new Promise<Reply>(() => {}) : undefined));
+      shell();
+      const panel = await openPanel();
+      expect(await within(panel).findByTestId(inboxTestid.checking, undefined, SOON)).toHaveTextContent("Checking\u2026");
+      await settle({ macrotasks: 3 });
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 a read that fails after one answered keeps its items, with neither the empty state nor a notice",
+    async () => {
+      signIn("tok-inbox");
+      let failing = false;
+      const server = serve(world({ requests: [REQUEST] }), (call) =>
+        failing && call.method === "GET" && LISTS.has(call.path) ? refusal(500, "internal", "Out of reach.") : undefined,
+      );
+      shell();
+      const first = await openPanel();
+      await within(first).findByTestId(inboxTestid.item, undefined, SOON);
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      await waitFor(() => {
+        expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
+      }, SOON);
+      failing = true;
+      const before = reads(server, "/api/friends");
+      const panel = await openPanel();
+      await waitFor(() => {
+        expect(reads(server, "/api/friends")).toBeGreaterThan(before);
+      }, SOON);
+      await settle({ macrotasks: 3 });
+      expect(kinds(panel)).toEqual(["request"]);
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 a poll over lists already read never shows Checking\u2026",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-inbox");
+      let hold = false;
+      const server = serve(world({ requests: [REQUEST] }), (call) =>
+        hold && call.method === "GET" && LISTS.has(call.path) ? new Promise<Reply>(() => {}) : undefined,
+      );
+      shell();
+      await settle({ advance: 1 });
+      await waitFor(() => {
+        expect(reads(server, "/api/daily")).toBe(1);
+      }, SOON);
+      fireEvent.click(await bell());
+      const panel = await screen.findByTestId(inboxTestid.panel, undefined, SOON);
+      await waitFor(() => {
+        expect(kinds(panel)).toEqual(["request"]);
+      }, SOON);
+      hold = true;
+      const before = reads(server, "/api/daily");
+      await settle({ advance: INBOX_POLL_MS });
+      expect(reads(server, "/api/daily")).toBeGreaterThan(before);
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+      expect(kinds(panel)).toEqual(["request"]);
     },
     TEST_MS,
   );

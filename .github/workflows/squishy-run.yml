@@ -49,6 +49,8 @@ env:
 
 jobs:
   gate:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -104,6 +106,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           INPUT_ITEM: ${{ github.event.inputs.item }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
@@ -114,9 +120,10 @@ jobs:
           harness peek --item "${INPUT_ITEM}" --mode "${INPUT_MODE:-auto}" ${force}
 
   plan:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (needs.gate.outputs.go == 'true')
     name: plan
     needs: gate
-    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # One plan at a time, across every Squishy run, so two never claim the same item.
@@ -181,6 +188,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           INPUT_ITEM: ${{ github.event.inputs.item }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
@@ -201,23 +212,26 @@ jobs:
           overwrite: true
 
   work:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: work
     needs: plan
-    if: contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action)
     # Always GitHub's runners: Squishy's Claude account never runs on the bot's machine.
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
       contents: read         # the model job may read; it may not write anything to GitHub
     steps:
+      # The default branch alone, with all of its history and all of its tree, as bot-night.yml's
+      # checkouts, whose comment says why the depth is this number (#6049).
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
+          fetch-depth: 2147483647
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
       - uses: actions/setup-node@v4
         with:
@@ -226,7 +240,7 @@ jobs:
 
       # The Rust toolchain rust-toolchain.toml pins, with its components and target, as ci.yml's
       # setup installs it (.github/actions/setup); the harness's checks run cargo.
-      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
         with:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
@@ -287,9 +301,10 @@ jobs:
           overwrite: true
 
   deliver:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: deliver
     needs: [plan, work]
-    if: always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -298,11 +313,12 @@ jobs:
       pull-requests: write
       actions: write         # start the next run; run CI again after a CI fix's local pass
     steps:
+      # The default branch alone with all of its history, as bot-night.yml's deliver (#6049).
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
-          fetch-depth: 0
+          fetch-depth: 2147483647
           persist-credentials: false
 
       - uses: ./.github/actions/harness
@@ -338,6 +354,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           PLAN_ACTION: ${{ needs.plan.outputs.action }}
           PLAN_NUMBER: ${{ needs.plan.outputs.number }}

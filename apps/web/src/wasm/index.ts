@@ -103,6 +103,13 @@ async function moduleResponse(url: URL, priority: RequestPriority): Promise<Resp
 let loaded = false;
 let loading: Promise<void> | null = null;
 const onLoad: (() => void)[] = [];
+let compiled: WebAssembly.Module | null = null;
+
+/** #6128: the download compiled as it arrives, as the module's own `init` did, so the page keeps the compiled module. */
+function compileFrom(response: Promise<Response>): Promise<WebAssembly.Module> {
+  if (typeof WebAssembly.compileStreaming === "function") return WebAssembly.compileStreaming(response);
+  return response.then((answer) => answer.arrayBuffer()).then((bytes) => WebAssembly.compile(bytes));
+}
 
 function ready(): void {
   if (loaded) return;
@@ -138,8 +145,10 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
   if (loading === null) {
     // The literal `new URL(…, import.meta.url)` is what Vite recognizes and emits as an asset, in
     // the page's bundle and in the practice worker's alike: the .br, and no .wasm (#3183).
-    loading = initWasm({ module_or_path: moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority) })
-      .then(() => {
+    loading = compileFrom(moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority))
+      .then(async (module) => {
+        await initWasm({ module_or_path: module });
+        compiled = module;
         ready();
       })
       .catch((cause: unknown) => {
@@ -158,6 +167,30 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
  */
 export function startWasmLoad(): void {
   void loadWasm(BOOT_MODULE_FETCH_PRIORITY).catch(() => undefined);
+}
+
+/**
+ * #6128: the practice worker's load: the page's compiled module, instantiated, so the worker neither downloads nor
+ * compiles it again. With none, or one that fails to instantiate, it is `loadWasm()`'s download.
+ */
+export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
+  if (loaded) return Promise.resolve();
+  if (module === null || loading !== null) return loadWasm();
+  loading = initWasm({ module_or_path: module })
+    .then(() => {
+      compiled = module;
+      ready();
+    })
+    .catch(() => {
+      loading = null;
+      return loadWasm();
+    });
+  return loading;
+}
+
+/** #6128: the compiled module, for the practice worker; null before the load, or after one from bytes. */
+export function compiledWasm(): WebAssembly.Module | null {
+  return compiled;
 }
 
 /** Instantiate the module from its bytes (jsdom tests, `test/setup.ts`). Idempotent. */
@@ -390,6 +423,13 @@ export function runContentAt(version: string): RunContent | null {
 export function runCheckSetup(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): string | null {
   return call("runCheckSetup", () =>
     parsed<string | null>(normal.run_check_setup(json(setup), json(unlocks), json(content))),
+  );
+}
+
+/** R5737000: how the starting deck fills the level's slots, each slot's count from the lowest. */
+export function runSlotFill(starter: readonly string[], level: number, content: RunContent): number[] {
+  return call("runSlotFill", () =>
+    parsed<number[]>(normal.run_slot_fill(json(starter), json(level), json(content))),
   );
 }
 
@@ -817,6 +857,8 @@ export type AiConstants = {
   SHADOW_BAN_IDS: readonly string[];
   /** Issue #1113: the frozen fixture pool, a copy of SHADOW_BAN_IDS as it stood when the fixtures were dealt. */
   FIXTURE_BANNED_IDS: readonly string[];
+  /** R5678004: the sets the frozen fixture pool never deals from, whatever the live gate. */
+  FIXTURE_GATED_SETS: readonly SetName[];
   AI_DECK: AiDeckConstants;
 };
 

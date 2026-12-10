@@ -1,9 +1,5 @@
-// #317 part 2: no path from the model job to a push carries a conflict marker. A weak builder
-// committed nested conflict markers in SPEC §11 and the rulings index on #203, #214 and #287,
-// more than once each: its self checks ran out with them still open, the run ended `built`, and
-// deliver pushed it. Since #2748 no weak seat builds, but a self-checking builder with no
-// reviewer in its run still ends `built`, so the tests hold one to it: agy, made so
-// (bot/tests/test_markers.py, ported, #467).
+// #317 part 2: no path from the model job to a push carries a conflict marker. A builder with no
+// reviewer in its run ends `built`, so the tests hold one to it: agy, made so.
 package tests
 
 import (
@@ -26,15 +22,14 @@ var markersMarked = "<<<<<<< HEAD\nrules v2\n=======\nrules from main\n>>>>>>> o
 var markersPlan = "<!-- jackioh-bot:plan -->\n## Plan\n1. Edit src/game.txt.\n" +
 	"<!-- /jackioh-bot:plan -->"
 
-// markersWeakHarness is weak_harness(test): one subscription alone, agy, checking its own builds
-// with no reviewer in its run, and #12 with its plan.
-func markersWeakHarness(t *testing.T) *flowHarness {
+// markersHarness is one subscription alone, agy, with no reviewer in its run, and #12 with its plan.
+func markersHarness(t *testing.T) *flowHarness {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""},
 		Machine: []string{"agy"}})
 	cfg := *h.cfg
 	pool := *cfg.Pool
 	difficultyReplaceProvider(&pool, "agy", func(a *providers.Provider) {
-		a.SelfCheck, a.Roles = true, []string{"plan", "build", "fix", "revise"}
+		a.Roles = []string{"plan", "build", "fix", "revise"}
 	})
 	cfg.Pool = &pool
 	h.cfg, h.ctx.Cfg = &cfg, &cfg
@@ -42,11 +37,10 @@ func markersWeakHarness(t *testing.T) *flowHarness {
 	return h
 }
 
-func TestMarkers_MarkersThatSurviveTheSelfChecksAndOneFixEndUnapproved(t *testing.T) {
-	h := markersWeakHarness(t)
+func TestMarkers_MarkersThatSurviveOneFixEndUnapproved(t *testing.T) {
+	h := markersHarness(t)
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": markersMarked}),
-		"self_check": workReviewer(workApprove),
-		"fix":        workBuilder(map[string]any{"src/game.txt": markersMarked + "again\n"})})
+		"fix": workBuilder(map[string]any{"src/game.txt": markersMarked + "again\n"})})
 	planned, result := h.night(r)
 	assertEqual(t, planned.Get("provider"), "agy")
 	assertEqual(t, result.Get("status"), "not_approved")
@@ -58,10 +52,9 @@ func TestMarkers_MarkersThatSurviveTheSelfChecksAndOneFixEndUnapproved(t *testin
 }
 
 func TestMarkers_AFixThatClearsThemLetsItGoToReview(t *testing.T) {
-	h := markersWeakHarness(t)
+	h := markersHarness(t)
 	r := workFake(map[string]any{"build": workBuilder(map[string]any{"src/game.txt": markersMarked}),
-		"self_check": workReviewer(workApprove),
-		"fix":        workBuilder(map[string]any{"src/game.txt": "rules v2, with main's\n"})})
+		"fix": workBuilder(map[string]any{"src/game.txt": "rules v2, with main's\n"})})
 	_, result := h.night(r)
 	assertEqual(t, result.Get("status"), "built")
 	assertEqual(t, fakes.Git(h.origin, "show", result.Str("head")+":src/game.txt"), "rules v2, with main's")

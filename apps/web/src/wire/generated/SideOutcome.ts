@@ -3,11 +3,7 @@ import type { Glicko } from "./Glicko";
 import type { VisibleRank } from "./VisibleRank";
 
 /**
- * One side's rating and visible rank, before and after the game (R611). A bot's ranks are tier-only, never a
- * Jlorious place (R640000), and a bare rating's (R610) are null.
+ * One side's rating and visible rank, before and after (R611). A bot's ranks are tier-only (R640000); a
+ * bare rating's (R610) are null.
  */
-export type SideOutcome = { 
-/**
- * The rating the game rated the side from: `RateSide::glicko`, widened for a bot's promotions.
- */
-before: Glicko, after: Glicko, rankBefore: VisibleRank | null, rankAfter: VisibleRank | null, };
+export type SideOutcome = { before: Glicko, after: Glicko, rankBefore: VisibleRank | null, rankAfter: VisibleRank | null, };

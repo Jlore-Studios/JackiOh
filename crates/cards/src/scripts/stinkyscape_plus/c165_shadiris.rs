@@ -1,30 +1,21 @@
-//! SPEC §8.12 S+ #165 Shadiris (§6.3 Cast, R70, R113, R129, R1420, R1840002): (4) Unit ((3) until issue
-//! #3996), Epic, 3/13 → 6/26, a card of the Stinkyscape+ set. Built by S20 (#3568).
-//!   Base:    "Cry: Cast Shadiris Visions twice and add three random Stinkyscape Resources to your hand."
-//!   Radiant: "Cry: Cast Radiant Shadiris Visions twice and add three random Radiant Stinkyscape Resources
-//!            to your hand."
-//!
-//! "Stinkscape" in the list is Stinkyscape (SP5), the six Resources `gainResources` rolls from (R1840002).
-//! The two casts are two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each
-//! opening its own Discover over the Spells of the caster's library and resolving, the pick copied into the
-//! hand, before the next begins (R113: each effect pauses the list on its own, so each cast asks for its
-//! own pick); a deck with no Spell offers nothing (R129) and the Cry goes on. Only then, the Resources: each
-//! of the three rolled as it is gained, a full hand burning it (§2.4). The Radiant face casts the Radiant
-//! Visions and gains Radiant Resources. The cast and the gain are printed in the words, so they are named
-//! constants here, not declared numbers (R1748003).
+//! SPEC §8.12 S+ #165 Shadiris (§2.4, §6.3 Cast, R70, R113, R129, R1420, R1748003, R1840002).
+//! Two `castNew` effects of S+ #68 Shadiris Visions, free and in order (R70), each opening its own Discover
+//! over the Spells of the caster's library and resolving before the next (R113); a deck with no Spell offers
+//! nothing (R129) and the Cry goes on. Then the six Resources `gainResources` rolls from (R1840002), each
+//! rolled as gained, a full hand burning it (§2.4). The cast and gain counts are printed in the words, so named
+//! constants, not declared numbers (R1748003, R5691008).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-165";
 
-/// S+ #68 Shadiris Visions: the Spell this Cry casts.
 const VISIONS: &str = "stinkyscapeplus-068";
-/// "Cast Shadiris Visions twice".
 const CASTS: i32 = 2;
-/// "add three random Stinkyscape Resources".
-const RESOURCES: i32 = 3;
+const RESOURCES: i32 = 2;
+/// Before issue #5691 (R5691008).
+const RESOURCES_BEFORE_5691: i32 = 3;
 
-fn shadiris(radiant: bool) -> Script {
+fn shadiris(radiant: bool, resources: i32) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             let visions = CastNewArgs {
@@ -38,7 +29,7 @@ fn shadiris(radiant: bool) -> Script {
             // R3558008: one `castNew` per cast, never one cast of doubled strength: each asks its own targets.
             let mut effects = cast_new_times(visions, CASTS);
             effects.push(gain_resources(GainResourcesArgs {
-                count: RESOURCES,
+                count: resources,
                 radiant: radiant.then_some(true),
                 ..GainResourcesArgs::default()
             }));
@@ -50,22 +41,25 @@ fn shadiris(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: shadiris(false),
-        radiant: shadiris(true),
+        base: shadiris(false, RESOURCES),
+        radiant: shadiris(true, RESOURCES),
     }
 }
 
-// S+ #165 Shadiris — SPEC §8.12 row 165 (R113, R129, R1840002).
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: shadiris(false, RESOURCES_BEFORE_5691),
+        radiant: shadiris(true, RESOURCES_BEFORE_5691),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{resources_in_hand, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
     const SPELL_A: &str = "core-088"; // Twisting Nether: a Spell for Visions to find
     const SPELL_B: &str = "core-035"; // Lunar Eclipse: another
     const UNIT: &str = "stand-in (1) 1/1"; // a card that is no Spell
@@ -79,7 +73,6 @@ mod tests {
         }))
     }
 
-    /// The library cards the open Discover shows.
     fn offered(s: &Scenario) -> Vec<String> {
         must(s.state().pending.clone(), "an open prompt")
             .options
@@ -91,7 +84,6 @@ mod tests {
             .collect()
     }
 
-    /// The copies of Spells Visions has added to p1's hand, by def, in hand order.
     fn copies(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -99,7 +91,6 @@ mod tests {
             .collect()
     }
 
-    /// How many casts of Visions the game has seen so far.
     fn visions_casts(s: &Scenario) -> usize {
         s.events()
             .iter()
@@ -108,11 +99,10 @@ mod tests {
     }
 
     #[test]
-    fn casts_visions_twice_each_with_its_own_discover_and_gains_three_resources() {
+    fn r5691008_casts_visions_twice_each_with_its_own_discover_and_gains_two_resources() {
         crate::register_all();
         let mut s = board(false, json!([SPELL_A, SPELL_B, UNIT, UNIT]));
         s.play(ID, json!({}));
-        // The first cast's Discover: both Spells of the deck.
         let first = offered(&s);
         assert_eq!(first.len(), 2, "both Spells of the deck are offered");
         s.answer(json!(first[0]));
@@ -136,9 +126,8 @@ mod tests {
         let library = s.pile(P1, "library");
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_A).count(), 1);
         assert_eq!(library.iter().filter(|card| card.def_id == SPELL_B).count(), 1);
-        // Three Resources, none Radiant.
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| !card.radiant));
         assert!(copies(&s).iter().all(|card| !card.radiant && card.cost_mod == 0));
     }
@@ -171,9 +160,8 @@ mod tests {
         let made = copies(&s);
         assert_eq!(made.len(), 2);
         assert!(made.iter().all(|card| card.radiant && card.cost_mod == -1));
-        // Three Radiant Resources.
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| card.radiant));
     }
 
@@ -185,7 +173,7 @@ mod tests {
         // R129: nothing to discover, so no prompt opens and the Cry goes on to the Resources.
         assert!(s.state().pending.is_none());
         assert!(copies(&s).is_empty());
-        assert_eq!(resources_in_hand(&s, P1).len(), 3);
+        assert_eq!(resources_in_hand(&s, P1).len(), 2);
     }
 
     #[test]
@@ -195,7 +183,17 @@ mod tests {
         s.play(ID, json!({}));
         assert!(s.state().pending.is_none());
         let resources = resources_in_hand(&s, P1);
-        assert_eq!(resources.len(), 3);
+        assert_eq!(resources.len(), 2);
         assert!(resources.iter().all(|card| card.radiant));
+    }
+
+    #[test]
+    fn r5691008_the_script_kept_before_issue_5691_gains_three_resources() {
+        crate::register_all();
+        crate::under_kept(ID, super::script_before_5691(), || {
+            let mut s = board(false, json!([UNIT, UNIT, UNIT]));
+            s.play(ID, json!({}));
+            assert_eq!(resources_in_hand(&s, P1).len(), 3);
+        });
     }
 }

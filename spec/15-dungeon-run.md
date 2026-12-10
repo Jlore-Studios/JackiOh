@@ -15,6 +15,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_SEED_LENGTH` | The letters of a seed | [[§15.2]] |
 | `RUN_ACTS` | The map's acts, each ending at its boss's row: a mini-boss's, then the final boss's for the last | [[§15.5]] |
 | `RUN_ACT_ROWS` | The rows of nodes in each act before its boss's row; a strawman | [[§15.5]] |
+| `RUN_MAP_ROWS` | The map's rows, `RUN_ACTS` × (`RUN_ACT_ROWS` + 1): the highest floor a finished run reports to the server's count | [[§15.5]], [[R6027000]] |
 | `RUN_MAP_COLUMNS` | The columns of the grid the map's rows lie on; a strawman | [[§15.5]] |
 | `RUN_MAP_PATHS` | The seeded walks up each act, each from its own column of the act's first row; a strawman | [[§15.5]] |
 | `RUN_ROUTE_FIGHTS_MIN` | The fewest fights on any route from a start to the final boss, the bosses counted | [[§15.5]] |
@@ -24,6 +25,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_GHOST_PERCENT` | The chance, in percent, that a fight node that is no elite is a ghost | [[§15.5]] |
 | `RUN_TILE_WEIGHTS` | The weights of a tile node's kind | [[§15.5]] |
 | `RUN_STARTER_SIZE` | The cards of a starting deck, at every level | [[§15.3]] |
+| `RUN_SLOT_COUNT` | The kinds of starting-deck slot: Common, Rare, Epic, Legendary, Mythic and Anything, each row of `RUN_SLOT_LADDER`'s width | [[§15.3]] |
 | `RUN_SLOT_LADDER` | The starting deck's slots at each level, from level 1, as counts of Common, Rare, Epic, Legendary, Mythic and Anything slots, each row holding `RUN_STARTER_SIZE`; a strawman | [[§15.3]] |
 | `RUN_STARTER_CARDS` | The cards any starting deck may hold before anything is extracted; placeholders until the designer's list, the Training Grounds Commons and Rares with the fewest script lines, in catalog order, the first `RUN_STARTER_SIZE` fitting level 1's slots | [[§15.3]] |
 | `RUN_PRESET_DECKS` | The named starting decks the start screen offers; placeholders | [[§15.3]] |
@@ -72,7 +74,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 
 ### 15.1 Sandbox and Campaign
 
-**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
+**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server, but for one count when a signed-in tab finishes a run while the server is awake for it: the floor reached and whether it was won, no account kept ([[R6027000]]). It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
 
 **Campaign:** signed in. The account holds the unlocks, Embers and levels. The server folds a finished run's file ([[§15.2]]) before it pays, as with practice claims ([[§14.8]], [[R1303000]]). Stats feed the leaderboards. The server acts at a run's start, at its end and for ghosts, never during.
 
@@ -106,7 +108,7 @@ The deck is `RUN_STARTER_SIZE` distinct pool cards at every level: the content's
 
 Slots are Common, Rare, Epic, Legendary, Mythic and Anything. A slot takes its rarity ([[§5]]) or lower; Anything takes any card; a boss card ([[§15.6]]) fits only Anything.
 
-The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better.
+The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better. The start screen's meter shows the slot each card fills, as `run_slot_fill` places them, so a row reads over its count exactly when the deck is refused for its slots ([[R5737000]]).
 
 Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top.
 

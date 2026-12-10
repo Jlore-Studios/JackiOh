@@ -1,6 +1,6 @@
-//! The effects library's cross-cutting items and the core verbs with no test file of their own (BUILD
-//! M3-T1, SPEC §6.3): R70's cast, R78's reset, draw, addToHand, shuffleInto, loseHealth, mana, memory,
-//! position. Steal (R15), summon (R64), fuse (R77), bounce, Immutable (R23) and recruit have their own.
+//! Cross-cutting items and core verbs without a file (BUILD M3-T1, SPEC §6.3): R70's cast, R78's reset, draw,
+//! addToHand, shuffleInto, loseHealth, mana, memory, position. Steal (R15), summon (R64), fuse (R77), bounce,
+//! Immutable (R23) and recruit have files.
 
 use jackioh_engine::effects::{
     TargetSpec, add_random_from_graveyard, add_to_hand, damage, draw, gain_mana, lose_health, next_turn_mana,
@@ -15,7 +15,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::{plain, spikey_pillow, taunter};
-use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put, set_library, slot};
+use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put_at, set_library, slot};
 use super::fixtures::scripts::{anti_oneshot, stockpile};
 use crate::rules::fixtures::harness::{json_of, live, live_mut, matches_object};
 
@@ -55,7 +55,7 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(def)
 }
 
-/// A 3-cost Spell that deals 2 to the enemy hero, so a cast's cost and its script are both visible.
+/// A 3-cost Spell dealing 2 to the enemy hero: both its cost and script show.
 fn castable() -> CardDef {
     def("castable", "Spell", 1701, json!({ "cost": 3 }))
 }
@@ -114,7 +114,7 @@ impl RunOptions {
     }
 }
 
-/// A context over a fresh sink, lent to `f`: it borrows the state, so it cannot be handed back.
+/// A context over a fresh sink, lent to `f`: it borrows the state, so it cannot be returned.
 fn with_context<R>(
     state: &mut GameState,
     options: RunOptions,
@@ -140,7 +140,7 @@ fn with_context<R>(
     f(&mut ctx)
 }
 
-/// Apply effects outside any card, as the resolver does (§10.3); the rng is not written back.
+/// Effects applied outside any card, as the resolver does (§10.3); rng not written back.
 fn run(state: &mut GameState, effects: Vec<Effect>, options: RunOptions) -> Vec<GameEvent> {
     let RunOptions {
         controller,
@@ -212,7 +212,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
 
         cast_card(&mut sink.sink(&mut state), &card, Default::default());
 
-        // "A cast is free": no mana moved, and the event the whole game reads says costPaid 0.
+        // "A cast is free": no mana moved, the event's costPaid 0.
         assert_eq!(state.players.p1.mana.current, 3);
         let played = events_of_type(&sink.events, GameEventType::CardPlayed);
         assert_eq!(played.len(), 1);
@@ -224,13 +224,12 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
             "{first} does not match {expected}"
         );
 
-        // "Counts as a play for every rule that counts or reacts to plays": the Combo counter, the
-        // played list and the game counter Ceaseless Void reads (R55).
+        // "Counts as a play": the Combo counter, the played list and Ceaseless Void's game counter (R55).
         assert_eq!(state.players.p1.turn_log.cards_played, 1);
         assert_eq!(state.players.p1.turn_log.played_ids, vec![card.id.clone()]);
         assert_eq!(state.counters.played, played_before + 1);
 
-        // "It fires the card's Cry or spell script", and the Spell then goes to the graveyard (§10.5).
+        // "It fires the card's Cry or spell script"; then to the graveyard (§10.5).
         assert_eq!(state.players.p2.hero.health, 30 - 2);
         let graveyard: Vec<String> = state
             .players
@@ -289,7 +288,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
             MoveResult::Moved
         );
 
-        // Every field R78 names is back to its default.
+        // Every field R78 names is back to default.
         let after = live(&state, &unit);
         assert_eq!(after.damage, 0);
         assert_eq!(after.buffs, AttackHealth { attack: 0, health: 0 });
@@ -312,12 +311,11 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
         assert_eq!(after.divine_shield_spent, None);
         assert_eq!(after.marked_destroyed, None);
         assert_eq!(after.last_damaged_by, None);
-        // R2618000 and R78: the card was p2's to control, so it lands in p2's graveyard as p2's own, and
-        // control stays with that owner.
+        // R2618000, R78: p2 controlled it, so it lands in p2's GY as p2's own.
         assert_eq!((after.owner, after.controller), (P2, P2));
         assert_eq!(after.zone, Zone::Graveyard { player: P2 });
 
-        // Radiant persists in every zone; R766 takes the two cost layers off in a graveyard.
+        // Radiant persists in every zone; R766 drops both cost layers in a GY.
         assert_eq!(after.cost_mod, 0);
         assert_eq!(after.cost_override, None);
         assert!(after.radiant);
@@ -336,7 +334,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
             held.cost_mod = -1;
         }
 
-        // Hand to library is not "leaving the field", so nothing is reset (R78).
+        // Hand to library is no "leaving the field": nothing resets (R78).
         let mut moving = live(&state, &card).clone();
         assert_eq!(
             move_to_zone(&mut state, &mut moving, OffFieldZone::Library, Default::default()),
@@ -347,7 +345,7 @@ mod r70_cast_r78_leaving_the_field_build_m3_t1 {
     }
 }
 
-// Target and player specs: the vocabulary every other verb is written in.
+// Target and player specs: every other verb's vocabulary.
 
 mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
     use super::*;
@@ -370,9 +368,9 @@ mod s6_3_target_and_player_specs_targets_ts_m3_t1 {
     #[test]
     fn s6_3_resolve_target_reads_self_both_heroes_and_the_chosen_selections_in_order_r81() {
         let mut state = game("targets-resolve");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
-        let first = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
-        let second = put(&mut state, &taunter.id, slot(P2, Units, 2), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Units, 1));
+        let second = put_at(&mut state, &taunter.id, slot(P2, Units, 2));
 
         let options = RunOptions {
             controller: Some(P1),
@@ -580,7 +578,7 @@ mod s6_3_draw_add_to_hand_shuffle_into_m3_t1 {
         );
         assert_eq!(state.players.p1.hand.len(), 1);
         let moved = must(state.players.p1.hand.first(), "the returned card").clone();
-        // The same instance moved, rather than a copy being created (§6.3 Add to hand).
+        // The same instance moved, not a copy (§6.3 Add to hand).
         assert!(buried.iter().any(|card| card.id == moved.id));
         assert_eq!(state.players.p1.graveyard.len(), 2);
 
@@ -645,7 +643,7 @@ mod s6_3_draw_add_to_hand_shuffle_into_m3_t1 {
             }
         }
 
-        // The enemy's library when the effect says so, and a Radiant copy when it asks for one (R57).
+        // The enemy's library when told, and a Radiant copy when asked (R57).
         run(
             &mut state,
             vec![shuffle_into(json_as(
@@ -676,7 +674,7 @@ mod s6_3_lose_health_r18_m3_t1 {
     fn r18_lose_health_lowers_the_hero_directly_no_armor_no_hero_cap_no_damage_event() {
         let mut state = game("lose-health");
         state.players.p2.hero.armor = 5;
-        put(&mut state, &anti_oneshot().id, slot(P2, Backrow, 1), json!({})); // caps each damage instance at 5
+        put_at(&mut state, &anti_oneshot().id, slot(P2, Backrow, 1)); // caps each damage instance at 5
 
         let events = run(
             &mut state,
@@ -690,7 +688,7 @@ mod s6_3_lose_health_r18_m3_t1 {
         );
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
 
-        // Your own hero when the effect names itself (#98's draw power), and 0 does nothing.
+        // Your own hero when the effect names itself (#98's draw power); 0 does nothing.
         run(
             &mut state,
             vec![lose_health(json_as(json!({ "player": "self", "amount": 2 })))],
@@ -733,7 +731,7 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             json!([{ "type": "manaChanged", "player": "p1", "current": 3, "max": 1 }])
         );
 
-        // The enemy's mana when named, and a drain floors at 0.
+        // The enemy's mana when named; a drain floors at 0.
         run(
             &mut state,
             vec![gain_mana(json_as(json!({ "amount": 1, "player": "enemy" })))],
@@ -770,7 +768,7 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
             json!([{ "type": "manaChanged", "player": "p1", "current": 3, "max": 4 }])
         );
 
-        // 3 of 4: only one is spent, so only one comes back — a Refresh never goes past max.
+        // 3 of 4: one spent, one back; a Refresh never passes max.
         run(
             &mut state,
             vec![refresh_effect(json_as(json!({ "amount": 3 })))],
@@ -778,7 +776,7 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         );
         assert_eq!(state.players.p1.mana.current, 4);
 
-        // Temporary mana above max is kept, and a Refresh there gives nothing and announces nothing.
+        // Temporary mana above max is kept; a Refresh there does nothing.
         state.players.p1.mana.current = 6;
         let over = run(
             &mut state,
@@ -824,8 +822,7 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         assert_eq!(state.players.p2.mana.current, 3); // this turn is untouched
         assert_eq!(events_of_type(&events, GameEventType::ModifierChanged).len(), 1);
 
-        // §2.3: the rider lowers what the refresh gives, not max mana, which is min(turns, 4) plus the
-        // persistent modifiers only.
+        // §2.3: the rider lowers the refresh, not max mana (min(turns, 4) plus persistent modifiers).
         state.players.p2.turns_started = 4;
         assert_eq!(max_mana_for(&state.players.p2), MAX_MANA);
         refresh_mana(&mut state.players.p2);
@@ -858,7 +855,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
     #[test]
     fn s10_1_remember_stores_a_value_on_the_card_that_is_running_under_the_key_it_names() {
         let mut state = game("remember");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         let as_self = || RunOptions {
             controller: Some(P1),
             self_: Some(self_card.clone()),
@@ -877,7 +874,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             Some(&json!({ "attack": 3, "health": 3 }))
         );
 
-        // A second write replaces the first, and another key lives beside it.
+        // A second write replaces the first; another key lives beside.
         run(
             &mut state,
             vec![
@@ -886,8 +883,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
             ],
             as_self(),
         );
-        // Beside them, the keys the card's texts remembered under, which a Fuse that keeps the card
-        // moves with those texts (R102, `work.REMEMBERED_KEY`).
+        // Beside them, the texts' remembered keys, moved by a Fuse keeping the card (R102, `REMEMBERED_KEY`).
         assert_eq!(
             json_of(&live(&state, &self_card).memory),
             json!({ "meal": "eaten", "grade": 2, (REMEMBERED_KEY): ["meal", "grade"] })
@@ -909,7 +905,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
 
         let pick = |seed: &str| -> Option<Value> {
             let mut state = game(seed);
-            let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+            let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
             run(
                 &mut state,
                 vec![remember_random(json_as(
@@ -929,7 +925,7 @@ mod s10_1_memory_what_a_card_remembers_r43_m3_t1 {
         assert_eq!(pick("remember-random"), first);
 
         let mut state = game("remember-random-empty");
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![remember_random(json_as(json!({ "key": "power", "options": [] })))],
@@ -959,7 +955,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     #[test]
     fn r20_switching_a_named_unit_spends_no_exertion_and_flips_or_sets_the_position() {
         let mut state = game("switch-position");
-        let unit = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P2, Units, 1));
         let at_unit = || RunOptions {
             controller: Some(P1),
             targets: on_instance(&unit),
@@ -974,7 +970,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
             at_unit(),
         );
         assert_eq!(live(&state, &unit).position, Some(Position::Def));
-        // R20: an effect's switch is free, so the unit can still act on its own turn (§4.1).
+        // R20: an effect's switch is free; the unit can still act (§4.1).
         assert_eq!(
             live(&state, &unit).exertion,
             Exertion {
@@ -988,7 +984,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
             json!([{ "type": "positionSwitched", "instanceId": unit.id, "position": "DEF" }])
         );
 
-        // A named position, not a flip; naming the one it is already in changes nothing.
+        // A named position, not a flip; naming the current one changes nothing.
         run(
             &mut state,
             vec![switch_position_of(json_as(
@@ -1008,8 +1004,8 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
             Vec::<GameEvent>::new()
         );
 
-        // The card running the effect may switch itself (§6.3), and a hero pick does nothing.
-        let self_card = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
+        // The running card may switch itself (§6.3); a hero pick does nothing.
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![switch_position_of(json_as(json!({ "target": { "of": "self" } })))],
@@ -1039,10 +1035,10 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     #[test]
     fn c48_switch_all_positions_flips_every_unit_or_one_sides_and_never_puts_spikey_pillow_in_defense() {
         let mut state = game("switch-all");
-        let mine = put(&mut state, &plain.id, slot(P1, Units, 1), json!({}));
-        let also_mine = put(&mut state, &taunter.id, slot(P1, Units, 2), json!({}));
-        let pillow = put(&mut state, &spikey_pillow.id, slot(P1, Units, 3), json!({})); // neverDefense (§4.1)
-        let theirs = put(&mut state, &plain.id, slot(P2, Units, 1), json!({}));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Units, 1));
+        let also_mine = put_at(&mut state, &taunter.id, slot(P1, Units, 2));
+        let pillow = put_at(&mut state, &spikey_pillow.id, slot(P1, Units, 3)); // neverDefense (§4.1)
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Units, 1));
         live_mut(&mut state, &also_mine).position = Some(Position::Def);
 
         run(
@@ -1053,7 +1049,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
         assert_eq!(live(&state, &mine).position, Some(Position::Def));
         assert_eq!(live(&state, &also_mine).position, Some(Position::Atk));
         assert_eq!(live(&state, &theirs).position, Some(Position::Def));
-        // §4.1: Spikey Pillow cannot be switched to Defense, by an action or by an effect.
+        // §4.1: Spikey Pillow cannot be switched to Defense, by action or effect.
         assert_eq!(live(&state, &pillow).position, Some(Position::Atk));
         // R20 again: nothing spent anywhere.
         assert!(
@@ -1080,7 +1076,7 @@ mod s6_3_switch_position_as_an_effect_r20_m3_t1 {
     }
 }
 
-// The effects a card script may see at all.
+// The effects a card script may see.
 
 mod s6_3_the_effects_barrel_m3_t1 {
     use super::*;
@@ -1108,7 +1104,7 @@ mod s6_3_the_effects_barrel_m3_t1 {
             let _: &EffectApply = &effect.apply;
             assert!(!effect.kind.is_empty());
         }
-        // Each names itself, so an event log and a stack trace read as the verb list of §6.3.
+        // Each names itself, so logs and stack traces read as §6.3's verb list.
         assert_eq!(
             built
                 .iter()
@@ -1117,7 +1113,7 @@ mod s6_3_the_effects_barrel_m3_t1 {
                 .len(),
             built.len()
         );
-        // Building an effect changes nothing until it is applied (CLAUDE.md rule 5).
+        // Building an effect changes nothing until applied (CLAUDE.md rule 5).
         assert_eq!(state.players.p2.hero.health, 30);
     }
 }

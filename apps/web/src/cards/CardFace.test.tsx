@@ -48,6 +48,8 @@ import {
 } from "./setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { termsIn } from "../test/faceData.ts";
+import { rulePairs } from "../test/cssSheet.ts";
+import { def } from "../test/catalog.ts";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
@@ -79,32 +81,6 @@ const cardsCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "car
 /** R2718000: the sheets that hold the watermark's ground and its inks. */
 const cardStateCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "cardstate.css"), "utf8");
 const inspectCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "inspect", "inspect.css"), "utf8");
-
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 function renderFace(source: FaceSource, layout: "full" | "compact" = "full"): HTMLElement {
   const { container } = render(<CardFace face={faceModel(source)} layout={layout} />);
@@ -735,7 +711,7 @@ describe("B14: the radiant face", () => {
     expect(speciesist.textContent).toBe("Cry: Destroy all enemy non-Human Units. Overload (1).");
     expect(speciesist.querySelectorAll('strong.cf-term[data-term="Cry"]')).toHaveLength(1);
     cleanup();
-    expect(one(catalogFace("core-046", true), ".card-text").textContent).toBe("Aura: Enemy Units have −2/−2.\nEmbiggened (+2): −4/−4 instead.");
+    expect(one(catalogFace("core-046", true), ".card-text").textContent).toBe("Aura: Enemy Units have −2/−2.\nEmbiggened (+2): −6/−6 instead.");
   });
 
   it("R277 R276 the five cards that had no radiant form print a radiant face that differs, marked (core-038, core-080, core-093-1, core-095-1, core-096)", () => {

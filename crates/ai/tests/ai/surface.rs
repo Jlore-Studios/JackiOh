@@ -14,15 +14,13 @@ fn eval(state: &GameState, seat: PlayerId) -> f64 {
     evaluate(state, seat, NextSwing::Enemy, &AI_EVAL)
 }
 
-/// A complete line's score where TS's `terminalScore` called `evaluate`: the hand eval, unpriced, the
-/// same as `eval` (R4159000).
+/// A complete line's score where TS's `terminalScore` called `evaluate`: the unpriced hand eval (R4159000).
 fn line(state: &GameState, seat: PlayerId) -> f64 {
     evaluate_priced(state, seat, NextSwing::Enemy, &AI_EVAL, Prices::NONE)
 }
 
-/// p1's main phase on turn 9: one attacker, a 1-drop in hand (so an attack alone does not leave the
-/// turn with nothing to do, which R82 would end on the spot), 3 unspent crystals, vanilla libraries,
-/// and p2 far from dead.
+/// p1's main phase on turn 9: one attacker, a 1-drop in hand (so R82 does not end the turn after an attack),
+/// 3 unspent crystals, vanilla libraries, and p2 far from dead.
 fn quiet_turn() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -36,7 +34,6 @@ fn quiet_turn() -> GameState {
     .clone()
 }
 
-/// P1's board: two attackers, an empty enemy board and 6 enemy health.
 fn lethal_board() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -64,10 +61,8 @@ fn hero_attack(state: &GameState) -> ActionBody {
         .unwrap_or_else(|| panic!("no attack on the enemy hero"))
 }
 
-/// The p1 turn ended through the reducer, as terminalScore's own endTurn step plays it (p2's cards
-/// are vanilla, so there is no prompt of p2's for simulate to auto-answer). `act` stamps a nonce of
-/// its own: two `simulate` calls on fresh counters would both use `sim:1`, and reduce would treat the
-/// second as a repeat of the first.
+/// The p1 turn ended through the reducer, as terminalScore plays it. `act` stamps its own nonce, so two
+/// `simulate` calls on fresh counters do not both use `sim:1`.
 fn ended_turn(state: &GameState) -> GameState {
     act(state, AI, &ActionBody::EndTurn)
 }
@@ -76,7 +71,6 @@ fn passed_value(ended: &GameState) -> f64 {
     line(ended, AI) - AI_EVAL.unspent_mana * f64::from(ended.players[AI].turn_log.unspent_at_end.unwrap_or(0))
 }
 
-/// An attack by a unit that does not exist.
 fn bogus() -> ActionBody {
     ActionBody::Attack {
         attacker_id: "no-such-unit".to_string(),
@@ -89,7 +83,6 @@ fn bogus() -> ActionBody {
 mod surface_line_status {
     use super::*;
 
-    /// is open in the seat's own turn, passed once the turn moved on, yielded on the other seat's turn and over at a result
     #[test]
     fn is_open_in_the_seats_own_turn_passed_once_the_turn_moved_on_yielded_on_the_other_seats_turn_and_over_at_a_result()
      {
@@ -107,7 +100,6 @@ mod surface_line_status {
 mod surface_closed_line_score {
     use super::*;
 
-    /// an open line in the seat's main phase ends its turn and pays for the crystals it left
     #[test]
     fn an_open_line_in_the_seats_main_phase_ends_its_turn_and_pays_for_the_crystals_it_left() {
         let state = quiet_turn();
@@ -127,7 +119,6 @@ mod surface_closed_line_score {
         assert!(counter.used() > 0);
     }
 
-    /// a passed line is the evaluation less the unspent crystals, with no node spent
     #[test]
     fn a_passed_line_is_the_evaluation_less_the_unspent_crystals_with_no_node_spent() {
         let ended = ended_turn(&quiet_turn());
@@ -146,7 +137,6 @@ mod surface_closed_line_score {
         assert_eq!(counter.used(), 0);
     }
 
-    /// a yielded or finished line is the plain evaluation, with no node spent
     #[test]
     fn a_yielded_or_finished_line_is_the_plain_evaluation_with_no_node_spent() {
         let state = quiet_turn();
@@ -174,7 +164,6 @@ mod surface_closed_line_score {
         assert_eq!(counter.used(), 0);
     }
 
-    /// an open line with no node left for its endTurn is scored where it stands
     #[test]
     fn an_open_line_with_no_node_left_for_its_end_turn_is_scored_where_it_stands() {
         let state = quiet_turn();
@@ -195,7 +184,6 @@ mod surface_closed_line_score {
 mod surface_replay_line {
     use super::*;
 
-    /// a line whose first action is not a candidate is cut there and scored where it closes
     #[test]
     fn a_line_whose_first_action_is_not_a_candidate_is_cut_there_and_scored_where_it_closes() {
         let state = quiet_turn();
@@ -220,7 +208,6 @@ mod surface_replay_line {
         );
     }
 
-    /// a legal line is played, its turn ended, and the end scored; anything after a non-candidate is dropped
     #[test]
     fn a_legal_line_is_played_its_turn_ended_and_the_end_scored_anything_after_a_non_candidate_is_dropped() {
         let state = quiet_turn();
@@ -259,7 +246,6 @@ mod surface_replay_line {
         );
     }
 
-    /// is null when the counter runs out before the line is scored
     #[test]
     fn is_null_when_the_counter_runs_out_before_the_line_is_scored() {
         let state = quiet_turn();
@@ -296,7 +282,6 @@ mod surface_replay_line {
 mod surface_beam_search {
     use super::*;
 
-    /// returns complete lines best first, each starting with a candidate, within the counter and maxDepth
     #[test]
     fn returns_complete_lines_best_first_each_starting_with_a_candidate_within_the_counter_and_max_depth() {
         let state = quiet_turn();
@@ -321,7 +306,6 @@ mod surface_beam_search {
                 assert!(line.score <= lines[index - 1].score);
             }
         }
-        // endTurn is expanded at the root on top of the branching, so ending at once is always a line.
         assert!(
             lines
                 .iter()
@@ -329,7 +313,6 @@ mod surface_beam_search {
         );
     }
 
-    /// with no node to spend there is no line
     #[test]
     fn with_no_node_to_spend_there_is_no_line() {
         let det = worlds(&quiet_turn(), "surface-beam-empty", 1)
@@ -354,7 +337,6 @@ mod surface_beam_search {
 mod surface_find_lethal {
     use super::*;
 
-    /// finds a line that kills the enemy hero on every determinization, within its node limit
     #[test]
     fn finds_a_line_that_kills_the_enemy_hero_on_every_determinization_within_its_node_limit() {
         let dets = worlds(&lethal_board(), "surface-lethal", 2);
@@ -365,7 +347,6 @@ mod surface_find_lethal {
 
         for det in &dets {
             let mut state = det.clone();
-            // One counter for the whole replay, so every step gets a nonce of its own.
             let replay = create_node_counter(20, None);
             for action in line.iter().flatten() {
                 state = match simulate(&state, AI, action, &replay, Prices::NONE) {
@@ -377,7 +358,6 @@ mod surface_find_lethal {
         }
     }
 
-    /// with a limit of 0 it spends nothing and finds nothing
     #[test]
     fn with_a_limit_of_0_it_spends_nothing_and_finds_nothing() {
         let dets = worlds(&lethal_board(), "surface-lethal-zero", 2);
@@ -386,7 +366,6 @@ mod surface_find_lethal {
         assert_eq!(counter.used(), 0);
     }
 
-    /// finds nothing on a board with no lethal, and stays within its limit
     #[test]
     fn finds_nothing_on_a_board_with_no_lethal_and_stays_within_its_limit() {
         let dets = worlds(&quiet_turn(), "surface-no-lethal", 2);
@@ -401,7 +380,6 @@ mod surface_find_lethal {
 mod surface_decides_searched_decisions {
     use super::*;
 
-    /// a searched main-phase decision has reason "search" and plays the first action of its planned line
     #[test]
     fn a_searched_main_phase_decision_has_reason_search_and_plays_the_first_action_of_its_planned_line() {
         let state = quiet_turn();
@@ -414,7 +392,6 @@ mod surface_decides_searched_decisions {
         assert!(is_legal(&state, AI, &decision.action));
     }
 
-    /// a searched answer to the seat's own prompt has reason "prompt"
     #[test]
     fn a_searched_answer_to_the_seats_own_prompt_has_reason_prompt() {
         jackioh_cards::register_all();
@@ -437,7 +414,6 @@ mod surface_decides_searched_decisions {
 mod surface_play_ai_turn {
     use super::*;
 
-    /// plays decide's actions with nonces t0, t1, … until the AI owes nothing
     #[test]
     fn plays_decides_actions_with_nonces_t0_t1_until_the_ai_owes_nothing() {
         jackioh_cards::register_all();
@@ -465,7 +441,6 @@ mod surface_play_ai_turn {
         assert!(!ai_to_act(&turn.state, AI));
     }
 
-    /// a second play_ai_turn on the same game applies every action it returns
     #[test]
     fn a_second_play_ai_turn_on_the_same_game_applies_every_action_it_returns() {
         jackioh_cards::register_all();
@@ -505,7 +480,6 @@ mod surface_play_ai_turn {
 mod surface_sweep_cards_clock {
     use super::*;
 
-    /// a decision the clock times at more than decisionMs raises the timeout flag
     #[test]
     fn a_decision_the_clock_times_at_more_than_decision_ms_raises_the_timeout_flag() {
         jackioh_cards::register_all();
@@ -523,6 +497,7 @@ mod surface_sweep_cards_clock {
                 tier: None,
                 banned: None,
                 face: None,
+                first: None,
             },
         );
         let result = js(&result);

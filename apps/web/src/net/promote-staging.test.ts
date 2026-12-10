@@ -1,10 +1,6 @@
-// scripts/promote-staging.sh, the logic of .github/workflows/promote-staging.yml (#3275): every two
-// hours `_staging` fast-forwards to main's newest commit whose push-to-main CI run passed, never
-// backwards, and deploy-staging.yml deploys each push of it, except while the super run on staging
-// is red (the freeze, the owners' call of 2026-11-10). Each case runs the real script in a fresh clone
-// of a throwaway "origin", with a stand-in for `gh` that answers the CI and super runs, the issues and
-// the repository's activity (when staging was last pushed) from a JSON file, and records the issues it
-// opens and the runs it starts.
+// scripts/promote-staging.sh (#3275): `_staging` fast-forwards to main's newest green commit, never
+// backwards, except while super on staging is red (the freeze). Each case runs the real script in a
+// throwaway clone with a JSON-backed `gh` stand-in.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,6 +19,8 @@ const WORKFLOW = readFileSync(join(ROOT, ".github/workflows/promote-staging.yml"
 const DEPLOY = readFileSync(join(ROOT, ".github/workflows/deploy-staging.yml"), "utf8");
 const SUPER = readFileSync(join(ROOT, ".github/workflows/super.yml"), "utf8");
 const NOW = Date.parse("2026-11-06T12:00:00Z") / 1000;
+/** The super run's gating half on staging, as `test_staging` starts it (#6016). */
+const GATING = "super.yml --ref _staging -f halves=gating";
 
 const FAKE_GH = String.raw`#!/usr/bin/env node
 const fs = require("fs");
@@ -31,7 +29,7 @@ const cp = require("child_process");
 const file = path.join(process.env.FAKE_GH_DIR, "state.json");
 const st = JSON.parse(fs.readFileSync(file, "utf8"));
 const argv = process.argv.slice(2);
-const VALUE = new Set(["--workflow", "--branch", "--event", "--status", "--limit", "--json", "--jq", "--commit", "--created", "--state", "--search", "--title", "--body", "--ref", "--add-assignee"]);
+const VALUE = new Set(["--workflow", "--branch", "--event", "--status", "--limit", "--json", "--jq", "--commit", "--created", "--state", "--search", "--title", "--body", "--ref", "--add-assignee", "-f"]);
 const pos = [];
 const flag = {};
 const labels = [];
@@ -59,6 +57,10 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "super.yml") {
   if (flag["--branch"] !== "_staging") { process.stderr.write("unexpected super run list\n"); process.exit(2); }
   out(st.super);
+} else if (pos[0] === "issue" && pos[1] === "list" && flag["--search"] === 'in:title "CI: staging deploy rolled back"') {
+  // The hold (#6018): the open issues, which the script reads by their exact title.
+  if (flag["--state"] !== "open") { process.stderr.write("unexpected issue list\n"); process.exit(2); }
+  out(st.issues.filter((i) => i.state === "OPEN"));
 } else if (pos[0] === "issue" && pos[1] === "list") {
   if (flag["--state"] !== "all" || !flag["--search"].includes('in:title "CI: daily super run failed"')) { process.stderr.write("unexpected issue list\n"); process.exit(2); }
   out(st.issues);
@@ -72,7 +74,9 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
   save();
 } else if (pos[0] === "workflow" && pos[1] === "run") {
   if (st.startFails) { process.stderr.write("HTTP 403\n"); process.exit(1); }
-  st.started.push(pos[2] + " --ref " + flag["--ref"]);
+  // A workflow file from before #6016 declares no input, and GitHub refuses a dispatch that names one.
+  if (st.noHalves && flag["-f"] !== undefined) { process.stderr.write("HTTP 422: Unexpected inputs provided: [\"halves\"]\n"); process.exit(1); }
+  st.started.push(pos[2] + " --ref " + flag["--ref"] + (flag["-f"] === undefined ? "" : " -f " + flag["-f"]));
   save();
 } else if (pos[0] === "api" && /^repos\/acme\/game\/activity\?ref=refs\/heads\/_staging&per_page=1$/.test(pos[1])) {
   if (st.activityFails) { process.stderr.write("HTTP 403\n"); process.exit(1); }
@@ -80,7 +84,7 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
 } else { process.stderr.write("fake gh: unsupported " + argv.join(" ") + "\n"); process.exit(2); }
 `;
 
-interface SuperRun { status: string; conclusion: string | null; headSha: string; updatedAt: string; url: string }
+interface SuperRun { status: string; conclusion: string | null; headSha: string; updatedAt: string; url: string; displayTitle?: string }
 interface Issue { number: number; title: string; state: string; closedAt: string | null; body?: string }
 interface Gh {
   green: string[];
@@ -95,6 +99,8 @@ interface Gh {
   /** The workflow runs it started. */
   started: string[];
   startFails: boolean;
+  /** Staging's super.yml predates the `halves` input (#6016), so a dispatch naming it is refused. */
+  noHalves?: boolean;
   log: string[];
 }
 interface World { root: string; origin: string; work: string; bin: string; sha: Record<string, string> }
@@ -113,7 +119,6 @@ const edit = (w: World, change: (state: Gh) => void): void => {
   writeFileSync(stateFile(w), JSON.stringify(state));
 };
 const staging = (w: World): string => git(w.origin, "rev-parse", "refs/heads/_staging");
-/** The time `minutes` before NOW, as GitHub writes one. */
 const ago = (minutes: number): string => new Date((NOW - minutes * 60) * 1000).toISOString().replace(/\.\d+Z$/u, "Z");
 
 /** When staging was last pushed, `minutes` before NOW. */
@@ -137,8 +142,7 @@ function commit(w: World, name: string, green = true, minutes = 0): string {
   return sha;
 }
 
-/** origin with main at c3 (all green; c1, c2 and c3 pushed 60, 50 and 40 minutes ago) and staging at
- * c1, pushed three hours ago. */
+/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, three hours ago. */
 function world(): World {
   const root = mkdtempSync(join(tmpdir(), "promote-staging-"));
   roots.push(root);
@@ -202,6 +206,20 @@ describe("the move", () => {
     expect(r.text).toContain(`Moved _staging from ${w.sha.c1?.slice(0, 12)} to ${w.sha.c3?.slice(0, 12)} (2 commit(s))`);
     // A fast-forward: the old head is in the new one's history.
     expect(git(w.origin, "merge-base", "--is-ancestor", w.sha.c1 as string, "refs/heads/_staging")).toBe("");
+  });
+
+  it("#6016 starts the super run's gating half on every commit it moves staging to, and none when it moves nothing", () => {
+    const w = world();
+    const r = ok(run(w, "schedule"));
+    expect(r.output).toContain("moved=true");
+    expect(gh(w).started).toEqual([GATING]);
+    expect(r.text).toContain(`Started the super run's gating half on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
+    // Nothing new on main: no move, no run.
+    ok(run(w, "workflow_dispatch"));
+    expect(gh(w).started).toEqual([GATING]);
+    commit(w, "c4");
+    expect(ok(run(w, "workflow_dispatch")).output).toContain("moved=true");
+    expect(gh(w).started).toEqual([GATING, GATING]);
   });
 
   it("skips main's newer commits whose CI has not passed", () => {
@@ -298,9 +316,32 @@ describe("the freeze: staging holds still while the super run on it is red (the 
       s.super = [finished(w.sha.c1 as string, "cancelled", 5), finished(w.sha.c1 as string, "success")];
     });
     expect(ok(run(w, "schedule")).output).toContain("moved=true");
-    expect(gh(w).started).toEqual([]);
+    expect(gh(w).started).toEqual([GATING]);
     const fresh = world();
     expect(ok(run(fresh, "schedule")).output).toContain("moved=true");
+  });
+
+  it("#6016 reads only runs that ran the gating half: a report-only run, red or under way, holds nothing", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.super = [
+        { status: "in_progress", conclusion: null, headSha: w.sha.c1 as string, updatedAt: ago(1), url: URL, displayTitle: "super (report-only)" },
+        { ...finished(w.sha.c1 as string, "failure", 5), displayTitle: "super (report-only)" },
+        { ...finished(w.sha.c1 as string, "success"), displayTitle: "super (gating)" },
+      ];
+    });
+    expect(ok(run(w, "schedule")).output).toContain("moved=true");
+    expect(staging(w)).toBe(w.sha.c3);
+    // A red gating run holds, whatever its name says of the halves it ran ("super" is both, from before).
+    for (const displayTitle of ["super (gating)", "super (both)", "super"]) {
+      const red = world();
+      edit(red, (s) => {
+        s.super = [{ ...finished(red.sha.c1 as string, "failure"), displayTitle }];
+        s.issues = [{ number: 7, title: GATE, state: "OPEN", closedAt: null }];
+      });
+      expect(ok(run(red, "schedule")).output).toBe("");
+      expect(staging(red)).toBe(red.sha.c1);
+    }
   });
 
   it("holds while a super run on staging is under way, even with the red run's issue closed", () => {
@@ -322,8 +363,8 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(r.text).toContain(`#7 closed at ${ago(45)}, after the red run: _staging moves now to test the fix.`);
     expect(r.output).toBe(`moved=true\nsha=${w.sha.c3}\n`);
     expect(staging(w)).toBe(w.sha.c3);
-    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
-    expect(r.text).toContain(`Started the super run on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
+    expect(gh(w).started).toEqual([GATING]);
+    expect(r.text).toContain(`Started the super run's gating half on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
     expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --status success --limit 1 --created >=${ago(45)} --json headSha --jq .[0].headSha // ""`);
   });
 
@@ -338,13 +379,12 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     edit(w, (s) => s.green.push(w.sha.c4 as string));
     expect(ok(run(w, "workflow_run")).output).toBe(`moved=true\nsha=${w.sha.c4}\n`);
     expect(staging(w)).toBe(w.sha.c4);
-    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    expect(gh(w).started).toEqual([GATING]);
   });
 
   it("#4284 moves at once to test the last closed issue's fix when the open issue's red run tested a commit pushed before that close", () => {
     const w = world();
-    // #7 closed 45 minutes ago, while a run on c1 (pushed 60 minutes ago) was still going; it ended red 10
-    // minutes ago and its report opened #8.
+    // #7 closed while a run on c1 still went; it ended red and opened #8.
     frozen(w, [
       { number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) },
       { number: 8, title: GATE, state: "OPEN", closedAt: null },
@@ -357,7 +397,7 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(r.text).toContain(`#8, but that run tested \`${w.sha.c1?.slice(0, 12)}\`, pushed before #7 closed at ${ago(45)}, so it never tested #7's fix: _staging moves now to test it.`);
     expect(r.output).toBe(`moved=true\nsha=${w.sha.c3}\n`);
     expect(staging(w)).toBe(w.sha.c3);
-    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    expect(gh(w).started).toEqual([GATING]);
     expect(gh(w).log).toContain(`run list --workflow ci.yml --branch main --event push --status success --limit 1 --commit ${w.sha.c1} --created >=${ago(45)} --json headSha --jq .[0].headSha // ""`);
   });
 
@@ -388,7 +428,35 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     commit(w, "c4", true, 20);
     expect(ok(run(w, "workflow_run")).output).toBe(`moved=true\nsha=${w.sha.c4}\n`);
     expect(staging(w)).toBe(w.sha.c4);
-    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("#6011 moves to test the last fix when the red run's commit predates it and no issue is open, and opens none", () => {
+    const w = world();
+    // #7 closed (45 minutes ago) while a run on c1 (pushed 60 ago) still went. It ended red 10
+    // minutes ago, and super.yml's report, which makes the same test, opened no issue for it.
+    frozen(w, [{ number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) }]);
+    edit(w, (s) => {
+      s.super = [finished(w.sha.c1 as string, "failure", 10)];
+    });
+    pushedAgo(w, 5);
+    const r = ok(run(w, "workflow_run", { REPORT_GRACE_MINUTES: "5" }));
+    expect(r.text).toContain(`but that run tested \`${w.sha.c1?.slice(0, 12)}\`, pushed before #7 closed at ${ago(45)}, so it never tested #7's fix and no issue was opened for it: _staging moves now to test it.`);
+    expect(r.output).toBe(`moved=true\nsha=${w.sha.c3}\n`);
+    expect(staging(w)).toBe(w.sha.c3);
+    expect(gh(w).issues).toHaveLength(1);
+    expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("#6011 makes that test from the one place super.yml's report makes it", () => {
+    const script = readFileSync(SCRIPT, "utf8");
+    expect(script).toContain('. "$(dirname "${BASH_SOURCE[0]}")/staging-fix.sh"');
+    expect(SUPER).toContain("          . scripts/staging-fix.sh\n");
+    expect(script.match(/pushed_since "\$tested" "\$fixed_at"/gu)).toHaveLength(2);
+    expect(SUPER).toContain('seen=$(MAIN_BRANCH=$DEFAULT_BRANCH pushed_since "$SHA" "$fixed_at") || seen=unknown');
+    // Neither restates it.
+    expect(script).not.toMatch(/green --commit "\$tested"/u);
+    expect(SUPER.match(/--created/gu)).toBeNull();
   });
 
   it("starts the super run on a staging that moved since the red run (by hand) with nothing testing it, and holds", () => {
@@ -399,7 +467,8 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     const r = ok(run(w, "schedule"));
     expect(r.text).toContain(`_staging has moved since, to \`${w.sha.c2?.slice(0, 12)}\`, and nothing is testing it.`);
     expect(staging(w)).toBe(w.sha.c2);
-    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    // The move by hand started one, which the stand-in never lists, so this run starts another.
+    expect(gh(w).started).toEqual([GATING, GATING]);
   });
 
   it("a super run that does not start is a warning, and the next run starts it", () => {
@@ -409,13 +478,26 @@ describe("the freeze: staging holds still while the super run on it is red (the 
       s.startFails = true;
     });
     const r = ok(run(w, "workflow_run"));
-    expect(r.text).toContain("::warning::Could not start the super run on _staging; the next run of this tries again.");
+    expect(r.text).toContain("::warning::Could not start the super run on _staging; the next run of this while frozen, or super.yml's daily cron, starts it.");
     expect(staging(w)).toBe(w.sha.c3);
     edit(w, (s) => {
       s.startFails = false;
     });
     ok(run(w, "workflow_run"));
+    expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("#6016 starts the whole run on a staging commit whose super.yml has no `halves` input, so a frozen staging is still tested", () => {
+    const w = world();
+    frozen(w, [{ number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) }]);
+    edit(w, (s) => {
+      s.noHalves = true;
+    });
+    const r = ok(run(w, "workflow_run"));
+    expect(staging(w)).toBe(w.sha.c3);
     expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    expect(r.text).toContain(`Started the whole super run (its gating half alone did not start) on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
+    expect(r.text).not.toContain("::warning::Could not start");
   });
 
   it("opens the issue a red run's report never opened, once REPORT_GRACE_MINUTES have passed, and hands it to the night bot", () => {
@@ -445,6 +527,40 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(/: "\$\{GATE_TITLE:=([^}]+)\}"/u.exec(script)?.[1]).toBe(GATE);
     expect(SUPER).toContain(`DAILY_TITLE: "${GATE}"`);
     expect(/: "\$\{BOT_LOGIN:=([^}]+)\}"/u.exec(script)?.[1]).toBe(/BOT_LOGIN: (\S+)/u.exec(SUPER)?.[1]);
+  });
+});
+
+describe("the hold: staging holds still while a rolled-back deploy's issue is open (#6018)", () => {
+  const HOLD = "CI: staging deploy rolled back";
+
+  it("holds on the schedule and on green CI alike, moves by hand all the same, and moves by itself once a person closes it", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "OPEN", closedAt: null }];
+    });
+    for (const event of ["schedule", "workflow_run"]) {
+      const r = ok(run(w, event));
+      expect(r.output).toBe("");
+      expect(r.text).toContain("_staging holds still: #8 says staging's last deploy rolled back, so _staging and the site differ. It moves once a person closes #8 (or by hand).");
+      expect(staging(w)).toBe(w.sha.c1);
+    }
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "CLOSED", closedAt: ago(5) }];
+    });
+    expect(ok(run(w, "schedule")).output).toContain("moved=true");
+    const manual = world();
+    edit(manual, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "OPEN", closedAt: null }];
+    });
+    expect(ok(run(manual, "workflow_dispatch")).output).toContain("moved=true");
+  });
+
+  it("is held only by the issue of that exact title", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: `Re: ${HOLD}`, state: "OPEN", closedAt: null }];
+    });
+    expect(ok(run(w, "schedule")).output).toContain("moved=true");
   });
 });
 

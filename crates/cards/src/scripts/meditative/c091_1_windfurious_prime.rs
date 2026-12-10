@@ -1,13 +1,6 @@
-//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b): (3) Unit Token (printed Epic),
-//! Prime, 5/10 → 10/20, Rush and Windfury on both faces, First Strike added on the Radiant face.
-//!
-//! Base:    "Rush, Windfury\nWhen this attacks: Summon {joiners|random Unit|random Units} from
-//!            your hand or deck. They attack its target first."
-//! Radiant: "Rush, Windfury, First Strike\nWhen this attacks: Summon {joiners|random Unit|random
-//!            Units} from your hand or deck. They attack its target first."
-//! Engine: `attack_joiners` (ME-ATTACKSUMMON, R1203), before the damage, since the joiners attack its
-//! target first: "When", not "Whenever" (R2396000); the count is the catalog `joiners` param (2 and
-//! 2). Keywords are catalog data; there is nothing to run.
+//! M #91.1 Windfurious Prime (SPEC §8.8 row 91.1, §7 row 1b, R1203, R2396000).
+//! `attack_joiners` (R1203) before the damage, since the joiners attack its target first: "When", not
+//! "Whenever" (R2396000). Keywords are catalog data.
 
 use jackioh_engine::prelude::*;
 
@@ -25,26 +18,16 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #91.1 Windfurious Prime — SPEC §8.8 row 91.1, BUILD M10 row M 91-1. The rider is proved in
-// `crates/engine/tests/rules/mb22.rs` (R1203); these tests prove the card's own faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRIME: &str = "meditative-091-1";
-    const UNIT: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit for the pool.
+    const UNIT: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const OTHER: &str = "stand-in (4) 14/14 R42/42";
-    const FILLER: &str = "core-005";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry: Discover a card.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: Start of turn: Every enemy Unit attacks this.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     mod m91_1_windfurious_prime {
         use super::*;
@@ -176,14 +159,7 @@ mod tests {
                 let scarab = s.unit(P2, 1).unwrap().id;
                 s.attack(&prime, &scarab);
                 s.expect_in_zone(&scarab, "graveyard");
-                let canceled: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::AttackCancelled { attacker_id, .. } => Some(attacker_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let canceled: Vec<String> = collect_events!(s.events(), GameEvent::AttackCancelled { attacker_id, .. } => attacker_id.clone());
                 assert_eq!(canceled, vec![prime.clone()], "the Prime's attack is canceled");
                 let fights = s
                     .events()

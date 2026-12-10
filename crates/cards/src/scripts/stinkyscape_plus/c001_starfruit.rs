@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #1 Starfruit, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Fruit, Common.
-//!   Base:    "Cleave, Pierce. Deal {damage} damage to a Unit." — 1.
-//!   Radiant: "Cleave, Pierce, Lifesteal. Deal {damage} damage to a Unit." — 2.
-//!
-//! R3566000: the declared target is any Unit (R81). A Spell's Cleave gives the same hit to the Units
-//! beside the target in its row and side (R2198003), every Unit read before the first hit; Pierce is
-//! `ignoreArmor` (R346) on every hit, and the Radiant face's Lifesteal is on every hit (R85). The
-//! number is the declared `damage` (R386).
+//! SPEC §8.12 S+ #1 Starfruit (R1420, R3535000).
+//! R3566000: the declared target is any Unit (R81). A Spell's Cleave hits the Units beside the target
+//! in its row and side too (R2198003), all read before the first hit; Pierce is `ignoreArmor` (R346)
+//! on every hit, the Radiant face's Lifesteal too (R85). The number is the declared `damage` (R386).
 
 use jackioh_engine::effects::{
     BoardScope, DamageEffectArgs, DamageFlagArgs, TargetSpec, adjacent_to_aimed, damage,
@@ -19,7 +15,6 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// R3566000: the chosen Unit's hit, then the same hit on each Unit beside it, read before the first.
 fn shot(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let amount = param(ctx, "damage");
     let hit = |to: TargetSpec| {
@@ -62,17 +57,11 @@ pub fn script() -> CardScripts {
 // S+ #1 Starfruit — SPEC §8.12 row 1 (R3566000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    /// A 4/4 with Armor 3: Pierce goes through it.
     const ARMORED: &str = "stand-in (1) 4/4 Armor 3";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, hero_health: i32) -> Scenario {
         scenario(json!({
@@ -131,11 +120,65 @@ mod tests {
         s.expect_stats(&third, json!({ "health": 4 }));
     }
 
-    /// R399: C #57 Echo has the text of the last Spell played, here a Starfruit on `radiant`'s face,
-    /// keywords and all, though Echo itself prints none of them: p1 plays the Starfruit at lane 1, then
-    /// Echo at lane 4 of p2's four armoured Units.
+    /// p1's three Vanillas face p2's three armoured Units, lane for lane.
+    fn both_sides(radiant: bool) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [VANILLA, VANILLA, VANILLA],
+                "health": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED] },
+        }))
+    }
+
+    #[test]
+    fn r3566000_its_targets_are_the_units_of_both_sides_and_never_a_hero() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let s = both_sides(radiant);
+            let targets = s.play_targets(ID);
+            let mut offered = pick::instance_ids(&targets);
+            offered.sort();
+            offered.dedup();
+            let mut want: Vec<String> = [P1, P2]
+                .into_iter()
+                .flat_map(|player| (1..=3).map(move |lane| (player, lane)))
+                .map(|(player, lane)| s.unit_at(player, lane).id)
+                .collect();
+            want.sort();
+            assert_eq!(offered, want, "radiant {radiant}: every Unit of either side");
+            assert!(
+                !targets.iter().any(|selection| matches!(selection, Selection::Hero { .. })),
+                "radiant {radiant}: no hero is offered"
+            );
+        }
+    }
+
+    #[test]
+    fn r2198003_on_an_own_unit_the_cleave_stays_on_its_controllers_side() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides(radiant);
+            let damage = if radiant { 2 } else { 1 };
+            let own: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P1, lane)).collect();
+            let enemy: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
+
+            s.play(ID, json!({ "targets": pick::instance(&own[1]) }));
+
+            for hit in &own {
+                s.expect_stats(hit, json!({ "health": 4 - damage }));
+            }
+            for spared in &enemy {
+                s.expect_stats(spared, json!({ "health": 4 }));
+            }
+        }
+    }
+
+    /// R399: Echo copies the last Spell played, here a Starfruit with its keywords; p1 plays it at lane 1,
+    /// then Echo at lane 4 of p2's four armoured Units.
     fn echoed(radiant: bool) -> Scenario {
-        const ECHO: &str = "classic-057"; // Echo: has the text of the last Spell either player played.
+        const ECHO: &str = "classic-057";
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, ECHO, FILLER], "health": 10 },
             "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED, ARMORED] },

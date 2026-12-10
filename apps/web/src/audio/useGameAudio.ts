@@ -3,7 +3,7 @@
 // effects, so cues are owed by the runner's first entry and a reduced-motion burst flushes with its own
 // view. No AudioContext (jsdom) or sound failure is a no-op.
 
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -16,6 +16,7 @@ import { exposeAudioDebug } from "./debug.ts";
 import { sharedHaptics, type Haptics } from "../haptics/haptics.ts";
 import { createSoundDirector, type SoundDirector } from "./director.ts";
 import { getAudioEngine } from "./engine.ts";
+import type { AudioScope, SoundSink } from "./types.ts";
 import { createCrowdDirector, type CrowdDirector } from "./crowd.ts";
 import { getMusicPlayer } from "./music.ts";
 import { createMusicDirector, type MusicDirector } from "./musicDirector.ts";
@@ -43,30 +44,44 @@ export function cueCard(lookup: CardLookup | null, defId: string): CueCard | und
   return card;
 }
 
-/**
- * R2095000: `silent` feeds no audio at all, for the Duos both-boards view's teammate board, so two
- * mounted boards play only the own duel's cues. The hook is still called; only its effects return early.
- */
-export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = false, musicKey?: object): void {
+/** R2095000: `silent` (the Duos teammate board) feeds no audio; the hook still runs, its effects return early. */
+export function useGameAudio(
+  runner: AnimationQueue,
+  view: PlayerView,
+  silent = false,
+  musicKey?: object,
+): AudioScope | null {
   const soundTables = useSoundTables();
   // Use a ref so the persistent director sees a catalog that arrives after it.
   const lookup = useContext(CatalogContext);
   const lookupRef = useRef(lookup);
-  lookupRef.current = lookup;
   const viewRef = useRef(view);
-  viewRef.current = view;
+  useLayoutEffect(() => {
+    lookupRef.current = lookup;
+    viewRef.current = view;
+  }, [lookup, view]);
 
   // The board's music director (R631), reached through this ref by the sound director.
   const musicRef = useRef<MusicDirector | null>(null);
   const crowdRef = useRef<CrowdDirector | null>(null);
 
   // Haptics (R669) hear each event when the singleton sound director resolves its cues.
-  const hapticsRef = useRef<Haptics | null>(null);
-  hapticsRef.current ??= sharedHaptics();
-  const haptics = hapticsRef.current;
+  const [haptics] = useState<Haptics>(sharedHaptics);
+  // R5633000: one scope per non-silent board, reached through a stable forwarder so `close()` on unmount
+  // cuts what this board started. `??=` is the render-phase lazy init the hooks rules allow.
+  const scopeRef = useRef<AudioScope | null>(null);
+  const boardScope = silent ? null : (scopeRef.current ??= getAudioEngine().scope());
+  const sinkRef = useRef<SoundSink | null>(null);
+  sinkRef.current ??= {
+    playSfx: (id, params, delayMs, options) => (scopeRef.current ?? getAudioEngine()).playSfx(id, params, delayMs, options),
+    playVoice: (defId, line, delayMs, priority) =>
+      (scopeRef.current ?? getAudioEngine()).playVoice(defId, line, delayMs, priority),
+    playEffect: (defId, hook, delayMs) => (scopeRef.current ?? getAudioEngine()).playEffect(defId, hook, delayMs),
+  };
+  const sink = sinkRef.current;
   const directorRef = useRef<SoundDirector | null>(null);
   directorRef.current ??= createSoundDirector(
-    getAudioEngine(),
+    sink,
     soundTables?.cardAudio,
     (defId) => cueCard(lookupRef.current, defId),
     (event, planned) => {
@@ -78,20 +93,21 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
       if (landing !== null) quietly(() => crowdRef.current?.observeSlam(slamTierFor(landing, viewRef.current, lookupRef.current)));
     },
   );
-  const director = directorRef.current;
 
   // Every view, before Game's enqueue layout effect.
   useLayoutEffect(() => {
     if (silent) return undefined;
+    const director = directorRef.current!;
     quietly(() => director.onView(view));
     quietly(() => musicRef.current?.onView(view));
-  }, [director, view, silent]);
+  }, [view, silent]);
 
   // Keep engine and music busy during entries (B58), so the idle flush preempts preload/prefetch.
   useLayoutEffect(() => {
     if (silent) return undefined;
     const engine = getAudioEngine();
     const music = getMusicPlayer();
+    const director = directorRef.current!;
     let last = runner.inFlight();
     quietly(() => engine.setBusy(last !== null));
     quietly(() => music.setBusy(last !== null));
@@ -114,16 +130,17 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
       quietly(() => engine.setBusy(false));
       quietly(() => music.setBusy(false));
     };
-  }, [director, runner, silent]);
+  }, [runner, silent]);
 
   // Cover a view for which the runner starts no entry.
   useEffect(() => {
     if (silent) return;
     if (runner.idle()) {
+      const director = directorRef.current!;
       quietly(() => director.onIdle());
       quietly(() => musicRef.current?.settle());
     }
-  }, [director, view, runner, silent]);
+  }, [view, runner, silent]);
 
   // Keep app-level gesture unlock, UI ticks and debug handle for this component's lifetime.
   useEffect(() => {
@@ -145,7 +162,7 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
       crowd.dispose();
       if (crowdRef.current === crowd) crowdRef.current = null;
     };
-  }, []);
+  }, [silent]);
 
   useEffect(() => {
     if (silent) return;
@@ -178,4 +195,15 @@ export function useGameAudio(runner: AnimationQueue, view: PlayerView, silent = 
       if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio));
     });
   }, [view, soundTables, silent]);
+
+  // R5633000: a leaving board cuts what it started; re-run recreates after StrictMode's unmount.
+  useEffect(() => {
+    if (scopeRef.current === null && !silent) scopeRef.current = getAudioEngine().scope();
+    return () => {
+      scopeRef.current?.close();
+      scopeRef.current = null;
+    };
+  }, [silent]);
+
+  return boardScope;
 }

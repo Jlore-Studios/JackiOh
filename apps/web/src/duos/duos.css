@@ -469,6 +469,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+.duos-clock-digits {
+  display: inline-block;
+}
+
+/* R6224000: the round clock's last 30 seconds, as the 1v1 turn clock's (R439, game/clock.css): the urgent
+   red pill from 30 s, thicker from 10 s, and under full motion the digits pop each second. The span is a
+   `.clock`, so clock.css's custom properties reach it; `data-motion` is its reduced-motion switch. */
+.clock.duos-clock[data-urgency="final"],
+.clock.duos-clock[data-urgency="last10"] {
+  border-color: var(--clock-urgent);
+  background: var(--clock-urgent-deep);
+  color: var(--clock-urgent-ink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--pal-red-600) 45%, transparent);
+}
+
+.clock.duos-clock[data-urgency="last10"] {
+  border-width: 2px;
+  font-size: var(--type-sm-em);
+}
+
+.duos-clock[data-motion="full"][data-urgency="final"] .duos-clock-digits {
+  animation: clock-tick var(--motion-base) var(--ease-out) both;
+}
+
+.duos-clock[data-motion="full"][data-urgency="last10"] .duos-clock-digits {
+  animation: clock-tick-sharp var(--motion-fast) var(--ease-overshoot) both;
+}
+
 .duos-sr-only {
   position: absolute;
   width: 1px;

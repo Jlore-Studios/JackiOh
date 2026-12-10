@@ -1,10 +1,10 @@
-//! The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6): a daily 20-level gauntlet beside
-//! the dungeon run, sharing its seeds, its `Rng` use and its fight report (CLAUDE.md rule 4). Its
-//! numbers are in `crate::config` (rule 9), its content file is `src/assault.json`, and this file is
-//! the contract other code relies on, as `crates/run/README.md` says.
+//! The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6): a daily 20-level gauntlet beside the
+//! dungeon run, sharing its seeds, `Rng` use and fight report (CLAUDE.md rule 4). Its numbers are in
+//! `crate::config` (rule 9), its content file is `src/assault.json`, and this file is the contract other
+//! code relies on (`crates/run/README.md`).
 //!
-//! Every rule here is the plan's (its IA sections); each decision the plan leaves open is a ruling
-//! note in issue #4579's block ([[R4579000]], [[R4579001]], [[R4579002]]).
+//! Every rule is the plan's (its IA sections); each decision it leaves open is a ruling note in issue
+//! #4579's block ([[R4579000]], [[R4579001]], [[R4579002]]).
 
 mod attempt;
 mod content;
@@ -87,7 +87,6 @@ pub struct AssaultCommander {
     pub cards: Vec<String>,
 }
 
-/// IA3: the upgrades, one stack at a time ([[R4579000]]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -107,7 +106,6 @@ pub enum AssaultUpgradeKind {
     ExtraDraw,
 }
 
-/// One held upgrade and its stacks, in `ASSAULT_UPGRADES`'s table order ([[R4579000]]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -120,7 +118,6 @@ pub struct AssaultUpgrade {
     pub stacks: i32,
 }
 
-/// IA2: what one level's escalation added ([[R4579000]]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -133,7 +130,6 @@ pub enum AssaultEscalation {
     Upgrade { upgrade: AssaultUpgradeKind },
 }
 
-/// IA2: one level of the day: its enemy, deck, marks, handicap and escalations ([[R4579000]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -146,10 +142,9 @@ pub struct AssaultLevel {
     pub enemy: String,
     pub doctrine: Option<String>,
     pub commander: Option<String>,
-    /// What this level added: nothing on level 1, one escalation on a normal level, a card step
-    /// and an upgrade on a Commander level.
+    /// What this level added: nothing on level 1, one escalation on a normal level, a card step and an
+    /// upgrade on a Commander level.
     pub escalations: Vec<AssaultEscalation>,
-    /// Everything held at this level, the kinds with stacks above 0 in table order.
     pub upgrades: Vec<AssaultUpgrade>,
     /// Its deck's Common, Rare, Epic, Legendary and Mythic counts: the level's slots ([[R4579000]]).
     pub rarities: [i32; 5],
@@ -158,7 +153,6 @@ pub struct AssaultLevel {
     pub handicap: Handicap,
 }
 
-/// IA1: a day's deal: its 20 levels ([[R4579001]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -172,7 +166,6 @@ pub struct AssaultDay {
     pub levels: Vec<AssaultLevel>,
 }
 
-/// IA5: where the attempt's deck comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -186,8 +179,8 @@ pub enum AssaultDeckSource {
     DayDeck,
 }
 
-/// IA6: an attempt's setup: the day, the deck and its source, the start level, the attempt's
-/// number ([[R4579002]]).
+/// IA6: an attempt's setup: the day, the deck and its source, the start level, the attempt number
+/// ([[R4579002]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -203,7 +196,6 @@ pub struct AssaultSetup {
     pub attempt: u32,
 }
 
-/// IA6: what the attempt waits on ([[R4579002]]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -219,8 +211,6 @@ pub enum AssaultPhase {
     Abandoned,
 }
 
-/// IA6: an attempt: its setup, the level it stands on, its phase, the levels it beat and its turns
-/// ([[R4579002]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -236,7 +226,6 @@ pub struct AssaultState {
     pub turns: i32,
 }
 
-/// IA6: what an attempt does: fight, a fight's result, or abandon ([[R4579002]]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -250,8 +239,7 @@ pub enum AssaultAction {
     Abandon,
 }
 
-/// What the caller hands `createGame` for the fight being played: the human is P1, the enemy P2
-/// ([[R4579002]]).
+/// What the caller hands `createGame` for the fight being played: human P1, enemy P2 ([[R4579002]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -260,21 +248,20 @@ pub enum AssaultAction {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct AssaultFightSetup {
-    /// The level's game seed: `{day seed}-L{level}-A{attempt}`.
     pub seed: String,
     pub human_deck: Vec<String>,
     pub human_handicap: Handicap,
     pub enemy_deck: Vec<String>,
     pub enemy_handicap: Handicap,
     pub enemy_marks: Vec<DeckMark>,
-    /// R4595000: the sets the enemy's deck is dealt from, `createGame`'s `deckSets` at P2: the
-    /// Assault's own, which the mode states openly.
+    /// R4595000: the sets the enemy's deck is dealt from, `createGame`'s `deckSets` at P2: the Assault's
+    /// own, which the mode states openly.
     pub enemy_sets: Vec<SetName>,
     pub level: AssaultLevel,
 }
 
-/// IA6: the day's record: the highest level beaten, the checkpoints reached, the attempts started
-/// and the attempt that first repelled the Assault, if any ([[R4579002]]).
+/// IA6: the day's record: highest level beaten, checkpoints reached, attempts started and the attempt that
+/// first repelled the Assault, if any ([[R4579002]]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -290,9 +277,8 @@ pub struct AssaultRecord {
     pub repelled_on: Option<u32>,
 }
 
-/// IA6: an attempt as one file: its setup, the day's record at its start and the action log, with
-/// the catalog version the caller folds under ([[R3496000]]); nothing here reads it
-/// ([[R4579002]]).
+/// IA6: an attempt as one file: its setup, the day's record at its start and the action log, with the
+/// catalog version the caller folds under ([[R3496000]]), which nothing here reads ([[R4579002]]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -307,7 +293,6 @@ pub struct AssaultFile {
     pub actions: Vec<AssaultAction>,
 }
 
-/// The numbers the screens show, so the client states none (rule 9).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -322,7 +307,6 @@ pub struct AssaultConstants {
     pub history_days: u32,
 }
 
-/// The numbers the screens show, so the client states none (rule 9).
 pub fn assault_constants() -> AssaultConstants {
     AssaultConstants {
         levels: ASSAULT_LEVELS,
@@ -332,16 +316,15 @@ pub fn assault_constants() -> AssaultConstants {
     }
 }
 
-/// The position of a rarity in the deck's slots, matched by name; a Token prints none and takes
-/// none ([[R4579001]]).
+/// A rarity's position in the deck's slots, by name; a Token prints none and takes none ([[R4579001]]).
 pub(crate) fn slot_of(rarity: Rarity) -> Option<usize> {
     jackioh_engine::wire::PrintedRarity::ALL
         .iter()
         .position(|printed| printed.as_str() == rarity.as_str())
 }
 
-/// IA2: the rarest slot a level may hold, as a slot index: the last `ASSAULT_RARITY_CEILING` row at
-/// or below the level ([[R4579000]]).
+/// IA2: the rarest slot a level may hold, as a slot index: the last `ASSAULT_RARITY_CEILING` row at or
+/// below the level ([[R4579000]]).
 pub(crate) fn ceiling_at(level: u8) -> usize {
     let mut ceiling = 1;
     for (from, rarity) in ASSAULT_RARITY_CEILING {
@@ -358,7 +341,6 @@ pub(crate) fn ceiling_at(level: u8) -> usize {
     ceiling
 }
 
-/// The rank index of a Commander level, or none on a normal level ([[R4579000]]).
 pub(crate) fn commander_rank(level: u8) -> Option<usize> {
     ASSAULT_COMMANDER_LEVELS.iter().position(|at| *at == level)
 }

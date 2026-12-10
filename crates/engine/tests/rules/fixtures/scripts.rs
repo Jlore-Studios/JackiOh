@@ -1,5 +1,4 @@
-//! Test-only cards for M1-M3 engine tests (BUILD §0): each reproduces one behavior of a real card
-//! through the effects library.
+//! Test-only cards for M1-M3 engine tests (BUILD §0): real cards' behaviors via the effects library.
 
 use std::sync::LazyLock;
 
@@ -11,7 +10,7 @@ use jackioh_engine::testkit::*;
 
 use super::harness::spread;
 
-/// "All enemies": every enemy unit plus the enemy hero, one instance each (R51).
+/// "All enemies": each enemy unit and the enemy hero, once each (R51).
 fn damage_all_enemies(amount: i32) -> Effect {
     Effect::new("fixture:damageAllEnemies", move |ctx| {
         let enemy = opponent_of(ctx.controller);
@@ -58,7 +57,7 @@ fn flags(static_flags: Value) -> Option<StaticFlags> {
     Some(json_as(static_flags))
 }
 
-/// #21 Hinder: cast on draw, the opponent's next refresh is 1 lower (2 radiant).
+/// #21 Hinder: cast on draw; the enemy's next refresh -1 (-2 radiant).
 pub fn hinder() -> CardDef {
     def(json!({ "id": "fx-hinder", "index": "21", "name": "Hinder (fixture)", "type": "Spell", "cost": 0 }))
 }
@@ -86,7 +85,7 @@ fn hinder_scripts() -> CardScripts {
     }
 }
 
-/// #90.1 Super-Virus: cast on draw, 1 damage to your hero, 2 copies shuffled in (3 radiant).
+/// #90.1 Super-Virus: cast on draw, 1 to your hero, shuffle in 2 copies (3 radiant).
 pub fn super_virus() -> CardDef {
     def(json!({
         "id": "fx-super-virus",
@@ -99,8 +98,8 @@ pub fn super_virus() -> CardDef {
     }))
 }
 
-/// "Shuffle `count` copies of this into your deck", as #90.1 writes it: `shuffleInto` of its own
-/// definition, with the face that was cast and `copyOf` the running card (R57, R316).
+/// #90.1's "Shuffle `count` copies of this into your deck": `shuffleInto` its own def, cast face, `copyOf`
+/// the running card (R57, R316).
 fn copies_of_this(ctx: &EffectContext<'_>, count: i32) -> Effect {
     let mut args = json!({ "defId": super_virus().id, "count": count, "radiant": ctx.radiant });
     if let Some(this) = ctx.self_.as_ref() {
@@ -134,7 +133,7 @@ fn super_virus_scripts() -> CardScripts {
     }
 }
 
-/// #37 Gravedigger: at the start of your turn, a random graveyard card returns to your hand.
+/// #37 Gravedigger: turn start returns a random graveyard card to hand.
 pub fn gravedigger() -> CardDef {
     def(json!({
         "id": "fx-gravedigger",
@@ -178,7 +177,7 @@ fn stockpile_scripts() -> CardScripts {
     }
 }
 
-/// #75 Infinite Reserves: an empty-library draw gives a Rush Token card instead of fatigue.
+/// #75 Infinite Reserves: empty-library draws give a Rush Token, not fatigue.
 pub fn infinite_reserves() -> CardDef {
     def(json!({
         "id": "fx-infinite-reserves",
@@ -200,8 +199,7 @@ fn infinite_reserves_scripts() -> CardScripts {
     }
 }
 
-/// R3553002 (S+ #30 Yeah I'm a War Hero, fixture): its controller's first draw each turn is a
-/// Warhero Token card instead.
+/// R3553002 (S+ #30 Yeah I'm a War Hero): your first draw each turn is a Warhero Token instead.
 pub fn warhero_draws() -> CardDef {
     def(json!({
         "id": "fx-warhero-draws",
@@ -223,8 +221,8 @@ fn warhero_draws_scripts() -> CardScripts {
     }
 }
 
-/// R3553002: the token the fixture's first draw mints, reached by its §5 index like the real one.
-/// It carries the real token's id, so minting it starts the worth through `note_minted` as usual.
+/// R3553002: the token that draw mints, found by its §5 index and carrying the real id, so minting starts
+/// its worth via `note_minted`.
 pub fn warhero_token() -> CardDef {
     def(json!({
         "id": "stinkyscapeplus-t-warhero-token",
@@ -237,7 +235,7 @@ pub fn warhero_token() -> CardDef {
     }))
 }
 
-/// #73 Anti-oneshot Armor: your hero takes at most 5 damage per instance (3 radiant).
+/// #73 Anti-oneshot Armor: your hero takes at most 5 per hit (3 radiant).
 pub fn anti_oneshot() -> CardDef {
     def(json!({
         "id": "fx-anti-oneshot",
@@ -259,7 +257,7 @@ fn anti_oneshot_scripts() -> CardScripts {
     }
 }
 
-/// #6 Mana Well: at the start of your turn, gain 1 temporary mana.
+/// #6 Mana Well: +1 temporary mana at your turn start.
 pub fn mana_well() -> CardDef {
     def(json!({
         "id": "fx-mana-well",
@@ -287,7 +285,7 @@ fn mana_well_scripts() -> CardScripts {
     }
 }
 
-/// #84 Going Long: a Quickdraw Field Spell that gives the hero Armor.
+/// #84 Going Long: a Quickdraw Field Spell giving the hero Armor.
 pub fn going_long() -> CardDef {
     def(json!({
         "id": "fx-going-long",
@@ -312,8 +310,8 @@ fn going_long_scripts() -> CardScripts {
 
 pub use jackioh_engine::subsystems::hero_power::THIRTEEN_POWER_NAMES as HERO_POWERS;
 
-/// #98 Heroic Power (R752): costs (0), rolls one of the thirteen powers at start of game, and each power
-/// is one of its Activate abilities. The generic `rememberRandom` rolls it (R103), all setup's tests need.
+/// #98 Heroic Power (R752): (0), rolls one of thirteen powers at game start, each an Activate. The generic
+/// `rememberRandom` rolls it (R103), as setup's tests need.
 pub fn heroic_power() -> CardDef {
     def(json!({
         "id": "fx-heroic-power",
@@ -347,7 +345,7 @@ fn heroic_power_scripts() -> CardScripts {
     }
 }
 
-/// #74 Adaptive UI, trimmed to the X part: deal X damage to the enemy hero.
+/// #74 Adaptive UI's X part: X to the enemy hero.
 pub fn x_bolt() -> CardDef {
     def(json!({ "id": "fx-x-bolt", "index": "74", "name": "X Bolt (fixture)", "type": "Spell", "cost": "X" }))
 }
@@ -373,7 +371,7 @@ fn x_bolt_scripts() -> CardScripts {
     }
 }
 
-/// #13 Jlockeed Shredder-10: at your end of turn, 2 damage to every enemy unit and the enemy hero.
+/// #13 Jlockeed Shredder-10: at your turn end, 2 damage to every enemy.
 pub fn shredder() -> CardDef {
     def(json!({
         "id": "fx-shredder",
@@ -399,8 +397,8 @@ fn shredder_scripts() -> CardScripts {
     }
 }
 
-/// A fixture with no Core counterpart: it damages the enemy hero and then draws, so one effect can
-/// leave both heroes at 0 before the state check runs (R59, BUILD M1-T8).
+/// No Core twin: hits the enemy hero then draws, so one effect can zero both heroes before the state check
+/// (R59, BUILD M1-T8).
 pub fn double_edge() -> CardDef {
     def(json!({
         "id": "fx-double-edge",

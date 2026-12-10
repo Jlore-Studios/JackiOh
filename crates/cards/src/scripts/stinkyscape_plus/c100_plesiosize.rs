@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #100 Plesiosize, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! Give a unit in your hand \+8/+8 and make it GIGA.  
-//! \~\~\~  
-//! Give a unit in your hand \+16/+16 and make it GIGA.
-//!
-//! "A Unit in your hand" is a declared hand pick (R81, R3555000). In the text's order it gains +N/+N
-//! (`buff`, carried onto the field) and GIGA (`grant_keyword`), kept onto the field (R1878003),
-//! where it enters GIGA (R3546002). The base face reads `buff`, the Radiant face `buff2`.
+//! SPEC §8.12 S+ #100 Plesiosize (R1420, R3535000, R81, R3546002, R3555000, R1878003).
+//! "A Unit in your hand" is a declared hand pick (R81, R3555000). In the text's order it gains +N/+N (`buff`,
+//! carried onto the field) and GIGA (`grant_keyword`), kept onto the field (R1878003), where it enters GIGA
+//! (R3546002). The base face reads `buff`, the Radiant face `buff2`.
 
 use jackioh_engine::prelude::*;
 
@@ -39,29 +35,43 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #100 Plesiosize — SPEC §8.12 row S+ 100 (R81, R1878003, R3546002, R3555000).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const SPELL: &str = "stand-in (0) Spell";
 
-    /// p1 holds Plesiosize (radiant or not) with the named other cards, mana to cast it.
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(others.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "hand": hand, "mana": 10 }), json!({}))
     }
 
-    /// The instance id of p1's held card with this def id.
     fn held_id(s: &Scenario, def: &str) -> String {
         s.hand(P1).iter().find(|card| card.def_id == def).unwrap().id.clone()
+    }
+
+    #[test]
+    fn r3555000_the_enemy_hand_is_never_offered_and_its_unit_is_refused() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s100-enemy-hand",
+                json!({ "hand": [{ "def": ID, "radiant": radiant }, UNIT], "mana": 10 }),
+                json!({ "hand": [UNIT] }),
+            );
+            let own = held_id(&s, UNIT);
+            let enemy = s.hand(P2)[0].id.clone();
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            assert!(offered.contains(&own), "radiant {radiant}: the own Unit is offered");
+            assert!(!offered.contains(&enemy), "radiant {radiant}: p2's Unit is never offered");
+            s.expect_refused(|s| s.play(ID, json!({ "targets": pick::id(&enemy) })));
+            let untouched = s.card(enemy.as_str());
+            assert_eq!((untouched.buffs.attack, untouched.buffs.health), (0, 0), "radiant {radiant}");
+            assert!(untouched.granted_keywords.is_empty(), "radiant {radiant}");
+        }
     }
 
     mod base {
@@ -84,6 +94,31 @@ mod tests {
             s.play(unit.as_str(), json!({ "zone": 1 }));
             assert_eq!(s.card(unit.as_str()).giga, Some(true));
             s.expect_stats(unit.as_str(), json!({ "attack": 12, "maxHealth": 12 }));
+        }
+
+        /// R5382016 (fuzz seed 9864, handicapped): p2's IA #14 Overflow Error answers p1's third play by
+        /// discarding p1's last hand card, the Unit it chose; the Cry finds its pick in the graveyard and gives
+        /// it nothing (R78), as R3806001's own run would.
+        #[test]
+        fn a_pick_a_trap_answering_the_play_discards_takes_nothing() {
+            const OVERFLOW_ERROR: &str = "infiniteassault-014";
+            let mut s = crate::scenario(json!({
+                "p1": { "hand": [ID, UNIT, SPELL, SPELL], "mana": 10, "library": crate::filler(2) },
+                "p2": {
+                    "backrow": [{ "def": OVERFLOW_ERROR, "faceUp": false, "lane": 2 }],
+                    "library": crate::filler(2),
+                },
+            }));
+            let unit = held_id(&s, UNIT);
+            s.play(SPELL, json!({}));
+            s.play(SPELL, json!({}));
+            s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
+            assert!(s.state().pending.is_none());
+            s.expect_in_zone(OVERFLOW_ERROR, "graveyard");
+            s.expect_in_zone(unit.as_str(), "graveyard");
+            let thrown = s.card(unit.as_str());
+            assert_eq!((thrown.buffs.attack, thrown.buffs.health), (0, 0));
+            assert!(thrown.granted_keywords.is_empty(), "{:?}", thrown.granted_keywords);
         }
 
         #[test]

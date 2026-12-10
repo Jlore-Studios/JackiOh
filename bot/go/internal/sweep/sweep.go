@@ -90,7 +90,7 @@ func Sweep(ctx *hctx.Context) []string {
 	notes := []string{}
 	parts := []part{
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
-		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"needs_plan", needsPlan}, {"holds", holds},
+		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"main_red", mainRed}, {"needs_plan", needsPlan}, {"holds", holds},
 		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
 		{"deliveries", Deliveries},
 		{"night_run", func(ctx *hctx.Context, since time.Time) []string { return NightRun(ctx, since) }},
@@ -141,10 +141,8 @@ func runnerGate(ctx *hctx.Context, since time.Time) []string {
 
 // Labels creates every label in `config.LABELS` the repository lacks and deletes every one in
 // `config.RETIRED_LABELS` it still has, once each time those lists change (`labels_synced`, their
-// fingerprint). A retired label whose meaning another carries (`config.RELABELLED`:
-// `difficulty:easy` is `difficulty:medium`, #2748) is first moved to it on every open thread, and
-// `bot:working` (`config.LABEL_WORKING`) on every thread to the live label of the run its record
-// names. One the move could not finish stays, and the next tick tries again.
+// fingerprint). `bot:working` (`config.LABEL_WORKING`) is first moved on every thread to the live label
+// of the run its record names. One the move could not finish stays, and the next tick tries again.
 func Labels(ctx *hctx.Context, since time.Time) []string {
 	specs := config.LabelSpecs()
 	sorted := append([]config.LabelSpec(nil), specs...)
@@ -171,18 +169,10 @@ func Labels(ctx *hctx.Context, since time.Time) []string {
 	}
 	st := ctx.Store.Load()
 	for _, name := range config.RetiredLabels {
-		var moved []string
-		var failed, moves bool
-		if replacement, ok := config.Relabelled[name]; ok {
-			moves = true
-			moved, failed = relabel(ctx, name, "open", func(*pyjson.Object) string { return replacement })
-		} else if name == config.LabelWorking {
-			moves = true
-			moved, failed = relabel(ctx, name, "all", func(thread *pyjson.Object) string {
+		if name == config.LabelWorking {
+			moved, failed := relabel(ctx, name, "all", func(thread *pyjson.Object) string {
 				return liveLabelOf(st, thread)
 			})
-		}
-		if moves {
 			notes = append(notes, moved...)
 			if failed {
 				refused = true
@@ -653,6 +643,13 @@ func queueBuild(ctx *hctx.Context, n int, by string, mode *string) string {
 // this, for Squishy too, whose sweep runs in its own process.
 func earlyCI(ctx *hctx.Context, since time.Time) []string {
 	return events.StopRedRuns(ctx)
+}
+
+// mainRed lifts the holds of bot pull requests red only where `main` is red too, once `main` is green
+// on those jobs (#6048, `events.LiftMainHolds`). After `failed_ci`, so a replay never reads a run the
+// lift just started again as still red.
+func mainRed(ctx *hctx.Context, since time.Time) []string {
+	return events.LiftMainHolds(ctx)
 }
 
 func failedCI(ctx *hctx.Context, since time.Time) []string {

@@ -113,7 +113,7 @@
   "classicplus-070": { cast: { motif: "bless" }, trigger: { motif: "bless" }, aura: { look: "storm", scope: "board" } }, // Chaos Machine
   "classicplus-071": { cast: { motif: "bless", palette: "Nerd/ink" } }, // Book of Buff
   "classicplus-072": { cast: { motif: "curse", palette: "Nerd/ink" } }, // Book of Nerf
-  "classicplus-073": { signature: true, bespoke: "chaosLever" }, // Call to Chaos (Classic+ Edition)
+  "classicplus-073": { signature: true, bespoke: "chaosLever" }, // Call to Chaos (Classic Edition)
   "classicplus-073-1": { signature: true, entrance: "templeStack", aura: { look: "stoneFaces", scope: "tile" } }, // Classic Golem
   "classicplus-074": { signature: true, bespoke: "stairGlue", aura: { look: "stairCracks", scope: "zone" }, takeover: "stair" }, // Twice Forward One Step Backwards
   "classicplus-075": { signature: true, entrance: "vineSwing", bespoke: "packLob", aura: { look: "jungleLeaves", palette: "Nature", scope: "tile" } }, // J-lease J-Jungle EX-plorer

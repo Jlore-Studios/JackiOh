@@ -10,10 +10,8 @@ export type PendingElsewhereView = {
  */
 forYou: false, pendingFor: PlayerId, 
 /**
- * R2739000: how many cards the other seat's card picker offers, so the client can draw that many
- * backs; never what they are. Present only for a `discover`, or a `mode`, `reward` or `answer`
- * of `PROMPT_CARD_OPTION_LIMIT` options or fewer, whose asking card and options this viewer may
- * read; absent for every other prompt and for the mulligan (R265). A view field, never state: no
- * hash moves.
+ * R2739000: how many cards the other seat's picker offers, drawn as backs, never which. Only for a
+ * `discover`, or a `mode`, `reward` or `answer` of at most `PROMPT_CARD_OPTION_LIMIT` options whose card
+ * and options this viewer may read; never for the mulligan (R265). A view field: no hash moves.
  */
 optionCount?: number, };

@@ -11,7 +11,7 @@ import type { Tag } from "./Tag";
  */
 export type TargetFilter = { side?: FilterSide, 
 /**
- * `graveyard`: a card in a graveyard on the named side (Classic #54's "on the field or in your graveyard").
+ * `graveyard`: a card in a graveyard on the named side.
  */
 of?: Array<FilterOf>, type?: OneOrMany<CardType>, tags?: Array<Tag>, notTags?: Array<Tag>, excludeSelf?: boolean, 
 /**
@@ -27,7 +27,7 @@ damaged?: boolean,
  */
 plague?: boolean, 
 /**
- * The name of a predicate in the declaring script's `targetChecks`, for a filter no field above
- * can say (Classic #32's lane rule, #48's lines of code). Data, so a declaration stays JSON.
+ * A predicate in the script's `targetChecks`, for what no field above says; a name, so a declaration
+ * stays JSON.
  */
 check?: string, };

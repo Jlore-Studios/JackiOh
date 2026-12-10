@@ -1,11 +1,8 @@
 //! "…, then …" after the deaths a list's destroys caused (SPEC §4.5, R59, R113, R174; Classic #43).
 //!
-//! A destroy only marks and §4.5's check follows the whole effect (R59), so `after_state_check` runs
-//! one check mid-list (§4.5 steps 1–5), then builds and applies the rest on a fresh stay mark (R174),
-//! so a Reborn body the check put back is a new arrival (R83).
-//!
-//! A Death hook in the check may ask (R113): the check and the rest are the part's two entries, so a
-//! resume re-enters at the rest, built after the answer; the mark is kept as the rest's memo.
+//! A destroy only marks and §4.5's check follows the effect (R59), so this checks mid-list (§4.5 steps 1–5)
+//! and applies the rest on a fresh stay mark (R174), a Reborn body arriving anew (R83). A Death hook may ask
+//! (R113): check and rest are a part's two entries, so a resume re-enters at the rest.
 
 use std::sync::Arc;
 
@@ -16,10 +13,10 @@ use crate::script::{Effect, EffectContext, EffectExpand, EffectPart, Memo};
 use crate::state_check::state_check;
 use crate::stays::exit_mark;
 
-/// `after_state_check`'s `build`: the rest of the text, built once the check is over.
+/// `after_state_check`'s rest of the text, built after the check.
 pub type AfterCheckBuild = Arc<dyn Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync>;
 
-/// Run `f` with `exits_from` set, then put the context's own mark back.
+/// Run `f` with `exits_from` set, then restore the mark.
 fn with_exits_from<R>(
     ctx: &mut EffectContext<'_>,
     exits_from: u32,
@@ -31,7 +28,7 @@ fn with_exits_from<R>(
     out
 }
 
-/// The same effect (for a part, built and its entries too), applied with the fresh mark.
+/// The effect (a part's entries too) at the fresh mark.
 fn at_mark(effect: Effect, exits_from: u32) -> Effect {
     let apply = effect.apply.clone();
     let expand: Option<EffectExpand> = effect.expand.clone().map(|expand| -> EffectExpand {
@@ -56,10 +53,10 @@ fn at_mark(effect: Effect, exits_from: u32) -> Effect {
     }
 }
 
-/// The outer part's memo: its shape is fixed, so it only needs to be JSON.
+/// The outer part's memo; its shape is fixed.
 const PART_MEMO: &str = "afterStateCheck";
 
-/// §4.5 at this point of the list: collect and resolve everything marked so far.
+/// §4.5 here: resolve everything marked so far.
 fn check_now() -> Effect {
     Effect::new("stateCheckNow", |ctx| {
         if ctx.state.result.is_some() {
@@ -69,8 +66,7 @@ fn check_now() -> Effect {
     })
 }
 
-/// §4.5, R59: run the state check here, then build the rest with `build` (after any answer a Death hook
-/// asked, R113) and apply it on a stay that begins after the check (R174).
+/// §4.5, R59: check, then apply `build`'s rest (after any answer, R113) on a fresh stay (R174).
 pub fn after_state_check(
     build: impl Fn(&mut EffectContext<'_>) -> Vec<Effect> + Send + Sync + 'static,
 ) -> Effect {
@@ -101,7 +97,7 @@ pub fn after_state_check(
                         },
                     ),
                 ],
-                // A memo a JSON round trip keeps (a pause records one per part); the part's shape needs none.
+                // A memo survives a JSON round trip.
                 memo: Some(Value::String(PART_MEMO.to_string())),
             }
         },

@@ -1,25 +1,9 @@
-//! C #68 Small Card Lobbyist (SPEC §8.6 row 68, BUILD M9 Classic row C 68). (4) Unit 11/13 → 22/26, Common.
-//!   Base:    "Aura: ({threshold})+ Cost cards cost ({surcharge}) more." (3, 1)
-//!   Radiant: "Aura: Your opponent can't play ({threshold})+ Cost cards." (3)
-//!   Engine:  "Cost (§6.3, R65) on both players' cards where a play takes them from (a hand, or a
-//!            graveyard a permission lets its owner play from, §10.5), as a price for a play; '(3)+'
-//!            is read where R363 reads Professor Curvature's '(4)+', on the cost before this aura adds
-//!            its (1). Radiant: `legalActions` offers the opponent no play of a card that costs (3) or
-//!            more at that moment (R65); casts (R70) are not plays from hand and are unaffected. Tunes:
-//!            surcharge 1 ↑; threshold 3 ↓."
+//! C #68 Small Card Lobbyist (SPEC §8.6 row 68; §6.3, §10.5; R65, R70, R363, R386).
+//! The aura is B5 E15's price rule (`Script.costAura`), laid while the Lobbyist acts on the field (the top of its pile) and read by R65's `effectiveCost` on every card a play would take (a hand, or a graveyard a permission lets its owner play from).
+//! - Base: a threshold rung on every player's cards; the ladder tests the threshold against the price the flat rungs left (R363, as Professor Curvature's '(4)+'), before this rule adds its own, so a (2) Cost card is never lifted into range. An X-cost card costs exactly its X and takes no rule (R65); a cast pays nothing (R70).
+//! - Radiant: a ban (`ban: true`) on the opponent's cards whose finished price (an X card at its chosen X included) is the threshold or more: `legalActions` never offers it and §10.5 step 1 refuses it, read last (R65); its controller's plays and every cast are untouched.
 //!
-//! The aura is B5 E15's price rule (`Script.costAura`), laid while the Lobbyist acts on the field
-//! (the top of its pile) and read by R65's `effectiveCost` on every card a play would take:
-//!   - Base: a threshold rung on every player's cards, `minCost` the declared threshold and `amount` the
-//!     declared surcharge; the ladder tests the threshold against the price the flat rungs left (R363),
-//!     before this rule adds its own, so a (2) Cost card is never lifted into range. An X-cost card
-//!     costs exactly its X and takes no rule (R65); a cast pays nothing (R70).
-//!   - Radiant: a ban (`ban: true`) on the opponent's cards whose finished price is the threshold or
-//!     more (an X card at its chosen X included): `legalActions` never offers such a play and §10.5
-//!     step 1 refuses it, read last (R65); its controller's own plays and every cast are untouched.
-//!
-//! Both numbers are declared and read through `param` (R386); "threshold ↓" moves toward harder for a
-//! Degrade: up, so fewer cards are caught.
+//! Both numbers are declared and read through `param` (R386); "threshold ↓" moves toward harder for a Degrade: up, so fewer cards are caught.
 
 use jackioh_engine::prelude::*;
 
@@ -58,35 +42,20 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #68 Small Card Lobbyist (SPEC §8.6 row 68). Aura: (3)+ Cost cards cost (1) more (R65, R363, R70);
-// hidden hand costChanged shows −1 (R177). Radiant: opponent can't play (3)+ Cost cards (R65);
-// tuned numbers read through param (R386).
+// C #68: the surcharge shows as a hidden hand costChanged of −1 (R177); tuned numbers read through param (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LOBBYIST: &str = "classic-068";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FIG: &str = "core-047"; // Fig of Life: Heal a target 20.
-    const NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 damage; your next Spell this turn costs less.
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend: a Spell
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw
-    const REMINISCE: &str = "core-072"; // Reminisce: Discover a card from your GY. It costs less. Exile this.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
-    const SECOND_WIND: &str = "classic-028"; // Second Wind: Radiant Aura: you may play cards from your graveyard that cost at least 1
-
-    use crate::js;
-
-    use crate::matches_object;
+    const FIG: &str = "core-047";
+    const ARMOR: &str = "core-073";
+    const ECLIPSE: &str = "core-035";
+    const DIVIDEND: &str = "core-024";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const REMINISCE: &str = "core-072";
+    const FILLER: &str = "core-010";
+    const SECOND_WIND: &str = "classic-028";
 
     fn hand_cost(s: &Scenario, player: PlayerId, def_id: &str) -> Option<i64> {
         let view = js(&s.view(player));
@@ -193,8 +162,7 @@ mod tests {
             #[test]
             fn r65_an_x_cost_card_is_untouched_x_of_3_costs_3() {
                 let mut s = scenario(json!({ "p1": { "hand": [DIVIDEND, FILLER], "field": [LOBBYIST] } }));
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": [{ "pick": "hero", "player": "p2" }] }))
-                    .expect_mana(P1, 1);
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["mana"] })).expect_mana(P1, 1);
             }
 
             #[test]

@@ -1,7 +1,6 @@
-//! Test-only definitions and scripts for ME-JADE and ME-ALLURE (Meditative #39.2 Jade, #39.4 Red Jade,
-//! #39.5 Jade Beauty; docs/meditative-set.md M5): the engine does not depend on `jackioh-cards`, so the
-//! Jade Beauty and the three rolled tokens are stand-ins with the CN tag and Token rarity the real ones
-//! carry.
+//! ME-JADE and ME-ALLURE fixtures (Meditative #39.2 Jade, #39.4 Red Jade, #39.5 Jade Beauty;
+//! docs/meditative-set.md M5). The engine never imports `jackioh-cards`, so the Jade Beauty and three rolled
+//! tokens are stand-ins, CN-tagged Tokens like the real ones.
 
 #![expect(
     non_upper_case_globals,
@@ -15,7 +14,7 @@ use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
 
-/// A rolled-token stand-in: a CN Spell token, as §7 prints each of the three.
+/// A rolled-token stand-in: a CN Spell token (§7).
 fn rolled_def(def_id: &str, at: i32) -> CardDef {
     spell_def(
         920 + at,
@@ -32,8 +31,7 @@ fn rolled_def(def_id: &str, at: i32) -> CardDef {
     )
 }
 
-/// Jade Beauty's stand-in: a 20/20 CN Unit token (its Radiant face doubles to 40/40, as the real
-/// one's does), with no script — ME-JADE summons it with no Cry (R64).
+/// Jade Beauty: a scriptless 20/20 (Radiant 40/40) CN Unit token, as ME-JADE summons it with no Cry (R64).
 fn beauty_def() -> CardDef {
     unit_def(
         930,
@@ -52,8 +50,7 @@ fn beauty_def() -> CardDef {
     )
 }
 
-/// Jade Beauty's Allure as a Spell, so engine tests can drive ME-ALLURE without the counter: "Allure
-/// every enemy Unit".
+/// Jade Beauty's Allure as a Spell (ME-ALLURE without the counter): "Allure every enemy Unit".
 pub static jade_allure: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         931,
@@ -65,8 +62,8 @@ pub static jade_allure: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The Jade Beauty and rolled-token stand-ins (under `JADE_BEAUTY_DEF_ID` and
-/// `AUSPICIOUS_ROCK_ODDS`' ids, in its order) and the fixture above, on top of `base`.
+/// `base` plus the stand-ins (`JADE_BEAUTY_DEF_ID`, then `AUSPICIOUS_ROCK_ODDS`' ids in order) and the
+/// fixture above.
 pub fn jade_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     defs.insert(JADE_BEAUTY_DEF_ID.to_string(), beauty_def());

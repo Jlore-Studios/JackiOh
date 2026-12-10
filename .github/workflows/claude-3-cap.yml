@@ -1,0 +1,165 @@
+# claude-3's temporary cap, and its end. The commit that added this file capped claude-3 at 50% of
+# its 5-hour session in .harness/providers.json (so one lane, by `lanes_by_cap`), with bot/README.md,
+# docs/repository-secrets.md and the harness tests that read the committed config saying so. At
+# DEADLINE (Friday 2026-12-11, 14:00 America/Chicago, which is CST then) this reverts that commit
+# whole: the cap, the docs, the tests and this file, so once the revert lands nothing here runs again.
+#
+#   open      from OPEN_HOURS before the deadline: `git revert` of the commit that added this file, on
+#             main as it is, pushed to BRANCH and opened as a pull request without auto-merge, so its
+#             CI has run by the deadline (the runner gate starts pull requests' CI last).
+#   land      from the deadline on: auto-merge goes on, and the merge queue (whose builds the gate
+#             never holds) lands it once its build passes, about a quarter of an hour.
+#
+# Every run is idempotent: a revert pull request already open is kept, and one that conflicts with
+# main is closed and opened again from main as it is; auto-merge goes back on if the merge queue took
+# it out. GitHub starts schedules late, so it runs every 15 minutes on the day and hourly after it.
+# A person is asked (one `human` issue) when the revert itself conflicts, because someone changed
+# those lines since, or when the cap is still on OVERDUE_HOURS after the deadline. By hand at any
+# time: `gh workflow run claude-3-cap.yml` (before the open time it only says so).
+#
+# The branch and the pull request go up with BOT_GITHUB_TOKEN (docs/repository-secrets.md): one
+# opened with the run's own token starts no CI, and only a token with `workflow` may delete this file.
+name: claude-3 cap
+
+on:
+  schedule:
+    # 17:04 to 23:49 UTC on the 11th (11:04 to 17:49 CST), every 15 minutes.
+    - cron: "4,19,34,49 17-23 11 12 *"
+    # Hourly after it, until the revert lands and this file is gone.
+    - cron: "27 * 12-31 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # The issue for a person (the last step).
+  issues: write
+
+concurrency:
+  group: claude-3-cap
+  cancel-in-progress: false
+
+env:
+  DEADLINE: "2026-12-11T20:00:00Z"
+  OPEN_HOURS: "3"
+  OVERDUE_HOURS: "3"
+  BRANCH: patches/claude-3-cap-end
+  SELF: .github/workflows/claude-3-cap.yml
+  ISSUE_TITLE: "claude-3's 50% cap did not come off on 2026-12-11"
+
+jobs:
+  end:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false'
+    name: end claude-3's cap
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: due yet?
+        id: due
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          end=$(date -u -d "$DEADLINE" +%s)
+          past() { [ "$now" -ge "$1" ] && echo true || echo false; }
+          open=$(past $((end - OPEN_HOURS * 3600)))
+          {
+            echo "open=$open"
+            echo "land=$(past "$end")"
+            echo "overdue=$(past $((end + OVERDUE_HOURS * 3600)))"
+          } >> "$GITHUB_OUTPUT"
+          [ "$open" = true ] ||
+            echo "claude-3's cap holds until $DEADLINE; its revert opens $OPEN_HOURS hours before." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        if: ${{ steps.due.outputs.open == 'true' }}
+        with:
+          ref: main
+          # The commit that added this file, found in main's history; blobs only as the revert needs them.
+          fetch-depth: 0
+          filter: blob:none
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+
+      - name: open the revert, and land it from the deadline
+        id: revert
+        if: ${{ steps.due.outputs.open == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
+          LAND: ${{ steps.due.outputs.land }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --state open --base main --head "$BRANCH" --json number,url,mergeable,autoMergeRequest --jq '.[0] // empty')
+          if [ -n "$pr" ] && [ "$(jq -r .mergeable <<< "$pr")" = CONFLICTING ]; then
+            gh pr close "$(jq -r .number <<< "$pr")" --delete-branch \
+              --comment "It conflicts with main; a fresh revert from main as it is replaces it."
+            pr=""
+          fi
+
+          if [ -z "$pr" ]; then
+            sha=$(git log --diff-filter=A --format=%H -1 -- "$SELF")
+            if [ -z "$sha" ]; then
+              echo "::error::no commit on main added $SELF"
+              exit 1
+            fi
+            login=$(gh api user --jq .login)
+            id=$(gh api user --jq .id)
+            git config user.name "$login"
+            git config user.email "$id+$login@users.noreply.github.com"
+            if ! git revert --no-edit "$sha"; then
+              git status --short
+              git revert --abort
+              echo "conflict=$sha" >> "$GITHUB_OUTPUT"
+              echo "::error::reverting $sha conflicts with main: someone changed those lines since"
+              exit 1
+            fi
+            git push --force origin "HEAD:refs/heads/$BRANCH"
+            body=$(printf '%s\n' \
+              "Ends claude-3's temporary 50% cap at $DEADLINE (14:00 America/Chicago) by reverting $sha, the commit that set it: \`.harness/providers.json\`, the docs and tests that said so, and \`$SELF\`, which opened this." \
+              "" \
+              "Opened by \`$SELF\` ahead of the deadline so its CI has run; it turns auto-merge on at the deadline and the merge queue lands it.")
+            url=$(gh pr create --base main --head "$BRANCH" --title "$(git log -1 --format=%s)" --body "$body")
+            pr=$(gh pr view "$url" --json number,url,mergeable,autoMergeRequest)
+          fi
+
+          url=$(jq -r .url <<< "$pr")
+          echo "### claude-3 cap" >> "$GITHUB_STEP_SUMMARY"
+          echo "The revert: $url" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$LAND" = true ] && [ "$(jq -r '.autoMergeRequest == null' <<< "$pr")" = true ]; then
+            # A pull request the queue holds already reads as having no auto-merge request too.
+            if gh pr merge "$url" --auto --squash; then
+              echo "Auto-merge is on: the merge queue lands it once CI passes." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::could not turn auto-merge on for $url (in the merge queue already?); the next run tries again"
+            fi
+          fi
+
+      - name: ask a person
+        if: ${{ always() && (steps.revert.outputs.conflict != '' || steps.due.outputs.overdue == 'true') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+          CONFLICT: ${{ steps.revert.outputs.conflict }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(gh issue list --repo "$REPO" --state open --search "in:title \"$ISSUE_TITLE\"" --json number --jq '.[0].number // empty')" ]; then
+            echo "The issue for a person is open already."
+            exit 0
+          fi
+          if [ -n "$CONFLICT" ]; then
+            why="Reverting $CONFLICT, the commit that set the cap, conflicts with main: someone changed those lines since."
+          else
+            why="The cap is still on main $OVERDUE_HOURS hours after $DEADLINE: its revert from \`$BRANCH\` has not landed."
+          fi
+          body=$(printf '%s\n' \
+            "$why ([the run]($RUN_URL))" \
+            "" \
+            "To end it by hand: set claude-3's \`limits\` back to \`{ \"mode\": \"none\" }\` in \`.harness/providers.json\` and undo the rest of that commit (bot/README.md, docs/repository-secrets.md, the harness tests), and delete \`$SELF\` in the same pull request, which stops this workflow. Until then it tries again every hour.")
+          url=$(gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body" --label human --label priority:high)
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"

@@ -18,6 +18,7 @@ import { INSPECT_DETAIL } from "../cards/inspect/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { readSheet } from "../test/setup.ts";
 import { at } from "../test/stubServer.ts";
+import { press } from "../test/ui.ts";
 
 afterEach(cleanup);
 
@@ -33,10 +34,6 @@ function hasScrimToken(text: string): boolean {
     at = text.indexOf(token, at + 1);
   }
   return false;
-}
-
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
 }
 
 function action(testid: string, kind: DialogAction["kind"], onClick = vi.fn()): DialogAction {

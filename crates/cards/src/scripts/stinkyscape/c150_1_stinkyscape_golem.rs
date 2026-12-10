@@ -1,13 +1,7 @@
-//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000). (4) Unit, Token
-//! (printed Legendary). Summoned by S #150 Call to Chaos (Stinky Edition)'s ninth entry, as Core #95.1
-//! Chaos Golem is by #95's.
-//!   Base:    10/10 "Flying, Ranged, Rush".
-//!   Radiant: 20/20, the same keywords.
-//!
-//! No script: the keywords and stats of each face are printed on the catalog and §10.4 layer 1 reads
-//! them off the face the radiant flag picks. The behavior is the engine's: Rush §4.1 (unit targets
-//! only), Flying and Ranged (R783000). It printed Starship Piece, whose death fuses a copy of it into its
-//! owner's Dormant Starship (R1852000), until #3142: it is no piece now, so its death fuses nothing.
+//! SPEC §7, §8.10 Stinkyscape 150.1 Stinkyscape Golem (R11, R275, R783000, R1852000).
+//! No script: the keywords and stats are catalog data, read by §10.4 layer 1 off the radiant face. Rush
+//! §4.1 (unit targets only), Flying and Ranged (R783000). It is no Starship Piece, so its death fuses
+//! nothing (R1852000).
 
 use jackioh_engine::prelude::*;
 
@@ -15,7 +9,7 @@ pub const ID: &str = "stinkyscape-150-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face differs in data only (20/20), which layer 1 reads off `def.radiant`.
+    // Radiant differs in data only (16/16 since #5700), read by layer 1 off `def.radiant`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -24,17 +18,12 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::prelude::dormant_starship_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    /// Core #19 Midrange Menace, a 9/9 Taunt; 18/18 on its Radiant face.
+    /// Core #19 Midrange Menace, a 9/9 Taunt.
     const MENACE: &str = "core-019";
     const VANILLA: &str = "core-008";
-    /// Core #10 Rapid Replenish, a (0) Spell that keeps p1's turn from ending by itself.
+    /// Core #10 Rapid Replenish, a (0) Spell that keeps p1's turn alive.
     const ANCHOR: &str = "core-010";
 
     fn golem_of(s: &Scenario, player: PlayerId) -> CardInstance {
@@ -57,16 +46,16 @@ mod tests {
     fn rush_it_attacks_a_unit_the_turn_it_lands_and_ranged_takes_no_strike_back() {
         let mut s = scenario(json!({
             "p1": { "field": [ID], "hand": [ANCHOR] },
-            "p2": { "field": [MENACE] },
+            "p2": { "field": ["stand-in (1) 4/4"] },
         }));
         let golem = golem_of(&s, P1);
         let turn = s.state().turn;
         s.card_mut(&golem).summoned_turn = Some(turn);
         s.expect_refused(|s| s.attack(&golem, "hero"));
-        let menace = s.unit(P2, 1).expect("p2's Menace");
-        s.attack(&golem, &menace);
-        s.expect_in_zone(&menace, "graveyard");
-        s.expect_stats(&golem, json!({ "health": 10 }));
+        let foe = s.unit(P2, 1).expect("p2's stand-in");
+        s.attack(&golem, &foe);
+        s.expect_in_zone(&foe, "graveyard");
+        s.expect_stats(&golem, json!({ "health": 8 }));
     }
 
     #[test]
@@ -113,22 +102,22 @@ mod tests {
     }
 
     #[test]
-    fn base_a_10_10_with_flying_ranged_and_rush() {
+    fn base_an_8_8_with_flying_ranged_and_rush() {
         let mut s = scenario(json!({
             "p1": { "field": [ID], "hand": [ANCHOR] },
         }));
         let golem = golem_of(&s, P1);
-        s.expect_stats(&golem, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
+        s.expect_stats(&golem, json!({ "attack": 8, "health": 8, "maxHealth": 8 }));
         assert_eq!(keywords_of(&s, &golem), vec!["Flying", "Ranged", "Rush"]);
     }
 
     #[test]
-    fn radiant_a_20_20_with_the_same_keywords() {
+    fn radiant_a_16_16_with_the_same_keywords() {
         let mut s = scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [ANCHOR] },
         }));
         let golem = golem_of(&s, P1);
-        s.expect_stats(&golem, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
+        s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
         assert_eq!(keywords_of(&s, &golem), vec!["Flying", "Ranged", "Rush"]);
     }
 }

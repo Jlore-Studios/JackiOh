@@ -7,13 +7,14 @@ import { isVoiceEmote } from "@jackioh/shared";
 import type { SfxId, SoundSink } from "../audio/types.ts";
 import { VOICE_PRIORITY } from "../audio/constants.ts";
 import { soundTablesNow } from "../audio/soundTablesLoader.ts";
-import type { CardAudioTable } from "../audio/types.ts";
+import type { CardAudioTable, VoiceManifest } from "../audio/types.ts";
 import { emoteLineFor, emoteVoiceDef } from "../audio/voiceData.ts";
 import {
   EMOTE_BUBBLE_MAX_MS,
   EMOTE_BUBBLE_MIN_MS,
   EMOTE_EMOJI_MS,
   FELINORS_ECHO_TAIL_MS,
+  KOKORO_BASELINE_WPM,
   SAPI_BASELINE_WPM,
 } from "./config.ts";
 
@@ -41,21 +42,30 @@ export const EMOJI_SFX: Record<EmojiEmoteId, SfxId> = {
 };
 
 /**
- * How long a voice line's bubble holds (issue §3): its audible length, clamped. Rendered files' real
- * spans aren't in the client, so the estimate is the line's words at its persona's rate plus
- * Felinors' echoed tail.
+ * How long a voice line's bubble holds (issue §3): its audible length plus Felinors' echoed tail,
+ * clamped. The length is the rendered file's, as the voice manifest records it (`ms`, R5526000); a
+ * line it gives none is estimated, its words at its persona's pace.
  */
-export function voiceBubbleMs(portrait: PortraitId, emote: VoiceEmoteId, table?: CardAudioTable): number {
+export function voiceBubbleMs(
+  portrait: PortraitId,
+  emote: VoiceEmoteId,
+  table?: CardAudioTable,
+  manifest: VoiceManifest | undefined = soundTablesNow()?.voiceManifest,
+): number {
   const t = table ?? soundTablesNow()?.cardAudio;
   if (!t) return EMOTE_BUBBLE_MIN_MS;
   const line = emoteLineFor(t, portrait, emote);
   if (line === null) return EMOTE_BUBBLE_MIN_MS;
+  const recorded = manifest?.files[`${emoteVoiceDef(portrait)}-${emote}`]?.ms;
   const words = line.text.split(/\s+/).filter((word) => word.length > 0).length;
+  const persona = line.persona;
   const wpm =
-    line.persona.backend === "sapi"
-      ? SAPI_BASELINE_WPM * (line.persona.rate / 100)
-      : line.persona.rate;
-  const spokenMs = wpm > 0 ? (words / wpm) * 60_000 : EMOTE_BUBBLE_MIN_MS;
+    persona.backend === "kokoro"
+      ? KOKORO_BASELINE_WPM * persona.speed
+      : persona.backend === "sapi"
+        ? SAPI_BASELINE_WPM * (persona.rate / 100)
+        : persona.rate;
+  const spokenMs = recorded ?? (wpm > 0 ? (words / wpm) * 60_000 : EMOTE_BUBBLE_MIN_MS);
   const echoMs = portrait === "felinors" ? FELINORS_ECHO_TAIL_MS : 0;
   return Math.min(EMOTE_BUBBLE_MAX_MS, Math.max(EMOTE_BUBBLE_MIN_MS, Math.round(spokenMs + echoMs)));
 }

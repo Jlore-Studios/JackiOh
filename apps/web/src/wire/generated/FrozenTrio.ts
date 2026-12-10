@@ -2,6 +2,6 @@
 import type { FrozenDeck } from "./FrozenDeck";
 
 /**
- * R259: a Conquest player's trio, frozen at enqueue (or at room create/join).
+ * R259: a Conquest player's trio, frozen at enqueue or room create/join.
  */
 export type FrozenTrio = { name: string, decks: [FrozenDeck, FrozenDeck, FrozenDeck], };

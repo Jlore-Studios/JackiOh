@@ -1,15 +1,14 @@
-// The dashboard from canned answers: each section shows what the server sent, and each button sends
-// its request as typed; the status line shows the answer, or the server's refusal word for word.
+// From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { adminApi } from "./api.ts";
+import { UNREACHABLE_MESSAGE, adminApi } from "./api.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
-import { AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -53,6 +52,44 @@ describe("Account", () => {
     await loaded();
     expect(fake.calls.length).toBeGreaterThan(0);
     for (const call of fake.calls) expect(call.headers["authorization"]).toBe("Bearer dev-token");
+  });
+});
+
+describe("#6022 Server", () => {
+  it("shows asleep since its last stop, and every start and stop newest first", async () => {
+    open();
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Asleep since ${when(AT + 4000)}`);
+    expect(state).toHaveAttribute("data-running", "false");
+    const rows = screen.getAllByTestId(testids.awakeWake);
+    expect(rows.map((row) => row.dataset["kind"])).toEqual(["stop", "start", "stop", "start"]);
+    expect(rows[0]).toHaveTextContent(`Stopped ${when(AT + 4000)}`);
+    expect(rows[1]).toHaveTextContent(`Started ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeCommit)).toHaveTextContent("abc1234");
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("None");
+  });
+
+  it("shows awake since its last start, its last request, when it sleeps and what is in flight", async () => {
+    open({
+      "GET /api/admin/awake": {
+        body: { ...ASLEEP, running: true, startedAt: AT + 3000, lastRequestAt: AT + 5000, sleepsAt: AT + 9000, inFlight: 0 },
+      },
+    });
+    await loaded();
+    const state = await screen.findByTestId(testids.awakeState);
+    expect(state).toHaveTextContent(`Awake since ${when(AT + 3000)}`);
+    expect(screen.getByTestId(testids.awakeLastRequest)).toHaveTextContent(when(AT + 5000));
+    expect(screen.getByTestId(testids.awakeSleepsAt)).toHaveTextContent(when(AT + 9000));
+    expect(screen.getByTestId(testids.awakeInFlight)).toHaveTextContent("0");
+  });
+
+  it("shows the Worker's refusal word for word", async () => {
+    open({ "GET /api/admin/awake": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    await loaded();
+    expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
+      "Access said no.",
+    );
   });
 });
 
@@ -161,6 +198,22 @@ describe("Holdings and Dev tools", () => {
     await waitFor(() => {
       expect(reads()).toBe(before + Object.keys(dashboardRoutes()).length - 2);
     });
+  });
+
+  it("a failure with no answer reads nothing again", async () => {
+    const { fake, user } = open({
+      "POST /api/dev/fill": () => {
+        throw new Error("boom");
+      },
+    });
+    await loaded();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.fill));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent(UNREACHABLE_MESSAGE);
+    });
+    expect(reads()).toBe(before);
   });
 });
 
@@ -326,6 +379,39 @@ describe("News posts", () => {
       expect(status()).toHaveTextContent("Taken down.");
     });
   });
+
+  it("a refused Take down reads the News panel again", async () => {
+    let newsReads = 0;
+    const { fake, user } = open({
+      "DELETE /api/admin/news/n-2": { status: 409, body: { error: { code: "conflict", message: "That post is taken down already." } } },
+      "GET /api/admin/news": () => {
+        newsReads += 1;
+        return newsReads === 1
+          ? { body: NEWS }
+          : {
+              body: {
+                posts: NEWS.posts.map((post) =>
+                  post.id === "n-2" ? { ...post, takenDownAt: AT } : post,
+                ),
+              },
+            };
+      },
+    });
+    await loaded();
+    await user.click(screen.getByTestId(testids.newsTakeDown));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("That post is taken down already.");
+    });
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/news")).toHaveLength(2);
+    });
+    await waitFor(() => {
+      const rows = screen.getAllByTestId(testids.newsRow);
+      expect(rows.map((row) => row.dataset["postId"])).toEqual(["n-2", "n-1"]);
+      for (const row of rows) expect(row).toHaveAttribute("data-taken-down", "true");
+    });
+    expect(screen.queryByTestId(testids.newsTakeDown)).toBeNull();
+  });
 });
 
 describe("Audit", () => {
@@ -345,6 +431,16 @@ describe("Audit", () => {
     // An account that is gone is named by its profile id.
     expect(older).toHaveTextContent("p-gone");
     expect(older).toHaveTextContent("null");
+  });
+
+  it("names a deleted account as gone when both profileId and username are empty", async () => {
+    open({
+      "GET /api/admin/audit": {
+        body: { actions: [{ ...AUDIT.actions[0], id: 8, profileId: "", username: "" }], nextBeforeId: null },
+      },
+    });
+    await loaded();
+    expect(screen.getByTestId(testids.auditRow)).toHaveTextContent("an account that is gone");
   });
 
   it("Refresh reads it again", async () => {
@@ -529,7 +625,7 @@ describe("Audit", () => {
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
     });
-    // Older continues the shown, unfiltered list: no page pairs the old cursor with the new filter.
+    // No page pairs the old cursor with the new filter.
     expect(
       fake.calls.filter((call) => call.url.includes("before_id") && call.url.includes("profile_id")),
     ).toHaveLength(0);
@@ -569,7 +665,7 @@ describe("Audit", () => {
     await act(async () => {
       resolveOlder({ body: { actions: [stale], nextBeforeId: 5 } });
     });
-    // The overtaken Older answer changes nothing: the filtered row stands alone, with no Older.
+    // The overtaken Older answer changes nothing.
     expect(screen.getAllByTestId(testids.auditRow).map((row) => row.dataset["actionId"])).toEqual(["9"]);
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });

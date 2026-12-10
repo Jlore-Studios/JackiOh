@@ -1,5 +1,5 @@
-//! SPEC §14.7: overlapping account payouts against both stores (R1301003).
-//! Proves levels pay once and older set tracks unlock in order under concurrent reward writes.
+//! SPEC §14.7: overlapping account payouts against both stores (R1301003): levels pay once and older
+//! set tracks unlock in order under concurrent reward writes.
 
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::{SHIPPED_SETS, newest_shipped_set};
@@ -15,7 +15,6 @@ use jackioh_shared::economy::track_rewards::reward_for_level;
 
 use super::contract::{PG_SERIAL, StoreHarness};
 
-/// Runs cases against memory store and postgres when DATABASE_URL is set.
 macro_rules! both_stores {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -57,22 +56,15 @@ async fn profile(harness: &StoreHarness) -> Profile {
         .await
         .unwrap_or_else(|error| panic!("{}: begin a transaction: {error}", harness.name));
     let created = tx
-        .profiles_create(&ProfileCreateInput {
-            user_id,
-            email,
-            rating: 1000.0,
-            at: harness.now(),
-        })
+        .profiles_create(&ProfileCreateInput { user_id, email, rating: 1000.0, at: harness.now() })
         .await
         .unwrap_or_else(|error| panic!("{}: create a profile: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     created
 }
 
-/// No quest may arrive or complete while the tracks are counted: a win-goal quest's XP would move
-/// them. Quest arrivals stay suppressed to `at`, far past the payouts.
+/// No quest may arrive or complete while the tracks are counted (a win-goal quest's XP would move
+/// them); arrivals stay suppressed to `at`.
 async fn suppress_quests(harness: &StoreHarness, profile: &Profile, at: i64) {
     let mut tx = harness
         .db
@@ -82,17 +74,13 @@ async fn suppress_quests(harness: &StoreHarness, profile: &Profile, at: i64) {
     tx.economy_quests_set_next_due(&profile.id, Some(at + 86_400_000))
         .await
         .unwrap_or_else(|error| panic!("{}: suppress quests: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 }
 
-/// The actions of one finished ladder loss whose [`game_xp`] is exactly the XP of one level step. A
-/// win cannot be: its bonus alone (`XP_WIN_BONUS`) passes a step.
+/// Actions of one finished ladder loss whose [`game_xp`] is exactly one level step's XP (a win's
+/// bonus alone, `XP_WIN_BONUS`, passes a step).
 const STEP_ACTIONS: i64 = (SET_TRACK_XP_PER_LEVEL / XP_PER_ACTION) as i64;
 
-/// One finished ladder game for the account: a loss of [`STEP_ACTIONS`] actions, so [`game_xp`] is
-/// exactly the XP of one level step.
 fn summary(profile_id: &str, match_id: &str, at: i64) -> GameSummary {
     GameSummary {
         mode: GameMode::Ladder,
@@ -109,8 +97,8 @@ fn summary(profile_id: &str, match_id: &str, at: i64) -> GameSummary {
     }
 }
 
-/// [`pay_game_rewards`] in its own transaction, as the practice claim and the dev grant each run
-/// it; the ladder hook runs it in the transaction that records the result.
+/// [`pay_game_rewards`] in its own transaction, as the practice claim and the dev grant each run it;
+/// the ladder hook runs it in the transaction that records the result.
 async fn payout(db: &Db, name: &str, summary: GameSummary) {
     let mut tx = db
         .begin(Some(&summary.profile_id))
@@ -119,17 +107,14 @@ async fn payout(db: &Db, name: &str, summary: GameSummary) {
     pay_game_rewards(&mut tx, &summary)
         .await
         .unwrap_or_else(|error| panic!("{name}: pay {}: {error}", summary.match_id));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{name}: commit: {error}"));
+    tx.commit().await.unwrap_or_else(|error| panic!("{name}: commit: {error}"));
 }
 
 fn is_race(reference: &Option<String>) -> bool {
     matches!(reference.as_deref(), Some("race-a") | Some("race-b"))
 }
 
-/// Two overlapping payouts that each cross the same level pay it once: the track ends at its XP's
-/// level, and the level's reward is in the ledger exactly once.
+/// Two overlapping payouts crossing the same level pay it once: one ledger row for its reward.
 async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     let step = game_xp(GameMode::Ladder, STEP_ACTIONS, false);
     assert_eq!(
@@ -161,9 +146,7 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     })
     .await
     .unwrap_or_else(|error| panic!("{}: seed the track: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     tokio::join!(
         payout(&harness.db, harness.name, summary(&profile.id, "race-a", now)),
@@ -189,26 +172,16 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
         "{}: both payouts' XP lands, the level reached once",
         harness.name,
     );
-    assert_eq!(
-        track.level,
-        track_level(track.xp),
-        "{}: the track's level is its XP's",
-        harness.name,
-    );
+    assert_eq!(track.level, track_level(track.xp), "{}: the track's level is its XP's", harness.name,);
     let ledger = tx
         .economy_ledger_get(&profile.id)
         .await
         .unwrap_or_else(|error| panic!("{}: read the ledger: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     let reward = reward_for_level(2);
-    let track_packs: Vec<_> = ledger
-        .inventory
-        .iter()
-        .filter(|grant| grant.reason == EconomyReason::Track)
-        .collect();
+    let track_packs: Vec<_> =
+        ledger.inventory.iter().filter(|grant| grant.reason == EconomyReason::Track).collect();
     assert_eq!(
         track_packs.len(),
         usize::try_from(reward.set_packs).unwrap_or(usize::MAX),
@@ -222,11 +195,8 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
         assert!(!pack.dev, "{}", harness.name);
         assert!(is_race(&pack.reference), "{}", harness.name);
     }
-    let track_jlore: Vec<_> = ledger
-        .jlore
-        .iter()
-        .filter(|grant| grant.reason == JloreReason::Track)
-        .collect();
+    let track_jlore: Vec<_> =
+        ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Track).collect();
     assert_eq!(
         track_jlore.len(),
         usize::from(reward.jlore != 0),
@@ -246,8 +216,8 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     );
 }
 
-/// Overlapping payouts crossing `SET_TRACK_UNLOCK_LEVEL` unlock one older set each (§14.7).
-/// Lock ensures sequential execution without duplicate unlocks or stale track reads.
+/// Overlapping payouts crossing `SET_TRACK_UNLOCK_LEVEL` unlock one older set each (§14.7). The lock
+/// makes them sequential: no duplicate unlocks, no stale track reads.
 async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
     let step = game_xp(GameMode::Ladder, STEP_ACTIONS, false);
     let seed_xp = total_xp_for_level(SET_TRACK_UNLOCK_LEVEL) - step;
@@ -282,9 +252,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
     })
     .await
     .unwrap_or_else(|error| panic!("{}: seed the track: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     tokio::join!(
         payout(&harness.db, harness.name, summary(&profile.id, "race-a", now)),
@@ -306,20 +274,11 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .unwrap_or_else(|| panic!("{}: the newest track", harness.name));
     assert_eq!(
         (track.xp, track.level, track.rewards_claimed),
-        (
-            seed_xp + 2 * step,
-            i64::from(SET_TRACK_UNLOCK_LEVEL),
-            i64::from(SET_TRACK_UNLOCK_LEVEL)
-        ),
+        (seed_xp + 2 * step, i64::from(SET_TRACK_UNLOCK_LEVEL), i64::from(SET_TRACK_UNLOCK_LEVEL)),
         "{}: both payouts' XP lands, the unlock level reached once",
         harness.name,
     );
-    assert_eq!(
-        track.level,
-        track_level(track.xp),
-        "{}: the newest track's level is its XP's",
-        harness.name,
-    );
+    assert_eq!(track.level, track_level(track.xp), "{}: the newest track's level is its XP's", harness.name,);
     let unlocked = tracks
         .iter()
         .find(|track| track.set_id == older.as_str())
@@ -342,11 +301,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .find(|track| track.set_id == next_older.as_str())
         .unwrap_or_else(|| panic!("{}: the next unlocked track", harness.name));
     assert_eq!(
-        (
-            next_unlocked.xp,
-            next_unlocked.level,
-            next_unlocked.rewards_claimed
-        ),
+        (next_unlocked.xp, next_unlocked.level, next_unlocked.rewards_claimed),
         (step, 2, 2),
         "{}: the next-older track carries one payout's XP",
         harness.name,
@@ -361,12 +316,10 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .economy_ledger_get(&profile.id)
         .await
         .unwrap_or_else(|error| panic!("{}: read the ledger: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     // The first payout pays the newest track's unlock level and the unlocked track's first two
-    // levels; the second payout pays the next-older track's first two. Each exactly once.
+    // levels; the second the next-older track's first two. Each once.
     let paid = [
         (i64::from(SET_TRACK_UNLOCK_LEVEL), newest.as_str()),
         (1, older.as_str()),
@@ -382,17 +335,10 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .map(|grant| grant.delta)
         .collect();
     jlore.sort();
-    let mut expected_jlore: Vec<i64> = paid
-        .iter()
-        .map(|(level, _)| reward_for_level(*level).jlore)
-        .filter(|jlore| *jlore != 0)
-        .collect();
+    let mut expected_jlore: Vec<i64> =
+        paid.iter().map(|(level, _)| reward_for_level(*level).jlore).filter(|jlore| *jlore != 0).collect();
     expected_jlore.sort();
-    assert_eq!(
-        jlore, expected_jlore,
-        "{}: the reached levels' Jlore pays once",
-        harness.name
-    );
+    assert_eq!(jlore, expected_jlore, "{}: the reached levels' Jlore pays once", harness.name);
 
     let mut packs: Vec<(String, String, i64)> = ledger
         .inventory
@@ -413,14 +359,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         }
     }
     expected_packs.sort();
-    assert_eq!(
-        packs, expected_packs,
-        "{}: the reached levels' packs pay once",
-        harness.name
-    );
+    assert_eq!(packs, expected_packs, "{}: the reached levels' packs pay once", harness.name);
 }
 
-both_stores!(
-    overlapping_payouts_pay_each_level_once,
-    overlapping_payouts_unlock_one_set_once,
-);
+both_stores!(overlapping_payouts_pay_each_level_once, overlapping_payouts_unlock_one_set_once,);

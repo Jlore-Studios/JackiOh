@@ -1,6 +1,7 @@
-//! B5 E35 unit statuses: Berserk (Classic+ #19.2 sends Classic+ #19.5 there)
-//! and "may attack again" (Classic+ #73.1's Classic Golem after a kill).
+//! B5 E35 statuses: Berserk (Classic+ #19.2 sends #19.5 there), "may attack again" (Classic+ #73.1's
+//! Classic Golem after a kill).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::combat::can_attack;
@@ -15,7 +16,7 @@ use jackioh_engine::state::{GameState, find_instance, find_instance_mut};
 use jackioh_engine::view_for::view_for;
 
 use super::fixtures::damage_combat::{bot_loser, grunt, playing, recorder, replays_to};
-use super::fixtures::harness::{events_json, live, put, slot};
+use super::fixtures::harness::{events_json, live, put, put_at, slot};
 
 fn controlled_by(player: PlayerId) -> HookOptions {
     HookOptions {
@@ -29,7 +30,7 @@ fn on(id: &str) -> Value {
 }
 
 fn enemy_hero() -> DamageTarget {
-    DamageTarget::Hero { player: PlayerId::P2 }
+    DamageTarget::Hero { player: P2 }
 }
 
 mod e35_go_berserk {
@@ -39,18 +40,12 @@ mod e35_go_berserk {
     fn sets_the_status_marks_it_in_both_views_and_a_berserk_bot_loser_attacks_its_own_hero_at_its_start_of_turn()
      {
         let mut state = playing("dc-berserk");
-        let bot = put(
-            &mut state,
-            &bot_loser.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let bot = put_at(&mut state, &bot_loser.id, slot(P1, Row::Units, 2));
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             {
-                let mut ctx = make_context(&mut sink, None, controlled_by(PlayerId::P2));
+                let mut ctx = make_context(&mut sink, None, controlled_by(P2));
                 apply_effects(&[go_berserk(json_as(on(&bot.id)))], &mut ctx);
             }
             assert!(is_berserk(&live(&*sink.state, &bot.id)));
@@ -60,16 +55,16 @@ mod e35_go_berserk {
                     json!({ "type": "marked", "instanceId": bot.id, "mark": "berserk", "color": "red", "added": true })
                 ]
             );
-            // A second call changes nothing and says nothing.
+            // A second call: no-op.
             {
                 let mut ctx = make_context(&mut sink, None, HookOptions::default());
                 apply_effects(&[go_berserk(json_as(on(&bot.id)))], &mut ctx);
             }
             assert_eq!(events_json(&*sink.events, "marked").len(), 1);
         }
-        for viewer in [PlayerId::P1, PlayerId::P2] {
+        for viewer in [P1, P2] {
             let view = serde_json::to_value(view_for(&state, viewer)).expect("a view serializes");
-            let side = if viewer == PlayerId::P1 {
+            let side = if viewer == P1 {
                 &view["you"]
             } else {
                 &view["opponent"]
@@ -77,7 +72,7 @@ mod e35_go_berserk {
             assert_eq!(side["units"][1]["berserk"], json!(true));
         }
 
-        // Its card's own text makes the attacks: at p1's next start of turn, 5 to p1's own hero.
+        // It attacks p1's own hero for 5 at p1's next start of turn.
         let mut game = recorder(&state);
         game.play(json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(game.state().players.p1.hero.health, 30);
@@ -100,24 +95,18 @@ mod e35_go_berserk {
         let calm = put(
             &mut state,
             &bot_loser.id,
-            slot(PlayerId::P1, Row::Units, 1),
+            slot(P1, Row::Units, 1),
             json!({ "radiant": true }),
         );
-        let wild = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let wild = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 2));
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-            let mut ctx = make_context(&mut sink, None, controlled_by(PlayerId::P1));
+            let mut ctx = make_context(&mut sink, None, controlled_by(P1));
             apply_effects(&[go_berserk(json_as(on(&calm.id)))], &mut ctx);
             assert!(!is_berserk(&live(&*ctx.state, &calm.id)));
             apply_effects(&[go_berserk(json_as(on(&wild.id)))], &mut ctx);
-            // A Vanilla takes text; Berserk is not text.
+            // Vanilla takes text; Berserk is not text.
             apply_effects(&[vanilla(json_as(on(&wild.id)))], &mut ctx);
             assert!(is_berserk(&live(&*ctx.state, &wild.id)));
             // Leaving the field resets it (R78).
@@ -134,7 +123,7 @@ mod e35_may_attack_again {
     use super::*;
 
     fn has_attack(now: &GameState, id: &str) -> bool {
-        legal_actions(now, PlayerId::P1).iter().any(|action| {
+        legal_actions(now, P1).iter().any(|action| {
             let action = serde_json::to_value(action).expect("an action serializes");
             action["type"] == "attack" && action["attackerId"] == id
         })
@@ -143,18 +132,8 @@ mod e35_may_attack_again {
     #[test]
     fn r2657004_a_unit_that_has_attacked_gets_a_fresh_exertion_one_that_entered_this_turn_stays_sick() {
         let mut state = playing("dc-again");
-        let striker = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let fresh = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let fresh = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 2));
         let turn = state.turn;
         find_instance_mut(&mut state, &fresh.id)
             .expect("the fresh unit")
@@ -175,7 +154,7 @@ mod e35_may_attack_again {
         let mut events = Vec::new();
         {
             let mut sink = EngineSink::new(&mut now, &mut events, &mut rng);
-            let mut ctx = make_context(&mut sink, None, controlled_by(PlayerId::P1));
+            let mut ctx = make_context(&mut sink, None, controlled_by(P1));
             apply_effects(
                 &[
                     may_attack_again(json_as(on(&striker.id))),
@@ -185,8 +164,7 @@ mod e35_may_attack_again {
             );
         }
         assert!(has_attack(&now, &striker.id));
-        // R2657004: the refresh leaves summoning sickness as it is, so the unit that entered this turn
-        // (no Rush, no Charge) still may not attack.
+        // R2657004: the refresh keeps summoning sickness (no Rush or Charge, no attack).
         assert_eq!(live(&now, &fresh.id).summoned_turn, Some(turn));
         assert!(!can_attack(&now, &live(&now, &fresh.id), &enemy_hero()));
         assert!(!has_attack(&now, &fresh.id));
@@ -195,18 +173,12 @@ mod e35_may_attack_again {
     #[test]
     fn it_lends_no_attack_a_unit_could_not_otherwise_make() {
         let mut state = playing("dc-again-def");
-        let guard = put(
-            &mut state,
-            &grunt.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let guard = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &guard.id)
             .expect("the guard")
             .position = Some(Position::Def);
         let guard_now = live(&state, &guard.id).clone();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(&mut sink, Some(&guard_now), HookOptions::default());

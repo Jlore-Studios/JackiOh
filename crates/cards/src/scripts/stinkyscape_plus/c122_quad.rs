@@ -1,30 +1,13 @@
-//! SPEC §8.12 S+ #122 Quad, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 3/9 (3/12 until issue #5482)
-//! **Tribute 1**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 3 hp and deal 3 damage to all enemies
-//! \~\~\~
-//! 6/18 (6/24 until issue #5482)
-//! **Tribute 1**
-//! **Can’t attack**
-//! **Can’t defend**
-//! **Flying**
-//! **End of turn:** Heal all allies 6 hp and deal 6 damage to all enemies
-//!
-//! Tribute 1 (Tribute 2 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101, R366); the other keywords are catalog data. Issue #4285 cut
-//! `heal` 6 → 3 (Radiant 12 → 6) and took the Radiant face's Armor 2, both catalog data (R767000).
-//! End of turn (R62) heals first (R1860003), then damages (R1862001).
+//! SPEC §8.12 S+ #122 Quad (R1420, R3535000, R101, R366, R62, R1860003, R1862001, R767000).
+//! Tribute 1 is the script's `tribute` (R101, R366); `script_before_5382` replays Tribute 2. End of turn
+//! (R62) heals first (R1860003), then damages (R1862001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-122";
 
-/// "Tribute 1" (R101).
 const TRIBUTE: i32 = 1;
-/// "Tribute 2", through v0.7.0 (issue #5382).
+/// "Tribute 2", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
 fn face(tribute: i32) -> Script {
@@ -72,7 +55,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 2 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 2); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),
@@ -80,19 +63,14 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #122 Quad — SPEC §8.12 row 122.
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
+    use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 6 would kill a 4/4).
+    /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 4 would kill a 4/4).
     const SOLID: &str = "stand-in (1) 10/10 R20/20";
 
     fn on_field(radiant: bool, p1_extra: Value, p2_extra: Value) -> Scenario {
@@ -116,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn tribute_2_is_paid() {
+    fn tribute_1_is_paid() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, TRIBUTE as usize);
             assert_eq!(
@@ -136,15 +114,16 @@ mod tests {
 
     #[test]
     fn r1860003_end_of_turn_heals_allies_then_r1862001_damages_all_enemies() {
-        // Base: heal 3, damage 3. Radiant: heal 6, damage 6.
+        // Base: heal 2, damage 2. Radiant: heal 4, damage 4 (R5691005).
         for radiant in [false, true] {
-            let (heal, damage) = if radiant { (6, 6) } else { (3, 3) };
+            let (heal, damage) = if radiant { (4, 4) } else { (2, 2) };
             let mut s = on_field(
                 radiant,
                 json!({ "health": 20, "field": [{ "def": ID, "radiant": radiant }, { "def": SOLID, "lane": 2, "damage": 4 }] }),
-                json!({ "health": 30, "field": [{ "def": SOLID, "lane": 1, "damage": 0 }] }),
+                json!({ "health": 30, "field": [{ "def": SOLID, "lane": 1, "damage": 3 }] }),
             );
-            // Quad is in lane 1 with damage 0; the ally in lane 2 has damage 4.
+            // Quad is in lane 1 with damage 0; the ally in lane 2 has damage 4, the enemy in lane 1 damage 3,
+            // which the heal passes by: it heals only its own side.
             s.end_turn();
             let enemy = s.unit_at(P2, 1).id;
             let ally = s.unit_at(P1, 2).id;
@@ -159,8 +138,8 @@ mod tests {
                 find_instance(s.state(), &enemy)
                     .map(|card| card.damage)
                     .unwrap_or(-1),
-                damage,
-                "radiant {radiant}"
+                3 + damage,
+                "radiant {radiant}: the enemy is not healed"
             );
             s.expect_health(P1, 20 + heal);
             s.expect_health(P2, 30 - damage);
@@ -171,10 +150,10 @@ mod tests {
     fn r1862001_enemy_hero_takes_the_damage_too() {
         let mut s = on_field(false, json!({}), json!({}));
         s.end_turn();
-        s.expect_health(P2, 30 - 3);
+        s.expect_health(P2, 30 - 2);
         // Its own hero is an ally it heals (R1860003), on top of the 30 a hero starts with: a hero's
         // health has no cap.
-        s.expect_health(P1, 30 + 3);
+        s.expect_health(P1, 30 + 2);
     }
 
     mod base {

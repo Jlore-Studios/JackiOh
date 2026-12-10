@@ -2,26 +2,20 @@
 import type { Glicko } from "./Glicko";
 import type { RankedSideInput } from "./RankedSideInput";
 
-/**
- * One side going into a rated game, as the host read it.
- */
 export type RateSide = { side: RankedSideInput, 
 /**
- * The rating the side goes in with: a person's profile's on this ladder, a bot's row's; a profile that is
- * gone, and a bot with no row, start from `START_GLICKO`.
+ * The incoming rating; a gone profile or a bot with no row starts from `START_GLICKO`.
  */
 glicko: Glicko, 
 /**
- * R1560000: the side is a ladder bot with a rating row, so its deviation is widened by the promotions
- * since its row was rated (`rated_on`).
+ * R1560000: a ladder bot with a rating row; deviation widens by promotions since `rated_on`.
  */
 botRow: boolean, 
 /**
- * R1560000: the AI generation that row was last rated on; null for a row not rated since R1560000.
+ * R1560000: the AI generation the row was last rated on; null if not since.
  */
 ratedOn?: number, 
 /**
- * R640000, R610: a bot side whose id names a bot profile holds a season row like a person's; a bare
- * rating (a bot id with no bot profile) holds none. Read for bot sides only: a person's side always holds one.
+ * R640000, R610: a bot whose id names a bot profile holds a season row; a bare rating holds none.
  */
 botProfile: boolean, };

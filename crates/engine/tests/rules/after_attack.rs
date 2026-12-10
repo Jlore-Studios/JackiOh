@@ -1,10 +1,8 @@
-//! "After this attacks" (`Script.afterAttack`): the attacker's hook, run once the state check that closes
-//! each of its combats has run — a declared attack's (§4.2 step 5) and a forced one's (R53) — and only
-//! for an attacker still on the field on the stay it attacked from: one that died there runs nothing
-//! (R2285001); never for an attack called off before it fought (R44). Classic+ #73.1 Classic Golem is
-//! its user. "Whenever this attacks" (`afterAttackEvenIfGone`) runs the same hook at the same point for
-//! an attacker that died or left too, as the snapshot it fought with, once (R2396000): Core #32 Prem
-//! Panther (R426).
+//! "After this attacks" (`Script.afterAttack`): the attacker's hook, after each combat's closing state check,
+//! declared (§4.2 step 5) or forced (R53), only for an attacker still on the stay it attacked from
+//! (R2285001); never for an attack called off (R44). Classic+ #73.1. "Whenever this attacks"
+//! (`afterAttackEvenIfGone`) also runs for one that died or left, as the snapshot it fought with (R2396000):
+//! Core #32 (R426).
 
 use jackioh_engine::effects::forced_attacks_on;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -15,7 +13,7 @@ use crate::rules::fixtures::damage_combat::{
     reborn_even_veteran, reborn_veteran, recorder, replays_to, round_trip, turncoat, veteran, veteran_asker,
     wall,
 };
-use crate::rules::fixtures::harness::{by, input, live_mut, put, sink_for, slot};
+use crate::rules::fixtures::harness::{by, input, live_mut, put_at, sink_for, slot};
 
 fn top_id(pile: &Option<Pile>) -> Option<&str> {
     pile.as_ref()
@@ -29,14 +27,9 @@ mod script_after_attack {
     #[test]
     fn a_declared_attack_the_hook_runs_once_the_check_has_closed_with_the_units_it_destroyed() {
         let mut state = playing("dc-after-declared");
-        let striker = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &striker.id).buffs = AttackHealth { attack: 1, health: 3 };
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
@@ -51,13 +44,8 @@ mod script_after_attack {
     #[test]
     fn r2285001_an_attacker_that_died_in_its_combat_runs_no_hook() {
         let mut state = playing("dc-after-died");
-        let striker = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let blocker = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
+        let blocker = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &blocker.id).buffs = AttackHealth { attack: 4, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
@@ -78,12 +66,7 @@ mod script_after_attack {
     #[test]
     fn a_forced_attack_runs_it_too_flagged_forced_an_attack_called_off_before_it_fought_does_not() {
         let mut state = playing("dc-after-forced");
-        put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         apply_effects(
             &[forced_attacks_on(json_as(
@@ -94,18 +77,8 @@ mod script_after_attack {
         assert_eq!(notes(sink.state), vec!["after:hero-p2::true:true:field"]);
 
         let mut canceled = playing("dc-after-cancelled");
-        let idle = put(
-            &mut canceled,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        put(
-            &mut canceled,
-            &pawn.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let idle = put_at(&mut canceled, &veteran.id, slot(P1, Row::Units, 1));
+        put_at(&mut canceled, &pawn.id, slot(P2, Row::Backrow, 1));
         let mut game = recorder(&canceled);
         game.play(input(json!({
             "type": "attack", "attackerId": idle.id, "targetId": "hero-p2", "playerId": "p1"
@@ -117,12 +90,7 @@ mod script_after_attack {
     #[test]
     fn r113_a_question_inside_the_hook_pauses_it_the_rest_and_the_check_after_it_survive_a_round_trip() {
         let mut state = playing("dc-after-pause");
-        let striker = put(
-            &mut state,
-            &veteran_asker.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &veteran_asker.id, slot(P1, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": "hero-p2", "playerId": "p1"
@@ -147,23 +115,10 @@ mod script_after_attack {
     #[test]
     fn r426_cleave_the_hook_lists_every_unit_the_attack_destroyed_the_cleaves_kills_with_the_defenders() {
         let mut state = playing("dc-after-cleave");
-        let striker = put(
-            &mut state,
-            &cleave_veteran.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 2));
         let lanes: Vec<String> = [1, 2, 3]
             .into_iter()
-            .map(|lane| {
-                put(
-                    &mut state,
-                    &grunt.id,
-                    slot(P2, Row::Units, lane),
-                    Default::default(),
-                )
-                .id
-            })
+            .map(|lane| put_at(&mut state, &grunt.id, slot(P2, Row::Units, lane)).id)
             .collect();
         let (left, middle, right) = (&lanes[0], &lanes[1], &lanes[2]);
         let mut game = recorder(&state);
@@ -189,23 +144,13 @@ mod script_after_attack {
     fn r426_the_hook_acts_for_the_player_who_attacked_a_death_in_the_check_that_takes_the_attacker_leaves_it_theirs()
      {
         let mut state = playing("dc-after-stolen");
-        let striker = put(
-            &mut state,
-            &cleave_veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let victim = put(
-            &mut state,
-            &turncoat.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &cleave_veteran.id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &turncoat.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
         })));
-        // The turncoat's Death took the attacker; it survived on the stay it attacked from, and p1 attacked.
+        // The turncoat's Death took the attacker, which survived on its stay; p1 attacked.
         assert!(
             game.state()
                 .players
@@ -221,13 +166,8 @@ mod script_after_attack {
     #[test]
     fn r2285001_r426_a_reborn_body_is_a_new_arrival_the_attacker_that_died_in_the_combat_runs_no_hook() {
         let mut state = playing("dc-after-reborn");
-        let striker = put(
-            &mut state,
-            &reborn_veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &reborn_veteran.id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
@@ -241,29 +181,17 @@ mod script_after_attack {
     }
 
     #[test]
-    fn r113_a_deaths_question_in_the_check_before_it_owes_the_hook_behind_the_death() {
+    fn r113_r5710000_a_deaths_question_in_the_check_before_it_owes_the_hook_behind_the_death() {
         let mut state = playing("dc-after-death-asks");
-        let striker = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let doomed = put(
-            &mut state,
-            &death_asker.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
+        let doomed = put_at(&mut state, &death_asker.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": doomed.id, "playerId": "p1"
         })));
-        let paused = game.state().clone();
-        assert_eq!(notes(&paused), vec!["death:ask"]);
-        assert_eq!(owed_work(&paused, Some(AFTER_ATTACK_WORK)).len(), 1);
-        let resumed = answer(&round_trip(&paused)).state;
-        // The Death finishes, then the hook — with the kill the check made, and its attacker alive.
+        let resumed = game.state().clone();
+        assert_eq!(resumed.pending, None);
+        // The Death finishes, then the hook, with the check's kill and its attacker alive.
         assert_eq!(
             notes(&resumed),
             vec![
@@ -282,13 +210,8 @@ mod r2396000_whenever_this_attacks {
     #[test]
     fn r2396000_an_attacker_that_dies_runs_it_as_its_snapshot_survived_false() {
         let mut state = playing("dc-even-died");
-        let striker = put(
-            &mut state,
-            &even_veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let blocker = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &even_veteran.id, slot(P1, Row::Units, 1));
+        let blocker = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &blocker.id).buffs = AttackHealth { attack: 4, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
@@ -312,14 +235,9 @@ mod r2396000_whenever_this_attacks {
     #[test]
     fn r2396000_a_survivor_runs_it_survived_true() {
         let mut state = playing("dc-even-survived");
-        let striker = put(
-            &mut state,
-            &even_veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let striker = put_at(&mut state, &even_veteran.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &striker.id).buffs = AttackHealth { attack: 1, health: 3 };
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": victim.id, "playerId": "p1"
@@ -334,13 +252,8 @@ mod r2396000_whenever_this_attacks {
     #[test]
     fn r2396000_a_reborn_body_runs_it_once() {
         let mut state = playing("dc-even-reborn");
-        let striker = put(
-            &mut state,
-            &reborn_even_veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let blocker = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &reborn_even_veteran.id, slot(P1, Row::Units, 1));
+        let blocker = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &blocker.id).buffs = AttackHealth { attack: 4, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
@@ -360,13 +273,8 @@ mod r2396000_whenever_this_attacks {
     #[test]
     fn r2396000_r113_a_dead_attackers_question_pauses_and_round_trips() {
         let mut state = playing("dc-even-pause");
-        let striker = put(
-            &mut state,
-            &even_asker.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let blocker = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        let striker = put_at(&mut state, &even_asker.id, slot(P1, Row::Units, 1));
+        let blocker = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &blocker.id).buffs = AttackHealth { attack: 4, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
@@ -392,31 +300,20 @@ mod r2396000_whenever_this_attacks {
     #[test]
     fn r2396000_r2285001_a_fused_after_part_still_asks_survival() {
         let mut state = playing("dc-even-fused");
-        let vet = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let even = put(
-            &mut state,
-            &even_veteran.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
+        let vet = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
+        let even = put_at(&mut state, &even_veteran.id, slot(P1, Row::Units, 2));
         let fused = jackioh_engine::subsystems::fuse::fuse(
             &mut sink_for(&mut state),
             json_as(json!({ "ingredients": [vet, even], "target": vet })),
         )
         .expect("the two fuse");
-        let blocker = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        let blocker = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &blocker.id).buffs = AttackHealth { attack: 9, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": fused.id, "targetId": blocker.id, "playerId": "p1"
         })));
-        // The fused card died: its "Whenever" part ran, as the snapshot it fought with, and its
-        // "After" part did nothing.
+        // The fused card died: its "Whenever" part ran as the snapshot, its "After" part did nothing.
         assert!(
             game.state()
                 .players

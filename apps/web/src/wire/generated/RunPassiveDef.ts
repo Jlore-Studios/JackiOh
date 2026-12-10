@@ -4,29 +4,13 @@ import type { RunFightEffect } from "./RunFightEffect";
 import type { RunPassiveKind } from "./RunPassiveKind";
 import type { RunTier } from "./RunTier";
 
-export type RunPassiveDef = { id: string, name: string, kind: RunPassiveKind, text: string, 
+export type RunPassiveDef = { id: string, name: string, kind: RunPassiveKind, text: string, tier: RunTier | null, 
 /**
- * A player's artifact's tier; none for an enemy's artifact or a blessing.
+ * What it does on the map. A Combat or Enemy artifact has none: a Combat one acts through its
+ * `fight_effect`, an Enemy one changes nothing (R3586001).
  */
-tier: RunTier | null, 
-/**
- * What it does on the map. A Combat or Enemy artifact has none: a Combat artifact acts through its
- * `fight_effect`, and an Enemy one changes nothing (R3586001).
- */
-effect: RunEffect | null, 
-/**
- * R2922001: what a Combat artifact does in a fight, once per level; no other kind's is read.
- */
-fightEffect?: RunFightEffect, 
-/**
- * Any starting deck may take it; extracted artifacts join these.
- */
-starter: boolean, 
+effect: RunEffect | null, fightEffect?: RunFightEffect, starter: boolean, 
 /**
  * DR5: only its boss gives it, nothing else deals it, and it cannot be extracted.
  */
-unobtainable: boolean, 
-/**
- * A blessing's god.
- */
-god: string | null, };
+unobtainable: boolean, god: string | null, };

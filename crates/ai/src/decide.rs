@@ -2,23 +2,20 @@
 //!
 //! 1. ai_to_act / redact — the only two reads of the true state (R185).
 //! 2. an unanswered draw offer is declined at once (R188).
-//! 3. the mulligan keeps the cheap cards; a question of a sequence, or C+ #42 KY's Test's Easy problem
-//!    (#2929), is answered with no search (R1184002).
-//! 4. a single candidate is played with no search, listed on a throwaway determinization (the seat's own
-//!    legal actions never depend on the hidden cards, so `options.rng` is untouched).
+//! 3. the mulligan keeps the cheap cards; a question of a sequence or C+ #42 KY's Test's Easy problem is
+//!    answered with no search (R1184002).
+//! 4. a single candidate is played with no search (the seat's legal actions never depend on hidden
+//!    cards, so `options.rng` is untouched).
 //! 5. the exact lethal solver, verified on every determinization and trimmed (R1965000), unless a style
-//!    passes over it (R1452). On a state whose budget was scaled down, its walk runs on to the caller's own
-//!    allowance while it stands at a position that already reads as lethal (R4788000).
-//! 6. the beam on determinization 0, its best lines scored after the opponent's reply and its best first
-//!    actions re-scored on the other determinizations; the best mean wins, a finalist that won on
-//!    determinization 0 alone taking its mean on the others (R4608000). A host's wrap-up stops the beam and
-//!    skips R3696000's payoff line, so that a clock still leaves the reply to the shortlist and the other
-//!    determinizations (R3498000).
+//!    passes over it (R1452); scaled down, it may reach further near a lethal (R4788000).
+//! 6. the beam on determinization 0, its best lines replied to and its best first actions re-scored on the
+//!    other determinizations; the best mean wins (R4608000). A host's wrap-up stops the beam and skips the
+//!    payoff line (R3696000), not the replies or other worlds (R3498000).
 //! 7. a fallback when nothing could be scored.
 //!
-//! The chosen action is tried on the true state first (`submitted`, #1575). Only it is played, so the AI
-//! re-plans after every action. `decide` never panics out: a failure becomes a fallback counted in
-//! simErrors, a panic (an engine invariant, SURFACE §4.4.9) in simPanics too (#1429).
+//! The chosen action is tried on the true state first (`submitted`); only it is played, so the AI re-plans
+//! after every action. `decide` never panics out: a failure is a fallback counted in simErrors, a panic (an
+//! engine invariant, SURFACE §4.4.9) in simPanics too.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -31,9 +28,9 @@ use jackioh_engine::{
 
 use crate::candidates::candidate_actions;
 use crate::config::{
-    AI_EVAL, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY, AI_KY_TEST_ACCURACY,
-    AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE,
-    AI_WRAP_UP_SHARE,
+    AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
+    AI_KY_TEST_ACCURACY, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT,
+    AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -54,14 +51,13 @@ use crate::types::{
     AiOptions, AiStyle, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats, StoppedBy,
 };
 
-/// R3498000: the milliseconds into a host's `limit_ms` at which it fires the wrap-up
-/// (`AiOptions.wrap_up`), `AI_WRAP_UP_SHARE` of it, rounded; 0 for a limit of 0 or below. The one place
-/// the share is applied, so that every host wraps up alike.
+/// R3498000: the ms into `limit_ms` at which a host fires the wrap-up, `AI_WRAP_UP_SHARE` of it rounded (0
+/// for a limit of 0 or below); applied only here, so all hosts agree.
 pub fn wrap_up_after_ms(limit_ms: i64) -> i64 {
     (limit_ms.max(0) as f64 * AI_WRAP_UP_SHARE).round() as i64
 }
 
-/// Step 7: endTurn when it is a candidate, else the first candidate, else endTurn regardless.
+/// Step 7: endTurn when listed, else the first candidate, else endTurn.
 fn fallback_action(candidates: &[ActionBody]) -> ActionBody {
     candidates
         .iter()
@@ -71,8 +67,7 @@ fn fallback_action(candidates: &[ActionBody]) -> ActionBody {
         .unwrap_or(ActionBody::EndTurn)
 }
 
-/// R4595001: the candidate whose one `reduce` on `det` leaves `seat` the best `evaluate_priced`
-/// position, its prompts left open, the first on a tie; `None` when every candidate is refused.
+/// R4595001: the candidate whose one `reduce` on `det` scores best, prompts left open; `None` if all refused.
 fn best_single_step(
     det: &GameState,
     seat: PlayerId,
@@ -96,13 +91,10 @@ fn best_single_step(
     best
 }
 
-/// Step 3, R1184002: the answer to a question of a sequence open for `seat` (Meditative+ #20 KY's
-/// Competition), or C+ #42 KY's Test's Easy problem (#2929), worked out from the redacted prompt's
-/// statement (`worked_answer`), so the key is never read (R465) and no search spends the budget on a
-/// guess, past the turn clock (R79). It never stops. R1563005: right `AI_KY_COMPETITION_ACCURACY` of the
-/// time (the Radiant face's own when Radiant; `AI_KY_TEST_ACCURACY` with no streak), else wrong, drawn
-/// from its own stream. `None` for any other prompt, or a statement it cannot work out, which the search
-/// then answers.
+/// Step 3, R1184002: the answer to a question of a sequence (Meditative+ #20 KY's Competition) or C+ #42
+/// KY's Test's Easy problem, worked from the redacted statement, never Stop: no key is read (R465)
+/// and no search runs past the turn clock (R79). R1563005: right `AI_KY_COMPETITION_ACCURACY` of the time
+/// (Radiant's own; `AI_KY_TEST_ACCURACY` with no streak). `None` for any other prompt.
 fn worked_answer_action(public: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
     let pending = public.pending.as_ref()?;
     if pending.player_id != seat || pending.kind != PromptKind::Answer {
@@ -134,10 +126,8 @@ fn worked_answer_action(public: &GameState, seat: PlayerId, rng: &mut Rng) -> Op
     })
 }
 
-/// R3696000: whether `line` hands the turn over (`Passed` or `Yielded`, the lines `reply_score`
-/// replies to) with a delayed entry of `seat`'s own waiting at its end that `root` did not hold: a
-/// payoff still to come (a countdown, a next-turn reward), which the static score that ranks the lines
-/// does not see.
+/// R3696000: whether `line` hands the turn over (`Passed`, `Yielded`) leaving a delayed entry of `seat`'s
+/// that `root` lacks: a payoff to come (a countdown, a next-turn reward) the static score misses.
 fn leaves_own_delayed(line: &Line, root: &GameState, seat: PlayerId) -> bool {
     matches!(line.status, LineStatus::Passed | LineStatus::Yielded)
         && line
@@ -147,9 +137,8 @@ fn leaves_own_delayed(line: &Line, root: &GameState, seat: PlayerId) -> bool {
             .any(|entry| entry.owner == seat && !root.delayed.iter().any(|held| held.id == entry.id))
 }
 
-/// Lines in order, at most `perAction` for any one first action, `count` in all, and beside them the
-/// payoff line (R3696000): when none of them `leaves_own_delayed`, the best line that does, past `count`
-/// and the per-action cap, which `payoff_score` replies to last.
+/// The first lines, at most `perAction` per first action, `count` in all; and, if none of them
+/// `leaves_own_delayed`, the best that does (R3696000).
 fn shortlist_lines<'a>(
     found: &'a [Line],
     count: usize,
@@ -181,9 +170,8 @@ fn shortlist_lines<'a>(
     (out, payoff)
 }
 
-/// R3696000: the payoff line's score after the opponent's reply, drawn only on the nodes `counter` holds
-/// past `keep` (what the finalists' scores on every other determinization keep back), so it never takes
-/// one of theirs; `None` when those run out first.
+/// R3696000: the payoff line's reply score on the nodes past `keep`, which the finalists' other worlds
+/// need; `None` when those run out.
 fn payoff_score(
     line: &Line,
     seat: PlayerId,
@@ -203,17 +191,14 @@ fn payoff_score(
     reply_score(&line.end, seat, root_turn, &spare, hidden, prices)
 }
 
-/// One line and the score it was given.
 #[derive(Clone, Copy)]
 struct Scored<'a> {
     line: &'a Line,
     score: f64,
 }
 
-/// The best-scoring line for each distinct first action, best first, at most `count` of them. A play
-/// that differs from a better one only in its lane and scores the same is left out (#1797): the beam
-/// keeps a play's lanes apart so that the reply can tell them apart, and where it did not, the lane
-/// would only take the place of another first action.
+/// The best line per first action, best first, at most `count`; a play that differs from a better one only
+/// in lane and scores the same is left out: it would only displace another first action.
 fn best_per_first_action<'a>(scored: &[Scored<'a>], count: usize) -> Vec<Scored<'a>> {
     let mut best: IndexMap<&'a ActionBody, Scored<'a>> = IndexMap::new();
     for entry in scored {
@@ -231,9 +216,8 @@ fn best_per_first_action<'a>(scored: &[Scored<'a>], count: usize) -> Vec<Scored<
             }
         }
     }
-    // The map keeps first-seen order.
     let mut entries: Vec<Scored<'a>> = best.into_values().collect();
-    // Stable, so equal scores keep the beam's order.
+    // Stable over the map's first-seen order, so equal scores keep the beam's order.
     entries.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
     let mut out: Vec<Scored<'a>> = Vec::new();
     for entry in entries {
@@ -251,7 +235,7 @@ fn best_per_first_action<'a>(scored: &[Scored<'a>], count: usize) -> Vec<Scored<
     out
 }
 
-/// `action` with the lane of the zone it plays into left out (#1797).
+/// `action` with its zone's lane cleared.
 fn lane_free(action: &ActionBody) -> ActionBody {
     let mut action = action.clone();
     if let ActionBody::Play { zone: Some(zone), .. } = &mut action {
@@ -260,9 +244,8 @@ fn lane_free(action: &ActionBody) -> ActionBody {
     action
 }
 
-/// A decision's width (AI_SEARCH.fat_*): the more of its root candidates, or the more cards held and
-/// in play across both sides, the more every `reduce` and `legal_actions` under it costs. A prompt's
-/// short list of answers hides the state it answers into, so the cards count beside the candidates.
+/// A decision's width (AI_SEARCH.fat_*), which makes each `reduce` dearer: its candidates or, if more, the
+/// cards held and in play (a prompt's few answers hide the state).
 fn fat_width(probe: &GameState, candidates: usize) -> usize {
     let mut size = 0usize;
     for player in PLAYER_IDS {
@@ -274,13 +257,10 @@ fn fat_width(probe: &GameState, candidates: usize) -> usize {
     candidates.max(size)
 }
 
-/// The budget a decision of `fat` width spends (AI_SEARCH.fat_*). At or under fat_reference, the
-/// caller's own, the lethal solver's allowance at most its `nodes`. Past it, `nodes` at most
-/// `fat_budget_nodes` (R2575000), in inverse proportion to the width, floored at fat_min_nodes; the
-/// lethal solver keeps its share of it, floored at fat_min_lethal. R4802000: neither floor raises a
-/// figure above the caller's own, so a solver the caller gave nothing keeps nothing, and the share's
-/// product saturates, so a field at any value overflows nothing. The search's shape is unchanged.
-/// R4788000: `plan` lets the solver's walk reach past that share while it is closing on a lethal.
+/// The budget at `fat` width (AI_SEARCH.fat_*): the caller's (solver capped at `nodes`) up to
+/// fat_reference; past it, at most `fat_budget_nodes` (R2575000) in inverse proportion to width, floored at
+/// fat_min_nodes, with the solver's share floored at fat_min_lethal. R4802000: no floor beats the caller's
+/// figure; the share saturates.
 fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
     let reference = AI_SEARCH.fat_reference.max(1) as usize;
     if fat <= reference {
@@ -304,12 +284,16 @@ fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
     }
 }
 
-/// R4788000: the lethal solver's reach on a decision `scaled_budget` gave `scaled` of the caller's `budget`,
-/// and the searched section with room for it. On a state scaled down, its walk may go on to the allowance
-/// the caller gave, at most its `nodes` (R4802000), while it stands at a position that already reads as
-/// lethal (`find_lethal_reaching`); a state that is not fat keeps that allowance, so it has no reach, and
-/// a caller that gives the solver nothing gives it no reach either. The section is the scaled `nodes` and
-/// what the reach adds, never past the caller's `nodes`.
+/// Step 6's split of the `remaining` nodes: `(beam, reserve)`. The reserve is what the finalists need
+/// (`need`), capped at `remaining / AI_FINALIST_RESERVE_DIVISOR`; the beam gets the rest.
+fn beam_split(remaining: usize, need: usize) -> (usize, usize) {
+    let reserve = (remaining / AI_FINALIST_RESERVE_DIVISOR).min(need);
+    (remaining - reserve, reserve)
+}
+
+/// R4788000: the solver's reach and the searched section with room for it. Scaled down, it may walk on to
+/// the caller's allowance (at most its `nodes`, R4802000) while a position reads as lethal; unscaled or
+/// given nothing, none. The section is the scaled `nodes` plus the reach, capped at the caller's.
 fn lethal_reach(budget: SearchBudget, scaled: SearchBudget) -> (usize, usize) {
     let reach = if AI_SEARCH.lethal_reach && scaled.lethal_nodes > 0 {
         budget.lethal_nodes.min(budget.nodes).max(scaled.lethal_nodes)
@@ -323,16 +307,13 @@ fn lethal_reach(budget: SearchBudget, scaled: SearchBudget) -> (usize, usize) {
     (reach, section)
 }
 
-/// R1452: whether this decision passes over the lethal line the solver found. A style that never
-/// misses takes no draw.
+/// R1452: whether this decision passes over the solver's lethal; a style that never misses draws nothing.
 fn passes_over_lethal(style: &AiStyle, rng: &mut Rng) -> bool {
     style.missed_lethal_chance > 0.0 && rng.chance(style.missed_lethal_chance)
 }
 
-/// R1452: the beam's lines a decision that passed over lethal may still play. The beam scores a won
-/// game far above anything else, so left alone it would find the same lethal the solver did; a
-/// missed lethal keeps off every line that wins on the determinization it was searched on and every
-/// line that opens with the solver's first lethal action. When that leaves nothing, every line.
+/// R1452: the beam's lines after a passed-over lethal: none that wins on determinization 0 or opens with the
+/// solver's first action (the beam would find the same lethal); all of them if that leaves none.
 fn lines_missing_lethal(found: Vec<Line>, first_lethal: &ActionBody, seat: PlayerId) -> Vec<Line> {
     let kept: Vec<Line> = found
         .iter()
@@ -350,9 +331,8 @@ fn lines_missing_lethal(found: Vec<Line>, first_lethal: &ActionBody, seat: Playe
     if kept.is_empty() { found } else { kept }
 }
 
-/// R1452: the finalist a decision plays, given each finalist's mean score. At a temperature of 0
-/// or below, or with fewer than two finalists, the first best, with no draw; otherwise one draw on a
-/// softmax over the means.
+/// R1452: the finalist to play: the first best mean, with no draw, at a temperature of 0 or below or under
+/// two finalists; else one softmax draw.
 pub fn pick_finalist(means: &[f64], temperature: f64, rng: &mut Rng) -> usize {
     let mut best_index = 0usize;
     for (index, mean) in means.iter().enumerate() {
@@ -379,9 +359,8 @@ pub fn pick_finalist(means: &[f64], temperature: f64, rng: &mut Rng) -> usize {
     best_index
 }
 
-/// R4608000: each finalist's mean from its row of scores, determinization 0's first. A row whose
-/// first score is a won game (above `AI_WON_SCORE_SHARE` of `AI_EVAL.win`) and whose other scores, at least
-/// one, are none won takes the mean of those others; every other row the mean of all its scores.
+/// R4608000: each finalist's mean of its row (determinization 0 first); a row won on 0 alone (above
+/// `AI_WON_SCORE_SHARE` of `AI_EVAL.win`, others present and none won) takes the others' mean.
 pub fn finalist_means(rows: &[Vec<f64>]) -> Vec<f64> {
     let won = AI_EVAL.win * AI_WON_SCORE_SHARE;
     rows.iter()
@@ -396,7 +375,7 @@ pub fn finalist_means(rows: &[Vec<f64>]) -> Vec<f64> {
         .collect()
 }
 
-/// The mean of `scores`, added first to last; 0 for none.
+/// The mean of `scores`, summed in order; 0 for none.
 fn mean_of(scores: &[f64]) -> f64 {
     match scores.split_first() {
         None => 0.0,
@@ -404,20 +383,19 @@ fn mean_of(scores: &[f64]) -> f64 {
     }
 }
 
-/// What the guarded body decided, before the stats are read off the counter: they are the counter's,
-/// with this score and, when given, this stop reason.
+/// What the guarded body decided; the stats come off the counter, with this score and stop reason.
 struct Plan {
     action: ActionBody,
     reason: DecisionReason,
     line: Vec<ActionBody>,
     score: f64,
     stopped_by: Option<StoppedBy>,
-    /// The finalists not chosen, best mean first (`runners_up_of`); empty off step 6's pick.
+    /// The finalists not chosen; empty off step 6.
     runners_up: Vec<RunnerUp>,
 }
 
 impl Plan {
-    /// `action` alone for `reason`, scored 0, with this stop reason when given.
+    /// `action` alone, scored 0.
     fn single(action: ActionBody, reason: DecisionReason, stopped_by: Option<StoppedBy>) -> Plan {
         Plan {
             line: vec![action.clone()],
@@ -429,27 +407,24 @@ impl Plan {
         }
     }
 
-    /// Answered at once, before a node is taken or a world made, so the counter's stats are all zero;
-    /// it reads as a search that ran out of moves, whatever the host's clock says.
+    /// Answered before any node or world: zero stats, Exhausted whatever the clock says.
     fn immediate(action: ActionBody, reason: DecisionReason) -> Plan {
         Plan::single(action, reason, Some(StoppedBy::Exhausted))
     }
 
-    /// Step 7's plan: the fallback action alone.
+    /// Step 7: the fallback action alone.
     fn fallback(candidates: &[ActionBody], stopped_by: Option<StoppedBy>) -> Plan {
         Plan::single(fallback_action(candidates), DecisionReason::Fallback, stopped_by)
     }
 }
 
-/// A finalist the decision did not choose: its line and its mean score. `submitted` plays the first
-/// of them the true state accepts when it refuses the chosen action.
+/// A finalist not chosen and its mean, for `submitted` when the true state refuses the chosen action.
 struct RunnerUp {
     line: Vec<ActionBody>,
     score: f64,
 }
 
-/// Every finalist but the chosen one, best mean first. Stable, so equal means keep the finalists'
-/// order.
+/// Every finalist but the chosen one, best mean first, ties in the finalists' order.
 fn runners_up_of(finalists: &[Scored<'_>], means: &[f64], chosen_index: usize) -> Vec<RunnerUp> {
     let mut out: Vec<RunnerUp> = finalists
         .iter()
@@ -479,9 +454,8 @@ struct Scratch {
     replays_cut: usize,
 }
 
-/// R4070000: the world a decision's root lists its candidates and probes its prices on: `public`
-/// determinized once on `AI_SEARCH.probe_seed`, never drawing from the decision's own `Rng`. `ground` is
-/// `det_ground(public, seat)`.
+/// R4070000: the world a decision lists candidates and probes prices on, determinized once on
+/// `AI_SEARCH.probe_seed`, not the decision's `Rng`.
 pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> GameState {
     determinize_on(
         public,
@@ -493,19 +467,14 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
 }
 
 /// R2424000, R2477000, R2564000, R2565000, R2603000, R2687000, R2688000, R3064000, R4648000, R5247000: every
-/// Death (a backrow card's and a hand Field Spell's among them), turn hook, Activate, attack hook, Dormant
-/// card's awakening, Evolve card's evolution and unit's text that answers a staged event the seat can read,
-/// priced once on the probe world (`probe_world` of `public`) for the whole decision from `counter`'s nodes;
-/// all are priced before any is passed, so no probe reads a price.
-/// R4197000: and, at the seat's own prompt whose card can take a power, what each answer's power gives
-/// (`prompt_activation_prices`). R5413000: and each side's crystals an infinite-mana card frees it
-/// (`infinite_mana_freed`), read on the same probe world.
+/// Death (a backrow card's, a hand Field Spell's), turn hook, Activate, attack hook, Dormant awakening,
+/// Evolve card's evolution and unit's text answering a staged event the seat can read, priced once on the
+/// probe world before any is passed. R4197000: each answer's power at the seat's own prompt that grants one
+/// (Heroic Power's Discover). R5413000: what an infinite-mana card frees each side.
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
     let deaths = death_prices(probe, seat, counter);
     let turn_hooks = turn_hook_prices(probe, seat, counter);
     let mut activations = activation_prices(probe, seat, counter);
-    // R4197000: at the seat's own prompt that gives a card its power for the game (Heroic Power's Discover),
-    // the power each answer leaves it; nothing at every other prompt and with no prompt open.
     activations.extend(prompt_activation_prices(probe, seat, counter));
     let attack_hooks = attack_hook_prices(probe, seat, counter);
     let awakenings = awaken_prices(probe, seat, counter);
@@ -520,7 +489,6 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         evolutions,
         triggers,
         pool_loss: None,
-        // R5413000: each side's crystals an infinite-mana card frees it, read here once for the decision.
         infinite_freed: PLAYER_IDS
             .into_iter()
             .map(|player| (player, infinite_mana_freed(probe, player, seat, &AI_EVAL)))
@@ -528,13 +496,9 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
     }
 }
 
-/// R4797000: a sampled world as `decide` plays it: the opponent's automatic turn end is off (R82, R345),
-/// as the concession check's worlds have it (`unstoppable.rs`), so the seat's End turn, or a play that ends
-/// its turn, stops where the opponent's turn begins, the seat's turn log still holding the crystals it left
-/// unspent (`passed_score`, `reply_score`), and the reply ends that turn itself. Without it, an opponent
-/// with nothing to do ended its turn inside the seat's, whose next turn start rebuilt the log, and a line
-/// that floated every crystal scored as one that spent them. With `AI_SEARCH.hold_opponent_turn` off, the
-/// world as sampled.
+/// R4797000: a sampled world with the opponent's automatic turn end off (R82, R345; as `unstoppable.rs`),
+/// so the seat's turn ends where the opponent's begins, its turn log still holding its unspent crystals
+/// (`passed_score`), and the reply ends it. With `AI_SEARCH.hold_opponent_turn` off, the world as sampled.
 pub fn search_world(mut world: GameState, seat: PlayerId) -> GameState {
     if AI_SEARCH.hold_opponent_turn {
         world.players[seat.opponent()].auto_end_turn = Some(false);
@@ -542,9 +506,8 @@ pub fn search_world(mut world: GameState, seat: PlayerId) -> GameState {
     world
 }
 
-/// Steps 1–7 on the redacted copy; every number `stats` reads beside the counter goes in `scratch`.
-/// `options` gives the budget, the wrap-up and the stream; its `should_stop` is the counter's.
-/// `pool_loss` is what `decide_with_pool_loss` was given (R4188000), None for every 1v1 decision.
+/// Steps 1–7 on the redacted copy, `stats`'s other numbers in `scratch`; `pool_loss` is
+/// `decide_with_pool_loss`'s (R4188000).
 fn plan(
     state: &GameState,
     seat: PlayerId,
@@ -568,22 +531,18 @@ fn plan(
         );
     }
 
-    // 3. The mulligan: its own, at once, whether or not the other seat has answered (R265).
+    // 3. The mulligan, whether or not the other seat has answered (R265).
     if public.pending.is_none() && mulligan_prompt_for(&public, seat).is_some() {
         let keep = mulligan_keep_curved(&public, seat, AI_MULLIGAN.keep_max_cost, &AI_MULLIGAN_CURVE);
         return Plan::immediate(ActionBody::Mulligan { keep }, DecisionReason::Mulligan);
     }
 
-    // 3, R1184002: a question of a sequence, or C+ #42 KY's Test's Easy problem (#2929), worked out from
-    // its statement, at once (R1563005: right most of the time).
+    // 3, R1184002: a worked answer (`worked_answer_action`), at once.
     if let Some(answer) = worked_answer_action(&public, seat, rng) {
         return Plan::immediate(answer, DecisionReason::Prompt);
     }
 
-    // 4. Forced: a throwaway world lists the candidates without touching options.rng. Every
-    // determinization of this decision starts from the same public state, so the read-only part
-    // of the determinization (the pools, what each side has shown, each side's face-down
-    // grants) is computed once (det_ground) and handed to each.
+    // 4. Forced. Every determinization shares one read-only part (det_ground).
     let ground = det_ground(&public, seat);
     let probe = probe_world(&public, seat, &ground);
     scratch.candidates = candidate_actions(&probe, seat, Prices::NONE);
@@ -593,30 +552,24 @@ fn plan(
         return Plan::immediate(only.clone(), DecisionReason::Forced);
     }
 
-    // A decision's nodes cost more the wider the state is, so the searched part of the budget shrinks
-    // where the state is fat (AI_SEARCH.fat_*, R186). The whole searched section (the lethal solver's
-    // slice, the beam's, the replies') is drawn from one sub-counter of that size, so the replies
-    // cannot spend what the beam was denied.
+    // Fat states get fewer nodes (R186); the searched section (solver, beam, replies) shares one
+    // sub-counter, so the replies cannot spend what the beam was denied.
     let scaled = scaled_budget(budget, fat_width(&probe, scratch.candidates.len()));
-    // R4788000: the lethal solver's reach (`lethal_reach`). `wide` is the searched section with room for
-    // it; everything else draws from `narrow`, the scaled budget, or from `stage` below.
+    // R4788000: `wide` has room for the solver's reach; the rest draws on `narrow` or `stage`.
     let (reach, section) = lethal_reach(budget, scaled);
     let wide = create_sub_counter(counter, section);
     let narrow = create_sub_counter(&wide, scaled.nodes);
     let budget = scaled;
     let counter: &dyn NodeCounter = &narrow;
 
-    // R2424000, R2477000, R2564000, R2688000, R3064000, R4648000, R5247000: the decision's prices
-    // (`decision_prices`, each Evolve card's evolution and each unit's answered events among them), from the
-    // searched section's nodes, passed to every step below. R4188000: with the pool's coming loss
-    // `decide_with_pool_loss` was given.
+    // From the searched section's nodes; R4188000: with the pool's coming loss.
     let prices = Prices {
         pool_loss: pool_loss.map(|loss| (seat, loss)),
         ..decision_prices(&probe, seat, counter)
     };
 
-    // The determinizations' draws: with a style's own two (passing over lethal, picking a
-    // finalist), the only draws decide ever takes from options.rng.
+    // These draws and a style's two (passing over lethal, picking a finalist) are the only ones decide
+    // takes from options.rng.
     let k = budget.determinizations.max(1);
     let mut dets: Vec<GameState> = Vec::new();
     for _ in 0..k {
@@ -627,16 +580,13 @@ fn plan(
     }
     scratch.determinizations = k;
 
-    // 5. Lethal, verified on every determinization, unless the style passes over it (R1452): then the
-    // search plays on kept off every line that wins this turn. Played, it is first trimmed to the
-    // actions it needs (R1965000), else a lethal behind a free step that changes nothing would play that
-    // step at every decision; a trim the counter stops short of a first action leaves no lethal to play.
+    // 5. Lethal (R1452: unless the style passes over it, then kept off every winning line), trimmed to the
+    // actions it needs (R1965000) so a free no-op step is not played at every decision; a trim cut short
+    // plays none.
     let mut passed_over: Option<ActionBody> = None;
     let before_lethal = counter.used();
     let found_lethal = find_lethal_reaching(&dets, seat, counter, budget.lethal_nodes, &wide, reach, &prices);
-    // R4788000: what the walk spent past its scaled allowance is added to the searched section, so the beam
-    // and the replies keep the nodes they had: with nothing spent past it, `stage` is `narrow`'s rest, node
-    // for node.
+    // R4788000: what the walk spent past its allowance is added back, so the beam and replies keep theirs.
     let extended = (counter.used() - before_lethal).saturating_sub(budget.lethal_nodes);
     let budget = SearchBudget {
         nodes: budget.nodes.saturating_add(extended),
@@ -663,19 +613,16 @@ fn plan(
         }
     }
 
-    // 6. The beam on determinization 0, keeping enough nodes back to score the finalists after the
-    // opponent's reply on every determinization.
+    // 6. The beam on determinization 0, keeping back enough to score the finalists on every world.
     let Some(det0) = dets.first() else {
         return Plan::fallback(&scratch.candidates, None);
     };
     let root_turn = det0.turn;
     let remaining = budget.nodes.saturating_sub(counter.used());
     let finalist_count = budget.finalists.max(1);
-    // What one finalist's scores on every other determinization keep back (R3696000's `keep`, below),
-    // R4447000's fill slice included.
+    // R3696000's `keep` per finalist, R4447000's fill included.
     let fill = ReplayFill::configured(budget.branching);
-    // R4802000: saturating, so a budget field at its largest value ("no limit") overflows nothing; each
-    // result is bounded by a `.min` or a counter's limit.
+    // R4802000: saturating, so a "no limit" field overflows nothing; a `.min` or counter bounds each result.
     let other_worlds = (k - 1).saturating_mul(
         budget
             .max_depth
@@ -684,16 +631,13 @@ fn plan(
     );
     let per_finalist =
         ((AI_SEARCH.lines_per_action * AI_REPLY.reserve_steps) as usize).saturating_add(other_worlds);
-    let reserve = (remaining / 2).min(finalist_count.saturating_mul(per_finalist));
-    // The beam's own slice of the counter. Its stop reason is read as the beam ends: nothing takes a
-    // node through the slice afterwards. R3498000: the host's wrap-up stops this slice alone, so that the
-    // reply and the other determinizations below still run until the hard stop. R4801000: it is first
-    // polled once the beam has tried every move at its root (`end_root`), however many nodes those cost,
-    // so a wrap-up that fired before the beam still leaves it a line, the root's End turn among them.
-    // R4604014: and so is the slice's own limit, so a root move dearer than the slice still closes one.
+    let (beam_nodes, _) = beam_split(remaining, finalist_count.saturating_mul(per_finalist));
+    // The beam's slice. R3498000: the wrap-up stops it alone, the reply and other worlds running to the
+    // hard stop. R4801000, R4604014: neither binds before every root move is tried (`end_root`), so it
+    // always leaves a line.
     let before_beam = counter.used();
     let (found, beam_stopped_by) = {
-        let beam_counter = create_beam_counter(counter, remaining - reserve, wrap_up);
+        let beam_counter = create_beam_counter(counter, beam_nodes, wrap_up);
         let found = beam_search(det0, seat, &beam_counter, budget, &prices);
         (found, beam_counter.stopped_by())
     };
@@ -705,10 +649,8 @@ fn plan(
         } else {
             beam_stopped_by
         };
-        // R4595001: the beam spent nodes and no candidate's step fit them (a chain of expensive casts
-        // each answer starts): each is stepped once, unanswered and uncharged, and the one that leaves the
-        // best position is taken, a search of one ply rather than a fallback. A beam given no node at all
-        // still falls back (B15).
+        // R4595001: the beam spent nodes but no candidate's step fit them: one ply (`best_single_step`)
+        // rather than a fallback, unless the beam got no node at all (B15).
         if counter.used() > before_beam
             && let Some((action, score)) = best_single_step(det0, seat, &scratch.candidates, &prices)
         {
@@ -725,11 +667,8 @@ fn plan(
         None => found,
     };
 
-    // Only a line's first action is ever played. The best lines (at most AI_SEARCH.linesPerAction
-    // for any one first action, then the best one leaving a payoff still to come, R3696000, on the nodes
-    // the other determinizations do not keep back) are scored after the opponent's reply on
-    // determinization 0; each first action keeps its best line; the best `finalists` first actions are
-    // scored again on every other determinization, and the best mean wins.
+    // Only a first action is played: the shortlist and payoff line are replied to on determinization 0,
+    // each first action's best line rescored on every other world, the best mean winning.
     let (shortlist, payoff) = shortlist_lines(
         &found,
         finalist_count.saturating_mul(AI_SEARCH.lines_per_action as usize),
@@ -744,9 +683,8 @@ fn plan(
             LineStatus::Passed | LineStatus::Yielded
         )
     };
-    // R4791000: where the beam's slice refused a node (its budget or the host's wrap-up), a shortlisted line
-    // it left open in the seat's main phase ends its turn here, on the decision's own nodes, and is
-    // replied to as every other line is; a node refused there ends the replies as a refused reply does.
+    // R4791000: once the beam's slice refused a node, a shortlisted line it left open in the seat's main
+    // phase ends its turn here and is replied to; a refusal there ends the replies.
     let close_cut = AI_SEARCH.close_cut_lines && beam_stopped_by != StoppedBy::Exhausted;
     let mut replied: Vec<Scored<'_>> = Vec::new();
     let mut replied_count = 0;
@@ -770,9 +708,7 @@ fn plan(
         replied_count += usize::from(hands_over(end));
         replied.push(Scored { line, score });
     }
-    // R3696000: the payoff line last, once every shortlisted line is replied to: skipped once the host's
-    // clock has passed its wrap-up (R3498000), else replied to on the nodes past what the other worlds
-    // keep back. Either stop, when it comes, is the decision's own.
+    // R3696000: the payoff line last, after the whole shortlist; skipped past the wrap-up (R3498000).
     let mut payoff_stop: Option<StoppedBy> = None;
     if let Some(line) = payoff
         && replied.len() == shortlist.len()
@@ -880,16 +816,12 @@ fn plan(
     }
 }
 
-/// The body a decision submits: the chosen one when the reducer accepts it on the true state, else the
-/// first action of the first runner-up it accepts, best mean first (#1575), else the match's first
-/// replacement (`replacements_for`). A chosen action legal on every determinization can refuse on the
-/// true state (a face-down aura trap taxes the unseen hand, R403), and a submitted refusal is recorded
-/// against the AI, so the replacement is submitted directly.
+/// What a decision submits: the chosen action if the true state accepts it, else the first action of the
+/// first runner-up it accepts, else the first accepted `replacements_for`. A hidden tax can refuse
+/// it there (a face-down aura trap, R403), and a submitted refusal counts against the AI.
 fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: &[RunnerUp]) -> Decision {
     if holds_placeholder(state) {
-        // The worker and arena hand `decide` the redacted state, whose `ai:hidden` placeholders the
-        // reducer cannot resolve: only a true state proves a refusal, so the match's own replacement
-        // stands in for one.
+        // A redacted state (the worker's, the arena's) cannot be tried; the match replaces a refusal.
         return decision;
     }
     let trial = |action: &ActionBody| {
@@ -931,8 +863,7 @@ fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: 
     decision
 }
 
-/// Any `ai:hidden` placeholder anywhere in the state (determinize.rs `is_placeholder`): a state the
-/// observer redacted is not one a trial `reduce` can run on.
+/// Any `ai:hidden` placeholder (determinize.rs `is_placeholder`): a redacted state no trial `reduce` runs on.
 fn holds_placeholder(state: &GameState) -> bool {
     fn any(pile: &[CardInstance]) -> bool {
         pile.iter().any(|card| card.def_id == HIDDEN_DEF_ID)
@@ -965,13 +896,12 @@ fn holds_placeholder(state: &GameState) -> bool {
     })
 }
 
-/// The AI's one entry point. `None` when !ai_to_act(state, seat). Never panics out.
+/// The AI's one entry point. `None` when !ai_to_act(state, seat).
 pub fn decide(state: &GameState, seat: PlayerId, options: &mut AiOptions) -> Option<Decision> {
     decide_styled(state, seat, options, &AI_STYLE_EXACT)
 }
 
-/// `decide` under `style` (R1452): the ladder bots' entry point. At `AI_STYLE_EXACT` it is
-/// `decide`, draw for draw.
+/// `decide` under `style` (R1452), the ladder bots' entry point; at `AI_STYLE_EXACT`, `decide` draw for draw.
 pub fn decide_styled(
     state: &GameState,
     seat: PlayerId,
@@ -981,8 +911,8 @@ pub fn decide_styled(
     decide_in(state, seat, options, style, None)
 }
 
-/// R4188000: `decide` for a seat of a Duos duel, its threat judged against its life less `pool_loss`,
-/// what its teammate's duel is about to take off the team's pool (`duos_pool_loss`).
+/// R4188000: `decide` for a Duos seat, its threat judged against its life less `pool_loss`
+/// (`duos_pool_loss`).
 pub fn decide_with_pool_loss(
     state: &GameState,
     seat: PlayerId,
@@ -1026,8 +956,7 @@ fn decide_in(
         score,
     };
 
-    // The plan's own panic is a failed simulation like the others (once in `sim_errors`, #1429), and a
-    // panic: the fallback, with the stats the counter holds.
+    // A plan's panic counts in `sim_errors` and as a panic: the fallback, with the counter's stats.
     let planned = outcome.unwrap_or_else(|payload| {
         note_sim_panic(&counter, payload.as_ref());
         Plan::fallback(&scratch.candidates, None)
@@ -1090,7 +1019,6 @@ mod tests {
     #[test]
     fn r4802000_a_fat_states_floors_never_raise_the_callers_own_figures() {
         let fat = 2 * AI_SEARCH.fat_reference as usize;
-        // The practice budget scales as it did.
         assert_eq!(
             scaled_budget(AI_BUDGET, fat),
             SearchBudget {
@@ -1137,10 +1065,26 @@ mod tests {
     }
 
     #[test]
+    fn the_finalists_reserve_is_capped_at_the_nodes_left_divided_by_the_divisor() {
+        // The cap binds: 240 is the finalists' need at `AI_BUDGET`, and 200 nodes are left.
+        let (beam, reserve) = beam_split(200, 240);
+        assert_eq!(reserve, 200 / AI_FINALIST_RESERVE_DIVISOR);
+        assert_eq!(beam + reserve, 200);
+        assert!(reserve < 240);
+        // The cap is idle: the need is under it.
+        assert_eq!(beam_split(1200, 240), (960, 240));
+        // No limit: the need still decides, and nothing overflows.
+        let (beam, reserve) = beam_split(usize::MAX, 240);
+        assert_eq!(reserve, 240);
+        assert_eq!(beam + reserve, usize::MAX);
+        // No nodes left.
+        assert_eq!(beam_split(0, 240), (0, 0));
+    }
+
+    #[test]
     fn r4788000_a_reach_never_passes_the_callers_own_figures() {
         let reference = AI_SEARCH.fat_reference as usize;
-        // The practice budget at twice the reference: 300 nodes, 75 of them the solver's, which reaches
-        // to the caller's 300 in a section of 525.
+        // At twice the reference: 300 nodes, 75 the solver's, which reaches 300 in a section of 525.
         let fat = 2 * reference;
         assert_eq!(lethal_reach(AI_BUDGET, scaled_budget(AI_BUDGET, fat)), (300, 525));
         let none = SearchBudget {
@@ -1181,10 +1125,8 @@ mod tests {
         }
     }
 
-    /// The AI (p1) at 3 mana with a (3) and a (1) Unit in hand. With `lobbyist`, C #68 stands on the
-    /// other side's field and the (3) costs 4: the hidden tax R403's face-down aura was, planted where
-    /// the search cannot see it by deciding on the board without it. It is the literal's last card, so
-    /// every other id is the same on both boards.
+    /// The AI (p1) at 3 mana with a (3) and a (1) Unit; with `lobbyist`, C #68 on the other side taxes the
+    /// (3) to 4 (R403's hidden tax), listed last so every other id matches.
     fn board(lobbyist: bool) -> Scenario {
         jackioh_cards::register_all();
         let field: Vec<&str> = if lobbyist { vec![LOBBYIST] } else { Vec::new() };
@@ -1225,8 +1167,8 @@ mod tests {
         matches!(action, Some(ActionBody::Play { instance_id, .. }) if *instance_id == card.id)
     }
 
-    /// #1575: the search picks the (3) Unit, the true state refuses it, and the runner-up line (the
-    /// (1) Unit) is submitted in its place, as the search's own decision, not endTurn.
+    /// The true state refuses the (3) Unit, so the runner-up (1) Unit is submitted as the search's
+    /// own decision, not endTurn.
     #[test]
     fn a_refused_choice_submits_the_runner_up_lines_first_action_not_end_turn() {
         let believed = board(false);
@@ -1256,7 +1198,7 @@ mod tests {
         assert_eq!(sent.stats.score, runner_up.score);
     }
 
-    /// With no runner-up the true state accepts, the refusal falls back as before: endTurn first.
+    /// With no runner-up the true state accepts, the refusal falls back to endTurn.
     #[test]
     fn a_refused_choice_with_no_runner_up_falls_back_to_end_turn() {
         let believed = board(false);
@@ -1276,8 +1218,8 @@ mod tests {
         assert_eq!(sent, decision);
     }
 
-    /// #1797: of the (3) Unit's lanes 1 and 2, which score alike, only lane 1 is a finalist; its lane
-    /// 3, which scores otherwise, is one of its own, and so the third is the (1) Unit's play.
+    /// The (3) Unit's lanes 1 and 2 score alike, so lane 1 is a finalist beside lane 3, which
+    /// scores otherwise, and the third is the (1) Unit's play.
     #[test]
     fn lanes_of_one_play_that_score_alike_are_one_finalist() {
         let scenario = board(false);
@@ -1348,9 +1290,9 @@ mod tests {
         }
     }
 
-    /// One line per `firsts` entry, best first, each a switch of unit `u<first>` then the end of
-    /// turn, scored 10 less its index and ending on `root` with the entry of each `waits` row at its
-    /// index waiting, the row's status its own (else `Passed`).
+    /// One line per `firsts` entry, best first: a switch of unit `u<first>` and the end of turn, scored 10
+    /// less its index, ending on `root` plus each entry of a `waits` row naming that index (with the row's
+    /// status, else `Passed`).
     fn lines_of(
         root: &GameState,
         firsts: &[u32],

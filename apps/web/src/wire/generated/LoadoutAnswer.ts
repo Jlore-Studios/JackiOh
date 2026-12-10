@@ -5,7 +5,4 @@ import type { CardsDue } from "./CardsDue";
 import type { Loadout } from "./Loadout";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * What a [`LoadoutCall`] answers, as one JSON object with one key.
- */
 export type LoadoutAnswer = { "dealt": { [instanceId: string]: [PlayerId, string] } } | { "shown": Array<[PlayerId, string]> } | { "due": CardsDue } | { "frozen": Loadout } | { "account": AccountPicks } | { "stamps": Array<CardStamp> };

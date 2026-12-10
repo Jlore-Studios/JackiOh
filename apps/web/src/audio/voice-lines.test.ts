@@ -18,10 +18,14 @@ import {
   BANNED_RULES_WORDS,
   BANNED_WORDS_MAX_SHARE,
   CARD_HOOK_NAMES,
+  KOKORO_BLEND_TOTAL,
+  KOKORO_EXCLUDED_PACKS,
+  KOKORO_MIN_PACKS,
   VOICE_MAX_WORDS,
   VOICE_NEW_LINE_MAX_WORDS,
 } from "./constants.ts";
 import { SFX_IDS } from "./sfx.ts";
+import { readCensusSets } from "./test/censusSets.ts";
 import { VERB_BANK_EFFECTS } from "./test/verbBank.ts";
 import { withVoiceText } from "./soundTables.ts";
 import type { CardHook } from "./types.ts";
@@ -47,9 +51,29 @@ const KIND_OF_TYPE: Readonly<Record<string, EntryKind>> = {
 
 /** The hooks each kind may carry (constants.ts CARD_HOOKS), and the lines SPEC §10.11 requires of it. */
 const HOOKS_OF_KIND: Readonly<Record<EntryKind, readonly Hook[]>> = {
-  unit: ["play", "attack", "death", "trigger", "startOfTurn", "endOfTurn", "whenever", "activate", "hurt", "hit"],
-  spell: ["cast", "trigger", "startOfTurn", "endOfTurn", "whenever", "activate", "hit"],
-  trap: ["cast", "trigger", "startOfTurn", "endOfTurn", "whenever", "activate", "hit"],
+  unit: [
+    "play",
+    "attack",
+    "death",
+    "trigger",
+    "startOfTurn",
+    "endOfTurn",
+    "whenever",
+    "activate",
+    "hurt",
+    "hit",
+    "onPlayHook",
+    "whenAttacks",
+    "afterAttack",
+    "afterAttacked",
+    "allyAttacked",
+    "allyAttack",
+    "startOfGame",
+    "entersHand",
+    "delayed",
+  ],
+  spell: ["cast", "trigger", "startOfTurn", "endOfTurn", "whenever", "activate", "hit", "onPlayHook", "allyAttacked", "allyAttack", "startOfGame", "entersHand", "delayed"],
+  trap: ["cast", "trigger", "startOfTurn", "endOfTurn", "whenever", "activate", "hit", "onPlayHook", "allyAttacked", "allyAttack", "startOfGame", "entersHand", "delayed"],
 };
 const LINES_OF_KIND: Readonly<Record<EntryKind, readonly Hook[]>> = {
   unit: ["play", "attack", "death"],
@@ -65,9 +89,20 @@ const ASSIGNMENT_FIELDS: readonly string[] = ["voice", "text", "lines", "effect"
 const SAPI_VOICES: readonly string[] = ["Microsoft David Desktop", "Microsoft Zira Desktop"];
 /** gen-voice.mjs's FILTER_CHARSET: filter names, numbers, `=`, `:`, `,`, `.`, `|` and `-`. */
 const FILTER_CHARSET = /^[a-z0-9_=:,.|-]*$/;
-/** R501: the fields only a `say` voice carries, and those only a SAPI one does. */
-const SAY_ONLY_FIELDS = ["say", "pbas", "pmod"] as const;
-const SAPI_ONLY_FIELDS = ["voice", "semitones", "filter"] as const;
+/** R501, R5526000: the fields each backend's voices may carry. */
+const BACKEND_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  say: ["backend", "say", "rate", "pbas", "pmod", "web", "gain"],
+  sapi: ["backend", "voice", "rate", "semitones", "filter", "web", "gain"],
+  kokoro: ["backend", "blend", "accent", "speed", "semitones", "filter", "web", "gain"],
+};
+/** R5526000: one of Kokoro-82M's English voice packs, as gen-voice.mjs's KOKORO_PACK. */
+const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
+/**
+ * R5526000: the words with no vowel a Kokoro line may say as letters or as misaki reads them; any other
+ * needs a spoken form in scripts/kokoro-spoken.json5, or misaki spells it out ("Bzzt" as "B, Z, Z, T").
+ */
+const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["c", "cn", "ctrl", "gg", "jc", "mmm", "mr", "s", "t", "v", "x", "z"]);
+const SPOKEN_PATH = resolve(here, "../../scripts/kokoro-spoken.json5");
 
 /** B34's charset, verbatim. */
 const LINE_CHARSET = /^[A-Za-z ,.'!?-]+$/;
@@ -106,7 +141,9 @@ const CATALOG_IDS: readonly string[] = Object.keys(CATALOG);
 const SOURCE = readFileSync(AUDIO_PATH, "utf8");
 /** The file as written, its words not joined in. */
 const WRITTEN = JSON5.parse<unknown>(SOURCE);
-const tableRaw = withVoiceText(WRITTEN, JSON.parse(readFileSync(VOICE_TEXT_PATH, "utf8")));
+const voiceTextRaw = JSON.parse(readFileSync(VOICE_TEXT_PATH, "utf8")) as unknown;
+const VOICE_TEXT: Json = isRecord(voiceTextRaw) ? voiceTextRaw : {};
+const tableRaw = withVoiceText(WRITTEN, voiceTextRaw);
 if (!isRecord(tableRaw)) throw new Error(`${AUDIO_PATH}: expected an object`);
 const TABLE: Json = tableRaw;
 const VOICES: Json = isRecord(TABLE.voices) ? TABLE.voices : {};
@@ -119,6 +156,17 @@ function catalogKind(id: string): EntryKind | undefined {
   const type = CATALOG[id]?.type;
   return typeof type === "string" ? KIND_OF_TYPE[type] : undefined;
 }
+
+/**
+ * R2783000: a hook's marker comes as the hook starts to resolve, even when its effects then do nothing. A
+ * card that checks its condition inside the hook, after the marker, would sound on runs where it does
+ * nothing, so such a hook gets no sound (#5600's review). Each set's file in `census/` lists its own, with
+ * why (#6050).
+ */
+const SILENT_HOOKS: Readonly<Record<string, readonly Hook[]>> = Object.assign(
+  {},
+  ...readCensusSets().map(({ silentHooks }) => silentHooks),
+);
 
 /** Every hook assignment in the file, whatever its shape, so a malformed one is still checked. */
 type Assignment = { defId: string; key: string; hook: string; value: unknown };
@@ -138,19 +186,9 @@ function usedEffects(): Set<string> {
  * #5190, #5217: the spell verbs' bank effects that no card names yet (the card parts, #5187, will). Written
  * out here, never read off the verb table, so a card that names one fails "R655 takes an effect off
  * UNUSED_VERB_EFFECTS once a card names it" until the name is taken off, and the list only shrinks.
- * The lightning ones wait for a card whose name or text names lightning (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Spell verbs").
+ * Classic #5 Tesla (#5192) names the lightning ones, and Stinkyscape (#5196) the poison and holy ones.
  */
-const UNUSED_VERB_EFFECTS: readonly string[] = [
-  "fireWind", "fireTail", "frostWind", "frostRelease", "frostTail",
-  "lightningWind", "lightningRelease", "lightningTail", "arcaneWind", "arcaneTail",
-  "shadowWind", "shadowTail", "poisonWind", "poisonRelease", "poisonTail",
-  "holyWind", "holyRelease", "holyTail", "physicalWind", "physicalTail",
-  "calmWind", "surgeWind", "dreadWind", "twistWind", "snapWind",
-  "sparkleTail", "hushTail", "ringTail",
-  "discardRelease",
-  "bounceRelease", "stealRelease", "debuffRelease", "lockRelease", "armorRelease",
-  "counterRelease", "revealRelease",
-];
+const UNUSED_VERB_EFFECTS: readonly string[] = [];
 
 /** A voice and its words: one text, or (R5188000) a pool of lines. */
 function isLine(value: unknown): boolean {
@@ -183,10 +221,39 @@ function allLines(): Line[] {
     });
 }
 
+/** R5194001: a line's words without case or punctuation: each run of anything but a letter or an apostrophe is one space. */
+function lineWords(text: string): string {
+  return text.toLowerCase().replace(/[^a-z']+/g, " ").trim();
+}
+
+/** R5194001: one entry per line `isNew` picks whose words another line of `lines` has, naming the others' keys. */
+function repeatedLines(lines: readonly Line[], isNew: (line: Line) => boolean): string[] {
+  const keysByWords = new Map<string, string[]>();
+  for (const { key, text } of lines) {
+    if (typeof text !== "string") continue;
+    const words = lineWords(text);
+    keysByWords.set(words, [...(keysByWords.get(words) ?? []), key]);
+  }
+  return lines.filter(isNew).flatMap(({ key, text }) => {
+    if (typeof text !== "string") return [];
+    const others = (keysByWords.get(lineWords(text)) ?? []).filter((other) => other !== key);
+    return others.length === 0 ? [] : [`${key}: ${JSON.stringify(text)} repeats ${others.join(", ")}`];
+  });
+}
+
+/** R501, R5526000: the backend a voice renders with, `say` when it names none. */
+function backendOf(name: string): string {
+  const voice = VOICES[name];
+  return isRecord(voice) && typeof voice.backend === "string" ? voice.backend : "say";
+}
+
 /** R501: a voice rendered by Windows SAPI rather than macOS `say`. */
 function isSapi(name: string): boolean {
-  const voice = VOICES[name];
-  return isRecord(voice) && voice.backend === "sapi";
+  return backendOf(name) === "sapi";
+}
+
+function isSay(name: string): boolean {
+  return backendOf(name) === "say";
 }
 
 function referencedVoices(): string[] {
@@ -308,6 +375,15 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
       "activate",
       "hurt",
       "hit",
+      "onPlayHook",
+      "whenAttacks",
+      "afterAttack",
+      "afterAttacked",
+      "allyAttacked",
+      "allyAttack",
+      "startOfGame",
+      "entersHand",
+      "delayed",
     ]);
     const wrong: string[] = [];
     for (const { defId, key, hook, value } of allAssignments()) {
@@ -342,6 +418,15 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("R2783000 R5188000 puts no sound on a hook whose marker comes on runs where the card does nothing (SILENT_HOOKS)", () => {
+    const sounded = Object.entries(SILENT_HOOKS).flatMap(([defId, hooks]) =>
+      hooks.filter((hook) => CARDS[defId]?.[hook] !== undefined).map((hook) => `${defId}-${hook}`),
+    );
+    expect(sounded, "a line or an effect there would play when the card did nothing").toEqual([]);
+    const unknown = Object.keys(SILENT_HOOKS).filter((defId) => catalogKind(defId) === undefined);
+    expect(unknown, "SILENT_HOOKS names only catalog cards").toEqual([]);
+  });
+
   it("B33 names only voices that exist", () => {
     const dangling = allAssignments()
       .filter(({ value }) => isRecord(value) && "voice" in value)
@@ -357,7 +442,7 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     const voices = referencedVoices();
     expect(voices.length, "the cards table names at least one voice").toBeGreaterThan(0);
     const wrong = voices
-      .filter((name) => isRecord(VOICES[name]) && !isSapi(name))
+      .filter((name) => isRecord(VOICES[name]) && isSay(name))
       .filter((name) => {
         const say = (VOICES[name] as Json).say;
         return typeof say !== "string" || say.trim() === "";
@@ -366,8 +451,8 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
   });
 
   it("R501 gives every referenced SAPI voice a SAPI voice, a rate in -50-100, semitones in -12-12 and a filter chain", () => {
+    // Since R5526000 the shipped bank names none; a SAPI voice added back is held to these.
     const sapi = referencedVoices().filter(isSapi);
-    expect(sapi.length, "the cards table names at least one SAPI voice").toBeGreaterThan(0);
     const wrong: string[] = [];
     for (const name of sapi) {
       const voice = VOICES[name] as Json;
@@ -383,21 +468,74 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("R501 keeps each backend's fields to its own voices: no say, pbas or pmod on a SAPI voice, no voice, semitones or filter on a `say` one", () => {
+  it("R501 R5526000 keeps each backend's fields to its own voices: say, pbas and pmod only on a `say` voice, blend, accent and speed only on a Kokoro one", () => {
     const wrong: string[] = [];
     for (const [name, voice] of Object.entries(VOICES)) {
       if (!isRecord(voice)) continue;
-      const foreign = isSapi(name) ? SAY_ONLY_FIELDS : SAPI_ONLY_FIELDS;
-      for (const field of foreign) {
-        if (field in voice) wrong.push(`${name}: a ${isSapi(name) ? "SAPI" : "say"} voice carries ${field}`);
+      const allowed = BACKEND_FIELDS[backendOf(name)];
+      if (allowed === undefined) {
+        wrong.push(`${name}: backend ${JSON.stringify(voice.backend)}`);
+        continue;
+      }
+      for (const field of Object.keys(voice)) {
+        if (!allowed.includes(field)) wrong.push(`${name}: a ${backendOf(name)} voice carries ${field}`);
       }
     }
     expect(wrong).toEqual([]);
   });
 
+  it("R5526000 voices every line with Kokoro: each voice a blend of at least KOKORO_MIN_PACKS packs, none excluded, whole weights summing to KOKORO_BLEND_TOTAL", () => {
+    const wrong: string[] = [];
+    for (const name of Object.keys(VOICES)) {
+      const voice = VOICES[name];
+      if (!isRecord(voice)) continue;
+      if (backendOf(name) !== "kokoro") {
+        wrong.push(`${name}: a ${backendOf(name)} voice`);
+        continue;
+      }
+      const blend = isRecord(voice.blend) ? Object.entries(voice.blend) : [];
+      if (blend.length < KOKORO_MIN_PACKS) wrong.push(`${name}: a blend of ${blend.length} pack(s)`);
+      for (const [pack, weight] of blend) {
+        if (!KOKORO_PACK.test(pack)) wrong.push(`${name}: pack ${pack}`);
+        if (KOKORO_EXCLUDED_PACKS.includes(pack)) wrong.push(`${name}: ${pack} is excluded`);
+        if (!Number.isInteger(weight) || (weight as number) < 1) wrong.push(`${name}: ${pack} weighs ${JSON.stringify(weight)}`);
+      }
+      const total = blend.reduce((sum, [, weight]) => sum + (typeof weight === "number" ? weight : 0), 0);
+      if (total !== KOKORO_BLEND_TOTAL) wrong.push(`${name}: weights sum to ${total}`);
+      if (voice.accent !== "us" && voice.accent !== "uk") wrong.push(`${name}: accent ${JSON.stringify(voice.accent)}`);
+      if (!inRange(voice.speed, 0.5, 2)) wrong.push(`${name}: speed ${JSON.stringify(voice.speed)}`);
+      if (!inRange(voice.semitones, -12, 12)) wrong.push(`${name}: semitones ${JSON.stringify(voice.semitones)}`);
+      if (typeof voice.filter !== "string" || !FILTER_CHARSET.test(voice.filter)) wrong.push(`${name}: filter ${JSON.stringify(voice.filter)}`);
+    }
+    expect(Object.keys(VOICES).length, "the bank has voices").toBeGreaterThan(0);
+    expect(wrong).toEqual([]);
+  });
+
+  it("R5526000 gives every voiced word with no vowel a spoken form, unless it is one Kokoro may read as written", () => {
+    const spoken = JSON5.parse<Record<string, string>>(readFileSync(SPOKEN_PATH, "utf8"));
+    const texts = [
+      ...allLines().map(({ key, text }) => ({ key, text })),
+      ...Object.entries(isRecord(VOICE_TEXT.emotes) ? VOICE_TEXT.emotes : {}).flatMap(([portrait, lines]) =>
+        Object.entries(isRecord(lines) ? lines : {}).map(([line, text]) => ({ key: `emote-${portrait}-${line}`, text })),
+      ),
+    ];
+    const wrong: string[] = [];
+    for (const { key, text } of texts) {
+      if (typeof text !== "string") continue;
+      // A word keeps its apostrophe ("I'm", "Shh's"); its spoken form is looked up by the part before it, as gen-voice.mjs matches it.
+      for (const word of text.match(/[A-Za-z]+(?:'[A-Za-z]+)*/g) ?? []) {
+        const lower = word.toLowerCase();
+        const stem = lower.split("'")[0] ?? lower;
+        if (!/[aeiouy]/.test(lower) && !Object.hasOwn(spoken, stem) && !READ_AS_WRITTEN.has(stem)) wrong.push(`${key}: ${word}`);
+      }
+    }
+    expect(texts.length, "lines to check").toBeGreaterThan(0);
+    expect(wrong, "words misaki would spell out letter by letter").toEqual([]);
+  });
+
   it("B33 keeps every referenced `say` voice's rate within 90-360 and its pbas and pmod within 0-127", () => {
     const wrong: string[] = [];
-    for (const name of referencedVoices().filter((voice) => !isSapi(voice))) {
+    for (const name of referencedVoices().filter(isSay)) {
       const voice = VOICES[name];
       if (!isRecord(voice)) continue;
       if (!inRange(voice.rate, 90, 360)) wrong.push(`${name}: rate ${JSON.stringify(voice.rate)}`);
@@ -478,6 +616,15 @@ describe("every voice line is short, plain flavour (B34)", () => {
       activate: 4,
       hurt: 4,
       hit: 4,
+      onPlayHook: 4,
+      whenAttacks: 4,
+      afterAttack: 4,
+      afterAttacked: 4,
+      allyAttacked: 4,
+      allyAttack: 4,
+      startOfGame: 4,
+      entersHand: 4,
+      delayed: 4,
     });
     expect(wordCount("Too... slow...")).toBe(2);
     expect(wordCount("Oops - Surf's up!")).toBe(3);
@@ -504,6 +651,67 @@ describe("every voice line is short, plain flavour (B34)", () => {
       .filter(({ text }) => typeof text === "string" && wordCount(text) > VOICE_NEW_LINE_MAX_WORDS)
       .map(({ key, text }) => `${key}: ${wordCount(String(text))} words > ${VOICE_NEW_LINE_MAX_WORDS}`);
     expect(long, "lines added since the baseline over four words").toEqual([]);
+  });
+
+  it("R5194001 gives every line added since census-baseline.json, of a set the baseline holds, words no other line has", () => {
+    expect(lineWords("Ow, my  GEARS!")).toBe("ow my gears");
+    expect(lineWords("Don't-stop...")).toBe("don't stop");
+    const sample = (key: string, line: string, text: string): Line => ({ key, defId: key.slice(0, -line.length - 1), line, hook: "play", text });
+    const old = sample("core-004-play", "play", "Ow my gears.");
+    const copy = sample("core-005-play2", "play2", "ow, MY gears!");
+    const fresh = sample("core-006-play2", "play2", "Fresh words.");
+    const own = sample("core-006-play3", "play3", "fresh WORDS");
+    // A new line that repeats a shipped one, and two new lines of one card that repeat each other.
+    expect(repeatedLines([old, copy, fresh, own], (line) => line !== old)).toEqual([
+      `core-005-play2: "ow, MY gears!" repeats core-004-play`,
+      `core-006-play2: "Fresh words." repeats core-006-play3`,
+      `core-006-play3: "fresh WORDS" repeats core-006-play2`,
+    ]);
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const isNew = ({ defId, line }: Line): boolean => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line);
+    expect(repeatedLines(allLines(), isNew), "lines added since the baseline that repeat another word for word").toEqual([]);
+  });
+
+  it("#5192 lets no line added since census-baseline.json repeat another line word for word", () => {
+    // Two lines are the same words when they match with case, punctuation and spacing set aside.
+    const plain = (text: string): string => text.toLowerCase().replace(/[^a-z\s]/g, "").replace(/\s+/g, " ").trim();
+    expect(plain("Ow, OW!  ow")).toBe("ow ow ow");
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
+    const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    expect(added.length, "lines added since the baseline").toBeGreaterThan(0);
+    // #5663: each line's words are worked out once, so the check stays well inside the test's timeout.
+    const keysBySaid = new Map<string, string[]>();
+    for (const { key, text } of lines) keysBySaid.set(plain(text), [...(keysBySaid.get(plain(text)) ?? []), key]);
+    const repeats = added.flatMap((a) =>
+      (keysBySaid.get(plain(a.text)) ?? []).filter((key) => key !== a.key).map((key) => `${a.key} repeats ${key}: ${JSON.stringify(a.text)}`),
+    );
+    expect(repeats, "added lines that repeat another line word for word").toEqual([]);
+  });
+
+  it("#5187 adds no line since census-baseline.json that repeats another line word for word, the card's own included", () => {
+    const baseline = baselineJson as Readonly<Record<string, readonly string[]>>;
+    const setOf = (defId: string): string => defId.split("-")[0] ?? defId;
+    const baselineSets = new Set(Object.keys(baseline).map(setOf));
+    const words = (text: string): string => text.toLowerCase().replace(/[^a-z' ]+/g, " ").trim().split(/\s+/).join(" ");
+    expect(words("Oops - Surf's up!")).toBe(words("oops, surf's UP"));
+    const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
+    const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
+    // #5927: each line's words are worked out once and looked up, as #5192's check above does (#5663), not
+    // once per pair of lines, which outgrew the test's timeout as #5187 added lines.
+    const keysBySaid = new Map<string, string[]>();
+    for (const { key, text } of lines) {
+      const said = words(text);
+      keysBySaid.set(said, [...(keysBySaid.get(said) ?? []), key]);
+    }
+    const repeats = added.flatMap(({ key, text }) =>
+      (keysBySaid.get(words(text)) ?? []).filter((other) => other !== key).map((other) => `${key} repeats ${other}: ${JSON.stringify(text)}`),
+    );
+    expect(repeats, "lines added since census-baseline.json that repeat another line").toEqual([]);
   });
 
   it("B34 passes a corpus with fewer than 2% of its lines restating rules vocabulary, and no more", () => {

@@ -15,7 +15,7 @@ import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { playTestid } from "../../../apps/web/src/routes/playTestids.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
-import { setShips } from "../../../apps/web/src/wire/catalog.ts";
+import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { MENU_SIZES, type MenuSize } from "../../support/config.ts";
 
@@ -25,8 +25,12 @@ const HIT_MIN_PX = 44;
 /** Subpixel rounding. */
 const EDGE_SLACK_PX = 1;
 
-/** Validator L3's deckable cards, as play-screen.cy.tsx's: the fixture deck is legal, so the shots show a pick as it is. */
-const DECKABLE = Object.values(CATALOG).filter((def) => !def.token && !def.tags.includes("Token") && setShips(def.set));
+/** Validator L3's deckable cards, as play-screen.cy.tsx's, read from the pool's own `poolFrom` (no Token, R251;
+    no card only a rule makes, R5497000; none of a set not shipped yet, R1420): the fixture deck is legal, so the
+    shots show a pick as it is. Catalog order keeps the `DECKABLE.slice(0, DECK_SIZE)` fixture deck the same cards.
+    #5543: a copy of that rule here missed R5497000's Dormant Starship and waited for 997 pool cards of 996. */
+const POOL_IDS: ReadonlySet<string> = new Set(poolFrom({ version: CATALOG_VERSION, cards: CATALOG }, null));
+const DECKABLE = Object.values(CATALOG).filter((def) => POOL_IDS.has(def.id));
 
 const CODE = "K7Q2XM";
 const ANA = { profileId: "p-ana", username: "Ana#1234", status: "online" as const };

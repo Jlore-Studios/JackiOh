@@ -1,8 +1,6 @@
-//! Test-only cards for the verbs of Stinkyscape's Terminus cards (#1870): a win a card carries
-//! (R1870000), an exile taking a Stack pile whole (R1870001), the Echo a resolving card gives itself
-//! (R1870002), "your Units have <keyword>" through the next turn (R1870004) and a keyword kept for good
-//! (R1870007), through the engine's own verbs so the engine never imports `crates/cards`. Ids are `tm-`
-//! from 18700, so they collide with no other fixture file's.
+//! Cards for the Terminus verbs (#1870): a card's win (R1870000), a Stack pile exiled whole (R1870001), a
+//! resolving card's own Echo (R1870002), "your Units have <keyword>" through the next turn (R1870004), a
+//! keyword kept for good (R1870007). The engine never imports `crates/cards`; ids are `tm-` from 18700.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;

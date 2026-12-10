@@ -1,11 +1,8 @@
-//! S #41 Drone Sympathizer (SPEC §8.10 row 41): (1) Spell, Common, a card of the Stinkyscape set.
-//!   Base:    "Add {cards|random Drone Core card|random Drone Core cards} to your hand." — cards 2
-//!   Radiant: "Add {cards|random Radiant Drone Core card|random Radiant Drone Core cards} to your hand."
-//!            — cards 2
-//! Engine: `add_random_from_catalog` over the Drone Core tag (S #27–#36, non-token, R380), one draw of the
-//!   match rng per card, repeats allowed, every tier as likely (R60), each on its base face at its printed
-//!   cost; a full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names
-//!   no set, so it reaches the set's Drone Cores because the set ships (R1420). Radiant: added Radiant.
+//! S #41 Drone Sympathizer (SPEC §8.10 row 41, R1420).
+//! `add_random_from_catalog` over the Drone Core tag (S #27-#36, non-token, R380), one draw of the match
+//! rng per card, unique until the pool runs out (R3563000), every tier as likely (R60), each on its base face at its printed cost; a
+//! full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names no set,
+//! so it reaches the set's Drone Cores because the set ships (R1420).
 
 use jackioh_engine::prelude::*;
 
@@ -31,17 +28,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #41 Drone Sympathizer — SPEC §8.10 row 41, BUILD M12 row S 41 (R1420).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SYMPATHIZER: &str = "stinkyscape-041";
-    const FILLER: &str = "core-005";
 
     fn tiers() -> Vec<String> {
         (27..=36).map(|n| format!("stinkyscape-{n:03}")).collect()
@@ -89,8 +80,18 @@ mod tests {
         assert_eq!(seen, tiers());
     }
 
-    /// Held, its pool of the set's own Drone Cores was empty; since the release (#1884) the set ships,
-    /// so they arrive with no preview.
+    #[test]
+    fn r3563000_the_two_cores_differ_on_either_face() {
+        for radiant in [false, true] {
+            for n in 0..20 {
+                let added = cores(&played(&format!("sympathizer-unique-{n}"), radiant, 1));
+                assert_eq!(added.len(), 2);
+                assert_ne!(added[0].0, added[1].0, "seed {n}, radiant {radiant}");
+            }
+        }
+    }
+
+    /// Held, its pool of the set's own Drone Cores was empty; shipping, they arrive with no preview.
     #[test]
     fn r1857000_since_the_release_the_drone_cores_arrive_without_a_preview() {
         let s = played("sympathizer-held", false, 1);
@@ -102,14 +103,7 @@ mod tests {
         let s = played("sympathizer-full", false, HAND_CAP as usize - 1);
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
         assert_eq!(cores(&s).len(), 1);
-        let burned: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
         assert_eq!(burned.len(), 1);
         assert!(tiers().contains(&burned[0]), "the burned card is a Drone Core");
     }

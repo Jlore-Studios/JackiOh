@@ -3,7 +3,7 @@
 // minimum and records the agreement; a refusal signs the device out and locks sign-up on it, as the
 // sign-up form's does. THE GATE'S FRAME is `ShellPanel`'s markup, written out as `UsernamePrompt.tsx` does.
 
-import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactElement } from "react";
 
 import { TERMS_VERSION } from "@jackioh/server-config";
 import { t } from "../i18n/i18n.ts";
@@ -94,12 +94,13 @@ export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptPr
       });
   };
 
+  const postHeld = useEffectEvent(send);
+  // Once (`autoPosted`): the held answer is the sign-up form's, and nothing here changes it.
   useEffect(() => {
     if (!autoPost || held === null || autoPosted.current) return;
     autoPosted.current = true;
-    send({ birthYear: held.birthYear, birthMonth: held.birthMonth });
-    // Once, on mount: the held answer is the sign-up form's, and nothing here changes it.
-  }, []);
+    postHeld({ birthYear: held.birthYear, birthMonth: held.birthMonth });
+  }, [autoPost, held]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();

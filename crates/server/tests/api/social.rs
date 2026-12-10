@@ -1,5 +1,5 @@
-//! R3210000 (#3210): `GET /api/social`, the social poll's one read of the challenges and the unread
-//! counts, and presence on every signed-in request that passes auth, the rate limit and the gate.
+//! R3210000: `GET /api/social`, the social poll's one read of the challenges and the unread counts, and
+//! presence on every signed-in request that passes auth, the rate limit and the gate.
 
 use std::sync::Arc;
 
@@ -11,46 +11,20 @@ use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, TERMS_VERSION,
 };
 
-use crate::support::deps::{add_user, call, empty_test_app};
-use crate::support::store::{Account, account, advance, befriend, fake, record_calls, stop_failing, uuid};
+use crate::support::common::{api, api_expect, app_with_accounts, millis, seeded};
+use crate::support::deps::{call, empty_test_app};
+use crate::support::store::{Account, advance, befriend, fake, record_calls, stop_failing};
 
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-/// An account seeded with `status`, username `base#n`.
-async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
-    let id = uuid(n);
-    let user_id = format!("user-{n}");
-    let tag = i64::from(n);
-    fake(app).lock().await.seed_profile(json!({
-        "id": id,
-        "userId": user_id,
-        "status": status,
-        "username": base,
-        "usernameTag": tag,
-        "usernamePrompted": true,
-    }));
-    let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account {
-        id,
-        name: format!("{base}#{tag}"),
-        token,
-    }
-}
-
-/// `who`'s `GET` of `path`, which answers 200.
 async fn read(app: &Arc<App>, who: &Account, path: &str) -> Value {
     let (status, body) = api(app, "GET", path, &who.token, Value::Null).await;
     assert_eq!(status, 200, "{path}: {body}");
     body
 }
 
-/// `GET /api/challenges` and `GET /api/chat/unread` as one answer, `{incoming, outgoing, unread}`, and
-/// the social read's `dailyWaiting` (#3727), which neither route answers: none of these accounts has a
-/// daily game, so none waits on them. R4039000: its `notificationsUnread` is the unread count
-/// `GET /api/notifications` answers (`feed`), since making friends writes the feed.
+/// `GET /api/challenges` and `GET /api/chat/unread` as one answer, `{incoming, outgoing, unread}`, and the
+/// social read's `dailyWaiting`, which neither route answers: none of these accounts has a daily game.
+/// R4039000: its `notificationsUnread` is the unread count `GET /api/notifications` answers (`feed`),
+/// since making friends writes the feed.
 fn merged(challenges: &Value, unread: &Value, feed: &Value) -> Value {
     json!({
         "incoming": challenges["incoming"],
@@ -61,7 +35,6 @@ fn merged(challenges: &Value, unread: &Value, feed: &Value) -> Value {
     })
 }
 
-/// What `who` reads from the two routes the social read stands in for, and the feed's unread count.
 async fn two_reads(app: &Arc<App>, who: &Account) -> Value {
     let challenges = read(app, who, "/api/challenges").await;
     let unread = read(app, who, "/api/chat/unread").await;
@@ -69,7 +42,6 @@ async fn two_reads(app: &Arc<App>, who: &Account) -> Value {
     merged(&challenges, &unread, &feed)
 }
 
-/// `friend`'s status as `viewer`'s friends list reads it.
 async fn status_of(app: &Arc<App>, viewer: &Account, friend: &Account) -> String {
     let listed = read(app, viewer, "/api/friends").await;
     listed["friends"]
@@ -81,53 +53,23 @@ async fn status_of(app: &Arc<App>, viewer: &Account, friend: &Account) -> String
 }
 
 async fn challenge(app: &Arc<App>, from: &Account, to: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        "/api/challenges",
-        &from.token,
-        json!({ "mode": "random", "friendId": to.id }),
-    )
-    .await;
+    let (status, body) =
+        api(app, "POST", "/api/challenges", &from.token, json!({ "mode": "random", "friendId": to.id }))
+            .await;
     assert_eq!(status, 201, "{body}");
 }
 
 async fn chat(app: &Arc<App>, from: &Account, to: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        &format!("/api/chat/{}", to.id),
-        &from.token,
-        json!({ "body": "hi" }),
-    )
-    .await;
-    assert_eq!(status, 201, "{body}");
+    api_expect(201, app, "POST", &format!("/api/chat/{}", to.id), &from.token, json!({ "body": "hi" })).await;
 }
 
 fn len(list: &Value) -> usize {
     list.as_array().map_or(0, Vec::len)
 }
 
-/// A config duration as milliseconds, whichever integer type `config.rs` gives it.
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
-/// How many of the store calls logged were `method`.
 fn calls_to(calls: &std::sync::Mutex<Vec<String>>, method: &str) -> usize {
-    calls
-        .lock()
-        .expect("the call log")
-        .iter()
-        .filter(|called| *called == method)
-        .count()
+    calls.lock().expect("the call log").iter().filter(|called| *called == method).count()
 }
-
-// The one social read
 
 mod r3210000_the_social_read {
     use super::*;
@@ -135,10 +77,7 @@ mod r3210000_the_social_read {
     #[tokio::test]
     async fn r3210000_the_social_read_answers_the_two_reads_for_the_caller_alone() {
         jackioh_cards::register_all();
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cyd = account(&app, 3, "Cyd").await;
+        let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
         befriend(&app, &ada, &bea).await;
         befriend(&app, &ada, &cyd).await;
         befriend(&app, &bea, &cyd).await;
@@ -147,7 +86,6 @@ mod r3210000_the_social_read {
         chat(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
         chat(&app, &cyd, &ada).await;
-        // Between two others: no read of Ada's names it.
         chat(&app, &bea, &cyd).await;
 
         let adas = read(&app, &ada, "/api/social").await;
@@ -172,29 +110,14 @@ mod r3210000_the_social_read {
     #[tokio::test]
     async fn r3210000_a_blocked_pair_gets_from_the_social_read_what_the_two_reads_give_it() {
         jackioh_cards::register_all();
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         challenge(&app, &bea, &ada).await;
         chat(&app, &bea, &ada).await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/blocks",
-            &ada.token,
-            json!({ "profileId": bea.id }),
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &ada.token, json!({ "profileId": bea.id })).await;
 
         for who in [&ada, &bea] {
-            assert_eq!(
-                read(&app, who, "/api/social").await,
-                two_reads(&app, who).await,
-                "{}",
-                who.name
-            );
+            assert_eq!(read(&app, who, "/api/social").await, two_reads(&app, who).await, "{}", who.name);
         }
         let adas = read(&app, &ada, "/api/social").await;
         assert_eq!(len(&adas["incoming"]), 0, "{adas}");
@@ -226,16 +149,12 @@ mod r3210000_the_social_read {
     }
 }
 
-// Presence on every signed-in request
-
 mod r3210000_presence_on_every_request {
     use super::*;
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_any_signed_in_request_shows_the_caller_online_until_presence_ttl() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         advance(millis(PRESENCE_TTL_MS) + 1).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
@@ -252,8 +171,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_presence_is_written_at_most_once_a_presence_touch_every_ms() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         read(&app, &ada, "/api/social").await;
         let calls = record_calls(&app).await;
 
@@ -274,9 +192,7 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test(start_paused = true)]
     async fn r3210000_a_refused_request_refreshes_no_presence() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         advance(millis(PRESENCE_TTL_MS) + 1).await;
 
@@ -284,8 +200,7 @@ mod r3210000_presence_on_every_request {
         for _ in 0..API_REQUESTS_PER_MINUTE {
             assert!(app.limiter.allow(&account_key(&bea.id), now_ms()));
         }
-        let (status, body) = api(&app, "GET", "/api/social", &bea.token, Value::Null).await;
-        assert_eq!(status, 429, "{body}");
+        api_expect(429, &app, "GET", "/api/social", &bea.token, Value::Null).await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
 
         let (status, _, body) = call(&app, "GET", "/api/social", Some("not-a-token"), Value::Null).await;
@@ -300,10 +215,8 @@ mod r3210000_presence_on_every_request {
         let banned = seeded(&app, 2, "Ban", "banned").await;
 
         for who in [&pending, &banned] {
-            // A route open to every signed-in account, and one the gate refuses it.
             api(&app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-            let (status, body) = api(&app, "GET", "/api/social", &who.token, Value::Null).await;
-            assert_eq!(status, 403, "{body}");
+            api_expect(403, &app, "GET", "/api/social", &who.token, Value::Null).await;
         }
         let presence = fake(&app).lock().await.tables.social.presence.clone();
         assert!(!presence.contains_key(&pending.id), "{presence:?}");
@@ -312,40 +225,19 @@ mod r3210000_presence_on_every_request {
 
     #[tokio::test]
     async fn r3210000_no_request_counts_while_the_terms_are_owed_and_the_next_after_agreeing_does() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         // The terms changed since Bea agreed: she holds no agreement to the version in force.
-        fake(&app)
-            .lock()
-            .await
-            .tables
-            .terms_acceptances
-            .retain(|row| row.profile_id != bea.id);
+        fake(&app).lock().await.tables.terms_acceptances.retain(|row| row.profile_id != bea.id);
         befriend(&app, &ada, &bea).await;
 
         read(&app, &bea, "/api/social").await;
         assert_eq!(status_of(&app, &ada, &bea).await, "offline");
-        assert!(
-            !fake(&app)
-                .lock()
-                .await
-                .tables
-                .social
-                .presence
-                .contains_key(&bea.id)
-        );
+        assert!(!fake(&app).lock().await.tables.social.presence.contains_key(&bea.id));
 
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/account/consent",
-            &bea.token,
-            json!({ "termsVersion": TERMS_VERSION }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/account/consent", &bea.token, json!({ "termsVersion": TERMS_VERSION }))
+                .await;
         assert_eq!(status, 200, "{body}");
-        // Agreeing cleared the touch's mark: the next request counts at once, not a period later.
         read(&app, &bea, "/api/social").await;
         assert_eq!(status_of(&app, &ada, &bea).await, "online");
     }

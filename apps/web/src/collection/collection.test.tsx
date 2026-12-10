@@ -172,6 +172,8 @@ describe("#1307 setCompletions", () => {
       [0, 0],
       // And Felinors vs Humans (#5222).
       [0, 0],
+      // And Stinkyscape++ (#5677).
+      [0, 0],
     ]);
     expect(sets[0]?.cards.map((card) => [card.def.id, card.owned])).toEqual([
       ["core-001", true],
@@ -425,6 +427,69 @@ describe("R3734000 the Cards tab: search, filters, sorts and ownership over one 
       expect(screen.queryByTestId(T.filtersSheet)).toBeNull();
       // The count of what is on shows on the button.
       expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+    } finally {
+      restore();
+    }
+  });
+
+  it("R3734000 excluding a cost chip in the sheet counts it on the Filters button", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "mixed");
+      fireEvent.click(screen.getByTestId(dialogTestid.close));
+      expect(screen.queryByTestId(T.filtersSheet)).toBeNull();
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      narrows((def) => costBucket(def.cost) !== bucket);
+    } finally {
+      restore();
+    }
+  });
+
+  it("R3734000 a cost chip cycles include, exclude, off on the Filters button", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "mixed");
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(chip);
+      expect(chip).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByTestId(T.filtersOpen).textContent).toBe("Filters");
+      expect(shown()).toEqual(expected(() => true));
+    } finally {
+      restore();
+    }
+  });
+
+  it("R3734000 Clear filters turns the Filters button off after an excluded cost chip", () => {
+    const restore = stubTabletNarrow(true);
+    try {
+      mount();
+      fireEvent.click(screen.getByTestId(T.filtersOpen));
+      const sheet = screen.getByTestId(T.filtersSheet);
+      const bucket = costBucket(SAMPLE[0]?.cost ?? 0);
+      const chip = within(sheet).getByTestId(filterCostId(bucket));
+      fireEvent.click(chip);
+      fireEvent.click(chip);
+      fireEvent.click(screen.getByTestId(dialogTestid.close));
+      expect(screen.getByTestId(T.filtersOpen)).toHaveTextContent("Filters · 1");
+      fireEvent.click(screen.getByTestId(DB_FILTER_CLEAR));
+      expect(screen.getByTestId(T.filtersOpen).textContent).toBe("Filters");
+      expect(shown()).toEqual(expected(() => true));
     } finally {
       restore();
     }
@@ -1344,7 +1409,7 @@ describe("R1655000 a card in context", () => {
     fireEvent.click(rung(VERSION_SET_SHOWCASE_ID));
     expect(readCardPicks(MAX)).toEqual({ fullArt: VERSION_SET_SHOWCASE_ID });
     expect(large().getAttribute("data-version")).toBe(VERSION_SET_SHOWCASE_ID);
-    expect(large().getAttribute("data-showcase")).toBe("classic");
+    expect(large().getAttribute("data-set-look")).toBe("classic");
     expect(large().querySelector(".card-text")).not.toBeNull();
     // Choosing Out of frame cuts its subject out over the frame, its words kept.
     fireEvent.click(rung(VERSION_OUT_OF_FRAME_ID));

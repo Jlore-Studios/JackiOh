@@ -2,7 +2,6 @@
 import type { CardType } from "./CardType";
 
 /**
- * R4589000, R4592000: one face-up play in the log: what was played, on which face, as which type,
- * whether it was Chinese (R1300), and on which player-turn (`GameState.turn`).
+ * R4589000, R4592000: one face-up play: what, face, type, Chinese (R1300), player-turn.
  */
 export type FaceUpPlay = { defId: string, radiant: boolean, type: CardType, chinese?: true, turn: number, };

@@ -1,14 +1,8 @@
-//! S #117 Core System (SPEC §8.10 row S 117; §2.4, §6.3 Bounce, R13, R78, R1839000, R1848004): (3)
-//! Spell, Epic.
-//!   Base:    "Bounce all permanents. Overload ({loss})." — 2.
-//!   Radiant: "Bounce all enemy permanents. Overload ({loss})." — 2.
-//!
-//! Engine: `bounce_all` over both rows of both sides (ST-S14-6): every permanent on the field, each
-//! pile's top and every backrow card, face-down ones included (R13), back to its controller's hand,
-//! reset (R78), a token vanishing and a full hand burning the rest (§2.4); a Dormant card is out of
-//! reach (R1839000), and so is one Immune to Spells. Then `next_turn_mana` of minus `loss` on its
-//! caster (R1848004): their next refresh gives their max mana less it, never below 0, a badge both
-//! seats read.
+//! S #117 Core System (SPEC §8.10 row S 117; §2.4, §6.3 Bounce, R13, R78, R1839000, R1848004).
+//! `bounce_all` over both rows of both sides (ST-S14-6): every permanent, face-down ones included
+//! (R13), back to its controller's hand, reset (R78); a Dormant card or one Immune to Spells is out of
+//! reach. Then `next_turn_mana` of minus `loss` on its caster: their next refresh gives their max mana
+//! less it, never below 0, a badge both seats read.
 
 use jackioh_engine::prelude::*;
 
@@ -33,22 +27,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #117 Core System — SPEC §8.10 row S 117, BUILD M12 row S 117.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CORE_SYSTEM: &str = "stinkyscape-117";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: A Unit token.
-    const FILLER: &str = "core-005";
 
     fn refresh_label(s: &Scenario, viewer: PlayerId, of: PlayerId) -> Option<String> {
         let view = s.view(viewer);

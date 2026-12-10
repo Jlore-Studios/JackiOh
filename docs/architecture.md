@@ -243,12 +243,19 @@ branch) and `jackioh-staging` at staging.jackioh.com (staging, from main, behind
 `docs/deploy-cloudflare.md` is the runbook and `apps/edge/README.md` the Worker's contract. Four
 things in it are not obvious:
 
-- **The site and the server share an origin.** Every path but `/api/*` and `/ws/*` is a static file
-  from `apps/web/dist`, served without running any Worker code (`assets.run_worker_first`). Those two
-  prefixes reach `apps/edge`'s Worker, which hands them to one container running
-  `crates/server/Dockerfile`'s image, so `VITE_SERVER_HTTP_URL` is the site's own origin and the
-  CSP's `connect-src` names only the site, its socket, Supabase and Google's own sign-in button
-  (`https://accounts.google.com/gsi/`, R2983000).
+- **The site and the server share an origin.** Every path but `/api/*`, `/ws/*` and the engine's
+  module (`/assets/*.wasm-*.br`, #3183) is a static file from `apps/web/dist`, served without running
+  any Worker code (`assets.run_worker_first` lists those three routes). The Worker serves the module
+  from the `ASSETS` binding with its stored `Content-Encoding: br`. `/api/*` and `/ws/*` reach
+  `apps/edge`'s Worker, which hands them to one container running `crates/server/Dockerfile`'s image,
+  except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
+  and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
+  when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
+  itself is never cached. A path no route of the server's answers (a scanner's `/api/.env`) the Worker
+  answers 404 itself, by the route list the server writes to `apps/edge/src/serverRoutes.ts`, so it
+  starts no container (R6003000); `apps/edge/README.md` has the rest. So `VITE_SERVER_HTTP_URL` is the site's
+  own origin and the CSP's `connect-src` names only the site, its socket, Supabase and Google's own
+  sign-in button (`https://accounts.google.com/gsi/`, R2983000).
 - **One container, which sleeps.** The server holds every live match in memory (§4.1), so every
   request reaches the same instance (`max_instances: 1`), placed in eastern North America beside
   Supabase. After five minutes (`SLEEP_AFTER`, `apps/edge/src/index.ts`) with no request and no open
@@ -465,7 +472,9 @@ What this buys, in the order it will be needed:
    (SPEC §9.11, R376). The fold is the instrumentation; nothing is added to the state or the log.
    The record is folded into the card statistics' totals as it is written (R1044000): a card's tallies
    are integer columns of `card_tallies` the fold adds to in SQL without reading them back, and the
-   snapshot every figure is cut from reads them alone (R5366000, migration 0106).
+   snapshot every figure is cut from reads them alone (R5366000, migration 0106); a version's rows are
+   rolled up into one per play version, and deleted, once no figure reads it per version (R5368000,
+   migration 0107).
 4. **Replays for free.** A player's replay of their own game, and a friend's replay of one shared with
    them (SPEC §9.5), are folds of the kept log, sent as one seat's views.
 
@@ -870,7 +879,7 @@ step that is not yet implemented says which BUILD task delivers it.
 6. **Seed the catalog.** `target/release/jackioh-server seed-catalog`. It writes the catalog compiled
    into the binary, `crates/cards/catalog.json` (BUILD M4-T1, M9-T1). Check `select count(*) from public.cards;` → the entries
    `cargo jackioh catalog check` counts on its second line (`<n> entries (<cards> cards + <tokens> tokens)`:
-   every card and token of the nine shipped sets, spec §8) and `select app.catalog_version();` → your
+   every card and token of the ten shipped sets, spec §8) and `select app.catalog_version();` → your
    `CATALOG_VERSION`, the latest card patch's version (R388).
    In the same transaction it writes the cosmetics registry compiled in, `crates/shared/cosmetics.json`
    (R1295000), into `public.cosmetics`: `select count(*) from public.cosmetics;` → 12. Before its

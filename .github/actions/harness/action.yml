@@ -3,7 +3,7 @@
 # runner platform, then cached, so a job whose binary is cached sets up no toolchain at all; a
 # miss sets up the Go that bot/go/go.mod pins, builds (seconds: the standard library is the only
 # dependency) and saves the binary for the next job. It works the same on GitHub's runners and the
-# machines' self-hosted ones (bot/machine/README.md).
+# machines' self-hosted ones (bot/archive/aws-machine/README.md).
 #
 # The binary finds the repository from the directory it runs in (the first one up holding
 # .harness/config.json), so the bot's steps keep `working-directory: bot`. A job that checks out

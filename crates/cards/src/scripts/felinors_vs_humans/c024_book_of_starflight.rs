@@ -1,22 +1,15 @@
-//! SPEC §8.14 FvH #24 Book of Starflight. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Summon a Dormant Starship with {pieces|random Starship Piece|random Starship Pieces} fused
-//!            into it." — 2
-//!   Radiant: "Summon a Dormant Starship with {pieces|random Radiant Starship Piece|random Radiant Starship
-//!            Pieces} fused into it." — 2
-//!
-//! R5253000 (FV2 #24): one generic Dormant Starship hull (`DORMANT_STARSHIP_DEF_ID`), summoned the way S+
-//! #155 The Far Vagabond summons its Terminus Starship (`summon_starships`, R3539001), holding the declared
-//! `pieces` (R386) drawn from the Starship Piece pool (`query::starship_pieces()`, R1878000) as it
-//! resolves, each draw through the run's tally (R3563000). Nothing pauses this list, so the hook draws
-//! them. With no empty zone (an empty Locked one counts, R5380001) nothing is summoned and nothing is drawn
-//! (R129). It launches by hand at its usual price (R1852003). The Radiant face's hull and pieces are
-//! Radiant (the hull's two faces are alike, R349).
+//! SPEC §8.14 FvH #24 Book of Starflight.
+//! R5253000: one generic Dormant Starship hull (`DORMANT_STARSHIP_DEF_ID`), summoned as `summon_starships`
+//! (R3539001), holding `pieces` (R386) drawn from the Starship Piece pool (R1878000) as it resolves, each
+//! draw through the run's tally (R3563000); nothing pauses this list, so the hook draws them. No empty zone
+//! (an empty Locked one counts, R5380001): nothing summoned, nothing drawn (R129). It launches by hand at
+//! its usual price (R1852003). Radiant: hull and pieces Radiant (the hull's faces alike, R349). R5344000:
+//! the hull takes both pieces when the first, S #177, makes it Immutable, since the summon made the hull.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-024";
 
-/// R5253000: the hull and its `pieces` random Starship Pieces, the draw skipped when no zone is empty.
 fn starflight(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -54,19 +47,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #24 Book of Starflight — SPEC §8.14 row 24 (R5253000, R1878000, R3539001, R129, R1852003).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
+    const CLOAKING_MODULE: &str = "stinkyscape-177";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -82,6 +70,28 @@ mod tests {
 
     fn prints_piece(def_id: &str) -> bool {
         has_keyword(&crate::card_def(def_id).base.keywords, KeywordKind::StarshipPiece)
+    }
+
+    /// R129: every unit and backrow zone of p1's taken: no hull, no piece drawn.
+    fn fills_no_zone(radiant: bool) {
+        let field = vec![json!(BODY); UNIT_ZONES as usize];
+        let backrow = vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize];
+        let mut s = scenario(json!({
+            "seed": "starflight-full",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": field,
+                "backrow": backrow,
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        let before = s.state().rng_cursor;
+        s.play(ID, json!({}));
+        assert!(dormant_starship_of(s.state(), P1).is_none());
+        assert_eq!(s.state().rng_cursor, before);
+        s.expect_in_zone(ID, "graveyard");
     }
 
     mod base {
@@ -111,6 +121,25 @@ mod tests {
         }
 
         #[test]
+        fn r5344000_cloaking_module_drawn_first_still_leaves_the_second_piece() {
+            let seed = seed_where("starflight-cloak", |seed| {
+                let mut s = holding(false, seed);
+                s.play(ID, json!({}));
+                starship_pieces_of(&the_ship(&s))
+                    .first()
+                    .is_some_and(|piece| piece.def_id == CLOAKING_MODULE)
+            });
+            let mut s = holding(false, &seed);
+            s.play(ID, json!({}));
+            let ship = the_ship(&s);
+            assert!(is_immutable(s.state(), &ship), "Cloaking Module made the hull Immutable");
+            let pieces = starship_pieces_of(&ship);
+            assert_eq!(pieces.len(), 2, "{seed}: {pieces:?}");
+            assert_eq!(pieces[0].def_id, CLOAKING_MODULE);
+            assert!(prints_piece(&pieces[1].def_id), "{}", pieces[1].def_id);
+        }
+
+        #[test]
         fn r1852003_it_launches_by_hand_at_its_usual_price() {
             let mut s = holding(false, "starflight-launch");
             s.play(ID, json!({}));
@@ -125,18 +154,7 @@ mod tests {
 
         #[test]
         fn r129_with_no_open_zone_it_summons_nothing_and_draws_nothing() {
-            let field = vec![json!(BODY); UNIT_ZONES as usize];
-            let backrow = vec![json!({ "def": TRAP, "faceUp": false }); BACKROW_ZONES as usize];
-            let mut s = scenario(json!({
-                "seed": "starflight-full",
-                "p1": { "hand": [ID, FILLER], "field": field, "backrow": backrow, "library": filler(4), "mana": 10 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            let before = s.state().rng_cursor;
-            s.play(ID, json!({}));
-            assert!(dormant_starship_of(s.state(), P1).is_none());
-            assert_eq!(s.state().rng_cursor, before);
-            s.expect_in_zone(ID, "graveyard");
+            fills_no_zone(false);
         }
 
         #[test]
@@ -150,6 +168,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r129_with_no_open_zone_it_summons_nothing_and_draws_nothing() {
+            fills_no_zone(true);
+        }
 
         #[test]
         fn r5253000_the_pieces_fused_are_radiant() {

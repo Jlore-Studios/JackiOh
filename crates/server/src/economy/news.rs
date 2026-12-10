@@ -1,21 +1,17 @@
-//! News (SPEC §14.13, #2875): every shipped patch and every alert, each with one reward an account
-//! claims once.
+//! News (SPEC §14.13): every shipped patch and every alert, each with one reward an account claims
+//! once.
 //!
-//! - The entries are data, `crates/server/news.json`, compiled in like the quest pool, oldest first,
-//!   and [`parse`] is its check: a slug id, a title, a summary of at most
-//!   `NEWS_SUMMARY_MAX_SENTENCES` sentences, an RFC 3339 `postedAt`, a patch's version in
-//!   `patches.json`, and a reward of a known kind ([[R2875003]]). The server refuses to boot on a
-//!   file that fails it.
+//! - The entries are data, `crates/server/news.json`, compiled in like the quest pool, oldest first;
+//!   [`parse`] checks them ([[R2875003]]) and the server refuses to boot on a file that fails it.
 //! - An entry lives `NEWS_TTL_DAYS` from its `postedAt`, on the server's clock ([`live_at`],
 //!   [[R2875001]]); [`board`] is what `GET /api/news` and a claim answer.
 //! - A claim ([`claim_news_once`], [[R2875000]]) pays the reward as ledger rows with the reason
 //!   `news` and writes migration 0077's `news_claims` row, once per account and entry. Unread is
-//!   unclaimed ([[R2875002]]). Claim all ([`claim_all_news_once`], [[R3191000]]) is one spend that
-//!   claims every unclaimed entry in one transaction, a few statements whatever their number.
-//! - A post a dev wrote from the dev dashboard (migration 0080's `news_posts`, [[R3074003]]) stands
-//!   on the board beside the file's entries for the same days, an alert with no reward: its claim
-//!   marks it read and pays nothing. [`post_problems`] is its check, the file's own rules for a
-//!   title and a summary, and a length cap on each.
+//!   unclaimed ([[R2875002]]). Claim all ([`claim_all_news_once`], [[R3191000]]) claims every
+//!   unclaimed entry in one spend and one transaction, a few statements whatever their number.
+//! - A dev's post from the dashboard (migration 0080's `news_posts`, [[R3074003]]) stands on the board
+//!   beside the file's entries for the same days, an alert with no reward: its claim marks it read
+//!   and pays nothing. [`post_problems`] is its check.
 //!
 //! Nothing here checks `ECONOMY_LIVE` (§14.12): the claim's route refuses while it is off. Every
 //! number is read through its [`crate::config`] constant (CLAUDE.md rule 9).
@@ -63,8 +59,8 @@ impl NewsKind {
 
 /// R2875003: an entry's one reward, from what the economy already grants (§14): Jlore (§14.1), an
 /// unopened card pack, a set's or the global one (§14.3), a card token, a cosmetic token of a tier
-/// (§14.5) or an unopened cosmetic pack (§14.6). A card pack's set ships (R1420), and a cosmetic
-/// token is Rare, Epic or Legendary, as the cycle pays them.
+/// (§14.5) or an unopened cosmetic pack (§14.6). A card pack's set ships (R1420); a cosmetic token is
+/// Rare, Epic or Legendary, as the cycle pays them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NewsReward {
     Jlore,
@@ -75,7 +71,7 @@ pub enum NewsReward {
 }
 
 impl NewsReward {
-    /// What the reward pays: its kind's named amount.
+    /// Its kind's named amount.
     pub fn amount(self) -> i64 {
         match self {
             NewsReward::Jlore => NEWS_REWARD_JLORE,
@@ -114,7 +110,7 @@ pub struct NewsEntry {
     pub version: Option<String>,
     /// The English title the client shows as sent.
     pub title: String,
-    /// The English summary the client shows as sent, `NEWS_SUMMARY_MAX_SENTENCES` sentences at most.
+    /// The English summary the client shows as sent, at most `NEWS_SUMMARY_MAX_SENTENCES` sentences.
     pub summary: String,
     /// When it was posted, in milliseconds.
     pub posted_at: i64,
@@ -184,9 +180,8 @@ pub fn patch_records() -> Result<Vec<PatchRecord>, String> {
     serde_json::from_str(PATCHES_JSON).map_err(|cause| format!("patches.json is not a patch list: {cause}"))
 }
 
-/// R2875003: the reward of an entry whose author named none: a global card pack for a patch that
-/// adds or reprints cards ([`PatchRecord::adds_or_reprints_cards`]), and Jlore for the rest, any
-/// other patch and every alert.
+/// R2875003: the reward of an entry whose author named none: a global card pack for a patch that adds
+/// or reprints cards ([`PatchRecord::adds_or_reprints_cards`]), Jlore for every other entry.
 pub fn default_reward(kind: NewsKind, record: Option<&PatchRecord>) -> NewsReward {
     match (kind, record) {
         (NewsKind::Patch, Some(record)) if record.adds_or_reprints_cards() => {
@@ -243,8 +238,9 @@ fn reward_of(raw: &RawReward) -> Result<NewsReward, String> {
     Ok(reward)
 }
 
-/// R2875003: the news file's entries, oldest first, or everything wrong with it, one problem each,
-/// naming its entry's id, joined with `"; "`.
+/// R2875003: the news file's entries, oldest first: a slug id, a title, a summary of at most
+/// `NEWS_SUMMARY_MAX_SENTENCES` sentences, an RFC 3339 `postedAt`, a patch's version in `patches.json`
+/// and a reward of a known kind. Else every problem, each naming its entry's id, joined with `"; "`.
 pub fn parse(json: &str) -> Result<Vec<NewsEntry>, String> {
     let file: NewsFile =
         serde_json::from_str(json).map_err(|cause| format!("news.json is not a news file: {cause}"))?;
@@ -335,17 +331,17 @@ pub fn shipped() -> Result<Vec<NewsEntry>, String> {
     parse(NEWS_JSON)
 }
 
-/// R2875001: an entry is live from its `postedAt` until `NEWS_TTL_DAYS` after it, on the server's
-/// clock: before it, it is not posted yet, and after it, it has expired, claimed or not.
+/// R2875001: live from its `postedAt` until `NEWS_TTL_DAYS` after it, on the server's clock: before,
+/// not posted yet; after, expired, claimed or not.
 pub fn live_at(entry: &NewsEntry, now: i64) -> bool {
     entry.posted_at <= now && now < entry.posted_at.saturating_add(NEWS_TTL_DAYS * MS_PER_DAY)
 }
 
 /// R3074003: everything wrong with a post's title and summary, one problem each, as `news.json`'s
-/// entries are checked ([[R2875003]]): a title that is not empty, a summary that ends a sentence and
-/// holds 1 to `NEWS_SUMMARY_MAX_SENTENCES` of them, each within its length cap
-/// (`NEWS_POST_TITLE_MAX_CHARS`, `NEWS_POST_SUMMARY_MAX_CHARS`), and no control character in
-/// either, so a post is one line of plain text. Both are read as given, trimmed by the caller.
+/// entries are checked ([[R2875003]]): a non-empty title, a summary that ends a sentence and holds 1 to
+/// `NEWS_SUMMARY_MAX_SENTENCES` of them, each within its cap (`NEWS_POST_TITLE_MAX_CHARS`,
+/// `NEWS_POST_SUMMARY_MAX_CHARS`), and no control character, so a post is one line of plain text. Both
+/// are read as given, trimmed by the caller.
 pub fn post_problems(title: &str, summary: &str) -> Vec<String> {
     let mut problems = Vec::new();
     if title.is_empty() {
@@ -376,22 +372,21 @@ pub fn post_problems(title: &str, summary: &str) -> Vec<String> {
     problems
 }
 
-/// R3074003, R2875001: the earliest `posted_at` a post may have and still stand at `now`, the
-/// first millisecond of the `NEWS_TTL_DAYS` before it: the `from` of `admin_posts_standing`.
+/// R3074003, R2875001: the earliest `posted_at` a post may have and still stand at `now`, the first
+/// millisecond of the `NEWS_TTL_DAYS` before it: `admin_posts_standing`'s `from`.
 pub fn posts_live_from(now: i64) -> i64 {
     now.saturating_sub(NEWS_TTL_DAYS * MS_PER_DAY) + 1
 }
 
-/// R3074003: whether a post stands at `now`: live for the days an entry is ([`live_at`]), and not
-/// taken down.
+/// R3074003: a post stands at `now` for the days an entry is live ([`live_at`]) unless taken down.
 pub fn post_live_at(post: &NewsPost, now: i64) -> bool {
     post.taken_down_at.is_none() && posts_live_from(now) <= post.posted_at && post.posted_at <= now
 }
 
-/// What `GET /api/news` and a claim answer: `{ news }`, the entries live at `now` and the posts
-/// standing at `now` ([[R3074003]]), newest first (of two posted at once, the one later in the file
-/// first, a post before an entry), each marked `claimed` when its id is in `claimed` ([[R2875002]]:
-/// the client counts the unclaimed ones and nothing else). A post is an alert whose `reward` is null.
+/// What `GET /api/news` and a claim answer: `{ news }`, the entries live and the posts standing at
+/// `now` ([[R3074003]]), newest first (of two posted at once, the one later in the file first, a post
+/// before an entry), each marked `claimed` when its id is in `claimed` ([[R2875002]]: the client
+/// counts the unclaimed ones and nothing else). A post is an alert whose `reward` is null.
 pub fn board(entries: &[NewsEntry], posts: &[NewsPost], claimed: &[String], now: i64) -> Value {
     let mut live: Vec<(i64, Value)> = posts
         .iter()
@@ -442,8 +437,8 @@ fn already_claimed() -> ApiError {
     ApiError::new(ApiErrorCode::Conflict, "That reward is already claimed.")
 }
 
-/// What `entry`'s reward pays the account, as its ledger's grant, its reason `news` and `ref` the
-/// entry's id (§14.11): Jlore in the wallet, every other reward in the inventory.
+/// `entry`'s reward as its ledger's grant, reason `news` and `ref` the entry's id (§14.11): Jlore in
+/// the wallet, every other reward in the inventory.
 enum NewsGrant {
     Jlore(JloreGrant),
     Item(InventoryGrant),
@@ -479,7 +474,7 @@ fn grant_of(profile_id: &str, entry: &NewsEntry, at: i64) -> NewsGrant {
     })
 }
 
-/// Pays `entry`'s reward ([`grant_of`]) to the account in `tx`.
+/// Pays `entry`'s reward ([`grant_of`]) in `tx`.
 async fn pay(tx: &mut Tx<'_>, profile_id: &str, entry: &NewsEntry, at: i64) -> Result<(), ApiError> {
     match grant_of(profile_id, entry, at) {
         NewsGrant::Jlore(grant) => {
@@ -496,8 +491,8 @@ async fn pay(tx: &mut Tx<'_>, profile_id: &str, entry: &NewsEntry, at: i64) -> R
     Ok(())
 }
 
-/// R3191000: pays every one of `entries`' rewards ([`grant_of`]) to the account in `tx`, one
-/// statement per ledger whatever their number, each entry still its own ledger row.
+/// R3191000: pays every one of `entries`' rewards ([`grant_of`]) in `tx`, one statement per ledger
+/// whatever their number, each entry still its own ledger row.
 async fn pay_all<'e>(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -516,13 +511,12 @@ async fn pay_all<'e>(
     Ok(())
 }
 
-/// R2875000: claims the news entry `news_id`'s reward for the account, once, under an optional
-/// `Idempotency-Key` (R2124000), in one transaction: right after the account's lock, before any
-/// check, a key already committed answers what it kept. An entry this build does not hold, or not
-/// posted yet, is 404; one past its `NEWS_TTL_DAYS` is 409 ([[R2875001]]), as is a second claim,
-/// which `news_claims`' key refuses whoever races it. A refusal pays nothing. R3074003: a dev's
-/// post is claimed as an entry is, paying nothing, and one taken down is 404. Answers [`board`]
-/// with the entry claimed.
+/// R2875000: claims the entry `news_id`'s reward for the account, once, under an optional
+/// `Idempotency-Key` (R2124000), in one transaction: right after the account's lock, before any check,
+/// a key already committed answers what it kept. An entry this build does not hold, or not posted
+/// yet, is 404; one past its `NEWS_TTL_DAYS` is 409 ([[R2875001]]), as is a second claim, which
+/// `news_claims`' key refuses whoever races it. A refusal pays nothing. R3074003: a dev's post is
+/// claimed as an entry, paying nothing; one taken down is 404. Answers [`board`] with it claimed.
 pub async fn claim_news_once(
     app: &App,
     profile_id: &str,
@@ -537,8 +531,8 @@ pub async fn claim_news_once(
     }
     let not_posted = || ApiError::new(ApiErrorCode::NotFound, "That news isn't posted.");
     let expired = || ApiError::new(ApiErrorCode::Conflict, "That news has expired.");
-    // R3074003: a news.json entry pays its reward; a dev's post, which a taken-down one is not, pays
-    // nothing, and its claim only marks it read.
+    // R3074003: a news.json entry pays its reward; a dev's post (not taken down) pays nothing, its
+    // claim only marking it read.
     let entry = app
         .news
         .iter()
@@ -576,12 +570,11 @@ pub async fn claim_news_once(
     Ok(Spent::Now(answer))
 }
 
-/// R3191000: Claim all, one spend: in one transaction, under the account's lock and after the
-/// replay of an `Idempotency-Key` already committed (R2124000), claims every entry live at `now`
-/// and every post standing at `now` that the account has not claimed, the same test
-/// [`claim_news_once`] puts to one ([`live_at`], [`post_live_at`]), and pays each entry's reward
-/// ([`pay_all`]). However many there are it costs the same few statements, where a claim each cost
-/// a request and a transaction each. Nothing left to claim writes nothing. Answers [`board`].
+/// R3191000: Claim all, one spend: in one transaction, under the account's lock and after the replay
+/// of an `Idempotency-Key` already committed (R2124000), claims every entry live and every post
+/// standing at `now` that the account has not claimed ([`live_at`], [`post_live_at`], as
+/// [`claim_news_once`] tests one) and pays each entry's reward ([`pay_all`]), in the same few
+/// statements however many. Nothing left to claim writes nothing. Answers [`board`].
 pub async fn claim_all_news_once(
     app: &App,
     profile_id: &str,
@@ -629,7 +622,7 @@ mod tests {
     use super::*;
     use jackioh_engine::wire::SetName;
 
-    /// One patch entry of the shipped file's shape, posted at `posted_at`.
+    /// A patch entry of the shipped file's shape.
     fn entry(id: &str, posted_at: i64, reward: NewsReward) -> NewsEntry {
         NewsEntry {
             id: id.to_string(),
@@ -775,7 +768,7 @@ mod tests {
         assert_eq!(board["news"][0]["postedAt"], at + 1);
     }
 
-    /// One post of the dashboard's, posted at `posted_at`.
+    /// A post of the dashboard's.
     fn post(id: &str, posted_at: i64, taken_down_at: Option<i64>) -> NewsPost {
         NewsPost {
             id: id.to_string(),

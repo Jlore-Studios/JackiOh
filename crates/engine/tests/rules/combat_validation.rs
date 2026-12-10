@@ -1,4 +1,4 @@
-//! Attack validation: §4.2 steps 1 to 3, §4.1, §6.1 and R5, R6, R7 (M2-T2).
+//! Attack validation: §4.2 steps 1-3, §4.1, §6.1, R5, R6, R7 (M2-T2).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -7,7 +7,7 @@ use crate::rules::fixtures::combat::{
     big_dfender, charger, deft_duelist, pacifist, plain, rusher, stacker, taunter, zero_attack,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, live, live_mut, new_game, next_nonce, past_the_mulligans as playing, put, slot,
+    events_of_type, live, live_mut, new_game, next_nonce, past_the_mulligans as playing, put, put_at, slot,
 };
 
 /// An attack action from p1.
@@ -28,7 +28,7 @@ fn on_hero(player: PlayerId) -> AttackTarget {
     AttackTarget::Hero { player }
 }
 
-/// §4.1: a unit that entered the field this turn is summoning sick.
+/// §4.1: a unit entering this turn is sick.
 fn make_sick(state: &mut GameState, unit: CardInstance) -> CardInstance {
     let turn = state.turn;
     let live = live_mut(state, &unit.id);
@@ -50,7 +50,7 @@ fn names(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// `why_cannot_attack` with the attacker as it stands now: its refusal, or `None`.
+/// `why_cannot_attack` on the live attacker.
 fn why(state: &GameState, attacker_id: &str, target: &AttackTarget) -> Option<String> {
     why_cannot_attack(state, &live(state, attacker_id), target)
         .err()
@@ -75,8 +75,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn lets_a_unit_that_has_been_on_the_field_since_last_turn_attack_a_unit_or_the_hero() {
         let mut state = new_game("legal-attack", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(why(&state, &attacker.id, &unit(&state, &defender.id)), None);
         assert_eq!(why(&state, &attacker.id, &on_hero(P2)), None);
@@ -91,15 +91,10 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r6_refuses_a_unit_that_has_already_acted_this_turn_while_deft_duelist_may_still_attack() {
         let mut state = new_game("exertion-spent", None);
-        let attacked = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let switched = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
-        let duelist = put(
-            &mut state,
-            &deft_duelist.id,
-            slot(P1, Row::Units, 3),
-            Default::default(),
-        );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let attacked = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let switched = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let duelist = put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 3));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &attacked.id).exertion.attacked = true;
         assert_eq!(
@@ -112,14 +107,14 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &attacked.id).is_empty());
 
-        // R6: switching to Attack Position spends the turn's exertion too.
+        // R6: switching to Attack spends it too.
         live_mut(&mut state, &switched.id).exertion.switched = true;
         assert_eq!(
             why(&state, &switched.id, &unit(&state, &defender.id)),
             refused("that unit has already acted this turn")
         );
 
-        // R49: Deft Duelist has two exertions, one attack and one switch.
+        // R49: Deft Duelist has two exertions: attack and switch.
         live_mut(&mut state, &duelist.id).exertion.switched = true;
         assert_eq!(why(&state, &duelist.id, &unit(&state, &defender.id)), None);
         live_mut(&mut state, &duelist.id).exertion.attacked = true;
@@ -132,8 +127,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r6_refuses_a_unit_in_defense_position() {
         let mut state = new_game("defense-position", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &attacker.id).position = Some(Position::Def);
         assert_eq!(
@@ -153,25 +148,15 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn refuses_a_summoning_sick_unit_without_rush_or_charge_4_1() {
         let mut state = new_game("summoning-sick", None);
-        let placed = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let sick = make_sick(&mut state, placed);
-        let placed = put(
-            &mut state,
-            &rusher.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 2));
         let sick_rusher = make_sick(&mut state, placed);
-        let placed = put(
-            &mut state,
-            &charger.id,
-            slot(P1, Row::Units, 3),
-            Default::default(),
-        );
+        let placed = put_at(&mut state, &charger.id, slot(P1, Row::Units, 3));
         let sick_charger = make_sick(&mut state, placed);
-        let placed = put(&mut state, &plain.id, slot(P1, Row::Units, 4), Default::default());
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         let granted = make_sick(&mut state, placed);
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &sick.id, &unit(&state, &defender.id)),
@@ -183,11 +168,11 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &sick.id).is_empty());
 
-        // §6.1: Rush lifts sickness for unit targets, Charge for units and the hero.
+        // §6.1: Rush lifts sickness for units, Charge for the hero too.
         assert_eq!(why(&state, &sick_rusher.id, &unit(&state, &defender.id)), None);
         assert_eq!(why(&state, &sick_charger.id, &unit(&state, &defender.id)), None);
 
-        // A granted keyword counts the same as a printed one (§10.4).
+        // Granted counts as printed (§10.4).
         live_mut(&mut state, &granted.id)
             .granted_keywords
             .push(Keyword::Rush);
@@ -197,14 +182,9 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r7_refuses_a_unit_with_0_attack() {
         let mut state = new_game("zero-attack", None);
-        let zero = put(
-            &mut state,
-            &zero_attack.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let drained = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let zero = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 1));
+        let drained = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &zero.id, &unit(&state, &defender.id)),
@@ -216,7 +196,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &zero.id).is_empty());
 
-        // A 3/3 whose attack was dragged to 0 is refused the same way (§10.4 layer 4).
+        // A 3/3 at 0 attack is refused too (§10.4 layer 4).
         live_mut(&mut state, &drained.id).buffs.attack = -3;
         assert_eq!(
             why(&state, &drained.id, &unit(&state, &defender.id)),
@@ -229,19 +209,14 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r7_never_lets_big_d_fender_0_attack_be_an_attacker() {
         let mut state = new_game("big-dfender", None);
-        let big_d = put(
-            &mut state,
-            &big_dfender.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let big_d = put_at(&mut state, &big_dfender.id, slot(P1, Row::Units, 1));
         let radiant_big_d = put(
             &mut state,
             &big_dfender.id,
             slot(P1, Row::Units, 2),
             json_as(json!({ "radiant": true })),
         );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         for unit_id in [&big_d.id, &radiant_big_d.id] {
             assert_eq!(
@@ -254,7 +229,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
             );
             assert!(targets_of(&state, unit_id).is_empty());
 
-            // Not even with the sickness exemptions or a fresh turn's exertion.
+            // Not even with exemptions or a fresh exertion.
             let refreshed = live_mut(&mut state, unit_id);
             refreshed.granted_keywords.push(Keyword::Rush);
             refreshed.granted_keywords.push(Keyword::Charge);
@@ -267,13 +242,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         }
 
         let mut game = playing("big-dfender-actions");
-        let on_board = put(
-            &mut game,
-            &big_dfender.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        put(&mut game, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let on_board = put_at(&mut game, &big_dfender.id, slot(P1, Row::Units, 1));
+        put_at(&mut game, &plain.id, slot(P2, Row::Units, 1));
         assert!(!legal_actions(&game, P1).iter().any(|action| matches!(
             action,
             ActionBody::Attack { attacker_id, .. } if *attacker_id == on_board.id
@@ -283,13 +253,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn refuses_a_unit_with_cant_attack_6_1() {
         let mut state = new_game("cant-attack", None);
-        let stuck = put(
-            &mut state,
-            &pacifist.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let stuck = put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &stuck.id, &unit(&state, &defender.id)),
@@ -301,7 +266,7 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
         );
         assert!(targets_of(&state, &stuck.id).is_empty());
 
-        let granted = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
+        let granted = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         assert_eq!(why(&state, &granted.id, &unit(&state, &defender.id)), None);
         live_mut(&mut state, &granted.id)
             .granted_keywords
@@ -315,8 +280,8 @@ mod attack_validation_the_attacker_4_2_step_1_m2_t2 {
     #[test]
     fn r13_refuses_an_attack_by_a_card_dormant_under_a_stack_3_2() {
         let mut state = new_game("stack-dormant", None);
-        let under = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let under = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert_eq!(why(&state, &under.id, &unit(&state, &defender.id)), None);
 
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
@@ -348,9 +313,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn refuses_a_target_that_is_not_an_enemy() {
         let mut state = new_game("not-an-enemy", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let friend = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let friend = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &attacker.id, &unit(&state, &friend.id)),
@@ -374,21 +339,11 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn refuses_rush_against_the_hero_on_its_summon_turn_while_charge_may_hit_it_6_1() {
         let mut state = new_game("rush-vs-charge", None);
-        let placed = put(
-            &mut state,
-            &rusher.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 1));
         let sick_rusher = make_sick(&mut state, placed);
-        let placed = put(
-            &mut state,
-            &charger.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
+        let placed = put_at(&mut state, &charger.id, slot(P1, Row::Units, 2));
         let sick_charger = make_sick(&mut state, placed);
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             why(&state, &sick_rusher.id, &on_hero(P2)),
@@ -403,7 +358,7 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
             vec![defender.id.clone(), "hero-p2".to_string()]
         );
 
-        // The next turn the Rush unit is no longer sick and may go face.
+        // Next turn the Rush unit may go face.
         live_mut(&mut state, &sick_rusher.id).summoned_turn = None;
         assert_eq!(why(&state, &sick_rusher.id, &on_hero(P2)), None);
     }
@@ -411,14 +366,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn requires_a_taunt_unit_to_be_attacked_first_printed_or_granted_4_2_step_3() {
         let mut state = new_game("taunt-filter", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let bystander = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let wall = put(
-            &mut state,
-            &taunter.id,
-            slot(P2, Row::Units, 2),
-            Default::default(),
-        );
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let wall = put_at(&mut state, &taunter.id, slot(P2, Row::Units, 2));
 
         assert_eq!(
             why(&state, &attacker.id, &unit(&state, &bystander.id)),
@@ -431,8 +381,8 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         assert_eq!(why(&state, &attacker.id, &unit(&state, &wall.id)), None);
         assert_eq!(names(&state, &attacker.id), vec![wall.id.clone()]);
 
-        // A granted Taunt filters exactly the same way, and a Taunt on your own side does not.
-        let own = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
+        // A granted Taunt filters alike; your own side's does not.
+        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         live_mut(&mut state, &own.id)
             .granted_keywords
             .push(Keyword::Taunt);
@@ -451,9 +401,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         let mut state = new_game("defense-taunt", None);
         assert!(plain.base.keywords.is_empty());
 
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let bystander = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let defending = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let defending = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
 
         assert_eq!(
@@ -479,8 +429,8 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
         const { assert!(!LANE_RESTRICTED_ATTACKS) };
 
         let mut state = new_game("no-lane-restriction", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let far = put(&mut state, &plain.id, slot(P2, Row::Units, 5), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let far = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
 
         assert_eq!(why(&state, &attacker.id, &unit(&state, &far.id)), None);
         assert_eq!(
@@ -492,9 +442,9 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
     #[test]
     fn attack_targets_lists_exactly_the_legal_targets_4_2() {
         let mut state = new_game("attack-targets", None);
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let third = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let third = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
 
         assert_eq!(
             names(&state, &attacker.id),
@@ -514,8 +464,8 @@ mod attack_validation_the_target_4_2_steps_2_and_3_m2_t2 {
 #[test]
 fn r13_refuses_a_dormant_card_under_a_stack_as_a_target_too_3_2() {
     let mut state = playing("dormant-target");
-    let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-    let buried = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+    let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+    let buried = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     let mut top = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
     assert!(place_on_field(
         &mut state,
@@ -524,7 +474,7 @@ fn r13_refuses_a_dormant_card_under_a_stack_as_a_target_too_3_2() {
         json_as(json!({ "stack": true }))
     ));
 
-    // The pile's top is a legal target; the card underneath is not (§3.2 "not targetable").
+    // The pile's top is targetable, the card under it not (§3.2).
     assert_eq!(why(&state, &attacker.id, &unit(&state, &top.id)), None);
     assert_eq!(
         why(&state, &attacker.id, &unit(&state, &buried.id)),
@@ -542,23 +492,13 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn surfaces_each_refusal_as_the_error_of_an_attack_action() {
         let mut state = playing("attack-action-errors");
-        let spent = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let defending = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
-        let stuck = put(
-            &mut state,
-            &pacifist.id,
-            slot(P1, Row::Units, 3),
-            Default::default(),
-        );
-        let zero = put(
-            &mut state,
-            &zero_attack.id,
-            slot(P1, Row::Units, 4),
-            Default::default(),
-        );
-        let placed = put(&mut state, &plain.id, slot(P1, Row::Units, 5), Default::default());
+        let spent = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let defending = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let stuck = put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
+        let zero = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
+        let placed = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let sick = make_sick(&mut state, placed);
-        let enemy = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         live_mut(&mut state, &spent.id).exertion.attacked = true;
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
@@ -583,14 +523,9 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
         }
 
         let mut other = playing("attack-action-taunt");
-        let free = put(&mut other, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let bystander = put(&mut other, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        put(
-            &mut other,
-            &taunter.id,
-            slot(P2, Row::Units, 2),
-            Default::default(),
-        );
+        let free = put_at(&mut other, &plain.id, slot(P1, Row::Units, 1));
+        let bystander = put_at(&mut other, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut other, &taunter.id, slot(P2, Row::Units, 2));
         assert_eq!(
             why(&other, &free.id, &unit(&other, &bystander.id)),
             refused("a Taunt unit must be attacked first")
@@ -600,7 +535,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             refused("a Taunt unit must be attacked first")
         );
 
-        // A friendly target never reaches the validator: the action looks only among the enemy's.
+        // A friendly target never reaches the validator, which looks among the enemy's.
         assert_eq!(
             attack_via(&other, &free.id, "hero-p1").error,
             refused("no target hero-p1")
@@ -614,10 +549,10 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn resolves_a_legal_attack_and_refuses_the_same_attacker_twice_4_2_4_1() {
         let mut state = playing("attack-action-legal");
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let enemy = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
-        // The hero never strikes back (§4.3), so the attacker is still there for the second attempt.
+        // The hero never strikes back (§4.3), so the attacker survives to try again.
         let first = attack_via(&state, &attacker.id, "hero-p2");
         assert_eq!(first.error, None);
         assert_eq!(
@@ -637,37 +572,17 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
     #[test]
     fn never_lists_an_attack_that_why_cannot_attack_refuses_and_lists_every_one_it_allows() {
         let mut state = playing("legal-actions-agree");
-        let fresh = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default());
-        let placed = put(
-            &mut state,
-            &rusher.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        );
+        let fresh = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let placed = put_at(&mut state, &rusher.id, slot(P1, Row::Units, 2));
         make_sick(&mut state, placed);
-        put(
-            &mut state,
-            &pacifist.id,
-            slot(P1, Row::Units, 3),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &zero_attack.id,
-            slot(P1, Row::Units, 4),
-            Default::default(),
-        );
-        let defending = put(&mut state, &plain.id, slot(P1, Row::Units, 5), Default::default());
+        put_at(&mut state, &pacifist.id, slot(P1, Row::Units, 3));
+        put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 4));
+        let defending = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         live_mut(&mut state, &defending.id).position = Some(Position::Def);
 
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        put(
-            &mut state,
-            &taunter.id,
-            slot(P2, Row::Units, 2),
-            Default::default(),
-        );
-        let enemy_defending = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &taunter.id, slot(P2, Row::Units, 2));
+        let enemy_defending = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         live_mut(&mut state, &enemy_defending.id).position = Some(Position::Def);
 
         let listed: Vec<(String, String)> = legal_actions(&state, P1)
@@ -691,7 +606,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
             assert_eq!(why(&state, attacker_id, &target), None);
         }
 
-        // The other direction: every pair the validator allows is offered.
+        // And every pair the validator allows is offered.
         let attackers: Vec<CardInstance> = (0..5)
             .filter_map(|lane| {
                 state.players.p1.units[lane]
@@ -727,7 +642,7 @@ mod attack_validation_through_the_action_layer_9_3_m2_t2 {
         offered.sort();
         assert_eq!(offered, allowed);
 
-        // Only the Taunt units, and the sick Rush unit is among the attackers offered.
+        // Only Taunt units; the sick Rush unit is offered as an attacker.
         let distinct: IndexSet<&String> = listed.iter().map(|(_, target_id)| target_id).collect();
         assert_eq!(distinct.len(), 2);
         assert!(listed.iter().any(|(attacker_id, _)| *attacker_id == fresh.id));

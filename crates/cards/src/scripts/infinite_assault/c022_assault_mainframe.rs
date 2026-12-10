@@ -1,15 +1,11 @@
-//! SPEC §8.13 IA #22 Assault Mainframe ((4) Unit, Epic, 6/10 → 12/20), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Taunt\nAura: Your Created Units have +{buff}/+{buff}." (buff 2)
-//!   Radiant: "Taunt\nAura: Your Created Units have +{buff}/+{buff}." (buff 4)
-//!
-//! C+ #46 Felinor Flagbearer's aura over its controller's Units on the field, narrowed to the Created
-//! ones (R943), this one among them when it is Created. Taunt is the catalog's.
+//! SPEC §8.13 IA #22 Assault Mainframe (R4577000).
+//! C+ #46's aura over its controller's Units on the field, narrowed to the Created (R943), this one among
+//! them when it is Created.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-022";
 
-/// "Your Created Units have +N/+N".
 fn created_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -36,17 +32,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #22 Assault Mainframe — SPEC §8.13 row 22.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
 
     fn board(radiant: bool, created: bool) -> Scenario {
         scenario(json!({

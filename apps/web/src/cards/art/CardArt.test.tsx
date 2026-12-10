@@ -5,22 +5,16 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
 import { CardDefsProvider } from "../refContext.tsx";
 import { CardArt, artUrl, themeFor, type ArtManifest, type ArtShape, type CardArtProps } from "./index.ts";
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
+import { def } from "../../test/catalog.ts";
 
 afterEach(cleanup);
 
 const SHAPES: readonly ArtShape[] = ["portrait", "window", "arch", "notched", "oval", "strip", "frame"];
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** Render one card's art and return the `.cf-art` span, which must be the root CardArt draws. */
 function renderArt(id: string, over: Partial<CardArtProps> = {}): HTMLElement {

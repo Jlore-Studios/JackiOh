@@ -1,4 +1,4 @@
-# CI for JackiOh after v0.3.0 (#306, docs/v0.3.0/README.md §7): the essential checks on every pull
+# CI for JackiOh after v0.3.0 (#306, CLAUDE.md, CI): the essential checks on every pull
 # request, each job under eight minutes; everything slow or statistical runs once a day in super.yml.
 #
 # Branch protection and the bots' `required_checks` (.harness/config.json, .squishy/config.json)
@@ -7,34 +7,47 @@
 # summary job runs `if: !cancelled()`, never on plain `needs`: a required check SKIPPED because a
 # piece failed would count as passing. The pieces run side by side and each aims to finish under
 # eight minutes (ci-duration.yml opens an issue past ten, #73, #3785); a piece that grows is split further
-# (a higher count in scripts/ci-shards.toml, a new test binary, or a group of its own in
-# .github/ci/rust-test.toml, #3072), never folded back into one long job.
+# (a higher count in scripts/ci-shards.toml, a new test binary, or a group or build of its own in
+# .github/ci/rust-test.toml, #3072, #6040), never folded back into one long job.
 #
-#   rust       fmt and clippy; cargo test with the generated-types diff (V20); the release builds of
+#   rust       fmt and clippy; the test binaries built once per build, then run, with the
+#              generated-types diff (V20); the release builds of
 #              jackioh and jackioh-server, side by side, each made once for the run; the catalog,
-#              patches and spec checks and 200 fuzz seeds on that build of jackioh; on a pull
+#              patches and spec checks and 200 fuzz seeds on that build of jackioh (left to the fuzz
+#              slice when it plays them, #6032); on a pull
 #              request, the classifier (#1360, R1365000, R1370000): its kind and tier as labels, and
 #              its pending fragments held to what it does to the cards; when infra/ changed,
 #              its Terraform's fmt and validate (#1708), in the checks job; and in the merge queue
 #              (never on a pull request), the fuzz slice: the first 1,600 seeds of the daily
 #              plain and handicapped waves and 200 of its Duos wave, failing a change only for a
 #              seed that passes on its base (scripts/fuzz-slice.sh, the owner's call of 2026-11-25).
-#   web        the two WASM modules, side by side: the browser's, and the C module (crates/wasm/c),
+#              On a pull request alone, when its diff touches them (#6013, #6014): the daily fuzz at
+#              its daily size for a change to an invariant, a seam or the fuzz monitor (`rust (fuzz,
+#              daily size k/4)`), and the tests marked `#[ignore = "daily: …"]` in the Rust sources
+#              it changes (`rust (daily tests, changed)`).
+#   web        the two WASM modules, side by side: the browser's, restored from the cache when no
+#              Rust it is built from changed (#6032), and the C module (crates/wasm/c),
 #              the one a Roblox port translates (#2898), built for wasm32-unknown-unknown with its
 #              import section checked empty and its size in the job summary; the e2e client on the
 #              browser's, built once for the run; typecheck and eslint, of the Worker in front of
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
 #              tests; and promote-production.test.ts in a job of its own, only when what it tests
-#              changed. None of these jobs runs Cypress, so none downloads its binary.
+#              changed, as the audio tests and the fx and art convention tests are each when their
+#              folder changed (`web (audio)`, `web (fx, art)`, #6013). None of these jobs runs
+#              Cypress, so none downloads its binary.
 #   e2e smoke  Chrome only, specs 01, 06, 10, 13, 19, 46 and 47 (e2e/scripts/shard-specs.mjs SMOKE)
 #              against the release jackioh-server, in shards (scripts/ci-shards.toml's [e2e] smoke,
-#              four since #3764) that each boot their own server.
+#              four since #3764) that each boot their own server, plus the specs the change reaches
+#              within a budget; and the component specs the change edits or e2e/scripts/spec-map.json
+#              lists for a folder it changes, in one job (`e2e component (changed)`, #6013). On a
+#              pull request that adds an e2e or component spec, three runs of it, all of which must
+#              pass (`e2e smoke (new specs, run k/3)`, #6014).
 #   db         sql, the store contract and the deploy rehearsal against a real Postgres, each
 #              only when the pull request touches what it tests (scripts/ci-scope.sh's `db_sql`,
 #              `db_store` and `db_deploy`); a skip passes.
 #   bot selftest  the harness's suite (bot/go: gofmt, go vet, go test), its binary's start under both
-#              bots' configs, the Python suites of what stays Python (bot/machine, .github/hygiene)
+#              bots' configs, the Python suite of what stays Python (.github/hygiene)
 #              on Python 3.12 and 3.13, and actionlint over every workflow, only when the pull request
 #              touches what those read (the `changes` job's `bot`); a skip passes. It had a workflow
 #              of its own, bot-selftest.yml, that ran on every pull request (#1455).
@@ -45,10 +58,12 @@
 #
 # Not run per pull request (README §7): e2e on Electron (dropped), the AI gates, coverage, the
 # 13,200-seed fuzz runs and the Duos wave (the merge queue plays their first seeds, `rust (fuzz
-# slice k/K)`), `golden check` (cargo test replays the same traces),
+# slice k/K)`),
 # every e2e spec beyond the smoke list, the component specs, the web's audio, fx and asset tests,
 # the Rust tests marked `#[ignore = "daily: <why>"]` and the rest of each web sweep
-# apps/web/src/test/daily.ts holds back (many-game sweeps whose rule a cheaper test keeps here).
+# apps/web/src/test/daily.ts holds back (many-game sweeps whose rule a cheaper test keeps here);
+# but a pull request whose diff touches a fuzz invariant, a source that holds a daily test, or the
+# audio or fx layer runs that check itself, as above.
 # super.yml runs them daily, and opens an issue when they fail.
 #
 # A pull request that changes only files no job here reads (`scripts/ci-scope.sh` lists them: the
@@ -70,13 +85,21 @@
 # `true`, so that job runs on the pull request that adds it. ci-scope.test.ts and acceptance.rs
 # test the pull request's copy.
 # fmt and clippy run on `clippy`; each `rust (test …)` group on its own `rust_<scope>` line, which
-# follows the crate graph (a server-only change runs `rust (test server)` alone); the WASM modules
-# and the client build on `web` or `e2e`; the web's typecheck, lint and unit tests on `web`; e2e
+# follows the crate graph (a server-only change builds `rust (build tests server)` and runs the
+# server's `rust (test …)` jobs alone); the browser's WASM module and the client build on `web` or
+# `e2e` (the module also on every push to main, to keep its cache), the C module on `wasm_c`, the
+# crates it compiles (#6032); the web's typecheck, lint and unit tests on `web`; e2e
 # smoke on `e2e`; each db suite on its own `db_<suite>` line;
-# infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build, the
-# checks, fuzz 200 and the classifier run on `full`, whatever changed. A summary accepts a skip only
-# where the skipped piece's own line is exactly `false`, and the lines are held by
-# apps/web/src/net/ci-scope.test.ts and crates/tools/tests/acceptance.rs. A scoping mistake
+# infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build of
+# `jackioh`, the checks, fuzz 200 and the classifier run on `full`, whatever changed (`jackioh_build`
+# and `jackioh_checks`, lines only a push to main ever turns off, #6039); the release build of
+# `jackioh-server` on `e2e`, the job that boots it. A job-level `if:` cannot see `matrix`, so where
+# a job's matrix entries each have a line of their own (a `rust (test …)` job and its build, a db
+# suite, `web (audio)` and `web (fx, art)`, a release binary) the `changes` job builds the matrix
+# without the entries whose lines are `false`, and such an entry starts no job (#6084). A summary
+# accepts a skip only where the skipped piece's own line is exactly `false`, or the matrix it was
+# given is exactly empty, and the lines are held by apps/web/src/net/ci-scope.test.ts and
+# crates/tools/tests/acceptance.rs, the matrices by bot/tests/test_ci_matrix.py. A scoping mistake
 # still meets the push to main, which runs every piece the merge-queue build of the same commit
 # skipped, and the next morning's super run.
 #
@@ -98,8 +121,10 @@
 # artifact and runs only what the build skipped, never a piece the build just passed (#3564;
 # .github/ci/main_scope.py, which runs everything when it cannot tell, or when a file that keys the
 # caches main alone saves changed; the deploy rehearsal always runs, for the `deploy-image` a deploy
-# loads from this run: main_scope.py's ALWAYS). Either way the push run is the green push-to-main run the
-# promotions wait for (promote-staging.yml, promote-production.yml). A run here gets the smoke
+# loads from this run, and so does the release build of `jackioh`, which this run alone caches for
+# the classifier: main_scope.py's ALWAYS). Such a run repeats nothing the build passed, the checks
+# and fuzz 200 included, and does not wait at the runner gate (#6039). Either way the push run is the
+# green push-to-main run the promotions wait for (promote-staging.yml, promote-production.yml). A run here gets the smoke
 # list, as a pull request, stops once one of the five has failed (`queue-cancel-*`, at the end),
 # and cancels its own pull request's older builds, which the queue rebuilt and GitHub leaves running
 # (`queue-supersede`). The night bot's status loop goes sooner: once a job of a build fails for its
@@ -127,7 +152,15 @@ concurrency:
   # commit of main green for hours, and promote-production.yml, which takes only commits whose
   # push-to-main CI passed, had nothing to ship. On main a newer push waits behind the running one,
   # and GitHub keeps only the newest waiting, so main is green at most a run or two behind.
+  # That is for production's sake, and for what only a push run leaves behind (the caches, main's
+  # `jackioh` for the classifier, the `deploy-image`), not for a second proof of the commit: the
+  # merge queue's build is the proof, and a push run after a green one repeats none of it (#6039).
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Least privilege (#2629): a job's token reads the code and nothing else, and a job that needs more
+# (the run queries and cancels, the classifier's labels) names it in its own `permissions:`.
+permissions:
+  contents: read
 
 # No secret belongs in this file: SUPABASE_SECRET_KEY and CODE_PEPPER are the two that must never be
 # committed, which is why .gitignore carries `.env`. The catalog version is compiled into the binaries
@@ -161,16 +194,10 @@ jobs:
   # is set here, not in ci-scope.sh, because a bot-only diff is exactly the one ci-scope.sh answers
   # `full=false` for, and because .github/ is a path the bots may not change. Any doubt says `true`.
   #
-  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): a pull request's run
-  # and a push to `main` wait here, holding no runner, in the environment the repository variable
-  # CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required reviewer, the
-  # night bot's account, approves them: the status loop does once they have a slot, as only six CI
-  # and CD runs go at once, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
-  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
-  # the push to `main`, then pull requests'). Every other job of the run needs this one, so the whole
-  # run waits. A merge-queue build never waits (the queue builds three at once already), nor a
-  # dispatch (a person's). With the variable unset nothing waits: the name is empty, so the job
-  # has no environment.
+  # This job is not gated (#6038): it takes a third of a minute, and it is what says how big the run
+  # is. Its last step writes `jobs`, how many jobs that do work the run holds past it
+  # (.github/ci/matrix.py jobs), which the `gate` job below carries in its name.
+  #
   changes:
     name: what the change touches
     runs-on: ubuntu-latest
@@ -180,8 +207,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && vars.CI_GATE_ENVIRONMENT || '' }}
     outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
       full: ${{ steps.scope.outputs.full }}
       db: ${{ steps.scope.outputs.db }}
       db_sql: ${{ steps.scope.outputs.db_sql }}
@@ -196,29 +223,36 @@ jobs:
       rust_ai: ${{ steps.scope.outputs.rust_ai }}
       rust_ai_slow: ${{ steps.scope.outputs.rust_ai_slow }}
       rust_tools_wasm: ${{ steps.scope.outputs.rust_tools_wasm }}
+      jackioh_build: ${{ steps.scope.outputs.jackioh_build }}
+      jackioh_checks: ${{ steps.scope.outputs.jackioh_checks }}
+      daily_tests: ${{ steps.scope.outputs.daily_tests }}
+      fuzz_full: ${{ steps.scope.outputs.fuzz_full }}
       web: ${{ steps.scope.outputs.web }}
       web_promote: ${{ steps.scope.outputs.web_promote }}
+      web_audio: ${{ steps.scope.outputs.web_audio }}
+      web_fx: ${{ steps.scope.outputs.web_fx }}
       e2e: ${{ steps.scope.outputs.e2e }}
+      e2e_new: ${{ steps.scope.outputs.e2e_new }}
       infra: ${{ steps.scope.outputs.infra }}
+      wasm_c: ${{ steps.scope.outputs.wasm_c }}
       bot: ${{ steps.scope.outputs.bot }}
+      after_queue: ${{ steps.scope.outputs.after_queue }}
+      rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
       rust_test: ${{ steps.matrix.outputs.rust_test }}
+      rust_build_binaries: ${{ steps.matrix.outputs.rust_build_binaries }}
+      web_left_out: ${{ steps.matrix.outputs.web_left_out }}
+      db_suites: ${{ steps.matrix.outputs.db_suites }}
       web_unit_shards: ${{ steps.matrix.outputs.web_unit_shards }}
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
     steps:
+      # Every commit and tree, for the diffs below, but no old file contents: the full history (about
+      # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
+      # diff or `git show` needs is fetched when it is read.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # The sharded jobs' matrices (#3072): `rust-test`'s jobs from .github/ci/rust-test.toml and
-      # the crates' manifests, and every sharded job's count from scripts/ci-shards.toml, both the
-      # pull request's own copies. Unlike ci-scope.sh's, they cannot shrink its CI: a pattern in a
-      # group's `binaries` matches the targets its jobs run, and no count can skip a test or a spec.
-      # A group or a count it refuses fails this job, and with it every check.
-      - id: matrix
-        name: the sharded jobs' matrices (.github/ci/matrix.py)
-        run: |
-          python3 .github/ci/matrix.py matrix > "$RUNNER_TEMP/matrix.txt"
-          cat "$RUNNER_TEMP/matrix.txt" >> "$GITHUB_OUTPUT"
+          filter: blob:none
       # A merge group's diff is that of the pull requests in it: the queue's base to the group's head.
       # The base's copy of ci-scope.sh scopes it (#2986), `main`'s for a pull request and for a merge
       # group alike, so a pull request can never shrink its own CI: the base's copy runs every job when
@@ -272,8 +306,19 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
-                training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
+                # The super run's limits (#6079): bot/tests/test_super_limits.py holds it to its bounds.
+                scripts/super-limits.toml) bot=true ;;
+                # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py; the
+                # report-only findings' table (#6077, test_findings.py); what waits on a person
+                # (#6078, test_waiting.py).
+                scripts/failures.py | scripts/findings.py | scripts/waiting.py) bot=true ;;
+                # training/*.sh: bot/go/tests/human_alert_test.go holds each script that opens an
+                # issue for a person to assigning it (#6078); docs/repository-secrets.md is held to
+                # the workflows by bot/tests/test_repository_secrets.py.
+                training/*.sh | training/*.md | docs/issues-and-patches.md | docs/repository-secrets.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
+                # bot/go/tests/pipeline_owner_test.go holds the PIPELINE_OWNER variable there (#6036).
+                infra/github.tf | infra/README.md) bot=true ;;
               esac
             done
             echo "bot=$bot" | tee -a "$GITHUB_OUTPUT"
@@ -324,6 +369,62 @@ jobs:
           path: ${{ runner.temp }}/scope.lines
           if-no-files-found: error
           retention-days: 7
+      # The jobs' matrices (#3072): `rust-test`'s jobs from .github/ci/rust-test.toml and the
+      # crates' manifests, and every sharded job's count from scripts/ci-shards.toml, both the pull
+      # request's own copies. Unlike ci-scope.sh's, they cannot shrink its CI: a pattern in a
+      # group's `binaries` matches the targets its jobs run, and no count can skip a test or a spec.
+      # A group or a count it refuses fails this job, and with it every check.
+      #
+      # It reads the scope the step above wrote, final by now (on a push, after main_scope.py), and
+      # leaves out of a matrix every entry whose own lines are all exactly `false` (#6084): a
+      # `rust (test …)` group, a build, a db suite or a left-out web part that nothing in the change
+      # reaches starts no job. Before, each started a job whose first step read its line and skipped
+      # the rest: green in seconds, but each waited its turn for a runner, about 17 of them on a push
+      # to main after a queue build, and the summary waited for the last. Anything but an exact
+      # `false` keeps the entry, so a doubt never skips a test. A job whose matrix comes out empty is
+      # skipped by its own `if:` (an empty matrix is an error), and its summary accepts that skip only
+      # for an empty matrix. The matrices then join the scope's lines, for the count below.
+      - id: matrix
+        name: the jobs' matrices (.github/ci/matrix.py)
+        run: |
+          python3 .github/ci/matrix.py matrix "$RUNNER_TEMP/scope.lines" > "$RUNNER_TEMP/matrix.txt"
+          cat "$RUNNER_TEMP/matrix.txt" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/matrix.txt" >> "$RUNNER_TEMP/scope.lines"
+      # The run's size for the runner gate (#6038), from the lines the steps above wrote.
+      - id: jobs
+        name: how many jobs the run holds (.github/ci/matrix.py jobs)
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/ci/matrix.py jobs "$EVENT" "$RUNNER_TEMP/scope.lines" | tee -a "$GITHUB_OUTPUT"
+
+  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): on a pull request's
+  # run and a push to `main`, this job waits, holding no runner, in the environment the repository
+  # variable CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required
+  # reviewer, the night bot's account, approves it: the status loop does once the run fits the
+  # gate's budget of jobs, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
+  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
+  # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
+  # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy
+  # work needs this one, so the run waits past `changes` alone. It is skipped where those jobs are,
+  # on `full == 'false'`, so a run with only bot selftest to do never waits. A merge-queue build never
+  # waits (the queue builds three at once already), nor a dispatch (a person's): the job runs
+  # without an environment. Nor does a push to `main` whose merge-queue build passed (`changes`'
+  # `after_queue`, #6039): that build proved the commit, the run holds only what it skipped and what
+  # main always runs (about 31 runner-minutes on 2026-12-08), and staging and the caches wait on it,
+  # so it does not queue behind 55-job pull requests. A push the queue did not build, or one that
+  # runs everything (main_scope.py's RUN_ALL), waits as before. With the variable unset nothing waits.
+  gate:
+    name: runner gate (${{ needs.changes.outputs.jobs }} jobs)
+    needs: changes
+    if: ${{ needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && needs.changes.outputs.after_queue != 'true')) && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - env:
+          JOBS: ${{ needs.changes.outputs.jobs }}
+        run: echo "The run holds $JOBS jobs past changes."
 
   # ------------------------------------------------------------------------------------------------
   # rust
@@ -332,7 +433,7 @@ jobs:
   # The pure crates' purity is their clippy.toml (SURFACE §3), so clippy is the purity gate too.
   rust-lint:
     name: rust (fmt, clippy)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.clippy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -344,111 +445,121 @@ jobs:
       - name: cargo fmt --check
         run: cargo fmt --check
       # Also after a formatting failure, so one run reports both. Clippy builds the whole workspace
-      # (V1, docs/v0.3.0/README.md §6), and each pure crate's clippy.toml is rule 4's ban (V2).
+      # (V1, docs/v0.3.0/SURFACE.md §0), and each pure crate's clippy.toml is rule 4's ban (V2).
       - name: cargo clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   # Every crate's tests: the engine's rules and golden replay, every card, the AI's units, the server
-  # on the fake store, the tools. The groups are .github/ci/rust-test.toml's, whose header says how
-  # each is split and why (one job compiling the whole workspace took 14 minutes); the `changes`
-  # job's `matrix` step expands them (.github/ci/matrix.py, #3072), one job for each test target a
-  # group's pattern matches (the engine's `rules*`) and, in each, one job for each shard of
-  # scripts/ci-shards.toml's count. Both can grow with no edit under .github/, so the night bot splits
-  # a slow group on its own: a new `rules_<n>` binary, or a higher count. A sharded group's jobs run
-  # the tests whose names hash to each (`matrix.py shard`), every test in exactly one of them.
+  # on the fake store, the tools. The groups and builds are .github/ci/rust-test.toml's, whose header
+  # says how each is split and why; the `changes` job's `matrix` step expands them
+  # (.github/ci/matrix.py, #3072). Each build compiles its groups' test binaries once, runs their doc
+  # tests and uploads the binaries (#6040: before, every job compiled its group again, 96 of 151
+  # runner-minutes); each `rust (test …)` job downloads its build's and runs its groups, or one
+  # shard of a group of scripts/ci-shards.toml's count, compiling nothing
+  # (.github/ci/rust_tests.py). Both files can grow with no edit under .github/, so the night bot
+  # splits a slow group on its own: a new `rules_<n>` binary, or a higher count.
   # Each group runs only when scripts/ci-scope.sh's `rust_<scope>` line says a crate it tests, a
   # crate those build on, or a file its tests read changed (the crate graph, which acceptance.rs
-  # holds the script's map to). A job-level `if:` cannot see `matrix`, so the job's first step reads
-  # the line and every other step runs on it: a skipped group is a green job that compiled nothing.
-  rust-test:
-    name: rust (test ${{ matrix.group }})
-    needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' }}
+  # holds the script's map to). A job-level `if:` cannot see `matrix`, so the `changes` job leaves
+  # out of both matrices every job whose groups' lines are all exactly `false` (#6084): it starts no
+  # job at all. In a job that runs, the scripts skip each group whose own line is `false`.
+  rust-test-build:
+    name: rust (build tests ${{ matrix.build }})
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test_build != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # The groups' jobs, from .github/ci/rust-test.toml and scripts/ci-shards.toml (the
-        # `changes` job's `matrix` step): each entry's group, scope, cache, test, doc, binaries,
-        # shard and shards, the last two 1 for a group its count does not split.
-        include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
+        # Each entry's build, artifact, cache, lines and parts (each part's name, scope, test, doc
+        # and binaries), from the `changes` job's `matrix` step.
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build) }}
     steps:
-      # Anything but an exact `false` runs the group, so an empty line (a doubt) never skips it.
-      - id: scope
-        name: whether anything this group tests changed (scripts/ci-scope.sh)
-        env:
-          LINE: rust_${{ matrix.scope }}
-          VALUE: ${{ needs.changes.outputs[format('rust_{0}', matrix.scope)] }}
-        run: |
-          if [ "$VALUE" = false ]; then
-            echo "$LINE=false: nothing this group's tests read changed, so it is skipped"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: ${{ steps.scope.outputs.run == 'true' }}
-        uses: actions/checkout@v4
-      - if: ${{ steps.scope.outputs.run == 'true' }}
-        uses: ./.github/actions/setup
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
         with:
           node: "false"
           # A cache key may not hold a comma.
           cache-key: test-${{ matrix.cache }}
-      - name: the crate's test binaries are the ones its groups run
-        if: ${{ steps.scope.outputs.run == 'true' && matrix.binaries }}
+      # A part whose own line is `false` is not compiled (rust_tests.py reads SCOPES): the build is
+      # here because another of its groups runs.
+      - id: build
+        name: cargo test --no-run, the doc tests and the binaries check
         env:
-          BINARIES: ${{ matrix.binaries }}
+          PARTS: ${{ toJSON(matrix.parts) }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
         run: |
-          # shellcheck disable=SC2086 # BINARIES is several words on purpose.
-          set -- $BINARIES
-          crate=$1
-          shift
-          named=$(printf '%s\n' "$@" | sort | tr '\n' ' ')
-          found=$(cargo metadata --no-deps --format-version 1 | jq -r --arg crate "$crate" '.packages[] | select(.name == $crate) | .targets[] | select(.kind != ["lib"] and .kind != ["custom-build"]) | .name' | sort | tr '\n' ' ')
-          if [ "$found" != "$named" ]; then
-            echo "::error::$crate has the test binaries $found but .github/ci/rust-test.toml's groups run $named: give a new one a group, or a name its group's pattern matches"
-            exit 1
-          fi
-      # A sharded group lists its tests with its own filters (cargo prints the build to stderr, the
-      # list to stdout), keeps the names that hash to this shard, and runs those by exact name, so the
-      # filters' `--skip`s hold as they do unsharded and every test runs in exactly one shard. Its doc
-      # tests run whole, in shard 1 and with its filters, when it has any: cargo splits what it hands
-      # rustdoc on spaces, which a doc test's name holds (`src/lib.rs - f (line 3)`), so none can be
-      # named exactly, and `matrix.py shard` leaves them out.
-      - name: cargo test
-        if: ${{ steps.scope.outputs.run == 'true' }}
+          # The compiler's and the doc tests' output is also kept for the job's failures.json (#6010).
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cargo-build.log"
+      - if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failures
+        with:
+          job: rust (build tests ${{ matrix.build }})
+      # One day: the run's `rust (test …)` jobs read it within the hour, as the WASM module and the
+      # release binaries are read. Already zstd, so the upload stores it as it is; a re-run of the
+      # build replaces it.
+      - if: ${{ steps.build.outputs.built == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-tests-${{ matrix.artifact }}
+          path: ${{ runner.temp }}/rust-tests.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  # A build that failed leaves its jobs no artifact, so they fail at the download, under the red build.
+  # `!cancelled()` starts a job whatever the jobs it needs did, so it asks for the runner gate's
+  # approval itself (#6038).
+  rust-test:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, gate, rust-test-build]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_test != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each entry's group (the job's name), build, artifact, lines and parts (each part's name,
+        # scope, test, shard and shards), from the `changes` job's `matrix` step.
+        include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
+    steps:
+      - uses: actions/checkout@v4
+      # The toolchain without the Rust cache: nothing here compiles the workspace. Two tests of the
+      # tools' acceptance.rs run cargo themselves, here, in whichever job their names hash to: `cargo
+      # clippy --offline` on a scratch crate with no dependency and `cargo metadata --no-deps
+      # --offline`, neither of which reads the registry or the workspace's target/ (#6040).
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+          rust-cache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: rust-tests-${{ matrix.artifact }}
+          path: ${{ runner.temp }}
+      # At the workspace's root, the path they were built at on the build's runner: the binaries carry
+      # paths from compile time, and rust_tests.py refuses any other root.
+      - name: the build's test binaries, where it compiled them
+        run: zstd -dc "$RUNNER_TEMP/rust-tests.tar.zst" | tar -xf -
+      - name: the tests
         env:
-          TEST: ${{ matrix.test }}
-          DOC: ${{ matrix.doc }}
-          SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ matrix.shards }}
+          PARTS: ${{ toJSON(matrix.parts) }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
         run: |
-          # shellcheck disable=SC2086 # TEST, its cargo half and its filters are several arguments on purpose.
-          if [ "$SHARDS" -gt 1 ]; then
-            cargo_args=${TEST%% -- *}
-            filters=
-            case "$TEST" in *" -- "*) filters=${TEST#* -- } ;; esac
-            cargo test $cargo_args -- $filters --list --format terse > "$RUNNER_TEMP/tests.txt"
-            python3 .github/ci/matrix.py shard "$SHARD" "$SHARDS" < "$RUNNER_TEMP/tests.txt" > "$RUNNER_TEMP/shard.txt"
-            mapfile -t names < "$RUNNER_TEMP/shard.txt"
-            echo "shard $SHARD of $SHARDS: ${#names[@]} of the group's $(grep -c ': test$' "$RUNNER_TEMP/tests.txt") tests, doc tests included"
-            if [ "${#names[@]}" -gt 0 ]; then
-              cargo test $cargo_args -- --exact "${names[@]}"
-            fi
-            if [ "$SHARD" = 1 ] && sed -n 's/: test$//p' "$RUNNER_TEMP/tests.txt" | grep -q ' '; then
-              cargo test $cargo_args --doc -- $filters
-            fi
-          else
-            cargo test $TEST
-          fi
-          if [ -n "$DOC" ]; then
-            # shellcheck disable=SC2086 # and so is DOC.
-            cargo test --doc $DOC
-          fi
+          # The binaries' output is also kept for the job's failures.json (#6010).
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          python3 .github/ci/rust_tests.py run 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
+      - if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failures
+        with:
+          job: rust (test ${{ matrix.group }})
       - name: the web's generated types and constants are what the Rust exports (V20)
-        if: ${{ steps.scope.outputs.run == 'true' }}
         run: |
           changed=$(git status --porcelain -- apps/web/src/wire)
           if [ -n "$changed" ]; then
@@ -473,11 +584,21 @@ jobs:
   # from e2e smoke. Without Cargo.toml's thin LTO: these binaries serve e2e and the checks, never a
   # deploy (wrangler builds the server's image from crates/server/Dockerfile, in
   # promote-production.yml and deploy-staging.yml), and the link-time pass over every dependency was
-  # most of a minute. Each `--config` stays one unquoted word: the build step splits BUILD on spaces.
+  # most of a minute.
+  #
+  # Each binary is built for the jobs that run it (.github/ci/matrix.py's RUST_BUILD_BINARIES, each
+  # entry its binary, its package and its scripts/ci-scope.sh line; the `changes` job leaves out an
+  # entry whose line is exactly `false`, #6084). `jackioh` runs on `jackioh_build`, `true` on every run
+  # that is `full`: the checks, the fuzz slice, the classifier and e2e smoke run it, and a push to main
+  # builds it even after a merge-queue build of the commit did (main_scope.py's ALWAYS), because the
+  # classifier's cache of main's binary, below, is saved from that run alone. `jackioh-server` runs
+  # on `e2e`, the one job that boots it: no deploy takes this binary (wrangler builds the image from
+  # crates/server/Dockerfile), so a run with no e2e smoke, a push the queue built among them, does
+  # not build it (#6039).
   rust-build:
     name: rust (release build ${{ matrix.binary }})
-    needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' }}
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.rust_build_binaries != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -485,11 +606,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - binary: jackioh
-            build: -p jackioh-tools --config profile.release.package.jackioh-tools.opt-level=0
-          - binary: jackioh-server
-            build: -p jackioh-server --config profile.release.package.jackioh-server.opt-level=0
+        # Each entry's binary, package and line, from the `changes` job's `matrix` step.
+        include: ${{ fromJSON(needs.changes.outputs.rust_build_binaries) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -498,10 +616,8 @@ jobs:
           cache-key: release-${{ matrix.binary }}
       - name: ${{ matrix.binary }}
         env:
-          BUILD: ${{ matrix.build }}
-        run: |
-          # shellcheck disable=SC2086 # BUILD is several arguments on purpose.
-          cargo build --release $BUILD
+          PACKAGE: ${{ matrix.package }}
+        run: cargo build --release -p "$PACKAGE" --config "profile.release.package.$PACKAGE.opt-level=0"
       # A tarball keeps the executable bit an artifact would drop.
       - name: pack it
         env:
@@ -526,36 +642,57 @@ jobs:
           key: jackioh-main-${{ github.sha }}
 
   # `cargo jackioh <command>` (SURFACE §12) without the cargo: the binary rust-build made.
+  # On `jackioh_checks`, `true` on every pull request's and merge-queue build's run that is `full`,
+  # whatever changed, and `false` on a push to main whose merge-queue build ran and passed it
+  # (main_scope.py, #6039: it was 3.4 of that push run's 30.9 runner-minutes for checks the build had
+  # just passed on the same tree). The job also holds infra's terraform steps, on `infra`, so it runs
+  # for either line and each step on its own.
   rust-checks:
     name: rust (checks, fuzz 200)
     needs: [changes, rust-build]
-    if: ${{ needs.changes.outputs.full == 'true' }}
+    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.jackioh_checks != 'false' || needs.changes.outputs.infra == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
+        uses: actions/download-artifact@v4
         with:
           name: rust-release-jackioh
           path: ${{ runner.temp }}
       - name: unpack the binary
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
         run: tar -xzf "$RUNNER_TEMP/rust-release-jackioh.tgz"
       # V8: the catalog and the patch history; V6: every ruling's proof; V7 and V9 at 200 seeds
       # (super.yml plays 10,000): no invariant breach, and every game folds back to its hash.
       - name: catalog data (catalog check)
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
         run: target/release/jackioh catalog check
       - name: every catalog change claimed by a pending fragment (patches check)
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
         run: target/release/jackioh patches check
       - name: every ruling has its proof, every cited R-id its note (spec check)
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' }}
         run: target/release/jackioh spec check
+      # Not when this run's `rust (fuzz slice k/K)` jobs play (their own condition, below), since
+      # seeds 1-200 are among their first FUZZ_SLICE_SEEDS (#6032). One difference comes with it: a
+      # slice forgives a seed that fails on the base's build too, and this step does not.
       - name: fuzz, seeds 1-200
-        run: target/release/jackioh fuzz --seeds 200
+        if: ${{ needs.changes.outputs.jackioh_checks != 'false' && (needs.changes.outputs.rust_tools_wasm != 'true' || github.event_name == 'pull_request') }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --seeds 200 | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (checks, fuzz 200)
       # #1708: infra/'s Terraform (infra/README.md), when the pull request touches it, also after a
       # failure above. `init -backend=false` reads no state and needs no token; plan and apply need
       # the hosts' tokens and stay manual. The lock file `init` ends with must be the committed one,
       # and no state or variables file is ever tracked (.gitignore).
       - if: ${{ !cancelled() && needs.changes.outputs.infra == 'true' }}
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.16.7
           terraform_wrapper: false
@@ -678,6 +815,135 @@ jobs:
         if: ${{ steps.play.outputs.failed == 'true' }}
         run: bash scripts/fuzz-slice.sh judge "$RUNNER_TEMP/main-jackioh/jackioh"
 
+  # A pull request's run of the daily fuzz at its daily size (#6014): super.yml's `fuzz`, the same
+  # seeds (FUZZ_SEEDS plain and handicapped, DUOS_FUZZ_SEEDS of the Duos wave) in the same four
+  # quarters, on the `jackioh` this run built. Only on `fuzz_full`: a diff that touches an invariant,
+  # a seam or what `jackioh fuzz` runs (scripts/ci-scope.sh). I16 and I21 merged on 200 seeds and the
+  # next daily runs failed 3 and 50 seeds on them (#3800, #4599): a new invariant now meets the daily
+  # wave before it merges. On the pull request and never in the merge queue's build, where every
+  # entry behind it would wait about 50 minutes; `rust` reads it on a pull request alone. It gates,
+  # where super.yml's reports: a seed the change fails is the pull request's to deal with, by fixing
+  # the engine in it or, for a finding the daily run already holds, by an issue for each seed named
+  # in the pull request, which a person then merges on (#6014, 4). Far past this file's eight minutes
+  # by design, so .github/ci/duration.py leaves it out by name (EXEMPT_PREFIXES).
+  #
+  # The `changes` job runs the base's copy of scripts/ci-scope.sh and emits `true` for a line only
+  # the pull request's copy declares, so the pull request that added this line would play 42,000
+  # games for a diff that touches no invariant. The first step tells the two apart: when the base's
+  # copy declares the line, `true` is its verdict and the seeds play (#2986: no pull request scopes
+  # itself); only when it does not is the pull request's own copy asked.
+  rust-fuzz-full:
+    name: rust (fuzz, daily size ${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: [changes, rust-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.fuzz_full == 'true' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    # scripts/super-limits.toml's `minutes.fuzz` and `shards.fuzz`, the super run's, which
+    # bot/tests/test_ci_daily.py holds these to: `fuzz --daily` sizes each shard from the pool.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: scope
+        name: the line is the base's verdict, or the pull request's own
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git show "$BASE:scripts/ci-scope.sh" 2>/dev/null | sed -n 's/^LINES="\([a-z0-9_ ]*\)"$/\1/p' | head -n 1 | grep -qw fuzz_full; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          elif sh scripts/ci-scope.sh "$BASE" "$HEAD" | grep -qx 'fuzz_full=true'; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "the base's scripts/ci-scope.sh has no fuzz_full line yet and this diff touches no invariant: nothing to play"
+          fi
+      - if: ${{ steps.scope.outputs.on == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-release-jackioh
+          path: ${{ runner.temp }}
+      - name: unpack the binary
+        if: ${{ steps.scope.outputs.on == 'true' }}
+        run: tar -xzf "$RUNNER_TEMP/rust-release-jackioh.tgz"
+      - id: plan
+        name: this shard's seeds, sized from the pool (jackioh fuzz --daily), as super.yml's
+        if: ${{ steps.scope.outputs.on == 'true' }}
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          target/release/jackioh fuzz --daily "$SHARD" --minutes 90 | tee -a "$GITHUB_OUTPUT"
+      - name: this shard's seeds, plain and handicapped
+        if: ${{ steps.scope.outputs.on == 'true' }}
+        env:
+          FROM: ${{ steps.plan.outputs.from }}
+          SEEDS: ${{ steps.plan.outputs.seeds }}
+        run: |
+          set -o pipefail
+          echo "seeds $FROM..$(( FROM + SEEDS - 1 ))"
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+          target/release/jackioh fuzz --from "$FROM" --seeds "$SEEDS" --handicap | tee -a "$RUNNER_TEMP/failures/fuzz-handicap.log"
+      # Also after a failure above, so one run reports every wave; not without a plan.
+      - name: this shard's Duos seeds
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
+        env:
+          FROM: ${{ steps.plan.outputs.duos_from }}
+          SEEDS: ${{ steps.plan.outputs.duos_seeds }}
+        run: |
+          set -o pipefail
+          echo "Duos seeds $FROM..$(( FROM + SEEDS - 1 ))"
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --duos --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (fuzz, daily size ${{ matrix.shard }}/${{ strategy.job-total }})
+
+  # A pull request's run of the daily tests its change can break (#6013, #6014): the tests marked
+  # `#[ignore = "daily: …"]` in the Rust sources the diff changes, and no others
+  # (.github/ci/daily_tests.py, whose header says which tests a file's are). Only on `daily_tests`
+  # (scripts/ci-scope.sh: a changed source that holds one), on the pull request and never in the
+  # merge queue's build; `rust` reads it on a pull request alone. super.yml still runs every daily
+  # test once a day. It compiles its packages' tests itself, with the daily job's features, and a
+  # sweep runs for minutes, so .github/ci/duration.py leaves it out by name too.
+  rust-daily:
+    name: rust (daily tests, changed)
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.daily_tests == 'true' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      # Every commit and tree, for the diff, as the `changes` job's checkout.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+          cache-key: daily-tests-changed
+      - name: the daily tests of the sources the pull request changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          python3 .github/ci/daily_tests.py "$BASE" "$HEAD" 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (daily tests, changed)
+          args: --ignored
+
   # The base's jackioh, for the classifier's stage 2 (below), beside rust-build so the two builds run
   # at once: main's own run cached it per commit (`rust-build`), or, when that run has not finished
   # or never ran (main's runs queue behind each other), it is built here. Only a pull request that
@@ -688,14 +954,18 @@ jobs:
   # rust-classify skips.
   rust-base-build:
     name: rust (base build)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && github.event_name == 'pull_request' && github.base_ref != '_production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Every commit, for the merge base and the diff, but no old file contents, as `changes` does
+      # (#6041): the full history took up to four minutes here. `git worktree add` fetches the base's
+      # tree when it checks it out.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - id: base
         name: the base, the merge commit's first parent
         run: |
@@ -775,9 +1045,12 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # Every commit, but no old file contents (#6041): classify reads a merge base, a diff's names and
+      # the base's copy of each changed file, which git fetches as it reads them.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: actions/download-artifact@v4
         with:
           name: rust-release-jackioh
@@ -863,7 +1136,7 @@ jobs:
 
   rust:
     name: rust
-    needs: [changes, rust-lint, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-classify]
+    needs: [changes, rust-lint, rust-test-build, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-fuzz-full, rust-daily, rust-classify]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -873,29 +1146,59 @@ jobs:
           FULL: ${{ needs.changes.outputs.full }}
           CLIPPY: ${{ needs.changes.outputs.clippy }}
           LINT: ${{ needs.rust-lint.result }}
+          TEST_BUILD: ${{ needs.rust-test-build.result }}
+          TEST_BUILD_MATRIX: ${{ needs.changes.outputs.rust_test_build }}
           TEST: ${{ needs.rust-test.result }}
+          TEST_MATRIX: ${{ needs.changes.outputs.rust_test }}
           BUILD: ${{ needs.rust-build.result }}
           CHECKS: ${{ needs.rust-checks.result }}
+          CHECKS_SCOPE: ${{ needs.changes.outputs.jackioh_checks }}
+          INFRA: ${{ needs.changes.outputs.infra }}
           SLICE: ${{ needs.rust-fuzz-slice.result }}
+          FUZZ_FULL: ${{ needs.rust-fuzz-full.result }}
+          FUZZ_FULL_SCOPE: ${{ needs.changes.outputs.fuzz_full }}
+          DAILY: ${{ needs.rust-daily.result }}
+          DAILY_SCOPE: ${{ needs.changes.outputs.daily_tests }}
           TOOLS: ${{ needs.changes.outputs.rust_tools_wasm }}
           CLASSIFY: ${{ needs.rust-classify.result }}
           EVENT: ${{ github.event_name }}
           PULL: ${{ github.event_name == 'pull_request' && github.base_ref != '_production' }}
         run: |
-          echo "full=$FULL clippy=$CLIPPY lint=$LINT test=$TEST build=$BUILD checks=$CHECKS slice=$SLICE classify=$CLASSIFY"
+          echo "full=$FULL clippy=$CLIPPY lint=$LINT test_build=$TEST_BUILD test=$TEST build=$BUILD jackioh_checks=$CHECKS_SCOPE infra=$INFRA checks=$CHECKS slice=$SLICE fuzz_full=$FUZZ_FULL_SCOPE/$FUZZ_FULL daily_tests=$DAILY_SCOPE/$DAILY classify=$CLASSIFY"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
           fi
-          # Each rust-test group skips its own steps on its own line, so the matrix is green either way.
           if [ "$CLIPPY" = false ]; then
             echo "no Rust source, manifest or lint setting changed: fmt and clippy skipped (scripts/ci-scope.sh)"
           else
             test "$LINT" = success
           fi
-          test "$TEST" = success
+          # The `changes` job leaves out of each matrix the jobs whose groups' lines are all `false`
+          # (#6084). A skip passes only for the matrix that is exactly empty, which `changes` wrote
+          # itself: any job that started must have passed, and a matrix that is missing or unreadable
+          # is not empty.
+          if [ "$TEST_BUILD_MATRIX" = '[]' ]; then
+            echo "nothing any Rust test group reads changed: no build of the tests (scripts/ci-scope.sh)"
+            test "$TEST_BUILD" = skipped
+          else
+            test "$TEST_BUILD" = success
+          fi
+          if [ "$TEST_MATRIX" = '[]' ]; then
+            echo "nothing any Rust test group reads changed: no test job (scripts/ci-scope.sh)"
+            test "$TEST" = skipped
+          else
+            test "$TEST" = success
+          fi
+          # `jackioh` is built on every full run (`jackioh_build`), so the build never skips here.
           test "$BUILD" = success
-          test "$CHECKS" = success
+          # On a push to main after a merge-queue build that passed them, the checks are off
+          # (`jackioh_checks`, #6039); the job still runs for infra's steps when `infra` is on.
+          if [ "$CHECKS_SCOPE" = false ] && [ "$INFRA" != true ]; then
+            echo "the merge-queue build of this commit passed the checks: not run again (.github/ci/main_scope.py)"
+          else
+            test "$CHECKS" = success
+          fi
           # The fuzz slice runs in the queue, never on a pull request, and only on `rust_tools_wasm`.
           if [ "$EVENT" = pull_request ]; then
             echo "the fuzz slice runs in the merge queue, not on a pull request"
@@ -903,6 +1206,12 @@ jobs:
             echo "nothing a fuzz game plays changed: the fuzz slice skipped (scripts/ci-scope.sh)"
           else
             test "$SLICE" = success
+          fi
+          # The daily fuzz and the changed daily tests run on a pull request alone, each on its line
+          # (#6013, #6014): there a skip passes only for a line that is exactly `false`.
+          if [ "$EVENT" = pull_request ]; then
+            if [ "$FUZZ_FULL_SCOPE" = false ]; then test "$FUZZ_FULL" = skipped; else test "$FUZZ_FULL" = success; fi
+            if [ "$DAILY_SCOPE" = false ]; then test "$DAILY" = skipped; else test "$DAILY" = success; fi
           fi
           if [ "$PULL" = true ]; then
             test "$CLASSIFY" = success
@@ -915,19 +1224,46 @@ jobs:
   # The two WASM modules (scripts/build-wasm.sh, SURFACE §10.2), each in a job of its own and side
   # by side: the browser module, and the C module. Neither installs Node; both use the runner's own
   # (the browser one's brotli step, the C one's import check).
+  #
+  # The browser module is kept in GitHub's cache under a key of everything it is built from
+  # (WASM_CACHE and a hash of the workspace's manifests, lock file and toolchain, crates/ and the script, as
+  # deploy-staging.yml keys the player's build), so a run that changes none of it restores the
+  # package instead of building it (#6032). Only a push to main saves it, the one ref whose cache
+  # every pull request and merge-queue build can read, so on a push this job runs whatever changed:
+  # a hit costs seconds, and a miss builds the commit's module once for the runs after it.
   wasm:
     name: web (wasm module)
-    needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      WASM_CACHE: web-wasm-v1
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - id: key
+        name: the cache key
+        env:
+          SOURCES: ${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**', 'scripts/build-wasm.sh') }}
+        run: echo "key=$WASM_CACHE-$SOURCES" >> "$GITHUB_OUTPUT"
+      - id: cached
+        name: the WASM module, if cached
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ steps.key.outputs.key }}
+      - if: ${{ steps.cached.outputs.cache-hit != 'true' }}
+        uses: ./.github/actions/setup
         with:
           node: "false"
       - name: the WASM module
+        if: ${{ steps.cached.outputs.cache-hit != 'true' }}
         run: sh scripts/build-wasm.sh
+      - if: ${{ steps.cached.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ steps.key.outputs.key }}
       - name: pack it
         run: tar -czf "$RUNNER_TEMP/web-wasm.tgz" apps/web/src/wasm/pkg
       - uses: actions/upload-artifact@v4
@@ -943,11 +1279,12 @@ jobs:
   # `scripts/build-wasm.sh` reads the built module's import section with node, failing the job on
   # any import (a wasm-bindgen glue, a JavaScript function, a system call). Its size goes to the job
   # summary, for #2898's risk 3 (the translated module's weight). No artifact: nothing in the web
-  # loads it.
+  # loads it, so it runs on scripts/ci-scope.sh's `wasm_c`, the crates it compiles, and not on a
+  # change to the web or e2e alone (#6032).
   wasm-c:
     name: web (wasm c module)
-    needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.wasm_c == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1090,10 +1427,20 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: >-
-          pnpm exec vitest run --project web --project edge --project admin --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'
-          --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts'
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web --project edge --project admin --shard="$SHARD/$SHARDS" \
+            --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
+            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
 
   # promote-production.test.ts, a minute and a half of git clones testing a script that seldom
   # changes (scripts/promote-production.sh), beside the shards rather than after one of them
@@ -1121,11 +1468,62 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: web (promote-production)
+
+  # The tests the shards leave out (above) that super.yml's `web-extra` runs daily, each per pull request
+  # only when scripts/ci-scope.sh's line says its folder changed (#6013): `web (audio)` the audio layer's,
+  # `web (fx, art)` the fx layer's and the art convention test. As the daily job does, with JACKIOH_DAILY=1.
+  # Not the tutorial sweeps, which stay daily: the whole daily job ran 6 to 8 minutes.
+  web-left-out:
+    name: web (${{ matrix.part }})
+    needs: [changes, web-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' && needs.changes.outputs.web_left_out != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CYPRESS_INSTALL_BINARY: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each entry's part, line and paths (.github/ci/matrix.py's WEB_LEFT_OUT_PARTS), from the
+        # `changes` job's `matrix` step, which leaves out a part whose line is exactly `false` (#6084).
+        include: ${{ fromJSON(needs.changes.outputs.web_left_out) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - name: vitest
+        env:
+          JACKIOH_DAILY: "1"
+          PATHS: ${{ matrix.paths }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          # shellcheck disable=SC2086 # PATHS is several arguments on purpose.
+          pnpm exec vitest run --project web $PATHS 2>&1 | tee -a "$RUNNER_TEMP/failures/vitest-left-out.log"
+      - if: ${{ failure() || cancelled() }}
+        uses: ./.github/actions/failures
+        with:
+          job: web (${{ matrix.part }})
 
   web:
     name: web
-    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote]
+    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote, web-left-out]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1137,24 +1535,32 @@ jobs:
           E2E: ${{ needs.changes.outputs.e2e }}
           WASM: ${{ needs.wasm.result }}
           WASM_C: ${{ needs.wasm-c.result }}
+          WASM_C_SCOPE: ${{ needs.changes.outputs.wasm_c }}
           BUILD: ${{ needs.web-build.result }}
           CHECK: ${{ needs.web-check.result }}
           UNIT: ${{ needs.web-unit.result }}
           WEB_PROMOTE: ${{ needs.changes.outputs.web_promote }}
           PROMOTE: ${{ needs.web-promote.result }}
+          LEFT_OUT: ${{ needs.web-left-out.result }}
+          LEFT_OUT_MATRIX: ${{ needs.changes.outputs.web_left_out }}
         run: |
-          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE"
+          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm_c=$WASM_C_SCOPE wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE left-out=$LEFT_OUT"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
           fi
-          # The modules and the client serve the web's checks and e2e smoke both.
+          # The C module runs on its own line, the crates it compiles (#6032).
+          if [ "$WASM_C_SCOPE" = false ]; then
+            echo "nothing the C module compiles changed (scripts/ci-scope.sh's wasm_c)"
+          else
+            test "$WASM_C" = success
+          fi
+          # The browser module and the client serve the web's checks and e2e smoke both.
           if [ "$WEB" = false ] && [ "$E2E" = false ]; then
             echo "nothing the web's or e2e's jobs read changed (scripts/ci-scope.sh)"
             exit 0
           fi
           test "$WASM" = success
-          test "$WASM_C" = success
           test "$BUILD" = success
           if [ "$WEB" = false ]; then
             echo "nothing the web's typecheck, lint or unit tests read changed (scripts/ci-scope.sh)"
@@ -1162,6 +1568,14 @@ jobs:
           fi
           test "$CHECK" = success
           test "$UNIT" = success
+          # A part whose line says false is not in the matrix (#6013, #6084): a skip passes only for
+          # the matrix that is exactly empty.
+          if [ "$LEFT_OUT_MATRIX" = '[]' ]; then
+            echo "neither the audio's nor the fx and art tests' folders changed: both skipped (scripts/ci-scope.sh)"
+            test "$LEFT_OUT" = skipped
+          else
+            test "$LEFT_OUT" = success
+          fi
           if [ "$WEB_PROMOTE" = false ]; then
             echo "nothing promote-production.test.ts runs or reads changed: it is skipped (scripts/ci-scope.sh)"
           else
@@ -1174,8 +1588,8 @@ jobs:
 
   # CI for the night bot itself (bot/): the harness (bot/go, #467) formatted, vetted and tested
   # (as the night bot, then as Squishy), the binary's start under both bots' configs, the Python
-  # suites of what stays Python (bot/machine's starter and credits Lambdas and scripts, and
-  # .github/hygiene's branch rule) on the lowest and newest Python they support, and actionlint over
+  # suite of what stays Python (.github/hygiene's branch rule; the AWS machine's Lambdas are archived,
+  # untested, in bot/archive/aws-machine, #5848) on the lowest and newest Python they support, and actionlint over
   # every workflow (the bot's, this one, the pull request title check, which runs the bot's title
   # rule `harness pr-title`, the daily super run and the deploys). One job, so
   # its name is the required check's. It runs when the `changes` job says `bot`, and also whenever
@@ -1228,19 +1642,19 @@ jobs:
           harness window
           HARNESS_HOME=.squishy harness window
 
-      # What stays Python: the machine's Lambdas and scripts (bot/machine) and the hygiene run's
-      # branch rule (.github/hygiene/branches.py), on the lowest and newest Python they support.
+      # What stays Python: the hygiene run's branch rule (.github/hygiene/branches.py), on the lowest
+      # and newest Python it supports. The AWS machine's are archived (bot/archive/aws-machine, #5848).
       - uses: actions/setup-python@v5
         with:
           python-version: |
             3.12
             3.13
 
-      - name: The machine's and hygiene's tests on Python 3.12
+      - name: The hygiene's tests on Python 3.12
         working-directory: bot
         run: python3.12 -m unittest discover -s tests -t . -v
 
-      - name: The machine's and hygiene's tests on Python 3.13
+      - name: The hygiene's tests on Python 3.13
         working-directory: bot
         run: python3.13 -m unittest discover -s tests -t .
 
@@ -1280,13 +1694,14 @@ jobs:
           specs: ${{ inputs.e2e == 'all' && 'all' || 'smoke' }}
           shard: ${{ matrix.shard }}
           shards: ${{ strategy.job-total }}
+          job: e2e ${{ inputs.e2e == 'all' && 'all' || 'smoke' }} (${{ matrix.shard }}/${{ strategy.job-total }})
 
   # Only on a dispatch with `e2e: all`, as super.yml's `component` job runs it: the 10-unit/10-backrow
   # fixture board mounted in a real browser (BUILD M5-T1's layout at 1280x720 and 390x844). No client
   # build and no server: the component dev server compiles apps/web/src itself and only needs the
   # WASM module. The same shards and time as super.yml's (#3439): every component spec in one job
-  # ran past its 60 minutes (run 46365376583, 86 specs), so it splits in three by measured time
-  # (e2e/scripts/shard-specs.mjs --component), as super.yml's does.
+  # ran past its 60 minutes (run 46365376583, 86 specs), so it splits in four by measured time
+  # (e2e/scripts/shard-specs.mjs --component), as scripts/super-limits.toml has super.yml's (#6015).
   e2e-component:
     name: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [changes, web-build]
@@ -1296,7 +1711,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -1313,9 +1728,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           specs=$(cd e2e && node scripts/shard-specs.mjs --component "$SHARD" "$SHARDS")
           echo "component shard $SHARD/$SHARDS: ${specs//,/ }"
-          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs"
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
+          args: --component
       - name: keep the evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v4
@@ -1324,12 +1747,139 @@ jobs:
           path: e2e/artifacts/component/screenshots
           if-no-files-found: warn
 
+  # A pull request's component specs (#6013): those it edits and those e2e/scripts/spec-map.json lists for
+  # a folder it changes, lightest first within shard-specs.mjs's COMPONENT_CHANGED_BUDGET_S, in one job.
+  # With none (a push, a merge queue's commit, or a change no spec's list names) it plays nothing and
+  # passes; super.yml plays every component spec daily.
+  e2e-component-changed:
+    name: e2e component (changed)
+    needs: [changes, web-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.e2e == 'true' && inputs.e2e != 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: specs
+        name: the component specs the change edits or the map lists for it
+        env:
+          JACKIOH_SMOKE_DIFF: "1"
+        run: |
+          specs=$(cd e2e && node scripts/shard-specs.mjs --component-changed)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.specs.outputs.specs != '' }}
+        uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - if: ${{ steps.specs.outputs.specs != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        if: ${{ steps.specs.outputs.specs != '' }}
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - name: the component specs, in a browser
+        if: ${{ steps.specs.outputs.specs != '' }}
+        env:
+          SPECS: ${{ steps.specs.outputs.specs }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: ${{ (failure() || cancelled()) && steps.specs.outputs.specs != '' }}
+        uses: ./.github/actions/failures
+        with:
+          job: e2e component (changed)
+          args: --component
+      - name: keep the evidence when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-component-changed
+          path: e2e/artifacts/component/screenshots
+          if-no-files-found: warn
+
+  # Each e2e and component spec a pull request adds, three times, and all three must pass (#6014):
+  # spec 56 and two of pack-opening's tests merged without ever having passed (#4035, #5663), and a
+  # spec that passes one time in three shows first in the daily run. `e2e smoke` and `e2e component
+  # (changed)` play an added spec once, when their budgets have room; these are three runs of their
+  # own, each on a fresh server (.github/actions/e2e-shard, R144). Only on `e2e_new`
+  # (scripts/ci-scope.sh: the diff adds a spec), on the pull request and never in the merge queue's
+  # build; a run with no spec to play (the pull request that adds the line) plays nothing and passes.
+  # Named as a piece of `e2e smoke`, which reads it: the harness tells a required check's jobs by
+  # that prefix (bot/go/internal/config/ci.go, RequiredJob).
+  e2e-new:
+    name: e2e smoke (new specs, run ${{ matrix.run }}/${{ strategy.job-total }})
+    needs: [changes, web-build, rust-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.e2e == 'true' && needs.changes.outputs.e2e_new == 'true' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - id: specs
+        name: the specs the pull request adds
+        env:
+          JACKIOH_SMOKE_DIFF: "1"
+        run: |
+          e2e=$(cd e2e && node scripts/shard-specs.mjs --new)
+          component=$(cd e2e && node scripts/shard-specs.mjs --component-new)
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "component=$component" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.specs.outputs.e2e != '' || steps.specs.outputs.component != '' }}
+        uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - if: ${{ steps.specs.outputs.e2e != '' }}
+        uses: ./.github/actions/e2e-shard
+        with:
+          specs: new
+          shard: ${{ matrix.run }}
+          shards: ${{ strategy.job-total }}
+          job: e2e smoke (new specs, run ${{ matrix.run }}/${{ strategy.job-total }})
+      # The component dev server needs only the WASM modules, which the shard action has unpacked
+      # when it ran.
+      - if: ${{ steps.specs.outputs.e2e == '' && steps.specs.outputs.component != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        if: ${{ steps.specs.outputs.e2e == '' && steps.specs.outputs.component != '' }}
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - id: component
+        name: the component specs it adds, in a browser
+        if: ${{ steps.specs.outputs.component != '' }}
+        env:
+          SPECS: ${{ steps.specs.outputs.component }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: ${{ (failure() || cancelled()) && contains('failure cancelled', steps.component.outcome) && steps.component.outcome != '' }}
+        uses: ./.github/actions/failures
+        with:
+          job: e2e smoke (new specs, run ${{ matrix.run }}/${{ strategy.job-total }})
+          args: --component
+      - name: keep the evidence when it fails
+        if: ${{ failure() && steps.component.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-component-new-${{ matrix.run }}
+          path: e2e/artifacts/component/screenshots
+          if-no-files-found: warn
+
   # A dispatch with `e2e: all` reports as `e2e all`, never under the required check's name: its
   # result lands on the branch's head commit, which is a pull request's head too, and must not stand
   # in for (or turn red) that pull request's own `e2e smoke`.
   e2e-smoke:
     name: ${{ inputs.e2e == 'all' && 'e2e all' || 'e2e smoke' }}
-    needs: [changes, e2e-smoke-shard, e2e-component]
+    needs: [changes, e2e-smoke-shard, e2e-component, e2e-component-changed, e2e-new]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1340,9 +1890,13 @@ jobs:
           E2E: ${{ needs.changes.outputs.e2e }}
           SHARDS: ${{ needs.e2e-smoke-shard.result }}
           COMPONENT: ${{ needs.e2e-component.result }}
+          CHANGED: ${{ needs.e2e-component-changed.result }}
+          NEW: ${{ needs.e2e-new.result }}
+          NEW_SCOPE: ${{ needs.changes.outputs.e2e_new }}
+          EVENT: ${{ github.event_name }}
           ALL: ${{ inputs.e2e == 'all' }}
         run: |
-          echo "full=$FULL e2e=$E2E shards=$SHARDS component=$COMPONENT (every spec: $ALL)"
+          echo "full=$FULL e2e=$E2E shards=$SHARDS component=$COMPONENT changed=$CHANGED e2e_new=$NEW_SCOPE/$NEW (every spec: $ALL)"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
@@ -1352,8 +1906,15 @@ jobs:
             exit 0
           fi
           test "$SHARDS" = success
+          # The specs a pull request adds run three times there, on `e2e_new` (#6014): a skip passes
+          # only for a line that is exactly `false`.
+          if [ "$EVENT" = pull_request ]; then
+            if [ "$NEW_SCOPE" = false ]; then test "$NEW" = skipped; else test "$NEW" = success; fi
+          fi
           if [ "$ALL" = true ]; then
             test "$COMPONENT" = success
+          else
+            test "$CHANGED" = success
           fi
 
   # ------------------------------------------------------------------------------------------------
@@ -1375,48 +1936,27 @@ jobs:
   # super.yml regardless. The rehearsal runs as jobs of its own, below.
   db-suite:
     name: db (${{ matrix.suite }})
-    needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' }}
+    needs: [changes, gate]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' && needs.changes.outputs.db_suites != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - suite: sql invariants
-            scope: sql
-            script: crates/server/tests/sql/run.sh
-            rust: false
-          - suite: store contract
-            scope: store
-            script: crates/server/tests/db/run.sh
-            rust: true
+        # Each suite on its own line (`db_sql`, `db_store`), as rust-test's groups are: its suite,
+        # scope, line, script and whether it needs Rust (.github/ci/matrix.py's DB_SUITE_ENTRIES), from
+        # the `changes` job's `matrix` step, which leaves out a suite whose line is exactly `false`
+        # (#6084); super.yml runs both daily.
+        include: ${{ fromJSON(needs.changes.outputs.db_suites) }}
     steps:
-      # Each suite on its own line (`db_sql`, `db_store`), as rust-test's groups are; anything but an
-      # exact `false` runs it.
-      - id: scope
-        name: whether anything this suite tests changed (scripts/ci-scope.sh)
-        env:
-          LINE: db_${{ matrix.scope }}
-          VALUE: ${{ needs.changes.outputs[format('db_{0}', matrix.scope)] }}
-        run: |
-          if [ "$VALUE" = false ]; then
-            echo "$LINE=false: nothing this suite tests changed, so it is skipped; super.yml runs it daily"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: ${{ steps.scope.outputs.run == 'true' }}
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-        if: ${{ steps.scope.outputs.run == 'true' && matrix.rust }}
+        if: ${{ matrix.rust }}
         with:
           node: "false"
       - name: pre-pull postgres
-        if: ${{ steps.scope.outputs.run == 'true' }}
         run: docker pull postgres:16
       - name: ${{ matrix.suite }}
-        if: ${{ steps.scope.outputs.run == 'true' }}
         env:
           SCRIPT: ${{ matrix.script }}
         run: sh "$SCRIPT"
@@ -1446,15 +1986,15 @@ jobs:
   # CATALOG_VERSION boot on a fresh one.
   db-deploy-deps:
     name: db (deploy image deps)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       # The cache service's URL and token, which only an action sees, for the script's buildx.
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image's dependency stage
         env:
           REHEARSAL_DEPS_ONLY: "1"
@@ -1470,8 +2010,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image's crates stage
         env:
           REHEARSAL_STAGE: crates
@@ -1487,8 +2027,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image, saved for the boots
         env:
           REHEARSAL_STAGE: image
@@ -1540,6 +2080,7 @@ jobs:
           DB: ${{ needs.changes.outputs.db }}
           DB_DEPLOY: ${{ needs.changes.outputs.db_deploy }}
           SUITES: ${{ needs.db-suite.result }}
+          SUITES_MATRIX: ${{ needs.changes.outputs.db_suites }}
           DEPS: ${{ needs.db-deploy-deps.result }}
           CRATES: ${{ needs.db-deploy-crates.result }}
           IMAGE: ${{ needs.db-deploy-image.result }}
@@ -1550,8 +2091,14 @@ jobs:
             echo "nothing the db suites test changed (scripts/ci-scope.sh); super.yml runs them daily"
             exit 0
           fi
-          # db-suite's entries skip their own steps on db_sql and db_store, so it is green either way.
-          test "$SUITES" = success
+          # A suite whose line says false is not in the matrix (#6084): a skip passes only for the
+          # matrix that is exactly empty (a change that reaches the deploy rehearsal alone).
+          if [ "$SUITES_MATRIX" = '[]' ]; then
+            echo "nothing the sql invariants or the store contract test changed: both skipped (scripts/ci-scope.sh)"
+            test "$SUITES" = skipped
+          else
+            test "$SUITES" = success
+          fi
           if [ "$DB_DEPLOY" = false ]; then
             echo "nothing the deploy rehearsal tests changed (scripts/ci-scope.sh); super.yml runs it daily"
             exit 0
@@ -1575,6 +2122,16 @@ jobs:
   # sooner only by taking the pull request out of the queue first, at a failed piece, and cancelling
   # the run once GitHub says it is out (bot/go/internal/events `EvacQueue`); these jobs stop the
   # builds it did not, and every one while the loop is down.
+  #
+  # Before the cancel, which ends the job itself, each leaves the build's record on its pull request
+  # (#6042, .github/ci/queue_record.py): one comment naming the jobs that failed and their failing
+  # tests (#6010's failures.json), since a cancelled build left nothing behind and nobody could tell
+  # a conflict with what merged ahead from a test that fails by chance. The second of these jobs to
+  # run in a build finds the comment and writes nothing. The script is the base branch's copy, not
+  # the build's, so no pull request's code runs with the token that may comment. Neither the
+  # checkout of that one file nor the record may stop the cancel, so each goes on when it fails. A
+  # build the status loop stopped first never reaches these jobs: the loop writes the same record
+  # (bot/go/internal/events `recordQueueBuild`).
   queue-cancel-rust:
     name: cancel the queue build (rust)
     needs: rust
@@ -1583,7 +2140,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1599,7 +2173,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1615,7 +2206,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1631,7 +2239,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1647,7 +2272,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}

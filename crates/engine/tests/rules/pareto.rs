@@ -1,17 +1,17 @@
-//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30): the engine-side judge of "the AI optimal
-//! move" (R1125) and the Cane's attack (R1126).
+//! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30): the engine's judge of "the AI optimal move" (R1125)
+//! and the Cane's attack (R1126).
 //!
-//! R1125: while a card with `StaticFlags.judges_plays` acts, each opponent play is scored against
-//! their other playable cards, from their own concealed view, on the state before the play. The top
-//! score is optimal, ties count, and only plays are judged — no verdict without a judge, none for a
-//! card that is not theirs to play. The verdict is stored on the play, follows a face-down Trap to
-//! its fresh id (R227), and never reaches a view (§10.8). The same play twice folds identically.
+//! R1125: while a `StaticFlags.judges_plays` card acts, each opponent play is scored against their other
+//! playable cards from their concealed view on the pre-play state. Top score (ties too) is optimal; only
+//! plays are judged, with a judge, of a card theirs to play. The verdict is stored on the play, follows a
+//! face-down Trap to its fresh id (R227), never reaches a view (§10.8), and the same play twice folds
+//! identically.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat_judge::{cheap, combat_judge_game, dear, judge, snare};
-use crate::rules::fixtures::harness::{in_hand, put, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, slot};
 
 /// P2 to play at turn 4 with 10 mana and the judge watching from P1's backrow.
 fn watched(seed: &str) -> GameState {
@@ -20,12 +20,7 @@ fn watched(seed: &str) -> GameState {
     state.active = P2;
     state.phase = Phase::Main;
     state.players[P2].mana.current = 10;
-    put(
-        &mut state,
-        &judge.id,
-        slot(P1, Row::Backrow, 1),
-        Default::default(),
-    );
+    put_at(&mut state, &judge.id, slot(P1, Row::Backrow, 1));
     state
 }
 
@@ -46,7 +41,7 @@ fn r1125_top_score_optimal_ties_count() {
     let mut state = watched("r1125-top");
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
-    // The 1/1 for 1 outrates the 5/5 for 6: top score optimal, the other not.
+    // The 1/1 for 1 outrates the 5/5 for 6: only the top score is optimal.
     assert!(jackioh_engine::subsystems::pareto::judge_play(
         &state,
         P2,
@@ -77,7 +72,7 @@ fn r1125_concealed_pre_play_view() {
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
 
-    // The copy the judge scores on hides what P2 cannot see, and keeps what they own.
+    // The judge's copy hides what P2 cannot see and keeps what they own.
     let base = jackioh_engine::subsystems::scorer::dry_run_base(&state, P2).expect("P2 can play now");
     assert!(
         base.players[P1]
@@ -89,7 +84,7 @@ fn r1125_concealed_pre_play_view() {
     assert!(base.players[P2].hand.iter().any(|card| card.id == cheap_card.id));
     assert!(base.players[P2].hand.iter().any(|card| card.id == dear_card.id));
 
-    // The verdict is stored on the play, on the pre-play state: this card, this turn, not optimal.
+    // Stored on the play from the pre-play state: this card, this turn, not optimal.
     let out = play(&state, P2, &dear_card.id, "n1");
     assert!(out.error.is_none());
     assert_eq!(
@@ -100,14 +95,13 @@ fn r1125_concealed_pre_play_view() {
             turn: 4,
         })
     );
-    // And it never reaches a view.
     let view = serde_json::to_value(view_for(&out.state, P1)).expect("serializes");
     assert!(view.get("playJudgement").is_none());
 }
 
 #[test]
 fn r1125_casts_and_unwatched_store_nothing() {
-    // No judge on the board: a play stores no verdict.
+    // No judge on the board, no verdict.
     let mut state = combat_judge_game("r1125-unwatched", None);
     state.turn = 4;
     state.active = P2;
@@ -118,9 +112,9 @@ fn r1125_casts_and_unwatched_store_nothing() {
     assert!(out.error.is_none());
     assert_eq!(out.state.play_judgement, None);
 
-    // A judge watches, but an attack is no play: nothing stored.
+    // A judge watches, but an attack is no play.
     let mut state = watched("r1125-attack");
-    let attacker = put(&mut state, &cheap.id, slot(P2, Row::Units, 1), Default::default());
+    let attacker = put_at(&mut state, &cheap.id, slot(P2, Row::Units, 1));
     let out = jackioh_engine::reduce::reduce(
         &state,
         &Action::new(
@@ -142,7 +136,7 @@ fn r1125_face_down_trap_keeps_judgement() {
     let snare_card = in_hand(&mut state, &snare.id, P2, 1).into_iter().next().unwrap();
     let out = play(&state, P2, &snare_card.id, "n1");
     assert!(out.error.is_none());
-    // R227 gave the face-down Trap a fresh id, and the judgement followed it there.
+    // R227 gave the face-down Trap a fresh id; the judgement followed.
     let judgement = out.state.play_judgement.as_ref().expect("a verdict was stored");
     assert_ne!(judgement.instance_id, snare_card.id);
     assert_eq!(judgement.turn, 4);
@@ -167,11 +161,11 @@ fn r1125_face_down_trap_keeps_judgement() {
 #[test]
 fn r1125_replay_fold_matches_hash() {
     let mut state = watched("r1125-replay");
-    // The cheap body stays the better alternative, so the dear play is judged both times.
+    // The cheap body stays the better alternative: the dear play is judged both times.
     in_hand(&mut state, &cheap.id, P2, 1);
     let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
     let first = play(&state, P2, &dear_card.id, "n1");
-    // The second time from the state as a log's fold holds it: through JSON, under another nonce.
+    // The second from a log's fold of the state: through JSON, another nonce.
     let restored: GameState =
         serde_json::from_value(serde_json::to_value(&state).expect("serializes")).expect("parses");
     let second = play(&restored, P2, &dear_card.id, "n2");
@@ -182,7 +176,7 @@ fn r1125_replay_fold_matches_hash() {
         Some(false),
         "the dear play was judged"
     );
-    // The nonce log is bookkeeping (`hash_state` leaves it out); everything else is the same game.
+    // The nonce log is bookkeeping (`hash_state` leaves it out); the rest is the same game.
     assert_eq!(hash_state(&first.state), hash_state(&second.state));
     assert_eq!(
         serde_json::to_value(&first.events).expect("serializes"),

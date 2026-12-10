@@ -7,9 +7,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
-import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACKS_BUY_MAX, PACK_PRICE_JLORE } from "@jackioh/server-config";
 
 import { CHINESE } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
@@ -18,10 +19,12 @@ import { announceWallet } from "../economy/wallet.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
-import { keptPaths, type BoughtPackResponse, type OpenedCosmeticPackResponse } from "../net/api.ts";
+import { keptPaths, type BoughtPackResponse, type CollectionResponse, type OpenedCosmeticPackResponse, type OwnedCosmeticsResponse } from "../net/api.ts";
 import { clearReadCache, expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
+import { resetTrayForTests, useTray } from "../packs/HeldPacksTray.tsx";
+import { packName, packTestid } from "../packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectEmptyState } from "../test/empty.ts";
@@ -29,6 +32,7 @@ import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { grantTestid as G } from "../economy/GrantReveal.tsx";
 import CosmeticPacks from "./CosmeticPacks.tsx";
+import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import Shop from "./Shop.tsx";
 import {
   collectionOf,
@@ -41,8 +45,11 @@ import {
 import {
   REGISTRY,
   SHOP_FLY_MS,
+  affordableCount,
+  buyCap,
   buyableThere,
   chaseCandidates,
+  clampCount,
   cosmeticSlotOutcome,
   quantitiesOf,
   shopPacks,
@@ -61,6 +68,8 @@ vi.mock("../economy/wallet.ts", async (importOriginal) => {
 beforeEach(() => {
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  resetTrayForTests();
+  clearReadCache();
   vi.mocked(announceWallet).mockClear();
 });
 
@@ -79,6 +88,25 @@ describe("#1309 the shop model", () => {
     expect(shortfallOf(100, 37)).toBe(63);
     expect(shortfallOf(100, 100)).toBe(0);
     expect(shortfallOf(100, 250)).toBe(0);
+  });
+
+  it("#5819 the wallet covers a whole number of packs, none below one pack's price", () => {
+    expect(affordableCount(37, PACK_PRICE_JLORE)).toBe(0);
+    expect(affordableCount(PACK_PRICE_JLORE, PACK_PRICE_JLORE)).toBe(1);
+    expect(affordableCount(250, PACK_PRICE_JLORE)).toBe(2);
+  });
+
+  it("#5819 one buy takes the server's cap, and no more than the wallet covers", () => {
+    expect(buyCap(PACKS_BUY_MAX * PACK_PRICE_JLORE + 500, PACK_PRICE_JLORE)).toBe(PACKS_BUY_MAX);
+    expect(buyCap(3 * PACK_PRICE_JLORE, PACK_PRICE_JLORE)).toBe(3);
+    expect(buyCap(37, PACK_PRICE_JLORE)).toBe(0);
+  });
+
+  it("#5819 the stepper pins its count to a quantity, at least one pack", () => {
+    expect(clampCount(0, 3)).toBe(1);
+    expect(clampCount(2, 3)).toBe(2);
+    expect(clampCount(4, 3)).toBe(3);
+    expect(clampCount(1, 0)).toBe(1);
   });
 
   it("R1953000 a cosmetic slot says what it became, a spent one the points the server gave each bar", () => {
@@ -203,18 +231,28 @@ function shopServer(answers: { wallet?: Reply; buy?: Reply } = {}): ReturnType<t
 const TOKEN = "token-1";
 const text = (id: string): string => screen.getByTestId(id).textContent ?? "";
 
+/** The tray store's state as text, beside the Shop that has no tray mounted. */
+function TrayProbe(): ReactElement {
+  const tray = useTray();
+  return <span data-testid="tray-probe">{tray.open ? `open:${tray.pack ?? ""}` : "closed"}</span>;
+}
+
+/** The packs tab read, with the detail of `pack` open. */
+async function openDetail(pack: string): Promise<void> {
+  fireEvent.click(await screen.findByTestId(T.tile(pack)));
+  expect(await screen.findByTestId(T.detail)).toBeInTheDocument();
+}
+
 describe("#1309 the Jlore shop", () => {
-  it("a short wallet disables buying and shows the shortfall", async () => {
+  it("#5819 a short wallet's tile opens a detail whose Buy waits and names the shortfall", async () => {
     shopServer();
     render(<Shop token={TOKEN} />);
-
     expect(await screen.findByTestId(T.wallet)).toHaveTextContent("37 Jlore");
-    for (const pack of [GLOBAL_PACK_NAME, "Core"]) {
-      const button = screen.getByTestId(T.buy(pack));
-      expect(button).toBeDisabled();
-      expect(screen.getByTestId(T.shortfall(pack))).toHaveTextContent("Short by 63 Jlore");
-    }
-    expect(screen.queryByTestId(T.error)).toBeNull();
+
+    await openDetail("Core");
+    expect(screen.getByTestId(T.buy("Core"))).toBeDisabled();
+    expect(screen.getByTestId(T.shortfall("Core"))).toHaveTextContent("Short by 63 Jlore");
+    expect(screen.queryByTestId(T.detailError)).toBeNull();
   });
 
   it("#2115 the shop waits as a rows skeleton, and the wallet takes its place when the reads answer", async () => {
@@ -231,7 +269,7 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
   });
 
-  it("a server refusal shows its reason and changes nothing on screen", async () => {
+  it("#5819 a server refusal shows its reason and changes nothing on screen", async () => {
     const server = shopServer({
       wallet: { status: 200, body: { jlore: 250 } },
       buy: refusal(409, "conflict", "not enough Jlore for a card pack"),
@@ -240,17 +278,21 @@ describe("#1309 the Jlore shop", () => {
     render(<Shop token={TOKEN} onChanged={onChanged} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByTestId(T.error)).toHaveTextContent("not enough Jlore for a card pack");
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("not enough Jlore for a card pack");
     expect(text(T.wallet)).toBe("250 Jlore");
-    expect(text(T.held("Core"))).toContain("Core pack: 2 unopened");
+    expect(text(T.held("Core"))).toBe("2 owned");
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
-    expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core" });
+    expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core", count: 1 });
     expect(onChanged, "a refusal changed nothing to tell the page").not.toHaveBeenCalled();
     expect(announceWallet, "nor to tell the pills").not.toHaveBeenCalled();
     expect(screen.queryByTestId(T.fly("Core")), "no pack flew").toBeNull();
-    expect(screen.getByTestId(T.packObject("Core")), "the press is let go").toHaveAttribute("data-state", "idle");
+    expect(screen.getByTestId(T.detail), "the question closed back to the detail").toBeInTheDocument();
+    expect(screen.queryByTestId(T.bought)).toBeNull();
+    expect(screen.getByTestId(T.buy("Core")), "Buy takes the next try").toBeEnabled();
   });
 
   it("#2053 a failed read says why in the reader's language", async () => {
@@ -266,9 +308,11 @@ describe("#1309 the Jlore shop", () => {
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByTestId(T.error)).toHaveTextContent("服务器返回了 500");
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("服务器返回了 500");
   });
 
   it("#2053 a server sentence the dictionary lacks stays English for a reader of Chinese", async () => {
@@ -280,85 +324,305 @@ describe("#1309 the Jlore shop", () => {
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByTestId(T.error)).toHaveTextContent("not enough Jlore for a card pack");
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("not enough Jlore for a card pack");
   });
 
-  it("a bought pack moves the wallet and the count from the answer, and tells the page", async () => {
-    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+  it("#5819 confirming a buy moves the wallet and the count from the answer, and tells the page", async () => {
+    const server = shopServer({
+      wallet: { status: 200, body: { jlore: 550 } },
+      buy: { status: 200, body: { pack: "Core", jlore: 50, unopened: 7 } satisfies BoughtPackResponse },
+    });
     const onChanged = vi.fn<() => void>();
     render(<Shop token={TOKEN} onChanged={onChanged} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
+    // Five packs at the fixture price: the question names the count, the pack and the total.
+    fireEvent.click(screen.getByTestId(T.quick(5)));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("5");
+    expect(screen.getByTestId(T.total)).toHaveTextContent("500 Jlore");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
 
-    expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
-    expect(text(T.held("Core"))).toContain("Core pack: 3 unopened");
-    expect(screen.queryByTestId(T.shortfall("Core"))).toBeNull();
-    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Buy 5 × Core pack for 500 Jlore?");
+    fireEvent.click(screen.getByTestId(T.confirm));
+
+    // The confirmation names the count bought, not the one the lowered wallet now covers.
+    expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Core pack added to your unopened packs.");
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core", count: 5 });
+    expect(server.to("GET", "/api/packs"), "no pack read follows").toHaveLength(1);
+    expect(server.to("GET", "/api/wallet"), "no wallet read follows").toHaveLength(1);
+    expect(text(T.wallet)).toBe("50 Jlore");
+    expect(text(T.held("Core"))).toBe("7 owned");
+    // The answered wallet pins the count to one pack, which it no longer covers: the detail says so.
+    expect(screen.getByTestId(T.shortfall("Core"))).toHaveTextContent("Short by 50 Jlore");
+    expect(screen.queryByTestId(T.detailError)).toBeNull();
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
-  it("each pack kind stands on the shelf as a PackObject beside its count, price and Buy", async () => {
+  it("#5819 the grid shows one tile per shipped pack kind with the server's price and held count", async () => {
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
 
     expect(shopPacks()[0], "the global pack first").toBe(GLOBAL_PACK_NAME);
+    expect(screen.getByTestId(T.grid)).toBeInTheDocument();
     for (const pack of shopPacks()) {
-      const row = screen.getByTestId(T.held(pack));
+      const tile = screen.getByTestId(T.tile(pack));
+      expect(tile.tagName, "a tile is a button").toBe("BUTTON");
       const object = screen.getByTestId(T.packObject(pack));
-      expect(row, pack).toContainElement(object);
+      expect(tile, pack).toContainElement(object);
       expect(object, pack).toHaveAttribute("data-pack", pack);
       expect(object, pack).toHaveAttribute("data-size", "shelf");
       expect(object, pack).toHaveAttribute("data-state", "idle");
-      expect(row, pack).toContainElement(screen.getByTestId(T.buy(pack)));
-      expect(row, pack).toHaveTextContent("Jlore");
+      expect(tile, pack).toHaveTextContent(packName(pack));
+      expect(screen.getByTestId(T.price(pack))).toHaveTextContent(`${String(PACK_PRICE_JLORE)} Jlore`);
       expect(screen.queryByTestId(T.fly(pack)), `${pack} flew nothing yet`).toBeNull();
     }
-    expect(text(T.held("Core"))).toContain("Core pack: 2 unopened");
-    expect(text(T.held(GLOBAL_PACK_NAME))).toContain("Global pack: 1 unopened");
+    expect(text(T.held("Core"))).toBe("2 owned");
+    expect(text(T.held(GLOBAL_PACK_NAME))).toBe("1 owned");
+    for (const pack of shopPacks().filter((pack) => pack !== "Core" && pack !== GLOBAL_PACK_NAME)) {
+      expect(screen.queryByTestId(T.held(pack)), `${pack} is held none of`).toBeNull();
+    }
+    expect(screen.queryByTestId(T.detail), "no tile tapped, no detail").toBeNull();
   });
 
-  it("Buy presses the pack; the answer sends a copy of it into the count and announces the wallet", async () => {
+  it("#5819 the quantity is capped by the server's cap and by what the wallet covers", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: PACKS_BUY_MAX * PACK_PRICE_JLORE + 500 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+
+    // The fixture price is the server's: a rich wallet takes the server's cap of twenty.
+    for (const pick of [1, 5, 10]) expect(screen.getByTestId(T.quick(pick))).toBeEnabled();
+    fireEvent.click(screen.getByTestId(T.quick(10)));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("10");
+    for (let at = 10; at < PACKS_BUY_MAX; at += 1) fireEvent.click(screen.getByTestId(T.inc));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent(String(PACKS_BUY_MAX));
+    expect(screen.getByTestId(T.inc)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent(String(PACKS_BUY_MAX));
+    expect(screen.getByTestId(T.total)).toHaveTextContent(`${String(PACKS_BUY_MAX * PACK_PRICE_JLORE)} Jlore`);
+    expect(screen.queryByTestId(T.shortfall("Core"))).toBeNull();
+    expect(screen.getByTestId(T.buy("Core"))).toBeEnabled();
+    cleanup();
+    // The rich wallet stays kept under the token: forget it, or the next visit opens on it.
+    clearReadCache();
+
+    // A wallet covering three packs: the 5 and 10 picks wait, and the stepper stops at three.
+    shopServer({ wallet: { status: 200, body: { jlore: 3 * PACK_PRICE_JLORE + 50 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+
+    expect(screen.getByTestId(T.quick(1))).toBeEnabled();
+    expect(screen.getByTestId(T.quick(5))).toBeDisabled();
+    expect(screen.getByTestId(T.quick(10))).toBeDisabled();
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("1");
+    fireEvent.click(screen.getByTestId(T.inc));
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("3");
+    expect(screen.getByTestId(T.total)).toHaveTextContent(`${String(3 * PACK_PRICE_JLORE)} Jlore`);
+    expect(screen.getByTestId(T.inc)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.inc));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("3");
+    fireEvent.click(screen.getByTestId(T.dec));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("2");
+    expect(screen.getByTestId(T.dec)).toBeEnabled();
+    fireEvent.click(screen.getByTestId(T.dec));
+    expect(screen.getByTestId(T.qty)).toHaveTextContent("1");
+    expect(screen.getByTestId(T.dec)).toBeDisabled();
+  });
+
+  it("#5819 Buy asks first, and Cancel and Escape send nothing and give Buy its focus back", async () => {
+    const server = shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    const keydown = vi.fn();
+    window.addEventListener("keydown", keydown);
+
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+
+    const dialog = screen.getByRole("alertdialog", { name: "Buy 1 × Core pack for 100 Jlore?" });
+    expect(screen.getByTestId(T.ask)).toBe(dialog);
+    expect(screen.getByTestId(T.cancel)).toHaveFocus();
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId(T.cancel));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTestId(T.buy("Core")), "Cancel puts the focus back on Buy").toHaveFocus();
+
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId(T.cancel), { key: "Escape" });
+
+    window.removeEventListener("keydown", keydown);
+    expect(keydown, "Escape answers Cancel and goes no further").not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTestId(T.buy("Core")), "Escape puts the focus back on Buy").toHaveFocus();
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(0);
+    expect(text(T.wallet)).toBe("250 Jlore");
+    expect(text(T.held("Core"))).toBe("2 owned");
+  });
+
+  it("#5819 Confirm sends the one buy, and the answer is bought into the wallet and the count", async () => {
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
-    const pack = screen.getByTestId(T.packObject("Core"));
+    await openDetail("Core");
+    const tile = screen.getByTestId(T.packObject("Core"));
 
     fireEvent.click(screen.getByTestId(T.buy("Core")));
-
-    expect(pack, "pressed while the request is out").toHaveAttribute("data-state", "pressed");
-    expect(screen.getByTestId(T.packObject(GLOBAL_PACK_NAME)), "no other pack is").toHaveAttribute("data-state", "idle");
+    expect(tile, "the question spends nothing yet").toHaveAttribute("data-state", "idle");
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(tile, "pressed while the answer is out").toHaveAttribute("data-state", "pressed");
+    expect(screen.getByTestId(T.packObject(GLOBAL_PACK_NAME)), "no other pack is").toHaveAttribute(
+      "data-state",
+      "idle",
+    );
     expect(announceWallet, "nothing is announced before the answer").not.toHaveBeenCalled();
     expect(screen.queryByTestId(T.fly("Core"))).toBeNull();
 
-    expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
-    expect(pack, "let go on the answer").toHaveAttribute("data-state", "idle");
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    expect(tile, "let go on the answer").toHaveAttribute("data-state", "idle");
     expect(announceWallet).toHaveBeenCalledTimes(1);
     expect(announceWallet).toHaveBeenCalledWith(150);
-    expect(text(T.held("Core"))).toContain("Core pack: 3 unopened");
+    expect(text(T.wallet)).toBe("150 Jlore");
+    expect(text(T.held("Core"))).toBe("3 owned");
+    expect(screen.getByTestId(T.bought)).toHaveTextContent("1 × Core pack added to your unopened packs.");
 
     const copy = screen.getByTestId(T.fly("Core"));
-    expect(screen.getByTestId(T.held("Core"))).toContainElement(copy);
+    expect(screen.getByTestId(T.detail)).toContainElement(copy);
     expect(copy, "a picture, not another pack to buy").toHaveAttribute("aria-hidden", "true");
     expect(copy.querySelector(".pack-object")).toHaveAttribute("data-pack", "Core");
     expect(copy.style.getPropertyValue("--shop-fly-ms")).toBe(`${String(SHOP_FLY_MS)}ms`);
     expect(screen.queryByTestId(T.fly(GLOBAL_PACK_NAME))).toBeNull();
   });
 
-  it("under reduced motion a bought pack's count changes at once and no copy flies", async () => {
+  it("#5816 the bought pack flies into the top bar's held-packs badge", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    // The top bar's badge, where the storefront draws it: 300 px right of and 200 px above the copy.
+    const badge = document.createElement("a");
+    badge.dataset["testid"] = storefrontTopBarTestid.badge;
+    document.body.append(badge);
+    const rect = (left: number, top: number, size: number): DOMRect =>
+      ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(badge, "getBoundingClientRect").mockReturnValue(rect(400, 20, 40));
+    const measured = vi.spyOn(HTMLSpanElement.prototype, "getBoundingClientRect").mockReturnValue(rect(120, 240, 100));
+    try {
+      render(<Shop token={TOKEN} />);
+      await screen.findByTestId(T.wallet);
+      await openDetail("Core");
+      fireEvent.click(screen.getByTestId(T.buy("Core")));
+      fireEvent.click(screen.getByTestId(T.confirm));
+      await screen.findByTestId(T.bought);
+
+      const copy = screen.getByTestId(T.fly("Core"));
+      expect(copy.style.getPropertyValue("--shop-fly-x"), "to the badge's centre, across").toBe("300px");
+      expect(copy.style.getPropertyValue("--shop-fly-y"), "to the badge's centre, up").toBe("-200px");
+    } finally {
+      measured.mockRestore();
+      badge.remove();
+    }
+  });
+
+  it("#5819 the bought state keeps shopping or opens the pack's opening", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(T.keepShopping));
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.openNow));
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+    expect(screen.getByTestId(T.tile("Core")), "no opening mounted, the tile takes the focus").toHaveFocus();
+  });
+
+  it("#5820 Open now takes the tray's entry when the tray is mounted", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(
+      <>
+        <Shop token={TOKEN} />
+        <button type="button" data-testid={packTestid.trayEntry}>
+          Held packs
+        </button>
+      </>,
+    );
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(T.openNow));
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+    expect(screen.getByTestId(packTestid.trayEntry)).toHaveFocus();
+  });
+
+  it("#5820 Open now opens the held-packs tray with the bought pack brought forward", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(
+      <>
+        <Shop token={TOKEN} />
+        <TrayProbe />
+      </>,
+    );
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    expect(screen.getByTestId("tray-probe")).toHaveTextContent("closed");
+
+    fireEvent.click(screen.getByTestId(T.openNow));
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+    expect(screen.getByTestId("tray-probe")).toHaveTextContent("open:Core");
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(screen.getByTestId(T.tile("Core")), "no tray mounted here, the tile takes the focus").toHaveFocus();
+  });
+
+  it("#5819 under reduced motion a bought pack's count changes at once and no copy flies", async () => {
     writeSettings({ reduceMotion: true });
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
     expect(screen.getByTestId(T.packObject("Core"))).toHaveAttribute("data-motion", "reduce");
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
-    expect(text(T.held("Core"))).toContain("Core pack: 3 unopened");
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    expect(text(T.wallet)).toBe("150 Jlore");
+    expect(text(T.held("Core"))).toBe("3 owned");
     expect(screen.queryByTestId(T.fly("Core"))).toBeNull();
     expect(announceWallet).toHaveBeenCalledWith(150);
   });
@@ -391,8 +655,11 @@ describe("#1309 the Jlore shop", () => {
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
-    expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    expect(text(T.wallet)).toBe("150 Jlore");
     cleanup();
 
     shopServer({ wallet: refusal(503, "unavailable", "the wallet is not reachable") });
@@ -400,7 +667,7 @@ describe("#1309 the Jlore shop", () => {
 
     expect(text(T.wallet)).toBe("150 Jlore");
     expect(screen.queryByTestId(T.loading)).toBeNull();
-    expect(text(T.held("Core"))).toContain("Core pack: 3 unopened");
+    expect(text(T.held("Core"))).toBe("3 owned");
 
     await act(async () => {
       await new Promise((resolve) => {
@@ -515,22 +782,23 @@ describe("R2378000 one spend at a time", () => {
     const server = shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
+    await openDetail("Core");
     expect(screen.getByTestId(T.buy("Core"))).toHaveAttribute("aria-busy", "false");
 
     spendOutside();
-    for (const pack of shopPacks()) {
-      expect(screen.getByTestId(T.buy(pack)), pack).toBeDisabled();
-      expect(screen.getByTestId(T.buy(pack)), pack).toHaveAttribute("aria-busy", "true");
-      expect(screen.getByTestId(T.buy(pack)), pack).toHaveClass("spend-wait");
-    }
+    expect(screen.getByTestId(T.buy("Core"))).toBeDisabled();
+    expect(screen.getByTestId(T.buy("Core"))).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId(T.buy("Core"))).toHaveClass("spend-wait");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    expect(screen.queryByRole("alertdialog"), "a held Buy asks nothing").toBeNull();
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(0);
 
     await settleOutside();
     expect(screen.getByTestId(T.buy("Core"))).toBeEnabled();
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
     expect(screen.getByTestId(T.buy("Core")), "its own press waits with the wheel too").toHaveAttribute("aria-busy", "true");
-    expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
     expect(screen.getByTestId(T.buy("Core"))).toHaveAttribute("aria-busy", "false");
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
   });
@@ -578,10 +846,29 @@ describe("R2378000 one spend at a time", () => {
     shopServer();
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
+    await openDetail("Core");
 
     spendOutside();
     expect(screen.getByTestId(T.buy("Core"))).toBeDisabled();
     expect(screen.getByTestId(T.buy("Core")), "it waits on the wallet, not the spend").toHaveAttribute("aria-busy", "false");
+  });
+
+  it("R2683000 a spend out while the pack question is open holds Confirm and keeps the question", async () => {
+    const server = shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    spendOutside();
+    expect(screen.getByTestId(T.confirm)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(screen.getByRole("alertdialog"), "the question stays for when the spend settles").toBeInTheDocument();
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(0);
+
+    await settleOutside();
+    expect(screen.getByTestId(T.confirm)).toBeEnabled();
   });
 
   it("R2378000 a refusal past the ones waiting their turn shows the server's words, in the reader's language too", async () => {
@@ -589,16 +876,20 @@ describe("R2378000 one spend at a time", () => {
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
-    expect(await screen.findByTestId(T.error)).toHaveTextContent(BUSY);
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent(BUSY);
     expect(screen.getByTestId(T.buy("Core")), "nothing is out, so Buy can be pressed again").toBeEnabled();
 
     cleanup();
     await setLocale("zh-CN");
     render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
-    expect(await screen.findByTestId(T.error)).toHaveTextContent("你上一次的购买或开包仍在处理中；请稍后再试");
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.detailError)).toHaveTextContent("你上一次的购买或开包仍在处理中；请稍后再试");
   });
 });
 
@@ -743,6 +1034,19 @@ describe("#1309 the cosmetic packs", () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("R711000 a cosmetic pack slot names its Chinese name for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    cosmeticServer();
+    render(<CosmeticPacks token={TOKEN} />);
+    await screen.findByTestId(T.unopened);
+
+    fireEvent.click(screen.getByTestId(T.open));
+
+    await screen.findByTestId(T.reveal);
+    expect(text(T.slot(0))).toContain("新外观：白板先生全画");
+    expect(text(T.slot(1))).toContain("新外观：木纹");
+  });
+
   it("R1827000 an opened cosmetic pack's portrait shows its name and its art", async () => {
     const opened = openedCosmeticPack();
     cosmeticServer({
@@ -824,11 +1128,11 @@ describe("#1309 the cosmetic packs", () => {
     render(<CosmeticPacks token={TOKEN} />);
     await screen.findByTestId(T.shardChoice);
     // The shipped registry's chases the fixture account does not own, a per-card one for a card it owns.
-    const astral = screen.getByTestId(T.chasePick("table-astral")).closest(".token-row");
+    const astral = screen.getByTestId(T.chasePick("table-astral")).closest(".chase-tile");
     expect(astral).toHaveAttribute("data-rarity", "Mythic");
     expect(astral).toHaveTextContent("Astral · Mythic · Chase");
     expect(screen.getByTestId(T.chasePreview("table-astral")).querySelector(".collection-miniboard")).toHaveAttribute("data-table", "table-astral");
-    const molten = screen.getByTestId(T.chasePick("foil-molten-gold")).closest(".token-row");
+    const molten = screen.getByTestId(T.chasePick("foil-molten-gold")).closest(".chase-tile");
     expect(molten).toHaveTextContent("Molten gold · Legendary · Chase");
     expect(screen.getByTestId(T.chasePreview("foil-molten-gold")).querySelector(".cf")).toHaveAttribute("data-cosmetic-foil", "foil-molten-gold");
     expect(screen.getByTestId(T.chasePreview("card-back-nebula")).querySelector(".cf-back")).toHaveAttribute("data-card-back", "card-back-nebula");
@@ -933,7 +1237,7 @@ describe("#1309 the cosmetic packs", () => {
     fireEvent.click(screen.getByTestId(T.open));
     await screen.findByTestId(T.reveal);
 
-    // Only the card line: the slot's outcome line holds the cosmetic's name, which stays English.
+    // Only the card line is asserted here: the slot's outcome line holds the cosmetic's Chinese name (R711000).
     const card = screen.getByTestId(T.slot(0)).querySelector(".pack-slot__card");
     expect(card).toHaveTextContent(`用于${CHINESE["core-008"]!.name}`);
     expect(card).not.toHaveTextContent(CATALOG["core-008"]!.name);
@@ -996,6 +1300,17 @@ const AURORA: RegistryCosmetic = {
   id: "table-aurora",
   kind: "table",
   name: "Aurora table",
+  rarity: "Legendary",
+  default: false,
+  starter: false,
+  chase: true,
+};
+
+/** A per-card Legendary chase no offer places, so it fits every card held at `MAX_COPIES`. */
+const FOIL: RegistryCosmetic = {
+  id: "foil-legendary-test",
+  kind: "foil",
+  name: "Test foil",
   rarity: "Legendary",
   default: false,
   starter: false,
@@ -1148,6 +1463,19 @@ describe("#1667 the Chase Shard bar", () => {
     });
   }
 
+  /** A full bar read with the given collection and owned cosmetics: the chase card list's stub. */
+  function chaseCardServer(collection: CollectionResponse, owned: OwnedCosmeticsResponse): ReturnType<typeof stubServer> {
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksFull() };
+      if (call.method === "GET" && call.path === "/api/collection") return { status: 200, body: collection };
+      if (call.method === "GET" && call.path === "/api/cosmetics") return { status: 200, body: owned };
+      if (call.method === "POST" && call.path === "/api/cosmetic-packs/chase") {
+        return { status: 200, body: { shardBar: { points: 0, size: 20 }, unopened: 1, odds: cosmeticPacksFull().odds } };
+      }
+      return undefined;
+    });
+  }
+
   it("R2683000 Confirm sends exactly one chase purchase, empties the bar, and takes the choice with it", async () => {
     const server = chaseServer();
     render(<CosmeticPacks token={TOKEN} registry={[AURORA]} />);
@@ -1175,6 +1503,61 @@ describe("#1667 the Chase Shard bar", () => {
     expect(shardFill()).toBe("scaleX(0)");
     expect(screen.queryByTestId(T.shardChoice)).toBeNull();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("R3015004 a chase card list offers only cards that do not already wear the cosmetic", async () => {
+    const collection = collectionOf({
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-004", quantity: 1 },
+        { cardId: "core-008", quantity: 1 },
+      ],
+    });
+    const owned = ownedCosmeticsOf({ cards: [{ cardId: "core-001", cosmeticId: FOIL.id }] });
+    const server = chaseCardServer(collection, owned);
+    render(<CosmeticPacks token={TOKEN} registry={[FOIL]} />);
+    await flush();
+
+    // The tile defaults to the second card, the first one the bar can buy the foil for.
+    expect(screen.getByTestId(T.chasePick(FOIL.id))).toBeInTheDocument();
+    const select = screen.getByTestId(T.chaseCards(FOIL.id)) as HTMLSelectElement;
+    expect(select.value).toBe("core-004");
+    expect(Array.from(select.options).map((option) => option.value)).toEqual(["core-004", "core-008"]);
+
+    fireEvent.click(screen.getByTestId(T.chasePick(FOIL.id)));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await flush();
+
+    expect(server.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(server.to("POST", "/api/cosmetic-packs/chase")[0]?.body).toEqual({ cosmeticId: FOIL.id, cardId: "core-004" });
+  });
+
+  it("R3015004 with one buyable card the chase hides its card select and buys that card", async () => {
+    // NOTE (plan step 7): the plan assumed the default fixture's `core-051-1` token is skipped by the
+    // `CATALOG` check, but `CATALOG` holds it ("KY's Empty Notebook"), so it is offered. The collection
+    // is pinned to two cards instead.
+    const collection = collectionOf({
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-004", quantity: 1 },
+      ],
+    });
+    const owned = ownedCosmeticsOf({ cards: [{ cardId: "core-001", cosmeticId: FOIL.id }] });
+    const server = chaseCardServer(collection, owned);
+    render(<CosmeticPacks token={TOKEN} registry={[FOIL]} />);
+    await flush();
+
+    expect(screen.getByTestId(T.chasePick(FOIL.id))).toBeEnabled();
+    expect(screen.queryByTestId(T.chaseCards(FOIL.id))).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.chasePick(FOIL.id)));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await flush();
+
+    expect(server.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(server.to("POST", "/api/cosmetic-packs/chase")[0]?.body).toEqual({ cosmeticId: FOIL.id, cardId: "core-004" });
   });
 
   it("R3349000 a chase buy takes the screen", async () => {
@@ -1333,22 +1716,22 @@ function properties(body: string): string[] {
     .filter((name) => name !== "");
 }
 
-/** `shop.css` as text: vitest stubs CSS imports, so the file is read from the test's working directory. */
+/** `pack-grid.css` as text: vitest stubs CSS imports, so the file is read from the test's working directory. */
 const sheet: string = (() => {
-  for (const candidate of ["src/shop/shop.css", "apps/web/src/shop/shop.css"]) {
+  for (const candidate of ["src/shop/pack-grid.css", "apps/web/src/shop/pack-grid.css"]) {
     const path = resolve(process.cwd(), candidate);
     if (existsSync(path)) return readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   }
-  throw new Error(`shop.css not found from ${process.cwd()}`);
+  throw new Error(`pack-grid.css not found from ${process.cwd()}`);
 })();
 const top = blocks(sheet);
 const keyframes = top.filter((block) => block.prelude.startsWith("@keyframes"));
 const gates = top.filter((block) => block.prelude.startsWith("@media"));
 const rules = top.filter((block) => !block.prelude.startsWith("@"));
 
-describe("#1667 shop.css", () => {
+describe("#5819 pack-grid.css", () => {
   it("its keyframes animate only transform and opacity", () => {
-    expect(keyframes.map((block) => block.prelude)).toEqual(["@keyframes shop-pack-fly"]);
+    expect(keyframes.map((block) => block.prelude)).toEqual(["@keyframes shop-pack-fly-up"]);
     for (const block of keyframes) {
       const animated = blocks(block.body).flatMap((stop) => properties(stop.body));
       expect(animated.length, block.prelude).toBeGreaterThan(0);
@@ -1356,17 +1739,42 @@ describe("#1667 shop.css", () => {
     }
   });
 
-  it("reduce motion stills the flight: it plays only inside the gate of both switches, its length from SHOP_FLY_MS", () => {
+  it("reduce motion stills the lift and the flight: they play only inside the gate of both switches, the flight's length from SHOP_FLY_MS", () => {
     for (const rule of rules) {
       for (const name of properties(rule.body)) {
         expect(name, `${rule.prelude}: ${name}`).not.toMatch(/^(animation|transition)/);
       }
     }
-    expect(gates.map((gate) => gate.prelude)).toEqual(["@media (prefers-reduced-motion: no-preference)"]);
+    // The phone gate narrows the columns and moves nothing.
+    const phone = gates.filter((gate) => gate.prelude.includes("max-width"));
+    expect(phone).toHaveLength(1);
+    for (const rule of blocks(phone[0]!.body)) {
+      for (const name of properties(rule.body)) {
+        expect(name, `${phone[0]!.prelude}: ${name}`).not.toMatch(/^(animation|transition)/);
+      }
+    }
+    const motion = gates.filter((gate) => !phone.includes(gate));
+    expect(motion.map((gate) => gate.prelude)).toEqual(["@media (prefers-reduced-motion: no-preference)"]);
 
-    const gated = blocks(gates[0]!.body);
-    expect(gated.map((rule) => rule.prelude)).toEqual([':root:not([data-reduce-motion="true"]) .shop-fly']);
-    expect(gated[0]!.body).toMatch(/animation:\s*shop-pack-fly\s+var\(--shop-fly-ms\)/);
+    const gated = blocks(motion[0]!.body);
+    const flat = (prelude: string): string => prelude.replace(/\s+/gu, "");
+    expect(gated.map((rule) => flat(rule.prelude))).toEqual([
+      ':root:not([data-reduce-motion="true"]).shop-tile',
+      ':root:not([data-reduce-motion="true"]).shop-tile:hover,:root:not([data-reduce-motion="true"]).shop-tile:focus-visible',
+      ':root:not([data-reduce-motion="true"]).shop-fly',
+    ]);
+    const fly = gated.find((rule) => rule.prelude.endsWith(".shop-fly"))!;
+    expect(fly.body).toMatch(/animation:\s*shop-pack-fly-up\s+var\(--shop-fly-ms\)/);
+  });
+
+  it("the tiles clear the tap area and pin their price and badge to the foot of an even row", () => {
+    const tile = rules.find((rule) => rule.prelude === ".shop-tile")!;
+    expect(tile.body).toMatch(/min-height:\s*44px/);
+    const grid = rules.find((rule) => rule.prelude === ".shop-grid")!;
+    expect(grid.body).toMatch(/grid-auto-rows:\s*1fr/);
+    expect(grid.body).toMatch(/repeat\(auto-fill, minmax\(11rem, 1fr\)\)/);
+    const phoneBody = gates.find((gate) => gate.prelude.includes("max-width"))!.body;
+    expect(phoneBody).toMatch(/minmax\(8\.5rem, 1fr\)/);
   });
 
   it("the check would catch a layout property in a keyframe", () => {
@@ -1491,17 +1899,17 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     const server = shopServer();
     const { rerender } = render(<Shop token={TOKEN} />);
     await screen.findByTestId(T.wallet);
-    expect(text(T.held("Core"))).toContain("Core pack: 2 unopened");
+    expect(text(T.held("Core"))).toBe("2 owned");
 
     rerender(<Shop token={TOKEN} opened={openedPack()} />);
     await waitFor(() => {
-      expect(text(T.held("Core"))).toContain("Core pack: 1 unopened");
+      expect(text(T.held("Core"))).toBe("1 owned");
     });
-    expect(text(T.held(GLOBAL_PACK_NAME)), "another kind is untouched").toContain("Global pack: 1 unopened");
+    expect(text(T.held(GLOBAL_PACK_NAME)), "another kind is untouched").toBe("1 owned");
 
     rerender(<Shop token={TOKEN} opened={{ ...openedPack(), unopened: 0 }} />);
     await waitFor(() => {
-      expect(text(T.held("Core"))).toContain("Core pack: 0 unopened");
+      expect(screen.queryByTestId(T.held("Core")), "none held, no badge").toBeNull();
     });
     expect(text(T.wallet), "an opening spends no Jlore").toBe("37 Jlore");
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
@@ -1514,7 +1922,9 @@ describe("R3211000 the panels fold the page's answers and read once what they le
     render(<Shop token={TOKEN} onChanged={onChanged} />);
     await screen.findByTestId(T.wallet);
 
+    await openDetail("Core");
     fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
     expect(await screen.findByText("150 Jlore")).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(onChanged).toHaveBeenCalledWith({ pack: "Core", jlore: 150, unopened: 3 });

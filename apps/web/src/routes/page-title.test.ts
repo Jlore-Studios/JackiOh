@@ -8,6 +8,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { rulePairs } from "../test/cssSheet.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -26,25 +27,6 @@ function code(file: string, comment: RegExp): string {
 
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//g;
 
-/**
- * A sheet's `selector { declarations }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly
- * on a long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 const JSX_COMMENT = /\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|(?<![:"'`])\/\/[^\n]*/g;
 
 /** The declarations of the first rule that opens with `selector`. */

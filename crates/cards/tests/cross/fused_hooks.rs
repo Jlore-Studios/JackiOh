@@ -1,16 +1,12 @@
-//! A fused card's hooks: how each ingredient's list is handed its choices, resumed after a pause and
-//! ordered against what is already owed (SPEC §10.5, §10.6, R77, R90, R102, R113, R122).
-//! A fused Cry can pause with more of its list still to run, and one answered step can itself pause
-//! with a tail. Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
-//!  - R113, R122: a paused Cry resumes ingredient by ingredient; a pause inside an answered step is
-//!    owed ahead of everything older. R90, R102: each ingredient resolves the slice of the choices
-//!    that §10.5 step 1 read, not one measured at step 5, where the crafted card itself stands.
-//!  - R102, R41, §8 #68, §5.2: each list is built when the combined list reaches it, so it reads the
-//!    board the earlier ingredients left; a Fuse that adds a printed shield or Reborn gives one back.
-//!  - R43, R124, R151: what each ingredient leaves behind is its own (R102), and a Heroic Power's
-//!    text fused onto a kept card rolls a power.
+//! A fused card's hooks: how each ingredient's list is handed its choices, resumed after a pause and ordered against
+//! what is already owed (SPEC §10.5, §10.6, R77, R90, R102, R113, R122; SURFACE §4.1, §8).
+//!  - R113, R122: a paused Cry resumes ingredient by ingredient; a pause inside an answered step is owed ahead of everything older.
+//!    R90, R102: each ingredient resolves the slice of the choices §10.5 step 1 read.
+//!  - R102, R41, §8 #68, §5.2: each list is built when the combined list reaches it, so it reads the board the earlier ingredients left.
+//!  - R43, R124, R151: what each ingredient leaves behind is its own (R102); a Heroic Power's text fused onto a kept card rolls a power.
 
 use jackioh_engine::PlayerId::{P1, P2};
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::fuse::FuseArgs;
 use jackioh_engine::testkit::*;
 
@@ -33,7 +29,7 @@ fn fuse_in(s: &mut Scenario, args: FuseArgs) -> Option<CardInstance> {
     subsystems::fuse::fuse(&mut sink, args)
 }
 
-/// Craft a Card's result, built directly: the ingredients in hand fused into one hand card (R77).
+/// A Card's result built directly: the ingredients in hand fused into one hand card (R77).
 fn craft(s: &mut Scenario, def_ids: &[&str]) -> CardInstance {
     let ingredients: Vec<CardInstance> = def_ids
         .iter()
@@ -44,17 +40,7 @@ fn craft(s: &mut Scenario, def_ids: &[&str]) -> CardInstance {
             )
         })
         .collect();
-    must(
-        fuse_in(
-            s,
-            FuseArgs {
-                ingredients,
-                to_hand: Some(P1),
-                ..Default::default()
-            },
-        ),
-        "the crafted card",
-    )
+    must(fuse_in(s, FuseArgs { ingredients, to_hand: Some(P1), ..Default::default() }), "the crafted card")
 }
 
 fn is_fused_id(id: &str, parts: &str) -> bool {
@@ -93,7 +79,6 @@ mod r113_a_fused_cry_that_pauses_resumes_the_rest_of_every_ingredients_list {
         let key = must(pending.options.first(), "a Discover option").key.clone();
         s.answer(json!(key));
 
-        // R77: "both Cry and Death lists run" — the Sorcerer's 4 lands on the target it was given.
         assert_eq!(s.state().players.p2.hero.health, 26);
     }
 }
@@ -104,20 +89,14 @@ mod r90_r102_a_fused_cards_choices_are_split_as_the_play_declared_them {
     #[test]
     fn r90_r102_a_crafted_postdoc_sorcerer_played_with_no_human_on_the_field_deals_the_sorcerers_4_to_its_target()
      {
-        // Step 1 validates the play against the board with the crafted card in hand: no Human unit is on
-        // the field, so the Postdoc's declaration takes nothing (R90) and the one target is the
-        // Sorcerer's. The crafted card is a Human (R102 unions the tags), and by step 5 it stands on the
-        // field itself — but the play's choices were already read declaration by declaration.
+        // Step 1 validates with the crafted card in hand: no Human is on the field, so the Postdoc's declaration takes nothing (R90) and the one target is the Sorcerer's, though the crafted card is a Human (R102) by step 5.
         let mut s = scenario(json!({
             "p1": { "hand": [PREJUDICED_POSTDOC, TWISTED_SORCERER, RENO], "mana": 4 },
             "p2": { "hand": [RENO], "field": [MIDRANGE_MENACE] },
         }));
         let crafted = craft(&mut s, &[PREJUDICED_POSTDOC, TWISTED_SORCERER]);
         assert!(
-            s.state()
-                .transient_defs
-                .get(&crafted.def_id)
-                .is_some_and(|def| def.tags.contains(&Tag::Human))
+            s.state().transient_defs.get(&crafted.def_id).is_some_and(|def| def.tags.contains(&Tag::Human))
         );
         let hero_only: Vec<Selection> = vec![Selection::Hero { player: P2 }];
         let offered = s.plays_of(&crafted).iter().any(|action| {
@@ -137,10 +116,7 @@ mod r113_r122_a_pause_inside_an_answered_step_is_owed_ahead_of_what_was_already_
     #[test]
     fn r113_r122_r102_a_fused_radiant_mask_mask_finishes_the_answered_first_picks_second_question_before_the_other_masks_first()
      {
-        // The fused hook is [ask A's first, ask B's first] (R77: #85 fuses p2's Mask onto p1's, built
-        // directly here), and R102 brings each answer back to the Mask that asked, so an answered first
-        // pick is [A's pick, ask A's second]. That pause during a resumption is owed "ahead of everything
-        // still owed" (R113): B's first question and the rest of the start of turn come after it.
+        // The fused hook is [ask A's first, ask B's first] (R77: #85 fuses p2's Mask onto p1's); R102 returns each answer to the Mask that asked, so an answered pick is [A's pick, ask A's second], owed "ahead of everything still owed" (R113).
         let mut s = scenario(json!({
             "p1": {
                 "backrow": [{ "def": MASOCHISM_MASK, "radiant": true }],
@@ -150,21 +126,12 @@ mod r113_r122_a_pause_inside_an_answered_step_is_owed_ahead_of_what_was_already_
             "p2": { "hand": [RENO], "field": [MIDRANGE_MENACE] },
         }));
         let kept = must(s.backrow(P1, 1), "p1's radiant Mask");
-        let ingredient = must(
-            s.hand(P1)
-                .iter()
-                .find(|card| card.def_id == MASOCHISM_MASK)
-                .cloned(),
-            "the Mask in hand",
-        );
+        let ingredient =
+            must(s.hand(P1).iter().find(|card| card.def_id == MASOCHISM_MASK).cloned(), "the Mask in hand");
         must(
             fuse_in(
                 &mut s,
-                FuseArgs {
-                    ingredients: vec![ingredient],
-                    target: Some(kept),
-                    ..Default::default()
-                },
+                FuseArgs { ingredients: vec![ingredient], target: Some(kept), ..Default::default() },
             ),
             "the fused Mask",
         );
@@ -175,11 +142,7 @@ mod r113_r122_a_pause_inside_an_answered_step_is_owed_ahead_of_what_was_already_
             let Some(pending) = s.state().pending.as_ref() else {
                 break;
             };
-            asked.push(if pending.prompt.contains("(1 of 2)") {
-                "first"
-            } else {
-                "second"
-            });
+            asked.push(if pending.prompt.contains("(1 of 2)") { "first" } else { "second" });
             s.answer(json!("nothing"));
         }
 
@@ -202,12 +165,7 @@ fn kinds(g: &Scenario, card: &CardInstance) -> Vec<KeywordKind> {
 }
 
 fn printed_kinds(g: &Scenario, def_id: &str) -> Vec<KeywordKind> {
-    def_of(Some(g.state()), def_id)
-        .base
-        .keywords
-        .iter()
-        .map(Keyword::kind)
-        .collect()
+    def_of(Some(g.state()), def_id).base.keywords.iter().map(Keyword::kind).collect()
 }
 
 mod r41_r77_a_fused_crys_later_part_reads_the_board_its_earlier_parts_left {
@@ -220,46 +178,25 @@ mod r41_r77_a_fused_crys_later_part_reads_the_board_its_earlier_parts_left {
             "p1": { "hand": [HIT_JOB, STOCKPILE], "mana": 10, "field": [{ "def": GARY, "lane": 1 }] },
             "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
         }));
-        // Craft a Card's result for Ceaseless Void and Carnivorous Cube, made directly (R77): the test is
-        // about the fused card, not about which two Discover offers the pools of every set (R380) make.
+        // Crafted directly (R77): the test is about the fused card, not the pools' Discover offers (R380).
         craft_fused(&mut g, P1, &[CEASELESS_VOID, CARNIVOROUS_CUBE]);
-        let card = must(
-            g.hand(P1)
-                .iter()
-                .find(|held| held.def_id.starts_with("t-"))
-                .cloned(),
-            "the crafted card",
-        );
+        let card =
+            must(g.hand(P1).iter().find(|held| held.def_id.starts_with("t-")).cloned(), "the crafted card");
         let gary = must(g.unit(P1, 1), "Gary");
 
-        // The Void's part exiles every other permanent, Gary included (§8 #100), so the Cube's part has
-        // nothing to tribute: the sacrifice fizzles (R174) and nothing is eaten (R41).
-        g.play(
-            &card.id,
-            json!({ "zone": 3, "targets": [{ "pick": "instance", "instanceId": gary.id }] }),
-        );
+        // The Void exiles every other permanent (§8 #100), so the sacrifice fizzles (R174), nothing eaten (R41).
+        g.play(&card.id, json!({ "zone": 3, "targets": [{ "pick": "instance", "instanceId": gary.id }] }));
         g.expect_in_zone(&gary.id, "exile");
         let crafted = must(g.unit(P1, 3), "the crafted unit");
         let before = g.events().len();
 
-        // R41: "nothing eaten → Death does nothing". The crafted card dies, and no Gary comes back.
-        g.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }),
-        );
+        g.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }));
         g.expect_in_zone(&crafted.id, "graveyard");
         let copies = g.events()[before..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == GARY))
             .count();
-        let units = g
-            .state()
-            .players
-            .p1
-            .units
-            .iter()
-            .filter(|pile| pile.is_some())
-            .count();
+        let units = g.state().players.p1.units.iter().filter(|pile| pile.is_some()).count();
         assert_eq!((copies, units), (0, 0));
     }
 }
@@ -274,34 +211,15 @@ mod r77_8_68_a_fused_crys_later_part_reads_the_board_its_earlier_parts_left {
             "p1": { "hand": [STOCKPILE], "mana": 10, "health": 5 },
             "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
         }));
-        // Craft a Card's result for Reno and Twisted Sorcerer, made directly (R77), as above.
         craft_fused(&mut g, P1, &[RENO, TWISTED_SORCERER]);
-        let card = must(
-            g.hand(P1)
-                .iter()
-                .find(|held| held.def_id.starts_with("t-"))
-                .cloned(),
-            "the crafted card",
-        );
+        let card =
+            must(g.hand(P1).iter().find(|held| held.def_id.starts_with("t-")).cloned(), "the crafted card");
         let before = g.events().len();
 
-        // Reno's part sets the hero to 30 (§8 #53), and then the Sorcerer's part resolves: "8 if your
-        // hero is below 10", with the threshold "read at resolution" (§8 #68's Engine cell). The hero is
-        // at 30 by then, so the enemy hero takes 4.
-        g.play(
-            &card.id,
-            json!({ "zone": 1, "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        // Reno sets the hero to 30 (§8 #53); the Sorcerer's threshold is read at resolution (§8 #68): the enemy hero takes 4.
+        g.play(&card.id, json!({ "zone": 1, "targets": [{ "pick": "hero", "player": "p2" }] }));
         g.expect_health(P1, 30);
-        let hits: Vec<i32> = g.events()[before..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id, amount, ..
-                } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let hits: Vec<i32> = collect_events!(g.events()[before..], GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount);
         assert_eq!(hits, vec![4]);
         g.expect_health(P2, 26);
     }
@@ -325,21 +243,18 @@ mod r77_5_2_a_keyword_a_fuse_newly_prints_applies_at_once {
             "p2": { "hand": [JILLIAX, STOCKPILE], "library": KEYWORD_LIBRARY },
         }));
         let kpop = g.unit_at(P1, 1);
-        // A granted Divine Shield (#63's or #80's pool, R21) that a hit has already spent (§4.4 step 1).
+        // A granted Divine Shield (R21) that a hit has already spent (§4.4 step 1).
         g.card_mut(&kpop.id).granted_keywords = vec![Keyword::DivineShield];
         g.card_mut(&kpop.id).divine_shield_spent = Some(true);
         assert!(!kinds(&g, &kpop).contains(&KeywordKind::DivineShield));
 
-        // p2 plays Jilliax (Rush, Taunt, Lifesteal, Divine Shield); #85 fuses it onto the Kpop.
         g.play(JILLIAX, json!({ "zone": 1 }));
 
         let fused = g.card(&kpop.id).clone();
         assert_ne!(fused.def_id, KPOP);
         assert!(g.unit(P2, 1).is_none());
         assert!(printed_kinds(&g, &fused.def_id).contains(&KeywordKind::DivineShield));
-        // The fused definition prints Jilliax's Divine Shield, which K-Pop Fanatic's base face never
-        // printed: a keyword the card newly gains applies at once (§5.2), exactly as radiant #50's
-        // printed shield did after a granted one was spent, until issue #4292 took it off that face.
+        // The fused definition prints Jilliax's Divine Shield: a keyword newly gained applies at once (§5.2).
         assert!(kinds(&g, &kpop).contains(&KeywordKind::DivineShield));
     }
 
@@ -357,10 +272,9 @@ mod r77_5_2_a_keyword_a_fuse_newly_prints_applies_at_once {
             "p2": { "hand": [RIGHT_HOUSE, STOCKPILE], "library": KEYWORD_LIBRARY },
         }));
         let kpop = g.unit_at(P1, 1);
-        // A Kpop that came back through a granted Reborn: the body has used its Reborn (§4.5 step 4).
+        // A body back through a granted Reborn has used it (§4.5 step 4).
         g.card_mut(&kpop.id).reborn_spent = Some(true);
 
-        // p2 plays Right-house defender (Reborn printed); #85 fuses it onto the Kpop's Reborn body.
         g.play(RIGHT_HOUSE, json!({ "zone": 1 }));
 
         let fused = g.card(&kpop.id).clone();
@@ -370,22 +284,19 @@ mod r77_5_2_a_keyword_a_fuse_newly_prints_applies_at_once {
     }
 }
 
-// What each ingredient's text leaves behind is its own (R102), and a text fused onto a kept card is
-// had in full (R43, R151).
+// What each ingredient's text leaves behind is its own (R102); a text fused onto a kept card is had in full (R43, R151).
 
 const MANA_WELL: &str = "core-006";
 const POINTMASTER: &str = "core-020";
 const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7: Armor 7
-/// #45 Deft Duelist on its Radiant face: 8/6, Charge, Armor 1 — the other printed Armor in Core.
-fn radiant_duelist() -> Value {
-    json!({ "def": "core-045", "radiant": true })
+fn radiant_moths() -> Value {
+    json!({ "def": "core-009", "radiant": true })
 }
 const TWINSPELL: &str = "core-079";
 const HEROIC_POWER: &str = "core-098";
 const RAPID: &str = "core-010";
 
-/// p2 plays its own 4-mana 7/7 into p1's armed #85, which fuses it onto p1's only Unit. `target` is a
-/// def id (`json!(SEVEN_SEVEN)`) or a field entry without its lane (`radiant_duelist()`).
+/// p2 plays a 7/7 into p1's armed #85, fusing it onto p1's only Unit; `target` is a def id or a field entry.
 fn fuse_seven_seven_onto(target: Value) -> (Scenario, CardInstance) {
     let entry = match target {
         Value::String(def) => json!({ "def": def, "lane": 1 }),
@@ -407,11 +318,7 @@ fn fuse_seven_seven_onto(target: Value) -> (Scenario, CardInstance) {
     }));
     let kept = g.unit_at(P1, 1);
     g.play(SEVEN_SEVEN, json!({ "zone": 1 }));
-    assert!(
-        g.events()
-            .iter()
-            .any(|event| matches!(event, GameEvent::Fused { .. }))
-    );
+    assert!(g.events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
     assert!(g.unit(P2, 1).is_none());
     (g, kept)
 }
@@ -422,14 +329,12 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
     #[test]
     fn r102_r77_a_fuse_of_two_armor_7_units_prints_armor_14_as_armor_7_and_armor_1_print_armor_8_6_1_armor_stacks()
      {
-        // Two different Armors already add up on the fused face: the kept Duelist is Radiant, so the
-        // fused card runs its Radiant face, the two Radiant faces summed (R77) — 8 + 14 attack.
-        let (duelist_g, duelist_kept) = fuse_seven_seven_onto(radiant_duelist());
-        assert_eq!(duelist_g.stats(&duelist_kept.id).attack, 22);
-        assert_eq!(duelist_g.stats(&duelist_kept.id).armor, 8);
+        // Different Armors add: the kept Moths is Radiant, so the fused card runs its Radiant face (R77): 2 + 14 attack.
+        let (moths_g, moths_kept) = fuse_seven_seven_onto(radiant_moths());
+        assert_eq!(moths_g.stats(&moths_kept.id).attack, 16);
+        assert_eq!(moths_g.stats(&moths_kept.id).armor, 8);
 
-        // Two equal ones add up the same way: each ingredient prints "Armor 7", and Armor stacks from
-        // every source (§6.1, §10.4), while the stats beside it sum to 14/14 (R77).
+        // Equal ones add too: Armor stacks from every source (§6.1, §10.4); stats sum to 14/14 (R77).
         let (twin_g, twin_kept) = fuse_seven_seven_onto(json!(SEVEN_SEVEN));
         assert_eq!(twin_g.stats(&twin_kept.id).attack, 14);
         assert_eq!(twin_g.stats(&twin_kept.id).max_health, 14);
@@ -439,11 +344,9 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
     #[test]
     fn r102_r77_a_masochism_mask_fused_onto_a_masochism_mask_applies_each_start_of_turn_pick_once_not_once_per_ingredient_8_65()
      {
-        // p2 plays a Masochism Mask; p1's Unlicensed Experimentation fuses it onto p1's own Mask, the
-        // only Field Spell p1 controls (R61, R77). The fused card carries both Masks' text: "Start of
-        // turn: choose one …" twice, so p1 is asked twice and each answer is one pick.
+        // p1's Experimentation fuses p2's Mask onto p1's (R61, R77): both texts, so p1 is asked twice, one pick each.
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test (#848).
             "seed": "r7-card-mask-mask",
             "active": "p2",
             "p1": {
@@ -456,23 +359,13 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         }));
         s.play(MASOCHISM_MASK, json!({ "zone": 1 }));
         let fused = s.backrow(P1, 1).map(|card| card.def_id.clone());
-        assert!(
-            fused
-                .as_deref()
-                .is_some_and(|id| is_fused_id(id, "core-065+core-065"))
-        );
+        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-065+core-065")));
 
         s.end_turn();
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P1)
-        );
+        assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
         s.answer(json!(["lose 3"]));
         s.expect_health(P1, 27);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P1)
-        );
+        assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
         s.answer(json!(["lose 3"]));
         s.expect_health(P1, 24);
     }
@@ -491,29 +384,16 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
             },
             "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": KEYWORD_LIBRARY },
         }));
-        // Craft a Card's result, built directly from the two Cubes in hand (R77).
-        let cubes: Vec<CardInstance> = s
-            .hand(P1)
-            .iter()
-            .filter(|card| card.def_id == CARNIVOROUS_CUBE)
-            .cloned()
-            .collect();
+        let cubes: Vec<CardInstance> =
+            s.hand(P1).iter().filter(|card| card.def_id == CARNIVOROUS_CUBE).cloned().collect();
         assert_eq!(cubes.len(), 2);
         let crafted = must(
-            fuse_in(
-                &mut s,
-                FuseArgs {
-                    ingredients: cubes,
-                    to_hand: Some(P1),
-                    ..Default::default()
-                },
-            ),
+            fuse_in(&mut s, FuseArgs { ingredients: cubes, to_hand: Some(P1), ..Default::default() }),
             "the crafted card",
         );
         assert!(crafted.def_id.ends_with("core-022+core-022"));
 
-        // Each Cube's Cry tributes one of p1's other Units (R428) and remembers it: Pointmaster for the
-        // first, Midrange Menace for the second (R81, R90: one pick per declaration).
+        // Each Cube's Cry tributes one of p1's other Units (R428) and remembers it (R81, R90).
         let pointmaster = s.unit_at(P1, 2);
         let menace = s.unit_at(P1, 1);
         s.play(
@@ -528,43 +408,20 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         );
         s.expect_in_zone(&pointmaster.id, "graveyard");
         s.expect_in_zone(&menace.id, "graveyard");
-        assert_eq!(
-            s.backrow(P1, 1).map(|card| card.def_id.clone()),
-            Some(MANA_WELL.to_string())
-        );
+        assert_eq!(s.backrow(P1, 1).map(|card| card.def_id.clone()), Some(MANA_WELL.to_string()));
 
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }),
-        );
-        let units: Vec<Option<String>> = (1..=5)
-            .map(|lane| s.unit(P1, lane).map(|card| card.def_id.clone()))
-            .collect();
-        assert_eq!(
-            units
-                .iter()
-                .filter(|id| id.as_deref() == Some(POINTMASTER))
-                .count(),
-            2
-        );
-        assert_eq!(
-            units
-                .iter()
-                .filter(|id| id.as_deref() == Some(MIDRANGE_MENACE))
-                .count(),
-            2
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }));
+        let units: Vec<Option<String>> =
+            (1..=5).map(|lane| s.unit(P1, lane).map(|card| card.def_id.clone())).collect();
+        assert_eq!(units.iter().filter(|id| id.as_deref() == Some(POINTMASTER)).count(), 2);
+        assert_eq!(units.iter().filter(|id| id.as_deref() == Some(MIDRANGE_MENACE)).count(), 2);
     }
 
     #[test]
     fn r102_r77_r3044000_r5359002_a_twinspell_fused_onto_a_twinspell_has_two_activates_and_durability_2_8_79()
     {
         let library: Vec<&str> = vec![MR_VANILLA; 10];
-        // p2 plays a Twinspell; p1's Unlicensed Experimentation fuses it onto p1's own Twinspell (R61,
-        // R77). The fused Field Spell prints "Durability 1" and "Activate: The next Spell you play this turn
-        // gains Echo +1." twice, two abilities (R102), and its Durability sums to 2 (R5359002, amending
-        // R5236006): the first use leaves it on the field, and the second, which spends the last of it,
-        // sends it to the graveyard.
+        // p1's Experimentation fuses p2's Twinspell onto p1's (R61, R77): two Activates (R102) and Durability summing to 2 (R5359002, amending R5236006): the first use leaves it on the field, the second sends it to the graveyard.
         let mut s = scenario(json!({
             "seed": "r7-card-twin-twin",
             "active": "p2",
@@ -573,20 +430,14 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         }));
         s.play(TWINSPELL, json!({ "zone": 1 }));
         let fused = s.backrow(P1, 1).map(|card| card.def_id.clone());
-        assert!(
-            fused
-                .as_deref()
-                .is_some_and(|id| is_fused_id(id, "core-079+core-079"))
-        );
+        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-079+core-079")));
         s.end_turn();
         let twin = s.backrow(P1, 1).expect("the fused Twinspell");
         let offered = |s: &Scenario| -> Vec<String> {
             legal_actions(s.state(), P1)
                 .into_iter()
                 .filter_map(|action| match action {
-                    ActionBody::Activate {
-                        instance_id, ability, ..
-                    } if instance_id == twin.id => ability,
+                    ActionBody::Activate { instance_id, ability, .. } if instance_id == twin.id => ability,
                     _ => None,
                 })
                 .collect()
@@ -600,13 +451,10 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         s.expect_in_zone(&twin, "graveyard");
         assert!(offered(&s).is_empty());
 
-        // Both uses granted the next Spell Echo +1, so it resolves three times (R124).
         let from = s.events().len();
         s.play(STOCKPILE, json!({}));
-        let draws = s.events()[from..]
-            .iter()
-            .filter(|event| matches!(event, GameEvent::Drawn { .. }))
-            .count();
+        let draws =
+            s.events()[from..].iter().filter(|event| matches!(event, GameEvent::Drawn { .. })).count();
         assert_eq!(draws, 6);
     }
 }
@@ -628,27 +476,15 @@ mod r43_r151_r77_a_heroic_powers_text_fused_onto_another_permanent_has_a_power {
             },
         }));
         let power = must(
-            g.state()
-                .players
-                .p1
-                .hand
-                .iter()
-                .find(|card| card.def_id == HEROIC_POWER)
-                .cloned(),
+            g.state().players.p1.hand.iter().find(|card| card.def_id == HEROIC_POWER).cloned(),
             "the live Heroic Power",
         );
         let well = must(g.backrow(P2, 2), "p2's Mana Well");
 
-        // p1 plays it (which uses nothing but its Cry, R752, R3134002), which Discovers its power, and after
-        // it resolves p2's #85 fuses it onto the Mana Well (R61, R77): the Mana Well's instance is kept and
-        // now carries the Heroic Power's text.
+        // p1 plays it (only its Cry, R752, R3134002), which Discovers its power; p2's #85 then fuses it onto the Mana Well (R61, R77).
         g.play(&power.id, json!({ "zone": 1 }));
         let first_power = must(
-            g.state()
-                .pending
-                .as_ref()
-                .and_then(|pending| pending.options.first())
-                .cloned(),
+            g.state().pending.as_ref().and_then(|pending| pending.options.first()).cloned(),
             "an offered power",
         );
         g.answer(json!(first_power.key));
@@ -656,28 +492,21 @@ mod r43_r151_r77_a_heroic_powers_text_fused_onto_another_permanent_has_a_power {
         assert!(fused.def_id.starts_with("t-"));
         g.expect_in_zone(&power.id, "gone");
 
-        // R43: each power is an Activate of the card's text (R752), and "one created later rolls when it
-        // is created"; R151 has a Heroic Power that reaches the field with no Cry roll as it arrives (a
-        // fusion onto a card on the field, R3134002), so no copy of the text is left "carrying no power …
-        // for ever".
+        // R43: each power is an Activate of the text (R752); R151: a Heroic Power reaching the field with no Cry roll gets none (R3134002), so no copy carries no power.
         assert!(subsystems::power_of(&fused).is_some());
         g.end_turn();
         assert_eq!(g.state().active, P2);
-        let ability = must(
-            subsystems::power_ability_of(g.state(), &fused),
-            "the fused card's power",
-        )
-        .id
-        .clone();
+        let ability =
+            must(subsystems::power_ability_of(g.state(), &fused), "the fused card's power").id.clone();
         assert!(
             subsystems::why_cannot_activate_ability(g.state(), P2, &fused.id, Some(ability.as_str())).is_ok()
         );
     }
 }
 
-const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: embiggen 4
+const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: embiggen 3
 const GOING_LONG: &str = "core-084"; // Going Long: embiggen 4, Quickdraw — hero Armor 2 (paid 4: 5)
-const BIG_FELINOR: &str = "core-043"; // Big Felinor
+const BIG_FELINOR: &str = "core-043";
 const PILLOW: &str = "core-065-1"; // Spikey Pillow: Unit token, the −2 attack aura
 const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell, your units +1 attack, Rush, First Strike
 const LAYER_LIBRARY: [&str; 6] = [MR_VANILLA; 6];
@@ -695,10 +524,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
     #[test]
     fn r102_r124_a_going_long_fused_onto_a_going_long_gives_its_hero_armor_4_as_two_going_longs_standing_apart_do()
      {
-        // p2 plays Going Long for 2; p1's Unlicensed Experimentation fuses it onto p1's own Going Long,
-        // the only Field Spell p1 controls (R61, R77). The fused card carries both texts, "Your hero has
-        // Armor 2" twice: hero Armor from several sources adds up (R124), and a static flag that is an
-        // amount of what the text does adds up across a Fuse, as a Twinspell's Echo grant does.
+        // p1's Experimentation fuses p2's Going Long onto p1's (R61, R77): hero Armor from several sources adds (R124), as Twinspell's Echo grant does.
         let mut g = scenario(json!({
             "active": "p2",
             "p1": {
@@ -711,11 +537,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         assert_eq!(hero_armor_of(g.state(), P1), 2);
 
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": false }));
-        assert!(
-            g.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::Fused { .. }))
-        );
+        assert!(g.events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         assert!(g.backrow(P2, 1).is_none());
         assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084"));
 
@@ -736,15 +558,12 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         }));
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": true }));
         assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084"));
-        // The Embiggened version's 5 (4 until #2657) and the plain one's 2.
         assert_eq!(hero_armor_of(g.state(), P1), 7);
     }
 
     #[test]
-    fn r102_r65_a_suppressive_aura_paid_4_fused_onto_a_mana_well_keeps_its_2_2_6_3_embiggen() {
-        // The fused cost already reads that ingredient at the price it was played for (R77: the sum of the
-        // printed costs per R65), and its text is the same ingredient's, which §6.3 Embiggen has read the
-        // stored choice, so the aura stays −2/−2.
+    fn r102_r65_a_suppressive_aura_paid_3_fused_onto_a_mana_well_keeps_its_3_3_6_3_embiggen() {
+        // The fused cost reads the ingredient at the price it was played for (R77, R65), and §6.3 Embiggen has read the stored choice: the aura stays −3/−3.
         let mut g = scenario(json!({
             "active": "p2",
             "p1": {
@@ -758,22 +577,16 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         let felinor = g.unit_at(P1, 1);
 
         g.play(SUPPRESSIVE_AURA, json!({ "zone": 1, "embiggen": true }));
-        assert!(
-            g.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::Fused { .. }))
-        );
+        assert!(g.events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-046+core-006"));
 
-        g.expect_stats(&felinor.id, json!({ "attack": 1, "maxHealth": 8 }));
+        g.expect_stats(&felinor.id, json!({ "attack": 0, "maxHealth": 7 }));
     }
 
     #[test]
     fn r102_a_radiant_spikey_pillow_fused_with_another_card_still_spares_every_spikey_pillow_its_aura_names_7_8_65_1()
      {
-        // p1's radiant Spikey Pillow prints "Aura: your non-Spikey-Pillow units have −2 attack"; p2's
-        // Tempo Timmy is fused onto it by p1's Unlicensed Experimentation (R61, R77), and the fused card
-        // keeps that aura in full.
+        // p2's Timmy is fused onto p1's radiant Pillow (R61, R77); the fused card keeps its aura in full.
         let mut g = scenario(json!({
             "active": "p2",
             "p1": {
@@ -782,9 +595,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
                     { "def": MASOCHISM_MASK, "lane": 1 },
                     { "def": WEAPONS, "lane": 2 },
                     { "def": EXPERIMENTATION, "lane": 3 },
-                    // Three Weapons: their +1 three times (issue #4440; +2 twice from issue #3136, +3 once
-                    // before) keeps the sum above what the base Pillow's own −2 takes off, so a second −2 from
-                    // the fused aura would show.
+                    // Three Weapons keep the sum above the base Pillow's −2, so a second −2 from the fused aura would show.
                     { "def": WEAPONS, "lane": 4 },
                     { "def": WEAPONS, "lane": 5 },
                 ],
@@ -799,15 +610,11 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         assert!(is_fused_id(&fused, "core-011+core-065-1") || is_fused_id(&fused, "core-065-1+core-011"));
 
         g.end_turn();
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P1)
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
         g.answer(json!(["summon Spikey Pillow"]));
         let pillow = g.unit_at(P1, 2);
         assert_eq!(pillow.def_id, PILLOW);
 
-        // 0 + 1 + 1 + 1 from the Weapons, −2 from the base Pillow's own aura; the fused Radiant aura spares it.
         g.expect_stats(&pillow.id, json!({ "attack": 1 }));
     }
 }
@@ -826,11 +633,8 @@ mod r77_r102_a_fuse_leaves_the_kept_cards_memory_as_it_was_but_for_the_prices_it
             "p2": { "hand": [GOING_LONG, STOCKPILE], "library": LAYER_LIBRARY, "mana": 4 },
         }));
         let kept = backrow_at(&g, P1, 1);
-        // Something the kept card remembers from before the Fuse, which R77 keeps where it is: no text
-        // of the card wrote it through `remember`, so it is none of what moves with the card's texts.
-        g.card_mut(&kept.id)
-            .memory
-            .insert("r77-before".to_string(), json!("kept"));
+        // Remembered before the Fuse, which R77 keeps: no text wrote it through `remember`, so it does not move with the texts.
+        g.card_mut(&kept.id).memory.insert("r77-before".to_string(), json!("kept"));
         let before = g.card(&kept.id).memory.clone();
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": embiggen }));
         assert!(is_fused_id(&g.card(&kept.id).def_id, "core-084+core-084"));
@@ -852,19 +656,14 @@ mod r77_r102_a_fuse_leaves_the_kept_cards_memory_as_it_was_but_for_the_prices_it
         let prices = rest.shift_remove(INGREDIENTS_KEY);
         assert_eq!(rest, before);
         assert!(prices.is_some());
-        let mut paid: Vec<bool> = ingredients_of(&kept)
-            .unwrap_or_default()
-            .iter()
-            .map(|record| record.embiggened)
-            .collect();
+        let mut paid: Vec<bool> =
+            ingredients_of(&kept).unwrap_or_default().iter().map(|record| record.embiggened).collect();
         paid.sort();
         assert_eq!(paid, vec![false, true]);
     }
 }
 
-/// R2271001 (D-5 of #1884's audit): a copier runs the text it copied, so the cost of targeting a copy
-/// of a fused card is the fused card's, the stricter of its ingredients' (R102): a Tnack Trav that
-/// copied Nature Titan + Paul Allen's Ghost asks the Ghost's discards, as the fusion itself does.
+/// R2271001: a copier runs the text it copied, so targeting a copy of a fused card costs the stricter of its ingredients' (R102).
 mod r2271001_a_copy_of_a_fused_card_takes_its_stricter_targeting_cost {
     use super::*;
 
@@ -881,19 +680,9 @@ mod r2271001_a_copy_of_a_fused_card_takes_its_stricter_targeting_cost {
             "p2": { "hand": [MR_VANILLA] },
         }));
         let titan = s.unit_at(P1, 1);
-        let ghost = must(
-            s.hand(P1).iter().find(|card| card.def_id == GHOST).cloned(),
-            "the Ghost in hand",
-        );
+        let ghost = must(s.hand(P1).iter().find(|card| card.def_id == GHOST).cloned(), "the Ghost in hand");
         let fused = must(
-            fuse_in(
-                &mut s,
-                FuseArgs {
-                    ingredients: vec![ghost],
-                    target: Some(titan),
-                    ..Default::default()
-                },
-            ),
+            fuse_in(&mut s, FuseArgs { ingredients: vec![ghost], target: Some(titan), ..Default::default() }),
             "the Titan + Ghost",
         );
         let targeting = |s: &Scenario, card: &CardInstance| {
@@ -901,20 +690,14 @@ mod r2271001_a_copy_of_a_fused_card_takes_its_stricter_targeting_cost {
         };
         assert_eq!(targeting(&s, &fused), GHOST_DISCARDS);
 
-        s.play(
-            TNACK_TRAV,
-            json!({ "zone": 2, "targets": [{ "pick": "instance", "instanceId": fused.id }] }),
-        );
+        s.play(TNACK_TRAV, json!({ "zone": 2, "targets": [{ "pick": "instance", "instanceId": fused.id }] }));
         let copier = s.unit_at(P1, 2);
         assert_eq!(copier.def_id, TNACK_TRAV);
         assert_eq!(targeting(&s, &copier), GHOST_DISCARDS);
     }
 }
 
-/// R1850000: a fused copier runs the text it copied, so the cost of targeting it is its copy's: a
-/// Paul Allen's Ghost + Tnack Trav that copied Nature Titan asks no discards, where one that copied
-/// nothing asks the Ghost's (fuzz seed 5285 of the Stinkyscape release, which panicked reading the
-/// Ghost's number off the copied text).
+/// R1850000: a fused copier runs the text it copied, so targeting it costs its copy's, not the Ghost's (fuzz seed 5285 panicked on the copied text).
 mod r1850000_a_fused_copier_s_targeting_cost_is_its_copy_s {
     use super::*;
 
@@ -930,11 +713,8 @@ mod r1850000_a_fused_copier_s_targeting_cost_is_its_copy_s {
             "p2": { "hand": [MR_VANILLA] },
         }));
         let card = craft_fused(&mut g, P1, &[GHOST, TNACK_TRAV]);
-        let targets = if copy {
-            json!([{ "pick": "instance", "instanceId": g.unit_at(P1, 1).id }])
-        } else {
-            json!([])
-        };
+        let targets =
+            if copy { json!([{ "pick": "instance", "instanceId": g.unit_at(P1, 1).id }]) } else { json!([]) };
         g.play(&card.id, json!({ "zone": 2, "targets": targets }));
         let fused = g.unit_at(P1, 2);
         jackioh_engine::targeting::targeting_discards_of(g.state(), &fused)
@@ -969,10 +749,8 @@ mod r2226000_a_traps_text_fused_into_a_unit_never_fires_from_its_unit_zone {
         }));
         let vanilla = g.unit_at(P1, 1);
         let target = g.unit_at(P2, 1);
-        let wormhole = must(
-            g.hand(P1).iter().find(|card| card.def_id == WORMHOLE).cloned(),
-            "the Wormhole in hand",
-        );
+        let wormhole =
+            must(g.hand(P1).iter().find(|card| card.def_id == WORMHOLE).cloned(), "the Wormhole in hand");
         must(
             fuse_in(
                 &mut g,
@@ -985,20 +763,11 @@ mod r2226000_a_traps_text_fused_into_a_unit_never_fires_from_its_unit_zone {
             "the Vanilla carrying the Wormhole's text",
         );
 
-        g.play(
-            BOOK_OF_STATS,
-            json!({ "targets": [{ "pick": "instance", "instanceId": target.id }] }),
-        );
+        g.play(BOOK_OF_STATS, json!({ "targets": [{ "pick": "instance", "instanceId": target.id }] }));
 
-        // The Wormhole's text stands in a unit zone on a card that is no trap: R1020's rule holds for any
-        // Fuse, so the Book p2 aims at its own Unit, which the Wormhole's condition admits (R2271000),
-        // resolves, and p2's 4/4 is 9/9.
+        // The Wormhole's text in a unit zone on a non-trap: R1020 holds for any Fuse, so the Book p2 aims at its own Unit (R2271000) resolves: 9/9.
         assert!(g.state().pending.is_none());
-        assert!(
-            !g.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::Countered { .. }))
-        );
+        assert!(!g.events().iter().any(|event| matches!(event, GameEvent::Countered { .. })));
         g.expect_stats(&target.id, json!({ "attack": 9, "health": 9 }));
     }
 }

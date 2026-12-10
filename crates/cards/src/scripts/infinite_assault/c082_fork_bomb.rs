@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #82 Fork Bomb ((2) Unit, Rare, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Death: Summon two Forks."
-//!   Radiant: "Death: Summon two Radiant Forks. They have Rush."
-//!
-//! Two summons of IA #82.1 from its Death into R64's leftmost free zones; the Radiant face's are
-//! Radiant and given Rush as they land (S T-AI-8 Drone Uplink's `keywords`, as IA #7's are).
+//! SPEC §8.13 IA #82 Fork Bomb (R4577000).
+//! Two summons of IA #82.1 from its Death into R64's leftmost free zones; the Radiant face's are Radiant
+//! and given Rush as they land (S T-AI-8's `keywords`).
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +9,6 @@ pub const ID: &str = "infiniteassault-082";
 /// IA #82.1 Fork.
 const FORK: &str = "infiniteassault-082-1";
 
-/// "two Forks".
 const FORKS: usize = 2;
 
 fn fork_bomb(radiant: bool) -> Script {
@@ -40,16 +36,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #82 Fork Bomb — SPEC §8.13 row 82.
 #[cfg(test)]
 mod tests {
     use super::{FORK, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    use crate::testing::*;
 
     fn forks_after(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({

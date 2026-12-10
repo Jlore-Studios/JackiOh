@@ -2,7 +2,11 @@
 
 2026-10-08 · written from the designer's list of the same day (issue #496, `JackiOh_Meditative_Cards.md`)
 
-> **Status: the brief, and the plan of record.** SPEC is still the only source of rules (CLAUDE.md). The
+> **Meditative shipped in v0.3.0.** `spec/` is the source of its rules: its cards are the rows of [[§8.8]] and its
+> decisions are ruling notes in `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The
+> brief below is the build's record, kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** The
 > set-level rules this brief decides are in SPEC already ([[R1420]] to [[R1424]], [[§5]], [[§8.8]], [[§7]]);
 > every card's row is in [[§8.8]] (tokens also in [[§7]]); each card's mechanics become SPEC when the
 > part that builds them lands, with its rulings. This file records, for every card and every new

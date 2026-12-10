@@ -193,7 +193,7 @@ export const FELINORS_VS_HUMANS_SCENE_CARDS: readonly (readonly [string, FvhTemp
   ["felinorsvshumans-112-13", "module", "mythic", { prop: "mech", paint: "blue-600", size: 0.8 }], // Indestructible Module
   ["felinorsvshumans-113", "human", "plain", { prop: "orb", paint: "white" }], // Ball Knower
   ["felinorsvshumans-114", "spell", "legendary", { prop: "scroll", size: 1.4 }], // Kethspiracy
-  ["felinorsvshumans-115", "field", "legendary", { prop: "vending-machine" }], // Call to Chaos Vending Machine
+  ["felinorsvshumans-115", "field", "legendary", { prop: "vending-machine" }], // Chaos Vending Machine
 ];
 
 /**

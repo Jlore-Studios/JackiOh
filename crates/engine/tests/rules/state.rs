@@ -2,6 +2,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{token_def, vanilla_catalog, vanilla_deck};
@@ -27,8 +28,7 @@ fn game() -> GameState {
     })
 }
 
-/// `create_game` with these decks against the fixture catalog, which must refuse: it panics, and this
-/// returns the message.
+/// `create_game` with these decks and the fixture catalog must refuse: returns its panic message.
 fn refusal(decks: (Vec<String>, Vec<String>)) -> String {
     let options = CreateGameOptions {
         seed: "s".into(),
@@ -47,7 +47,6 @@ fn refusal(decks: (Vec<String>, Vec<String>)) -> String {
         .unwrap_or_default()
 }
 
-/// `first` occurs in `text`, and `second` occurs after it.
 fn matches_in_order(text: &str, first: &str, second: &str) -> bool {
     text.find(first)
         .is_some_and(|at| text[at + first.len()..].contains(second))
@@ -111,12 +110,12 @@ mod create_game_m1_t1 {
                 .p1
                 .library
                 .iter()
-                .all(|c| c.owner == PlayerId::P1 && c.controller == PlayerId::P1)
+                .all(|c| c.owner == P1 && c.controller == P1)
         );
-        assert!(state.players.p2.library.iter().all(|c| c.owner == PlayerId::P2));
+        assert!(state.players.p2.library.iter().all(|c| c.owner == P2));
         assert_eq!(
             state.players.p1.library.first().map(|c| c.zone.clone()),
-            Some(Zone::Library { player: PlayerId::P1 })
+            Some(Zone::Library { player: P1 })
         );
     }
 

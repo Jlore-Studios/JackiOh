@@ -1,4 +1,4 @@
-//! C+ #20 Mushroom Power (SPEC §8.7 row 20): Cry gives the Units beside it (§3.1) +{buff}/+{buff}.
+//! C+ #20 Mushroom Power (SPEC §8.7 row 20, §3.1).
 
 use jackioh_engine::prelude::*;
 
@@ -27,28 +27,21 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant +4/+4 is its declared `buff`.
+    // Same script on both faces.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #20 Mushroom Power — SPEC §8.7 row 20, BUILD M9 Classic+ row C+ 20.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MUSHROOM: &str = "classicplus-020";
-    const BODY: &str = "core-019"; // Midrange Menace: Taunt
-    const SMALL: &str = "core-012"; // Duplicating Felinors
-    const FIELD_SPELL: &str = "core-075"; // Infinite Reserves: which touches no Unit
-    const FILLER: &str = "core-005";
+    const BODY: &str = "core-019";
+    const SMALL: &str = "core-012";
+    const FIELD_SPELL: &str = "core-075";
 
     /// The unit on top of `player`'s pile in `lane`, which the setup must have put there.
     fn unit(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {

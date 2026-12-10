@@ -1,28 +1,23 @@
-//! TG #15 In a hurry (SPEC §8.11 row TG 15; §2.2, §3.2, §4.2, §7, R11, R64, R174, R350, R1136000,
-//! R2198002): (3) Spell, Common, a card of the Training Grounds set (R1420, R2194000).
-//!   Base:    "Fill your board with Rush Tokens. At the end of this turn, destroy them."
-//!   Radiant: "Fill your board with Radiant Rush Tokens. At the end of this turn, destroy them."
-//! "Fill your board" is one summon per unit zone, C+ #46.1's fill: each takes the leftmost open zone
-//! (R64), else a Locked one (R688, R1136000), and fizzles once none is left (§3.2), each remembered
-//! (rememberAs, R1126; §4.2, §7). Through v0.6.5b it summoned the declared `tokens`, 4 (issue #3996),
-//! which `script_v0_6_5b` keeps for those replays (R767000).
-//! End-of-turn delay destroys at §2.2 (R2198002, R350; off field forgotten, R11, R174; stolen still destroyed; END_OF_TURN_MARK, R437, R2321001; TG6 row 10).
+//! SPEC §8.11 TG #15 In a hurry (R1420, R2194000; §2.2, §3.2, §4.2, §7, R11, R64, R174, R350, R437, R688,
+//! R767000, R1126, R1136000, R2198002, R2321001).
+//! "Fill your board" is one summon per unit zone: each takes the leftmost open zone (R64), else a Locked one
+//! (R688, R1136000), and fizzles once none is left (§3.2), each remembered (rememberAs, R1126; §4.2, §7).
+//! `script_v0_6_5b` summoned the declared `tokens` and is kept for those replays (R767000).
+//! End-of-turn delay destroys at §2.2 (R2198002, R350; off field forgotten, R11, R174; stolen still
+//! destroyed; END_OF_TURN_MARK, R437, R2321001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-015";
 
-/// The token summoned, C+ #15's.
 const RUSH_TOKEN: &str = "core-t-rush";
 /// The step the end-of-turn destroy is stored under (the engine's hook resolves it by its data).
 const DESTROY_STEP: &str = "destroy";
 
-/// The key the `n`th token is remembered under.
 fn token_key(n: i32) -> String {
     format!("token{n}")
 }
 
-/// The tokens this cast summoned that are still on the field, by id.
 fn summoned(ctx: &mut EffectContext<'_>, tokens: i32) -> Vec<String> {
     (0..tokens)
         .filter_map(|n| recalled(ctx, &token_key(n)))
@@ -73,8 +68,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.5b and every version before it ran, summoning the declared `tokens` (issue
-/// #3996). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.6.5b, which summoned the declared `tokens`; `KEPT_SCRIPTS` folds
+/// them under it.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: hurry(false),
@@ -82,28 +77,18 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-// TG #15 In a hurry — SPEC §8.11 row TG 15, BUILD M13 row TG 15.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{END_OF_TURN_MARK, END_OF_TURN_MARK_COLOR};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_6_5b;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const HURRY: &str = "traininggrounds-015";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SUPPORT_LOSER: &str = "classicplus-019-4"; // Support Loser: End of turn: heal your hero and each of your Units 3.
     const ACE: &str = "classic-065"; // Ace in the Hole: Radiant: at the end of your turn, Recruit 1 or 3
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const SHOWDOWN: &str = "meditative-098"; // Showdown: Lock every lane but an empty one you choose.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -112,7 +97,6 @@ mod tests {
         }))
     }
 
-    /// The Rush Tokens on `player`'s side, by lane.
     fn tokens(s: &Scenario, player: PlayerId) -> Vec<(i32, CardInstance)> {
         (1..=5)
             .filter_map(|lane| s.unit(player, lane).map(|card| (lane, card)))
@@ -200,14 +184,7 @@ mod tests {
             assert_eq!(made.len(), 5);
             s.end_turn();
             assert!(tokens(&s, P1).is_empty());
-            let destroyed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let destroyed: Vec<String> = collect_events!(s.last_events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone());
             for token in &made {
                 assert!(destroyed.contains(&token.id), "a destroy, not a bounce or an exile");
             }
@@ -240,8 +217,7 @@ mod tests {
 
         #[test]
         fn r2198002_they_are_destroyed_after_the_end_of_turn_triggers() {
-            // p1's Support Loser (lane 5) heals each of p1's Units at the end of the turn, and must still
-            // find the tokens standing in lanes 1 to 4: the heal reaches the damaged one.
+            // p1's Support Loser (lane 5) heals at the end of the turn and must still find the tokens in lanes 1 to 4.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [HURRY],
@@ -274,9 +250,8 @@ mod tests {
 
         #[test]
         fn r2198002_they_are_destroyed_after_the_end_of_turn_traps() {
-            // p1's Radiant Ace in the Hole Recruits in the end-of-turn trap window whatever its coin (R62).
-            // It must still find the tokens standing in lanes 1 to 4: the recruited Vanilla lands in lane 5,
-            // the only open zone once a Hit Job has cleared the Vanilla the fill went round, not in lane 1.
+            // p1's Radiant Ace in the Hole Recruits in the end-of-turn trap window whatever its coin (R62); the
+            // recruited Vanilla lands in lane 5, the only open zone once a Hit Job has cleared the fill's Vanilla.
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [HURRY, HIT_JOB],
@@ -328,7 +303,6 @@ mod tests {
             assert!(tokens(&s, P1).is_empty());
         }
 
-        /// What `viewer` reads on `id`'s view: the marks it carries, by name.
         fn marks_seen(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<String> {
             let view = s.view(viewer);
             view.you
@@ -387,7 +361,7 @@ mod tests {
             );
         }
 
-        /// R767000: through v0.6.5b it summoned the declared `tokens`, 4 on both faces (issue #3996).
+        /// R767000: the kept script summons the declared `tokens`, 4 on both faces.
         #[test]
         fn r767000_the_script_kept_for_v0_6_5b_summons_the_declared_four() {
             crate::under_kept_as(

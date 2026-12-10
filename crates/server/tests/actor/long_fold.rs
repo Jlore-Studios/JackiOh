@@ -25,13 +25,10 @@ use crate::support::store::from;
 
 const MATCH_ID: &str = "match-long-fold";
 
-/// The co-op match `#4430`'s tests rebuild.
 const DUOS_MATCH_ID: &str = "match-duos-long-fold";
 
-/// How many seeds `gate_seed` tries before it gives up.
 const SEED_SEARCH: usize = 5_000;
 
-/// A live match row, as the registry writes one.
 fn live_row(seed: &str, decks: &(Vec<String>, Vec<String>)) -> MatchRow {
     let created_at = now_ms();
     from(json!({
@@ -47,15 +44,10 @@ fn live_row(seed: &str, decks: &(Vec<String>, Vec<String>)) -> MatchRow {
     }))
 }
 
-/// The row and its log written straight into the fake store, both profiles seeded.
 async fn write_match(app: &App, row: &MatchRow, log: &[Action]) {
-    let Db::Fake(data) = &app.db else {
-        panic!("the test app runs on the fake store")
-    };
+    let Db::Fake(data) = &app.db else { panic!("the test app runs on the fake store") };
     for id in ["profile-1", "profile-2"] {
-        data.lock()
-            .await
-            .seed_profile(json!({ "id": id, "rating": 1000 }));
+        data.lock().await.seed_profile(json!({ "id": id, "rating": 1000 }));
     }
     let rows: Vec<MatchActionRow> = log
         .iter()
@@ -69,54 +61,34 @@ async fn write_match(app: &App, row: &MatchRow, log: &[Action]) {
         .collect();
     let mut tx = app.db.begin(None).await.expect("begin");
     tx.matches_create(row).await.expect("matches_create");
-    tx.matches_append_actions(&rows)
-        .await
-        .expect("matches_append_actions");
+    tx.matches_append_actions(&rows).await.expect("matches_append_actions");
     tx.commit().await.expect("commit");
 }
 
-/// The first seed that deals `TEST_FOLD_GATE` to p1.
 fn gate_seed(decks: &(Vec<String>, Vec<String>)) -> String {
     (0..SEED_SEARCH)
         .map(|k| format!("long-fold-{k}"))
         .find(|seed| {
-            hand_card(
-                &past_the_mulligans(&begun_game(seed, decks.clone())),
-                PlayerId::P1,
-                TEST_FOLD_GATE,
-            )
-            .is_some()
+            hand_card(&past_the_mulligans(&begun_game(seed, decks.clone())), PlayerId::P1, TEST_FOLD_GATE)
+                .is_some()
         })
         .expect("a seed that deals the gate to p1")
 }
 
-/// Both mulligans keeping the whole hand, then p1 playing the gate: the log, and the state it ends on.
 fn gate_log(seed: &str, decks: &(Vec<String>, Vec<String>)) -> (Vec<Action>, GameState) {
     let mut state = begun_game(seed, decks.clone());
     let mut log = Vec::new();
     for (seat, nonce) in [(PlayerId::P1, "mulligan-p1"), (PlayerId::P2, "mulligan-p2")] {
         let keep = keep_whole_hand(&state, seat, nonce);
         let result = reduce(&state, &keep);
-        assert!(
-            result.error.is_none(),
-            "the mulligan was refused: {:?}",
-            result.error
-        );
+        assert!(result.error.is_none(), "the mulligan was refused: {:?}", result.error);
         state = result.state;
         log.push(keep);
     }
     let card = hand_card(&state, PlayerId::P1, TEST_FOLD_GATE).expect("the gate in hand");
-    let play = Action::new(
-        from(json!({ "type": "play", "instanceId": card })),
-        PlayerId::P1,
-        "play-gate",
-    );
+    let play = Action::new(from(json!({ "type": "play", "instanceId": card })), PlayerId::P1, "play-gate");
     let result = reduce(&state, &play);
-    assert!(
-        result.error.is_none(),
-        "the gate's play was refused: {:?}",
-        result.error
-    );
+    assert!(result.error.is_none(), "the gate's play was refused: {:?}", result.error);
     log.push(play);
     (log, result.state)
 }
@@ -145,11 +117,7 @@ async fn a_rebuild_folds_off_the_runtime_so_healthz_answers_while_it_folds() {
     let (actor, ()) = tokio::join!(app.matches.actor_for(&app, MATCH_ID), probe);
     let actor = actor.expect("the rebuilt actor");
 
-    assert_eq!(
-        gate.order(),
-        vec!["healthz", "fold"],
-        "the fold held the runtime: /healthz waited for it"
-    );
+    assert_eq!(gate.order(), vec!["healthz", "fold"], "the fold held the runtime: /healthz waited for it");
     assert_eq!(hash_state(&actor.engine_state()), hash_state(&state));
 }
 
@@ -172,8 +140,6 @@ async fn a_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_actor
     assert_eq!(status, 200);
 }
 
-/// A live co-op match row as a join writes one: two people against the easy AI team, its decks as
-/// given.
 fn duos_row(seed: &str, a1: Vec<String>, a2: Vec<String>) -> DuosMatch {
     let random = DuosChoice::Random { lean: None };
     let mut options = duos_engine::match_options(
@@ -201,15 +167,14 @@ fn duos_row(seed: &str, a1: Vec<String>, a2: Vec<String>) -> DuosMatch {
     }
 }
 
-/// The co-op row written straight into the fake store.
 async fn write_duos_match(app: &App, row: &DuosMatch) {
     let mut tx = app.db.begin(None).await.expect("begin");
     tx.duos_matches_create(row).await.expect("duos_matches_create");
     tx.commit().await.expect("commit");
 }
 
-/// #4430: a co-op rebuild folds off the runtime (#1035), so a panic in the fold is an internal
-/// error and registers no actor, as a 1v1 rebuild's is.
+/// #4430: a co-op rebuild folds off the runtime (#1035), so a panic in the fold is an internal error
+/// and registers no actor, as a 1v1 rebuild's does.
 #[tokio::test]
 async fn a_duos_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_actor() {
     install_test_cards();
@@ -229,9 +194,9 @@ async fn a_duos_rebuild_whose_fold_panics_is_an_internal_error_and_registers_no_
     assert_eq!(status, 200);
 }
 
-/// #4430: a co-op rebuild runs its fold through `app.engine_thread`, so the test harness's card
-/// overrides apply on the worker thread: decks of test-only cards fold to what a direct fold
-/// reads. On bare `spawn_blocking` the worker thread holds no overrides and the fold panics.
+/// #4430: a co-op rebuild runs its fold through `app.engine_thread`, so the harness's card overrides
+/// apply on the worker thread: decks of test-only cards fold to what a direct fold reads. On bare
+/// `spawn_blocking` the worker holds no overrides and the fold panics.
 #[tokio::test]
 async fn a_duos_rebuild_installs_the_test_cards_before_folding() {
     install_test_cards();
@@ -239,18 +204,12 @@ async fn a_duos_rebuild_installs_the_test_cards_before_folding() {
     let row = duos_row("duos-long-fold-test-cards", fake_deck(&[]), fake_deck(&[]));
     write_duos_match(&app, &row).await;
 
-    let actor = duos_registry(&app)
-        .actor_for(&app, DUOS_MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let actor = duos_registry(&app).actor_for(&app, DUOS_MATCH_ID).await.expect("the rebuilt actor");
     actor.idle().await;
     assert_eq!(actor.next_seq(), 1);
     let folded = duos_engine::fold(
         Pinned::default(),
-        &DuosReplayInput {
-            options: duos_engine::create_options(&row),
-            log: Vec::new(),
-        },
+        &DuosReplayInput { options: duos_engine::create_options(&row), log: Vec::new() },
     );
     assert_eq!(folded.refused_at, None, "the empty log folds whole");
     assert_eq!(actor.hash(), duos_hash(&folded.state));

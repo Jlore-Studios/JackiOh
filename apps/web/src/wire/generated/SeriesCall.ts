@@ -7,9 +7,8 @@ import type { SeriesRow } from "./SeriesRow";
 import type { Winner } from "./Winner";
 
 /**
- * One call of this module as a host makes it through `jackioh-wasm-core`'s `series` body: the function
- * and its arguments as one JSON object, `{ "call": "pickDeck", "series": …, "seat": "p1", … }`. A host
- * holds the [`SeriesRow`] and hands it back on every call (README.md, the host contract), and passes in
- * the time (`now`, epoch ms). The server calls the functions themselves.
+ * One call as a host makes it through `jackioh-wasm-core`'s `series` body, as one JSON object:
+ * `{ "call": "pickDeck", "series": …, "seat": "p1", … }`. The host holds the [`SeriesRow`], hands it back
+ * each call (README.md, the host contract) and passes `now` (epoch ms).
  */
 export type SeriesCall = { "call": "newSeries", input: NewSeriesInput, now: number, } | { "call": "pickDeck", series: SeriesRow, seat: PlayerId, slot: number, now: number, gameNo?: number, } | { "call": "beginGame", series: SeriesRow, now: number, } | { "call": "gameEnded", series: SeriesRow, winner: Winner, reason: GameOverReason, now: number, newMatchId: string, } | { "call": "timeoutPicks", series: SeriesRow, now: number, } | { "call": "abandonUnstarted", series: SeriesRow, now: number, } | { "call": "forfeitSeries", series: SeriesRow, seat: PlayerId, now: number, } | { "call": "rateSeries", series: SeriesRow, ratingMove?: RatingMove, } | { "call": "gameSeats", series: SeriesRow, } | { "call": "alreadyPicked", series: SeriesRow, seat: PlayerId, slot: number, gameNo?: number, } | { "call": "projectSeries", series: SeriesRow, viewerProfileId: string, now: number, } | { "call": "seriesScore", series: SeriesRow, };

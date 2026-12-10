@@ -1,31 +1,27 @@
-//! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web client imports as
-//! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): the values and types that a file under
-//! `apps/web/src` imports from it (SURFACE's twelve, plus `LIBRARY_CAP`, which a web test
-//! imports, R768's two replay constants, R1382's `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006's
-//! sequence clock, #1843's vote tally, R2652001's coin faces, the sets that ship (`SHIPPED_SETS`, read
-//! from the set table, R3114000), and others), generated from
-//! `crates/engine/src/config.rs` so the client never restates a rules number (CLAUDE.md rule 9).
-//! `cargo test -p jackioh-engine --test export_config` writes it; the file is committed, and CI runs
-//! this test and fails on a diff, as it does for the ts-rs types under `wire/generated/` (V20).
-//! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name. The type
-//! annotation, from the generated ts-rs files, keeps the client's code typechecking against the shapes
-//! it expects (`DIFFICULTIES` is `readonly Difficulty[]`, not `string[]`).
+//! Writes `apps/web/src/wire/engineConfig.ts`, the engine constants the web imports as
+//! `@jackioh/engine/config` (docs/v0.3.0/SURFACE.md §5.1): SURFACE's twelve, `LIBRARY_CAP`, R768, R1382's
+//! `TRIBAL_TAGS`, Duos co-op's six, #936 S1, R1563006, #1843, R2652001, `SHIPPED_SETS` (R3114000) and others,
+//! generated from `crates/engine/src/config.rs` so the client never restates a rules number (CLAUDE.md rule
+//! 9). CI fails on a diff, as for `wire/generated/` (V20).
+//! Each constant is one line, `export const NAME<: type> = <JSON value>;`, sorted by name; the ts-rs type
+//! annotation keeps the client typechecking (`DIFFICULTIES` is `readonly Difficulty[]`).
 #![expect(
     clippy::disallowed_methods,
     reason = "a generator, not the rules: it writes the client's constants file, as build.rs writes the registry"
 )]
 
 use jackioh_engine::config::{
-    AI_DIFFICULTY, AI_TUTORIAL, COIN_DEF_ID, CRAFT_ADJECTIVES, CRAFT_HAT_PRICES, CRAFT_KEYWORD_PRICES,
-    CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_NOUNS, CRAFT_RETIRED_VERBS, CRAFT_VERB_PRICES, DECK_SIZE,
-    DIFFICULTIES, DRAWS_PER_TURN, DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST,
-    DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, EARLIER_DECK_SIZE, EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE,
-    EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GLITCH_DEF_ID, HERO_HEALTH, HUMAN_HANDICAP,
-    KY_COMPETITION_SECONDS, LIBRARY_CAP, LOADOUT_DECKS, LOSER_DRAWS_REASONS, MAX_COPIES, MAX_MANA,
-    PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS, ROLL_HEADS,
-    ROLL_TAILS, SANDBOX_ARMOR_MAX, SANDBOX_DRAW_MAX, SANDBOX_HERO_HEALTH_MAX, SANDBOX_MANA_MAX,
-    STARSHIP_NAMES, TRIBAL_TAGS, TURN_CAP_PLAYER_TURNS, TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET,
-    TUTORIAL_HUMAN, VERSIONS_SCHEME, VOTE_TALLY_SIZE,
+    AI_DIFFICULTY, AI_TUTORIAL, BACKROW_ZONES, COIN_DEF_ID, CRAFT_ADJECTIVES, CRAFT_HAT_PRICES,
+    CRAFT_KEYWORD_PRICES, CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_NOUNS, CRAFT_RETIRED_VERBS,
+    CRAFT_VERB_PRICES, DECK_SIZE, DIFFICULTIES, DRAWS_PER_TURN, DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH,
+    DUOS_PASS_CAP, DUOS_PASS_COST, DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, EARLIER_DECK_SIZE,
+    EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS, GLITCH_DEF_ID,
+    HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, KY_COMPETITION_SECONDS, LIBRARY_CAP, LOADOUT_DECKS,
+    LOSER_DRAWS_REASONS, MAX_COPIES, MAX_MANA, OPENING_DRAW, PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET,
+    REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS, ROLL_HEADS, ROLL_TAILS, SANDBOX_ARMOR_MAX, SANDBOX_DRAW_MAX,
+    SANDBOX_HERO_HEALTH_MAX, SANDBOX_MANA_MAX, STARSHIP_NAMES, TRIBAL_TAGS, TURN_CAP_PLAYER_TURNS,
+    TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET, TUTORIAL_HUMAN, UNIT_ZONES, VERSIONS_SCHEME,
+    VOTE_TALLY_SIZE,
 };
 use jackioh_engine::{RULE_MADE_DEF_IDS, SHIPPED_SETS};
 use serde::Serialize;
@@ -87,6 +83,7 @@ fn engine_config_ts() -> String {
             &AI_DIFFICULTY,
         ),
         constant("AI_TUTORIAL", Some("Handicap"), &AI_TUTORIAL),
+        constant("BACKROW_ZONES", None, &BACKROW_ZONES),
         constant("COIN_DEF_ID", None, COIN_DEF_ID),
         constant("CRAFT_ADJECTIVES", Some("readonly string[]"), CRAFT_ADJECTIVES),
         constant(
@@ -124,14 +121,14 @@ fn engine_config_ts() -> String {
         constant("DUOS_POOL_HEALTH_HARD", None, &DUOS_POOL_HEALTH_HARD),
         // R1705003: the deck size a game made before #1705 holds to, which a saved draft may still have.
         constant("EARLIER_DECK_SIZE", None, &EARLIER_DECK_SIZE),
-        // R1341, R643: the emote hand's size and voice lines and the rate limit, which the web's
-        // emote menu and gate read.
+        // R1341, R643: the emote hand's size, voice lines and rate limit, read by the web's emote menu.
         constant("EMOTE_COOLDOWN_MS", None, &EMOTE_COOLDOWN_MS),
         constant("EMOTE_HAND_SIZE", None, &EMOTE_HAND_SIZE),
         constant("EMOTE_HAND_VOICE", None, &EMOTE_HAND_VOICE),
         constant("EMOTE_WINDOW_MAX", None, &EMOTE_WINDOW_MAX),
         constant("EMOTE_WINDOW_MS", None, &EMOTE_WINDOW_MS),
         constant("GLITCH_DEF_ID", None, GLITCH_DEF_ID),
+        constant("HAND_CAP", None, &HAND_CAP),
         constant("HERO_HEALTH", None, &HERO_HEALTH),
         constant("HUMAN_HANDICAP", Some("Handicap"), &HUMAN_HANDICAP),
         constant("KY_COMPETITION_SECONDS", None, &KY_COMPETITION_SECONDS),
@@ -146,14 +143,19 @@ fn engine_config_ts() -> String {
         ),
         constant("MAX_COPIES", None, &MAX_COPIES),
         constant("MAX_MANA", None, &MAX_MANA),
-        // R2739000: the most options a `mode`, `reward` or `answer` prompt has and is still drawn as
-        // cards, which the client's card picker reads.
+        // SPEC §2.1: the opening draws, which the specs read for opening-hand sizes; the
+        // annotation keeps the tuple indexable (`SHIPPED_SETS` sets the non-empty precedent).
+        constant(
+            "OPENING_DRAW",
+            Some("readonly [number, ...number[]]"),
+            OPENING_DRAW,
+        ),
+        // R2739000: the most options a `mode`, `reward` or `answer` prompt has and is still drawn as cards.
         constant("PROMPT_CARD_OPTION_LIMIT", None, &PROMPT_CARD_OPTION_LIMIT),
         constant("RANDOM_ATTACK_TARGET", None, RANDOM_ATTACK_TARGET),
         constant("REPLAY_CHECKPOINT_EVERY", None, &REPLAY_CHECKPOINT_EVERY),
         constant("REPLAY_PAGE_STEPS", None, &REPLAY_PAGE_STEPS),
-        // R2652001: the faces a reported coin shows for heads and tails, which the roll panel and the
-        // log read.
+        // R2652001: the faces a reported coin shows for heads and tails, read by the roll panel and the log.
         constant("ROLL_HEADS", None, &ROLL_HEADS),
         constant("ROLL_TAILS", None, &ROLL_TAILS),
         // R674, R1857001, R5497000: the cards only a rule makes, which the deck builder's pool leaves out.
@@ -164,16 +166,14 @@ fn engine_config_ts() -> String {
         constant("SANDBOX_DRAW_MAX", None, &SANDBOX_DRAW_MAX),
         constant("SANDBOX_HERO_HEALTH_MAX", None, &SANDBOX_HERO_HEALTH_MAX),
         constant("SANDBOX_MANA_MAX", None, &SANDBOX_MANA_MAX),
-        // R1420, R3114000: the sets that ship, in catalog order, which the client reads rather than
-        // restating the set table. Never empty (Core ships), and typed so, so `SHIPPED_SETS[0]` is a
-        // `SetName`, never `undefined`.
+        // R1420, R3114000: the sets that ship, in catalog order; never empty (Core ships), so
+        // `SHIPPED_SETS[0]` is a `SetName`.
         constant(
             "SHIPPED_SETS",
             Some("readonly [SetName, ...SetName[]]"),
             &SHIPPED_SETS,
         ),
-        // R1852004, R3333000: the names a Starship launches under, each of which its art gives a hull
-        // design of its own; a web test holds the designs to them.
+        // R1852004, R3333000: the names a Starship launches under, each given a hull design by its art.
         constant(
             "STARSHIP_NAMES",
             Some("readonly (readonly [string, Tag | null])[]"),
@@ -181,6 +181,7 @@ fn engine_config_ts() -> String {
         ),
         constant("TRIBAL_TAGS", Some("readonly Tag[]"), TRIBAL_TAGS),
         constant("TURN_CAP_PLAYER_TURNS", None, &TURN_CAP_PLAYER_TURNS),
+        constant("UNIT_ZONES", None, &UNIT_ZONES),
         // R1705005: the human seat's handicap in a lesson.
         // R2533000: the cards the tutorial opponent plays, which a lesson's deck test reads.
         constant(
@@ -213,7 +214,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 55, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 59, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 
@@ -229,12 +230,15 @@ fn the_constants_are_sorted_and_carry_config_rs_values() {
     sorted.sort();
     assert_eq!(names, sorted);
     for (name, value) in [
+        ("BACKROW_ZONES", BACKROW_ZONES.to_string()),
         ("EMOTE_COOLDOWN_MS", EMOTE_COOLDOWN_MS.to_string()),
         ("EMOTE_HAND_SIZE", EMOTE_HAND_SIZE.to_string()),
         ("EMOTE_HAND_VOICE", EMOTE_HAND_VOICE.to_string()),
         ("EMOTE_WINDOW_MAX", EMOTE_WINDOW_MAX.to_string()),
         ("EMOTE_WINDOW_MS", EMOTE_WINDOW_MS.to_string()),
+        ("HAND_CAP", HAND_CAP.to_string()),
         ("LOADOUT_DECKS", LOADOUT_DECKS.to_string()),
+        ("UNIT_ZONES", UNIT_ZONES.to_string()),
     ] {
         assert!(
             text.contains(&format!("export const {name} = {value};\n")),
@@ -245,4 +249,5 @@ fn the_constants_are_sorted_and_carry_config_rs_values() {
     assert!(
         text.contains("export const DIFFICULTIES: readonly Difficulty[] = [\"easy\",\"medium\",\"hard\"];\n")
     );
+    assert!(text.contains("export const OPENING_DRAW: readonly [number, ...number[]] = [3,4];\n"));
 }

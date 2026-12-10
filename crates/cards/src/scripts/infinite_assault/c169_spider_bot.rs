@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #169 Spider Bot ((1) Unit, Common, 2/2 → 4/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Add a copy of a random card in your opponent's deck to your hand."
-//!   Radiant: "Cry: Add a copy of a random card in your opponent's deck to your hand. It costs ({discount}) less."
-//!
-//! Built by C8 (#4592). R4592000, R4592002, R4592005.
+//! SPEC §8.13 IA #169 Spider Bot (R4577000, R4592000, R4592002, R4592005).
 
 use jackioh_engine::effects::{AddLibraryCopiesArgs, add_library_copies};
 use jackioh_engine::prelude::*;
@@ -35,16 +31,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #169 Spider Bot — SPEC §8.13 row 169.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const TARGET: &str = "core-016";
 
     fn board(radiant: bool, opp_library: Value) -> Scenario {

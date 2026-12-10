@@ -471,6 +471,15 @@ describe("B17 SOUND_CUES is total over GameEvent types", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("B17 every silent row says why as a page load builds the table", async () => {
+    // Inside the test (#3518): the table is built as its module loads, so a row built wrong fails here by name.
+    vi.resetModules();
+    const fresh = await import("./cues.ts");
+    const silent = GAME_EVENT_TYPES.filter((type) => fresh.SOUND_CUES[type].sfx === null);
+    expect(silent).toEqual(GAME_EVENT_TYPES.filter((type) => HEADLINE[type] === null));
+    for (const type of silent) expect(fresh.SOUND_CUES[type].silentBecause?.trim() ?? "", type).not.toBe("");
+  });
+
   it("B17 each row's headline sound is the design's", () => {
     const actual = Object.fromEntries(GAME_EVENT_TYPES.map((t) => [t, SOUND_CUES[t].sfx]));
     expect(actual).toEqual(HEADLINE);
@@ -1512,7 +1521,7 @@ describe("R5188000 the recurring hooks: a turn hook's, a Whenever's and an Activ
     for (const hook of ["cry", "death"] as const) expect(cuesFor(marker(hook, "c1", UNIT), hooked()), hook).toEqual([]);
     expect(SOUND_CUES.hookResolving.sfx).toBeNull();
     // A marked kind this build does not know (a tab left open on an older bundle, #769) sounds nothing.
-    const unknown = { ...marker("whenever"), hook: "afterAttack" } as unknown as GameEvent;
+    const unknown = { ...marker("whenever"), hook: "notAHook" } as unknown as GameEvent;
     expect(cuesFor(unknown, hooked())).toEqual([]);
     // A card with no such hook plays nothing.
     expect(cuesFor(marker("whenever", "c2", SPELL), hooked())).toEqual([]);
@@ -1606,6 +1615,73 @@ describe("R5188000 the recurring hooks: a turn hook's, a Whenever's and an Activ
     expect(ranked(played(UNIT), closed)).toEqual([`${UNIT}/play!${String(VOICE_PRIORITY.play)}`]);
     expect(asked).toEqual([]);
     expect(RECURRING.every((hook) => TABLE.cards[HOOKED]?.[hook] !== undefined)).toBe(true);
+  });
+});
+
+describe("R5189001 the hooks R5189000 marks: an attack's, an ally's, a play's, an arrival's and a delayed effect's", () => {
+  /** #91 Fed Fauci with all nine, each a line and an effect. */
+  const HOOKED = "core-091";
+  const MARKED = ["onPlayHook", "whenAttacks", "afterAttack", "afterAttacked", "allyAttacked", "allyAttack", "startOfGame", "entersHand", "delayed"] as const;
+  const TABLE: CardAudioTable = {
+    voices: LINES.voices,
+    effects: { puff: { sfx: "poof", pitch: 0.7, gain: 1 } },
+    cards: {
+      ...LINES.cards,
+      [HOOKED]: { kind: "unit", ...Object.fromEntries(MARKED.map((hook) => [hook, { voice: "hustler", text: "Go.", effect: "puff" }])) },
+    },
+    emotes: {},
+  };
+  type MarkedHook = Extract<GameEvent, { type: "hookResolving" }>["hook"];
+  const marker = (hook: MarkedHook, sourceId = "u1", defId = HOOKED, controller: PlayerId = "p1"): GameEvent => ({
+    type: "hookResolving",
+    sourceId,
+    defId,
+    controller,
+    hook,
+  });
+  /** Your #91 (`ua`) faces the other seat's (`ub`). */
+  const board = baseView({
+    you: emptySide("p1", { units: [unit("p1", { instanceId: "ua", defId: HOOKED }), null, null, null, null] }),
+    opponent: emptySide("p2", { hand: { count: 4 }, units: [unit("p2", { instanceId: "ub", defId: HOOKED }), null, null, null, null] }),
+  });
+  const hooked = (over: Partial<CueContext> = {}): CueContext => ctx({ lines: TABLE, view: board, ...over });
+
+  it("R5189001 hookResolving plays each of the nine hooks, effect then line at VOICE_PRIORITY.recurring, for either seat", () => {
+    for (const hook of MARKED) {
+      for (const [sourceId, controller] of [
+        ["ua", "p1"],
+        ["ub", "p2"],
+      ] as const) {
+        expect(cuesFor(marker(hook, sourceId, HOOKED, controller), hooked()), `${hook} for ${controller}`).toEqual([
+          { kind: "effect", defId: HOOKED, hook, delayMs: 0, priority: VOICE_PRIORITY.recurring },
+          { kind: "voice", defId: HOOKED, line: hook, delayMs: CARD_EFFECT_DELAY_MS, priority: VOICE_PRIORITY.recurring },
+        ]);
+      }
+      // A recurring hook: a closed gate keeps the effect, asked of the card's instance by the hook's name.
+      const asked: string[] = [];
+      const closed = hooked({
+        lineGate: (cardId, gated) => {
+          asked.push(`${cardId}|${gated}`);
+          return false;
+        },
+      });
+      expect(cuesFor(marker(hook, "ub", HOOKED, "p2"), closed), hook).toEqual([
+        { kind: "effect", defId: HOOKED, hook, delayMs: 0, priority: VOICE_PRIORITY.recurring },
+      ]);
+      expect(asked).toEqual([`ub|${hook}`]);
+      // R203: behind the sentinel it plays nothing.
+      expect(cuesFor(marker(hook, "h1", HIDDEN_DEF_ID, "p2"), hooked()), hook).toEqual([]);
+    }
+    // A delayed effect of a rest-of-game clause names no card: it sounds by its definition, gated by it.
+    const asked: string[] = [];
+    const gate = hooked({
+      lineGate: (cardId) => {
+        asked.push(cardId);
+        return true;
+      },
+    });
+    expect(cuesFor(marker("delayed", "", HOOKED), gate).map((c) => c.kind)).toEqual(["effect", "voice"]);
+    expect(asked).toEqual([HOOKED]);
   });
 });
 
@@ -1706,6 +1782,84 @@ describe("R669 an effect about a unit on the field comes from its lane", () => {
     const summon: GameEvent = { type: "summoned", player: "p1", instanceId: "c1", defId: UNIT, row: "units", lane: 4 };
     const cues = cuesFor(summon, ctx({ newestView: () => newest }));
     expect(cues.find((c) => c.kind === "sfx" && c.id === "summon")).toMatchObject({ params: { pan: LANE_PAN_MAX / 2 } });
+  });
+
+  /** The pan of each sfx cue an event gives, in order (undefined: centered). */
+  const pansOf = (event: GameEvent, context: CueContext): (number | undefined)[] =>
+    cuesFor(event, context).flatMap((c) => (c.kind === "sfx" ? [c.params?.pan] : []));
+
+  it("R669 every effect about a unit on the field comes from its lane, whichever field of its event names the unit", () => {
+    const view = baseView({ opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }) });
+    const about: GameEvent[] = [
+      { ...SAMPLES.damage, targetId: "e1" },
+      { ...SAMPLES.damageAbsorbed, targetId: "e1" },
+      { ...SAMPLES.damageNullified, targetId: "e1" },
+      { ...SAMPLES.healed, targetId: "e1" },
+      { ...SAMPLES.fused, resultInstanceId: "e1" },
+      // R1852000, R1852003: the Starship docked into, and the one launched.
+      { ...SAMPLES.starshipFused, instanceId: "e1" },
+      { ...SAMPLES.starshipLaunched, instanceId: "e1" },
+      { ...SAMPLES.attackDeclared, attackerId: "e1" },
+      { ...SAMPLES.divineShieldLost, instanceId: "e1" },
+      { ...SAMPLES.destroyed, instanceId: "e1" },
+      { ...SAMPLES.buffed, instanceId: "e1" },
+      { ...SAMPLES.keywordGranted, instanceId: "e1" },
+      { ...SAMPLES.radiantSet, instanceId: "e1" },
+      { ...SAMPLES.transformed, instanceId: "e1" },
+      { ...SAMPLES.animated, instanceId: "e1" },
+      { ...SAMPLES.crumbled, instanceId: "e1" },
+      { ...SAMPLES.degraded, instanceId: "e1" },
+      { ...SAMPLES.upgraded, instanceId: "e1" },
+      { ...SAMPLES.controlChanged, instanceId: "e1" },
+    ];
+    for (const event of about) {
+      const pans = pansOf(event, ctx({ view }));
+      expect(pans.length, event.type).toBeGreaterThan(0);
+      expect(new Set(pans), event.type).toEqual(new Set([-LANE_PAN_MAX]));
+    }
+  });
+
+  it("R669 a card set in the backrow stays centered, even once the newest view shows it on a lane", () => {
+    const newest = baseView({ you: emptySide("p1", { units: [unit("p1", { instanceId: "c1" }), null, null, null, null] }) });
+    const set: GameEvent = { ...SAMPLES.summoned, instanceId: "c1", row: "backrow" };
+    expect(pansOf(set, ctx({ newestView: () => newest }))).toEqual([undefined]);
+  });
+
+  it("R669 R203 an event behind the sentinel stays centered", () => {
+    // Whatever a view holds by the sentinel's id: the event names no unit the viewer can place.
+    const back = unit("p2", { instanceId: HIDDEN_DEF_ID, defId: HIDDEN_DEF_ID });
+    const view = baseView({ opponent: emptySide("p2", { units: [back, null, null, null, null] }) });
+    const behind: GameEvent[] = [
+      { ...SAMPLES.summoned, player: "p2", instanceId: HIDDEN_DEF_ID, defId: HIDDEN_DEF_ID },
+      { ...SAMPLES.damage, targetId: HIDDEN_DEF_ID },
+      { ...SAMPLES.attackDeclared, attackerId: HIDDEN_DEF_ID },
+      { ...SAMPLES.buffed, instanceId: HIDDEN_DEF_ID },
+    ];
+    for (const event of behind) {
+      const pans = pansOf(event, ctx({ view, newestView: () => view }));
+      expect(pans.length, event.type).toBeGreaterThan(0);
+      expect(new Set(pans), event.type).toEqual(new Set([undefined]));
+    }
+  });
+
+  it("R669 an event about no unit on the field, a backrow set or a play, never looks for one in the newest view", () => {
+    const newestView = vi.fn(() => baseView());
+    const set: GameEvent = { ...SAMPLES.summoned, row: "backrow" };
+    for (const event of [set, SAMPLES.cardPlayed]) expect(pansOf(event, ctx({ newestView })), event.type).toEqual([undefined]);
+    expect(newestView).not.toHaveBeenCalled();
+  });
+
+  it("R669 a death comes from the lane its unit left", () => {
+    const view = baseView({ you: emptySide("p1", { units: [null, null, null, null, unit("p1", { instanceId: "m5" })] }) });
+    // The newest view no longer holds it: the view the event was planned against places it.
+    expect(pansOf(destroyed(UNIT, "p1", "m5"), ctx({ view, newestView: () => baseView() }))).toEqual([LANE_PAN_MAX]);
+  });
+
+  it("R669 a voice line is never panned", () => {
+    const view = baseView({ you: emptySide("p1", { units: [null, null, null, null, unit("p1", { instanceId: "m5" })] }) });
+    expect(voices(destroyed(UNIT, "p1", "m5"), ctx({ view }))).toEqual([
+      { kind: "voice", defId: UNIT, line: "death", delayMs: DEATH_VOICE_DELAY_MS, priority: VOICE_PRIORITY.react },
+    ]);
   });
 });
 

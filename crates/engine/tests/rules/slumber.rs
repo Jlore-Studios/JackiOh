@@ -1,10 +1,10 @@
-// R1839000–R1839003 (issue #1839): Dormant, Stinkyscape's Hearthstone-style status (SPEC §6.1), with its
-// §6.2 trigger "When this awakens" and its §6.3 verb Awaken. A Dormant card is on the field and fills its
-// zone, and until it awakens nothing else reaches it (`zones::active_units_of`, `zones::acts_on_field`,
-// `restrictions::unaffected_by`) and its lasting text is off (`preview::lasting_text_off`). Its countdown
-// runs at its controller's turn start, after the Brittle tick (`slumber::awaken_at_turn_start`), and its own
-// Activate may awaken it instead (`StaticFlags.slumber.wakesBy`). An awakening is for good: an awakened card
-// never enters Dormant again, however it comes back (R3039000, issue #3039). Proved on `fixtures/slumber.rs`.
+// R1839000–R1839003 (#1839): Dormant (SPEC §6.1), its §6.2 trigger "When this awakens" and §6.3 verb
+// Awaken. A Dormant card fills its zone, but nothing reaches it (`zones::active_units_of`,
+// `zones::acts_on_field`, `restrictions::unaffected_by`) and its lasting text is off
+// (`preview::lasting_text_off`) until it wakes: at its countdown's end, after the Brittle tick at its
+// controller's turn start (`slumber::awaken_at_turn_start`), or by its Activate
+// (`StaticFlags.slumber.wakesBy`).
+// It never sleeps again (R3039000). Proved on `fixtures/slumber.rs`.
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,8 +12,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{plain, stacker};
 use crate::rules::fixtures::slumber::*;
 
-/// p1's or p2's turn 9, its main phase, with the given hands and fields; both libraries hold plain
-/// cards to draw, so no turn ends by itself (§2.5).
+/// p1's or p2's turn 9, main phase; both libraries hold cards, so no turn ends by itself (§2.5).
 fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     register_slumber_fixtures();
     let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
@@ -40,20 +39,14 @@ fn dormant_for(turns: i32) -> Option<Slumber> {
 }
 
 fn awakened_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Awakened { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Awakened { instance_id, .. } => instance_id.clone())
 }
 
 fn health_of(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// The reducer refuses `body` from `player` with the Dormant reason and hands the state back unchanged.
+/// The reducer refuses `body` with the Dormant reason, the state unchanged.
 fn refused_dormant(s: &Scenario, body: ActionBody, player: PlayerId, nonce: &str) {
     let before = hash_state(s.state());
     let result = reduce(
@@ -73,8 +66,7 @@ fn refused_dormant(s: &Scenario, body: ActionBody, player: PlayerId, nonce: &str
     );
 }
 
-/// Whether any legal action of `player` names `id` — as an attacker, an attack's target, a switch, an
-/// activation or a play's pick.
+/// Whether a legal action of `player` names `id` in any role.
 fn acts_through(s: &Scenario, player: PlayerId, id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         let json = serde_json::to_string(action).expect("serializes");
@@ -97,17 +89,17 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         // Laid down Dormant by the setup.
         let placed = id_at(&s, P1, 1);
         assert_eq!(slumber_of(&s, &placed), dormant_for(2));
-        // Played from hand, it enters Dormant by its text, its countdown printed.
+        // Played from hand, it enters Dormant by its text.
         s.play(imprisoned.id.as_str(), json!({ "zone": 2 }));
         let played = id_at(&s, P1, 2);
         assert_eq!(slumber_of(&s, &played), dormant_for(2));
-        // Summoned, the same: any way it arrives.
+        // Summoned, the same.
         s.play(call.id.as_str(), json!({}));
         assert_eq!(slumber_of(&s, &id_at(&s, P1, 3)), dormant_for(2));
         // A card without it enters awake.
         s.play(plain.id.as_str(), json!({ "zone": 4 }));
         assert_eq!(slumber_of(&s, &id_at(&s, P1, 4)), None);
-        // Public on both seats, with its countdown; it can never act.
+        // Public on both seats with its countdown; it can never act.
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let side = if viewer == P1 { &view.you } else { &view.opponent };
@@ -180,7 +172,7 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         let dormant = id_at(&s, P1, 1);
         let attacker = id_at(&s, P2, 1);
         assert!(!acts_through(&s, P2, &dormant), "no attack on it is offered");
-        // Its Taunt binds nobody while it sleeps: the hero is open.
+        // Its Taunt binds nobody while it sleeps.
         assert!(legal_actions(s.state(), P2).iter().any(|action| matches!(
             action,
             ActionBody::Attack { attacker_id, target_id } if *attacker_id == attacker && target_id == "hero-p1"
@@ -219,8 +211,8 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         assert_eq!(s.card(&dormant).damage, 0);
     }
 
-    /// Every board-wide verb, each cast by p2 at a board of p1's holding the Dormant card in lane 1 and
-    /// an awake plain in lane 2: the verb reaches the plain, and the Dormant card is as it was.
+    /// Every board-wide verb p2 casts reaches p1's awake plain in lane 2 and leaves the Dormant card in
+    /// lane 1 as it was.
     #[test]
     fn r1839000_every_verb_passes_it_by_damage_destroy_exile_bounce_freeze_buff_steal_transform_allure() {
         for verb in [
@@ -281,11 +273,10 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         );
         let dormant = id_at(&s, P1, 1);
         let awake = id_at(&s, P1, 2);
-        // The banner's +1/+1 reaches the plain and not the Dormant card; the Dormant card's own +1 Attack
-        // reaches nobody.
+        // The banner's +1/+1 reaches the plain only; the Dormant card's +1 Attack reaches nobody.
         s.expect_stats(&dormant, json!({ "attack": 3, "health": 3 }));
         s.expect_stats(&awake, json!({ "attack": 4, "health": 4 }));
-        // Its start-of-turn hook does not run while it sleeps.
+        // Its start-of-turn hook sleeps too.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -325,7 +316,7 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
             })
             .collect();
         assert!(!zones.is_empty() && !zones.contains(&1), "{zones:?}");
-        // …and "fill your board" fills every zone but its own, which it still fills.
+        // …and "fill your board" fills every zone but its own.
         s.play(swarm.id.as_str(), json!({}));
         for lane in 3..=UNIT_ZONES {
             assert_eq!(
@@ -343,7 +334,7 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         assert_eq!(slumber_of(&s, &dormant), dormant_for(2));
     }
 
-    /// Hearthstone's Magtheridon: a card played Dormant runs its Cry as it is played.
+    /// Hearthstone's Magtheridon: played Dormant, it runs its Cry.
     #[test]
     fn r1839000_its_cry_runs_as_it_is_played_and_passes_it_by() {
         let mut s = board(
@@ -360,8 +351,8 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
         assert_eq!(s.card(&napper_id).buffs, AttackHealth { attack: 0, health: 0 });
     }
 
-    /// R4816000: a Transform's new card arrives (S+ #103 making S #19 Imprisoned Cosmality), so the
-    /// Dormant it prints starts, and its "When this awakens" answers at the end of its countdown.
+    /// R4816000: a Transform's new card (S+ #103 making S #19) starts the Dormant it prints and answers "When
+    /// this awakens" at the countdown's end.
     #[test]
     fn r4816000_a_unit_a_transform_turns_into_one_that_prints_dormant_enters_dormant_and_awakens_on_its_countdown()
      {
@@ -393,7 +384,7 @@ mod r1839000_a_dormant_card_fills_its_zone_and_nothing_reaches_it {
             !active_units_of(s.state(), P1).iter().any(|unit| unit.id == id),
             "Dormant, it is no Unit"
         );
-        // Its controller's second turn: it awakens, and its "When this awakens" answers.
+        // Its controller's second turn: it awakens and answers.
         s.end_turn().end_turn().end_turn().end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &id), None);
@@ -437,8 +428,8 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
         assert!(awakened_ids(s.last_events()).is_empty());
         s.end_turn();
         assert_eq!(slumber_of(&s, &id), dormant_for(1));
-        // Its controller's second turn: it awakens at the start, before the start-of-turn triggers, so its
-        // "When this awakens" answers and then its own start-of-turn hook runs.
+        // Its controller's second turn: it awakens before the start-of-turn triggers, so "When this awakens"
+        // answers first.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &id), None);
@@ -461,7 +452,7 @@ mod r1839001_dormant_for_n_turns_counts_its_controllers_turns {
             awakened < drawn,
             "it awakens at the start of the turn, before the draw"
         );
-        // Awake, it is a Unit for every rule, and summoning sick for the turn it awakened in (R2259000).
+        // Awake, it is a Unit, summoning sick for the turn it awakened in (R2259000).
         let attacks_hero = |s: &Scenario| {
             legal_actions(s.state(), P1).iter().any(
                 |action| matches!(action, ActionBody::Attack { attacker_id, target_id } if *attacker_id == id && target_id == "hero-p2"),
@@ -548,7 +539,7 @@ mod r1839002_awakening_by_its_own_activate_and_the_awaken_verb {
         assert_eq!(slumber_of(&s, &id), None);
         assert_eq!(awakened_ids(s.last_events()), vec![id.clone()]);
         assert_eq!(s.state().players.p1.mana.current, mana - LAUNCH_MANA);
-        // Awake, it is summoning sick for the rest of the turn (R2259000), and its other ability wakes too.
+        // Awake, it is sick this turn (R2259000); its other ability wakes too.
         let attacks = |s: &Scenario| {
             legal_actions(s.state(), P1)
                 .iter()
@@ -595,6 +586,72 @@ mod r1839002_awakening_by_its_own_activate_and_the_awaken_verb {
     }
 }
 
+/// R5984000: an awakening card's exertion is fresh, as an entering card's is: whatever it spent before it
+/// went Dormant does not carry over, whichever way it wakes.
+mod r5984000_an_awakening_card_has_a_fresh_exertion {
+    use super::*;
+    use jackioh_engine::state::Exertion;
+
+    const SPENT: Exertion = Exertion {
+        attacked: true,
+        switched: true,
+        attacks: Some(1),
+    };
+
+    #[test]
+    fn r5984000_the_awaken_verb_clears_a_spent_exertion() {
+        let mut s = board(
+            "p1",
+            json!([rouse.id, plain.id]),
+            json!([{ "def": imprisoned.id, "lane": 1, "slumber": { "turns": 2 } }, { "def": plain.id, "lane": 2 }]),
+            json!([plain.id]),
+            json!([]),
+        );
+        let dormant = id_at(&s, P1, 1);
+        s.card_mut(dormant.as_str()).exertion = SPENT;
+        s.play(rouse.id.as_str(), json!({}));
+        assert_eq!(awakened_ids(s.last_events()), vec![dormant.clone()]);
+        assert_eq!(
+            s.card(dormant.as_str()).exertion,
+            Exertion::default(),
+            "nothing spent before it slept carries over"
+        );
+        assert_eq!(
+            s.card(dormant.as_str()).summoned_turn,
+            Some(s.state().turn),
+            "and it entered this turn (R2259000)"
+        );
+    }
+
+    #[test]
+    fn r5984000_a_backrow_card_awakening_at_its_turn_start_has_a_fresh_exertion() {
+        register_slumber_fixtures();
+        let library = json!([plain.id, plain.id, plain.id, plain.id, plain.id, plain.id]);
+        let mut s = scenario(json!({
+            "seed": "r5984000",
+            "active": "p2",
+            "p1": {
+                "backrow": [{ "def": lamp.id, "lane": 1, "slumber": { "turns": 1 } }],
+                "library": library,
+            },
+            "p2": { "library": library },
+        }));
+        let sleeper = s
+            .backrow(P1, 1)
+            .unwrap_or_else(|| panic!("p1's lamp in backrow lane 1"))
+            .id;
+        assert_eq!(slumber_of(&s, &sleeper), dormant_for(1));
+        // The turn-start reset passes a backrow card that is no standing Unit (§4.1, R1081000), so only its
+        // awakening can clear what it spent.
+        s.card_mut(sleeper.as_str()).exertion = SPENT;
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+        assert_eq!(awakened_ids(s.last_events()), vec![sleeper.clone()]);
+        assert_eq!(slumber_of(&s, &sleeper), None);
+        assert_eq!(s.card(sleeper.as_str()).exertion, Exertion::default());
+    }
+}
+
 mod r1839003_a_stack_card_onto_a_dormant_one {
     use super::*;
 
@@ -617,12 +674,12 @@ mod r1839003_a_stack_card_onto_a_dormant_one {
             dormant_for(2),
             "beneath, it is still Dormant"
         );
-        // Beneath a Stack pile its countdown waits: its controller's turn starts count nothing.
+        // Beneath a Stack pile its countdown waits.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &dormant), dormant_for(2));
-        // When the top leaves it resumes on top, still Dormant, and nothing destroyed it with the top.
+        // When the top leaves it resumes on top, still Dormant and not destroyed.
         s.end_turn();
         s.play(wipe.id.as_str(), json!({}));
         assert_eq!(id_at(&s, P1, 1), dormant);
@@ -656,8 +713,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
     use crate::rules::fixtures::harness::apply_now;
     use jackioh_engine::effects;
 
-    /// p1's turn with an Imprisoned Dormant in lane 1, which a Rouse awakens at once, and `hand` left to
-    /// play: the awakened card's id.
+    /// p1's turn, an Imprisoned Dormant in lane 1 a Rouse awakens at once, `hand` held: returns its id.
     fn awakened_imprisoned(hand: Value) -> (Scenario, String) {
         let mut cards = vec![json!(rouse.id)];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
@@ -705,7 +761,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
         }
     }
 
-    /// Awake on the field, a Unit for every rule, on both seats.
+    /// Awake on the field, a Unit on both seats.
     fn awake_on_field(s: &Scenario, id: &str, lane: i32) {
         assert_eq!(id_at(s, P1, lane), id);
         assert_eq!(slumber_of(s, id), None, "not Dormant");
@@ -748,7 +804,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
         let ship = id_at(&s, P1, 1);
         s.activate(&ship, json!({ "ability": LAUNCH }));
         assert_eq!(s.card(&ship).awakened, Some(true), "its Activate");
-        // The Awaken verb, by another card; it does nothing to an awake card, which is not marked.
+        // The Awaken verb, by another card; an awake card is not marked.
         let mut s = board(
             "p1",
             json!([rouse.id, plain.id]),
@@ -772,7 +828,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
             Some(true),
             "kept through R78's and R766's resets"
         );
-        // A Flashback given to it lets it be played from there (R783012).
+        // A granted Flashback plays it from there (R783012).
         s.card_mut(id.as_str()).granted_keywords.push(Keyword::Flashback);
         s.act(play_into(&id, 2), P1, "play the Imprisoned from the graveyard");
         awake_on_field(&s, &id, 2);
@@ -808,7 +864,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
             )),
         );
         awake_on_field(&s, &id, 1);
-        // A summon by its definition makes a new card, which is Dormant.
+        // A summon by its definition makes a new, Dormant card.
         s.play(call.id.as_str(), json!({}));
         let fresh = id_at(&s, P1, 2);
         assert_ne!(fresh, id);
@@ -826,7 +882,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
             json!([]),
         );
         let id = id_at(&s, P1, 1);
-        // No effect reaches a Dormant card (R1839000), so it is moved to its hand as a rule's move would.
+        // No effect reaches a Dormant card (R1839000), so it moves to hand as a rule would.
         let mut card = s.card(&id).clone();
         move_to_zone(
             s.state_mut(),
@@ -849,7 +905,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
 mod r3556000_a_dormant_field_spell {
     use super::*;
 
-    /// p1's dozer in hand, a plain body on each side to read the aura on.
+    /// p1's dozer in hand, a plain body on each side for the aura.
     fn dozer_board() -> Scenario {
         board(
             "p1",
@@ -891,19 +947,18 @@ mod r3556000_a_dormant_field_spell {
         let mut s = dozer_board();
         s.play(dozer.id.as_str(), json!({ "zone": 1 }));
         let id = s.card(dozer.id.as_str()).id.clone();
-        // Its controller's end of turn: the trigger is off and the aura is off.
+        // Its controller's end of turn: trigger and aura off.
         s.end_turn();
         assert_eq!(health_of(&s, P2), HERO_HEALTH);
         assert_eq!(attack_of(&s, P1, 1), 3);
         assert_eq!(attack_of(&s, P2, 1), 3);
-        // Its controller's first turn after the play: counted down, still off.
+        // Its controller's next turn: counted down, still off.
         s.end_turn();
         assert_eq!(s.state().active, P1);
         assert_eq!(slumber_of(&s, &id), dormant_for(1));
         assert_eq!(health_of(&s, P2), HERO_HEALTH);
         assert_eq!(attack_of(&s, P1, 1), 3);
-        // Its controller's second turn: it awakens at the start, then its trigger fires and its
-        // aura applies, as any acting text does.
+        // Its controller's second turn: it awakens, then its trigger fires and aura applies.
         s.end_turn();
         s.end_turn();
         assert_eq!(s.state().active, P1);
@@ -913,8 +968,8 @@ mod r3556000_a_dormant_field_spell {
         assert_eq!(attack_of(&s, P2, 1), 4);
     }
 
-    /// R4816000: a face-up Field Spell a Transform turns into one printing Dormant (S+ #103 making S+ #62
-    /// Overdrive Projector) arrives Dormant, so its aura is off until it awakens.
+    /// R4816000: a face-up Field Spell a Transform turns Dormant (S+ #103 making S+ #62) arrives Dormant, its
+    /// aura off until it wakes.
     #[test]
     fn r4816000_a_field_spell_a_transform_turns_into_one_that_prints_dormant_enters_dormant_with_its_aura_off()
      {
@@ -942,5 +997,47 @@ mod r3556000_a_dormant_field_spell {
         }
         assert_eq!(attack_of(&s, P1, 1), 3, "its aura is off");
         assert_eq!(attack_of(&s, P2, 1), 3, "its aura is off");
+    }
+}
+
+mod r6202000_a_dormant_cards_freeze_waits_for_it_to_wake {
+    use super::*;
+
+    fn thaws_of(s: &Scenario, id: &str) -> usize {
+        s.events()
+            .iter()
+            .filter(|event| {
+                matches!(event, GameEvent::Marked { instance_id, mark, added: false, .. }
+                    if instance_id == id && mark == FROZEN_MARK.mark)
+            })
+            .count()
+    }
+
+    /// Handicapped seed 2701 (#6202): a Unit frozen before it fell Dormant, buried under a Stack pile.
+    #[test]
+    fn r6202000_no_cleanup_thaws_a_dormant_card_beneath_a_stack_pile_or_on_top() {
+        let mut s = board(
+            "p1",
+            json!([stacker.id, plain.id]),
+            json!([
+                { "def": imprisoned.id, "lane": 1, "slumber": { "turns": 2 } },
+                { "def": imprisoned.id, "lane": 2, "slumber": { "turns": 2 } },
+            ]),
+            json!([plain.id]),
+            json!([]),
+        );
+        let buried = id_at(&s, P1, 1);
+        let top = id_at(&s, P1, 2);
+        let due = s.state().turn;
+        s.card_mut(buried.as_str()).frozen = Some(due);
+        s.card_mut(top.as_str()).frozen = Some(due);
+        s.play(stacker.id.as_str(), json!({ "zone": 1 }));
+        assert_eq!(s.card(id_at(&s, P1, 1)).def_id, stacker.id);
+        s.end_turn();
+        for id in [&buried, &top] {
+            assert_eq!(slumber_of(&s, id), dormant_for(2), "{id} sleeps on");
+            assert_eq!(s.card(id.as_str()).frozen, Some(due), "{id}: its freeze waits");
+            assert_eq!(thaws_of(&s, id), 0, "{id}: no thaw names it");
+        }
     }
 }

@@ -1,18 +1,12 @@
-//! SPEC §8.12 S+ #105 Spacersi, a card of the Stinkyscape+ set (R1420, R3535000). (3) Unit,
-//! Common, 5/8 → 10/16.
-//!   Base:    "Cry: Transform your other Units into ones that cost (1) more."
-//!   Radiant: "Cry: Transform your other Units into ones that cost (2) more."
-//!
-//! Cry (R1): once Spacersi stands, every other Unit of its controller's is replaced in place by a Unit
-//! that costs `STEP` more (`transform_cost_step`, R3557004). Spacersi spares itself (`excludeSelf`); a
-//! Unit standing in a backrow zone is a Unit (R1081000). The stats are catalog data.
+//! SPEC §8.12 S+ #105 Spacersi (R1420, R3535000).
+//! Cry (R1): every other Unit of its controller's, backrow zones included (R1081000), is replaced in place
+//! by one costing `STEP` more (`transform_cost_step`, R3557004); `excludeSelf` spares Spacersi.
 
 use jackioh_engine::effects::transform_cost_step;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-105";
 
-/// "(1) more" on the base face, "(2) more" on the Radiant face.
 const BASE_STEP: i32 = 1;
 const RADIANT_STEP: i32 = 2;
 
@@ -35,19 +29,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #105 Spacersi — SPEC §8.12 row 105 (R3557004).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-
-    /// A card's printed price, the one the pool of a cost-step Transform reads (R3557004).
+    /// A card's printed price, the one a cost-step Transform's pool reads (R3557004).
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))
     }
@@ -91,6 +79,40 @@ mod tests {
         for (lane, (_, cost)) in [1, 2].into_iter().zip(before) {
             let new = s.unit(P1, lane).expect("a Unit stands there");
             assert_eq!(printed(&new.def_id), cost + 2);
+        }
+    }
+
+    #[test]
+    fn r1081000_a_unit_standing_in_the_backrow_is_transformed_and_a_field_spell_is_not() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "spacersi-backrow",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": ["core-008"],
+                    "backrow": [MANA_WELL],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": ["core-008"], "library": filler(4) },
+            }));
+            let standing = s.unit_at(P1, 1).id;
+            let cost = printed(&s.card(&standing).def_id);
+            crate::stand_in_backrow(&mut s, &standing, 2);
+            let well = s.backrow(P1, 1).expect("setup: p1's Mana Well").id;
+            s.play(ID, json!({ "zone": 3 }));
+            let step = if radiant { 2 } else { 1 };
+            let new = s.backrow(P1, 2).expect("a Unit stands in the backrow");
+            assert_ne!(new.id, standing, "radiant {radiant}: replaced in place");
+            assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}");
+            assert_eq!(card_type_of(s.state(), &new), CardType::Unit);
+            // "Your other Units" holds no Field Spell: the Mana Well beside it is the same card.
+            assert_eq!(
+                s.backrow(P1, 1).map(|card| card.id),
+                Some(well),
+                "radiant {radiant}: the Field Spell stays"
+            );
         }
     }
 }

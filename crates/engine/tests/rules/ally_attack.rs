@@ -1,7 +1,6 @@
-//! "After one of your Units attacks" (`Script.allyAttack`, R2199000): run for each card on the attacker's
-//! side once the state check closing each of its combats has run (§4.2 step 5; a forced one's, R53),
-//! after the attacker's `afterAttack` and the defender's `afterAttacked` in R68's order; never for an
-//! attack called off before it fought (R44), nor for the other side. Training Grounds #31 Level Up! uses it.
+//! "After one of your Units attacks" (`Script.allyAttack`, R2199000): each card on the attacker's side, after
+//! each combat's closing state check (§4.2 step 5; forced, R53), after `afterAttack` and `afterAttacked` in
+//! R68's order; never for an attack called off (R44) or the other side. Training Grounds #31.
 
 use jackioh_engine::combat::ALLY_ATTACK_WORK;
 use jackioh_engine::effects::forced_attacks_on;
@@ -12,7 +11,7 @@ use crate::rules::fixtures::damage_combat::{
     ally_asker, ally_kill_noter, ally_noter, answer, defender, grunt, notes, pawn, playing, recorder,
     replays_to, round_trip, veteran, wall,
 };
-use crate::rules::fixtures::harness::{by, input, live_mut, put, sink_for, slot};
+use crate::rules::fixtures::harness::{by, input, live_mut, put_at, sink_for, slot};
 
 mod r2199000_ally_attack {
     use super::*;
@@ -20,14 +19,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r2199000_a_declared_attack_runs_its_sides_hook_after_the_check() {
         let mut state = playing("ally-declared");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -42,24 +36,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r2199000_it_runs_after_the_attackers_and_the_defenders_own_hooks() {
         let mut state = playing("ally-order");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(
-            &mut state,
-            &veteran.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &veteran.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -75,19 +54,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r2199000_an_attacker_that_died_is_reported_as_not_surviving() {
         let mut state = playing("ally-died");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(
-            &mut state,
-            &defender.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &defender.id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &target.id).buffs = AttackHealth { attack: 5, health: 0 };
         let mut game = recorder(&state);
         game.play(input(json!({
@@ -99,14 +68,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r53_a_forced_attack_runs_it_flagged_forced() {
         let mut state = playing("ally-forced");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         let mut sink = sink_for(&mut state);
         apply_effects(
             &[forced_attacks_on(json_as(
@@ -123,20 +87,10 @@ mod r2199000_ally_attack {
     #[test]
     fn r44_an_attack_called_off_before_it_fought_runs_nothing() {
         let mut state = playing("ally-cancelled");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &pawn.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_noter.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &pawn.id, slot(P2, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -159,14 +113,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r2199000_the_other_sides_cards_never_answer_it() {
         let mut state = playing("ally-other-side");
-        put(
-            &mut state,
-            &ally_noter.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_noter.id, slot(P2, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -177,14 +126,9 @@ mod r2199000_ally_attack {
     #[test]
     fn r2199000_r113_a_question_in_it_survives_a_round_trip() {
         let mut state = playing("ally-pause");
-        put(
-            &mut state,
-            &ally_asker.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_asker.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": target.id, "playerId": "p1"
@@ -211,22 +155,16 @@ mod r2199000_ally_attack {
     }
 }
 
-/// R3951000: the hook is told whether its combat destroyed a Unit of the attacker's opponent with the
-/// attacker the killer (R42).
+/// R3951000: the hook is told whether its combat destroyed an enemy Unit, the attacker as killer (R42).
 mod r3951000_destroyed_enemy {
     use super::*;
 
-    /// The grunt (2/2) attacks `target_id`'s fixture with `target_damage` already on it.
+    /// The grunt (2/2) attacks `target_id`'s fixture, `target_damage` already on it.
     fn swing(seed: &str, target_id: &str, target_damage: i32) -> (String, Vec<String>) {
         let mut state = playing(seed);
-        put(
-            &mut state,
-            &ally_kill_noter.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let striker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
-        let target = put(&mut state, target_id, slot(P2, Row::Units, 1), Default::default());
+        put_at(&mut state, &ally_kill_noter.id, slot(P1, Row::Backrow, 1));
+        let striker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, target_id, slot(P2, Row::Units, 1));
         live_mut(&mut state, &target.id).damage = target_damage;
         let mut game = recorder(&state);
         game.play(input(json!({

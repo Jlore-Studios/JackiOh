@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
-import { FORWARDED } from "./worker/routes.ts";
+import { AWAKE_PATH, FORWARDED } from "./worker/routes.ts";
 
 const ADMIN = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(ADMIN, "../..");
@@ -20,7 +20,7 @@ interface WorkerConfig {
   preview_urls: boolean;
   observability: { enabled: boolean };
   assets: { directory: string; not_found_handling: string; run_worker_first: string[] };
-  services: { binding: string; service: string }[];
+  services: { binding: string; service: string; entrypoint?: string }[];
   routes?: unknown;
   route?: unknown;
   vars?: unknown;
@@ -43,6 +43,12 @@ describe("apps/admin/wrangler.jsonc", () => {
     expect(config.main).toBe("./worker/index.ts");
     expect(existsSync(join(ADMIN, config.main ?? ""))).toBe(true);
     expect(Object.keys(config.env)).toEqual(["staging"]);
+  });
+
+  it("#6022: the site's Worker exports the Admin entrypoint SITE binds, and answers the same awake path", () => {
+    const edge = (file: string): string => readFileSync(join(ROOT, "apps/edge/src", file), "utf8");
+    expect(edge("index.ts")).toMatch(/^export class Admin extends WorkerEntrypoint<Env> \{$/mu);
+    expect(edge("routing.ts")).toContain(`export const AWAKE_PATH = "${AWAKE_PATH}";`);
   });
 
   it("binds production to jackioh and staging to jackioh-staging, the site's own Workers", () => {
@@ -82,8 +88,8 @@ describe.each(ENVIRONMENTS)("apps/admin/wrangler.jsonc, $label", ({ worker, name
     });
   });
 
-  it("binds SITE to its environment's site Worker, and nothing else", () => {
-    expect(worker?.services).toEqual([{ binding: "SITE", service: siteWorker }]);
+  it("binds SITE to its environment's site Worker's Admin entrypoint (#6022), and nothing else", () => {
+    expect(worker?.services).toEqual([{ binding: "SITE", service: siteWorker, entrypoint: "Admin" }]);
   });
 
   it("runs the Worker for every path it hands on", () => {

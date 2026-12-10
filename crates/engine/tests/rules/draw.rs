@@ -1,8 +1,9 @@
 use jackioh_engine::draw::{DrawOutcome, ShuffleInOutcome, draw, draw_one, shuffle_into_library};
 use jackioh_engine::effects::draw as draw_effect;
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, events_json, new_game, put, set_library, slot};
+use crate::rules::fixtures::harness::{Bench, events_json, new_game, put_at, set_library, slot};
 use crate::rules::fixtures::scripts::{anti_oneshot, hinder, infinite_reserves, super_virus};
 
 fn strings(ids: &[&str]) -> Vec<String> {
@@ -14,9 +15,9 @@ fn def_ids(cards: &[CardInstance]) -> Vec<String> {
 }
 
 fn draw_from(state: &mut GameState, library: &[String], count: i32) -> Vec<GameEvent> {
-    set_library(state, PlayerId::P1, library);
+    set_library(state, P1, library);
     let mut bench = Bench::new(state);
-    draw(&mut bench.sink(state), PlayerId::P1, count);
+    draw(&mut bench.sink(state), P1, count);
     bench.events
 }
 
@@ -41,7 +42,7 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p2.mana.next_turn_mod, -1);
         assert_eq!(def_ids(&state.players.p1.hand), strings(&["fx-2"]));
         assert_eq!(def_ids(&state.players.p1.graveyard), vec![hinder().id]);
-        // R2179002: a cast on draw is no play, so neither count takes it.
+        // R2179002: a cast on draw is no play: neither count takes it.
         assert_eq!(state.players.p1.turn_log.cards_played, 0);
         assert_eq!(state.counters.played, 0);
         assert_eq!(state.counters.drawn, 2);
@@ -108,12 +109,7 @@ mod draw_m1_t7 {
     #[test]
     fn r63_anti_oneshot_armor_caps_the_heros_damage_and_armor_can_reduce_a_virus_to_nothing() {
         let mut state = new_game("engine-test", None);
-        put(
-            &mut state,
-            &anti_oneshot().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &anti_oneshot().id, slot(P1, Row::Backrow, 1));
         state.players.p1.hero.armor = 2;
         let events = draw_from(&mut state, &[super_virus().id, "fx-2".to_string()], 1);
 
@@ -147,8 +143,7 @@ mod draw_m1_t7 {
 
     #[test]
     fn r217_counts_the_casts_of_a_draw_a_cast_makes_into_the_chain_that_cast_it_so_the_cap_bounds_them_all() {
-        // A cast-on-draw Spell whose own text draws 1, the shape /fullsend's Combo draw gives any cast
-        // (R70): every draw it makes lands on another one, nested inside the cast that made it.
+        // A cast-on-draw Spell drawing 1 (/fullsend's Combo, R70): each draws another, nested in its cast.
         let drawer: CardDef = json_as(json!({
             "id": "fx-drawing-cast",
             "index": "fx-drawing-cast",
@@ -183,7 +178,7 @@ mod draw_m1_t7 {
         let library: Vec<String> = (0..40).map(|_| drawer.id.clone()).collect();
         let events = draw_from(&mut state, &library, 1);
 
-        // One draw, one chain: 20 casts however deep they nested, the rest to the hand uncast (R58).
+        // One draw, one chain: 20 casts however deep, the rest to hand uncast (R58).
         assert_eq!(
             events_json(&events, GameEventType::CardPlayed).len(),
             CAST_ON_DRAW_CHAIN_CAP as usize
@@ -196,12 +191,7 @@ mod draw_m1_t7 {
     #[test]
     fn infinite_reserves_turns_an_empty_library_draw_into_a_rush_token_card_with_no_fatigue_c75() {
         let mut state = new_game("engine-test", None);
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 2));
         let events = draw_from(&mut state, &[], 1);
 
         assert_eq!(state.players.p1.fatigue_count, 0);
@@ -213,14 +203,9 @@ mod draw_m1_t7 {
     #[test]
     fn r58_casts_a_cast_on_draw_card_even_when_the_hand_is_full() {
         let mut state = new_game("engine-test", None);
-        // Fill the hand to the cap, then draw Hinder with one more card behind it.
+        // Fill the hand to the cap, then draw Hinder with one card behind.
         for _ in 0..HAND_CAP {
-            let filler = new_instance(
-                &mut state,
-                "fx-1",
-                PlayerId::P1,
-                Zone::Hand { player: PlayerId::P1 },
-            );
+            let filler = new_instance(&mut state, "fx-1", P1, Zone::Hand { player: P1 });
             state.players.p1.hand.push(filler);
         }
         let events = draw_from(&mut state, &[hinder().id, "fx-2".to_string()], 1);
@@ -228,7 +213,7 @@ mod draw_m1_t7 {
         assert_eq!(state.players.p1.hand.len(), HAND_CAP as usize);
         assert_eq!(state.players.p2.mana.next_turn_mod, -1); // it was cast, not burned
         assert_eq!(events_json(&events, GameEventType::CardPlayed).len(), 1);
-        // The card drawn behind it had nowhere to go, so that one burned.
+        // The card behind it burned.
         assert_eq!(events_json(&events, GameEventType::Burned).len(), 1);
         assert!(def_ids(&state.players.p1.graveyard).contains(&hinder().id));
     }
@@ -236,14 +221,11 @@ mod draw_m1_t7 {
     #[test]
     fn draw_one_reports_what_happened() {
         let mut state = new_game("engine-test", None);
-        set_library(&mut state, PlayerId::P1, &[hinder().id, "fx-2".to_string()]);
+        set_library(&mut state, P1, &[hinder().id, "fx-2".to_string()]);
         let mut bench = Bench::new(&state);
+        assert_eq!(draw_one(&mut bench.sink(&mut state), P1, None), DrawOutcome::Cast);
         assert_eq!(
-            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
-            DrawOutcome::Cast
-        );
-        assert_eq!(
-            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
+            draw_one(&mut bench.sink(&mut state), P1, None),
             DrawOutcome::Fatigue
         );
     }
@@ -256,14 +238,9 @@ mod r80_library_cap_m1_t7 {
     fn creates_nothing_once_a_library_holds_60_cards() {
         let mut state = new_game("engine-test", None);
         let full: Vec<String> = (0..LIBRARY_CAP).map(|_| "fx-1".to_string()).collect();
-        set_library(&mut state, PlayerId::P1, &full);
+        set_library(&mut state, P1, &full);
         let mut bench = Bench::new(&state);
-        let mut fresh = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut fresh = new_instance(&mut state, "fx-2", P1, Zone::Library { player: P1 });
 
         let outcome = shuffle_into_library(&mut bench.sink(&mut state), &mut fresh, false, None);
         assert!(matches!(outcome, ShuffleInOutcome::Dropped));
@@ -275,14 +252,9 @@ mod r80_library_cap_m1_t7 {
     fn sends_an_existing_card_to_its_owners_graveyard_instead() {
         let mut state = new_game("engine-test", None);
         let full: Vec<String> = (0..LIBRARY_CAP).map(|_| "fx-1".to_string()).collect();
-        set_library(&mut state, PlayerId::P1, &full);
+        set_library(&mut state, P1, &full);
         let mut bench = Bench::new(&state);
-        let mut card = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut card = new_instance(&mut state, "fx-2", P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card.clone());
 
         let outcome = shuffle_into_library(&mut bench.sink(&mut state), &mut card, true, None);
@@ -294,14 +266,9 @@ mod r80_library_cap_m1_t7 {
     #[test]
     fn shuffles_into_a_random_position_below_the_cap() {
         let mut state = new_game("engine-test", None);
-        set_library(&mut state, PlayerId::P1, &strings(&["fx-1", "fx-2", "fx-3"]));
+        set_library(&mut state, P1, &strings(&["fx-1", "fx-2", "fx-3"]));
         let mut bench = Bench::new(&state);
-        let mut card = new_instance(
-            &mut state,
-            "fx-4",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut card = new_instance(&mut state, "fx-4", P1, Zone::Library { player: P1 });
 
         let outcome = shuffle_into_library(&mut bench.sink(&mut state), &mut card, false, None);
         assert!(matches!(outcome, ShuffleInOutcome::Library));
@@ -310,7 +277,7 @@ mod r80_library_cap_m1_t7 {
     }
 }
 
-/// R1061: a named draw's radiant rider makes the card Radiant in the hand, not one the hand cap burns.
+/// R1061: a named draw's radiant rider makes the card Radiant in hand, not one the cap burns.
 mod r1061_named_draw_radiant_rider {
     use super::*;
 
@@ -318,12 +285,12 @@ mod r1061_named_draw_radiant_rider {
     fn r1061_a_named_draw_s_radiant_rider_makes_the_card_radiant_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r1061-radiant", None);
-        // A hand one short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
         }
-        let library = set_library(&mut state, PlayerId::P1, &strings(&["fx-1", "fx-2"]));
+        let library = set_library(&mut state, P1, &strings(&["fx-1", "fx-2"]));
         let (first, second) = (library[0].id.clone(), library[1].id.clone());
         let mut bench = Bench::new(&state);
         {
@@ -332,7 +299,7 @@ mod r1061_named_draw_radiant_rider {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -353,13 +320,12 @@ mod r1061_named_draw_radiant_rider {
     }
 
     fn in_hand_draw_filler(state: &mut GameState) {
-        let card = new_instance(state, "fx-1", PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
+        let card = new_instance(state, "fx-1", P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card);
     }
 }
 
-/// R3555002: a named draw's keywords rider gives the card its keywords in the hand, not one the hand
-/// cap burns.
+/// R3555002: a named draw's keywords rider gives the card its keywords in hand, not one the cap burns.
 mod r3555002_named_draw_keywords_rider {
     use super::*;
 
@@ -367,12 +333,12 @@ mod r3555002_named_draw_keywords_rider {
     fn r3555002_a_named_draw_s_keywords_rider_gives_the_card_its_keywords_in_the_hand_and_not_a_card_the_hand_cap_burns()
      {
         let mut state = new_game("r3555002-keywords", None);
-        // A hand one short of the cap: the first named draw fits, the second burns.
+        // One short of the cap: the first fits, the second burns.
         state.players.p1.hand.clear();
         for _ in 0..HAND_CAP - 1 {
             in_hand_draw_filler(&mut state);
         }
-        let library = set_library(&mut state, PlayerId::P1, &strings(&["fx-1", "fx-2"]));
+        let library = set_library(&mut state, P1, &strings(&["fx-1", "fx-2"]));
         let (first, second) = (library[0].id.clone(), library[1].id.clone());
         let mut bench = Bench::new(&state);
         {
@@ -381,7 +347,7 @@ mod r3555002_named_draw_keywords_rider {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -409,7 +375,7 @@ mod r3555002_named_draw_keywords_rider {
     }
 
     fn in_hand_draw_filler(state: &mut GameState) {
-        let card = new_instance(state, "fx-1", PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
+        let card = new_instance(state, "fx-1", P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card);
     }
 }
@@ -419,15 +385,10 @@ mod r3553002_warhero_draws_m1_t7 {
     use crate::rules::fixtures::scripts::{warhero_draws, warhero_token};
     use jackioh_engine::draw::draws_this_turn;
 
-    /// The flag in p1's backrow, past setup: `state.turn` past `SETUP_TURN`.
+    /// The flag in p1's backrow, `state.turn` past `SETUP_TURN`.
     fn warhero_board(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
-        put(
-            &mut state,
-            &warhero_draws().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &warhero_draws().id, slot(P1, Row::Backrow, 2));
         state.turn = 1;
         state
     }
@@ -444,7 +405,7 @@ mod r3553002_warhero_draws_m1_t7 {
         assert_eq!(def_ids(&state.players.p1.library), strings(&["fx-2"]));
         // Minting the token starts the game-wide worth at 0 (R3548002).
         assert_eq!(state.warhero_worth, Some(0));
-        assert_eq!(draws_this_turn(&state, PlayerId::P1), 2);
+        assert_eq!(draws_this_turn(&state, P1), 2);
         let drawn = events_json(&events, GameEventType::Drawn);
         assert_eq!(drawn.len(), 2);
         assert_eq!(drawn[0]["defId"], json!(warhero_token().id));
@@ -479,12 +440,7 @@ mod r3553002_warhero_draws_m1_t7 {
     fn setup_draws_are_untouched() {
         let mut state = new_game("warhero-setup", None);
         assert_eq!(state.turn, SETUP_TURN);
-        put(
-            &mut state,
-            &warhero_draws().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &warhero_draws().id, slot(P1, Row::Backrow, 2));
         let events = draw_from(&mut state, &strings(&["fx-1"]), 1);
 
         assert_eq!(def_ids(&state.players.p1.hand), strings(&["fx-1"]));

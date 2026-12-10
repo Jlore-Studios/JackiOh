@@ -185,8 +185,8 @@ func TestWork_TheCommittedChecks(t *testing.T) {
 		assertEqual(t, runs[c[0]], "cargo jackioh "+c[1])
 	}
 	assertEqual(t, runs["clippy"], "cargo clippy --workspace --all-targets -- -D warnings")
-	assertIn(t, "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts",
-		runs["cargo tests"])
+	// One `cargo test` a group of .github/ci/rust-test.toml that the change turns on (#6045).
+	assertTrue(t, strings.HasPrefix(runs["cargo tests"], "cargo test "+gates.GroupSlot+" && "))
 	assertIn(t, "git status --porcelain -- apps/web/src/wire", runs["cargo tests"]) // V20
 	assertTrue(t, strings.HasPrefix(runs["web tests"], "sh scripts/build-wasm.sh && "))
 	assertEqual(t, cfg.Install.Run, "rustup toolchain install && pnpm install --frozen-lockfile")
@@ -390,7 +390,7 @@ func TestWork_ApprovedOnTheFirstRound(t *testing.T) {
 	assertEqual(t, w.bundleHead(), result.Get("head"))
 	assertEqual(t, workRoles(r), []string{"build", "review"})
 	assertEqual(t, r.Calls[0].Model, "opus")
-	assertEqual(t, r.Calls[0].Effort, "xhigh")
+	assertEqual(t, r.Calls[0].Effort, "high") // builds run at `build_effort` (#5841)
 	assertEqual(t, r.Calls[1].Effort, "high") // reviews run one notch down (#695)
 	assertEqual(t, r.Calls[1].MaxTurns, w.cfg.MaxTurns.Get("review"))
 }

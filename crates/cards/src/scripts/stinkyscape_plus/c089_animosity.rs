@@ -1,28 +1,24 @@
-//! SPEC §8.12 S+ #89 Animosity (2) Spell, Terminus, Mythic, a card of the Stinkyscape+ set
-//! (R1420, R3535000; R3569007).
-//!   Base:    "Always starts on the bottom of your deck. If several cards do, their order is random.
-//!            While this is in your deck: When your exile has {card} cards, cast this.
-//!            Add a random Terminus card to your hand."
-//!   Radiant: "… Add a random Radiant Terminus card to your hand."
-//!
-//! Its Cry: one card drawn from the Terminus pool, every Terminus card of the shipped sets, tokens
-//! included (R3552001, R380), through the generator, so it is never this card (R387) and R673's Glitch
-//! odds apply; the Radiant face adds it Radiant (R3569007).
-//!
-//! The rest is E8's (#3558): `StaticFlags.starts_at_bottom` sinks it below every other card of its
-//! owner's deck after the opening shuffle, several such cards shuffled among themselves there
-//! (R3558006, the owner's call of 2026-11-09); and `cast_from_deck_when` casts it from its owner's
-//! deck, wherever it lies, at the first settled check where their exile holds at least `card` cards
-//! (R3558007, R3569007), its Cry resolving as a cast's, and the card ending in the graveyard; a cast
-//! and no play (R3920001).
+//! SPEC §8.12 S+ #89 Animosity (R1420, R3535000, R3569007).
+//! Its Cry: one card from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380),
+//! through the generator, so never this card (R387) and R673's Glitch odds apply; Radiant adds it Radiant.
+//! The rest is E8's: `StaticFlags.starts_at_bottom` sinks it below every other card of its owner's deck
+//! after the opening shuffle, several such cards shuffled among themselves (R3558006); `cast_from_deck_when`
+//! casts it from the deck, wherever it lies, at the first settled check where its owner's exile holds at
+//! least `card` cards (R3558007), its Cry resolving as a cast's and the card ending in the graveyard; a cast
+//! and no play (R3920001). Since #5888 it is a Quickdraw card (`StaticFlags.quickdraw` beside the catalog's
+//! tag, R640) and no longer starts at the bottom: `script_before_5888` keeps `startsAtBottom` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-089";
 
-fn animosity(radiant: bool) -> Script {
+fn animosity(radiant: bool, at_bottom: bool) -> Script {
     Script {
-        static_flags: Some(json_as(json!({ "startsAtBottom": true }))),
+        static_flags: Some(if at_bottom {
+            json_as(json!({ "startsAtBottom": true }))
+        } else {
+            json_as(json!({ "quickdraw": true }))
+        }),
         cast_from_deck_when: Some(read_hook(|args| {
             // R3569007: "When your exile has {card} cards": at least that many.
             zone_count(args.state, args.self_.owner, OffFieldZone::Exile) >= param(&args, "card")
@@ -39,21 +35,23 @@ fn animosity(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: animosity(false),
-        radiant: animosity(true),
+        base: animosity(false, false),
+        radiant: animosity(true, false),
     }
 }
 
-// S+ #89 Animosity — SPEC §8.12 row 89 (R3569007; R3552001, R387, R673).
+/// R767000: before #5888 it always started at the bottom of its owner's deck (R3558006).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: animosity(false, true),
+        radiant: animosity(true, true),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
@@ -63,7 +61,6 @@ mod tests {
         }))
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -130,7 +127,6 @@ mod tests {
         deck_board_beside(seed, radiant, exiled, json!([]))
     }
 
-    /// `deck_board`, with `backrow` in p1's backrow.
     fn deck_board_beside(seed: &str, radiant: bool, exiled: usize, backrow: Value) -> Scenario {
         crate::register_all();
         let exile: Vec<&str> = std::iter::repeat_n(FILLER, exiled).collect();
@@ -158,7 +154,6 @@ mod tests {
         #[test]
         fn r5482008_r3569007_the_seventh_exiled_card_casts_it_from_deep_in_the_deck() {
             let pool = pool();
-            // Issue #5482 raised the count from 5 to 7.
             let six = deck_board("animosity-deck-six", false, 6);
             assert!(in_library(&six), "six exiled cast nothing");
             let s = deck_board("animosity-deck", false, 7);
@@ -185,6 +180,25 @@ mod tests {
         }
 
         #[test]
+        fn r3569007_the_opponents_exile_counts_nothing() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let exile: Vec<&str> = std::iter::repeat_n(FILLER, 8).collect();
+                let mut s = scenario(json!({
+                    "seed": format!("animosity-deck-enemy-exile-{radiant}"),
+                    "p1": {
+                        "hand": [FILLER],
+                        "library": [FILLER, FILLER, { "def": ID, "radiant": radiant }, FILLER],
+                    },
+                    "p2": { "hand": [FILLER], "library": filler(4), "exile": exile },
+                }));
+                s.end_turn();
+                assert!(in_library(&s), "radiant {radiant}: p2's eight exiled cards cast nothing");
+                assert!(added(&s).is_empty(), "radiant {radiant}");
+            }
+        }
+
+        #[test]
         fn r3569007_radiant_cast_from_the_deck_adds_a_radiant_terminus_card() {
             let s = deck_board("animosity-deck-radiant", true, 7);
             assert!(!in_library(&s));
@@ -193,9 +207,8 @@ mod tests {
             assert!(made[0].radiant);
         }
 
-        /// R3920001: a cast from the deck is no play, so Core #33 Unstable Clone Machine, which copies
-        /// every card its controller plays or casts but a cast on draw, shuffles no copy of it into the
-        /// deck to cast itself again (handicapped fuzz seed 4517).
+        /// R3920001: a cast from the deck is no play, so Core #33 Unstable Clone Machine shuffles no copy of
+        /// it into the deck to cast again (handicapped fuzz seed 4517).
         #[test]
         fn r3920001_a_clone_machine_copies_no_cast_from_the_deck() {
             let s = deck_board_beside(
@@ -208,26 +221,53 @@ mod tests {
             assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
         }
 
+        /// R767000: the script kept from before #5888 sank it to the bottom.
         #[test]
-        fn r3558006_it_starts_on_the_bottom_of_its_owners_deck() {
-            for face in [&script().base, &script().radiant] {
+        fn r3558006_the_kept_script_starts_on_the_bottom_of_its_owners_deck() {
+            let kept = script_before_5888();
+            for face in [&kept.base, &kept.radiant] {
                 assert_eq!(face.flags().starts_at_bottom, Some(true));
+                assert_eq!(face.flags().quickdraw, None);
             }
-            crate::register_all();
-            let others = [
-                "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
-                "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
-                "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
-            ];
+            crate::under_kept(ID, kept, opening_libraries_end_with_it);
+        }
+
+        /// #5888: Quickdraw (R640) and no longer sunk to the bottom.
+        #[test]
+        fn r640_it_is_quickdraw_and_starts_in_the_opening_hand() {
+            for face in [&script().base, &script().radiant] {
+                assert_eq!(face.flags().quickdraw, Some(true));
+                assert_eq!(face.flags().starts_at_bottom, None);
+            }
+            assert!(crate::card_def(ID).tags.contains(&Tag::Quickdraw));
             for n in 0..6 {
-                let mut deck: Vec<String> = others.iter().map(|id| id.to_string()).collect();
-                deck.insert(n, ID.to_string());
-                let created = create_game(&CreateGameOptions {
-                    seed: format!("animosity-bottom-{n}"),
-                    decks: (deck.clone(), deck),
-                    ..CreateGameOptions::default()
-                });
-                let state = begin_game(&created).state;
+                let state = opening(n);
+                assert!(state.players.p1.hand.iter().any(|card| card.def_id == ID), "seed {n}: in hand");
+            }
+        }
+
+        const OTHERS: [&str; 24] = [
+            "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
+            "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
+            "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
+        ];
+
+        /// The opening state of a game whose decks hold it at place `n` among `OTHERS`.
+        fn opening(n: usize) -> GameState {
+            crate::register_all();
+            let mut deck: Vec<String> = OTHERS.iter().map(|id| id.to_string()).collect();
+            deck.insert(n, ID.to_string());
+            let created = create_game(&CreateGameOptions {
+                seed: format!("animosity-bottom-{n}"),
+                decks: (deck.clone(), deck),
+                ..CreateGameOptions::default()
+            });
+            begin_game(&created).state
+        }
+
+        fn opening_libraries_end_with_it() {
+            for n in 0..6 {
+                let state = opening(n);
                 let last = state.players.p1.library.last().map(|card| card.def_id.as_str());
                 assert_eq!(last, Some(ID), "seed {n}: it lies at the bottom");
             }

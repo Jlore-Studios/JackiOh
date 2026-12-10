@@ -1,6 +1,5 @@
-//! `duos_view_for` (#936 B23): what one seat may see: its own duel as its 1v1 seat, its teammate's
-//! as the teammate's own 1v1 view shows it, and both teams' life. Who has ended and how many passes
-//! are left is the seat's own team's business: the enemy's read false and 0.
+//! `duos_view_for` (#936 B23): a seat's own duel and its teammate's as their 1v1 views, and both teams' life;
+//! enemy round data reads false and 0.
 
 use crate::view_for::view_for;
 use crate::wire::{DuosSeat, DuosSideLife, DuosTeamView, DuosView, Team};
@@ -22,7 +21,7 @@ pub fn duos_view_for(state: &DuosState, seat: DuosSeat) -> DuosView {
     }
 }
 
-/// One team's life, and for the viewer's own team (`own`) its round: B22's passes left, B63's ended.
+/// A team's life, plus the viewer's own round (B22, B63).
 fn team_view(state: &DuosState, team: Team, own: bool) -> DuosTeamView {
     let seats = team.seats();
     let rules = state.teams[team].rules;
@@ -40,7 +39,7 @@ fn team_view(state: &DuosState, team: Team, own: bool) -> DuosTeamView {
     }
 }
 
-/// B13: a seat's own HP, 0 once spent (its hero's health then reads the pool).
+/// B13: a seat's own HP, 0 once spent.
 fn side_life(state: &DuosState, seat: DuosSeat) -> DuosSideLife {
     let side = &state.duels[seat.duel()].players[seat.player()];
     let spent = side.duos.is_some_and(|life| life.spent);
@@ -50,13 +49,13 @@ fn side_life(state: &DuosState, seat: DuosSeat) -> DuosSideLife {
     }
 }
 
-/// B5, B7: `seat` is its duel's round seat and has ended its turn this round.
+/// B5, B7: `seat` is its duel's round seat and has ended.
 fn has_ended(state: &DuosState, seat: DuosSeat) -> bool {
     let duel = seat.duel();
     state.round > 0 && state.round_seats[duel] == seat && state.ended[duel]
 }
 
-/// B22: the passes `seat` may still make this round.
+/// B22: `seat`'s passes left this round.
 fn passes_left(state: &DuosState, seat: DuosSeat) -> i32 {
     let duel = seat.duel();
     let made = if state.round_seats[duel] == seat {

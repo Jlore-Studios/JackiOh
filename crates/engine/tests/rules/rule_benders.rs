@@ -1,8 +1,7 @@
-//! The rule benders' engine proofs (issue #526): ME-TRIBAL's immunity ([[R940]]), the zeroed
-//! refresh ([[R941]]), the backrow fill ([[R942]]), ME-CREATED ([[R943]]) and the aimed cast with
-//! the lane watch ([[R946]]), Showdown's empty lane ([[R831008]]) and, from issue #1956, a Created
-//! card's generator ([[R1956001]]). Real cards through `scenario()` (registered first), the keyword
-//! granted through `granted_keywords`.
+//! The rule benders (issue #526): ME-TRIBAL's immunity ([[R940]]), the zeroed refresh ([[R941]]), the backrow
+//! fill ([[R942]]), ME-CREATED ([[R943]]), the aimed cast and lane watch ([[R946]]), Showdown's empty lane
+//! ([[R831008]]) and a Created card's generator ([[R1956001]], #1956), on real cards via `scenario()`
+//! (registered first); keywords are granted via `granted_keywords`.
 
 use jackioh_engine::effects::{
     CardScope, CardScopeOptions, CardZone, FillBoardArgs, ScopeSide, TuneArgs, TuneDirection,
@@ -63,7 +62,7 @@ mod r940 {
         );
         let spared = s.unit(P2, 1).expect("victim").id.clone();
         s.play(SPECIESIST, json!({}));
-        // Radiant Speciesist's destroy_all over notTags [Human] passes the immune unit by.
+        // Radiant Speciesist's destroy_all over notTags [Human] spares the immune unit.
         assert_eq!(s.unit(P2, 1).expect("stands").id, spared);
         assert!(s.unit(P2, 2).is_none(), "the plain unit is destroyed");
     }
@@ -72,7 +71,7 @@ mod r940 {
     fn r940_a_scope_with_no_tribal_tag_still_reaches_it() {
         let mut s = hunting("benders-hitjob", json!([{ "def": HIT_JOB }, FILLER]));
         let target = s.unit(P2, 1).expect("victim").id.clone();
-        // Hit Job names no tag: the immunity does not apply.
+        // Hit Job names no tag: no immunity.
         s.play(
             HIT_JOB,
             json!({ "targets": [{ "pick": "instance", "instanceId": target }] }),
@@ -94,7 +93,7 @@ mod r940 {
                 json!({ "targets": [{ "pick": "instance", "instanceId": target }] }),
             )
         });
-        // RCTA's pick aims help: allowed, and the CN tag lands.
+        // RCTA's pick aims help: allowed; the CN tag lands.
         s.play(
             RCTA,
             json!({ "targets": [{ "pick": "instance", "instanceId": target }] }),
@@ -168,7 +167,7 @@ mod r940 {
         }));
         let held = s.hand(P2)[0].id.clone();
         s.card_mut(&held).granted_tags = Some(vec![Tag::Human]);
-        // A harmful card-scope walk over the hand still matches the immune card: it is no unit there.
+        // A harmful card-scope walk over the hand still matches the immune card (no unit there).
         let scope = CardScope {
             side: Some(ScopeSide::Enemy),
             zones: vec![CardZone::Hand],
@@ -210,10 +209,10 @@ mod r940 {
         let spared = s.unit(P2, 1).expect("victim").id.clone();
         let mark = s.events().len();
         s.play(GAOKAO, json!({}));
-        // Neither-CN-nor-KY destroy passes the immune unit by and kills the plain one …
+        // Neither-CN-nor-KY destroy spares the immune unit and kills the plain one …
         assert_eq!(s.unit(P2, 1).expect("stands").id, spared);
         assert!(s.unit(P2, 2).is_none());
-        // … but the help-aimed Buffs never reached either (neither is CN nor KY): no upgrades.
+        // … but the help-aimed Buffs reached neither (not CN or KY): no upgrades.
         let upgraded = s.events()[mark..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Upgraded { .. }))
@@ -223,8 +222,8 @@ mod r940 {
 
     #[test]
     fn r940_a_shipped_catalog_that_printed_the_keyword_still_reads_and_the_view_leaves_it_out() {
-        // Through v0.4.4b the Felinor printed the immunity as a keyword; a game folded under such a catalog
-        // (R767000) reads it and the unit stays immune, but the client is not shown it.
+        // Folded under a catalog through v0.4.4b, which printed the immunity as a keyword (R767000), the unit
+        // stays immune, unshown to the client.
         jackioh_cards::register_all();
         let shipped = jackioh_cards::catalog_at("v0.4.4").expect("v0.4.4 is carried");
         jackioh_engine::with_shipped(Some(shipped), || {
@@ -330,7 +329,7 @@ mod r942 {
         })
         .apply)(&mut ctx);
         drop(ctx);
-        // Both backrows filled for their owners, the Locked zone skipped.
+        // Both backrows filled for their owners, skipping the Locked zone.
         for lane in 1..=5 {
             let well = s.backrow(P1, lane).expect("p1's well");
             assert_eq!(well.def_id, WELL);
@@ -356,7 +355,7 @@ mod r943 {
         assert_eq!(minted.created, Some(true), "a minted instance is Created");
         let dealt = new_dealt_instance(&mut cursor, "core-001", P1, Zone::Library { player: P1 });
         assert_eq!(dealt.created, None, "a dealt instance is not");
-        // The Coin is minted by setup, so it is Created; scenario decks are dealt, so they are not.
+        // Setup mints the Coin, so Created; scenario decks are dealt, so not.
         let mut s = scenario(json!({
             "seed": "benders-created",
             "p1": { "hand": [FILLER], "library": [{ "def": VANILLA }, FILLER] },
@@ -378,8 +377,8 @@ mod r943 {
         );
     }
 
-    /// D14: once the Meditative set ships, a game's setup with nothing previewed hands out a Created
-    /// Coin and deals every deck card unmarked.
+    /// D14: with the Meditative set shipped, setup with nothing previewed gives a Created Coin and deals deck
+    /// cards unmarked.
     #[test]
     fn r943_since_the_meditative_set_shipped_every_game_marks_the_coin_and_no_dealt_card() {
         jackioh_cards::register_all();
@@ -394,7 +393,7 @@ mod r943 {
             ..Default::default()
         }))
         .state;
-        // The Coin is dealt once both mulligans are answered (R244).
+        // The Coin comes once both mulligans are answered (R244).
         for player in PLAYER_IDS {
             let keep: Vec<String> = state.players[player]
                 .hand
@@ -473,7 +472,7 @@ mod r943 {
             },
             "p2": { "hand": [FILLER], "library": library() },
         }));
-        // The owner knows the top library card (as an open shuffle would show it).
+        // The owner knows the top library card, as an open shuffle shows.
         let top = s.state().players[P1].library[0].clone();
         s.card_mut(&top.id).known_as = Some(KnownAs {
             def_id: top.def_id.clone(),
@@ -530,7 +529,7 @@ mod r946 {
                 },
             }))
         };
-        // The named legal pick is taken with no prompt.
+        // The named legal pick is taken, no prompt.
         let mut s = setup();
         let target = s.unit(P2, 1).expect("victim").id.clone();
         let card = s
@@ -553,7 +552,7 @@ mod r946 {
         }
         assert!(s.unit(P2, 1).is_none(), "the named card is destroyed");
         assert!(s.unit(P2, 2).is_some(), "only the named card");
-        // A name no option carries falls back to the random cast, which still resolves.
+        // A name no option carries falls back to the random cast, which resolves.
         let mut s = setup();
         let card = s
             .hand(P1)
@@ -584,7 +583,7 @@ mod r946 {
     #[test]
     fn r946_a_lane_watch_answers_resolved_plays_and_summons_in_its_lane_only_this_turn() {
         jackioh_cards::register_all();
-        // Felinor Fiender has Stack (§3.2), so each play below goes onto the taken lane-2 zone.
+        // Felinor Fiender has Stack (§3.2): each play below lands on the taken lane-2 zone.
         const FIENDER: &str = "core-092";
         let mut s = scenario(json!({
             "seed": "benders-watch",
@@ -596,7 +595,7 @@ mod r946 {
             "p2": { "hand": [FILLER], "library": library() },
         }));
         s.play("meditative-098", json!({ "modes": ["lane-2"] }));
-        // A summon into the lane answers (first entry: the open lane 2) …
+        // A summon into the lane answers (first entry: open lane 2) …
         s.play("core-069", json!({}));
         let summoned = s.unit(P1, 2).expect("the recruit lands in lane 2");
         assert_eq!(summoned.def_id, VANILLA);
@@ -620,8 +619,7 @@ mod r831008 {
 
     #[test]
     fn r831008_lane_is_empty_counts_every_zone() {
-        // One card in each of the four zones a lane has, in lanes 1 to 4 (a face-down Trap occupies its
-        // zone as any card does). Lane 5 alone is empty.
+        // A card in each lane's four zones in lanes 1 to 4 (a face-down Trap counts), lane 5 empty.
         jackioh_cards::register_all();
         let s = scenario(json!({
             "p1": {
@@ -733,7 +731,7 @@ mod r1956001 {
         let made = created_in_hand(&s, P1);
         assert_eq!(generator(&s, &made.id).as_deref(), Some(VANILLA));
 
-        // Set face-down from hand, it takes a fresh id (R227), and its generator follows it.
+        // Set face-down from hand it takes a fresh id (R227); its generator follows.
         s.play(made.id.as_str(), json!({ "zone": 2 }));
         let set = s.backrow(P1, 2).expect("the Trap, set");
         assert_ne!(set.id, made.id, "a face-down card takes a fresh id");
@@ -752,7 +750,7 @@ mod r1956001 {
         assert_eq!(generator(&s, &back.id).as_deref(), Some(VANILLA));
         assert_eq!(generator(&s, &set.id), None);
 
-        // What the Trap makes carries A, the root, and not the Trap.
+        // What the Trap makes carries A, the root, not the Trap.
         run_as(
             &mut s,
             &back,
@@ -785,8 +783,7 @@ mod r1956001 {
         );
         let made = created_in_hand(&s, P1);
         assert_eq!(generator(&s, &made.id).as_deref(), Some(VANILLA));
-        // The card A made summons a unit and sets a Trap: each carries A, the root, and never the card
-        // between.
+        // The card A made summons a unit and sets a Trap: each carries A, not the card between.
         for def_id in [PLAIN, SHEEPISH] {
             run_as(
                 &mut s,
@@ -818,7 +815,7 @@ mod r1956001 {
         );
         assert_eq!(generator(&s, &a.id), None, "a dealt card records nothing");
 
-        // The owner is told on every card it reads: in its hand, on the field and in its backrow.
+        // The owner is told on every card it reads: hand, field, backrow.
         let own = s.view(P1);
         let HandView::Cards(hand) = &own.you.hand else {
             panic!("the owner's hand is cards")
@@ -854,8 +851,7 @@ mod r1956001 {
         ));
         assert!(!json_text(&foe).contains("createdBy"));
 
-        // It plays no part in the game: the hash and the golden views leave it out, and a JSON round
-        // trip keeps it.
+        // Outside the game: the hash and golden views leave it out; a JSON round trip keeps it.
         let mut bare = s.state().clone();
         bare.generators.clear();
         assert_eq!(hash_state(s.state()), hash_state(&bare));

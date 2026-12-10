@@ -1,15 +1,7 @@
-//! SPEC §8.10 Stinkyscape 97 Asteroid Field, a card of the Stinkyscape set.
-//!   Base:    "Cast on draw: Deal {damage} damage to both heroes and all Units. Gain {resources|random
-//!            Stinkyscape Resource|random Stinkyscape Resources}." (2, 1; 2, 2 until #2657)
-//!   Radiant: "Cast on draw: Deal {damage} damage to all enemies. Gain {resources|random Radiant
-//!            Stinkyscape Resource|random Radiant Stinkyscape Resources}." (2, 1; 2, 2 until #2657)
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`): drawn, it is cast free and counted as played (R70),
-//! its owner then drawing again (R58); setup never deals it (R635). Its cast is one `damage_all` hit on
-//! every Unit of both sides and then each hero, one state check after them all (R59), its caster's Spell
-//! Damage raising each (§4.4 step 0); then `gain_resources` of `resources` random Resources into the
-//! hand, a full hand burning them (R2250000). Radiant: the enemy Units and the enemy hero only, and
-//! Radiant Resources. The numbers are the declared `damage` and `resources` (R386).
+//! SPEC §8.10 Stinkyscape 97 Asteroid Field (§6.2, §4.4, R58, R59, R70, R386, R635, R2250000).
+//! One `damage_all` hit on every Unit of both sides, then each hero, one state check after them all;
+//! the caster's Spell Damage raises each. Then `gain_resources` into the hand, a full hand burning them.
+//! Radiant: the enemy side only, Radiant Resources.
 
 use jackioh_engine::effects::{damage_all, gain_resources};
 use jackioh_engine::prelude::*;
@@ -45,18 +37,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 97 Asteroid Field — SPEC §8.10 row 97, BUILD M12 row S 97 (R635).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-019"; // Midrange Menace
+    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
 
     fn field_on_top(radiant: bool) -> Scenario {
         scenario(json!({
@@ -86,6 +74,25 @@ mod tests {
             3,
             "the draw repeated (R58), beside the one Resource (R2250000)"
         );
+    }
+
+    /// §4.4 step 0: its caster's Spell Damage raises each hit, on either face.
+    #[test]
+    fn spell_damage_raises_each_hit() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER],
+                    "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                    "field": [SOLARIUS],
+                },
+                "p2": { "hand": [FILLER], "library": filler(4), "field": [BODY] },
+            }));
+            let enemy = s.unit_at(P2, 1);
+            s.start_turn();
+            s.expect_health(P2, 26);
+            s.expect_stats(&enemy, json!({ "health": 5 }));
+        }
     }
 
     #[test]

@@ -1,17 +1,12 @@
-//! The `/ws/duos` socket's first moments (fullsend SPEC S6, B35): authentication as `/ws/match` has it, then
-//! the `hello` that names the match, then the hand-off to the co-op actor.
-//!
-//! The upgrade itself (origin check, per-address count, frame cap, subprotocol) is
-//! `actor::ws_server::handle_duos`, the same doors `/ws/match` goes through. It installs a `HelloGate` before
-//! the socket's pump starts, so a `hello` sent the moment the socket opens is held while the token is checked
-//! rather than dropped. The gate is the one `/ws/watch` waits behind too (`actor::guard`, R835002): it
-//! answers a frame that is not the hello `malformed` and closes the socket past `MALFORMED_FRAMES_PER_WINDOW`
-//! of them. The token is offered as a subprotocol (R1379000). Every refusal answers one `error` frame with
-//! code `forbidden` and closes with R148's codes (4429 past the account's budget, R2478000), so a socket
-//! learns that it may not have the match, never which check said so.
-//!
-//! The match is the hello's `matchId`, else the upgrade's `?matchId=`, else the profile's live co-op match
-//! (B42).
+//! The `/ws/duos` socket's first moments (fullsend SPEC S6, B35): authentication as `/ws/match` has it, the
+//! `hello` that names the match, then the hand-off to the co-op actor. The upgrade is
+//! `actor::ws_server::handle_duos`, the doors `/ws/match` goes through. It installs a `HelloGate` before
+//! the pump starts, so a `hello` sent the moment the socket opens is held while the token is checked, not
+//! dropped. The gate is `/ws/watch`'s too (`actor::guard`, R835002): a frame that is not the hello is
+//! answered `malformed`, the socket closed past `MALFORMED_FRAMES_PER_WINDOW`. The token is a subprotocol
+//! (R1379000). Every refusal is one `error` frame with code `forbidden` and R148's close codes (4429 past
+//! the account's budget, R2478000), so a socket never learns which check refused it. The match is the
+//! hello's `matchId`, else `?matchId=`, else the live co-op match (B42).
 
 use std::sync::Arc;
 
@@ -26,18 +21,16 @@ use crate::duos::live_match_of;
 use crate::duos::protocol::{DuosClientMessage, encode, error_message, parse_duos_message};
 use crate::duos::registry::{DuosAttachError, registry};
 
-/// The socket's handlers until the actor attaches it (`actor::guard::HelloGate`, which `/ws/watch`
-/// shares): they keep the first hello, the match it names being optional.
+/// The socket's handlers until the actor attaches it (`actor::guard::HelloGate`): keep the first hello.
 pub struct HelloGate(guard::HelloGate<Option<String>>);
 
 impl HelloGate {
-    /// Installs the gate's handlers on `socket`. Call it before the transport delivers any frame.
+    /// Installs the gate's handlers on `socket`; call before the transport delivers any frame.
     pub fn install(socket: &Socket) -> HelloGate {
         HelloGate(guard::HelloGate::install(socket, duos_hello))
     }
 }
 
-/// The hello's `matchId`, or the reason a frame that is not the hello gives.
 fn duos_hello(text: &str) -> Result<Option<String>, String> {
     match parse_duos_message(text) {
         Ok(DuosClientMessage::Hello { match_id }) => Ok(match_id),
@@ -53,8 +46,7 @@ async fn attach_socket(
     token: Option<String>,
     query_match_id: Option<String>,
 ) -> Result<DuosSeat, UpgradeFailure> {
-    // The token's profile, active (§9.4), as `/ws/match` authenticates its sockets. An empty token
-    // is no token.
+    // The token's profile, active (§9.4), as `/ws/match` authenticates; an empty token is no token.
     let token = token.filter(|token| !token.is_empty());
     let profile = authenticate_upgrade(app, token, WS_DUOS_PATH).await?;
     let Some(asked) = gate.0.wait().await else {
@@ -85,8 +77,7 @@ async fn attach_socket(
         })
 }
 
-/// B35: authenticates an upgraded `/ws/duos` socket, waits for its hello and hands it to the co-op
-/// actor, or refuses it with one error frame and a close code.
+/// B35: authenticates an upgraded `/ws/duos` socket, waits for its hello and hands it to the actor.
 pub async fn handle_duos_socket(
     app: &Arc<App>,
     socket: &Socket,
@@ -110,5 +101,4 @@ pub async fn handle_duos_socket(
             refuse(WS_CLOSE.internal, "something went wrong");
         }
     }
-    // The gate goes here: on attach the actor's handlers replaced its own.
 }

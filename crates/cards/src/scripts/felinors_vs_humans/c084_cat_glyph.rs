@@ -1,11 +1,7 @@
-//! SPEC §8.14 FvH #84 𓃠 ((2) Unit, Felinor, Common, 3/1 → 6/2; 1/1 → 2/2 until issue #5482, card data), a
-//! card of the Felinors vs Humans set (R5235000). Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1).
-//!   Base:    "Reborn\nDeath: Gain {jade} Jade." (jade 1)
-//!   Radiant: "Flashback, Reborn\nDeath: Gain {jade} Jade." (jade 1)
-//!
-//! Reborn and the Radiant face's Flashback are catalog data. The Death is `add_jade` of the declared `jade`
-//! onto the Jade Counter of the player who controlled it as it died (R961, R962), so the body its Reborn
-//! returns gains Jade again when it dies. Built by S07 (#5257).
+//! SPEC §8.14 FvH #84 𓃠 (R5235000, R961, R962).
+//! Its name is the Egyptian cat hieroglyph, U+130E0, so its slug is `cat_glyph` (FV1). Reborn and
+//! Radiant's Flashback are catalog data. The Death is `add_jade` onto the Jade Counter of the player who
+//! controlled it as it died (R961, R962), so the body its Reborn returns gains Jade again.
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +14,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: Flashback is the Radiant face's catalog keyword, its Jade the declared `jade`.
+    // Same script on both faces: Flashback is catalog data, Jade its `jade`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -27,13 +23,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
+    use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -66,6 +56,16 @@ mod tests {
         s.state().players[player].jade
     }
 
+    /// R172, R961: p1 controls a 𓃠 p2 owns; its Death gains p1, its controller as it died, the Jade.
+    fn a_stolen_one_gains_its_controller_the_jade(radiant: bool) {
+        let mut s = board(radiant);
+        let me = glyph(&s);
+        s.card_mut(&me).owner = PlayerId::P2;
+        kill(&mut s);
+        assert_eq!(jade(&s, P1), Some(1), "its controller as it died");
+        assert_eq!(jade(&s, PlayerId::P2), None, "its owner gains none");
+    }
+
     mod base {
         use super::*;
 
@@ -87,6 +87,11 @@ mod tests {
             assert_eq!(jade(&s, P1), Some(2));
             assert!(active_units_of(s.state(), P1).iter().all(|unit| unit.def_id != ID), "it stays dead");
         }
+
+        #[test]
+        fn r172_a_stolen_one_gains_its_controller_the_jade() {
+            a_stolen_one_gains_its_controller_the_jade(false);
+        }
     }
 
     mod radiant {
@@ -99,6 +104,11 @@ mod tests {
             assert_eq!(jade(&s, P1), Some(1));
             kill(&mut s);
             assert_eq!(jade(&s, P1), Some(2));
+        }
+
+        #[test]
+        fn r172_a_stolen_one_gains_its_controller_the_jade() {
+            a_stolen_one_gains_its_controller_the_jade(true);
         }
 
         #[test]

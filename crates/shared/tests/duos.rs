@@ -1,8 +1,6 @@
 //! The Duos co-op match host's machine (#3101's second part; fullsend SPEC S4 to S6, B35 to B40, R268,
-//! R744, R776000, R1047000, R1253000): played on the real catalog, with a `Table` standing in for a host
-//! — it keeps the timers the machine asks for, appends the rows it asks for to a log, collects what it
-//! sends each person, answers the AI's searches with nothing (so the fallback plays) — and nothing else
-//! decides anything.
+//! R744, R776000, R1047000, R1253000), on the real catalog: a `Table` stands in for a host, answers the AI's
+//! searches with nothing (so the fallback plays) and nothing else decides.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::duos::{DuosState, duos_begin, duos_create};
@@ -30,7 +28,6 @@ fn grace_ms() -> i64 {
     DISCONNECT_GRACE_SECONDS * SECOND
 }
 
-/// A co-op game dealt from the real catalog and begun: all four mulligans open.
 fn opening(seed: &str) -> DuosState {
     jackioh_cards::register_all();
     let deck = |seat: &str| {
@@ -71,7 +68,6 @@ struct Table {
     now: i64,
     timers: Vec<(TimerKey, u32, i64)>,
     log: Vec<(i64, DuosAction)>,
-    /// By `slot`: an AI team's seats are sent nothing.
     sent: [Vec<DuosSeatMessage>; 4],
     answers: Vec<(String, ActionAnswer)>,
     records: Vec<DuosResult>,
@@ -83,10 +79,9 @@ struct Table {
     ceiling_draws: usize,
     row_checks: usize,
     pushed: usize,
-    /// The views each `Pushed` carried, in order.
     pushed_views: Vec<Vec<(DuosSeat, Box<DuosView>)>>,
     failing_appends: usize,
-    /// While set, a row the host asks for is neither written nor answered: the test feeds its `Logged` itself.
+    /// While set, a row the host asks for is neither written nor answered: the test feeds its `Logged`.
     holding_appends: bool,
 }
 
@@ -169,7 +164,6 @@ impl Table {
         }
     }
 
-    /// Lets `ms` pass: every timer due by then comes due, in deadline order.
     fn sleep(&mut self, ms: i64) {
         let until = self.now + ms;
         loop {
@@ -222,7 +216,6 @@ impl Table {
         self.log.iter().map(|(_, action)| action.nonce.clone()).collect()
     }
 
-    /// Answers every search the machine asked for with nothing, so the fallback plays.
     fn answer_searches(&mut self) {
         while let Some(request) = self.decides.pop() {
             self.feed(DuosHostEvent::Decided {
@@ -234,7 +227,6 @@ impl Table {
         }
     }
 
-    /// Plays on, the AI's pauses and searches included, until `done` or `limit` milliseconds have passed.
     fn play_on(&mut self, limit: i64, done: impl Fn(&Table) -> bool) {
         let until = self.now + limit;
         while self.now < until && !done(self) {
@@ -247,7 +239,6 @@ impl Table {
         self.host.game().round
     }
 
-    /// Both people answer their mulligans and the AI plays its own: round 1 begins.
     fn through_the_mulligans(&mut self) {
         for (n, seat) in [A1, A2].into_iter().enumerate() {
             let keep = jackioh_shared::host::duos::keep_whole_hand(&self.host.legal(seat))
@@ -278,7 +269,7 @@ mod the_clocks {
             table.timer(TimerKey::DuosMulligan),
             Some(EPOCH + DUOS_MULLIGAN_CLOCK_MS)
         );
-        // B38: the round clock waits for round 1, though the opening's round seats are the people's.
+        // B38: the round clock waits for round 1.
         assert!(
             table
                 .host
@@ -303,9 +294,7 @@ mod the_clocks {
             table.timer(TimerKey::DuosGrace { seat: A2 }),
             Some(EPOCH + grace_ms())
         );
-        // The watchers' record starts with the state the host opens on.
         assert_eq!(table.pushed, 1);
-        // The AI team's seats owe their mulligans: one pause each, then a search each.
         assert!(table.timer(TimerKey::DuosAi { seat: DuosSeat::B1 }).is_some());
         assert!(table.timer(TimerKey::DuosAi { seat: DuosSeat::B2 }).is_some());
         assert!(table.timer(TimerKey::DuosAi { seat: A1 }).is_none());
@@ -343,7 +332,6 @@ mod the_clocks {
             note,
             DuosNote::ClockExpired { kind } if kind == "mulligan"
         )));
-        // KeepHand needs no search: after its pause each person's seat keeps its hand at once.
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         assert!(
             table
@@ -353,7 +341,6 @@ mod the_clocks {
             "{:?}",
             table.decides
         );
-        // The expiry hands the seats to the AI, which acts after its pause: each person keeps the hand.
         table.play_on(30 * SECOND, |table| table.round() >= 1);
         assert!(table.round() >= 1);
         let kept: Vec<&DuosAction> = table.log[before..]
@@ -376,7 +363,6 @@ mod the_clocks {
             "{:?}",
             table.nonces()
         );
-        // The mulligan clock is gone with the window.
         assert!(table.timer(TimerKey::DuosMulligan).is_none());
     }
 
@@ -402,8 +388,6 @@ mod the_clocks {
                 note,
                 DuosNote::ClockExpired { kind } if kind == "round"
             )));
-            // FinishRound with nothing to answer needs no search: after its pause each person's round seat ends
-            // its turn at once.
             table.sleep(DUOS_AI_STEP_DELAY_MS);
             assert!(
                 table
@@ -420,7 +404,6 @@ mod the_clocks {
                     .iter()
                     .any(|nonce| nonce.starts_with("srv-ai-"))
             );
-            // The lapse held its own round only: the next round a person acts in waits for them again.
             let person_acts = |table: &Table| {
                 [A1, A2]
                     .into_iter()
@@ -446,14 +429,13 @@ mod the_clocks {
                 &table.nonces()[later..]
             );
         } else {
-            // Team B's round: no person to wait for, no round clock.
             assert!(table.timer(TimerKey::DuosRound).is_none(), "round {round}");
         }
     }
 
-    /// B38, R79, B35: a round with a person runs one round clock, armed once: a later sync leaves its deadline, every
-    /// seat's view counts down to it, no mulligan clock runs past the opening, and a seat saying hello is sent its
-    /// view, its clock and its teammate.
+    /// B38, R79, B35: a round with a person runs one round clock, armed once: a later sync leaves its
+    /// deadline, every view counts down to it, no mulligan clock runs past the opening, and a seat saying
+    /// hello is sent its view, clock and teammate.
     #[test]
     fn b38_the_round_clock_is_armed_once_a_round_and_every_seat_counts_down_to_it() {
         let mut table = Table::new(setup(opening("duos-round-2")));
@@ -484,7 +466,6 @@ mod the_clocks {
                 "{seat}"
             );
         }
-        // A later sync of the clocks keeps the one already armed for the round.
         table.sleep(SECOND);
         table.feed(DuosHostEvent::Arm);
         assert_eq!(table.round(), round, "PREMISE: the round goes on");
@@ -522,7 +503,6 @@ mod the_clocks {
         let mut table = Table::new(setup(opening("duos-grace-1")));
         table.connect(A1);
         table.feed(DuosHostEvent::Arm);
-        // a2 never came: its grace runs from the arm.
         assert_eq!(
             table.timer(TimerKey::DuosGrace { seat: A2 }),
             Some(EPOCH + grace_ms())
@@ -537,7 +517,6 @@ mod the_clocks {
                 .iter()
                 .any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == A2))
         );
-        // The teammate is told the AI plays a2's seat.
         assert!(table.sent[0][told..].iter().any(|message| matches!(
             message,
             DuosSeatMessage::Teammate {
@@ -545,7 +524,6 @@ mod the_clocks {
                 ai_playing: true
             }
         )));
-        // No loss by disconnect: the AI owes a2's mulligan and plays it.
         table.play_on(10 * SECOND, |table| {
             table.log.iter().any(|(_, action)| action.seat == A2)
         });
@@ -554,7 +532,6 @@ mod the_clocks {
             "{:?}",
             table.nonces()
         );
-        // a2 comes back: the AI lets go, and a1 is told.
         let told = table.sent[0].len();
         table.connect(A2);
         assert!(!table.host.ai_playing(A2));
@@ -585,7 +562,6 @@ mod the_clocks {
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         let started = table.timer(TimerKey::DuosGrace { seat: A1 });
         assert_eq!(started, Some(table.now + grace_ms()));
-        // The teammate's frames: who is here, and the clock with the grace.
         assert!(table.sent[1][told..].iter().any(|message| matches!(
             message,
             DuosSeatMessage::Teammate {
@@ -600,11 +576,9 @@ mod the_clocks {
                 ..
             }
         )));
-        // A second drop, a flapping socket, does not move the deadline.
         table.sleep(10 * SECOND);
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         assert_eq!(table.timer(TimerKey::DuosGrace { seat: A1 }), started);
-        // A socket that is back by the time the queue runs the disconnect starts nothing.
         let mut back = Table::new(setup(opening("duos-grace-2")));
         back.connect(A1);
         back.connect(A2);
@@ -615,10 +589,9 @@ mod the_clocks {
         assert!(back.timer(TimerKey::DuosGrace { seat: A2 }).is_none());
     }
 
-    /// §13.8, B37, R744, R3767000: a socket that drops while it is being seated starts its seat's
-    /// grace like any other drop. The re-seat's `Connected` already ran before the drop's `Left`,
-    /// so the dead `Attached` arrives with the seat gone: the grace keeps running, the AI is left
-    /// out of it until the deadline, and past it the AI takes the seat.
+    /// §13.8, B37, R744, R3767000: a socket that drops while being seated starts its seat's grace like any
+    /// other drop: the dead `Attached` finds the seat gone, the grace runs, the AI is left out until the
+    /// deadline, and past it the AI takes the seat.
     #[test]
     fn b37_a_socket_dropped_while_being_seated_leaves_the_grace_for_the_ai() {
         let mut table = Table::new(setup(opening("duos-grace-3")));
@@ -664,7 +637,6 @@ mod the_clocks {
         assert_eq!(table.records.len(), 1);
         assert_eq!(table.records[0].reason, "ceiling");
         assert!(table.host.is_finished());
-        // Every clock went with the game.
         assert!(
             table.timer(TimerKey::DuosCeiling).is_none() && table.timer(TimerKey::DuosMulligan).is_none()
         );
@@ -714,8 +686,7 @@ mod the_clocks {
         assert_eq!(table.timer(TimerKey::DuosCeiling), None);
     }
 
-    /// B40: a host made for a match already finished arms no ceiling, no other clock and no grace, and moves no AI
-    /// seat.
+    /// B40: a host made for a finished match arms no ceiling, clock or grace, and moves no AI seat.
     #[test]
     fn b40_a_host_made_for_a_finished_match_arms_no_ceiling_and_moves_no_ai() {
         let mut done = setup(opening("duos-finished-1"));
@@ -723,12 +694,10 @@ mod the_clocks {
         let mut table = Table::new(done);
         table.feed(DuosHostEvent::Arm);
         assert_eq!(table.timer(TimerKey::DuosCeiling), None);
-        // Nor a mulligan clock, nor a grace for the seats nobody opened: nothing is left to count down to.
         assert!(table.timers.is_empty(), "{:?}", table.timers);
     }
 
-    /// R776000: a ceiling row the log would not take whose answer comes after the host stopped runs the ceiling out
-    /// again no more.
+    /// R776000: a ceiling row the log would not take, answered after the host stopped, runs no ceiling out.
     #[test]
     fn r776000_a_ceiling_row_lost_after_the_stop_is_not_run_out_again() {
         let mut late = setup(opening("duos-ceiling-4"));
@@ -779,7 +748,6 @@ mod actions {
         table.connect(A1);
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
-        // Ending a turn in the mulligan is illegal.
         let answer = table.act(
             A1,
             "early",
@@ -858,7 +826,6 @@ mod actions {
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
         table.through_the_mulligans();
-        // Both people concede: team A gives up (B11).
         assert!(matches!(
             table.act(A1, "gg-1", DuosActionBody::Concede),
             ActionAnswer::Ack { .. }
@@ -882,7 +849,6 @@ mod actions {
             table.act(A1, "late", DuosActionBody::Concede),
             ActionAnswer::MatchOver
         );
-        // The AI's pauses that are still running find nothing to play.
         let rows = table.log.len();
         table.sleep(5 * SECOND);
         assert_eq!(table.log.len(), rows);
@@ -901,12 +867,10 @@ mod the_ai {
         table.feed(DuosHostEvent::Arm);
         assert!(table.decides.is_empty());
         table.sleep(DUOS_AI_STEP_DELAY_MS);
-        // b1 and b2 owe their mulligans in the mode that plays everything.
         assert_eq!(table.decides.len(), 2);
         let request = table.decides[0].clone();
         assert_eq!(request.mode, DuosAiMode::Full);
         assert_eq!(request.version, table.host.next_seq());
-        // A second drive while the search is out asks for nothing more.
         table.feed(DuosHostEvent::Arm);
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         assert_eq!(table.decides.len(), 2);
@@ -999,14 +963,12 @@ mod the_ai {
             failed: false,
         });
         assert!(table.log.is_empty());
-        // The store is asked whether the match row is still there.
         assert_eq!(table.row_checks, 1);
         table.feed(DuosHostEvent::RowChecked { exists: true });
         assert_eq!(
             table.timer(TimerKey::DuosAiRetry),
             Some(table.now + BOT_WRITE_RETRY_MS)
         );
-        // Gone: the host lets go rather than retrying for ever.
         table.feed(DuosHostEvent::RowChecked { exists: false });
         assert_eq!(table.let_go, vec![DuosLetGo::MatchGone]);
     }
@@ -1017,8 +979,6 @@ mod the_ai {
         }
     }
 
-    /// Both people here and the game armed, past the AI team's first pause: its two searches are out, asked on
-    /// one state.
     fn asked(seed: &str) -> (Table, DuosDecide, DuosDecide) {
         let mut table = Table::new(setup(opening(seed)));
         table.connect(A1);
@@ -1030,8 +990,8 @@ mod the_ai {
         (table, first, second)
     }
 
-    /// B36: a search that threw plays nothing and, on the state it was asked on, asks for nothing more; once
-    /// another seat's move changes the state, the seat pauses again, counted from the change.
+    /// B36: a search that threw plays nothing and asks for nothing more on the same state; once another
+    /// seat's move changes it, the seat pauses again, counted from the change.
     #[test]
     fn b36_a_search_that_threw_waits_for_a_newer_state_and_its_pause_runs_from_the_change() {
         let (mut table, threw, other) = asked("duos-ai-6");
@@ -1056,8 +1016,7 @@ mod the_ai {
         );
     }
 
-    /// R1452: once the write retry pace has passed, the seat whose move the log would not take pauses and
-    /// decides again.
+    /// R1452: after the write retry pace, the seat whose move the log refused pauses and decides again.
     #[test]
     fn r1452_once_the_write_retry_pace_passes_the_seat_decides_again() {
         let (mut table, request, _) = asked("duos-ai-4");
@@ -1079,8 +1038,8 @@ mod the_ai {
         );
     }
 
-    /// R1452: a move decided on the state as it still stands that is refused is played once more as the
-    /// seat's answer without search, under its nonce marked as the retry.
+    /// R1452: a refused move decided on the current state is played once more without search, under its
+    /// retry nonce.
     #[test]
     fn r1452_a_refused_move_on_the_state_it_was_decided_on_falls_back_once() {
         let (mut table, request, _) = asked("duos-ai-7");
@@ -1100,8 +1059,7 @@ mod the_ai {
         ));
     }
 
-    /// R1452: a move decided on a state that has since moved on that is refused is not retried: the seat
-    /// pauses and decides again.
+    /// R1452: a refused move decided on a stale state is not retried: the seat pauses and decides again.
     #[test]
     fn r1452_a_refused_move_on_a_state_since_moved_on_is_decided_again() {
         let (mut table, stale, other) = asked("duos-ai-8");
@@ -1128,7 +1086,6 @@ mod the_ai {
     const B1: DuosSeat = DuosSeat::B1;
     const B2: DuosSeat = DuosSeat::B2;
 
-    /// The newest search `seat` was asked for.
     fn newest_ask(table: &Table, seat: DuosSeat) -> DuosDecide {
         table
             .decides
@@ -1139,7 +1096,6 @@ mod the_ai {
             .unwrap_or_else(|| panic!("{seat} was never asked: {:?}", table.decides))
     }
 
-    /// The first move legal for `seat` that `pick` takes.
     fn legal_where(table: &Table, seat: DuosSeat, pick: impl Fn(&DuosActionBody) -> bool) -> DuosActionBody {
         table
             .host
@@ -1162,8 +1118,6 @@ mod the_ai {
         )
     }
 
-    /// Both people kept their hands and ended round 1: past the AI team's first pause of round 2, b1's and b2's
-    /// searches are out, asked on one state.
     fn asked_in_team_bs_round(seed: &str) -> (Table, DuosDecide, DuosDecide) {
         let mut table = Table::new(setup(opening(seed)));
         table.connect(A1);
@@ -1194,8 +1148,7 @@ mod the_ai {
     }
 
     /// R4813000: b1's pass, decided while b2 could still play the card, comes back after b2 ended its turn on
-    /// the same state: it is not played (the card would reach a seat that has ended), and b1 pauses and is
-    /// asked again on the state as it stands, its AI stream moved on.
+    /// the same state: it is not played, and b1 pauses and is asked again, its AI stream moved on.
     #[test]
     fn r4813000_a_pass_decided_before_its_teammate_ended_is_dropped_and_the_seat_decides_again() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1222,8 +1175,8 @@ mod the_ai {
         assert_eq!(again.cursor, 7, "the dropped search's stream moved on");
     }
 
-    /// R4813000: b2's end of turn, decided before b1's pass reached it, comes back after the pass: b2 does not
-    /// end with the card just passed to it unplayed, but pauses and is asked again, its AI stream moved on.
+    /// R4813000: b2's end of turn, decided before b1's pass reached it, comes back after the pass: b2 does
+    /// not end with the passed card unplayed but pauses and is asked again, its AI stream moved on.
     #[test]
     fn r4813000_an_end_turn_decided_before_a_pass_reached_the_seat_is_dropped_and_the_seat_decides_again() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1250,8 +1203,7 @@ mod the_ai {
         assert_eq!(again.cursor, 5, "the dropped search's stream moved on");
     }
 
-    /// R4813000: an end of turn on a hand that has not changed since it was asked is played on the newer state,
-    /// as before: the teammate's move did not reach it.
+    /// R4813000: an end of turn on a hand unchanged since it was asked is played on the newer state.
     #[test]
     fn r4813000_an_end_turn_on_a_hand_that_has_not_changed_is_played_on_a_newer_state() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1266,8 +1218,8 @@ mod the_ai {
         assert_eq!(action.nonce, format!("srv-ai-{}", b2.version + 1));
     }
 
-    /// R4813000: a play in the seat's own duel is played on the newer state, as before, even after its
-    /// teammate passed it a card: dropping every stale move would starve one seat while the other acts.
+    /// R4813000: a play in the seat's own duel is played on the newer state even after its teammate passed
+    /// it a card: dropping every stale move would starve one seat while the other acts.
     #[test]
     fn r4813000_a_play_in_the_seats_own_duel_is_played_on_a_newer_state() {
         let (mut table, b1, b2) = asked_in_team_bs_round("duos-ai-4813");
@@ -1299,7 +1251,6 @@ mod the_ai {
 
     #[test]
     fn b37_a_person_who_is_back_is_never_played_for() {
-        // a2 never comes, so its grace runs out and the AI holds its seat; a2 returns before the AI acts.
         let mut table = Table::new(setup(opening("duos-ai-5")));
         table.connect(A1);
         table.feed(DuosHostEvent::Arm);
@@ -1347,8 +1298,8 @@ mod the_checkpoint {
         assert_eq!(resumed, table.host);
     }
 
-    /// #4169: a co-op actor's checkpoint is keyed by the nonce of the log's newest row: the last of the
-    /// rows it was made with, then each row it logs; a refused action logs none and moves it not.
+    /// #4169: a co-op actor's checkpoint is keyed by the nonce of the log's newest row; a refused action logs
+    /// none and moves it not.
     #[test]
     fn the_newest_logged_rows_nonce_keys_the_checkpoint() {
         use jackioh_shared::host::duos::DuosAck;
@@ -1423,7 +1374,7 @@ mod stop {
         assert!(table.host.is_stopped());
     }
 
-    /// A row the log writes after the stop is applied, but arms no clock: the host that stopped counts nothing down.
+    /// A row the log writes after the stop is applied but arms no clock.
     #[test]
     fn a_row_written_after_the_stop_arms_no_clock() {
         let mut table = Table::new(setup(opening("duos-stop-3")));
@@ -1479,7 +1430,6 @@ mod stop {
 mod the_forecast {
     use super::*;
 
-    /// The ids of the attacks among `legal`, in its order.
     fn attacks(legal: &[DuosActionBody]) -> Vec<(String, String)> {
         legal
             .iter()
@@ -1555,8 +1505,7 @@ mod the_forecast {
     }
 }
 
-/// The seats' owings and the AI's fallbacks, which the host's clocks and its AI read (#3513, the shared crate's
-/// sixteenth shard).
+/// The seats' owings and the AI's fallbacks, which the host's clocks and its AI read (#3513).
 mod owings {
     use super::*;
     use jackioh_shared::host::duos::{
@@ -1574,8 +1523,8 @@ mod owings {
         table
     }
 
-    /// B2, B4: at the opening every seat owes its mulligan and holds no prompt, and none acts; once round 1
-    /// begins no person owes a mulligan, and a duel has one acting round seat at most.
+    /// B2, B4: at the opening every seat owes its mulligan, holds no prompt and none acts; once round 1
+    /// begins no person owes a mulligan, and a duel has at most one acting round seat.
     #[test]
     fn b2_b4_the_opening_owes_mulligans_and_a_round_has_one_acting_seat_a_duel() {
         let game = opening("owings-1");
@@ -1608,8 +1557,8 @@ mod owings {
         }
     }
 
-    /// R268, B38: without its search the AI keeps a whole hand in KeepHand mode, and in FinishRound it answers what
-    /// it owes before anything else.
+    /// R268, B38: without its search the AI keeps a whole hand in KeepHand mode, and in FinishRound answers
+    /// what it owes first.
     #[test]
     fn r268_without_search_the_ai_keeps_a_whole_hand_and_answers_first() {
         let table = playing("owings-2");
@@ -1625,8 +1574,7 @@ mod owings {
         assert!(fallback(&legal).is_some());
     }
 
-    /// B38: in FinishRound with nothing to answer the AI ends its turn and makes no other move: with no end of turn
-    /// among the moves it has, it makes none.
+    /// B38: in FinishRound with nothing to answer the AI ends its turn and makes no other move.
     #[test]
     fn b38_finish_round_with_nothing_to_answer_ends_the_turn_or_makes_no_move() {
         let mut table = playing("owings-3");
@@ -1651,7 +1599,6 @@ mod owings {
         assert_eq!(fallback(std::slice::from_ref(&pass)), Some(pass), "PREMISE");
     }
 
-    /// The AI's fallback: its end of turn where legal, else an answer, else anything allowed.
     #[test]
     fn the_ai_falls_back_to_its_end_of_turn_then_an_answer_then_anything_allowed() {
         let end = DuosActionBody::Duel {
@@ -1668,7 +1615,6 @@ mod owings {
         assert_eq!(fallback(std::slice::from_ref(&pass)), Some(pass));
     }
 
-    /// The host's reads: its match, the log's next seq, and whether it stopped.
     #[test]
     fn the_hosts_reads_name_its_match_its_next_seq_and_whether_it_stopped() {
         let mut table = playing("reads-duos");
@@ -1679,9 +1625,9 @@ mod owings {
     }
 }
 
-/// Scripted cards on the real catalog, as the server's tests install them (`crates/server/tests/support/engine.rs`):
-/// a prompt its caster's opponent answers, one its caster answers, a play that panics (R1253000), and fillers that do
-/// nothing, each a 0-cost Quickdraw Spell so it starts in the opening hand.
+/// Scripted cards on the real catalog, as the server's tests install them
+/// (`crates/server/tests/support/engine.rs`): a prompt its caster's opponent answers, one its caster
+/// answers, a play that panics (R1253000), each a 0-cost Quickdraw Spell.
 mod scripted {
     use super::*;
     use indexmap::IndexMap;
@@ -1689,7 +1635,6 @@ mod scripted {
     use jackioh_engine::prelude::json_as;
     use jackioh_engine::testkit::{register_catalog, register_scripts};
     use jackioh_engine::{CardDef, CardScripts, Script, StaticFlags, hook};
-    use jackioh_shared::config::DUOS_PROMPT_CLOCK_MS;
     use jackioh_shared::host::duos::{acting_round_seat, held_prompt, keep_whole_hand};
     use serde_json::json;
 
@@ -1724,7 +1669,7 @@ mod scripted {
         })
     }
 
-    /// A "choose one: keep or pass" prompt (§6.3), answered by `by`, `"self"` or `"enemy"`.
+    /// A "choose one" prompt (§6.3), answered by `by`.
     fn prompt(by: &'static str) -> Script {
         let mut resume = IndexMap::new();
         resume.insert(ANSWERED, hook(|_ctx| Vec::new()));
@@ -1743,7 +1688,6 @@ mod scripted {
         }
     }
 
-    /// The real catalog and scripts with the scripted cards and `DECK_SIZE` fillers, under the testkit's override.
     fn install() {
         jackioh_cards::register_all();
         let mut defs = jackioh_cards::CATALOG.clone();
@@ -1785,7 +1729,6 @@ mod scripted {
         register_scripts(scripts);
     }
 
-    /// A deck of fillers, holding `card` too.
     fn deck(card: Option<&str>) -> Vec<String> {
         let mut deck: Vec<String> = card.into_iter().map(str::to_string).collect();
         let fillers = DECK_SIZE as usize - deck.len();
@@ -1793,7 +1736,6 @@ mod scripted {
         deck
     }
 
-    /// Both people here, the game armed and their mulligans kept: a1's deck holds `a1`, b1's holds `b1`.
     fn scripted_table(seed: &str, a1: Option<&str>, b1: Option<&str>) -> Table {
         install();
         let options: DuosCreateOptions = serde_json::from_value(json!({
@@ -1811,8 +1753,6 @@ mod scripted {
             let keep = keep_whole_hand(&table.host.legal(seat)).expect("a mulligan is legal");
             table.act(seat, &format!("m-{n}"), keep);
         }
-        // The AI team keeps its whole hands too, so a scripted card dealt to it stays there: a search answered
-        // with nothing plays the fallback's answer, which may send it back.
         table.sleep(DUOS_AI_STEP_DELAY_MS);
         while let Some(request) = table.decides.pop() {
             let keep = keep_whole_hand(&table.host.legal(request.seat));
@@ -1833,7 +1773,6 @@ mod scripted {
         }
     }
 
-    /// `seat`'s legal Play of `card`, if any.
     fn play_of(table: &Table, seat: DuosSeat, card: &str) -> Option<DuosActionBody> {
         let duel = &table.host.game().duels[seat.duel()];
         table.host.legal(seat).into_iter().find(|body| {
@@ -1846,8 +1785,6 @@ mod scripted {
         })
     }
 
-    /// Plays on, every search answered with nothing and each person's turn ended as it comes, until `seat` is a
-    /// round seat that can play `card`: that Play. A search `seat` was asked for in that round stays unanswered.
     fn until_it_can_play(table: &mut Table, seat: DuosSeat, card: &str) -> DuosActionBody {
         let ready = |table: &Table| {
             if acting_round_seat(table.host.game(), seat) {
@@ -1885,7 +1822,6 @@ mod scripted {
         );
     }
 
-    /// The search `seat` is asked for, after its pause if it is not out yet.
     fn search_of(table: &mut Table, seat: DuosSeat) -> DuosDecide {
         if !table.decides.iter().any(|request| request.seat == seat) {
             table.sleep(DUOS_AI_STEP_DELAY_MS);
@@ -1898,53 +1834,38 @@ mod scripted {
         table.decides.remove(at)
     }
 
-    /// B38, R79: a prompt a person holds outside their own round runs its own clock, and once that runs out, and not
-    /// before, the AI answers it for them, under a server nonce.
+    /// B38, R79, R5710000: a prompt a card opens for a person outside their own round is not put to them:
+    /// their duel's engine draws its answer at random, so nothing waits and no prompt clock is armed.
     #[test]
-    fn b38_a_prompt_held_outside_the_persons_round_is_answered_by_the_ai_once_its_clock_runs_out() {
+    fn b38_r5710000_a_prompt_opened_outside_the_persons_round_is_drawn_at_once_with_no_clock() {
         let mut table = scripted_table("duos-prompt-enemy", None, Some(PROMPT_ENEMY));
         let play = until_it_can_play(&mut table, B1, PROMPT_ENEMY);
         let request = search_of(&mut table, B1);
+        let rows = table.log.len();
         table.feed(DuosHostEvent::Decided {
             seat: B1,
             body: Some(play),
             cursor: request.cursor + 1,
             failed: false,
         });
-        let choice = held_prompt(table.host.game(), A1).expect("PREMISE: b1's card asks a1");
         assert!(
             !acting_round_seat(table.host.game(), A1),
             "PREMISE: outside a1's round"
         );
-        let lapses = table.now + DUOS_PROMPT_CLOCK_MS;
-        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), Some(lapses));
-        // A later sync of the clocks keeps the one already armed for the same prompt.
-        table.sleep(SECOND);
-        table.feed(DuosHostEvent::Arm);
-        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), Some(lapses));
-        let rows = table.log.len();
-        table.sleep(lapses - table.now - 1);
-        table.answer_searches();
-        assert!(table.log[rows..].iter().all(|(_, action)| action.seat != A1));
-        table.sleep(1);
-        assert!(table.notes.iter().any(|note| matches!(
-            note,
-            DuosNote::ClockExpired { kind } if kind == "prompt"
-        )));
-        let answered = |table: &Table| held_prompt(table.host.game(), A1).as_deref() != Some(choice.as_str());
-        table.play_on(10 * SECOND, answered);
-        assert!(answered(&table), "{:?}", &table.nonces()[rows..]);
         assert!(
-            table.log[rows..]
-                .iter()
-                .any(|(_, action)| action.seat == A1 && action.nonce.starts_with("srv-ai-")),
-            "{:?}",
+            table.log[rows..].iter().any(|(_, action)| action.seat == B1),
+            "PREMISE: b1 played its card: {:?}",
+            &table.nonces()[rows..]
+        );
+        assert_eq!(held_prompt(table.host.game(), A1), None, "nothing waits for a1");
+        assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), None);
+        assert!(
+            table.log[rows..].iter().all(|(_, action)| action.seat != A1),
+            "a1 is asked nothing: {:?}",
             &table.nonces()[rows..]
         );
     }
 
-    /// B38: a round that runs out while its person still owes an answer has the AI answer it first, with its
-    /// search, and then end the turn.
     #[test]
     fn b38_a_lapsed_round_owing_an_answer_answers_it_and_then_ends_the_turn() {
         let mut table = scripted_table("duos-prompt-self", Some(PROMPT_SELF), None);
@@ -1955,7 +1876,6 @@ mod scripted {
             held_prompt(table.host.game(), A1).is_some(),
             "PREMISE: a1 holds its own prompt"
         );
-        // Inside a1's own round the round clock covers the prompt: no prompt clock of its own.
         assert_eq!(table.timer(TimerKey::DuosPrompt { seat: A1 }), None);
         let due = table.timer(TimerKey::DuosRound).expect("the round clock runs");
         let rows = table.log.len();
@@ -1979,13 +1899,12 @@ mod scripted {
         assert_ne!(played[0].body, end_turn(), "the answer comes first: {played:?}");
     }
 
-    /// R1253000, B40: a match ended as a ceiling draw counts no seat down: a person coming back after it is shown no
-    /// deadline, though the draw left the round clock it came in held.
+    /// R1253000, B40: a match ended as a ceiling draw counts no seat down: a person coming back is shown no
+    /// deadline.
     #[test]
     fn r1253000_a_seat_back_after_a_ceiling_draw_is_shown_no_deadline() {
         let mut table = scripted_table("duos-panics-a1", Some(PANICS), None);
         let play = until_it_can_play(&mut table, A1, PANICS);
-        // a1 goes; once its grace runs out the AI plays its seat, inside its own round.
         table.feed(DuosHostEvent::Left { seat: A1 });
         table.feed(DuosHostEvent::Disconnected { seat: A1 });
         table.sleep(grace_ms());
@@ -2026,14 +1945,13 @@ mod scripted {
         );
     }
 
-    /// R1253000, R1047001, B40: an AI move whose `reduce` panics ends the match as a ceiling draw. The match takes no
-    /// more actions, and no clock left running, a person's grace or the ceiling, runs anything out after it.
+    /// R1253000, R1047001, B40: an AI move whose `reduce` panics ends the match as a ceiling draw; no clock
+    /// runs anything out after it.
     #[test]
     fn r1253000_an_ai_move_whose_reduce_panics_ends_the_match_as_a_ceiling_draw_and_nothing_runs_out_after() {
         let mut table = scripted_table("duos-panics", None, Some(PANICS));
         let play = until_it_can_play(&mut table, B1, PANICS);
         let request = search_of(&mut table, B1);
-        // a2 drops first, so its grace is running when the match ends.
         table.feed(DuosHostEvent::Left { seat: A2 });
         table.feed(DuosHostEvent::Disconnected { seat: A2 });
         assert!(table.timer(TimerKey::DuosGrace { seat: A2 }).is_some());
@@ -2094,7 +2012,6 @@ mod two_v_two {
             .unwrap_or_else(|| panic!("{seat} may end its turn"))
     }
 
-    /// Whether the AI wrote a row for a team B seat.
     fn ai_played_team_b(table: &Table) -> bool {
         table
             .log
@@ -2109,12 +2026,10 @@ mod two_v_two {
             table.connect(seat);
         }
         table.feed(DuosHostEvent::Arm);
-        // Nobody is away, and no seat is the AI's: nothing pauses to act.
         for seat in PEOPLE {
             assert!(table.timer(TimerKey::DuosGrace { seat }).is_none(), "{seat}");
             assert!(table.timer(TimerKey::DuosAi { seat }).is_none(), "{seat}");
         }
-        // Every person keeps their own hand: round 1 begins with no AI move.
         for (n, seat) in PEOPLE.into_iter().enumerate() {
             let keep = jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(seat))
                 .expect("a mulligan is legal");
@@ -2123,7 +2038,6 @@ mod two_v_two {
         }
         assert_eq!(table.round(), 1);
         assert!(table.timer(TimerKey::DuosRound).is_some());
-        // Team A ends its round: team B's round runs the round clock too, as people's.
         for (n, seat) in [A1, A2].into_iter().enumerate() {
             let body = end_turn(&table, seat);
             let answer = table.act(seat, &format!("e-{n}"), body);
@@ -2132,12 +2046,10 @@ mod two_v_two {
         assert_eq!(table.round(), 2);
         assert_eq!(table.host.game().round_seats, vec![B1, B2]);
         assert!(table.timer(TimerKey::DuosRound).is_some());
-        // Short of the clock, team B's seats wait for their people.
         table.sleep(DUOS_ROUND_CLOCK_MS / 2);
         table.answer_searches();
         assert!(table.decides.is_empty(), "{:?}", table.decides);
         assert!(!ai_played_team_b(&table), "{:?}", table.nonces());
-        // Each of the four is sent its own seat's view.
         for seat in PEOPLE {
             assert!(
                 table.sent[slot(seat)].iter().any(|message| matches!(
@@ -2168,7 +2080,6 @@ mod two_v_two {
             table.act(seat, &format!("m-{n}"), keep);
         }
         let told = table.sent[slot(B1)].len();
-        // The mulligan clock keeps b2's hand (§13.2), then its grace runs out.
         table.sleep(grace_ms());
         assert!(table.host.ai_playing(B2));
         assert!(!table.host.ai_playing(B1));
@@ -2178,7 +2089,6 @@ mod two_v_two {
                 .iter()
                 .any(|note| matches!(note, DuosNote::SeatAiPlaying { seat } if *seat == B2))
         );
-        // b2's teammate is told.
         assert!(table.sent[slot(B1)][told..].iter().any(|message| matches!(
             message,
             DuosSeatMessage::Teammate {
@@ -2186,7 +2096,6 @@ mod two_v_two {
                 ai_playing: true
             }
         )));
-        // No loss by disconnect: in team B's round the AI plays b2's seat, and only b2's.
         assert_eq!(table.round(), 1);
         for (n, seat) in [A1, A2].into_iter().enumerate() {
             let body = end_turn(&table, seat);
@@ -2209,7 +2118,6 @@ mod two_v_two {
             .map(|(_, action)| action.seat)
             .collect();
         assert!(ai_seats.iter().all(|seat| *seat == B2), "{ai_seats:?}");
-        // b2 comes back: the AI lets go, and b1 is told.
         let told = table.sent[slot(B1)].len();
         table.connect(B2);
         assert!(!table.host.ai_playing(B2));
@@ -2242,7 +2150,6 @@ mod two_v_two {
                 .expect("a mulligan is legal");
             table.act(seat, "m-a1", body);
         };
-        // Co-op: the AI team has no grace, and its frame has no word of one.
         let mut coop = Table::new(setup(opening("duos-2v2-3")));
         coop.connect(A1);
         coop.connect(A2);
@@ -2263,7 +2170,6 @@ mod two_v_two {
             "{json}"
         );
         assert!(json.get("graceA1").is_some(), "{json}");
-        // A 2v2 with b2 away: every seat's frame carries b2's grace.
         let mut table = Table::new(versus("duos-2v2-3"));
         for seat in [A1, A2, B1] {
             table.connect(seat);
@@ -2301,7 +2207,6 @@ mod the_pushed_views {
         table.connect(A1);
         table.connect(A2);
         table.feed(DuosHostEvent::Arm);
-        // The opening record has no views: the caller builds them.
         assert!(table.pushed_views[0].is_empty());
         let keep =
             jackioh_shared::host::duos::keep_whole_hand(&table.host.legal(A1)).expect("a mulligan is legal");

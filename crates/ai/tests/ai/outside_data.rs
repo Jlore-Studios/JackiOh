@@ -1,8 +1,7 @@
-//! The Meditative+ batch "outside data and the autopilot" (issue #1183) meets the AI. KY's Intuition's
-//! Discover offers code blocks (R1183005): the AI needs nothing new for it, since `legal_actions` lists
-//! its three answers and the search tries each through `reduce`. Cognitive Offloading's autopilot
-//! (R1183002, R1183003) is the engine's, never this crate's: a seat it plays for is never asked to
-//! act, and a line of the search that draws into it comes back with that turn owed, not played
+//! The Meditative+ batch "outside data and the autopilot" (#1183) meets the AI. KY's Intuition's Discover
+//! offers code blocks (R1183005): `legal_actions` lists its three answers and the search tries each
+//! through `reduce`. Cognitive Offloading's autopilot (R1183002, R1183003) is the engine's: a seat it plays
+//! for is never asked to act, and a line that draws into it comes back with that turn owed, not played
 //! (`reduce_unpiloted`), scored where the turn begins as every line that hands a turn over is (#1337).
 
 use jackioh_ai::*;
@@ -50,7 +49,6 @@ fn r1183002_a_seat_the_autopilot_plays_for_is_never_asked_to_act() {
         },
         "p2": { "hand": ["core-011"], "library": [FILLER, FILLER, FILLER] },
     }));
-    // p2 ends the turn: p1's draws Cognitive Offloading, and the engine plays p1's turn through.
     s.end_turn();
     let state = s.state().clone();
     assert_eq!(state.active, HUMAN, "the AI's seat had its turn played for it");
@@ -78,7 +76,6 @@ fn r1183002_a_line_that_hands_the_autopilot_a_turn_comes_back_with_that_turn_owe
         },
     }));
     let state = s.state().clone();
-    // The search ends the AI's turn: p2's draw casts Cognitive Offloading.
     let line = simulate(
         &state,
         AI,
@@ -105,7 +102,6 @@ fn r1183002_a_line_that_hands_the_autopilot_a_turn_comes_back_with_that_turn_owe
         LineStatus::Passed,
         "the search scores it where p2's turn begins"
     );
-    // The game itself plays that turn through.
     let game = reduce(&state, &Action::new(ActionBody::EndTurn, AI, "game".to_string()));
     assert_eq!(
         game.state.active, AI,

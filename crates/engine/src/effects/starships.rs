@@ -1,8 +1,6 @@
-//! Starships a card makes, a random Starship's launch and a shipyard's launch (SPEC §6.3 Launch;
-//! R3539000–R3539004): S+ #80 The Last Voyage summons the ten Terminus Starships already holding
-//! their pieces and launches one at once, S+ #155 The Far Vagabond summons one that launches for
-//! its own price, and S+ #157 Phantom Shipyard exiles itself to launch as a Starship holding every
-//! piece it fused in.
+//! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 The Last Voyage, S+ #155
+//! The Far Vagabond and S+ #157 Phantom Shipyard; and the launched copies S++ #37 Splicing Matrix summons
+//! (R6216005).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +12,7 @@ use crate::state::find_instance_mut;
 use crate::wire::{PlayerId, Row, Zone};
 use crate::zones::{ZoneSlot, exile_to_pile, takes_move};
 
-/// One Starship `summon_starships` may make: its hull and the pieces it holds, oldest first.
+/// One Starship `summon_starships` may make: its hull and pieces, oldest first.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -23,26 +21,24 @@ pub struct StarshipBlueprint {
     pub pieces: Vec<String>,
 }
 
-/// `summonStarships`' arguments: the hulls to pick from, how many, and whose they are.
+/// `summonStarships`' arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SummonStarshipsArgs {
     pub blueprints: Vec<StarshipBlueprint>,
-    /// How many to summon; fewer when the board runs out of zones.
+    /// How many; fewer when zones run out.
     pub count: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R3539000: the price of each one's launch by hand, set on its memory; absent launches for
-    /// `launch_cost` as before.
+    /// R3539000: each one's hand-launch price, on its memory; absent is `launch_cost`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<i32>,
 }
 
-/// Summon a hull into `slot`: standing in a backrow zone as a Flying Unit does (R1081000), else
-/// into the open unit zone. `None`, with nothing made, when the summon fizzles.
+/// Into `slot`, standing in a backrow zone (R1081000) or the unit zone; `None` if it fizzles.
 fn summon_hull(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -65,12 +61,9 @@ fn summon_hull(
     made.map(|card| card.id.clone())
 }
 
-/// R3539001: summon `count` Starships of `player`'s, each a Dormant hull holding its blueprint's
-/// pieces. Each lands in `open_starship_zone` — a backrow zone, middle first, then the unit row, an
-/// empty Locked zone once no open one is left (R5380001) — standing in the backrow as a Flying Unit
-/// does; with no empty zone, it and the rest are not summoned. The picks come in a shuffled round, so
-/// no blueprint repeats until every one is out; nothing is drawn when there is no blueprint or no zone
-/// (R129). A summon fires no Cry (R1).
+/// R3539001: `count` Dormant hulls holding their blueprints' pieces, each into `open_starship_zone`
+/// (R5380001), the rest dropped when zones run out. A shuffled round, so none repeats until all are out; no
+/// blueprint or zone draws nothing (R129). No Cry (R1).
 pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
     Effect::new("summonStarships", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -99,36 +92,56 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
             {
                 memory.price = args.price;
             }
+            // R5344000: the hull is this summon's, so an Immutable piece refuses none after it.
             for piece in &blueprint.pieces {
-                crate::starship::fuse_fresh_piece_into(&mut ctx.sink, &id, piece, radiant == Some(true));
+                crate::starship::fuse_fresh_piece_into(
+                    &mut ctx.sink,
+                    &id,
+                    piece,
+                    radiant == Some(true),
+                    true,
+                );
             }
         }
     })
 }
 
-/// `launchRandomStarship`'s arguments: whose hulls, and which hulls by definition.
+/// `launchRandomStarship`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchRandomStarshipArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// The hull definitions to pick from (`hull_def_of`); any other Dormant Starship stays Dormant.
+    /// The hull definitions to pick from (`hull_def_of`).
     pub hulls: Vec<String>,
+    /// R6216004: the weakest only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weakest: Option<bool>,
 }
 
-/// R3539002: launch one of `player`'s Dormant Starships whose hull is in `hulls`, picked on the match
-/// rng — a free launch (R1852006), whatever awakened it. A buried one stays buried (R1839003), and
-/// nothing is drawn when there is none to launch (R129).
+/// R3539002: launch a random Dormant Starship of `player`'s whose hull is in `hulls`, free (R1852006); a
+/// buried one stays (R1839003); none draws nothing (R129).
 pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
     Effect::new("launchRandomStarship", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let ids: Vec<String> = crate::starship::dormant_starships_of(ctx.sink.state, player)
+        let state = &*ctx.sink.state;
+        let ships: Vec<&crate::state::CardInstance> = crate::starship::dormant_starships_of(state, player)
             .into_iter()
-            .filter(|card| !crate::zones::is_buried(ctx.sink.state, card))
+            .filter(|card| !crate::zones::is_buried(state, card))
             .filter(|card| {
                 args.hulls
-                    .contains(&crate::starship::hull_def_of(ctx.sink.state, &card.def_id))
+                    .contains(&crate::starship::hull_def_of(state, &card.def_id))
+            })
+            .collect();
+        let least = ships
+            .iter()
+            .map(|card| crate::starship::pieces_mana(state, card))
+            .min();
+        let ids: Vec<String> = ships
+            .into_iter()
+            .filter(|card| {
+                args.weakest != Some(true) || Some(crate::starship::pieces_mana(state, card)) == least
             })
             .map(|card| card.id.clone())
             .collect();
@@ -140,10 +153,8 @@ pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
     })
 }
 
-/// R3539004: exile the running shipyard and launch as a Starship holding every piece it fused in,
-/// oldest first. The fresh Starship lands where the shipyard stood when that zone is still empty,
-/// Locked or not (R5380001), else in `open_starship_zone`; with neither, nothing happens. The launch
-/// is free (R1852006).
+/// R3539004: exile the shipyard and launch as a Starship of its fused pieces, oldest first, into its zone if
+/// still empty, Locked or not (R5380001), else `open_starship_zone`. Free (R1852006).
 pub fn launch_as_starship() -> Effect {
     Effect::new("launchAsStarship", move |ctx| {
         let Some(this) = ctx.live_self().cloned() else {
@@ -163,7 +174,7 @@ pub fn launch_as_starship() -> Effect {
         let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
         let left = ZoneSlot { player, row, lane };
         exile_to_pile(ctx, this);
-        // R5380001: the summon enters a Locked zone (R688); a reserved one or the hole it may not.
+        // R5380001: a Locked zone (R688) yes; a reserved one or the hole no.
         let slot = if takes_move(ctx.sink.state, left) && !crate::geometry::in_hole(ctx.sink.state, left) {
             Some(left)
         } else {
@@ -175,14 +186,72 @@ pub fn launch_as_starship() -> Effect {
         let Some(id) = summon_hull(ctx, DORMANT_STARSHIP_DEF_ID, player, slot, None, source_id) else {
             return;
         };
+        // R5344000: the hull is this launch's, so it takes every piece, an Immutable first included.
         for piece in &pieces {
             crate::starship::fuse_fresh_piece_into(
                 &mut ctx.sink,
                 &id,
                 &piece.def_id,
                 piece.radiant == Some(true),
+                true,
             );
         }
         crate::slumber::awaken_card(&mut ctx.sink, &id);
+    })
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonStarshipCopiesArgs {
+    pub count: i32,
+}
+
+/// R6216005: `count` launched copies of this launched Starship, fresh pieces, as zones allow; no launch fires.
+pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
+    Effect::new("summonStarshipCopies", move |ctx| {
+        let Some(this) = ctx.live_self().cloned() else {
+            return;
+        };
+        let Some(memory) = this.starship.clone() else {
+            return;
+        };
+        if memory.launched.is_none() {
+            return;
+        }
+        let hull = crate::starship::hull_def_of(ctx.sink.state, &this.def_id);
+        let player = this.controller;
+        let radiant = this.radiant.then_some(true);
+        let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
+        for _ in 0..args.count.max(0) {
+            let Some(slot) = crate::starship::open_starship_zone(ctx.sink.state, player) else {
+                break;
+            };
+            let Some(id) = summon_hull(ctx, &hull, player, slot, radiant, source_id.clone()) else {
+                continue;
+            };
+            for piece in &memory.pieces {
+                crate::starship::fuse_fresh_piece_into(
+                    &mut ctx.sink,
+                    &id,
+                    &piece.def_id,
+                    piece.radiant == Some(true),
+                    true,
+                );
+            }
+            let turn = ctx.sink.state.turn;
+            let seq = ctx.sink.state.next_seq;
+            ctx.sink.state.next_seq += 1;
+            let Some(live) = find_instance_mut(ctx.sink.state, &id) else {
+                continue;
+            };
+            live.slumber = None;
+            live.awakened = Some(true);
+            live.summoned_turn = Some(turn);
+            let copied = live.starship.get_or_insert_with(Default::default);
+            copied.name = memory.name.clone();
+            copied.launched = Some(seq);
+            copied.price = memory.price;
+        }
     })
 }

@@ -17,23 +17,19 @@ fn glicko_with(rating: f64, deviation: f64, volatility: f64) -> Glicko {
     }
 }
 
-/// One game of a rating period: the opponent's rating before it, and the score against them.
 fn game(opponent: Glicko, score: Score) -> RatedOpponent {
     RatedOpponent { opponent, score }
 }
 
-/// Glicko-2 period at default tau.
 fn period(player: Glicko, games: &[RatedOpponent]) -> Glicko {
     glicko2_period(&player, games, GLICKO_TAU)
 }
 
-/// Rates game between two players.
 fn rate(a: Glicko, b: Glicko, score_a: Score) -> (Glicko, Glicko) {
     let rated = rate_game_scored(&a, &b, score_a, 1.0 - score_a);
     (rated.a, rated.b)
 }
 
-/// Asserts a computed rating against a 50-digit reference.
 fn expect_reference(actual: Glicko, reference: Glicko) {
     assert!(
         (actual.rating - reference.rating).abs() < 1e-6,
@@ -79,12 +75,10 @@ mod r603_glicko_2_matches_glickmans_worked_example {
                 game(glicko(1700.0, 300.0), 0.0),
             ],
         );
-        // The paper's printed results: r' = 1464.06, RD' = 151.52, σ' = 0.05999 (each rounded from
-        // rounded intermediates, so compared at the paper's own last digit).
+        // The paper's printed results: r' = 1464.06, RD' = 151.52, σ' = 0.05999 (compared to its digit).
         assert!((after.rating - 1464.06).abs() < 0.01);
         assert!((after.deviation - 151.52).abs() < 0.01);
         assert!((after.volatility - 0.05999).abs() < 0.00001);
-        // REFERENCE, unrounded.
         expect_reference(
             after,
             glicko_with(1464.050670819481, 151.516521926373, 0.05999598440084),
@@ -93,7 +87,7 @@ mod r603_glicko_2_matches_glickmans_worked_example {
 
     #[test]
     fn r603_the_update_depends_only_on_rating_differences_so_the_scales_center_is_any_number() {
-        // RATING_START is R79's 1000, not Glickman's 1500: the same example moved by 500 moves by 500.
+        // RATING_START is R79's 1000, not Glickman's 1500: a 500 shift moves the result by 500.
         let games = |shift: f64| {
             [
                 game(glicko(1400.0 + shift, 30.0), 1.0),
@@ -239,10 +233,10 @@ mod r603_step_5_to_the_bit {
     use jackioh_shared::config::{BOT_PROMOTION_DEVIATION_BOOST, GLICKO_SCALE};
     use jackioh_shared::ranked::glicko2::widen_for_promotions;
 
-    /// R603: step 5 solves for the new volatility only to GLICKO_CONVERGENCE, about 3e-8 of a volatility, so a
-    /// reference held to 1e-8 cannot see the step taken another way. These hold it exactly as Glickman's §5 sets
-    /// it out (f, the bracket's start on either side of Δ² against φ² + v, the Illinois update and its halving),
-    /// to the bit: on the paper's period, and on a result far from the expected one, each way.
+    /// R603: step 5 solves for the new volatility only to GLICKO_CONVERGENCE (about 3e-8), so a 1e-8
+    /// reference cannot see the step taken another way. These hold Glickman's §5 (f, the bracket's start on
+    /// either side of Δ² against φ² + v, the Illinois update and its halving) to the bit, on the paper's
+    /// period and on a far result.
     #[test]
     fn r603_the_volatility_step_is_glickmans_section_5_to_the_bit() {
         let paper = period(
@@ -264,7 +258,6 @@ mod r603_step_5_to_the_bit {
             glicko_with(1514.8564101846532, 51.062871777196214, 0.06001314423490439),
             "{win:?}"
         );
-        // Δ is negative here: Δ² > φ² + v all the same.
         let loss = period(glicko(1500.0, 50.0), &[game(glicko(600.0, 30.0), 0.0)]);
         assert_eq!(
             loss,
@@ -273,8 +266,8 @@ mod r603_step_5_to_the_bit {
         );
     }
 
-    /// R603: a period with no games keeps the rating and the volatility and widens the deviation by the volatility
-    /// in quadrature (Glickman's step 6 alone).
+    /// R603: a period with no games keeps rating and volatility and widens the deviation by the volatility in
+    /// quadrature (Glickman's step 6 alone).
     #[test]
     fn r603_a_period_with_no_games_widens_only_the_deviation() {
         let after = period(glicko(1500.0, 200.0), &[]);
@@ -287,8 +280,8 @@ mod r603_step_5_to_the_bit {
         );
     }
 
-    /// R1560000: each promotion widens a bot's deviation by BOT_PROMOTION_DEVIATION_BOOST in quadrature, under the
-    /// cap, and leaves its rating and volatility.
+    /// R1560000: each promotion widens a bot's deviation by BOT_PROMOTION_DEVIATION_BOOST in quadrature,
+    /// under the cap, and leaves its rating and volatility.
     #[test]
     fn r1560000_each_promotion_widens_the_deviation_in_quadrature_under_the_cap() {
         let settled = glicko(1500.0, 50.0);

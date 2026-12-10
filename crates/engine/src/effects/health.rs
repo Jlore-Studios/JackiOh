@@ -1,5 +1,4 @@
-//! Set health, heals turned into damage (docs/classic-sets.md B5 E7, E8), and a Unit's Attack and
-//! Health set outright (R1185002, M+ #21 Harmony Spirit).
+//! Set health, heals turned into damage (docs/classic-sets.md B5 E7, E8), and set stats (R1185002).
 
 use serde::{Deserialize, Serialize};
 
@@ -19,8 +18,8 @@ pub struct SetHealthArgs {
     pub value: i32,
 }
 
-/// B5 E7: "Set a hero's health to N" (Classic #29 Book of Vital Kill). Neither damage nor a heal, so no
-/// Armor, cap, replacement or answer to either (R18's lose health is the nearest rule).
+/// B5 E7: "Set a hero's health to N": no damage or heal, so no Armor, cap, replacement or answer (R18
+/// nearest).
 pub fn set_health(args: SetHealthArgs) -> Effect {
     Effect::new("setHealth", move |ctx| {
         let Some(DamageTarget::Hero { player }) = resolve_target(ctx, &args.to) else {
@@ -31,8 +30,7 @@ pub fn set_health(args: SetHealthArgs) -> Effect {
     })
 }
 
-/// `setStatsAll`'s argument: a board scope (its keys beside the stats) and the Attack and Health
-/// every Unit in it is set to.
+/// `setStatsAll`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -43,15 +41,14 @@ pub struct SetStatsAllArgs {
     pub health: i32,
 }
 
-/// R1185002: Hearthstone's "set": §10.4 layer 1 becomes `stats` (`statsOverride`, R41), its buffs and
-/// stat tuning go (R781003) and its damage is healed, so it stands at `stats` under layer 5's auras. A
-/// face wearing its X/X doubled (R349) keeps the difference as tuning; R78's reset takes it all off.
+/// R1185002: Hearthstone's "set": §10.4 layer 1 becomes `stats` (`statsOverride`, R41), buffs and tuning go
+/// (R781003), damage heals; layer 5's auras apply. A doubled X/X face (R349) keeps the gap as tuning; R78's
+/// reset clears all.
 fn set_stats_on(ctx: &mut crate::script::EffectContext<'_>, id: &str, stats: AttackHealth) {
     let Some(mut set) = find_instance(ctx.state, id).cloned() else {
         return;
     };
-    // R175, R444: Set Stats is temporary across a reset, but an X/X token must still know the face it
-    // was summoned with when Reborn or Flicker returns it.
+    // R175, R444: reset ends Set Stats, but an X/X token keeps its summoned face for Reborn or Flicker.
     crate::zones::remember_summoned_token_face(ctx.state, &mut set);
     crate::effects::transform::to_printed_stats(&mut set);
     set.stats_override = Some(stats);
@@ -69,8 +66,8 @@ fn set_stats_on(ctx: &mut crate::script::EffectContext<'_>, id: &str, stats: Att
     }
 }
 
-/// R1185002: set one Unit on the field (or carried) to `stats`, unless Immutable (R23), and report the
-/// numbers it now wears, auras included, with a public `numberChanged`.
+/// R1185002: set one field (or carried) Unit, unless Immutable (R23), announcing its new numbers
+/// (`numberChanged`).
 fn set_one(
     ctx: &mut crate::script::EffectContext<'_>,
     unit: &crate::state::CardInstance,
@@ -99,8 +96,8 @@ fn set_one(
     }
 }
 
-/// §6.3 Set stats (R1185002) on every Unit the scope names (pile tops, carried and standing Units: R13,
-/// R446, R1081000); a Spell's set passes a Unit Immune to Spells by, as every scope does.
+/// §6.3 Set stats (R1185002) on each Unit the scope names (R13, R446, R1081000), a Spell's passing the Immune
+/// to Spells.
 pub fn set_stats_all(args: SetStatsAllArgs) -> Effect {
     Effect::new("setStatsAll", move |ctx| {
         let stats = AttackHealth {
@@ -113,7 +110,7 @@ pub fn set_stats_all(args: SetStatsAllArgs) -> Effect {
     })
 }
 
-/// `setStats`' argument: one Unit and the Attack and Health it is set to.
+/// `setStats`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -123,8 +120,7 @@ pub struct SetStatsArgs {
     pub health: i32,
 }
 
-/// §6.3 Set stats on one Unit (R2198000, Training Grounds #34 Dino-size), with `set_one`'s guards; who
-/// may be targeted is the declared target's business (R81), so Immune to Spells needs no check here.
+/// §6.3 Set stats on one Unit (R2198000); the declared target (R81) settles Immune to Spells.
 pub fn set_stats(args: SetStatsArgs) -> Effect {
     Effect::new("setStats", move |ctx| {
         let Some(DamageTarget::Unit { instance: unit }) = resolve_target(ctx, &args.target) else {
@@ -138,7 +134,7 @@ pub fn set_stats(args: SetStatsArgs) -> Effect {
     })
 }
 
-/// `giveStatLine`'s argument: one card and the Attack and Health its new stat line holds.
+/// `giveStatLine`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -148,10 +144,9 @@ pub struct GiveStatLineArgs {
     pub health: i32,
 }
 
-/// R3566004 (Stinkyscape+ #6.2 Stinky Cheese): gives a card that has no stat line one, `attack`/`health`,
-/// wherever it sits (a Field Spell in the graveyard), so a later buff counts (R2280000: buffs never make
-/// a line) and its Animated play makes a Unit. A card that has a line keeps its own, and an Immune
-/// card is passed by. Not a set (R1185002): nothing is healed, tuned or announced.
+/// R3566004 (Stinkyscape+ #6.2): give a lineless card `attack`/`health` wherever it sits, so later buffs
+/// count (R2280000) and its Animated play makes a Unit; a lined or Immune card is passed by. Not a set
+/// (R1185002): nothing healed, tuned or announced.
 pub fn give_stat_line(args: GiveStatLineArgs) -> Effect {
     Effect::new("giveStatLine", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {

@@ -1,7 +1,6 @@
-//! R1176000 (issue #1176): every card in Chinese is CN. An instance whose `chinese` flag is set (R1300)
-//! has the CN tag wherever its tags are read (`query::tags_of` adds it), the view included; catalog
-//! pools read definitions and never see it. A replay from before the rule that read the tag misses its
-//! final hash and is refused as `rules_changed` (R767000), never shown as another game.
+//! R1176000: every card in Chinese is CN. An instance with the `chinese` flag (R1300) has the CN tag wherever
+//! tags are read (`query::tags_of`), the view included; catalog pools read definitions, never it. A pre-rule
+//! replay that read the tag misses its final hash: `rules_changed` (R767000).
 
 use jackioh_engine::effects::{destroy_all, grant_tag, summon_copy, transform, upgrade};
 use jackioh_engine::play_counts::record_play;
@@ -11,7 +10,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, json_of, live, put, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, json_of, live, put_at, run_as_p1 as run, set_library, slot};
 use crate::rules::fixtures::instance_data::{
     body, brittle_trap, instance_game, instance_main_phase as game, translator,
 };
@@ -20,7 +19,6 @@ use crate::rules::fixtures::scripts::super_virus;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Show the card in Chinese, as `translate` does.
 fn translate_card(state: &mut GameState, id: &str) {
     run(
         state,
@@ -87,9 +85,9 @@ mod r1176000_every_card_in_chinese_is_cn {
             );
             assert!(card.granted_tags.is_none(), "the tag is the flag's, not a grant");
         }
-        // The Spell was resolving, in neither pile: still English, so not CN.
+        // Resolving, the Spell was in neither pile: English, not CN.
         assert!(!is_cn(&state, &spell.id));
-        // A pool reads printed tags: the translated cards join no CN pool.
+        // Pools read printed tags: translated cards join no CN pool.
         let pool_after = jackioh_engine::catalog::query(&json_as(json!({ "tags": ["CN"] })));
         assert_eq!(json_of(&pool_after), json_of(&pool_before));
         assert!(
@@ -102,8 +100,8 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_scopes_targets_and_plays_counted_by_tag_see_it() {
         let mut state = game("cn-reads");
-        let translated = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let english = put(&mut state, &body.id, slot(P1, Row::Units, 2), json!({}));
+        let translated = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let english = put_at(&mut state, &body.id, slot(P1, Row::Units, 2));
         translate_card(&mut state, &translated.id);
 
         let declarer = first(in_hand(&mut state, &plain.id, P1, 1));
@@ -122,7 +120,7 @@ mod r1176000_every_card_in_chinese_is_cn {
         assert!(!offered.contains(&translated.id), "a CN card is refused");
         assert!(offered.contains(&english.id), "an untagged one is offered");
 
-        // A play is counted by the tags the card had as it was played, CN among them.
+        // A play counts by its tags when played, CN included.
         let held = first(in_hand(&mut state, &body.id, P1, 1));
         let english_play = live(&state, &held.id);
         record_play(&mut state, P1, &english_play);
@@ -138,13 +136,10 @@ mod r1176000_every_card_in_chinese_is_cn {
                 json!({ "scope": { "side": "any", "zones": ["field"], "tags": ["CN"] }, "times": 1 }),
             )),
         );
-        let upgraded: Vec<String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<String> = collect_events!(
+            events,
+            GameEvent::Upgraded { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(upgraded, vec![translated.id.clone()]);
 
         run(
@@ -161,14 +156,14 @@ mod r1176000_every_card_in_chinese_is_cn {
     fn r1176000_a_card_cn_twice_over_is_cn_once() {
         let mut state = game("cn-once");
         // Granted CN (M 35) and in Chinese: one CN.
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             grant_tag(json_as(json!({ "instanceId": unit.id, "tag": "CN" }))),
         );
         translate_card(&mut state, &unit.id);
         assert_eq!(tags_of(&state, &live(&state, &unit.id)), vec![Tag::Cn]);
-        // Printed CN and in Chinese: its printed tags, as they stand, and no view key.
+        // Printed CN and in Chinese: its printed tags, no view key.
         let virus = first(in_hand(&mut state, &super_virus().id, P1, 1));
         translate_card(&mut state, &virus.id);
         assert_eq!(
@@ -189,27 +184,27 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_the_view_lists_it_to_every_seat_that_reads_the_card() {
         let mut state = game("cn-views");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         translate_card(&mut state, &unit.id);
         let held = first(in_hand(&mut state, &body.id, P1, 1));
         translate_card(&mut state, &held.id);
-        let trap = put(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
         translate_card(&mut state, &trap.id);
         let deck = first(set_library(&mut state, P1, &[body.id.as_str()]));
         translate_card(&mut state, &deck.id);
 
-        // The unit: both seats read it, so both views list its CN.
+        // The unit: both seats read it and list its CN.
         let mine = json_of(view_for(&state, P1));
         let theirs = json_of(view_for(&state, P2));
         assert_eq!(mine["you"]["units"][0]["tags"], json!(["CN"]));
         assert_eq!(theirs["opponent"]["units"][0]["tags"], json!(["CN"]));
-        // The hand card and the face-down trap: their controller's alone (R1301, R351).
+        // Hand card, face-down trap: their controller's alone (R1301, R351).
         assert_eq!(mine["you"]["hand"][0]["tags"], json!(["CN"]));
         assert_eq!(mine["you"]["backrow"][0]["tags"], json!(["CN"]));
         assert_eq!(theirs["opponent"]["hand"], json!({ "count": 1 }));
         assert_eq!(theirs["opponent"]["backrow"][0]["faceDown"], json!(true));
         assert!(theirs["opponent"]["backrow"][0].get("tags").is_none());
-        // The deck card is a count to both, and the opponent reads no tag but the unit's.
+        // The deck card is a count to both; the opponent reads only the unit's.
         let unit_tags = theirs["opponent"]["units"][0]["tags"].to_string();
         let without_unit = theirs
             .to_string()
@@ -220,9 +215,9 @@ mod r1176000_every_card_in_chinese_is_cn {
     #[test]
     fn r1176000_the_tag_follows_the_flag_through_copies_transforms_and_fuses() {
         let mut state = game("cn-copies");
-        let source = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         translate_card(&mut state, &source.id);
-        // A copy keeps the flag, so it is CN.
+        // A copy keeps the flag: CN.
         run(
             &mut state,
             summon_copy(json_as(
@@ -233,7 +228,7 @@ mod r1176000_every_card_in_chinese_is_cn {
             .cloned()
             .expect("the copy");
         assert!(is_cn(&state, &copy.id));
-        // A Transform's new card has neither (R1300, R923).
+        // A Transform's new card: neither (R1300, R923).
         run(
             &mut state,
             transform(json_as(json!({ "instanceId": source.id, "defId": body.id }))),
@@ -245,12 +240,11 @@ mod r1176000_every_card_in_chinese_is_cn {
         assert!(!is_cn(&state, &new_card.id));
 
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };
-        // A Fuse that keeps an English card keeps its language, a Chinese ingredient or not.
+        // A Fuse keeping an English card stays English, Chinese ingredient or not.
         let kept = live(&state, &new_card.id);
         let mut chinese = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         chinese.chinese = Some(true);
@@ -265,7 +259,7 @@ mod r1176000_every_card_in_chinese_is_cn {
         .expect("the fusion happens");
         assert_eq!(fused.id, new_card.id);
         assert!(!is_cn(&state, &fused.id));
-        // A crafted card is Chinese when an ingredient was, so it is CN.
+        // Crafted from a Chinese ingredient: CN.
         let mut other = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         other.chinese = Some(true);
         let english = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
@@ -287,8 +281,8 @@ mod r1176000_r767000_a_game_from_before_the_rule {
 
     const BUILD: &str = "v-cn";
 
-    /// A game from a deck of one translator and the vanilla fixtures, each seat taking its first legal
-    /// choice, until a card in Chinese has been played (`None` if the game ends first).
+    /// One translator plus vanilla fixtures, each seat taking its first legal choice, until a Chinese card is
+    /// played (`None` if the game ends first).
     fn played(seed: &str) -> Option<(GameState, ReplayInput)> {
         let mut mine = vec![translator.id.clone()];
         mine.extend(vanilla_deck(DECK_SIZE - 1, 1));
@@ -307,7 +301,7 @@ mod r1176000_r767000_a_game_from_before_the_rule {
                     .find(|action| types.contains(&action.action_type()))
                     .cloned()
             };
-            // Every play before the turn ends, so the translator gets played; prompts take option one.
+            // Play before ending turn so the translator is played; prompts take option one.
             let chosen = first_of(&[ActionType::Mulligan, ActionType::Answer, ActionType::Play])
                 .or_else(|| first_of(&[ActionType::Attack]))
                 .or_else(|| first_of(&[ActionType::EndTurn]))
@@ -332,8 +326,8 @@ mod r1176000_r767000_a_game_from_before_the_rule {
         let (live, input) = (0..jackioh_engine::config::SEED_SEARCH_BOUND)
             .find_map(|n| played(&format!("cn-replay-{n}")))
             .expect("a game in which a Chinese card is played");
-        // The same game as a build before the rule recorded it: the one thing that differs is the CN
-        // the translated plays counted, since nothing else in these decks reads a tag.
+        // As a pre-rule build recorded it: only the translated plays' counted CN differs, nothing else here
+        // reading a tag.
         let mut before = live.clone();
         for player in PLAYER_IDS {
             if let Some(log) = before.players[player].game_log.as_mut() {

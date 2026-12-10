@@ -1,12 +1,11 @@
-//! The strengths' seed ratings, measured (R748000, R1454, R610, R732001; #748): the games, the fit
-//! and the maths `jackioh-server bot-calibrate` and `bot-calibrate-live` run (`cli::bot_calibrate`,
+//! The strengths' seed ratings, measured (R748000, R1454, R610, R732001; #748): the games, the fit and the
+//! maths `jackioh-server bot-calibrate` and `bot-calibrate-live` run (`cli::bot_calibrate`,
 //! docs/bot-calibration.md).
 //!
-//! The strongest strength is the reference. Every pair of strengths plays the same number of games
-//! with All Random decks and alternating seats, a fit turns the tallies into each strength's Elo
-//! offset from the reference, and the reference's own rating comes from its rated games against
-//! people, or, until those are read, from the seed of record shifted by the AI promotions since.
-//! A seed is that anchor plus the strength's offset.
+//! The strongest strength is the reference. Every pair plays the same number of games with All Random decks
+//! and alternating seats; a fit gives each strength's Elo offset from the reference, whose own rating comes
+//! from its rated games against people, or, until read, from the seed of record shifted by the AI
+//! promotions since. A seed is that anchor plus the offset.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -24,12 +23,10 @@ use crate::config::{
 use crate::db::store::{BotRow, Pilot, RatedGameRow};
 use jackioh_shared::host::bot::{fallback_action, r188_forbidden};
 
-/// R748000: the strength the others are measured against: the strongest, the last of `BOT_STRENGTHS`.
 pub const REFERENCE_STRENGTH: usize = BOT_STRENGTHS.len() - 1;
 
 const DRAW_SCORE: f64 = 0.5;
 
-/// One pair of strengths' games (`a < b`): outcomes and unfinished count.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PairTally {
     pub a: usize,
@@ -40,7 +37,6 @@ pub struct PairTally {
     pub unfinished: usize,
 }
 
-/// One strength's fitted rating relative to the reference, in Elo points, and its standard error.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StrengthOffset {
     pub strength: usize,
@@ -48,8 +44,7 @@ pub struct StrengthOffset {
     pub error: f64,
 }
 
-/// One AI promotion as `training/history/*.jsonl` records it: its generation and its `vsParent`,
-/// `wins` of `games`, the new AI against the one it replaced (R732001).
+/// One AI promotion as `training/history/*.jsonl` records it (R732001): its generation and `vsParent`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Promotion {
     pub generation: i64,
@@ -57,24 +52,20 @@ pub struct Promotion {
     pub games: i64,
 }
 
-/// Every pair of the first `count` strengths, `a < b`, in ascending order.
 pub fn pairings(count: usize) -> Vec<(usize, usize)> {
     (0..count)
         .flat_map(|a| (a + 1..count).map(move |b| (a, b)))
         .collect()
 }
 
-/// The seed of game `n` between strengths `a` and `b` of the calibration `base` names.
 pub fn game_seed(base: &str, a: usize, b: usize, n: usize) -> String {
     format!("{base}:{a}v{b}:{n}")
 }
 
-/// R748000: one game between two strengths with All Random decks (R258), as the engine plays it: its
-/// result is a function of `seed` alone. Unfinished games return `None`.
-/// The winner is the strength that began in that seat (`Winner::P1` is `p1`'s), whichever seat a
+/// R748000: one game between two strengths with All Random decks (R258); a function of `seed` alone.
+/// Unfinished games return `None`. The winner is the strength that began in that seat, whichever seat a
 /// Glitch left it in (R677).
 pub fn play_game(seed: &str, p1: &BotStrength, p2: &BotStrength) -> Option<Winner> {
-    // Calibration plays on this build's own catalog.
     let pinned = Pinned::default();
     let decks = (
         engine::deal_random_deck(&format!("{seed}:p1-deck"), None),
@@ -101,12 +92,10 @@ pub fn play_game(seed: &str, p1: &BotStrength, p2: &BotStrength) -> Option<Winne
         }
         turn_moves += 1;
         let seat = seat_to_act(&state).unwrap_or(state.active);
-        // R677: the strength that began in the other seat plays this one after a swap.
         let home = seat_played_by(&state, seat);
         let strength = strengths[home];
-        // R747000: the skill's roll comes first, on the seat's own stream, as the bot seat's does;
-        // a full skill takes no draw, and a miss is the skill miss (R2214000). No seat offers a draw
-        // here (R188), so none is left to answer.
+        // R747000: the skill's roll comes first, on the seat's own stream, as the bot seat's does; a full
+        // skill takes no draw, and a miss is the skill miss (R2214000). No seat offers a draw here (R188).
         let mut rng = streams[home].clone();
         let chosen = if plays_best(strength.skill, &mut rng) {
             let mut options = AiOptions {
@@ -153,10 +142,9 @@ pub fn play_game(seed: &str, p1: &BotStrength, p2: &BotStrength) -> Option<Winne
     })
 }
 
-/// R748000: `games_per_pair` games for every pair of `BOT_STRENGTHS`, on `threads` workers, the
-/// strength `a` of a pair in `p1` in the odd games and in `p2` in the even ones. Each game is a
-/// function of its seed (`game_seed`) and each is counted by its own index, so the tallies do not
-/// depend on `threads`. A game that panics counts as unfinished.
+/// R748000: `games_per_pair` games for every pair of `BOT_STRENGTHS`, on `threads` workers. Each game is a
+/// function of its seed and counted by its own index, so the tallies do not depend on `threads`; a game that
+/// panics counts as unfinished.
 pub fn calibrate(base: &str, games_per_pair: usize, threads: usize) -> Vec<PairTally> {
     let pairs = pairings(BOT_STRENGTHS.len());
     let jobs: Vec<((usize, usize), usize)> = pairs
@@ -216,7 +204,6 @@ pub fn calibrate(base: &str, games_per_pair: usize, threads: usize) -> Vec<PairT
         match winner {
             None => tally.unfinished += 1,
             Some(Winner::Draw) => tally.draws += 1,
-            // `play_game`'s winner is the seat a strength began in: `p1` is `a` in the odd games.
             Some(winner) if (winner == Winner::P1) == a_first(n) => tally.a_wins += 1,
             Some(_) => tally.b_wins += 1,
         }
@@ -224,22 +211,20 @@ pub fn calibrate(base: &str, games_per_pair: usize, threads: usize) -> Vec<PairT
     tallies
 }
 
-/// Whether the lower strength of a pair plays `p1` in game `n`.
 fn a_first(n: usize) -> bool {
     !n.is_multiple_of(2)
 }
 
-/// R748000: the Elo a score of `points` in `games` games stands for: `GLICKO_SCALE · ln(s / (1 - s))`
-/// of the score `s` with `BOT_CALIBRATION_PRIOR_GAMES` drawn game added, so a sweep stays finite.
+/// R748000: the Elo of `points` in `games` games: `GLICKO_SCALE · ln(s / (1 - s))`, with
+/// `BOT_CALIBRATION_PRIOR_GAMES` drawn game added, so a sweep stays finite.
 pub fn elo_of_score(points: f64, games: f64) -> f64 {
     let score = (points + BOT_CALIBRATION_PRIOR_GAMES * DRAW_SCORE) / (games + BOT_CALIBRATION_PRIOR_GAMES);
     GLICKO_SCALE * (score / (1.0 - score)).ln()
 }
 
-/// R748000: the Bradley-Terry fit of `tallies` over `strengths` strengths, each strength's offset
-/// from `reference` in Elo points (0 for the reference) and its standard error. Every pair's tally
-/// has `BOT_CALIBRATION_PRIOR_GAMES` drawn game added, a draw is half a win each, and unfinished
-/// games are not counted.
+/// R748000: the Bradley-Terry fit of `tallies`: each offset from `reference` in Elo (0 for it) and its
+/// standard error. Every tally has `BOT_CALIBRATION_PRIOR_GAMES` drawn game added, a draw is half a win,
+/// unfinished games are not counted.
 pub fn fit_offsets(tallies: &[PairTally], strengths: usize, reference: usize) -> Vec<StrengthOffset> {
     let mut games = vec![vec![0.0_f64; strengths]; strengths];
     let mut points = vec![0.0_f64; strengths];
@@ -291,14 +276,11 @@ pub fn fit_offsets(tallies: &[PairTally], strengths: usize, reference: usize) ->
         .collect()
 }
 
-/// R748000: the seed ratings: each strength's offset added to `anchor` (the reference's rating),
-/// rounded to a whole number, in the offsets' order.
 pub fn seed_ratings(anchor: f64, offsets: &[StrengthOffset]) -> Vec<f64> {
     offsets.iter().map(|fit| (anchor + fit.offset).round()).collect()
 }
 
-/// R732001: a promotion's `vsParent` field, `"65/100"`, as `(wins, games)`; `None` unless it is two
-/// whole numbers with at least one game and no more wins than games.
+/// R732001: a promotion's `vsParent`, `"65/100"`, as `(wins, games)`; `None` unless valid.
 pub fn parse_vs_parent(text: &str) -> Option<(i64, i64)> {
     let (wins, games) = text.split_once('/')?;
     let (wins, games) = (
@@ -308,9 +290,8 @@ pub fn parse_vs_parent(text: &str) -> Option<(i64, i64)> {
     (games > 0 && (0..=games).contains(&wins)).then_some((wins, games))
 }
 
-/// R748000: how far the reference's rating moves over the AI promotions with a generation after
-/// `after` and no later than `through`: the sum of each one's `vsParent` as Elo (`elo_of_score`, a
-/// game it did not win counting as lost).
+/// R748000: how far the reference's rating moves over the promotions after `after` and no later than
+/// `through`: the sum of each one's `vsParent` as Elo (a game not won counts as lost).
 pub fn promotion_shift(promotions: &[Promotion], after: i64, through: i64) -> f64 {
     promotions
         .iter()
@@ -320,8 +301,7 @@ pub fn promotion_shift(promotions: &[Promotion], after: i64, through: i64) -> f6
         })
 }
 
-/// R748000: performance rating and standard error from `(opponent rating, score)` games, with
-/// prior games added. `None` with no games.
+/// R748000: performance rating and standard error from `(opponent rating, score)` games, with prior games.
 pub fn performance_rating(games: &[(f64, f64)]) -> Option<(f64, f64)> {
     if games.is_empty() {
         return None;
@@ -369,7 +349,6 @@ pub fn performance_rating(games: &[(f64, f64)]) -> Option<(f64, f64)> {
     Some((rating, GLICKO_SCALE / information.sqrt()))
 }
 
-/// R748000: reference games against people as `(opponent rating, score)` pairs for `strength`.
 pub fn reference_observations(games: &[RatedGameRow], bots: &[BotRow], strength: usize) -> Vec<(f64, f64)> {
     let is_reference = |bot_id: &Option<String>| {
         bot_id.as_ref().is_some_and(|id| {

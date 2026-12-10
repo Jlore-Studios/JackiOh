@@ -1,5 +1,5 @@
-//! Stand-in cards (#3486, `testkit/stand_in.rs`): a card a `stand-in …` id spells out plays from every
-//! zone with no registration step, and no catalog query, random pool or seeded draw ever sees one.
+//! Stand-in cards (#3486, `testkit/stand_in.rs`): a `stand-in …` id plays from any zone unregistered; no
+//! query, pool or seeded draw sees one.
 
 use jackioh_engine::catalog::query;
 use jackioh_engine::effects::{SummonArgs, summon};

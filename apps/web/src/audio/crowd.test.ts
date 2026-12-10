@@ -4,7 +4,9 @@ import { CROWD_FEEL } from "../game/damageFeel.ts";
 import { createCrowdDirector, type CrowdDirector } from "./crowd.ts";
 import { createAudioEngine, type MatchFeelAudioEngine } from "./engine.ts";
 import { fakeContextFactory, settle, type FakeAudio, type FakeContextFactory, type FakeNode } from "./test/fakeAudio.ts";
+import { SCOPE_CLOSE_FADE_S } from "./constants.ts";
 import type { AudioEngine } from "./types.ts";
+import { must } from "../test/stubServer.ts";
 
 type Scheduled = { ms: number; run: () => void; canceled: boolean };
 
@@ -53,8 +55,7 @@ describe("issue #57 crowd director", () => {
     crowd.observeDamage(1);
     crowd.observeDamage(5);
     expect(scheduled.filter((task) => task.ms === CROWD_FEEL.reactionDebounceMs)).toHaveLength(0);
-    // Damage animation entries arrive 300 ms apart. Each one must move the same 400 ms quiet
-    // period forward, otherwise the 15 would cheer before the 25 has landed.
+    // Entries 300 ms apart each move the 400 ms quiet period, or the 15 would cheer before the 25 lands.
     crowd.observeDamage(8);
     crowd.observeDamage(15);
     crowd.observeDamage(25);
@@ -193,7 +194,7 @@ describe("background: the page hides mid-game and comes back (issue #2034)", () 
     crowd.start();
     const audio = factory.last();
     const bus = crowdBusOf(engine, audio);
-    // A GIGA hit lands while visible, then the tab goes to the background with the context still running.
+    // A GIGA hit, then the tab hides with the context still running.
     crowd.observeDamage(25);
     visibility = "hidden";
     // The patron and the roar come due on the hidden page and are dropped …
@@ -234,5 +235,68 @@ describe("background: the page hides mid-game and comes back (issue #2034)", () 
     expect(heard(closed, oldBus)).toEqual([]);
     expect(audio.violations).toEqual([]);
     expect(closed.violations).toEqual([]);
+  });
+});
+
+describe("R5633000 a board that leaves cuts the crowd it started", () => {
+  type Chain = { source: FakeNode; gain: FakeNode };
+  /** The engine and director as useGameAudio makes them; `roar()` lands a GIGA hit, runs its quiet period and returns the new roar's nodes. */
+  function crowdRig(): { audio: FakeAudio; crowd: CrowdDirector; roar: () => Chain } {
+    const factory = fakeContextFactory({ state: "running" });
+    const engine = createAudioEngine({ createContext: factory.create, lifecycle: null, speech: null });
+    engines.push(engine);
+    engine.unlock();
+    const tasks: Scheduled[] = [];
+    const crowd = createCrowdDirector({
+      engine,
+      later: (ms, run) => {
+        const task = { ms, run, canceled: false };
+        tasks.push(task);
+        return () => {
+          task.canceled = true;
+        };
+      },
+    });
+    crowd.start();
+    const audio = factory.last();
+    const roar = (): Chain => {
+      crowd.observeDamage(25);
+      must(tasks.filter((t) => t.ms === CROWD_FEEL.reactionDebounceMs && !t.canceled).at(-1), "the quiet period").run();
+      const filter = must(audio.nodesOf("biquad").filter((n) => n.param("frequency").settled() === 270).at(-1), "the roar's filter");
+      const gain = must(filter.connections.find((c): c is FakeNode => "kind" in c && c.kind === "gain"), "the roar's gain");
+      const source = must(audio.nodesOf("bufferSource").find((n) => n.connections.includes(filter)), "the roar's source");
+      return { source, gain };
+    };
+    return { audio, crowd, roar };
+  }
+
+  it("R5633000 a crowd reaction still sounding when the director is disposed ramps to silence and stops; one already over is left alone", () => {
+    const r = crowdRig();
+    const over = r.roar();
+    r.audio.advance(CROWD_FEEL.reactionMs.roar / 1000);
+    expect(over.source.ended).toBe(true);
+
+    const live = r.roar();
+    r.audio.advance(0.1);
+    const t = r.audio.currentTime;
+    r.crowd.dispose();
+    expect(live.gain.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
+    expect(live.source.stopTime).toBeCloseTo(t + SCOPE_CLOSE_FADE_S);
+    expect(over.gain.param("gain").targets()).toEqual([]);
+    expect(r.audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a crowd reaction sounding at end() plays on, and is cut when the board then leaves", () => {
+    const r = crowdRig();
+    const start = r.audio.currentTime;
+    const roar = r.roar();
+    r.crowd.end();
+    expect(roar.gain.param("gain").targets()).toEqual([]);
+    expect(roar.source.stopTime).toBeCloseTo(start + CROWD_FEEL.reactionMs.roar / 1000);
+
+    r.audio.advance(0.1);
+    r.crowd.dispose();
+    expect(roar.gain.param("gain").targets().at(-1)).toMatchObject({ value: 0, timeConstant: SCOPE_CLOSE_FADE_S / 3 });
+    expect(r.audio.violations).toEqual([]);
   });
 });

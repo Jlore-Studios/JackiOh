@@ -42,6 +42,7 @@ type Client interface {
 	DeleteLabel(name string) bool
 	GetPull(number int) *pyjson.Object
 	ListPulls(state string, head string, limit int) []*pyjson.Object
+	PullFiles(number int, limit int) []string
 	CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object
 	UpdatePull(number int, fields *pyjson.Object) *pyjson.Object
 	ListReviews(number int) []*pyjson.Object
@@ -53,7 +54,8 @@ type Client interface {
 	InMergeQueue(nodeID string) bool
 	QueueRemoval(nodeID string) map[string]string
 	Dequeue(nodeID string)
-	QueueOrder(branch string) []int
+	QueueOrder(branch string) []QueueEntry
+	QueueRefs(branch string) []string
 	PinIssue(nodeID string)
 	MarkReady(nodeID string)
 	MarkDraft(nodeID string)
@@ -69,6 +71,8 @@ type Client interface {
 	DispatchWorkflow(workflow string, ref string, inputs map[string]string)
 	GetRun(runID any) *pyjson.Object
 	ListRuns(workflow string, status string, limit int, cached bool) []*pyjson.Object
+	ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool)
+	ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object
 	ListRepoRuns(status string, limit int, cached bool) []*pyjson.Object
 	ListCommits(author string, limit int) []*pyjson.Object
 	RunsForSHA(sha string, limit int) []*pyjson.Object

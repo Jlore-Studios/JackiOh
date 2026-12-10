@@ -14,6 +14,7 @@ import { paths } from "../net/navigate.ts";
 import { linkAfterSignIn, readSession, rememberLinkAfterSignIn, rememberPendingReset } from "../net/session.ts";
 import { settle } from "../test/settle.ts";
 import LoginRoute from "./login.tsx";
+import { base64url } from "../test/lookups.ts";
 
 const URL_ = "https://project.supabase.co";
 const KEY = "sb_publishable_test";
@@ -21,10 +22,6 @@ const EMAIL = "player@example.com";
 const PASSWORD = "correct horse battery";
 /** A GoTrue auth code: a UUID. */
 const CODE = "3f9c6c1e-5a6b-4c2d-9e8f-0a1b2c3d4e5f";
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
 
 function jwt(payload: Record<string, unknown>): string {
   return `${base64url(JSON.stringify({ alg: "none" }))}.${base64url(JSON.stringify(payload))}.sig`;

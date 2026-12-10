@@ -20,6 +20,7 @@ use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::series::NewSeriesInput;
 use serde_json::{Value, json};
 
+use crate::support::common::{default_seat_loadout, seat_loadout};
 use crate::support::deps::{call, test_app};
 use crate::support::socket::{FakeSocket, create_fake_socket};
 use crate::support::store::{advance, assert_match, fake_read, fake_ref, store, to_json};
@@ -33,22 +34,16 @@ const PICK_MS: i64 = SERIES_PICK_SECONDS * 1000;
 const SWEEP_MS: i64 = SERIES_SWEEP_INTERVAL_SECONDS * 1000;
 const GRACE_MS: i64 = SERIES_START_GRACE_SECONDS * 1000;
 
-/// The E2E fixture accounts (`src/api/e2e.ts`'s `E2E_ACCOUNTS`, a contract with
-/// `e2e/support/config.ts`): the user id a profile is seeded under, and the token that signs in as it.
+/// The E2E fixture accounts (a contract with `e2e/support/config.ts`): the user id a profile is seeded
+/// under, and the token that signs in as it.
 const ALICE_ACCOUNT: (&str, &str) = ("e2e-p1", "e2e-token-p1");
 const BOB_ACCOUNT: (&str, &str) = ("e2e-p2", "e2e-token-p2");
 const STRANGER_ACCOUNT: (&str, &str) = ("e2e-pending", "e2e-token-pending");
 
-// The harness's small reads (private copies, CLAUDE.md's fullsend rule 5)
+// ---- small reads (private copies, CLAUDE.md's fullsend rule 5) ----
 
-/// TS's `array.map(f)` over a JSON array.
 fn map(array: &Value, f: impl Fn(&Value) -> Value) -> Value {
-    Value::Array(
-        array
-            .as_array()
-            .map(|items| items.iter().map(&f).collect())
-            .unwrap_or_default(),
-    )
+    Value::Array(array.as_array().map(|items| items.iter().map(&f).collect()).unwrap_or_default())
 }
 
 async fn profile(app: &App, id: &str) -> Value {
@@ -63,7 +58,6 @@ fn catalog_version() -> &'static str {
     jackioh_cards::catalog_version()
 }
 
-/// The catalog's playable ids (no token), sorted: what the real engine accepts in a deck.
 fn pool() -> &'static [String] {
     static POOL: OnceLock<Vec<String>> = OnceLock::new();
     POOL.get_or_init(|| {
@@ -78,7 +72,6 @@ fn pool() -> &'static [String] {
     })
 }
 
-/// Cards for trio slot: legal deck of real cards disjoint across the six decks.
 fn cards(owner: &str, slot: usize) -> Vec<String> {
     let first = match owner {
         "alice" => 0,
@@ -90,22 +83,18 @@ fn cards(owner: &str, slot: usize) -> Vec<String> {
     pool()[at..at + size].to_vec()
 }
 
-/// R336: nothing of alice's trio — its name, its deck names, its cards — is in `view`.
+/// R336: nothing of alice's trio is in `view`.
 fn assert_hides_alice(view: &Value) {
     let text = view.to_string();
     assert!(!text.contains("alice"), "{text}");
     for slot in 0..3 {
         for card in cards("alice", slot) {
-            assert!(
-                !text.contains(&format!("\"{card}\"")),
-                "alice's {card} is in {text}"
-            );
+            assert!(!text.contains(&format!("\"{card}\"")), "alice's {card} is in {text}");
         }
     }
 }
 
-/// TS's recording logger: every `tracing` line this thread writes (SURFACE §11.3: `Logger` →
-/// `tracing` JSON lines with the same `event` names), kept for the test to read.
+/// A recording logger: every `tracing` line this thread writes (SURFACE §11.3), kept for the test to read.
 #[derive(Clone, Default)]
 struct Logs(Arc<StdMutex<Vec<u8>>>);
 
@@ -132,22 +121,17 @@ impl Logs {
         (logs, crate::support::deps::set_log_default(subscriber))
     }
 
-    /// Whether any line names `event` (TS: `log.entries.some((entry) => entry.event === event)`).
     fn has(&self, event: &str) -> bool {
         let bytes = self.0.lock().expect("the log buffer").clone();
         let quoted = format!("\"{event}\"");
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .any(|line| line.contains(&quoted))
+        String::from_utf8_lossy(&bytes).lines().any(|line| line.contains(&quoted))
     }
 }
 
-/// A fault a test injects (TS: a throwing `store.onCall`).
 type Fault = Box<dyn Fn(&str) -> Result<(), StoreError> + Send>;
 
-// The file's own helpers, in TS order
+// The file's own helpers
 
-/// The tokens the three players sign in with.
 struct Tokens {
     alice: &'static str,
     bob: &'static str,
@@ -155,10 +139,9 @@ struct Tokens {
 }
 
 struct Harness {
-    /// TS's `deps` and `router` both: the app holds the store and the registry, and serves the routes.
     app: Arc<App>,
     tokens: Tokens,
-    /// How many times `matches.discardOpen` was asked (TS kept the ids it was asked to release).
+    /// How many times `matches.discardOpen` was asked.
     discarded: Arc<StdMutex<usize>>,
     fault: Arc<StdMutex<Option<Fault>>>,
     logs: Logs,
@@ -166,17 +149,14 @@ struct Harness {
 }
 
 impl Harness {
-    /// TS's `h.deps.store.onCall = (method) => { … throw … }`.
     fn set_fault(&self, fault: impl Fn(&str) -> Result<(), StoreError> + Send + 'static) {
         *self.fault.lock().expect("the fault slot") = Some(Box::new(fault));
     }
 
-    /// TS's `h.deps.store.onCall = () => undefined`.
     fn heal(&self) {
         *self.fault.lock().expect("the fault slot") = None;
     }
 
-    /// TS's `h.discarded`, counted.
     fn discarded(&self) -> usize {
         *self.discarded.lock().expect("the discard count")
     }
@@ -188,7 +168,6 @@ fn trio(owner: &str) -> Value {
 }
 
 /// R603: the move one rated game makes between two players new to rating (a series is one, R262).
-/// TS's `move`.
 fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     let fresh = |rating: f64| Glicko {
         rating,
@@ -199,7 +178,6 @@ fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     (next.a.rating, next.b.rating)
 }
 
-/// An active profile signed in as one of the E2E fixture accounts; answers its token.
 async fn active_profile(
     app: &App,
     id: &str,
@@ -222,7 +200,7 @@ async fn harness(ratings: (f64, f64)) -> Harness {
     let app = test_app().await;
     // `test_app()` holds the E2E fixtures (R144); the series' players replace them.
     fake_ref(&app).lock().await.reset();
-    // `matches.discardOpen` is a no-op in memory (there are no `open` rows), so record what it is asked.
+    // `matches.discardOpen` is a no-op in memory, so record what it is asked.
     let discarded = Arc::new(StdMutex::new(0));
     let fault: Arc<StdMutex<Option<Fault>>> = Arc::new(StdMutex::new(None));
     {
@@ -256,26 +234,15 @@ async fn harness(ratings: (f64, f64)) -> Harness {
     }))
     .expect("a NewSeriesInput");
     let mut tx = app.db.begin(None).await.expect("store.tx");
-    start_series(&app, input, &mut tx)
-        .await
-        .expect("the series starts");
+    start_series(&app, input, &mut tx).await.expect("the series starts");
     tx.commit().await.expect("the series commits");
-    Harness {
-        app,
-        tokens,
-        discarded,
-        fault,
-        logs,
-        _logging: logging,
-    }
+    Harness { app, tokens, discarded, fault, logs, _logging: logging }
 }
 
-/// TS's `harness()`: both players at 1000.
 async fn harness_at_1000() -> Harness {
     harness((1000.0, 1000.0)).await
 }
 
-/// One request through the app's router: its status and its JSON body.
 async fn request(h: &Harness, method: &str, path: &str, token: &str, body: Option<Value>) -> (u16, Value) {
     let (status, _headers, body) = call(&h.app, method, path, Some(token), body.unwrap_or(Value::Null)).await;
     (status, body)
@@ -285,31 +252,16 @@ async fn get_series(h: &Harness, token: &str) -> (u16, Value) {
     get_series_at(h, token, SERIES_ID).await
 }
 
-/// TS's `getSeries(h, token, id)` with an id other than the series'.
 async fn get_series_at(h: &Harness, token: &str, id: &str) -> (u16, Value) {
     request(h, "GET", &format!("/api/series/{id}"), token, None).await
 }
 
 async fn pick(h: &Harness, token: &str, slot: Value) -> (u16, Value) {
-    request(
-        h,
-        "POST",
-        &format!("/api/series/{SERIES_ID}/pick"),
-        token,
-        Some(json!({ "slot": slot })),
-    )
-    .await
+    request(h, "POST", &format!("/api/series/{SERIES_ID}/pick"), token, Some(json!({ "slot": slot }))).await
 }
 
 async fn forfeit(h: &Harness, token: &str) -> (u16, Value) {
-    request(
-        h,
-        "POST",
-        &format!("/api/series/{SERIES_ID}/forfeit"),
-        token,
-        None,
-    )
-    .await
+    request(h, "POST", &format!("/api/series/{SERIES_ID}/forfeit"), token, None).await
 }
 
 async fn pick_both(h: &Harness, slots: [i64; 2]) -> Value {
@@ -319,7 +271,6 @@ async fn pick_both(h: &Harness, slots: [i64; 2]) -> Value {
     answer
 }
 
-/// The series row, as its JSON.
 async fn row(h: &Harness) -> Value {
     let series = store!(h.app, |t| t.series_get(SERIES_ID));
     if series.is_none() {
@@ -328,15 +279,11 @@ async fn row(h: &Harness) -> Value {
     to_json(&series)
 }
 
-/// Every match started in order.
 async fn started(h: &Harness) -> Vec<Value> {
     let rows = fake_read(&h.app, |data| to_json(&data.tables.matches)).await;
-    rows.as_array()
-        .map(|rows| rows.iter().map(start_input_of).collect())
-        .unwrap_or_default()
+    rows.as_array().map(|rows| rows.iter().map(start_input_of).collect()).unwrap_or_default()
 }
 
-/// A match row read back as the `StartMatchInput` that made it: index 0 of `players` and `decks` is p1.
 fn start_input_of(row: &Value) -> Value {
     json!({
         "matchId": row["id"],
@@ -351,11 +298,7 @@ fn start_input_of(row: &Value) -> Value {
 }
 
 async fn seats_of(h: &Harness, match_id: &str) -> (MatchSeat, MatchSeat) {
-    let Some(started) = started(h)
-        .await
-        .into_iter()
-        .find(|input| input["matchId"] == match_id)
-    else {
+    let Some(started) = started(h).await.into_iter().find(|input| input["matchId"] == match_id) else {
         panic!("{match_id} was never started");
     };
     let seat = |at: usize| -> MatchSeat {
@@ -364,8 +307,8 @@ async fn seats_of(h: &Harness, match_id: &str) -> (MatchSeat, MatchSeat) {
     (seat(0), seat(1))
 }
 
-/// Ends the game in play the way the actor does: `record_result`, with the match's own seats.
-/// `reason` defaults as TS's did: `draw-accepted` for a draw, `hero-death` otherwise.
+/// Ends the game as the actor does, via `record_result` with the match seats; `reason` defaults to
+/// `draw-accepted` or `hero-death`.
 async fn finish_game(h: &Harness, winner: &str, reason: Option<GameOverReason>) {
     let reason = reason.unwrap_or(if winner == "draw" {
         GameOverReason::DrawAccepted
@@ -403,27 +346,19 @@ async fn finish_game(h: &Harness, winner: &str, reason: Option<GameOverReason>) 
 }
 
 async fn ratings(h: &Harness) -> Value {
-    json!([
-        profile(&h.app, ALICE).await["rating"],
-        profile(&h.app, BOB).await["rating"]
-    ])
+    json!([profile(&h.app, ALICE).await["rating"], profile(&h.app, BOB).await["rating"]])
 }
 
 async fn in_match(h: &Harness) -> Value {
-    json!([
-        profile(&h.app, ALICE).await["inMatchId"],
-        profile(&h.app, BOB).await["inMatchId"]
-    ])
+    json!([profile(&h.app, ALICE).await["inMatchId"], profile(&h.app, BOB).await["inMatchId"]])
 }
 
-/// Lets the sweeper's task run to its next wait: the fake store never waits on anything else.
 async fn flush() {
     for _ in 0..20 {
         tokio::task::yield_now().await;
     }
 }
 
-/// Advances the manual clock one sweep interval at a time, letting each sweep finish.
 async fn advance_sweeping(ms: i64) {
     let mut elapsed = 0;
     while elapsed < ms {
@@ -450,10 +385,7 @@ mod r259_the_series_through_the_api {
             &alice,
             &json!({ "id": SERIES_ID, "status": "picking", "gameNo": 1, "currentMatchId": null }),
         );
-        assert_match(
-            &alice["you"],
-            &json!({ "seat": "p1", "trioName": "alice's trio", "pick": null }),
-        );
+        assert_match(&alice["you"], &json!({ "seat": "p1", "trioName": "alice's trio", "pick": null }));
         let (_, bob) = get_series(&h, h.tokens.bob).await;
         assert_eq!(bob["you"]["seat"], "p2");
         assert_hides_alice(&bob);
@@ -463,10 +395,8 @@ mod r259_the_series_through_the_api {
         assert_eq!(stranger["error"]["code"], "not_found");
         let (status, unknown) = get_series_at(&h, h.tokens.alice, "no-such-series").await;
         assert_eq!(status, 404);
-        // One answer for both, so an id tells a stranger nothing.
         assert_eq!(unknown, get_series(&h, h.tokens.stranger).await.1);
 
-        // A stranger can neither pick nor forfeit in it.
         assert_eq!(pick(&h, h.tokens.stranger, json!(0)).await.0, 404);
         assert_eq!(forfeit(&h, h.tokens.stranger).await.0, 404);
     }
@@ -477,10 +407,7 @@ mod r259_the_series_through_the_api {
         let h = harness_at_1000().await;
 
         let (_, after_alice) = pick(&h, h.tokens.alice, json!(1)).await;
-        assert_match(
-            &after_alice,
-            &json!({ "status": "picking", "you": { "pick": 1 } }),
-        );
+        assert_match(&after_alice, &json!({ "status": "picking", "you": { "pick": 1 } }));
         assert!(started(&h).await.is_empty());
 
         let (_, bob_sees) = get_series(&h, h.tokens.bob).await;
@@ -498,10 +425,7 @@ mod r259_the_series_through_the_api {
         );
 
         let (_, after_bob) = pick(&h, h.tokens.bob, json!(2)).await;
-        assert_match(
-            &after_bob,
-            &json!({ "status": "playing", "currentMatchId": FIRST_MATCH, "gameNo": 1 }),
-        );
+        assert_match(&after_bob, &json!({ "status": "playing", "currentMatchId": FIRST_MATCH, "gameNo": 1 }));
         assert_eq!(
             started(&h).await,
             vec![json!({
@@ -540,11 +464,7 @@ mod r259_the_series_through_the_api {
         assert_eq!(status, 400);
         let message = locked["error"]["message"].as_str().unwrap_or_default();
         let won = message.find("already won ");
-        assert!(
-            won.is_some_and(|at| message[at..].contains(" locked")),
-            "{message}"
-        );
-        // Bob lost with deck 0, and may play it again.
+        assert!(won.is_some_and(|at| message[at..].contains(" locked")), "{message}");
         assert_eq!(pick(&h, h.tokens.bob, json!(0)).await.0, 200);
         assert_eq!(pick(&h, h.tokens.alice, json!(1)).await.0, 200);
     }
@@ -557,30 +477,19 @@ mod r259_the_series_through_the_api {
 
         let (status, other) = pick(&h, h.tokens.alice, json!(2)).await;
         assert_eq!(status, 409);
-        assert!(
-            other["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("final"),
-            "{other}"
-        );
+        assert!(other["error"]["message"].as_str().unwrap_or_default().contains("final"), "{other}");
         assert_eq!(row(&h).await["sides"][0]["pick"], json!(1));
 
-        // A retry of the same pick, its first answer lost: 200, and nothing is written twice.
         let version = row(&h).await["version"].clone();
         let (status, retry) = pick(&h, h.tokens.alice, json!(1)).await;
         assert_eq!(status, 200);
         assert_eq!(retry["you"]["pick"], json!(1));
         assert_eq!(row(&h).await["version"], version);
 
-        // The same after the pick that completed both began the game.
         pick(&h, h.tokens.bob, json!(0)).await;
         let (status, late) = pick(&h, h.tokens.bob, json!(0)).await;
         assert_eq!(status, 200);
-        assert_match(
-            &late,
-            &json!({ "status": "playing", "currentMatchId": FIRST_MATCH }),
-        );
+        assert_match(&late, &json!({ "status": "playing", "currentMatchId": FIRST_MATCH }));
         assert_eq!(pick(&h, h.tokens.bob, json!(2)).await.0, 409);
     }
 
@@ -591,16 +500,7 @@ mod r259_the_series_through_the_api {
         let pick_for = |token: &'static str, slot: i64, game_no: i64| {
             let path = path.clone();
             let h = &h;
-            async move {
-                request(
-                    h,
-                    "POST",
-                    &path,
-                    token,
-                    Some(json!({ "slot": slot, "gameNo": game_no })),
-                )
-                .await
-            }
+            async move { request(h, "POST", &path, token, Some(json!({ "slot": slot, "gameNo": game_no }))).await }
         };
         assert_eq!(pick_for(h.tokens.alice, 0, 1).await.0, 200);
         assert_eq!(pick_for(h.tokens.bob, 1, 1).await.0, 200);
@@ -609,21 +509,12 @@ mod r259_the_series_through_the_api {
 
         let (status, _) = pick_for(h.tokens.alice, 0, 1).await;
         assert_eq!(status, 200);
-        assert!(
-            row(&h).await["sides"][0]["pick"].is_null(),
-            "game 2's pick is still Alice's to make"
-        );
+        assert!(row(&h).await["sides"][0]["pick"].is_null(), "game 2's pick is still Alice's to make");
         assert_eq!(pick_for(h.tokens.alice, 2, 1).await.0, 409);
         assert_eq!(pick_for(h.tokens.alice, 2, 2).await.0, 200);
         for game_no in [json!(0), json!("2"), json!(1.5)] {
-            let (status, _) = request(
-                &h,
-                "POST",
-                &path,
-                h.tokens.bob,
-                Some(json!({ "slot": 1, "gameNo": game_no })),
-            )
-            .await;
+            let (status, _) =
+                request(&h, "POST", &path, h.tokens.bob, Some(json!({ "slot": 1, "gameNo": game_no }))).await;
             assert_eq!(status, 400);
         }
     }
@@ -641,7 +532,6 @@ mod r259_the_series_through_the_api {
     async fn r331_a_pick_is_in_the_database_before_it_is_acknowledged_and_the_opponent_learns_only_that_it_is_in()
      {
         let h = harness_at_1000().await;
-        // The store fails the write: the pick is refused, and nothing says it was made.
         h.set_fault(|method| {
             if method == "series.update" {
                 Err(StoreError::Other("the database went away".to_owned()))
@@ -652,10 +542,7 @@ mod r259_the_series_through_the_api {
         assert_eq!(pick(&h, h.tokens.alice, json!(2)).await.0, 500);
         h.heal();
         assert!(row(&h).await["sides"][0]["pick"].is_null());
-        assert_eq!(
-            get_series(&h, h.tokens.bob).await.1["opponent"]["picked"],
-            json!(false)
-        );
+        assert_eq!(get_series(&h, h.tokens.bob).await.1["opponent"]["picked"], json!(false));
 
         assert_eq!(pick(&h, h.tokens.alice, json!(2)).await.0, 200);
         assert_eq!(row(&h).await["sides"][0]["pick"], json!(2));
@@ -674,14 +561,8 @@ mod r259_the_series_through_the_api {
         let game2_id = game2["currentMatchId"].as_str().unwrap_or_default().to_owned();
         assert_ne!(game2_id, FIRST_MATCH);
         // R376: a game of the series is filed as Conquest's, whatever made the series.
-        assert_eq!(
-            to_json(&store!(h.app, |t| t.matches_mode_of(&game2_id))),
-            json!("bo3")
-        );
-        assert_eq!(
-            to_json(&store!(h.app, |t| t.matches_mode_of(FIRST_MATCH))),
-            json!("bo3")
-        );
+        assert_eq!(to_json(&store!(h.app, |t| t.matches_mode_of(&game2_id))), json!("bo3"));
+        assert_eq!(to_json(&store!(h.app, |t| t.matches_mode_of(FIRST_MATCH))), json!("bo3"));
         assert_eq!(
             started(&h).await.get(1).cloned().unwrap_or(Value::Null),
             json!({
@@ -697,10 +578,7 @@ mod r259_the_series_through_the_api {
         );
         finish_game(&h, BOB, None).await;
         let (_, view) = get_series(&h, h.tokens.bob).await;
-        assert_match(
-            &view,
-            &json!({ "status": "picking", "gameNo": 3, "currentMatchId": null }),
-        );
+        assert_match(&view, &json!({ "status": "picking", "gameNo": 3, "currentMatchId": null }));
         assert_eq!(
             map(&view["games"], |game| json!([
                 game["yourSlot"],
@@ -721,26 +599,18 @@ mod r259_the_series_through_the_api {
         pick_both(&h, [1, 0]).await;
         finish_game(&h, ALICE, None).await;
 
-        // Alice has won with decks 0 and 1: deck 2 is hers, picked for her; Bob picks.
         let (_, alice) = get_series(&h, h.tokens.alice).await;
         assert_match(&alice["you"], &json!({ "pick": 2, "autoPick": true }));
-        assert_eq!(
-            get_series(&h, h.tokens.bob).await.1["opponent"]["picked"],
-            json!(true)
-        );
+        assert_eq!(get_series(&h, h.tokens.bob).await.1["opponent"]["picked"], json!(true));
         assert_eq!(pick(&h, h.tokens.bob, json!(0)).await.0, 200);
         finish_game(&h, BOB, None).await;
         pick_both(&h, [2, 1]).await;
         finish_game(&h, BOB, None).await;
 
-        // Two wins each: game 5 needs no pick and has started.
         let series = row(&h).await;
         assert_eq!(map(&series["sides"], |side| side["wins"].clone()), json!([2, 2]));
         assert_eq!(series["status"], "playing");
-        assert_match(
-            &series["games"][4],
-            &json!({ "gameNo": 5, "slots": [2, 2], "first": "p1" }),
-        );
+        assert_match(&series["games"][4], &json!({ "gameNo": 5, "slots": [2, 2], "first": "p1" }));
         assert_eq!(
             started(&h).await.get(4).cloned().unwrap_or(Value::Null),
             json!({
@@ -754,10 +624,7 @@ mod r259_the_series_through_the_api {
                 ],
             }),
         );
-        assert_eq!(
-            in_match(&h).await,
-            json!([series["nextMatchId"], series["nextMatchId"]])
-        );
+        assert_eq!(in_match(&h).await, json!([series["nextMatchId"], series["nextMatchId"]]));
     }
 
     #[tokio::test]
@@ -770,16 +637,12 @@ mod r259_the_series_through_the_api {
             answer
         }
 
-        // Not a game yet: game 1's id is only reserved while its players pick.
         assert!(read(&h, h.tokens.alice, FIRST_MATCH).await["series"].is_null());
 
         pick_both(&h, [0, 0]).await;
         finish_game(&h, BOB, None).await;
         let after_game1 = read(&h, h.tokens.alice, FIRST_MATCH).await;
-        assert_match(
-            &after_game1["series"],
-            &json!({ "id": SERIES_ID, "status": "picking", "gameNo": 2 }),
-        );
+        assert_match(&after_game1["series"], &json!({ "id": SERIES_ID, "status": "picking", "gameNo": 2 }));
         assert_match(
             &after_game1["series"]["games"][0],
             &json!({ "matchId": FIRST_MATCH, "result": "loss" }),
@@ -787,19 +650,10 @@ mod r259_the_series_through_the_api {
 
         assert!(read(&h, h.tokens.stranger, FIRST_MATCH).await["series"].is_null());
         assert!(read(&h, h.tokens.alice, "some-other-match").await["series"].is_null());
-        // An id that is not even valid percent-encoding names nothing either: never a 500.
         assert!(read(&h, h.tokens.alice, "%E0%A4%A").await["series"].is_null());
         assert_eq!(get_series_at(&h, h.tokens.alice, "%ZZ").await.0, 404);
         assert_eq!(
-            request(
-                &h,
-                "POST",
-                "/api/series/%/pick",
-                h.tokens.alice,
-                Some(json!({ "slot": 0 }))
-            )
-            .await
-            .0,
+            request(&h, "POST", "/api/series/%/pick", h.tokens.alice, Some(json!({ "slot": 0 }))).await.0,
             404
         );
     }
@@ -819,10 +673,7 @@ mod r334_endings_inside_a_series {
         let series = row(&h).await;
         assert_eq!(series["status"], "picking");
         assert_eq!(map(&series["sides"], |side| side["wins"].clone()), json!([1, 1]));
-        assert_eq!(
-            map(&series["games"], |game| game["reason"].clone()),
-            json!(["concede", "disconnect"])
-        );
+        assert_eq!(map(&series["games"], |game| game["reason"].clone()), json!(["concede", "disconnect"]));
     }
 
     #[tokio::test]
@@ -831,10 +682,7 @@ mod r334_endings_inside_a_series {
         let h = harness((1200.0, 1000.0)).await;
         pick_both(&h, [0, 0]).await;
         finish_game(&h, "draw", None).await;
-        assert_eq!(
-            map(&row(&h).await["sides"], |side| side["wins"].clone()),
-            json!([0, 0])
-        );
+        assert_eq!(map(&row(&h).await["sides"], |side| side["wins"].clone()), json!([0, 0]));
         for _game in 2..=SERIES_MAX_GAMES as i64 - 2 {
             pick_both(&h, [0, 0]).await;
             finish_game(&h, "draw", None).await;
@@ -843,25 +691,16 @@ mod r334_endings_inside_a_series {
         finish_game(&h, ALICE, None).await;
         pick_both(&h, [2, 1]).await;
         finish_game(&h, BOB, None).await;
-        assert_eq!(
-            row(&h).await["games"].as_array().map(Vec::len),
-            Some(SERIES_MAX_GAMES as usize)
-        );
+        assert_eq!(row(&h).await["games"].as_array().map(Vec::len), Some(SERIES_MAX_GAMES as usize));
 
         let series = row(&h).await;
-        assert_match(
-            &series,
-            &json!({ "status": "over", "winner": "draw", "endReason": "exhausted" }),
-        );
+        assert_match(&series, &json!({ "status": "over", "winner": "draw", "endReason": "exhausted" }));
         let expected = rating_move(1200.0, 1000.0, 0.5);
         assert_eq!(ratings(&h).await, json!([expected.0, expected.1]));
         assert_eq!(series["ratingBefore"], json!([1200.0, 1000.0]));
         assert_eq!(series["ratingAfter"], json!([expected.0, expected.1]));
         let (_, view) = get_series(&h, h.tokens.bob).await;
-        assert_eq!(
-            view["result"],
-            json!({ "outcome": "draw", "endReason": "exhausted", "ranked": true })
-        );
+        assert_eq!(view["result"], json!({ "outcome": "draw", "endReason": "exhausted", "ranked": true }));
         assert_eq!(in_match(&h).await, json!([null, null]));
     }
 
@@ -871,22 +710,13 @@ mod r334_endings_inside_a_series {
         let h = harness_at_1000().await;
         pick_both(&h, [0, 0]).await;
         finish_game(&h, BOB, None).await;
-        // Bob leads 1–0 and forfeits anyway: alice takes the series.
         let (status, view) = forfeit(&h, h.tokens.bob).await;
         assert_eq!(status, 200);
         let expected = rating_move(1000.0, 1000.0, 1.0);
-        assert_match(
-            &view,
-            &json!({ "status": "over", "currentMatchId": null, "pickDeadline": null }),
-        );
-        assert_eq!(
-            view["result"],
-            json!({ "outcome": "loss", "endReason": "forfeit", "ranked": true })
-        );
+        assert_match(&view, &json!({ "status": "over", "currentMatchId": null, "pickDeadline": null }));
+        assert_eq!(view["result"], json!({ "outcome": "loss", "endReason": "forfeit", "ranked": true }));
         assert_eq!(ratings(&h).await, json!([expected.0, expected.1]));
-        // A game was played, so no reserved id is released.
         assert_eq!(h.discarded(), 0);
-        // Over is over: a second forfeit or a pick is a conflict.
         assert_eq!(forfeit(&h, h.tokens.alice).await.0, 409);
         assert_eq!(pick(&h, h.tokens.alice, json!(1)).await.0, 409);
     }
@@ -895,7 +725,6 @@ mod r334_endings_inside_a_series {
     async fn r334_a_forfeit_before_game_1_releases_the_match_id_the_pairing_reserved_r261_r263() {
         let h = harness_at_1000().await;
         assert_eq!(forfeit(&h, h.tokens.alice).await.0, 200);
-        // Released match id when series has no game played.
         assert_eq!(h.discarded(), 1);
         assert!(started(&h).await.is_empty());
         assert_match(
@@ -911,13 +740,7 @@ mod r334_endings_inside_a_series {
         let (status, body) = forfeit(&h, h.tokens.alice).await;
         assert_eq!(status, 409);
         assert_eq!(body["error"]["code"], "conflict");
-        assert!(
-            body["error"]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("concede"),
-            "{body}"
-        );
+        assert!(body["error"]["message"].as_str().unwrap_or_default().contains("concede"), "{body}");
         assert_eq!(row(&h).await["status"], "playing");
     }
 }
@@ -931,7 +754,6 @@ mod r262_how_a_series_is_rated {
         let h = harness((1200.0, 1000.0)).await;
         pick_both(&h, [0, 0]).await;
         finish_game(&h, BOB, None).await;
-        // Game 1's row: recorded, not rated.
         let results = fake_read(&h.app, |data| to_json(&data.tables.results)).await;
         assert_eq!(results.as_array().map(Vec::len), Some(1));
         assert_match(
@@ -947,7 +769,6 @@ mod r262_how_a_series_is_rated {
         assert_eq!(in_match(&h).await, json!([null, null]));
 
         pick_both(&h, [1, 1]).await;
-        // Game 2: bob is the match's p1, so the row's seats are in his order.
         finish_game(&h, BOB, None).await;
         let results = fake_read(&h.app, |data| to_json(&data.tables.results)).await;
         assert_eq!(results.as_array().map(Vec::len), Some(2));
@@ -965,12 +786,8 @@ mod r262_how_a_series_is_rated {
         // Game 3: Bob's last deck is picked for him (R332); Alice's pick starts it, and Bob wins.
         assert_eq!(pick(&h, h.tokens.alice, json!(2)).await.0, 200);
         finish_game(&h, BOB, None).await;
-        assert_eq!(
-            fake_read(&h.app, |data| json!(data.tables.results.len())).await,
-            json!(3)
-        );
+        assert_eq!(fake_read(&h.app, |data| json!(data.tables.results.len())).await, json!(3));
 
-        // The series: one move, scored as one match that bob won.
         let expected = rating_move(1200.0, 1000.0, 0.0);
         assert_eq!(ratings(&h).await, json!([expected.0, expected.1]));
         let series = row(&h).await;
@@ -987,27 +804,17 @@ mod r262_how_a_series_is_rated {
         assert_eq!(started(&h).await.len(), 3);
 
         let (_, alice) = get_series(&h, h.tokens.alice).await;
-        assert_eq!(
-            alice["result"],
-            json!({ "outcome": "loss", "endReason": "decided", "ranked": true })
-        );
+        assert_eq!(alice["result"], json!({ "outcome": "loss", "endReason": "decided", "ranked": true }));
         assert_eq!(alice["gameNo"], json!(3));
 
-        // A late second report of the deciding game changes nothing.
-        let deciding = series["games"][2]["matchId"]
-            .as_str()
-            .unwrap_or_default()
-            .to_owned();
+        let deciding = series["games"][2]["matchId"].as_str().unwrap_or_default().to_owned();
         let seats = seats_of(&h, &deciding).await;
         record_result(
             &h.app,
             RecordResultInput {
                 match_id: deciding,
                 seats,
-                outcome: TerminalOutcome {
-                    winner: Winner::P2,
-                    reason: GameOverReason::Concede,
-                },
+                outcome: TerminalOutcome { winner: Winner::P2, reason: GameOverReason::Concede },
                 turns: 1,
                 at: now_ms(),
                 last_boards: None,
@@ -1031,23 +838,13 @@ mod r333_the_pick_clock {
         assert_eq!(pick(&h, h.tokens.alice, json!(2)).await.0, 200);
 
         advance(PICK_MS - 1).await;
-        assert_eq!(
-            sweep(&h).await,
-            json!({ "timedOut": [], "started": [], "abandoned": [] })
-        );
+        assert_eq!(sweep(&h).await, json!({ "timedOut": [], "started": [], "abandoned": [] }));
         assert!(started(&h).await.is_empty());
 
         advance(1).await;
+        assert_eq!(sweep(&h).await, json!({ "timedOut": [SERIES_ID], "started": [], "abandoned": [] }));
         assert_eq!(
-            sweep(&h).await,
-            json!({ "timedOut": [SERIES_ID], "started": [], "abandoned": [] })
-        );
-        assert_eq!(
-            started(&h)
-                .await
-                .first()
-                .map(|input| input["seats"].clone())
-                .unwrap_or(Value::Null),
+            started(&h).await.first().map(|input| input["seats"].clone()).unwrap_or(Value::Null),
             json!([
                 { "profileId": ALICE, "player": "p1", "deck": cards("alice", 2) },
                 { "profileId": BOB, "player": "p2", "deck": cards("bob", 0) },
@@ -1090,7 +887,6 @@ mod r333_the_pick_clock {
             view["result"],
             json!({ "outcome": "abandoned", "endReason": "abandoned", "ranked": false })
         );
-        // Not active any more: the sweeper leaves it alone from now on.
         assert_eq!(to_json(&store!(h.app, |t| t.series_active())), json!([]));
     }
 
@@ -1099,7 +895,6 @@ mod r333_the_pick_clock {
      {
         let h = harness_at_1000().await;
         let sweeper = tokio::spawn(run_sweeper(h.app.clone()));
-        // First wait is armed before clock moves.
         flush().await;
 
         let failures = Arc::new(AtomicI32::new(1));
@@ -1115,7 +910,6 @@ mod r333_the_pick_clock {
 
         assert_eq!(pick(&h, h.tokens.bob, json!(1)).await.0, 200);
         advance_sweeping(PICK_MS).await;
-        // The pick clock ran out between two sweeps; the next one settled it.
         assert_eq!(row(&h).await["status"], "playing");
         assert_eq!(
             started(&h)
@@ -1135,17 +929,14 @@ mod r333_the_pick_clock {
     }
 }
 
-// R890000 — a match seat is claimed atomically (§9.5)
-
-/// R890000, the series half: a game whose seat is taken mid-start is voided and reported as not
-/// started, so the next transition retries with the same game id.
+/// R890000, the series half: a game whose seat is taken mid-start is voided and reported as not started,
+/// so the next transition retries with the same game id.
 mod r890000_a_seat_taken_mid_start {
     use super::*;
 
     #[tokio::test(start_paused = true)]
     async fn r890000_seat_taken_voids_the_game_and_reports_not_started() {
         let h = harness_at_1000().await;
-        // A queue match seats alice between the game's start and its flags.
         fake_ref(&h.app).lock().await.before_call =
             Some(Arc::new(|method: &str, tables: &mut FakeTables| {
                 if method == "profiles.setInMatch"
@@ -1160,8 +951,7 @@ mod r890000_a_seat_taken_mid_start {
         pick_both(&h, [0, 0]).await;
         fake_ref(&h.app).lock().await.before_call = None;
 
-        // A game that never started: no match row, the series still names it, alice keeps the
-        // game she found and bob was never seated.
+        // A game that never started: no match row, the series still names it, alice keeps the game she found.
         assert_eq!(match_row(&h.app, FIRST_MATCH).await, Value::Null);
         assert!(started(&h).await.is_empty());
         let series = row(&h).await;
@@ -1183,17 +973,10 @@ mod r1834002_a_conquest_game_wears_the_picked_deck {
         let h = harness_at_1000().await;
         {
             let mut data = fake_ref(&h.app).lock().await;
-            let series = data
-                .tables
-                .series
-                .iter_mut()
-                .find(|row| row.id == SERIES_ID)
-                .expect("the series row");
+            let series =
+                data.tables.series.iter_mut().find(|row| row.id == SERIES_ID).expect("the series row");
             let decks = &mut series.sides.0.trio.decks;
-            decks.0.slots = Some(DeckSlots {
-                table: Some("table-wood".to_string()),
-                ..DeckSlots::default()
-            });
+            decks.0.slots = Some(DeckSlots { table: Some("table-wood".to_string()), ..DeckSlots::default() });
             decks.1.slots = Some(DeckSlots {
                 table: Some("table-felt".to_string()),
                 field: None,
@@ -1214,8 +997,8 @@ mod r1834002_a_conquest_game_wears_the_picked_deck {
         .await;
         assert_eq!(status, 200, "{body}");
 
-        // Alice plays her second deck, so its slots and none of her first deck's; her account's
-        // border dresses no card, each wearing its own picks or its kinds' defaults (R1953001).
+        // Alice plays her second deck, so its slots alone; her account border dresses no card, each wearing
+        // its picks or kind defaults (R1953001).
         pick_both(&h, [1, 2]).await;
         let row = match_row(&h.app, FIRST_MATCH).await;
         let alice = row["players"]
@@ -1224,43 +1007,14 @@ mod r1834002_a_conquest_game_wears_the_picked_deck {
             .expect("alice has a seat");
         assert_eq!(
             row["loadouts"][alice]["seat"],
-            json!({
-                "table": "table-felt",
-                "field": "field-rain",
-                "cardBack": "card-back-blueprint",
-                "foil": "foil-none",
-                "finish": "finish-plain",
-                "border": "border-standard",
-                // R3335000: the four Starship kinds, each its default.
-                "starshipHull": "starship-hull-standard",
-                "starshipLivery": "starship-livery-standard",
-                "starshipTrail": "starship-trail-standard",
-                "starshipPieceSkin": "starship-piece-skin-standard",
-            })
+            seat_loadout("table-felt", "field-rain", "card-back-blueprint", "foil-none")
         );
-        assert_eq!(
-            row["loadouts"][1 - alice]["seat"],
-            json!({
-                "table": "table-tavern",
-                "field": "field-none",
-                "cardBack": "card-back-standard",
-                "foil": "foil-none",
-                "finish": "finish-plain",
-                "border": "border-standard",
-                // R3335000: the four Starship kinds, each its default.
-                "starshipHull": "starship-hull-standard",
-                "starshipLivery": "starship-livery-standard",
-                "starshipTrail": "starship-trail-standard",
-                "starshipPieceSkin": "starship-piece-skin-standard",
-            })
-        );
+        assert_eq!(row["loadouts"][1 - alice]["seat"], default_seat_loadout());
     }
 }
 
-// A seat-flag write that fails (#1895)
-
-/// A seat-flag write that fails undoes the game as a taken seat does, so the sweeper can start the
-/// same game once the grace has passed.
+/// A seat-flag write that fails undoes the game as a taken seat does, so the sweeper can start the same
+/// game once the grace has passed.
 mod a_failed_seat_flag_write {
     use super::*;
 
@@ -1276,7 +1030,6 @@ mod a_failed_seat_flag_write {
         pick_both(&h, [0, 0]).await;
         h.heal();
 
-        // A game that never started: no row, no actor, no flag, and the series still names it.
         assert_eq!(match_row(&h.app, FIRST_MATCH).await, Value::Null);
         assert!(started(&h).await.is_empty());
         assert!(!h.app.matches.has(FIRST_MATCH));
@@ -1286,12 +1039,8 @@ mod a_failed_seat_flag_write {
         assert_eq!(series["nextMatchId"], FIRST_MATCH);
         assert!(h.logs.has("series.start_failed"));
 
-        // Past the grace, the sweeper starts the same game.
         advance(GRACE_MS).await;
-        assert_eq!(
-            sweep(&h).await,
-            json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] })
-        );
+        assert_eq!(sweep(&h).await, json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] }));
         assert!(h.app.matches.has(FIRST_MATCH));
         assert_eq!(started(&h).await.len(), 1);
         assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
@@ -1299,28 +1048,17 @@ mod a_failed_seat_flag_write {
 }
 
 // R3213000 — a series game's open sockets are told the series as it moves on
-
 mod r3213000_series_frames {
     use jackioh_server::api::series::ensure_series_game;
 
     use super::*;
     use crate::support::store::{fail_on, stop_failing};
 
-    /// Game 1 under way, Alice's and Bob's sockets open on it, each greeting's series frame read and
-    /// forgotten.
     async fn game_one_held(h: &Harness) -> (FakeSocket, FakeSocket) {
         pick_both(h, [0, 0]).await;
         let (alice, bob) = (create_fake_socket(), create_fake_socket());
-        h.app
-            .matches
-            .attach(&h.app, FIRST_MATCH, ALICE, alice.socket())
-            .await
-            .expect("Alice attaches");
-        h.app
-            .matches
-            .attach(&h.app, FIRST_MATCH, BOB, bob.socket())
-            .await
-            .expect("Bob attaches");
+        h.app.matches.attach(&h.app, FIRST_MATCH, ALICE, alice.socket()).await.expect("Alice attaches");
+        h.app.matches.attach(&h.app, FIRST_MATCH, BOB, bob.socket()).await.expect("Bob attaches");
         flush().await;
         for socket in [&alice, &bob] {
             let greeted = socket.of_type("series");
@@ -1334,16 +1072,9 @@ mod r3213000_series_frames {
         (alice, bob)
     }
 
-    /// What `GET /api/matches/:matchId/series` answers `token` for game 1, less the clock it was read at.
     async fn read_without_now(h: &Harness, token: &str) -> Value {
-        let (status, mut answer) = request(
-            h,
-            "GET",
-            &format!("/api/matches/{FIRST_MATCH}/series"),
-            token,
-            None,
-        )
-        .await;
+        let (status, mut answer) =
+            request(h, "GET", &format!("/api/matches/{FIRST_MATCH}/series"), token, None).await;
         assert_eq!(status, 200);
         answer["series"].as_object_mut().expect("a series").remove("now");
         answer["series"].clone()
@@ -1368,14 +1099,9 @@ mod r3213000_series_frames {
             &to_alice[0],
             &json!({ "v": 1, "series": { "id": SERIES_ID, "status": "picking", "gameNo": 2 } }),
         );
-        // Each is what that seat's own read answers, and nothing more.
-        assert_eq!(
-            without_now(&to_alice[0]),
-            read_without_now(&h, h.tokens.alice).await
-        );
+        assert_eq!(without_now(&to_alice[0]), read_without_now(&h, h.tokens.alice).await);
         assert_eq!(without_now(&to_bob[0]), read_without_now(&h, h.tokens.bob).await);
         assert_hides_alice(&to_bob[0]);
-        // A series game has no rematch to tell of.
         assert!(alice.of_type("rematch").is_empty());
         assert!(bob.of_type("rematch").is_empty());
     }
@@ -1409,7 +1135,6 @@ mod r3213000_series_frames {
         alice.clear();
         bob.clear();
 
-        // The second pick completes both, and the game's start fails: no flag names it.
         fail_on(&h.app, "matches.create", "boom").await;
         assert_eq!(pick(&h, h.tokens.alice, json!(1)).await.0, 200);
         flush().await;
@@ -1427,21 +1152,16 @@ mod r3213000_series_frames {
             socket.clear();
         }
 
-        // The start lands (the sweeper's own call): each socket is told the game's id.
         stop_failing(&h.app).await;
         let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
         let next = series.next_match_id.clone();
-        ensure_series_game(&h.app, &series)
-            .await
-            .expect("the game starts");
+        ensure_series_game(&h.app, &series).await.expect("the game starts");
         flush().await;
         assert_eq!(in_match(&h).await, json!([next, next]));
         for socket in [&alice, &bob] {
             let frames = socket.of_type("series");
             assert!(
-                frames
-                    .iter()
-                    .any(|frame| frame["series"]["currentMatchId"] == json!(next)),
+                frames.iter().any(|frame| frame["series"]["currentMatchId"] == json!(next)),
                 "{frames:?}"
             );
         }
@@ -1461,19 +1181,14 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
     use super::*;
     use crate::support::store::{LoadSample, fail_on, sample_at_first_load, stop_failing, stop_sampling};
 
-    /// How long a test waits on a step that comes at once when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
     async fn me(h: &Harness, token: &str) -> Value {
         request(h, "GET", "/api/auth/me", token, None).await.1
     }
 
-    /// Both players' `GET /api/series/:id` answers.
     async fn reads(h: &Harness) -> [Value; 2] {
-        let (alice, bob) = (
-            get_series(h, h.tokens.alice).await,
-            get_series(h, h.tokens.bob).await,
-        );
+        let (alice, bob) = (get_series(h, h.tokens.alice).await, get_series(h, h.tokens.bob).await);
         assert_eq!((alice.0, bob.0), (200, 200));
         [alice.1, bob.1]
     }
@@ -1502,9 +1217,7 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
 
         stop_failing(&h.app).await;
         let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
-        ensure_series_game(&h.app, &series)
-            .await
-            .expect("the game starts");
+        ensure_series_game(&h.app, &series).await.expect("the game starts");
         for read in reads(&h).await {
             assert_eq!(read["currentMatchId"], FIRST_MATCH);
         }
@@ -1520,19 +1233,14 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
         stop_sampling(&h.app).await;
         assert_eq!(
             *sample.lock().expect("the sample"),
-            Some(LoadSample {
-                open_tickets: 0,
-                flagged: 0,
-                seated: 0,
-                claimed_rooms: 0
-            })
+            Some(LoadSample { open_tickets: 0, flagged: 0, seated: 0, claimed_rooms: 0 })
         );
         assert_eq!(answer["currentMatchId"], FIRST_MATCH);
         assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
     }
 
-    /// Alice's pick is in and Bob's is cut off while its start is held at the first `seats.fence` (the
-    /// flags' write, after `matches.start`), which fails when `fail` once the hold lets go.
+    /// Alice's pick is in and Bob's is cut off while its start is held at the first `seats.fence`, which
+    /// fails when `fail` once the hold lets go.
     async fn cut_off_after_the_match_started(h: &Harness, fail: bool) {
         assert_eq!(pick(h, h.tokens.alice, json!(0)).await.0, 200);
         let (entered_tx, entered) = mpsc::channel::<()>();
@@ -1556,22 +1264,14 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
             }));
         let (app, token) = (Arc::clone(&h.app), h.tokens.bob);
         let request = tokio::spawn(async move {
-            call(
-                &app,
-                "POST",
-                &format!("/api/series/{SERIES_ID}/pick"),
-                Some(token),
-                json!({ "slot": 0 }),
-            )
-            .await
+            call(&app, "POST", &format!("/api/series/{SERIES_ID}/pick"), Some(token), json!({ "slot": 0 }))
+                .await
         });
         entered.recv_timeout(STUCK).expect("the start reached the flags");
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the start waits on the test");
-        tokio::time::timeout(STUCK, all_started(&h.app))
-            .await
-            .expect("the start ran to its end");
+        tokio::time::timeout(STUCK, all_started(&h.app)).await.expect("the start ran to its end");
         fake_ref(&h.app).lock().await.on_call = None;
     }
 
@@ -1601,11 +1301,8 @@ mod r5417000_a_conquest_games_id_reaches_its_players_once_both_can_join_it {
         let alice = get_series(&h, h.tokens.alice).await.1;
         assert!(alice["currentMatchId"].is_null(), "{alice}");
 
-        // The sweeper's own call.
         let series = store!(h.app, |t| t.series_get(SERIES_ID)).expect("the series");
-        ensure_series_game(&h.app, &series)
-            .await
-            .expect("the game starts");
+        ensure_series_game(&h.app, &series).await.expect("the game starts");
         assert!(h.app.matches.has(FIRST_MATCH));
         assert_eq!(in_match(&h).await, json!([FIRST_MATCH, FIRST_MATCH]));
         for read in reads(&h).await {

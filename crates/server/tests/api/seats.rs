@@ -1,4 +1,4 @@
-//! R1523000: single seat ledger per profile in server (`src/seats.rs`, #1498, R1065000).
+//! R1523000: single seat ledger per profile in server (`src/seats.rs`, R1065000).
 //! Prevents duplicate seatings across 1v1, Conquest, and co-op doors under concurrency.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,17 +19,12 @@ use crate::support::deps::{TestAppOptions, add_user, call, empty_test_app, recor
 use crate::support::engine::playable;
 use crate::support::store::{fake, from, store, uuid};
 
-/// The epoch-ms stamp the saved decks carry; nothing reads it back.
 const AT: i64 = 1_700_000_000_000;
 
-/// The three kinds of game a door starts, and of seat the ledger holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
-    /// A 1v1 room's match (All Random).
     Match,
-    /// A Conquest room's series.
     Series,
-    /// A co-op room's match.
     Duos,
 }
 
@@ -43,21 +38,16 @@ fn kind_of(seat: &Seat) -> Kind {
     }
 }
 
-/// A seat of `kind` in a game nobody holds yet, as a rival door would reserve it.
 fn rival_seat(kind: Kind) -> Seat {
     match kind {
         Kind::Match => Seat::Match("rival-match".to_string()),
-        Kind::Series => Seat::Series {
-            id: "rival-series".to_string(),
-            game: None,
-        },
+        Kind::Series => Seat::Series { id: "rival-series".to_string(), game: None },
         Kind::Duos => Seat::Duos("rival-duos".to_string()),
     }
 }
 
 // Accounts, decks and trios (private copies: each test file of this binary keeps its own)
 
-/// The `n`th run of `DECK_SIZE` playable ids: legal, and disjoint from every other `n`.
 fn deck_at(n: usize) -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     playable()[n * size..(n + 1) * size].to_vec()
@@ -69,19 +59,12 @@ struct Account {
     trio: String,
 }
 
-/// An active account owning every card, with three saved decks and a trio of them.
 async fn account(app: &Arc<App>, n: u32) -> Account {
     let id = uuid(n);
     let user_id = format!("user-{n}");
-    fake(app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
+    fake(app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
     let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    let rows: Vec<Value> = playable()
-        .iter()
-        .map(|card| json!({ "cardId": card, "quantity": 1 }))
-        .collect();
+    let rows: Vec<Value> = playable().iter().map(|card| json!({ "cardId": card, "quantity": 1 })).collect();
     let entries: Vec<CollectionEntry> = from(Value::Array(rows));
     store!(app, t => t.collection_upsert_quantities(&id, &entries).await.expect("collection.upsertQuantities"));
     let base = n * 10;
@@ -122,7 +105,6 @@ async fn account(app: &Arc<App>, n: u32) -> Account {
     Account { id, token, trio }
 }
 
-/// `count` accounts on a fresh app with no fixtures.
 async fn accounts(count: u32) -> (Arc<App>, Vec<Account>) {
     jackioh_cards::register_all();
     let app = empty_test_app().await;
@@ -138,67 +120,31 @@ async fn post(app: &Arc<App>, who: &Account, path: &str, body: Value) -> (u16, V
     (status, body)
 }
 
-/// A room of `kind` the host opens; answers its code.
 async fn open(app: &Arc<App>, host: &Account, kind: Kind) -> String {
     let (status, body) = match kind {
         Kind::Match => post(app, host, "/api/rooms", json!({ "mode": "random" })).await,
-        Kind::Series => {
-            post(
-                app,
-                host,
-                "/api/rooms",
-                json!({ "mode": "bo3", "trioId": host.trio }),
-            )
-            .await
-        }
+        Kind::Series => post(app, host, "/api/rooms", json!({ "mode": "bo3", "trioId": host.trio })).await,
         Kind::Duos => {
-            post(
-                app,
-                host,
-                "/api/duos/rooms",
-                json!({ "difficulty": "easy", "random": true }),
-            )
-            .await
+            post(app, host, "/api/duos/rooms", json!({ "difficulty": "easy", "random": true })).await
         }
     };
     assert!(status == 200 || status == 201, "{kind:?}: {status} {body}");
     body["code"].as_str().expect("a room code").to_string()
 }
 
-/// `who` joins the room of `kind` under `code`.
 async fn join(app: &Arc<App>, who: &Account, kind: Kind, code: &str) -> (u16, Value) {
     match kind {
-        Kind::Match => {
-            post(
-                app,
-                who,
-                &format!("/api/rooms/{code}/join"),
-                json!({ "mode": "random" }),
-            )
-            .await
-        }
+        Kind::Match => post(app, who, &format!("/api/rooms/{code}/join"), json!({ "mode": "random" })).await,
         Kind::Series => {
-            post(
-                app,
-                who,
-                &format!("/api/rooms/{code}/join"),
-                json!({ "mode": "bo3", "trioId": who.trio }),
-            )
-            .await
+            post(app, who, &format!("/api/rooms/{code}/join"), json!({ "mode": "bo3", "trioId": who.trio }))
+                .await
         }
         Kind::Duos => {
-            post(
-                app,
-                who,
-                &format!("/api/duos/rooms/{code}/join"),
-                json!({ "random": true }),
-            )
-            .await
+            post(app, who, &format!("/api/duos/rooms/{code}/join"), json!({ "random": true })).await
         }
     }
 }
 
-/// Whether nobody has claimed the room: the join that lost wrote nothing.
 async fn unclaimed(app: &Arc<App>, kind: Kind, code: &str) -> bool {
     match kind {
         Kind::Match | Kind::Series => store!(app, t => t
@@ -218,27 +164,13 @@ async fn unclaimed(app: &Arc<App>, kind: Kind, code: &str) -> bool {
     }
 }
 
-/// Every game the store holds live: 1v1 matches, series not over, co-op matches not ended.
 async fn games(app: &App) -> usize {
     let data = fake(app);
     let data = data.lock().await;
     let tables = &data.tables;
-    tables
-        .matches
-        .iter()
-        .filter(|row| row.status == MatchStatus::Live)
-        .count()
-        + tables
-            .series
-            .iter()
-            .filter(|row| row.status != SeriesStatus::Over)
-            .count()
-        + tables
-            .duos
-            .matches
-            .iter()
-            .filter(|row| row.ended_at.is_none())
-            .count()
+    tables.matches.iter().filter(|row| row.status == MatchStatus::Live).count()
+        + tables.series.iter().filter(|row| row.status != SeriesStatus::Over).count()
+        + tables.duos.matches.iter().filter(|row| row.ended_at.is_none()).count()
 }
 
 async fn in_match(app: &Arc<App>, profile_id: &str) -> Option<String> {
@@ -250,8 +182,8 @@ async fn in_match(app: &Arc<App>, profile_id: &str) -> Option<String> {
         .in_match_id)
 }
 
-/// The rival door: on the first `method` the store is asked, inside the first door's transaction,
-/// `rival` runs against the app's ledger, and its answer is kept for the test to read.
+/// The rival door: on the first `method` the store is asked, inside the first door's transaction, `rival`
+/// runs against the app's ledger, and its answer is kept for the test.
 async fn rival_at<T: Send + 'static>(
     app: &Arc<App>,
     method: &'static str,
@@ -277,14 +209,10 @@ async fn clear_rival(app: &Arc<App>) {
     fake(app).lock().await.before_call = None;
 }
 
-/// The rival's reservation, refused on `profile`.
 fn refused_on<T>(answer: &Arc<Mutex<Option<Result<T, Taken>>>>, profile: &str) -> Seat {
     match answer.lock().expect("the rival's answer").take() {
         Some(Err(taken)) => {
-            assert_eq!(
-                taken.profile, profile,
-                "the rival is refused on the profile both doors want"
-            );
+            assert_eq!(taken.profile, profile, "the rival is refused on the profile both doors want");
             taken.seat
         }
         Some(Ok(_)) => panic!("the rival reserved a seat the first door holds"),
@@ -292,7 +220,7 @@ fn refused_on<T>(answer: &Arc<Mutex<Option<Result<T, Taken>>>>, profile: &str) -
     }
 }
 
-// #1498's interleavings
+// Interleavings
 
 #[tokio::test]
 async fn r1523000_two_guests_join_one_hosts_two_rooms() {
@@ -300,37 +228,26 @@ async fn r1523000_two_guests_join_one_hosts_two_rooms() {
         for second in KINDS {
             let case = format!("{first:?} then {second:?}");
             let (app, people) = accounts(3).await;
-            let [host, guest, rival] = &people[..] else {
-                unreachable!()
-            };
+            let [host, guest, rival] = &people[..] else { unreachable!() };
             let a = open(&app, host, first).await;
             let b = open(&app, host, second).await;
 
             let (rival_id, host_id) = (rival.id.clone(), host.id.clone());
             let answer = rival_at(&app, "seats.fence", move |seats| {
-                seats
-                    .reserve(&[&rival_id, &host_id], rival_seat(second))
-                    .map(drop)
+                seats.reserve(&[&rival_id, &host_id], rival_seat(second)).map(drop)
             })
             .await;
             let (status, body) = join(&app, guest, first, &a).await;
             assert_eq!(status, 200, "{case}: {body}");
             clear_rival(&app).await;
             let pending = refused_on(&answer, &host.id);
-            assert_eq!(
-                kind_of(&pending),
-                first,
-                "{case}: the host's seat was the first join's"
-            );
+            assert_eq!(kind_of(&pending), first, "{case}: the host's seat was the first join's");
             assert_eq!(games(&app).await, 1, "{case}: one live game");
 
             let (status, body) = join(&app, rival, second, &b).await;
             assert_eq!(status, 409, "{case}: {body}");
             assert_eq!(body["error"]["code"], "conflict", "{case}: {body}");
-            assert!(
-                unclaimed(&app, second, &b).await,
-                "{case}: the losing join claimed nothing"
-            );
+            assert!(unclaimed(&app, second, &b).await, "{case}: the losing join claimed nothing");
             assert_eq!(games(&app).await, 1, "{case}: still one live game");
             assert_eq!(app.seats.of(&rival.id), None, "{case}");
             assert_eq!(in_match(&app, &rival.id).await, None, "{case}");
@@ -344,17 +261,13 @@ async fn r1523000_one_person_joins_two_rooms_at_once() {
         for second in KINDS {
             let case = format!("{first:?} then {second:?}");
             let (app, people) = accounts(3).await;
-            let [person, one, other] = &people[..] else {
-                unreachable!()
-            };
+            let [person, one, other] = &people[..] else { unreachable!() };
             let a = open(&app, one, first).await;
             let b = open(&app, other, second).await;
 
             let (person_id, other_id) = (person.id.clone(), other.id.clone());
             let answer = rival_at(&app, "seats.fence", move |seats| {
-                seats
-                    .reserve(&[&person_id, &other_id], rival_seat(second))
-                    .map(drop)
+                seats.reserve(&[&person_id, &other_id], rival_seat(second)).map(drop)
             })
             .await;
             let (status, joined) = join(&app, person, first, &a).await;
@@ -369,35 +282,23 @@ async fn r1523000_one_person_joins_two_rooms_at_once() {
             let details = &body["error"]["details"];
             match first {
                 Kind::Match => assert_eq!(*details, Value::Null, "{case}: {body}"),
-                Kind::Series => assert_eq!(
-                    *details,
-                    json!({ "seriesId": joined["seriesId"] }),
-                    "{case}: {body}"
-                ),
-                Kind::Duos => assert_eq!(
-                    *details,
-                    json!({ "duosMatchId": joined["matchId"] }),
-                    "{case}: {body}"
-                ),
+                Kind::Series => {
+                    assert_eq!(*details, json!({ "seriesId": joined["seriesId"] }), "{case}: {body}")
+                }
+                Kind::Duos => {
+                    assert_eq!(*details, json!({ "duosMatchId": joined["matchId"] }), "{case}: {body}")
+                }
             }
-            assert!(
-                unclaimed(&app, second, &b).await,
-                "{case}: the losing join claimed nothing"
-            );
+            assert!(unclaimed(&app, second, &b).await, "{case}: the losing join claimed nothing");
             assert_eq!(games(&app).await, 1, "{case}: still one live game");
         }
     }
 }
 
-/// An open ticket written through the store, as a race leaves it: rating 1000, enqueued now, its
-/// deck or trio frozen.
 async fn write_ticket(app: &Arc<App>, id: &str, profile_id: &str, mode: &str) {
     let frozen = |n: usize| json!({ "name": format!("deck {n}"), "cards": deck_at(n) });
     let (deck, trio) = match mode {
-        "bo3" => (
-            json!([]),
-            json!({ "name": "trio", "decks": [frozen(0), frozen(1), frozen(2)] }),
-        ),
+        "bo3" => (json!([]), json!({ "name": "trio", "decks": [frozen(0), frozen(1), frozen(2)] })),
         _ => (json!(deck_at(0)), Value::Null),
     };
     let ticket = json!({
@@ -415,7 +316,6 @@ async fn write_ticket(app: &Arc<App>, id: &str, profile_id: &str, mode: &str) {
     store!(app, t => t.tickets_insert(&from(ticket)).await.expect("tickets.insert"));
 }
 
-/// The seat the sweep's pair start reserves for a ticket of `mode`.
 fn sweep_seat(mode: &str) -> Seat {
     match mode {
         "bo3" => rival_seat(Kind::Series),
@@ -429,18 +329,14 @@ async fn r1523000_a_join_beats_the_sweep_pairing_its_owners_ticket() {
         for kind in KINDS {
             let case = format!("a {mode} ticket, a {kind:?} room");
             let (app, people) = accounts(3).await;
-            let [owner, opponent, host] = &people[..] else {
-                unreachable!()
-            };
+            let [owner, opponent, host] = &people[..] else { unreachable!() };
             write_ticket(&app, "t-owner", &owner.id, mode).await;
             write_ticket(&app, "t-opponent", &opponent.id, mode).await;
             let code = open(&app, host, kind).await;
 
             let (owner_id, opponent_id) = (owner.id.clone(), opponent.id.clone());
             let answer = rival_at(&app, "seats.fence", move |seats| {
-                seats
-                    .reserve(&[&owner_id, &opponent_id], sweep_seat(mode))
-                    .map(drop)
+                seats.reserve(&[&owner_id, &opponent_id], sweep_seat(mode)).map(drop)
             })
             .await;
             let (status, body) = join(&app, owner, kind, &code).await;
@@ -462,14 +358,12 @@ async fn r1523000_the_sweep_pair_start_refuses_when_a_seat_was_taken_mid_flight(
         for kind in KINDS {
             let case = format!("a {mode} pair, a {kind:?} seat");
             let (app, people) = accounts(2).await;
-            let [owner, opponent] = &people[..] else {
-                unreachable!()
-            };
+            let [owner, opponent] = &people[..] else { unreachable!() };
             write_ticket(&app, "t-owner", &owner.id, mode).await;
             write_ticket(&app, "t-opponent", &opponent.id, mode).await;
 
-            // A door that reserved and committed the owner's seat between the sweep's read and its
-            // pair start, as a co-op join landing then does.
+            // A door that reserved and committed the owner's seat between the sweep's read and its pair
+            // start, as a co-op join landing then does.
             let owner_id = owner.id.clone();
             let answer = rival_at(&app, "tickets.claimPair", move |seats| {
                 seats.reserve(&[&owner_id], rival_seat(kind)).map(Lease::commit)
@@ -489,10 +383,7 @@ async fn r1523000_the_sweep_pair_start_refuses_when_a_seat_was_taken_mid_flight(
             let data = fake(&app);
             let data = data.lock().await;
             assert!(data.tables.matches.is_empty(), "{case}: no match");
-            assert!(
-                data.tables.reserved.is_empty(),
-                "{case}: the claim's skeleton is gone"
-            );
+            assert!(data.tables.reserved.is_empty(), "{case}: the claim's skeleton is gone");
             assert!(data.tables.series.is_empty(), "{case}: no series");
             drop(data);
             assert_eq!(in_match(&app, &owner.id).await, None, "{case}");
@@ -505,25 +396,17 @@ async fn r1523000_the_sweep_pair_start_refuses_when_a_seat_was_taken_mid_flight(
 
 // Boot, reconcile and the fence
 
-/// A new process over `app`'s store, its ledger booted as `serve` boots it.
 async fn restart(app: &Arc<App>) -> Arc<App> {
-    let restarted = test_app_with(TestAppOptions {
-        db: Some(app.db.clone()),
-        ..TestAppOptions::default()
-    })
-    .await;
-    jackioh_server::seats::boot(&restarted)
-        .await
-        .expect("the seat ledger boots");
+    let restarted =
+        test_app_with(TestAppOptions { db: Some(app.db.clone()), ..TestAppOptions::default() }).await;
+    jackioh_server::seats::boot(&restarted).await.expect("the seat ledger boots");
     restarted
 }
 
 #[tokio::test]
 async fn r1523000_a_restart_rebuilds_the_seats_of_a_live_co_op_match_and_a_series() {
     let (app, people) = accounts(4).await;
-    let [host, guest, conquest_host, conquest_guest] = &people[..] else {
-        unreachable!()
-    };
+    let [host, guest, conquest_host, conquest_guest] = &people[..] else { unreachable!() };
     let code = open(&app, host, Kind::Duos).await;
     assert_eq!(join(&app, guest, Kind::Duos, &code).await.0, 200);
     let code = open(&app, conquest_host, Kind::Series).await;
@@ -533,27 +416,14 @@ async fn r1523000_a_restart_rebuilds_the_seats_of_a_live_co_op_match_and_a_serie
     let ids: Vec<String> = people.iter().map(|person| person.id.clone()).collect();
     let seats_on = |app: &Arc<App>| -> Vec<Option<Seat>> { ids.iter().map(|id| app.seats.of(id)).collect() };
 
-    // During the series' pick phase.
     let before = seats_on(&app);
     assert!(matches!(before[0], Some(Seat::Duos(_))), "{before:?}");
-    assert_eq!(
-        before[2],
-        Some(Seat::Series {
-            id: series_id.clone(),
-            game: None
-        })
-    );
+    assert_eq!(before[2], Some(Seat::Series { id: series_id.clone(), game: None }));
     let picking = restart(&app).await;
     assert_eq!(seats_on(&picking), before);
 
-    // After both picks the restarted process starts game 1.
     for (person, n) in [(conquest_host, 3), (conquest_guest, 4)] {
-        let token = add_user(
-            &picking,
-            &format!("user-{n}"),
-            &format!("user-{n}@example.test"),
-            true,
-        );
+        let token = add_user(&picking, &format!("user-{n}"), &format!("user-{n}@example.test"), true);
         let (status, _headers, body) = call(
             &picking,
             "POST",
@@ -578,16 +448,13 @@ async fn r1523000_a_restart_rebuilds_the_seats_of_a_live_co_op_match_and_a_serie
 async fn r1523000_a_seat_whose_ending_skipped_its_release_is_freed_within_one_reaper_tick() {
     let logs = record_logs();
     let (app, people) = accounts(2).await;
-    let [host, guest] = &people[..] else {
-        unreachable!()
-    };
+    let [host, guest] = &people[..] else { unreachable!() };
     let code = open(&app, host, Kind::Match).await;
     let (status, joined) = join(&app, guest, Kind::Match, &code).await;
     assert_eq!(status, 200, "{joined}");
     let match_id = joined["matchId"].as_str().expect("a match id").to_string();
     assert_eq!(app.seats.of(&host.id), Some(Seat::Match(match_id.clone())));
 
-    // The match ends in the store with no release: no actor wrote it.
     app.matches.stop(&match_id).await;
     store!(app, t => t.matches_finish(&match_id, now_ms()).await.expect("matches.finish"));
     for person in [host, guest] {
@@ -615,10 +482,7 @@ async fn r1523000_reconcile_adopts_a_seat_the_ledger_lacks() {
 
     jackioh_server::seats::reconcile(&app).await;
 
-    assert_eq!(
-        app.seats.of(&person.id),
-        Some(Seat::Match("elsewhere".to_string()))
-    );
+    assert_eq!(app.seats.of(&person.id), Some(Seat::Match("elsewhere".to_string())));
     assert_eq!(logs.named("seats.drift").len(), 1);
 }
 
@@ -626,18 +490,12 @@ async fn r1523000_reconcile_adopts_a_seat_the_ledger_lacks() {
 async fn r1523000_a_claim_on_the_old_epoch_writes_nothing() {
     for kind in KINDS {
         let (app, people) = accounts(2).await;
-        let [host, guest] = &people[..] else {
-            unreachable!()
-        };
+        let [host, guest] = &people[..] else { unreachable!() };
         let code = open(&app, host, kind).await;
 
         // A newer server boots while the join is in flight: its epoch lands between the join's read
         // of the room and its claim.
-        let read = if kind == Kind::Duos {
-            "duos.rooms.get"
-        } else {
-            "rooms.get"
-        };
+        let read = if kind == Kind::Duos { "duos.rooms.get" } else { "rooms.get" };
         let fired = AtomicBool::new(false);
         fake(&app).lock().await.before_call = Some(Arc::new(move |called: &str, tables: &mut FakeTables| {
             if called == read && !fired.swap(true, Ordering::SeqCst) {
@@ -663,9 +521,7 @@ async fn r1523000_a_claim_on_the_old_epoch_writes_nothing() {
 async fn r1523000_a_sweep_on_the_old_epoch_claims_no_pair() {
     for mode in ["bo1", "bo3"] {
         let (app, people) = accounts(2).await;
-        let [owner, opponent] = &people[..] else {
-            unreachable!()
-        };
+        let [owner, opponent] = &people[..] else { unreachable!() };
         write_ticket(&app, "t-owner", &owner.id, mode).await;
         write_ticket(&app, "t-opponent", &opponent.id, mode).await;
         // A newer server has booted: the old one's sweep still runs until it is stopped.
@@ -679,12 +535,7 @@ async fn r1523000_a_sweep_on_the_old_epoch_claims_no_pair() {
         let data = fake(&app);
         let data = data.lock().await;
         for ticket in &data.tables.tickets {
-            assert_eq!(
-                ticket.status,
-                TicketStatus::Open,
-                "{mode}: {} stays open",
-                ticket.id
-            );
+            assert_eq!(ticket.status, TicketStatus::Open, "{mode}: {} stays open", ticket.id);
             assert_eq!(ticket.match_id, None, "{mode}: {} names no match", ticket.id);
         }
         assert!(data.tables.ticket_claims.is_empty(), "{mode}: no claim");

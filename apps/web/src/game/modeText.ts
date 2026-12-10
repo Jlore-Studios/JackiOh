@@ -23,7 +23,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // #24 Efficiency Dividend.
   "core-024": {
-    damage: { label: "Deal X damage", detail: "Deal X damage." },
+    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage to a Unit." },
     heal: { label: "Heal {heal}X", detail: "Heal a target by {heal} times X." },
     mana: { label: "Mana next turn", detail: "Gain X mana next turn." },
   },
@@ -50,11 +50,11 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     enemy: { label: "Enemy permanents", detail: "Destroy every enemy permanent." },
     all: { label: "All permanents", detail: "Destroy every permanent on both sides." },
   },
-  // C+ #40 Appropriations (X spell): the effects the Discover menu shows, X filled in on play; ⌊ ⌋ rounds down (R4154105, R4666000).
+  // C+ #40 Appropriations (X spell): the effects the Discover menu shows, X filled in on play; ⌊ ⌋ rounds down (R4154105, R4666000, R5700000).
   "classicplus-040": {
-    Military: { label: "Military", detail: "Your Units on the field and in your hand get +(2X−2) Attack and Rush." },
+    Military: { label: "Military", detail: "Your Units on the field and in your hand get +(X−1) Attack and Rush." },
     Education: { label: "Education", detail: "Shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. They have Cast on draw." },
-    Culture: { label: "Culture", detail: "Each card on your field, in your hand and in your deck has a 6X% chance to become Radiant." },
+    Culture: { label: "Culture", detail: "Each card on your field, in your hand and in your deck has an 8X% chance to become Radiant." },
     Healthcare: { label: "Healthcare", detail: "Your Units on the field and in your hand get +(2X−2) Health and Armor X." },
   },
   // C+ #7 The House: the twin is the Activate's mode (R1704002).
@@ -260,6 +260,18 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
       detail: "Summon the Tools of Cremation: after you play the leftmost card in your hand, give random cards in your graveyard Flashback.",
     },
   },
+  // S++ #19 Icy Heart's Activate (#5689).
+  "stinkyscapeplusplus-019": {
+    "Freeze a Unit": { label: "Freeze", detail: "Freeze a Unit." },
+    "Allure a Frozen enemy Unit": { label: "Allure", detail: "Allure a Frozen enemy Unit." },
+  },
+  // S++ #40 Mencion Stronghold (radiant): the stance your Units take as it is played and at the start of each turn.
+  "stinkyscapeplusplus-040": {
+    "Immune to Spells": { label: "Immune to Spells", detail: "Your Units have Immune to Spells." },
+    "Armor 10": { label: "Armor 10", detail: "Your Units have Armor 10." },
+    Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
+    Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
+  },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {
@@ -348,9 +360,9 @@ function combatKeywords(): Record<string, ModeText> {
 export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText>>>> = {
   // C+ #40 Appropriations, radiant.
   "classicplus-040": {
-    Military: { label: "Military", detail: "Your Units on the field and in your hand get +(4X−3) Attack and Rush." },
+    Military: { label: "Military", detail: "Your Units on the field and in your hand get +(3X−3) Attack and Rush." },
     Education: { label: "Education", detail: "Shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. They have Cast on draw." },
-    Culture: { label: "Culture", detail: "Each card on your field, in your hand and in your deck has a 16X% chance to become Radiant." },
+    Culture: { label: "Culture", detail: "Each card on your field, in your hand and in your deck has a 20X% chance to become Radiant." },
     Healthcare: { label: "Healthcare", detail: "Your Units on the field and in your hand get +(5X−1) Health and Armor 2X." },
   },
   // C+ #7 The House, radiant: the twins it summons are Radiant.
@@ -367,7 +379,7 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
   "meditative-098": lanes("Lock the other four lanes until the start of your next turn. This turn, Book of Buff is cast on each card you put into this one."),
   // #24 Efficiency Dividend, radiant (§8 #24, R275).
   "core-024": {
-    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage." },
+    damage: { label: "Deal {damage}X damage", detail: "Deal {damage}X damage to a Unit." },
     heal: { label: "Heal {heal}X", detail: "Heal a target by {heal} times X." },
     mana: { label: "Mana next turn", detail: "Gain X plus 1 mana next turn." },
   },

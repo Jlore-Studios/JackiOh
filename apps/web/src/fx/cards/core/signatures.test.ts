@@ -35,13 +35,13 @@ import { CARD_RECIPES } from "../bespoke.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { FX_CARD_TABLE, isSignature } from "../tables.ts";
 import { SILAS_SIDE_TINTS } from "./sillySilas.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const I = FX_INTENSITY_SCALE.normal;
 const HIDDEN = "hidden";
 /** The ten, in catalog order: #52 Silly Silas to #99 Craft a Card. */
 const CORE_SIGNATURES = ["core-052", "core-083", "core-085", "core-087", "core-093", "core-095", "core-096", "core-097", "core-098", "core-099"] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const CENTRE = tid(testid.board, FX_CENTER);
 
 /** As the board resolves an entrance: the card's type and rarity, a token's the one it prints (B2.5). */

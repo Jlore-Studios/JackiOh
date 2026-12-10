@@ -4,19 +4,12 @@ import type { AssaultUpgrade } from "./AssaultUpgrade";
 import type { DeckMark } from "./DeckMark";
 import type { Handicap } from "./Handicap";
 
-/**
- * IA2: one level of the day: its enemy, deck, marks, handicap and escalations ([[R4579000]]).
- */
 export type AssaultLevel = { level: number, enemy: string, doctrine: string | null, commander: string | null, 
 /**
- * What this level added: nothing on level 1, one escalation on a normal level, a card step
- * and an upgrade on a Commander level.
+ * What this level added: nothing on level 1, one escalation on a normal level, a card step and an
+ * upgrade on a Commander level.
  */
-escalations: Array<AssaultEscalation>, 
-/**
- * Everything held at this level, the kinds with stacks above 0 in table order.
- */
-upgrades: Array<AssaultUpgrade>, 
+escalations: Array<AssaultEscalation>, upgrades: Array<AssaultUpgrade>, 
 /**
  * Its deck's Common, Rare, Epic, Legendary and Mythic counts: the level's slots ([[R4579000]]).
  */

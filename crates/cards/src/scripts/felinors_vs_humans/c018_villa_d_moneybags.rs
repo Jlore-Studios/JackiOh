@@ -1,35 +1,33 @@
-//! SPEC §8.14 FvH #18 Villa-D Moneybags ((4) Unit, Human, Epic; 4/4 → 8/8; (3) until issue #5482, card
-//! data), a card of the Felinors vs Humans set (R5235000).
-//!   Base:    "Cry: Raise your max mana's cap by {cap} for the rest of the game. Add {cards} random cards of
-//!            (5) Cost or more to your hand." (2, 2)
-//!   Radiant: the same with {cap} 4 and random Radiant cards.
-//!
-//! Cry (R1): `raise_mana_cap` of the declared `cap` (R5237003): the cap goes 4 → 6 (Radiant 8), so max mana
-//! keeps growing a crystal a turn past 4, no mana now; two Moneybags stack, and a handicapped seat's cap
-//! rises from its own (FV2 #18). Then `add_random_from_catalog` of `cards` non-token cards of any type
-//! printed (5) or more, Radiant on the Radiant face; a full hand burns the rest (R317). Both numbers are
-//! read at the Cry (R1748000).
+//! SPEC §8.14 FvH #18 Villa-D Moneybags (R5235000).
+//! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past 4, no mana
+//! now; two Moneybags stack, and a handicapped seat's cap rises from its own. Then `add_random_from_catalog`
+//! of `cards` non-token cards printed (5) or more, Radiant on the Radiant face; a full hand burns the rest
+//! (R317). Both numbers are read at the Cry (R1748000). Overload: `next_turn_mana` of `mana` (R5691004).
 
-use jackioh_engine::effects::{add_random_from_catalog, raise_mana_cap};
+use jackioh_engine::effects::{add_random_from_catalog, next_turn_mana, raise_mana_cap};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-018";
 
-/// "of (5) Cost or more": the pool's printed price floor, a printed threshold (R1748003).
+/// The pool's printed price floor (R1748003).
 const MIN_COST: i32 = 5;
 
-/// One face; `radiant` is the face the added cards arrive on.
-fn face(radiant: bool) -> Script {
+/// One face; `overload`: whether the Cry carries the Overload (R5691004).
+fn face(radiant: bool, overload: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            vec![
+            let mut effects = vec![
                 raise_mana_cap(json_as(json!({ "amount": param(&*ctx, "cap") }))),
                 add_random_from_catalog(json_as(json!({
                     "query": { "costRange": { "min": MIN_COST } },
                     "count": param(&*ctx, "cards"),
                     "radiant": radiant,
                 }))),
-            ]
+            ];
+            if overload {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+            }
+            effects
         })),
         ..Script::default()
     }
@@ -37,25 +35,32 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 
-// FvH #18 Villa-D Moneybags — SPEC §8.14 row 18 (R5237003, R1748000, R317).
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ID, MIN_COST};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use super::{ID, MIN_COST, script_before_5691};
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
+    /// The Moneybags' own price (R5691005; (4) since R5482008 until issue #5691).
+    const COST: i32 = 3;
+    /// Its Overload, the declared `mana` (R5691004).
+    const OVERLOAD: i32 = 3;
+    /// A seat's mana cap below `MAX_MANA` (R181).
+    const HANDICAP_CAP: i32 = 2;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    /// The Moneybags' own (4), (3) until issue #5482 (R5482008).
-    const COST: i32 = 4;
-
-    /// p1 holds the Moneybags (`radiant` its face) and nothing else; `mana` p1's current mana.
+    /// p1 holds only the Moneybags, with `mana` current mana.
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
         weapon_board(
             seed,
@@ -74,7 +79,7 @@ mod tests {
             .collect()
     }
 
-    /// The cards the Cry added: p1's whole hand, each a non-token printed (5) or more, on `radiant`.
+    /// p1's whole hand, each a non-token printed (5) or more, on `radiant`.
     fn expect_added(s: &Scenario, count: usize, radiant: bool) {
         let added = s.hand(P1);
         assert_eq!(added.len(), count);
@@ -127,6 +132,84 @@ mod tests {
             assert_eq!(s.state().players[P1].mana_cap_bonus, Some(3));
             expect_added(&s, 3, false);
         }
+    }
+
+    /// R5237003: p1's seat capped at `HANDICAP_CAP`, so the cap rises from there.
+    fn handicapped_cap_rises(radiant: bool, raise: i32) {
+        let mut s = moneybags("fvh018-handicap", radiant, MAX_MANA);
+        s.state_mut().players.p1.handicap = Some(Handicap {
+            mana_cap: HANDICAP_CAP,
+            ..HUMAN_HANDICAP
+        });
+        s.play(ID, json!({}));
+        assert_eq!(
+            jackioh_engine::mana::mana_cap_of(&s.state().players.p1),
+            HANDICAP_CAP + raise
+        );
+        let maxes = maxes(&mut s, 3);
+        assert_eq!(
+            maxes.last(),
+            Some(&(HANDICAP_CAP + raise)),
+            "radiant {radiant}: {maxes:?}"
+        );
+    }
+
+    /// R440: the opponent's view names none of the cards added; p1's names each.
+    fn hidden_from_the_opponent(radiant: bool) {
+        let mut s = moneybags("fvh018-hidden", radiant, MAX_MANA);
+        s.play(ID, json!({}));
+        let theirs = js(&s.view(P2)).to_string();
+        let mine = js(&s.view(P1)).to_string();
+        for card in nonempty(s.hand(P1), "the added cards") {
+            assert!(
+                !theirs.contains(&card.def_id),
+                "radiant {radiant}: p2 sees {}",
+                card.def_id
+            );
+            assert!(
+                mine.contains(&card.def_id),
+                "radiant {radiant}: p1 sees {}",
+                card.def_id
+            );
+        }
+    }
+
+    #[test]
+    fn r5237003_a_handicapped_seats_cap_rises_from_its_own_on_both_faces() {
+        handicapped_cap_rises(false, 2);
+        handicapped_cap_rises(true, 4);
+    }
+
+    #[test]
+    fn r440_the_added_cards_are_hidden_from_the_opponent_on_both_faces() {
+        for radiant in [false, true] {
+            hidden_from_the_opponent(radiant);
+        }
+    }
+
+    #[test]
+    fn r5691004_both_faces_cry_overloads_3() {
+        for radiant in [false, true] {
+            let mut s = moneybags("fvh018-overload", radiant, MAX_MANA);
+            s.play(ID, json!({}));
+            next_turn_of(&mut s, P1);
+            let max = max_mana_of(s.state(), P1);
+            s.expect_mana(P1, max - OVERLOAD);
+            next_turn_of(&mut s, P1);
+            let max = max_mana_of(s.state(), P1);
+            s.expect_mana(P1, max);
+        }
+    }
+
+    #[test]
+    fn r5691004_the_script_kept_before_issue_5691_has_no_overload() {
+        crate::under_kept(ID, script_before_5691(), || {
+            let mut s = moneybags("fvh018-overload-kept", false, MAX_MANA);
+            s.play(ID, json!({}));
+            next_turn_of(&mut s, P1);
+            let max = max_mana_of(s.state(), P1);
+            s.expect_mana(P1, max);
+        });
     }
 
     mod radiant {

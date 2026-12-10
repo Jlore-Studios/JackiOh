@@ -1,10 +1,7 @@
-//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768, issue #508): a finished game folded once,
-//! then any seat's view at any step, a page at a time.
-//!
-//! `replay::replay_open` checks the game's log against its catalog version and its recorded final
-//! hash and answers `ReplayOpen`; `replay::replay_page` reads steps out of the `ReplayCheckpoints`
-//! it handed back. Step 0 is the state after `begin_game`, step k the state after the k-th action
-//! `reduce` accepted. A step is `view_for(state_k, seat)` and nothing else (R97).
+//! What a replay shows (SPEC §9.2, §9.3, §10.8, R768): a finished game folded once, then any seat's view at
+//! any step, a page at a time. `replay::replay_open` checks the log's catalog version and final hash;
+//! `replay::replay_page` reads steps from the `ReplayCheckpoints`. Step k is `view_for(state_k, seat)` after
+//! the k-th accepted action and nothing else (R97).
 
 use serde::{Deserialize, Serialize};
 
@@ -16,14 +13,14 @@ use crate::wire::view::PlayerView;
 string_union! {
     /// R768: why a replay is refused, with no step given.
     pub enum ReplayRefusal {
-        /// The game was played on a catalog version this build neither is nor carries (R767000).
+        /// A catalog version this build neither is nor carries (R767000).
         EarlierPatch = "earlier_patch",
-        /// The log folds to another final hash than the one recorded: a rule has changed since.
+        /// The log folds to another final hash than recorded: a rule changed.
         RulesChanged = "rules_changed"
     }
 }
 
-/// R768: what a finished game recorded about itself, which its replay is held to.
+/// R768: what a finished game recorded, which its replay must match.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -38,12 +35,9 @@ pub struct ReplayRecord {
     pub final_hash: String,
 }
 
-/// R768: an opened replay's folded log. `states[i]` is the state at step `i * REPLAY_CHECKPOINT_EVERY`
-/// and `accepted` the log's accepted actions, so any step is at most `REPLAY_CHECKPOINT_EVERY`
-/// `reduce` calls from a state held here.
-///
-/// It holds whole states, hidden cards included: only the server or the practice worker may hold
-/// one, and what leaves them is a `ReplayStep`'s `view_for` (CLAUDE.md rule 7).
+/// R768: an opened replay's folded log; `states[i]` is step `i * REPLAY_CHECKPOINT_EVERY`, so any step is
+/// that many `reduce` calls away at most. It holds hidden cards: only the server or the practice worker may
+/// hold one (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -52,11 +46,11 @@ pub struct ReplayRecord {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayCheckpoints {
-    /// The log's actions `reduce` accepted, in order; a refused one is not here.
+    /// The accepted actions, in order.
     pub accepted: Vec<Action>,
-    /// The state every `REPLAY_CHECKPOINT_EVERY` accepted actions, step 0's first.
+    /// The state every `REPLAY_CHECKPOINT_EVERY` accepted actions, from step 0.
     pub states: Vec<GameState>,
-    /// R767000: the shipped catalog version the log was folded under; absent for the build's own.
+    /// R767000: the shipped catalog version folded under; absent for the build's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub catalog_version: Option<String>,
@@ -71,7 +65,7 @@ pub struct ReplayCheckpoints {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ReplayOpen {
-    /// The log folds to the recorded hash on this build's catalog: `steps` steps, `0..steps`.
+    /// The log folds to the recorded hash on this build's catalog: steps `0..steps`.
     Ready {
         steps: usize,
         checkpoints: ReplayCheckpoints,
@@ -89,7 +83,7 @@ pub enum ReplayOpen {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct ReplayStep {
-    /// The step's index: 0 after `begin_game`, k after the k-th accepted action.
+    /// 0 after `begin_game`, k after the k-th accepted action.
     pub step: usize,
     /// The step's state's turn.
     pub turn: i32,
@@ -108,10 +102,8 @@ pub struct ReplayStep {
 pub struct ReplayPage {
     /// The first step asked for.
     pub from: usize,
-    /// The steps, in order: at most `REPLAY_PAGE_STEPS`, fewer at the last step or when the page
-    /// ended early at the `reduce` budget (the next page starts at `from + steps.len()`).
+    /// At most `REPLAY_PAGE_STEPS`, fewer at the last step or the `reduce` budget.
     pub steps: Vec<ReplayStep>,
-    /// The `reduce` calls the page made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no
-    /// counter, so the function reports it).
+    /// The `reduce` calls made, at most `REPLAY_CHECKPOINT_EVERY` (a pure crate keeps no counter).
     pub reduces: usize,
 }

@@ -1,0 +1,137 @@
+{
+  "seed": 4168,
+  "catalogVersion": "v0.7.0b",
+  "decks": [
+    [
+      "felinorsvshumans-017",
+      "classicplus-031",
+      "core-008",
+      "stinkyscapeplus-050",
+      "classic-002",
+      "classic-024",
+      "felinorsvshumans-016",
+      "classic-035",
+      "felinorsvshumans-133",
+      "infiniteassault-012",
+      "stinkyscapeplus-084",
+      "felinorsvshumans-024",
+      "classicplus-001",
+      "infiniteassault-161",
+      "infiniteassault-131",
+      "core-062",
+      "classicplus-036",
+      "infiniteassault-014",
+      "stinkyscape-007",
+      "infiniteassault-003",
+      "infiniteassault-116",
+      "infiniteassault-013",
+      "core-035",
+      "classic-027",
+      "core-031"
+    ],
+    [
+      "meditative-015",
+      "meditative-025",
+      "felinorsvshumans-002",
+      "meditative-027",
+      "classicplus-055",
+      "stinkyscapeplus-034",
+      "infiniteassault-123",
+      "stinkyscape-030",
+      "stinkyscapeplus-119",
+      "classic-058",
+      "meditativeplus-019",
+      "classicplus-024",
+      "classic-090",
+      "infiniteassault-139",
+      "meditativeplus-022",
+      "infiniteassault-070",
+      "infiniteassault-207",
+      "felinorsvshumans-051",
+      "stinkyscapeplus-023",
+      "meditative-073",
+      "infiniteassault-106",
+      "stinkyscapeplus-076",
+      "core-041",
+      "infiniteassault-231",
+      "meditative-085"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "stinkyscapeplus-123",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-184",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-239",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-067",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:meditative-094+felinorsvshumans-044",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscapeplus-153",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-011",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-094",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-092",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-056",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-046",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-048",
+        "radiant": false
+      },
+      {
+        "defId": "core-013",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-015",
+        "radiant": true
+      },
+      {
+        "defId": "classic-074",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-159",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:stinkyscape-100+felinorsvshumans-190",
+        "radiant": false
+      }
+    ]
+  ],
+  "endings": true,
+  "found": "super run 46177527178 (fuzz 1/4, the plain wave) on _staging b48a9b7 (issue #5344): step 53's C+ #31 Fusion Lab fused C #21 Turtinator into FvH #16.1 Travertine Stack, whose kept cost override of its printed (9999) the growth bound read as runaway growth (R5344002)"
+}

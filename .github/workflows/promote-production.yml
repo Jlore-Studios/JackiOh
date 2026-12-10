@@ -1,8 +1,9 @@
 # Moves production once a day by itself, and sooner on request, never past a red super run (#2750;
 # daily since 2026-11-03, the owners' call), taking its commits from the `_staging` branch (#3275, the
 # owners' call of 2026-11-05). promote-staging.yml moves `_staging` every two hours to main's newest
-# green commit. The daily promotion: when super.yml's daily run on `_staging` passes every gating job, the
-# script merges the commit it tested into production (through a pull request super does not run on
+# green commit, and each move starts super.yml's gating half there (#6016). The daily promotion: when a
+# run on `_staging` passes every gating job, without waiting on the report-only half, and production
+# has not moved in PROMOTE_EVERY_MINUTES, the script merges the commit it tested into production (through a pull request super does not run on
 # again) and deploys it to jackioh.com, the site and its game server together. A red run on
 # `_staging` is the night bot's to fix, before everything else it has queued (super.yml's `report`),
 # and production waits for the next run that passes. Sooner: someone comments `/promote` on the open
@@ -25,6 +26,8 @@
 #                      production issue (or on one a fresh issue took over from, which the script
 #                      opens weekly), from someone GitHub calls an owner, member or collaborator.
 #                      `/hold`, `/resume` and `/delay` are answered that there is nothing to hold.
+#                      comments.yml (#6031) listens for the comment and calls this (`workflow_call`),
+#                      which keeps the comment's event, payload and actor.
 #   workflow_run       a super run on staging that passed: the daily promotion. A finished super run on a
 #                      promotion pull request (`promote/*`): it merges when the run passed, and says so
 #                      on the issue when it did not. A green push-to-main CI run wakes it too, to bring
@@ -67,13 +70,27 @@
 # step 3). After the deploy it fetches the live site and checks it, then waits for the server to
 # report the commit. The server's own secrets are the Worker's (`wrangler secret put`,
 # apps/edge/README.md), never this repository's.
+#
+# A deploy that breaks the site rolls itself back (#6018, scripts/deploy-rollback.sh's header says
+# what decides). Before the deploy the job records what is live (the commit the server reports, the
+# Worker's version, the container's image) and runs the card statistics' check against it. When the
+# server never reports the deployed commit, or the statistics fail after the deploy having passed
+# before it, the job deploys the recorded commit again and opens "CI: production deploy rolled back"
+# for people (`human`, `priority:high`), which holds every promotion until a person closes it
+# (scripts/promote-production.sh, the hold): `_production` is not moved back, so the branch and the
+# site differ until then. Statistics failing before and after are the database's load, and a deploy
+# that carries a migration (a new file under crates/server/migrations/, which `release` applies
+# forward-only) is never rolled back by itself: either opens "CI: production deploy failed its live
+# check" instead, and the promotion's pull request names the migrations it carries.
 name: promote production
 
-# No `schedule` of its own: the daily promotion runs off super.yml's daily run on staging, whose
-# completion wakes this (`workflow_run`).
+# No `schedule` of its own: the daily promotion runs off the super runs on staging, whose completion
+# wakes this (`workflow_run`), and a run the rate cap held is promoted on a later wake-up (a green CI
+# run on main, the next super run).
 on:
-  issue_comment:
-    types: [created]
+  # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), which
+  # calls this with the comment's event, payload and actor, under its copy of the filter below.
+  workflow_call: {}
   workflow_run:
     workflows: [CI, super]
     types: [completed]
@@ -110,16 +127,9 @@ permissions:
 
 jobs:
   promote:
-    name: promote production
-    # A workflow_run fires for every completed CI or super run, and an issue_comment for every comment
-    # in the repository; only a green push to main, a passing super run on staging, a super run on a
-    # promotion pull request, or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
-    # scripts/promote-production.sh, which the test holds equal. The concurrency group is the job's,
-    # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
-    # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
-    # queue is made up by the next.
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      github.event_name == 'workflow_dispatch'
+      vars.PIPELINE_OWNER != 'false' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'success'
             && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
@@ -135,7 +145,15 @@ jobs:
           || contains(github.event.comment.body, '/skip-super') || contains(github.event.comment.body, '/cancel')
           || contains(github.event.comment.body, '/hold') || contains(github.event.comment.body, '/resume')
           || contains(github.event.comment.body, '/release') || contains(github.event.comment.body, '/unhold')
-          || contains(github.event.comment.body, '/delay')))
+          || contains(github.event.comment.body, '/delay'))))
+    name: promote production
+    # A workflow_run fires for every completed CI or super run, and an issue_comment for every comment
+    # in the repository; only a green push to main, a passing super run on staging, a super run on a
+    # promotion pull request, or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
+    # scripts/promote-production.sh, which the test holds equal. The concurrency group is the job's,
+    # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
+    # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
+    # queue is made up by the next.
     concurrency:
       group: promote-production
       cancel-in-progress: false
@@ -143,7 +161,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       promoted: ${{ steps.promote.outputs.promoted }}
+      refused: ${{ steps.token.outputs.refused }}
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       # The script pushes with the checkout's credentials. Moving production past a change to
       # .github/workflows is refused to the Actions token, so the bot's token (it has the `workflow`
       # scope) does the moving: here, and as PROMOTE_TOKEN below. The script's header says more.
@@ -165,21 +197,38 @@ jobs:
           # The issue a command is on: a production issue that a fresh one has since taken over from
           # (the script's ROTATE_DAYS) is still read, so a command left there is carried out.
           COMMENT_ISSUE: ${{ github.event.issue.number }}
+          # Six hours: the least time between two daily promotions, each a restart of production's
+          # server (the script's header, #6016). Under a day, the daily floor.
+          PROMOTE_EVERY_MINUTES: "360"
         run: bash scripts/promote-production.sh
 
   # What went live, onto the technical log (R1369000). Production's tip is the promotion's merge
   # commit: its second parent the main commit it brought in, its first the production before. The
   # range starts at the newest main commit production already held.
   technical-log:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (needs.promote.outputs.promoted == 'true') }}
     name: log what went live
     needs: promote
-    if: ${{ needs.promote.outputs.promoted == 'true' }}
     concurrency:
       group: patches-ship
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -252,11 +301,12 @@ jobs:
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: >-
+      vars.PIPELINE_OWNER != 'false' && (needs.promote.outputs.promoted == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.redeploy))
     name: build and deploy to Cloudflare
     needs: promote
-    if: >-
-      needs.promote.outputs.promoted == 'true' ||
-      (github.event_name == 'workflow_dispatch' && inputs.redeploy)
     # Two deploys never overlap; a deploy waiting its turn builds whatever production is by then.
     concurrency:
       group: deploy-production
@@ -265,8 +315,10 @@ jobs:
     # An hour, for the rare deploy whose server image neither the registry nor CI has: a release
     # build of crates/server/Dockerfile on CI's layer cache, which compiles the workspace's crates and
     # the thin-LTO link at least (CI's deploy rehearsal splits the same build into three jobs). Then
-    # the web's build, the image's upload, and the wait for the server (LIVE_SECONDS).
-    timeout-minutes: 60
+    # the web's build, the image's upload, and the wait for the server (LIVE_SECONDS). Twice as long
+    # again for a deploy that rolls back (#6018): the card statistics' check before the deploy and
+    # after it, and the rollback's own build and wait.
+    timeout-minutes: 120
     env:
       # The install covers the whole workspace, e2e/ included; no browser is needed here.
       CYPRESS_INSTALL_BINARY: "0"
@@ -303,8 +355,8 @@ jobs:
 
       # Before anything writes to the checkout, as deploy-staging.yml's step of the same name; the
       # script is this workflow's commit's, since production's own may predate it.
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the server's image
         id: image
         env:
@@ -340,6 +392,33 @@ jobs:
             exit 1
           fi
           node apps/web/scripts/check-production-bundle.mjs
+
+      # #6018: what is live, so a deploy whose check shows the build broke the site can put it back:
+      # the commit the server reports, the Worker's version, the container's image, and the migrations
+      # this deploy carries (scripts/deploy-rollback.sh's header). The script is this workflow's
+      # commit's, as server-image.sh is, since production's own may predate it.
+      - name: what is live before the deploy
+        id: before
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER: jackioh
+          CONTAINER: jackioh-server
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:scripts/deploy-rollback.sh > "$RUNNER_TEMP/deploy-rollback.sh"
+          NEW=$(git rev-parse HEAD) bash "$RUNNER_TEMP/deploy-rollback.sh" record
+
+      # #6018: the card statistics, against the build this deploy replaces, so a failure after the
+      # deploy can be told the build's (it passed here) from the database's (it failed here too). A
+      # failure here fails nothing.
+      - name: the card statistics load, before the deploy
+        id: stats_before
+        if: steps.before.outputs.previous != '' && hashFiles('.github/actions/check-stats/action.yml') != ''
+        continue-on-error: true
+        uses: ./.github/actions/check-stats
+        with:
+          site: ${{ env.SITE }}
 
       # The Worker, the site's files and the server's container in one deploy, so the site and its
       # server never run apart. `--env=""` names the top level, production, which wrangler otherwise
@@ -391,6 +470,7 @@ jobs:
           done
 
       - name: wait for the server on this commit
+        id: live
         uses: ./.github/actions/poll-live
         with:
           site: ${{ env.SITE }}
@@ -401,6 +481,7 @@ jobs:
       # whose card statistics do not load fails, and `report` hands it on. A production from before the
       # check has no action to run.
       - name: the card statistics load
+        id: stats_after
         if: hashFiles('.github/actions/check-stats/action.yml') != ''
         uses: ./.github/actions/check-stats
         with:
@@ -435,19 +516,133 @@ jobs:
         run: |
           echo "### production is live at $SITE, its server on \`${SHA:0:12}\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # #6018: a check after the deploy went live failed. Whether that shows the build broke the site,
+      # and so whether it rolls back, is scripts/deploy-rollback.sh's (its header: the server not on
+      # the commit, or the card statistics failing after and not before; never with a migration).
+      - name: whether the build broke the site
+        id: verdict
+        if: failure() && steps.deploy.outcome == 'success' && steps.before.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER: jackioh
+          NEW: ${{ steps.deploy.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          LIVE: ${{ steps.live.outcome }}
+          STATS_BEFORE: ${{ steps.stats_before.outcome }}
+          STATS_AFTER: ${{ steps.stats_after.outcome }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" decide
+
+      # The rollback: the commit that was live, deployed again as any deploy is, from its own checkout
+      # (its web build, and the image server-image.sh names by its inputs, the one that was live), and
+      # waited for. `_production` is not moved back: the issue below says so and holds promotions.
+      - name: "roll back: check out what was live"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.before.outputs.previous }}
+          fetch-depth: 2
+      - name: "roll back: the WASM module, if cached"
+        id: wasm_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ env.WASM_CACHE }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/build-wasm.sh') }}
+      - name: "roll back: setup"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/setup
+        with:
+          rust: ${{ steps.wasm_back.outputs.cache-hit == 'true' && 'false' || 'true' }}
+      - name: "roll back: the server's image"
+        id: image_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          IMAGE_COMMIT=$(git rev-parse --verify -q HEAD^2 || git rev-parse HEAD)
+          export IMAGE_COMMIT
+          bash "$RUNNER_TEMP/server-image.sh" use jackioh-server
+      - name: "roll back: build the web app"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          WASM_CACHED: ${{ steps.wasm_back.outputs.cache-hit }}
+        run: |
+          if [ "$WASM_CACHED" = true ]; then
+            pnpm --dir apps/web exec vite build
+          else
+            pnpm --filter @jackioh/web build
+          fi
+      - name: "roll back: refuse a bundle that cannot sign in or reach the server"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        run: node apps/web/scripts/check-production-bundle.mjs
+      - name: "roll back: deploy what was live"
+        id: deploy_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+        run: |
+          set -o pipefail
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env="" --var "DEPLOYED_COMMIT:$PREVIOUS" 2>&1 | tee "$RUNNER_TEMP/rollback.log"
+          echo "version=$(sed -n 's/.*Current Version ID: *//p' "$RUNNER_TEMP/rollback.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: "roll back: wait for the server on that commit"
+        id: live_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/poll-live
+        with:
+          site: ${{ env.SITE }}
+          commit: ${{ steps.before.outputs.previous }}
+          seconds: ${{ env.LIVE_SECONDS }}
+
+      # One issue for people (`human`, `priority:high`, assigned): CHECK_TITLE when nothing rolled back,
+      # ROLLBACK_TITLE when it did, which holds production's promotions until it is closed
+      # (scripts/promote-production.sh's HOLD_TITLE). The run stays red either way, and `report` below
+      # hands the failure to the night bot to fix as before.
+      - name: say what came of it, on an issue
+        if: failure() && steps.verdict.outputs.action != '' && steps.verdict.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SITE_NAME: production
+          BRANCH: _production
+          PRIORITY: "true"
+          ASSIGNEES: jgoetzmann,MaxGoetzmann
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTION: ${{ steps.verdict.outputs.action }}
+          WHY: ${{ steps.verdict.outputs.why }}
+          NEW: ${{ steps.deploy.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          VERSION_BEFORE: ${{ steps.before.outputs.version }}
+          VERSION_AFTER: ${{ steps.verdict.outputs.version }}
+          VERSION_ROLLBACK: ${{ steps.deploy_back.outputs.version }}
+          IMAGE_BEFORE: ${{ steps.before.outputs.image }}
+          IMAGE_AFTER: ${{ steps.image.outputs.tag }}
+          IMAGE_ROLLBACK: ${{ steps.image_back.outputs.tag }}
+          ROLLED_BACK: ${{ steps.live_back.outcome }}
+          STATS_BEFORE_RESULT: ${{ steps.stats_before.outputs.result }}
+          STATS_AFTER_RESULT: ${{ steps.stats_after.outputs.result }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" report
+
   # A promotion that failed after a super run (the daily promotion, or a merge once a promotion's run
   # passed) or a deploy that failed: production waits on it, so it is handed to the night bot as
   # `priority:high`, as super.yml hands it a red run, and the bot takes it before every other queued
   # item (bot/go/internal/queue `GateTitles`). Squishy takes only what a person hands it (#3676).
   # One issue, PROMOTION_TITLE, opened or commented on; a deploy that passes closes it. A command or a
   # manual run that fails is the asker's to read, and is not reported. It never checks out or runs code.
+  # Nor is a refused BOT_GITHUB_TOKEN: its check opened the issue titled for it, for people (#6012).
   report:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: >-
+      vars.PIPELINE_OWNER != 'false' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
+        || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
+          && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true')))
     name: report
     needs: [promote, deploy]
-    if: >-
-      !cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
-        || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
-          && github.event.workflow_run.name == 'super'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

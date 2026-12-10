@@ -11,24 +11,16 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::engine::playable;
 use crate::support::store::{Account, account, advance, befriend, from, store, uuid};
 
-/// The epoch-ms stamp a saved deck carries; nothing reads it back.
 const AT: i64 = 1_700_000_000_000;
 
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-/// Whether the refusal names `reason` (`details.reason`) or is the error code `reason`.
 fn refused_for(body: &Value, reason: &str) -> bool {
     body["error"]["details"]["reason"] == reason || body["error"]["code"] == reason
 }
 
-/// Host, guest and a third account, the catalog registered.
 struct Three {
     app: Arc<App>,
     host: Account,
@@ -38,24 +30,12 @@ struct Three {
 
 async fn three() -> Three {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Ana").await;
-    let guest = account(&app, 2, "Bo").await;
-    let third = account(&app, 3, "Cy").await;
-    Three {
-        app,
-        host,
-        guest,
-        third,
-    }
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    Three { app, host, guest, third }
 }
 
-/// Every playable card in the profile's collection, and one saved deck `deck_id` named `name`.
 async fn with_saved_deck(app: &Arc<App>, who: &Account, deck_id: &str, name: &str) {
-    let rows: Vec<Value> = playable()
-        .iter()
-        .map(|id| json!({ "cardId": id, "quantity": 1 }))
-        .collect();
+    let rows: Vec<Value> = playable().iter().map(|id| json!({ "cardId": id, "quantity": 1 })).collect();
     let entries: Vec<CollectionEntry> = from(Value::Array(rows));
     store!(app, t => t.collection_upsert_quantities(&who.id, &entries).await.expect("collection.upsertQuantities"));
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
@@ -80,8 +60,7 @@ async fn with_saved_deck(app: &Arc<App>, who: &Account, deck_id: &str, name: &st
 }
 
 async fn create(app: &Arc<App>, host: &Account, body: Value) -> String {
-    let (status, body) = api(app, "POST", "/api/lobbies", &host.token, body).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, app, "POST", "/api/lobbies", &host.token, body).await;
     body["code"].as_str().expect("a lobby code").to_string()
 }
 
@@ -93,16 +72,8 @@ async fn coop(app: &Arc<App>, host: &Account) -> String {
     create(app, host, json!({ "format": "coop", "difficulty": "easy" })).await
 }
 
-/// `POST /api/lobbies/:code/<verb>` as `who`.
 async fn act(app: &Arc<App>, who: &Account, code: &str, verb: &str, body: Value) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        &format!("/api/lobbies/{code}/{verb}"),
-        &who.token,
-        body,
-    )
-    .await
+    api(app, "POST", &format!("/api/lobbies/{code}/{verb}"), &who.token, body).await
 }
 
 async fn ok_act(app: &Arc<App>, who: &Account, code: &str, verb: &str, body: Value) {
@@ -111,14 +82,7 @@ async fn ok_act(app: &Arc<App>, who: &Account, code: &str, verb: &str, body: Val
 }
 
 async fn read(app: &Arc<App>, who: &Account, code: &str) -> (u16, Value) {
-    api(
-        app,
-        "GET",
-        &format!("/api/lobbies/{code}"),
-        &who.token,
-        Value::Null,
-    )
-    .await
+    api(app, "GET", &format!("/api/lobbies/{code}"), &who.token, Value::Null).await
 }
 
 async fn view(app: &Arc<App>, who: &Account, code: &str) -> Value {
@@ -127,7 +91,6 @@ async fn view(app: &Arc<App>, who: &Account, code: &str) -> Value {
     body
 }
 
-/// Each seat's deck state, host first.
 fn states(view: &Value) -> Vec<String> {
     view["seats"]
         .as_array()
@@ -137,7 +100,6 @@ fn states(view: &Value) -> Vec<String> {
         .collect()
 }
 
-/// An All Random 1v1 lobby the guest is in, both dealt at random and ready.
 async fn ready_random_duel(t: &Three) -> String {
     let code = duel(&t.app, &t.host, "random").await;
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
@@ -162,35 +124,17 @@ async fn r3730002_two_members_ready_up_and_the_host_starts_a_best_of_1_game() {
     assert!(lobby["seats"][1]["player"].is_null(), "{lobby}");
 
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
-    ok_act(
-        &t.app,
-        &t.host,
-        &code,
-        "pick",
-        json!({ "mode": "bo1", "deckId": host_deck }),
-    )
-    .await;
-    ok_act(
-        &t.app,
-        &t.guest,
-        &code,
-        "pick",
-        json!({ "mode": "bo1", "deckId": guest_deck }),
-    )
-    .await;
+    ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "bo1", "deckId": host_deck })).await;
+    ok_act(&t.app, &t.guest, &code, "pick", json!({ "mode": "bo1", "deckId": guest_deck })).await;
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["you"], "guest");
     assert_eq!(seen["seats"][0]["player"]["username"], t.host.name);
     assert_eq!(seen["seats"][1]["player"]["username"], t.guest.name);
     assert_eq!(states(&seen), ["chosen", "chosen"]);
-    // Rule 7: a 1v1 opponent's deck is shown by its state alone; one's own by its name.
     assert!(seen["seats"][0]["deck"].is_null(), "{seen}");
     assert_eq!(seen["seats"][1]["deck"], "Tide Tempo");
     assert_eq!(seen["yourPick"], json!({ "mode": "bo1", "deckId": guest_deck }));
-    assert!(
-        !seen.to_string().contains(&playable()[0]),
-        "no card leaves: {seen}"
-    );
+    assert!(!seen.to_string().contains(&playable()[0]), "no card leaves: {seen}");
 
     for who in [&t.host, &t.guest] {
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
@@ -205,14 +149,13 @@ async fn r3730002_two_members_ready_up_and_the_host_starts_a_best_of_1_game() {
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["matchId"], match_id.as_str());
     assert!(seen["startedAt"].is_i64(), "{seen}");
-    // One Start wins: a second is refused, and nothing changes a started lobby.
     let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
     assert_eq!(status, 409, "{body}");
     assert!(refused_for(&body, "started"), "{body}");
     let (status, body) = act(&t.app, &t.guest, &code, "ready", json!({ "ready": false })).await;
     assert!(status == 409 && refused_for(&body, "started"), "{status} {body}");
-    // R3730004: nor is it left, by the host or the guest, once its game is recorded: the lobby is
-    // what takes the other member to the board, so it stays until its TTL.
+    // R3730004: nor is it left once its game is recorded: the lobby takes the other member to the board, so
+    // it stays until its TTL.
     for who in [&t.host, &t.guest] {
         let (status, body) = act(&t.app, who, &code, "leave", Value::Null).await;
         assert!(status == 409 && refused_for(&body, "started"), "{status} {body}");
@@ -231,7 +174,6 @@ async fn r3730002_a_co_op_lobby_starts_with_the_host_as_a1() {
         ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
-    // A teammate's deck is no secret, so a co-op seat shows its pick to both.
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["seats"][0]["random"], true, "{seen}");
     let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
@@ -239,15 +181,34 @@ async fn r3730002_a_co_op_lobby_starts_with_the_host_as_a1() {
     let match_id = started["matchId"].as_str().expect("a match id").to_string();
     let row = store!(t.app, tx => tx.duos_matches_get(&match_id).await.expect("duos.matches.get"))
         .expect("the co-op match");
-    assert_eq!(
-        (row.a1.as_str(), row.a2.as_str()),
-        (t.host.id.as_str(), t.guest.id.as_str())
-    );
-    assert_eq!(
-        serde_json::to_value(row.difficulty).expect("a difficulty"),
-        "easy"
-    );
+    assert_eq!((row.a1.as_str(), row.a2.as_str()), (t.host.id.as_str(), t.guest.id.as_str()));
+    assert_eq!(serde_json::to_value(row.difficulty).expect("a difficulty"), "easy");
     assert_eq!(view(&t.app, &t.guest, &code).await["matchId"], match_id.as_str());
+}
+
+#[tokio::test]
+async fn r3730002_a_co_op_start_refused_for_a_busy_guest_calls_them_the_teammate() {
+    let t = three().await;
+    let code = coop(&t.app, &t.host).await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    for who in [&t.host, &t.guest] {
+        ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    let elsewhere = Seat::Match("match-elsewhere".to_string());
+    t.app.seats.reserve(&[&t.guest.id], elsewhere.clone()).expect("the guest's seat is free").commit();
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(body["error"]["message"], "Your teammate is playing another game right now.", "{body}");
+    let seen = view(&t.app, &t.host, &code).await;
+    assert!(seen["startedAt"].is_null(), "a refused Start is taken back: {seen}");
+    assert_eq!(states(&seen), ["ready", "ready"]);
+    assert_eq!(t.app.seats.of(&t.host.id), None);
+
+    t.app.seats.release(&t.guest.id, &elsewhere);
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 200, "{body}");
 }
 
 #[tokio::test]
@@ -260,19 +221,14 @@ async fn r3730002_start_is_refused_while_a_seat_is_empty_or_unready() {
         assert_eq!(status, 409, "{body}");
         assert!(refused_for(&body, "not_ready"), "{body}");
     };
-    // The guest's seat is empty.
     not_ready(act(&t.app, &t.host, &code, "start", Value::Null).await);
-    // Filled, with no pick.
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
     not_ready(act(&t.app, &t.host, &code, "start", Value::Null).await);
-    // Picked, not ready.
     ok_act(&t.app, &t.guest, &code, "pick", json!({ "mode": "random" })).await;
     not_ready(act(&t.app, &t.host, &code, "start", Value::Null).await);
-    // The guest ready and the host not.
     ok_act(&t.app, &t.guest, &code, "ready", json!({ "ready": true })).await;
     ok_act(&t.app, &t.host, &code, "ready", json!({ "ready": false })).await;
     not_ready(act(&t.app, &t.host, &code, "start", Value::Null).await);
-    // Only the host starts.
     ok_act(&t.app, &t.host, &code, "ready", json!({ "ready": true })).await;
     let (status, body) = act(&t.app, &t.guest, &code, "start", Value::Null).await;
     assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
@@ -293,35 +249,15 @@ async fn r3730001_ready_needs_a_legal_pick_and_a_new_pick_takes_ready_off() {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["error"]["details"]["mode"], "bo1", "{body}");
     // R253: a deck that is not the caller's is the deck builder's refusal, and no pick is kept.
-    let (status, body) = act(
-        &t.app,
-        &t.host,
-        &code,
-        "pick",
-        json!({ "mode": "bo1", "deckId": uuid(99) }),
-    )
-    .await;
+    let (status, body) =
+        act(&t.app, &t.host, &code, "pick", json!({ "mode": "bo1", "deckId": uuid(99) })).await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(states(&view(&t.app, &t.host, &code).await)[0], "choosing");
 
-    ok_act(
-        &t.app,
-        &t.host,
-        &code,
-        "pick",
-        json!({ "mode": "bo1", "deckId": host_deck }),
-    )
-    .await;
+    ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "bo1", "deckId": host_deck })).await;
     ok_act(&t.app, &t.host, &code, "ready", json!({ "ready": true })).await;
     assert_eq!(states(&view(&t.app, &t.host, &code).await)[0], "ready");
-    ok_act(
-        &t.app,
-        &t.host,
-        &code,
-        "pick",
-        json!({ "mode": "bo1", "deckId": host_deck }),
-    )
-    .await;
+    ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "bo1", "deckId": host_deck })).await;
     let seen = view(&t.app, &t.host, &code).await;
     assert_eq!(states(&seen)[0], "chosen", "a new pick takes Ready off: {seen}");
     assert_eq!(seen["seats"][0]["deck"], "Pyre Control");
@@ -335,16 +271,8 @@ async fn r3730003_a_settings_change_takes_every_ready_off() {
     // Only the host changes the settings, and the format never changes.
     let (status, body) = act(&t.app, &t.guest, &code, "settings", json!({ "mode": "bo1" })).await;
     assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
-    let (status, body) = act(
-        &t.app,
-        &t.host,
-        &code,
-        "settings",
-        json!({ "difficulty": "hard" }),
-    )
-    .await;
+    let (status, body) = act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard" })).await;
     assert_eq!(status, 400, "{body}");
-    // The same mode again changes nothing.
     ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "random" })).await;
     assert_eq!(states(&view(&t.app, &t.host, &code).await), ["ready", "ready"]);
     // A new mode takes every Ready off, and the picks with it: no pick of one mode plays in another.
@@ -354,26 +282,15 @@ async fn r3730003_a_settings_change_takes_every_ready_off() {
     assert_eq!(states(&seen), ["choosing", "choosing"]);
     assert!(seen["yourPick"].is_null(), "{seen}");
 
-    // Co-op: a new difficulty takes every Ready off and keeps the picks.
     let code = coop(&t.app, &t.host).await;
     ok_act(&t.app, &t.third, &code, "enter", Value::Null).await;
     for who in [&t.host, &t.third] {
         ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
-    ok_act(
-        &t.app,
-        &t.host,
-        &code,
-        "settings",
-        json!({ "difficulty": "hard" }),
-    )
-    .await;
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard" })).await;
     let seen = view(&t.app, &t.third, &code).await;
-    assert_eq!(
-        seen["settings"],
-        json!({ "format": "coop", "difficulty": "hard" })
-    );
+    assert_eq!(seen["settings"], json!({ "format": "coop", "difficulty": "hard" }));
     assert_eq!(states(&seen), ["chosen", "chosen"]);
 }
 
@@ -381,35 +298,16 @@ async fn r3730003_a_settings_change_takes_every_ready_off() {
 async fn r3730004_the_host_leaving_closes_the_lobby() {
     let t = three().await;
     let code = ready_random_duel(&t).await;
-    // A guest leaving frees the seat; the host's lobby stays.
     let (status, body) = act(&t.app, &t.guest, &code, "leave", Value::Null).await;
     assert_eq!(status, 204, "{body}");
     let seen = view(&t.app, &t.host, &code).await;
     assert!(seen["seats"][1]["player"].is_null(), "{seen}");
-    // The host removes a guest, who may enter again (R3730004).
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
-    let (status, body) = act(
-        &t.app,
-        &t.guest,
-        &code,
-        "remove",
-        json!({ "profileId": t.host.id }),
-    )
-    .await;
+    let (status, body) = act(&t.app, &t.guest, &code, "remove", json!({ "profileId": t.host.id })).await;
     assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
-    ok_act(
-        &t.app,
-        &t.host,
-        &code,
-        "remove",
-        json!({ "profileId": t.guest.id }),
-    )
-    .await;
+    ok_act(&t.app, &t.host, &code, "remove", json!({ "profileId": t.guest.id })).await;
     let seen = view(&t.app, &t.guest, &code).await;
-    assert!(
-        seen["you"].is_null(),
-        "removed, the guest reads the lobby as a visitor: {seen}"
-    );
+    assert!(seen["you"].is_null(), "removed, the guest reads the lobby as a visitor: {seen}");
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
     let (_, mine) = api(&t.app, "GET", "/api/lobbies", &t.guest.token, Value::Null).await;
     assert_eq!(mine["lobbies"][0]["code"], code.as_str(), "{mine}");
@@ -424,16 +322,11 @@ async fn r3730004_the_host_leaving_closes_the_lobby() {
         assert_eq!(mine["lobbies"], json!([]), "{mine}");
     }
 
-    // An idle lobby closes after its TTL, from its last change.
     let code = duel(&t.app, &t.host, "random").await;
     advance(ROOM_CODE_TTL_SECONDS * 1000 / 2).await;
     ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "random" })).await;
     advance(ROOM_CODE_TTL_SECONDS * 1000 / 2 + 1).await;
-    assert_eq!(
-        read(&t.app, &t.host, &code).await.0,
-        200,
-        "the pick ran the TTL again"
-    );
+    assert_eq!(read(&t.app, &t.host, &code).await.0, 200, "the pick ran the TTL again");
     advance(ROOM_CODE_TTL_SECONDS * 1000 / 2).await;
     assert_eq!(read(&t.app, &t.host, &code).await.0, 404);
 }
@@ -446,31 +339,20 @@ async fn r3730000_a_blocked_player_can_neither_read_nor_enter() {
     for (blocker, blocked) in [(&t.host, &t.third), (&t.third, &t.host)] {
         store!(t.app, tx => tx.blocks_add(&blocker.id, &blocked.id, now_ms()).await.expect("blocks.add"));
         let (status, body) = read(&t.app, &t.third, &code).await;
-        assert_eq!(
-            (status, &body),
-            (404, &unknown),
-            "a block reads as an unknown code"
-        );
+        assert_eq!((status, &body), (404, &unknown), "a block reads as an unknown code");
         let (status, body) = act(&t.app, &t.third, &code, "enter", Value::Null).await;
         assert_eq!(status, 404, "{body}");
         store!(t.app, tx => tx.blocks_remove(&blocker.id, &blocked.id).await.expect("blocks.remove"));
     }
-    // A seated guest a block now separates from the host is dropped from the seat.
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
     store!(t.app, tx => tx.blocks_add(&t.guest.id, &t.host.id, now_ms()).await.expect("blocks.add"));
     let seen = view(&t.app, &t.host, &code).await;
     assert!(seen["seats"][1]["player"].is_null(), "{seen}");
     assert_eq!(read(&t.app, &t.guest, &code).await.0, 404);
-    // Anyone else still may enter.
     ok_act(&t.app, &t.third, &code, "enter", Value::Null).await;
-    // Full, a lobby is as gone as an unknown code to anyone not in it, with no block between them.
     store!(t.app, tx => tx.blocks_remove(&t.guest.id, &t.host.id).await.expect("blocks.remove"));
     let (status, body) = read(&t.app, &t.guest, &code).await;
-    assert_eq!(
-        (status, &body),
-        (404, &unknown),
-        "a full lobby reads as an unknown code"
-    );
+    assert_eq!((status, &body), (404, &unknown), "a full lobby reads as an unknown code");
     assert_eq!(view(&t.app, &t.third, &code).await["you"], "guest");
 }
 
@@ -482,7 +364,8 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
     for _ in 0..cap {
         duel(&t.app, &t.host, "random").await;
     }
-    let (status, body) = api(
+    api_expect(
+        409,
         &t.app,
         "POST",
         "/api/lobbies",
@@ -490,30 +373,14 @@ async fn r890000_r3730004_the_room_cap_holds_per_format() {
         json!({ "format": "duel", "mode": "bo1" }),
     )
     .await;
-    assert_eq!(status, 409, "{body}");
-    // The cap counts each format apart, and apart from rooms.
     for _ in 0..cap {
         coop(&t.app, &t.host).await;
     }
-    let (status, body) = api(
-        &t.app,
-        "POST",
-        "/api/lobbies",
-        &t.host.token,
-        json!({ "format": "coop", "difficulty": "easy" }),
-    )
-    .await;
+    let (status, body) =
+        api(&t.app, "POST", "/api/lobbies", &t.host.token, json!({ "format": "coop", "difficulty": "easy" }))
+            .await;
     assert_eq!(status, 409, "{body}");
-    let (status, body) = api(
-        &t.app,
-        "POST",
-        "/api/rooms",
-        &t.host.token,
-        json!({ "mode": "random" }),
-    )
-    .await;
-    assert_eq!(status, 200, "{body}");
-    // A lobby closed frees its place.
+    api_expect(200, &t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
     let (_, mine) = api(&t.app, "GET", "/api/lobbies", &t.host.token, Value::Null).await;
     let duel_code = mine["lobbies"]
         .as_array()
@@ -533,19 +400,13 @@ async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
     assert_eq!(t.app.seats.of(&t.host.id), None);
     assert_eq!(t.app.seats.of(&t.guest.id), None);
     let elsewhere = Seat::Match("match-elsewhere".to_string());
-    t.app
-        .seats
-        .reserve(&[&t.guest.id], elsewhere.clone())
-        .expect("the guest's seat is free")
-        .commit();
+    t.app.seats.reserve(&[&t.guest.id], elsewhere.clone()).expect("the guest's seat is free").commit();
     let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
     assert_eq!(status, 409, "{body}");
     assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(body["error"]["message"], "Your opponent is playing another game right now.", "{body}");
     let seen = view(&t.app, &t.host, &code).await;
-    assert!(
-        seen["startedAt"].is_null(),
-        "a refused Start is taken back: {seen}"
-    );
+    assert!(seen["startedAt"].is_null(), "a refused Start is taken back: {seen}");
     assert_eq!(states(&seen), ["ready", "ready"]);
     assert_eq!(t.app.seats.of(&t.host.id), None);
 
@@ -557,34 +418,20 @@ async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
 #[tokio::test]
 async fn r3730006_an_old_play_room_code_still_joins() {
     let t = three().await;
-    let (status, room) = api(
-        &t.app,
-        "POST",
-        "/api/rooms",
-        &t.host.token,
-        json!({ "mode": "random" }),
-    )
-    .await;
-    assert_eq!(status, 200, "{room}");
+    let room =
+        api_expect(200, &t.app, "POST", "/api/rooms", &t.host.token, json!({ "mode": "random" })).await;
     let code = room["code"].as_str().expect("a room code").to_string();
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(seen["kind"], "room", "{seen}");
     assert_eq!(seen["mode"], "random");
     assert_eq!(seen["host"]["username"], t.host.name);
-    let (status, body) = api(
-        &t.app,
-        "POST",
-        &format!("/api/rooms/{code}/join"),
-        &t.guest.token,
-        json!({ "mode": "random" }),
-    )
-    .await;
+    let (status, body) =
+        api(&t.app, "POST", &format!("/api/rooms/{code}/join"), &t.guest.token, json!({ "mode": "random" }))
+            .await;
     assert_eq!(status, 200, "{body}");
     assert!(body["matchId"].is_string(), "{body}");
-    // Joined, the room is no one's to open.
     assert_eq!(read(&t.app, &t.third, &code).await.0, 404);
 
-    // A co-op room's code reads as its room.
     let (status, room) = api(
         &t.app,
         "POST",
@@ -616,10 +463,7 @@ async fn r3730005_an_invite_needs_a_friend_with_no_block() {
     store!(t.app, tx => tx.blocks_remove(&t.guest.id, &t.host.id).await.expect("blocks.remove"));
     ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
     let (status, body) = act(&t.app, &t.host, &code, "invite", invite(&t.guest)).await;
-    assert!(
-        status == 409 && refused_for(&body, "already_in"),
-        "{status} {body}"
-    );
+    assert!(status == 409 && refused_for(&body, "already_in"), "{status} {body}");
     befriend(&t.app, &t.host, &t.third).await;
     let (status, body) = act(&t.app, &t.host, &code, "invite", invite(&t.third)).await;
     assert!(status == 409 && refused_for(&body, "full"), "{status} {body}");
@@ -627,7 +471,6 @@ async fn r3730005_an_invite_needs_a_friend_with_no_block() {
 
 // A 2v2 between people (issue #3731, R3731000 to R3731003)
 
-/// A host and four more accounts, the catalog registered.
 struct Five {
     app: Arc<App>,
     host: Account,
@@ -638,29 +481,16 @@ struct Five {
 }
 
 async fn five() -> Five {
-    let Three {
-        app,
-        host,
-        guest,
-        third,
-    } = three().await;
+    let Three { app, host, guest, third } = three().await;
     let fourth = account(&app, 4, "Di").await;
     let fifth = account(&app, 5, "Ed").await;
-    Five {
-        app,
-        host,
-        guest,
-        third,
-        fourth,
-        fifth,
-    }
+    Five { app, host, guest, third, fourth, fifth }
 }
 
 async fn two_v_two(app: &Arc<App>, host: &Account) -> String {
     create(app, host, json!({ "format": "2v2" })).await
 }
 
-/// Each seat's role and who sits there, in the lobby's order.
 fn lineup_of(view: &Value) -> Vec<(String, Option<String>)> {
     view["seats"]
         .as_array()
@@ -675,7 +505,6 @@ fn lineup_of(view: &Value) -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-/// A 2v2 lobby with every seat filled in entry order, each member on a random deck and ready.
 async fn full_two_v_two(t: &Five) -> String {
     let code = two_v_two(&t.app, &t.host).await;
     for who in [&t.guest, &t.third, &t.fourth] {
@@ -703,39 +532,24 @@ async fn r3731000_a_two_v_two_lobby_seats_four_in_two_teams() {
             ("guest3".to_string(), None),
         ]
     );
-    // Each entrant takes the first empty seat, and a visitor reads the lobby while one is empty.
     for (who, role) in [(&t.guest, "guest"), (&t.third, "guest2"), (&t.fourth, "guest3")] {
         assert_eq!(view(&t.app, who, &code).await["you"], Value::Null);
         ok_act(&t.app, who, &code, "enter", Value::Null).await;
         assert_eq!(view(&t.app, who, &code).await["you"], role, "{role}");
     }
-    let (status, mine) = api(&t.app, "GET", "/api/lobbies", &t.fourth.token, Value::Null).await;
-    assert_eq!(status, 200, "{mine}");
+    let mine = api_expect(200, &t.app, "GET", "/api/lobbies", &t.fourth.token, Value::Null).await;
     assert_eq!(mine["lobbies"][0]["you"], "guest3", "{mine}");
-    // Four is full: a fifth neither reads nor enters it.
     assert_eq!(read(&t.app, &t.fifth, &code).await.0, 404);
     let (status, body) = act(&t.app, &t.fifth, &code, "enter", Value::Null).await;
     assert!(status == 409 && refused_for(&body, "full"), "{status} {body}");
-    // A 2v2 has nothing to set.
-    let (status, body) = act(
-        &t.app,
-        &t.host,
-        &code,
-        "settings",
-        json!({ "difficulty": "hard" }),
-    )
-    .await;
+    let (status, body) = act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard" })).await;
     assert_eq!(status, 400, "{body}");
-    // Start waits for all four to be ready.
     for who in [&t.host, &t.guest, &t.third] {
         ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
     let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
-    assert!(
-        status == 409 && refused_for(&body, "not_ready"),
-        "{status} {body}"
-    );
+    assert!(status == 409 && refused_for(&body, "not_ready"), "{status} {body}");
 }
 
 #[tokio::test]
@@ -749,12 +563,7 @@ async fn r3731000_switch_team_and_the_hosts_move_take_every_ready_off() {
         ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
     }
-    let all_off = |seen: &Value| {
-        states(seen)
-            .iter()
-            .all(|state| state == "chosen" || state == "choosing")
-    };
-    // The guest switches to the other team's empty seat, keeping their pick; every Ready goes off.
+    let all_off = |seen: &Value| states(seen).iter().all(|state| state == "chosen" || state == "choosing");
     ok_act(&t.app, &t.guest, &code, "team", Value::Null).await;
     let seen = view(&t.app, &t.host, &code).await;
     assert_eq!(
@@ -766,13 +575,8 @@ async fn r3731000_switch_team_and_the_hosts_move_take_every_ready_off() {
             ("guest3".to_string(), Some(t.guest.id.clone())),
         ]
     );
-    assert_eq!(
-        states(&seen),
-        ["chosen", "choosing", "chosen", "chosen"],
-        "{seen}"
-    );
+    assert_eq!(states(&seen), ["chosen", "choosing", "chosen", "chosen"], "{seen}");
     assert!(all_off(&seen));
-    // The third crosses to the host's team; the fourth then takes the first empty seat.
     ok_act(&t.app, &t.third, &code, "team", Value::Null).await;
     ok_act(&t.app, &t.fourth, &code, "enter", Value::Null).await;
     let seen = view(&t.app, &t.host, &code).await;
@@ -786,18 +590,10 @@ async fn r3731000_switch_team_and_the_hosts_move_take_every_ready_off() {
             Some(t.guest.id.clone()),
         ]
     );
-    // Full teams: no one switches, and the host's team is the host's.
     let (status, body) = act(&t.app, &t.guest, &code, "team", Value::Null).await;
-    assert!(
-        status == 409 && refused_for(&body, "team_full"),
-        "{status} {body}"
-    );
+    assert!(status == 409 && refused_for(&body, "team_full"), "{status} {body}");
     let (status, body) = act(&t.app, &t.host, &code, "team", Value::Null).await;
-    assert!(
-        status == 409 && refused_for(&body, "host_stays"),
-        "{status} {body}"
-    );
-    // The host's Move swaps a member into a seat; it is the host's alone.
+    assert!(status == 409 && refused_for(&body, "host_stays"), "{status} {body}");
     for who in [&t.host, &t.third, &t.fourth, &t.guest] {
         ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
         ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
@@ -818,26 +614,12 @@ async fn r3731000_switch_team_and_the_hosts_move_take_every_ready_off() {
         ]
     );
     assert!(all_off(&seen), "{seen}");
-    // The host is never moved, nor is anyone into the host's seat.
-    let (status, body) = act(
-        &t.app,
-        &t.host,
-        &code,
-        "move",
-        json!({ "profileId": t.host.id, "seat": "guest2" }),
-    )
-    .await;
+    let (status, body) =
+        act(&t.app, &t.host, &code, "move", json!({ "profileId": t.host.id, "seat": "guest2" })).await;
     assert_eq!(status, 404, "{body}");
-    let (status, body) = act(
-        &t.app,
-        &t.host,
-        &code,
-        "move",
-        json!({ "profileId": t.guest.id, "seat": "host" }),
-    )
-    .await;
+    let (status, body) =
+        act(&t.app, &t.host, &code, "move", json!({ "profileId": t.guest.id, "seat": "host" })).await;
     assert_eq!(status, 400, "{body}");
-    // Outside a 2v2 there are no teams.
     let other = coop(&t.app, &t.host).await;
     ok_act(&t.app, &t.fifth, &other, "enter", Value::Null).await;
     assert_eq!(act(&t.app, &t.fifth, &other, "team", Value::Null).await.0, 400);
@@ -866,7 +648,6 @@ async fn r3731000_the_other_teams_deck_is_shown_by_its_state_alone() {
             .collect()
     };
     let hidden = (Value::Null, json!(false));
-    // The host's team sees its own decks, and of the other team only that each has picked.
     let seen = view(&t.app, &t.guest, &code).await;
     assert_eq!(
         shown(&seen),
@@ -879,19 +660,12 @@ async fn r3731000_the_other_teams_deck_is_shown_by_its_state_alone() {
         "{seen}"
     );
     assert_eq!(states(&seen), ["chosen"; 4]);
-    // And the other team the other way round.
     let seen = view(&t.app, &t.fourth, &code).await;
     assert_eq!(
         shown(&seen),
-        vec![
-            hidden.clone(),
-            hidden,
-            (json!("Third's deck"), json!(false)),
-            (Value::Null, json!(true))
-        ],
+        vec![hidden.clone(), hidden, (json!("Third's deck"), json!(false)), (Value::Null, json!(true))],
         "{seen}"
     );
-    // The caller's own pick comes back as it was frozen, as a co-op lobby's does.
     assert_eq!(seen["yourPick"], json!({ "mode": "random" }), "{seen}");
 }
 
@@ -902,7 +676,6 @@ async fn r3731000_a_block_between_two_guests_drops_the_later() {
     for who in [&t.guest, &t.third, &t.fourth] {
         ok_act(&t.app, who, &code, "enter", Value::Null).await;
     }
-    // A block between the guest and the fourth (guest3) drops the fourth, seated later.
     store!(t.app, tx => tx.blocks_add(&t.fourth.id, &t.guest.id, now_ms()).await.expect("blocks.add"));
     let seen = view(&t.app, &t.host, &code).await;
     assert_eq!(lineup_of(&seen)[3], ("guest3".to_string(), None), "{seen}");
@@ -914,25 +687,11 @@ async fn r3731000_a_block_between_two_guests_drops_the_later() {
     assert_eq!(read(&t.app, &t.fifth, &code).await, (404, unknown));
     assert_eq!(act(&t.app, &t.fifth, &code, "enter", Value::Null).await.0, 404);
     befriend(&t.app, &t.guest, &t.fifth).await;
-    let (status, body) = act(
-        &t.app,
-        &t.guest,
-        &code,
-        "invite",
-        json!({ "profileId": t.fifth.id }),
-    )
-    .await;
+    let (status, body) = act(&t.app, &t.guest, &code, "invite", json!({ "profileId": t.fifth.id })).await;
     assert_eq!(status, 404, "{body}");
     // Once the block is gone the visitor reads it, enters the empty seat and is no one's to drop.
     store!(t.app, tx => tx.blocks_remove(&t.third.id, &t.fifth.id).await.expect("blocks.remove"));
-    ok_act(
-        &t.app,
-        &t.guest,
-        &code,
-        "invite",
-        json!({ "profileId": t.fifth.id }),
-    )
-    .await;
+    ok_act(&t.app, &t.guest, &code, "invite", json!({ "profileId": t.fifth.id })).await;
     ok_act(&t.app, &t.fifth, &code, "enter", Value::Null).await;
     assert_eq!(view(&t.app, &t.fifth, &code).await["you"], "guest3");
 }
@@ -965,15 +724,9 @@ async fn r3731001_the_seeds_coin_picks_which_lobby_team_plays_a() {
         } else {
             ([&t.third, &t.fourth], [&t.host, &t.guest])
         };
-        // Each team's first seat plays duel 0.
         assert_eq!(
             [row.a1.as_str(), row.a2.as_str(), row.b1.as_str(), row.b2.as_str()],
-            [
-                team_a[0].id.as_str(),
-                team_a[1].id.as_str(),
-                team_b[0].id.as_str(),
-                team_b[1].id.as_str()
-            ],
+            [team_a[0].id.as_str(), team_a[1].id.as_str(), team_b[0].id.as_str(), team_b[1].id.as_str()],
             "{seed}"
         );
         assert_eq!(row.seed, seed);
@@ -982,18 +735,9 @@ async fn r3731001_the_seeds_coin_picks_which_lobby_team_plays_a() {
         assert_eq!(row.options.teams.b, jackioh_engine::config::DUOS_HUMAN_TEAM);
         assert_eq!((row.options.handicaps.b1, row.options.handicaps.b2), (None, None));
         assert_eq!(row.options.dealt.len(), 4, "every random pick is dealt");
-        assert_eq!(
-            serde_json::to_value(row.difficulty).expect("a difficulty"),
-            "easy"
-        );
-        // Every person holds the match's seat until it ends.
+        assert_eq!(serde_json::to_value(row.difficulty).expect("a difficulty"), "easy");
         for who in [&t.host, &t.guest, &t.third, &t.fourth] {
-            assert_eq!(
-                t.app.seats.of(&who.id),
-                Some(Seat::Duos(match_id.clone())),
-                "{}",
-                who.id
-            );
+            assert_eq!(t.app.seats.of(&who.id), Some(Seat::Duos(match_id.clone())), "{}", who.id);
         }
     }
 }
@@ -1011,22 +755,35 @@ async fn r3731003_a_two_v_two_offers_no_play_again() {
     );
     let path = format!("/api/duos/matches/{match_id}/again");
     for who in [&t.host, &t.fourth] {
-        let (status, body) = api(&t.app, "POST", &path, &who.token, json!({})).await;
-        assert_eq!(status, 409, "{body}");
-        assert_eq!(
-            body["error"]["message"], "a 2v2 game cannot be played again",
-            "{body}"
-        );
-        let (status, body) = api(&t.app, "GET", &path, &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(409, &t.app, "POST", &path, &who.token, json!({})).await;
+        assert_eq!(body["error"]["message"], "a 2v2 game cannot be played again", "{body}");
+        let body = api_expect(200, &t.app, "GET", &path, &who.token, Value::Null).await;
         assert_eq!(body["unavailable"], true, "{body}");
         assert!(body["matchId"].is_null(), "{body}");
     }
     // Someone who played none of its seats meets the unknown match's answer.
-    assert_eq!(
-        api(&t.app, "GET", &path, &t.fifth.token, Value::Null).await.0,
-        404
-    );
+    assert_eq!(api(&t.app, "GET", &path, &t.fifth.token, Value::Null).await.0, 404);
+}
+
+#[tokio::test]
+async fn r3731000_a_two_v_two_start_refused_for_a_busy_player_says_a_player() {
+    let t = five().await;
+    let code = full_two_v_two(&t).await;
+    let elsewhere = Seat::Match("match-elsewhere".to_string());
+    t.app
+        .seats
+        .reserve(&[&t.fourth.id], elsewhere.clone())
+        .expect("the fourth player's seat is free")
+        .commit();
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(body["error"]["message"], "A player is playing another game right now.", "{body}");
+    let seen = view(&t.app, &t.host, &code).await;
+    assert!(seen["startedAt"].is_null(), "a refused Start is taken back: {seen}");
+    assert_eq!(states(&seen), ["ready"; 4]);
+    assert_eq!(t.app.seats.of(&t.host.id), None);
+    t.app.seats.release(&t.fourth.id, &elsewhere);
 }
 
 // R4039000: a lobby invite in the notification feed
@@ -1035,7 +792,6 @@ mod r4039000_the_invite_feed {
     use super::*;
     use crate::support::store::{feed, feed_kinds};
 
-    /// `who`'s listed `lobbyInvite` rows as `(subject, payload)`, and its unread count.
     async fn invites(app: &Arc<App>, who: &Account) -> (Vec<(Value, Value)>, Value) {
         let body = feed(app, who).await;
         let listed = body["notifications"]
@@ -1053,17 +809,9 @@ mod r4039000_the_invite_feed {
         let t = three().await;
         befriend(&t.app, &t.host, &t.guest).await;
         befriend(&t.app, &t.third, &t.host).await;
-        api(
-            &t.app,
-            "POST",
-            "/api/notifications/read",
-            &t.guest.token,
-            json!({}),
-        )
-        .await;
+        api(&t.app, "POST", "/api/notifications/read", &t.guest.token, json!({})).await;
         let invite = |who: &Account| json!({ "profileId": who.id });
 
-        // Listed once, however often it is sent, and to the invited alone.
         let left = duel(&t.app, &t.host, "random").await;
         ok_act(&t.app, &t.host, &left, "invite", invite(&t.guest)).await;
         ok_act(&t.app, &t.host, &left, "invite", invite(&t.guest)).await;
@@ -1079,20 +827,15 @@ mod r4039000_the_invite_feed {
                 json!(2)
             )
         );
-        assert_eq!(
-            feed_kinds(&feed(&t.app, &t.host).await),
-            vec!["friendRequest", "friendAccepted"]
-        );
+        assert_eq!(feed_kinds(&feed(&t.app, &t.host).await), vec!["friendRequest", "friendAccepted"]);
         assert_eq!(invites(&t.app, &t.third).await.0, Vec::new());
 
-        // The host leaves the first: it is listed no more.
         ok_act(&t.app, &t.host, &left, "leave", Value::Null).await;
         assert_eq!(
             invites(&t.app, &t.guest).await,
             (vec![(json!(started), json!({ "format": "coop" }))], json!(1))
         );
 
-        // The second starts (its Start written as `lobby::start` writes it): it goes too.
         let mut lobby =
             store!(t.app, tx => tx.lobbies_get(&started).await.expect("lobbies.get")).expect("the lobby");
         let rev = lobby.rev;
@@ -1108,7 +851,6 @@ mod r4039000_the_invite_feed {
 mod r4072000_catalog_move {
     use super::*;
 
-    /// Fakes a lobby made before a deploy: its stored catalog is older, same rev line.
     async fn age_catalog(app: &Arc<App>, code: &str) -> i64 {
         let mut lobby =
             store!(app, tx => tx.lobbies_get(code).await.expect("lobbies.get")).expect("the lobby");
@@ -1119,22 +861,8 @@ mod r4072000_catalog_move {
     }
 
     async fn repick_and_ready(t: &Three, code: &str, host_deck: &str, guest_deck: &str) {
-        ok_act(
-            &t.app,
-            &t.host,
-            code,
-            "pick",
-            json!({ "mode": "bo1", "deckId": host_deck }),
-        )
-        .await;
-        ok_act(
-            &t.app,
-            &t.guest,
-            code,
-            "pick",
-            json!({ "mode": "bo1", "deckId": guest_deck }),
-        )
-        .await;
+        ok_act(&t.app, &t.host, code, "pick", json!({ "mode": "bo1", "deckId": host_deck })).await;
+        ok_act(&t.app, &t.guest, code, "pick", json!({ "mode": "bo1", "deckId": guest_deck })).await;
         for who in [&t.host, &t.guest] {
             ok_act(&t.app, who, code, "ready", json!({ "ready": true })).await;
         }
@@ -1155,7 +883,6 @@ mod r4072000_catalog_move {
         let seen = view(&t.app, &t.host, &code).await;
         assert_eq!(states(&seen), ["choosing", "choosing"], "{seen}");
         assert!(seen["yourPick"].is_null(), "{seen}");
-        // Both seats are still seated; only the picks and the Readies went.
         assert_eq!(seen["seats"][0]["player"]["username"], t.host.name);
         assert_eq!(seen["seats"][1]["player"]["username"], t.guest.name);
         let stored =
@@ -1189,10 +916,7 @@ mod r4072000_catalog_move {
         let match_id = started["matchId"].as_str().expect("a match id").to_string();
         let row = store!(t.app, tx => tx.duos_matches_get(&match_id).await.expect("duos.matches.get"))
             .expect("the co-op match");
-        assert_eq!(
-            (row.a1.as_str(), row.a2.as_str()),
-            (t.host.id.as_str(), t.guest.id.as_str())
-        );
+        assert_eq!((row.a1.as_str(), row.a2.as_str()), (t.host.id.as_str(), t.guest.id.as_str()));
     }
 
     #[tokio::test]
@@ -1203,11 +927,7 @@ mod r4072000_catalog_move {
         age_catalog(&t.app, &code).await;
         let seen = view(&t.app, &t.host, &code).await;
         assert_eq!(lineup_of(&seen), lineup, "{seen}");
-        assert_eq!(
-            states(&seen),
-            ["choosing", "choosing", "choosing", "choosing"],
-            "{seen}"
-        );
+        assert_eq!(states(&seen), ["choosing", "choosing", "choosing", "choosing"], "{seen}");
         assert_eq!(seen["settings"], json!({ "format": "2v2" }), "{seen}");
         for who in [&t.host, &t.guest, &t.third, &t.fourth] {
             ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
@@ -1263,13 +983,11 @@ mod r4072000_catalog_move {
 }
 
 mod r4233000_read_on_open {
-    //! R4233000 (#4233): entering a lobby marks its `lobbyInvite` row read, and a `lobbyInvite`
-    //! whose lobby has started, expired or closed counts as unread nowhere, even before any page
-    //! is read.
+    //! R4233000 (#4233): entering a lobby marks its `lobbyInvite` read, and an invite whose lobby started,
+    //! expired or closed counts as unread nowhere.
     use super::*;
     use crate::support::store::feed;
 
-    /// `who`'s listed `lobbyInvite` rows as `(subject, read)`, and its unread count.
     async fn invites(app: &Arc<App>, who: &Account) -> (Vec<(Value, Value)>, Value) {
         let body = feed(app, who).await;
         let listed = body["notifications"]
@@ -1282,10 +1000,8 @@ mod r4233000_read_on_open {
         (listed, body["unread"].clone())
     }
 
-    /// `who`'s `notificationsUnread` in the social read, which deletes nothing.
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
-        let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{social}");
+        let social = api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await;
         social["notificationsUnread"].clone()
     }
 
@@ -1293,25 +1009,14 @@ mod r4233000_read_on_open {
     async fn r4233000_entering_a_lobby_marks_its_invite_read() {
         let t = three().await;
         befriend(&t.app, &t.host, &t.guest).await;
-        api(
-            &t.app,
-            "POST",
-            "/api/notifications/read",
-            &t.guest.token,
-            json!({}),
-        )
-        .await;
+        api(&t.app, "POST", "/api/notifications/read", &t.guest.token, json!({})).await;
         let code = duel(&t.app, &t.host, "random").await;
         let invite = json!({ "profileId": t.guest.id });
         ok_act(&t.app, &t.host, &code, "invite", invite).await;
         assert_eq!(social_unread(&t.app, &t.guest).await, json!(1));
 
-        // Entering from the invite's own toast answers it: the row stays listed, read.
         ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
-        assert_eq!(
-            invites(&t.app, &t.guest).await,
-            (vec![(json!(code), json!(true))], json!(0))
-        );
+        assert_eq!(invites(&t.app, &t.guest).await, (vec![(json!(code), json!(true))], json!(0)));
         assert_eq!(social_unread(&t.app, &t.guest).await, json!(0));
     }
 
@@ -1319,28 +1024,15 @@ mod r4233000_read_on_open {
     async fn r4233000_a_dead_lobby_invite_is_not_counted() {
         let t = three().await;
         befriend(&t.app, &t.host, &t.guest).await;
-        api(
-            &t.app,
-            "POST",
-            "/api/notifications/read",
-            &t.guest.token,
-            json!({}),
-        )
-        .await;
+        api(&t.app, "POST", "/api/notifications/read", &t.guest.token, json!({})).await;
         let invite = json!({ "profileId": t.guest.id });
 
-        // Gone: the host leaves, closing the lobby, and no page is read between.
         let gone = duel(&t.app, &t.host, "random").await;
         ok_act(&t.app, &t.host, &gone, "invite", invite.clone()).await;
         assert_eq!(social_unread(&t.app, &t.guest).await, json!(1));
         ok_act(&t.app, &t.host, &gone, "leave", Value::Null).await;
-        assert_eq!(
-            social_unread(&t.app, &t.guest).await,
-            json!(0),
-            "a closed lobby's invite counts nowhere"
-        );
+        assert_eq!(social_unread(&t.app, &t.guest).await, json!(0), "a closed lobby's invite counts nowhere");
 
-        // Started, then expired: the count leaves each out while the rows stay unread.
         let ended = duel(&t.app, &t.host, "random").await;
         ok_act(&t.app, &t.host, &ended, "invite", invite).await;
         let mut lobby =
@@ -1364,85 +1056,41 @@ mod r4233000_read_on_open {
             "an expired lobby's invite counts nowhere"
         );
 
-        // The rows are still there, unread: the page deletes them as it reads.
         let body = feed(&t.app, &t.guest).await;
         assert_eq!(body["unread"], 0, "{body}");
         assert!(
-            body["notifications"]
-                .as_array()
-                .expect("rows")
-                .iter()
-                .all(|row| row["kind"] != "lobbyInvite"),
+            body["notifications"].as_array().expect("rows").iter().all(|row| row["kind"] != "lobbyInvite"),
             "{body}"
         );
     }
 
-    /// #4291 (F17): an invite into a lobby another player filled still counts, though its lobby now
-    /// reads as gone to the invited friend (unspecified: R4233000 leaves out only a lobby gone,
-    /// started or expired).
+    /// #4291 (F17): an invite into a lobby another player filled still counts, though it reads as gone to the
+    /// friend (unspecified: R4233000 leaves out only gone, started or expired).
     #[tokio::test]
     async fn r4233000_an_invite_to_a_full_lobby_still_counts() {
         let t = three().await;
         befriend(&t.app, &t.host, &t.guest).await;
-        api(
-            &t.app,
-            "POST",
-            "/api/notifications/read",
-            &t.guest.token,
-            json!({}),
-        )
-        .await;
+        api(&t.app, "POST", "/api/notifications/read", &t.guest.token, json!({})).await;
         let code = duel(&t.app, &t.host, "random").await;
-        ok_act(
-            &t.app,
-            &t.host,
-            &code,
-            "invite",
-            json!({ "profileId": t.guest.id }),
-        )
-        .await;
+        ok_act(&t.app, &t.host, &code, "invite", json!({ "profileId": t.guest.id })).await;
         ok_act(&t.app, &t.third, &code, "enter", Value::Null).await;
-        assert_eq!(
-            read(&t.app, &t.guest, &code).await.0,
-            404,
-            "full, it reads as gone to the friend"
-        );
+        assert_eq!(read(&t.app, &t.guest, &code).await.0, 404, "full, it reads as gone to the friend");
         assert_eq!(social_unread(&t.app, &t.guest).await, json!(1));
-        assert_eq!(
-            invites(&t.app, &t.guest).await,
-            (vec![(json!(code), json!(false))], json!(1))
-        );
+        assert_eq!(invites(&t.app, &t.guest).await, (vec![(json!(code), json!(false))], json!(1)));
     }
 
-    /// #4291 (F16): an entered invite stays in Recent, read, while its lobby is open; once the lobby
-    /// closes, the next page deletes it as it deletes every invite of a closed lobby (unspecified:
-    /// R4039001 keeps rows as history, R4039000 lists an invite while its lobby is open).
+    /// #4291 (F16): an entered invite stays in Recent, read, while its lobby is open; once closed, the next
+    /// page deletes it (unspecified: R4039001 keeps rows as history, R4039000 lists an invite while its lobby
+    /// is open).
     #[tokio::test]
     async fn r4233000_an_entered_invite_leaves_recent_once_its_lobby_closes() {
         let t = three().await;
         befriend(&t.app, &t.host, &t.guest).await;
-        api(
-            &t.app,
-            "POST",
-            "/api/notifications/read",
-            &t.guest.token,
-            json!({}),
-        )
-        .await;
+        api(&t.app, "POST", "/api/notifications/read", &t.guest.token, json!({})).await;
         let code = duel(&t.app, &t.host, "random").await;
-        ok_act(
-            &t.app,
-            &t.host,
-            &code,
-            "invite",
-            json!({ "profileId": t.guest.id }),
-        )
-        .await;
+        ok_act(&t.app, &t.host, &code, "invite", json!({ "profileId": t.guest.id })).await;
         ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
-        assert_eq!(
-            invites(&t.app, &t.guest).await,
-            (vec![(json!(code), json!(true))], json!(0))
-        );
+        assert_eq!(invites(&t.app, &t.guest).await, (vec![(json!(code), json!(true))], json!(0)));
 
         ok_act(&t.app, &t.host, &code, "leave", Value::Null).await;
         assert_eq!(invites(&t.app, &t.guest).await, (vec![], json!(0)));
@@ -1450,19 +1098,16 @@ mod r4233000_read_on_open {
 }
 
 mod lobby_states_5005 {
-    //! #5005: a private lobby as an implicit state (`docs/implicit-states.md`, state 17): what the
-    //! code does for the combinations of its seats, picks, Readies and Start that no test reached.
+    //! #5005: a private lobby as an implicit state (`docs/implicit-states.md`, state 17): combinations no
+    //! test reached.
     use super::*;
     use jackioh_server::config::MAX_SAVED_TRIOS;
 
-    /// Every playable card in `who`'s collection, three saved decks of disjoint cards (`uuid(base)`
-    /// to `uuid(base + 2)`) and a trio of them (`uuid(base + 3)`), whose id it answers.
+    /// Every playable card in `who`'s collection, three disjoint saved decks and a trio of them (`uuid(base +
+    /// 3)`), whose id it answers.
     async fn with_saved_trio(app: &Arc<App>, who: &Account, base: u32) -> String {
         let cards = playable();
-        let rows: Vec<Value> = cards
-            .iter()
-            .map(|id| json!({ "cardId": id, "quantity": 1 }))
-            .collect();
+        let rows: Vec<Value> = cards.iter().map(|id| json!({ "cardId": id, "quantity": 1 })).collect();
         let entries: Vec<CollectionEntry> = from(Value::Array(rows));
         store!(app, t => t.collection_upsert_quantities(&who.id, &entries).await.expect("collection.upsertQuantities"));
         let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
@@ -1505,29 +1150,21 @@ mod lobby_states_5005 {
         trio_id
     }
 
-    /// A Conquest 1v1 lobby the guest is in, each member on a saved trio and ready.
     async fn ready_conquest(t: &Three) -> String {
         let host_trio = with_saved_trio(&t.app, &t.host, 400).await;
         let guest_trio = with_saved_trio(&t.app, &t.guest, 410).await;
         let code = duel(&t.app, &t.host, "bo3").await;
         ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
         for (who, trio) in [(&t.host, &host_trio), (&t.guest, &guest_trio)] {
-            ok_act(
-                &t.app,
-                who,
-                &code,
-                "pick",
-                json!({ "mode": "bo3", "trioId": trio }),
-            )
-            .await;
+            ok_act(&t.app, who, &code, "pick", json!({ "mode": "bo3", "trioId": trio })).await;
             ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
         }
         code
     }
 
-    /// #5005 (J8): a seat freed and taken again leaves every other seat's Ready as it was
-    /// (unspecified: R3730003 and R3731000 take the Readies off for a settings or a team change,
-    /// and nothing says a new member does), so the newcomer's own Ready is all the Start waits for.
+    /// #5005 (J8): a seat freed and retaken leaves the other Readies as they were (unspecified: R3730003 and
+    /// R3731000 clear them only for a settings or team change), so the Start waits on the newcomer's Ready
+    /// alone.
     #[tokio::test]
     async fn r3730004_a_seat_freed_and_filled_again_keeps_the_others_ready() {
         let t = three().await;
@@ -1549,8 +1186,8 @@ mod lobby_states_5005 {
         assert_eq!(t.app.seats.of(&t.guest.id), None);
     }
 
-    /// #5005 (J23): a Conquest lobby's Start begins a series, as a Conquest room's join does: the
-    /// lobby names the series and no match, the series' first game having its own id (R3730002).
+    /// #5005 (J23): a Conquest lobby's Start begins a series: the lobby names the series, no match
+    /// (R3730002).
     #[tokio::test]
     async fn r3730002_a_conquest_lobby_starts_a_series_and_names_no_match() {
         let t = three().await;
@@ -1564,27 +1201,17 @@ mod lobby_states_5005 {
             assert!(seen["startedAt"].is_i64(), "{seen}");
             assert!(seen["matchId"].is_null(), "{seen}");
             assert_eq!(seen["seriesId"], series_id.as_str(), "{seen}");
-            // Each member holds the series' seat of the ledger.
             assert!(
                 matches!(t.app.seats.of(&who.id), Some(Seat::Series { id, .. }) if id == series_id),
                 "{:?}",
                 t.app.seats.of(&who.id)
             );
         }
-        let (status, series) = api(
-            &t.app,
-            "GET",
-            &format!("/api/series/{series_id}"),
-            &t.host.token,
-            Value::Null,
-        )
-        .await;
-        assert_eq!(status, 200, "{series}");
+        api_expect(200, &t.app, "GET", &format!("/api/series/{series_id}"), &t.host.token, Value::Null).await;
     }
 
-    /// #5005 (J30): a started lobby is left to its TTL, its game over or not (R3730004): it still
-    /// reads as started, naming its game, nobody leaves it or starts it again, no member's list holds
-    /// it, and a read writes nothing, so it closes the TTL after the Start's last write.
+    /// #5005 (J30): a started lobby is left to its TTL, game over or not (R3730004): it reads as started,
+    /// nobody leaves or restarts it, no list holds it, and a read writes nothing.
     #[tokio::test(start_paused = true)]
     async fn r3730004_a_started_lobby_outlives_its_game_until_its_ttl() {
         let t = three().await;
@@ -1593,14 +1220,9 @@ mod lobby_states_5005 {
         assert_eq!(status, 200, "{started}");
         let series_id = started["seriesId"].as_str().expect("a series id").to_string();
         // Its game ends before it is played: the guest forfeits the series at its first pick.
-        let (status, body) = api(
-            &t.app,
-            "POST",
-            &format!("/api/series/{series_id}/forfeit"),
-            &t.guest.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&t.app, "POST", &format!("/api/series/{series_id}/forfeit"), &t.guest.token, Value::Null)
+                .await;
         assert_eq!(status, 200, "{body}");
 
         advance(ROOM_CODE_TTL_SECONDS * 1000 / 2).await;
@@ -1622,9 +1244,8 @@ mod lobby_states_5005 {
         }
     }
 
-    /// #5005 (J27): a member holds no seat until a Start (R3730000), so a guest sits in two lobbies;
-    /// once the first starts, the second's Start finds them in its game: `busy`, and taken back with
-    /// every Ready kept (R3730002), the guest still seated there.
+    /// #5005 (J27): a member holds no seat until a Start (R3730000), so a guest sits in two lobbies; once the
+    /// first starts, the second's Start finds them `busy` and is taken back, Readies kept (R3730002).
     #[tokio::test]
     async fn r3730000_a_guest_in_two_lobbies_is_busy_for_the_second_start() {
         let t = three().await;
@@ -1645,19 +1266,14 @@ mod lobby_states_5005 {
         let seen = view(&t.app, &t.third, &second).await;
         assert!(seen["startedAt"].is_null(), "{seen}");
         assert_eq!(states(&seen), ["ready", "ready"], "{seen}");
-        assert_eq!(
-            seen["seats"][1]["player"]["profileId"],
-            t.guest.id.as_str(),
-            "{seen}"
-        );
+        assert_eq!(seen["seats"][1]["player"]["profileId"], t.guest.id.as_str(), "{seen}");
         assert_eq!(t.app.seats.of(&t.third.id), None);
         assert_eq!(t.app.seats.of(&t.guest.id), Some(Seat::Match(match_id)));
     }
 
-    /// #5005 (J31): a block between the host and the guest once the Start has landed drops no one
-    /// (unspecified: R3730000 drops a guest a block now separates from the host as the lobby is next
-    /// read, and says nothing of a started one): both still read the lobby, the guest in its seat,
-    /// and it still names their game.
+    /// #5005 (J31): a block between host and guest after the Start drops no one (unspecified: R3730000 drops
+    /// a newly blocked guest on the next read, silent on a started lobby): both still read it, naming their
+    /// game.
     #[tokio::test]
     async fn r3730000_a_block_after_the_start_drops_no_one() {
         let t = three().await;
@@ -1665,23 +1281,12 @@ mod lobby_states_5005 {
         let (status, started) = act(&t.app, &t.host, &code, "start", Value::Null).await;
         assert_eq!(status, 200, "{started}");
         let match_id = started["matchId"].as_str().expect("a match id").to_string();
-        let (status, body) = api(
-            &t.app,
-            "POST",
-            "/api/blocks",
-            &t.guest.token,
-            json!({ "profileId": t.host.id }),
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &t.app, "POST", "/api/blocks", &t.guest.token, json!({ "profileId": t.host.id }))
+            .await;
 
         for who in [&t.host, &t.guest] {
             let seen = view(&t.app, who, &code).await;
-            assert_eq!(
-                seen["seats"][1]["player"]["profileId"],
-                t.guest.id.as_str(),
-                "{seen}"
-            );
+            assert_eq!(seen["seats"][1]["player"]["profileId"], t.guest.id.as_str(), "{seen}");
             assert_eq!(seen["matchId"], match_id.as_str(), "{seen}");
         }
         assert_eq!(view(&t.app, &t.guest, &code).await["you"], "guest");
@@ -1690,8 +1295,8 @@ mod lobby_states_5005 {
 
 // R5296000 — a lobby's Start outlives its request
 
-/// R5296000: from its Start's write on, a lobby's game starts on its own task, so a Start whose request is
-/// cut off still ends with the lobby holding its game or back to not started.
+/// R5296000: from its Start's write a lobby's game starts on its own task, so a cut-off Start still ends with
+/// the game or back to not started.
 mod r5296000_a_start_outlives_its_request {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Mutex, mpsc};
@@ -1703,12 +1308,10 @@ mod r5296000_a_start_outlives_its_request {
     use super::*;
     use crate::support::store::fake_lock;
 
-    /// How long a test waits on a step that comes at once when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
-    /// A ready All Random 1v1 lobby whose host's Start is cut off while its game's start is held at its
-    /// first store call after the Start's write (the room's row), which fails when `fail` once the hold
-    /// lets go. Answers the lobby's code, once the start has ended on its own.
+    /// A ready All Random 1v1 lobby whose Start is cut off while the game's first store call after the
+    /// Start's write is held, failing when `fail`. Answers the code once the start ends.
     async fn dropped_start(t: &Three, fail: bool) -> String {
         let code = ready_random_duel(t).await;
         let (entered_tx, entered) = mpsc::channel::<()>();
@@ -1718,11 +1321,7 @@ mod r5296000_a_start_outlives_its_request {
         fake_lock(&t.app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
             if called == "rooms.create" && !held.swap(true, Ordering::SeqCst) {
                 entered_tx.send(()).ok();
-                release_rx
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .recv_timeout(STUCK)
-                    .ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
                 if fail {
                     return Err(StoreError::Other("the database hiccuped".to_string()));
                 }
@@ -1730,20 +1329,14 @@ mod r5296000_a_start_outlives_its_request {
             Ok(())
         }));
 
-        let (app, token, path) = (
-            Arc::clone(&t.app),
-            t.host.token.clone(),
-            format!("/api/lobbies/{code}/start"),
-        );
+        let (app, token, path) =
+            (Arc::clone(&t.app), t.host.token.clone(), format!("/api/lobbies/{code}/start"));
         let request = tokio::spawn(async move { api(&app, "POST", &path, &token, Value::Null).await });
         entered.recv_timeout(STUCK).expect("the start reached the store");
-        // The request is cut off, as a client's timeout or a proxy closing the connection does.
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the start waits on the test");
-        tokio::time::timeout(STUCK, all_started(&t.app))
-            .await
-            .expect("the start ran to its end");
+        tokio::time::timeout(STUCK, all_started(&t.app)).await.expect("the start ran to its end");
         fake_lock(&t.app).await.on_call = None;
         code
     }
@@ -1753,10 +1346,7 @@ mod r5296000_a_start_outlives_its_request {
         let t = three().await;
         let code = dropped_start(&t, false).await;
         let seen = view(&t.app, &t.host, &code).await;
-        let match_id = seen["matchId"]
-            .as_str()
-            .expect("the lobby holds its game")
-            .to_string();
+        let match_id = seen["matchId"].as_str().expect("the lobby holds its game").to_string();
         assert!(seen["startedAt"].is_i64(), "{seen}");
         for who in [&t.host, &t.guest] {
             assert_eq!(t.app.seats.of(&who.id), Some(Seat::Match(match_id.clone())));

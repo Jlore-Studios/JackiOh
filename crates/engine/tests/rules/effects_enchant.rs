@@ -1,13 +1,14 @@
-//! Enchantments that ride a card (docs/classic-sets.md B5 E39; R443): `enchant` on a named card or a
-//! scope, never twice the same, kept in every zone and through leaving the field (R78's reset leaves
-//! them alone), carried by a copy and a Fuse, gone with a Transform, and shown where the card is read.
+//! Enchantments riding a card (B5 E39; R443): `enchant` on a card or scope, never twice the same, kept on and
+//! off the field (R78's reset spares them), carried by a copy and a Fuse, gone with a Transform, shown where
+//! the card is read.
 
 use jackioh_engine::effects::{enchant, shuffle_into, summon_copy, transform};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, live, put, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, live, put_at, set_library, slot};
 use crate::rules::fixtures::instance_data::{body, echo_bolt, instance_game};
 
 const RETURN: Enchantment = Enchantment::ReturnAfterResolve { floor: 2 };
@@ -17,24 +18,22 @@ const ENEMIES: Enchantment = Enchantment::TargetEnemies;
 fn game() -> GameState {
     let mut state = instance_game("enchant", None);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
 
-/// The effect applied for p1 (unless `hook` names another controller) on a fresh sink over `state`;
-/// its events. The rng is not written back.
+/// The effect applied for p1 (or `hook`'s controller) on a fresh sink; its events (rng not written back).
 fn run(
     state: &mut GameState,
     effect: Effect,
     self_: Option<&CardInstance>,
     hook: HookOptions,
 ) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        let controller = hook.controller.unwrap_or(PlayerId::P1);
+        let controller = hook.controller.unwrap_or(P1);
         let mut ctx = make_context(
             &mut sink,
             self_,
@@ -52,13 +51,13 @@ fn enchant_one(id: &str, enchantment: Enchantment) -> Effect {
     enchant(json_as(json!({ "instanceId": id, "enchantment": enchantment })))
 }
 
-/// The enchantments of the card under `id` as it stands now.
+/// Card `id`'s enchantments now.
 fn on(state: &GameState, id: &str) -> Vec<Enchantment> {
     enchantments_of(&live(state, id)).to_vec()
 }
 
 fn top_unit(state: &GameState, lane: usize) -> Option<&CardInstance> {
-    state.players[PlayerId::P1].units[lane - 1]
+    state.players[P1].units[lane - 1]
         .as_ref()
         .and_then(|pile| pile.first())
 }
@@ -70,7 +69,7 @@ mod b5_e39_enchant_r443 {
     fn r443_enchant_puts_an_enchantment_on_a_named_card_anywhere_never_twice_the_same_one_and_reports_nothing()
      {
         let mut state = game();
-        let Some(deck_card) = set_library(&mut state, PlayerId::P1, std::slice::from_ref(&echo_bolt.id))
+        let Some(deck_card) = set_library(&mut state, P1, std::slice::from_ref(&echo_bolt.id))
             .into_iter()
             .next()
         else {
@@ -102,7 +101,7 @@ mod b5_e39_enchant_r443 {
             &live(&state, &deck_card.id),
             EnchantmentKind::TargetEnemies
         ));
-        // Two of a kind that differ are both kept, for their reader to combine.
+        // Two differing of one kind both stay, for their reader to combine.
         let card = find_instance_mut(&mut state, &deck_card.id).expect("the card is in the state");
         assert!(add_enchantment(card, &RETURN));
         assert!(add_enchantment(
@@ -122,12 +121,8 @@ mod b5_e39_enchant_r443 {
     #[test]
     fn r443_enchant_over_a_scope_reaches_every_card_of_it_hand_and_deck_included() {
         let mut state = game();
-        let hand = in_hand(&mut state, &echo_bolt.id, PlayerId::P1, 2);
-        let deck = set_library(
-            &mut state,
-            PlayerId::P1,
-            &[echo_bolt.id.clone(), plain.id.clone()],
-        );
+        let hand = in_hand(&mut state, &echo_bolt.id, P1, 2);
+        let deck = set_library(&mut state, P1, &[echo_bolt.id.clone(), plain.id.clone()]);
         run(
             &mut state,
             enchant(json_as(json!({
@@ -150,7 +145,7 @@ mod b5_e39_enchant_r443 {
     #[test]
     fn r443_r78_r215_an_enchantment_rides_the_card_through_every_zone_and_through_leaving_the_field() {
         let mut state = game();
-        let unit = put(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             enchant_one(&unit.id, RETURN),
@@ -170,11 +165,11 @@ mod b5_e39_enchant_r443 {
         }
         assert_eq!(on(&state, &unit.id), vec![RETURN]);
         let mut exiled = live(&state, &unit.id).clone();
-        state.players[PlayerId::P1].exile = vec![];
+        state.players[P1].exile = vec![];
         assert!(place_on_field(
             &mut state,
             &mut exiled,
-            slot(PlayerId::P1, Row::Units, 2),
+            slot(P1, Row::Units, 2),
             Default::default()
         ));
         assert_eq!(on(&state, &unit.id), vec![RETURN]);
@@ -184,7 +179,7 @@ mod b5_e39_enchant_r443 {
     fn r443_a_copy_carries_its_source_s_enchantments_a_fuse_unites_its_ingredients_a_transform_makes_a_card_without_them()
      {
         let mut state = game();
-        let unit = put(&mut state, &body.id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         run(
             &mut state,
             enchant_one(&unit.id, ENEMIES),
@@ -204,13 +199,8 @@ mod b5_e39_enchant_r443 {
             .unwrap_or_else(|| live(&state, &unit.id));
         assert_eq!(enchantments_of(&copy).to_vec(), vec![ENEMIES]);
 
-        let spell = new_instance(
-            &mut state,
-            &echo_bolt.id,
-            PlayerId::P1,
-            Zone::Resolving { player: PlayerId::P1 },
-        );
-        state.players[PlayerId::P1].resolving.push(spell.clone());
+        let spell = new_instance(&mut state, &echo_bolt.id, P1, Zone::Resolving { player: P1 });
+        state.players[P1].resolving.push(spell.clone());
         run(
             &mut state,
             enchant_one(&spell.id, CAST),
@@ -226,7 +216,7 @@ mod b5_e39_enchant_r443 {
             Some(&spell_now),
             HookOptions::default(),
         );
-        let copies: Vec<Vec<Enchantment>> = state.players[PlayerId::P1]
+        let copies: Vec<Vec<Enchantment>> = state.players[P1]
             .library
             .iter()
             .filter(|card| card.def_id == echo_bolt.id)
@@ -234,12 +224,7 @@ mod b5_e39_enchant_r443 {
             .collect();
         assert_eq!(copies, vec![vec![CAST]]);
 
-        let other = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         run(
             &mut state,
             enchant_one(&other.id, CAST),
@@ -255,8 +240,7 @@ mod b5_e39_enchant_r443 {
         {
             let other_now = live(&state, &other.id).clone();
             let unit_now = live(&state, &unit.id).clone();
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             fuse(
                 &mut sink,
@@ -267,23 +251,13 @@ mod b5_e39_enchant_r443 {
                 },
             );
         }
-        // In ingredient order, the target last (R77), each once.
+        // In ingredient order, target last (R77), each once.
         assert_eq!(on(&state, &unit.id), vec![CAST, ENEMIES]);
-        // Two instances numbered apart from the game's own ids.
+        // Two instances numbered apart from the game's ids.
         let mut numbering: u32 = 1;
-        let mut enchanted = new_instance(
-            &mut numbering,
-            &plain.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut enchanted = new_instance(&mut numbering, &plain.id, P1, Zone::Hand { player: P1 });
         enchanted.enchantments = Some(vec![CAST]);
-        let bare = new_instance(
-            &mut numbering,
-            &plain.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let bare = new_instance(&mut numbering, &plain.id, P1, Zone::Hand { player: P1 });
         assert_eq!(united_enchantments(&[enchanted, bare.clone()]), Some(vec![CAST]));
         assert_eq!(united_enchantments(&[bare.clone(), bare]), None);
 
@@ -303,10 +277,7 @@ mod b5_e39_enchant_r443 {
     fn r443_the_view_shows_the_enchantments_where_the_card_is_read_and_the_other_player_never_reads_a_hand_card_s()
      {
         let mut state = game();
-        let Some(held) = in_hand(&mut state, &echo_bolt.id, PlayerId::P1, 1)
-            .into_iter()
-            .next()
-        else {
+        let Some(held) = in_hand(&mut state, &echo_bolt.id, P1, 1).into_iter().next() else {
             panic!("no card");
         };
         run(
@@ -315,7 +286,7 @@ mod b5_e39_enchant_r443 {
             None,
             HookOptions::default(),
         );
-        let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
+        let HandView::Cards(hand) = view_for(&state, P1).you.hand else {
             panic!("own hand is a list");
         };
         let shown = hand
@@ -323,7 +294,7 @@ mod b5_e39_enchant_r443 {
             .find(|card| card.instance_id == held.id)
             .and_then(|card| card.enchantments.clone());
         assert_eq!(shown, Some(vec![RETURN]));
-        let theirs = serde_json::to_string(&view_for(&state, PlayerId::P2)).expect("the view serializes");
+        let theirs = serde_json::to_string(&view_for(&state, P2)).expect("the view serializes");
         assert!(!theirs.contains("returnAfterResolve"));
     }
 }

@@ -90,11 +90,14 @@ export function openedPackLook(run: RunState, index: number): OpenedPackLook | n
   };
 }
 
-/** A pack's label: its kind, translated. */
-function packLabel(kind: RunPackKind): string {
+/**
+ * A pack's label: its kind, translated; the beaten deck reads "Boss deck" only after a boss's
+ * node, else "Enemy deck" (#5749).
+ */
+function packLabel(kind: RunPackKind, boss: boolean): string {
   switch (kind.type) {
     case "boss":
-      return t("Boss deck");
+      return boss ? t("Boss deck") : t("Enemy deck");
     case "random":
       return t("Random");
     case "set":
@@ -176,7 +179,7 @@ export function RewardScreen({ run, content, phase, send }: RewardScreenProps): 
                   <span className="dungeon-run-pack-pick__enemy">{enemy.name}</span>
                 ) : undefined}
               </PackObject>
-              <span className="dungeon-run-pack-pick__label">{packLabel(kind)}</span>
+              <span className="dungeon-run-pack-pick__label">{packLabel(kind, enemy?.boss ?? false)}</span>
               {kind.type === "boss" && enemy?.boss === true ? (
                 <span className="dungeon-run-pack-pick__boss">{t("Boss")}</span>
               ) : null}

@@ -1,24 +1,16 @@
-//! SPEC §8.12 S+ #26 Jlockeed's Forever War, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    (1) Spell: "For the rest of the game, at the start of its owner's turn summon a Conscript."
-//!   Radiant: "… summon a Radiant conscript."
-//!
-//! Engine: S+ #166's player effect for the rest of the game (R458): a `never`-expiry modifier on the
-//! caster that acts at their start of turn among the start-of-turn triggers (R62), before the draw,
-//! and never on the opponent's turns (R3549004, "its owner's"). Each turn it summons S+ #26.1
-//! Conscript into the leftmost open unit zone (R64), failing silently on a full board, Radiant on the
-//! Radiant face. The Spell goes to the graveyard and the effect is the player's, so no board wipe
-//! ends it. `forRestOfGame` re-enters `delayed` with no `self` (R127). The badge is the face as the
-//! catalog the game runs under prints it (`def_of`), so a replay of an older version badges it in
-//! that version's words (R767000).
+//! SPEC §8.12 S+ #26 Jlockeed's Forever War (R1420, R3535000; R458, R62, R64, R127, R3549004).
+//! S+ #166's player effect (R458): a `never`-expiry modifier acting at the caster's start of turn,
+//! before the draw (R62), never the opponent's (R3549004). Summons into the leftmost open unit zone
+//! (R64), silently failing on a full board; no board wipe ends it. `forRestOfGame` re-enters
+//! `delayed` with no `self` (R127). The badge reads `def_of`, so an older replay badges in its words (R767000).
 
 use jackioh_engine::effects::{for_rest_of_game, summon};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-026";
 
-/// The rest-of-game effect's step (§10.6).
+/// The effect's step (§10.6).
 const STEP: &str = "conscripts";
-/// The token each of its owner's turn starts summons (S+ #26.1 Conscript).
 const CONSCRIPT: &str = "stinkyscapeplus-026-1";
 
 fn war(radiant: bool) -> Script {
@@ -42,19 +34,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #26 Jlockeed's Forever War — SPEC §8.12 row S+ 26 (R458, R62, R64, R127, R3549004).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
+    use crate::testing::*;
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -64,7 +47,6 @@ mod tests {
         }))
     }
 
-    /// Plays the Forever War in p1's hand.
     fn cast(s: &mut Scenario) {
         s.play(ID, json!({}));
     }
@@ -91,6 +73,33 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn r64_with_lanes_1_and_3_taken_the_conscript_lands_in_lane_2() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "s26-leftmost",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 3 }],
+                    "library": filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(6) },
+            }));
+            cast(&mut s);
+            next_turn(&mut s);
+            let fresh = conscripts(&s);
+            assert_eq!(fresh.len(), 1, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 2).def_id, CONSCRIPT, "radiant {radiant}: the leftmost open zone");
+            assert_eq!(s.unit_at(P1, 1).def_id, VANILLA, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 3).def_id, VANILLA, "radiant {radiant}");
+            for lane in [4, 5] {
+                assert!(s.unit(P1, lane).is_none(), "radiant {radiant}: lane {lane} stays open");
+            }
+        }
     }
 
     mod base {
@@ -136,7 +145,6 @@ mod tests {
                     .expect("the turn draw");
                 assert!(summoned < drawn, "before the turn's draw");
             }
-            // Base Conscripts: 1/1 Ranged, not Radiant.
             for conscript in conscripts(&s) {
                 assert!(!conscript.radiant);
                 s.expect_stats(conscript.id.as_str(), json!({ "attack": 1, "health": 1, "maxHealth": 1 }));

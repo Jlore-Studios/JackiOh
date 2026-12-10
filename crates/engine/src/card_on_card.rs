@@ -1,12 +1,12 @@
-//! The card-on-card verbs' standing rules (#1850), read by every state check (§4.5) before anything is
-//! collected for death, each a whole step after which the check starts over:
+//! The card-on-card verbs' standing rules (#1850), each a whole step of every state check (§4.5) before death
+//! collection, after which the check starts over:
 //!
-//!  - R1850003: a card held beneath another (`effects::hold`) comes back once its holder has left;
-//!  - R1865000: a hand card set aside beneath another (`set_aside_from_hand`) is then exiled instead;
-//!  - R1850002: an exile aura (`Script.exile_auras`) exiles every card on the field it reaches;
-//!  - R1850005: a `Script.radiant_at_keywords` permanent is made Radiant once its keywords reach N.
+//!  - R1850003: a held card comes back once its holder has left;
+//!  - R1865000: a hand card set aside beneath another is exiled instead;
+//!  - R1850002: an exile aura exiles every card on the field it reaches;
+//!  - R1850005: a `radiant_at_keywords` permanent turns Radiant at N keywords.
 //!
-//! Each answers true only when it changed something, so a board none of them touches settles as before.
+//! Each answers true only when it changed something.
 
 use crate::config::{BACKROW_ZONES, UNIT_ZONES};
 use crate::effects::move_::matches_cost;
@@ -17,20 +17,17 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, HeldCard, find_instance};
 use crate::wire::{KeywordKind, TargetAim, ZoneName};
 
-/// R1850003: whether the card holding `held` is gone — it has left the field since the card was taken,
-/// or is on it no longer (a holder that never landed holds nothing). A holder still on the field holds
-/// though it does not act there: beneath a Stack pile's top (§3.2) or Dormant (R1839000).
+/// R1850003: whether `held`'s holder has left the field since, or never landed; beneath a pile (§3.2) or
+/// Dormant (R1839000) it still holds.
 fn holder_gone(sink: &EngineSink<'_>, held: &HeldCard) -> bool {
     crate::stays::left_field_after(sink.state, held.holder_mark, &held.holder_id)
         || !find_instance(sink.state, &held.holder_id)
             .is_some_and(|holder| holder.zone.z() == ZoneName::Field)
 }
 
-/// R1850003: summon every held card whose holder is gone, in the order they were taken — for the
-/// player it returns to, at R64's placement, summoning sick and with no Cry (R1). One with no zone to
-/// enter is exiled, and so is a hand card set aside (R1865000) and a card only its holder's Death brings
-/// back, whose holder left the field some other way or with its Death off (R5347000). True when any came
-/// back.
+/// R1850003: summon every held card whose holder is gone, in taking order, at R64's placement, sick, no Cry
+/// (R1). One with no zone, a set-aside hand card (R1865000) or one only a Death that did not run returns
+/// (R5347000) is exiled.
 pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     let Some(held) = sink.state.held.as_ref() else {
         return false;
@@ -50,8 +47,7 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     }
     sink.state.held = if kept.is_empty() { None } else { Some(kept) };
     for entry in released {
-        // R1865000: a set-aside hand card is exiled, the printed card again (R215). R5347000: so is a card
-        // its holder's Death alone brings back (`summon_held_beneath`), the Death having run first.
+        // R1865000: exiled as the printed card (R215). R5347000: so is one only its holder's Death returns.
         if entry.exile_on_release == Some(true) || entry.at_death == Some(true) {
             let mut card = entry.card;
             crate::zones::reset_instance(&mut card);
@@ -76,10 +72,8 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
     true
 }
 
-/// The permanents whose standing rules a state check reads, by id, in R68's board order (the active
-/// player's side first; within a side the unit tops by lane, then the backrow by lane): those with an
-/// exile aura, and those not yet Radiant with a keyword count to reach. One script read per
-/// permanent, and no card copied, since every state check pass walks the whole board here.
+/// The permanents with an exile aura, and the not-yet-Radiant with a keyword count, in R68's board order.
+/// Copies no card: every state check pass walks the whole board here.
 fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
     let mut exilers: Vec<String> = Vec::new();
     let mut risers: Vec<(String, i32)> = Vec::new();
@@ -114,17 +108,15 @@ fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
     (exilers, risers)
 }
 
-/// R1850002, R1850005: the standing rules of every permanent's text, exile auras first; true when one
-/// changed something.
+/// R1850002, R1850005: every permanent's standing rules, exile auras first; true when one changed something.
 pub fn standing_text(sink: &mut EngineSink<'_>) -> bool {
     let (exilers, risers) = standing_rules(sink.state);
     (!exilers.is_empty() && exile_by_auras(sink, &exilers))
         || (!risers.is_empty() && radiant_by_keywords(sink, &risers))
 }
 
-/// R1850002: the exile auras of `sources`, each exiling the cards it reaches as the walk comes to it: a
-/// source or a card already gone is passed by. A card never exiles itself, a face-down card is never
-/// reached (its cost is hidden), and a card with a keyword kind the aura spares is passed by.
+/// R1850002: each of `sources`' exile auras exiles what it reaches, in walk order. Never itself, a face-down
+/// card (its cost is hidden) or a keyword kind it spares.
 fn exile_by_auras(sink: &mut EngineSink<'_>, sources: &[String]) -> bool {
     let mut changed = false;
     for id in sources {
@@ -174,9 +166,7 @@ fn exile_by_auras(sink: &mut EngineSink<'_>, sources: &[String]) -> bool {
     changed
 }
 
-/// R1850005: each of `rising` whose distinct keyword kinds, read through the layers (§10.4: printed,
-/// granted, aura and position keywords, each kind once), reach its text's N is made Radiant
-/// (`effects::radiant`, `radiantSet`). True when any card was made Radiant.
+/// R1850005: each of `rising` whose distinct keyword kinds (§10.4) reach its N is made Radiant.
 fn radiant_by_keywords(sink: &mut EngineSink<'_>, rising: &[(String, i32)]) -> bool {
     let mut changed = false;
     for (id, needed) in rising {

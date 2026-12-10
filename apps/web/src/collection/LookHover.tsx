@@ -20,7 +20,7 @@ import { placePreview, rectOf, type Rect } from "../cards/inspect/placement.ts";
 import { readCardSettings } from "../cards/settings.ts";
 import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { collectionTestid as T } from "./collection.ts";
-import LookViews, { LooksButton, RadiantToggle } from "./LookViews.tsx";
+import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 
 /** Once the pointer has left the card, how long the panel waits for it to arrive on the panel. */
 export const LOOK_HOVER_CLOSE_MS = 200;
@@ -155,6 +155,7 @@ export function useLookHover(): LookHover {
 /**
  * R3016000: the hover preview of `def`, beside `anchor`: its three views and a Radiant toggle, base first. R3016001:
  * `level` the one level it shows (a hovered rung's), and `onLooks` an "Equip or buy" that opens the card's screen.
+ * R5736000: `onPreview` a Preview that opens the card's fullscreen preview, where its hold opens its full-screen art.
  */
 export function LookHoverPanel({
   def,
@@ -163,6 +164,7 @@ export function LookHoverPanel({
   hover,
   level,
   onLooks,
+  onPreview,
 }: {
   def: CardDef;
   owned: boolean;
@@ -170,13 +172,17 @@ export function LookHoverPanel({
   hover: LookHover;
   level?: string | undefined;
   onLooks?: (() => void) | undefined;
+  onPreview?: (() => void) | undefined;
 }): ReactElement {
+  // The panel's element is the hook's ref (its blur check reads it); a ref-named binding lets the
+  // layout effect below place it, and the handlers are plain functions.
+  const { panel: panelRef, stay, leave } = hover;
   const [radiant, setRadiant] = useState(false);
   const placed = placePreview(anchor, { width: window.innerWidth, height: window.innerHeight }, LOOK_HOVER_ESTIMATE);
 
   // Once laid out, place it again by its real size, before it paints.
   useLayoutEffect(() => {
-    const element = hover.panel.current;
+    const element = panelRef.current;
     if (element === null) return;
     const width = element.offsetWidth;
     const height = element.offsetHeight;
@@ -189,7 +195,7 @@ export function LookHoverPanel({
 
   return (
     <div
-      ref={hover.panel}
+      ref={panelRef}
       className="collection-look-hover"
       data-testid={T.lookHover}
       data-item={def.id}
@@ -199,8 +205,8 @@ export function LookHoverPanel({
       role="group"
       aria-label={readerName(def)}
       style={{ left: placed.left, top: placed.top }}
-      onPointerEnter={hover.stay}
-      onPointerLeave={hover.leave}
+      onPointerEnter={stay}
+      onPointerLeave={leave}
     >
       <div aria-hidden="true">
         <LookViews def={def} radiant={radiant} worn={owned} level={level} />
@@ -213,6 +219,7 @@ export function LookHoverPanel({
           }}
         />
         {onLooks === undefined ? null : <LooksButton onLooks={onLooks} />}
+        {onPreview === undefined ? null : <PreviewButton onPreview={onPreview} />}
       </div>
     </div>
   );

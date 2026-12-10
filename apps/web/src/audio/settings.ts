@@ -1,8 +1,7 @@
-// The audio settings store (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Surface; B12, B13): one cached `AudioSettings`,
-// persisted as JSON under `localStorage["jackioh.audio.v1"]`. Every storage access sits inside try/catch:
-// private windows, blocked site data and quota errors must never break the game. The cached object is
-// frozen and replaced on each change, so `useSyncExternalStore` compares snapshots by identity. A
-// "storage" event from another tab re-reads the key, so two open games share one mute switch.
+// The audio settings store (docs/polish/2-sound.md, Surface; B12, B13), JSON in `localStorage`. Storage
+// sits in try/catch: private windows and quota errors must never break the game. The cached object is
+// frozen and replaced per change, for `useSyncExternalStore`'s identity check; another tab's "storage"
+// event re-reads it, so two games share one mute switch.
 
 import { useSyncExternalStore } from "react";
 
@@ -38,16 +37,12 @@ function station(value: unknown, fallback: MusicStation): MusicStation {
   return MUSIC_STATIONS.find((s) => s === value) ?? fallback;
 }
 
-/**
- * A saved `pauseMusicOnBlur` (this switch the other way round, default on) is read inverted, so a player
- * who turned it off keeps their music playing and nobody else hears a change.
- */
+/** A saved `pauseMusicOnBlur` (the inverse switch) is read inverted, so nobody hears a change. */
 function legacyBackground(o: Record<string, unknown>): boolean {
   return typeof o.pauseMusicOnBlur === "boolean" ? !o.pauseMusicOnBlur : DEFAULT_AUDIO_SETTINGS.playMusicInBackground;
 }
 
-/** Total: any input → valid settings, each field independently: a finite number is clamped to [0,1];
- *  a value not of its field's kind (a station not in MUSIC_STATIONS) takes the default. */
+/** Total: any input → valid settings, per field: finite numbers clamped to [0,1], else the default. */
 export function parseAudioSettings(raw: unknown): AudioSettings {
   const o: Record<string, unknown> = isRecord(raw) ? raw : {};
   return {
@@ -136,7 +131,7 @@ function removeStorageListener(): void {
   storageHandler = null;
 }
 
-/** The first subscription also installs one window "storage" listener for AUDIO_SETTINGS_KEY that re-reads and notifies. */
+/** The first subscription installs the window "storage" listener for AUDIO_SETTINGS_KEY. */
 export function subscribeAudioSettings(listener: (s: AudioSettings) => void): () => void {
   const sub: Subscription = { fn: listener };
   subscriptions.add(sub);

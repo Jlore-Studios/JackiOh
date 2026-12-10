@@ -5,8 +5,7 @@
 //! (`DEFAULT_FROM` by default). Each day starts one attempt at level 1 with the day's Assault deck
 //! (`assault_day_deck`, IA5) and the record empty, and walks it as a player would: `fight`, the fight's
 //! game, the `fightOver` its record reports. A loss ends the day's attempt; `--all-levels` plays every
-//! level of the day instead, each from its own fight, so the later levels are measured too, and
-//! `--levels` only the levels it lists.
+//! level of the day instead, each from its own fight, and `--levels` only the levels it lists.
 //!
 //! Each fight is `assault_fight_setup`'s game, the enemy's marked cards dealt Radiant and Buffed
 //! (R2702000), played by `play_match` with the AI in both seats: the player's at R747000's skill (each
@@ -19,9 +18,9 @@
 //! For each skill it prints, level by level, the fights played and won, the turns, the player's HP left
 //! and the enemy's; then each Commander's fights and wins; then each upgrade's effect: the fights at the
 //! levels where some day holds it, won with it and won without it at those same levels (R4583000). The
-//! AI plays the player's seat better or worse than a person would, so the table is a guide to tuning the
-//! strawmen (IA2, IA3), not a target. Nothing reads a clock, and each day's results are kept in date
-//! order, so the output is the same on any thread count.
+//! AI plays better or worse than a person would, so the table is a guide to tuning the strawmen (IA2,
+//! IA3), not a target. Nothing reads a clock, and each day's results are kept in date order, so the
+//! output is the same on any thread count.
 //!
 //! A pull request's tests hold the difficulty to wide bands on `BAND_DAYS` days (R4583000): level 1
 //! clearly winnable, level 20 clearly hard, and each Commander harder than the level before it. A
@@ -57,13 +56,12 @@ use crate::run_sim::{ai_fight_config, budget_of, mean, play_clean_match};
 /// The first day a sweep plays when `--from` names none: the day the plan was written (IA0).
 const DEFAULT_FROM: &str = "2026-11-23";
 
-/// The days of each month, February in a common year, to step from one date to the next.
+/// The days of each month in a common year, to step from one date to the next.
 const MONTH_DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-/// February's month, which takes a day more in a leap year.
+/// February, which takes a day more in a leap year.
 const FEBRUARY: u32 = 2;
-/// Leap years are divisible by 4, except centuries not divisible by 400.
+/// Leap years: divisible by 4, except centuries not divisible by 400.
 const LEAP: (u32, u32, u32) = (4, 100, 400);
-/// The months of a year.
 const MONTHS: u32 = 12;
 
 #[derive(clap::Args, Debug)]
@@ -97,8 +95,8 @@ fn parse_level(text: &str) -> Result<u8, String> {
     Ok(level)
 }
 
-/// The levels a day plays: those listed, in order, or every level with `all_levels`, or `None` for the
-/// attempt's walk to its first loss.
+/// The levels a day plays: those listed, every level with `all_levels`, or `None` for the attempt's walk
+/// to its first loss.
 fn levels_of(all_levels: bool, levels: &[u8]) -> Option<Vec<u8>> {
     if !levels.is_empty() {
         return Some(levels.to_vec());
@@ -125,7 +123,6 @@ fn next_date(date: &str) -> Result<String, String> {
     Ok(format!("{year:04}-{month:02}-{day:02}"))
 }
 
-/// The `days` dates from `from`, in order.
 fn dates(from: &str, days: u32) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut date = from.to_string();
@@ -137,13 +134,11 @@ fn dates(from: &str, days: u32) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-/// The content the browser deals from (the WebAssembly module's `assault_content()`).
 fn browser_content() -> Result<AssaultContent, String> {
     let text = jackioh_wasm_core::assault_content()?;
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
-/// The day's Assault deck, as the browser deals it (IA5).
 fn day_deck(date: &str) -> Result<Vec<String>, String> {
     let date_json = serde_json::to_string(date).map_err(|e| e.to_string())?;
     let text = jackioh_wasm_core::assault_day_deck(&date_json)?;
@@ -151,7 +146,7 @@ fn day_deck(date: &str) -> Result<Vec<String>, String> {
 }
 
 /// The match a fight's setup plays: the human (P1) is the AI at `skill`, the enemy (P2) the AI at full
-/// skill, both at `budget`, and the enemy's marks dealt (R2702000).
+/// skill, both at `budget`, the enemy's marks dealt (R2702000).
 fn fight_config(setup: &AssaultFightSetup, skill: f64, budget: SearchBudget) -> MatchConfig {
     let mut config = ai_fight_config(
         setup.seed.clone(),
@@ -190,7 +185,7 @@ struct FightRow {
 }
 
 /// The fight `state` stands on, played to its end, as its row and the `fightOver` its record reports; or
-/// why the fight is not clean.
+/// why it is not clean.
 fn play_fight(
     state: &AssaultState,
     day: &AssaultDay,
@@ -226,7 +221,6 @@ fn play_fight(
 type FightFn<'a> =
     dyn Fn(&AssaultState, &AssaultDay) -> Result<(FightRow, AssaultAction), String> + Sync + 'a;
 
-/// The day's first attempt at level 1 with the day's Assault deck and an empty record.
 fn first_attempt(day: &AssaultDay) -> Result<(AssaultSetup, AssaultRecord), String> {
     let setup = AssaultSetup {
         date: day.date.clone(),
@@ -245,8 +239,8 @@ fn first_attempt(day: &AssaultDay) -> Result<(AssaultSetup, AssaultRecord), Stri
     Ok((setup, record))
 }
 
-/// A day's fights: its attempt walked to its end, or each of `levels` from its own fight, each fight
-/// played by `fight`, the attempt's file checked to fold to its end.
+/// A day's fights: its attempt walked to its end, or each of `levels` from its own fight, played by
+/// `fight`, the attempt's file checked to fold to its end.
 fn play_day(
     date: &str,
     content: &AssaultContent,
@@ -291,7 +285,6 @@ fn play_day(
     Ok(rows)
 }
 
-/// Fights played and won, and their sums.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Sums {
     fights: usize,
@@ -311,7 +304,6 @@ impl Sums {
     }
 }
 
-/// `won of fights (percent)`, or a dash for none.
 fn rate(won: usize, fights: usize) -> String {
     if fights == 0 {
         return "-".to_string();
@@ -319,7 +311,6 @@ fn rate(won: usize, fights: usize) -> String {
     format!("{won}/{fights} ({}%)", won * PERCENT as usize / fights)
 }
 
-/// An upgrade's serialized name (`openingCards`, …).
 fn upgrade_name(kind: AssaultUpgradeKind) -> String {
     serde_json::to_value(kind)
         .ok()
@@ -327,7 +318,6 @@ fn upgrade_name(kind: AssaultUpgradeKind) -> String {
         .unwrap_or_else(|| format!("{kind:?}"))
 }
 
-/// The report of `rows` under `header`: by level, by Commander, by upgrade.
 fn render(header: &str, rows: &[FightRow], content: &AssaultContent) -> String {
     let mut out = format!("{header}\n");
     let mut levels: BTreeMap<u8, Sums> = BTreeMap::new();
@@ -413,8 +403,8 @@ fn upgrade_effects(rows: &[FightRow]) -> Vec<(AssaultUpgradeKind, Sums, Sums)> {
         .collect()
 }
 
-/// `days` days from `from` at each skill and `budget`: one table each, in order, and every fault, each
-/// with the command that plays its day again.
+/// `days` days from `from` at each skill and `budget`: one table each, in order, and every fault with the
+/// command that plays its day again.
 fn sweep(
     dates: &[String],
     skills: &[f64],
@@ -488,20 +478,18 @@ mod tests {
     use super::*;
     use crate::arena::TEST_BUDGET;
 
-    /// The days, from `DEFAULT_FROM`, whose fights the bands play.
-    const BAND_DAYS: u32 = 6;
+    /// The days, from `DEFAULT_FROM`, whose fights the bands play: 8 since #5691, whose catalog left six
+    /// days' rank-1 margins a point apart.
+    const BAND_DAYS: u32 = 8;
     /// R4583000: the fewest level-1 fights, in percent, the day's Assault deck may win before level 1 is
-    /// no longer clearly winnable (measured at `TEST_BUDGET` from `DEFAULT_FROM` on the set's real cards
-    /// since the release, R4597002: 6 of 6; on the placeholder before it, 3 of 6).
+    /// no longer clearly winnable (at `TEST_BUDGET` from `DEFAULT_FROM`, R4597002: 6 of 6).
     const LEVEL_ONE_WIN_PERCENT_MIN: usize = 25;
     /// R4583000: the most level-20 fights, in percent, it may win before level 20 is no longer clearly
-    /// hard (measured at `TEST_BUDGET` from `DEFAULT_FROM` since the release, R4597002: 1 of 6, from 2 of
-    /// 6 before its re-tune; on the placeholder before it, none of 12).
+    /// hard (at `TEST_BUDGET` from `DEFAULT_FROM`, R4597002: 1 of 6; since R5156001's re-tune, none of 8).
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
 
-    /// The fights at `level` in `rows`, summed.
     fn sums_at(rows: &[FightRow], level: u8) -> Sums {
         let mut sums = Sums::default();
         rows.iter()
@@ -510,14 +498,14 @@ mod tests {
         sums
     }
 
-    /// R4583000: a level's margin, the player's HP left less the enemy's, summed over its fights; the
-    /// lower, the harder.
+    /// R4583000: a level's margin, the player's HP left less the enemy's, summed over its fights; lower is
+    /// harder.
     fn margin(sums: &Sums) -> i64 {
         sums.hp_left - sums.enemy_hp_left
     }
 
-    /// R4583000: level 1's band, broken when it won under `LEVEL_ONE_WIN_PERCENT_MIN` percent of its
-    /// fights or was not played.
+    /// R4583000: level 1's band, broken when it won under `LEVEL_ONE_WIN_PERCENT_MIN` percent or was not
+    /// played.
     fn level_one_band(rows: &[FightRow]) -> Option<String> {
         let first = sums_at(rows, 1);
         (first.fights == 0 || first.won * (PERCENT as usize) < first.fights * LEVEL_ONE_WIN_PERCENT_MIN).then(|| {
@@ -528,8 +516,8 @@ mod tests {
         })
     }
 
-    /// R4583000: the top level's band, broken when it won over `LEVEL_TWENTY_WIN_PERCENT_MAX` percent of
-    /// its fights or was not played.
+    /// R4583000: the top level's band, broken when it won over `LEVEL_TWENTY_WIN_PERCENT_MAX` percent or was
+    /// not played.
     fn top_level_band(rows: &[FightRow]) -> Option<String> {
         let last = sums_at(rows, ASSAULT_LEVELS);
         (last.fights == 0 || last.won * (PERCENT as usize) > last.fights * LEVEL_TWENTY_WIN_PERCENT_MAX).then(|| {
@@ -560,7 +548,6 @@ mod tests {
         })
     }
 
-    /// Every band `rows` breaks, each named with its numbers.
     fn broken_bands(rows: &[FightRow]) -> Vec<String> {
         let mut broken: Vec<String> = [level_one_band(rows), top_level_band(rows)]
             .into_iter()
@@ -574,8 +561,8 @@ mod tests {
         broken
     }
 
-    /// `levels` on each of `BAND_DAYS` days, played to its end at `TEST_BUDGET` and full skill, every
-    /// fight on its own core, back in input order.
+    /// `levels` on each of `BAND_DAYS` days, played to its end at `TEST_BUDGET` and full skill, each fight
+    /// on its own core, in input order.
     fn play_bands(content: &AssaultContent, levels: &[u8]) -> Vec<FightRow> {
         let dates = dates(DEFAULT_FROM, BAND_DAYS).expect("the band days");
         let jobs: Vec<(u8, &String)> = levels
@@ -604,8 +591,9 @@ mod tests {
     }
 
     /// IA10: the escalation's numbers are strawmen to tune, not to break. `levels` are played from their
-    /// own fights on the content the browser deals, as `assault-sim --levels` plays them, and `band`
-    /// must hold. Each band is a test of its own, so the shards of ci.yml's `tools, wasm` share them.
+    /// own fights as `assault-sim --levels` plays them, and `band` must hold. Each band is a test of its
+    /// own (level 20's shares the rank-4 Commander's fights), so the shards of ci.yml's `tools, wasm` share
+    /// them.
     fn hold_band(levels: &[u8], band: impl Fn(&[FightRow]) -> Option<String>) {
         let content = content();
         let rows = play_bands(&content, levels);
@@ -620,11 +608,6 @@ mod tests {
     #[test]
     fn r4583000_level_1_is_clearly_winnable() {
         hold_band(&[1], level_one_band);
-    }
-
-    #[test]
-    fn r4583000_level_20_is_clearly_hard() {
-        hold_band(&[ASSAULT_LEVELS], top_level_band);
     }
 
     /// The `n`th Commander level and the level before it, the Commander's band held.
@@ -650,12 +633,24 @@ mod tests {
         hold_commander_band(2);
     }
 
+    /// The rank-4 Commander is level 20, so one play of levels 19 and 20 holds its band and level 20's.
+    /// Two tests played level 20's fights twice (#5787), and ci.yml's shards cannot share a play.
     #[test]
-    fn r4583000_the_rank_4_commander_is_harder_than_level_19() {
-        hold_commander_band(3);
+    fn r4583000_level_20_is_clearly_hard_and_the_level_20_commander_is_harder_than_level_19() {
+        let commander = ASSAULT_COMMANDER_LEVELS[3];
+        assert_eq!(
+            commander, ASSAULT_LEVELS,
+            "the top Commander is no longer level {ASSAULT_LEVELS}: play level {ASSAULT_LEVELS}'s band apart again"
+        );
+        hold_band(&[commander - 1, commander], |rows| {
+            let broken: Vec<String> = [top_level_band(rows), commander_band(rows, commander)]
+                .into_iter()
+                .flatten()
+                .collect();
+            (!broken.is_empty()).then(|| broken.join("\n"))
+        });
     }
 
-    /// A fight at `level` that ends `won`, with `hp_left` and `enemy_hp_left`.
     fn row(level: u8, won: bool, hp_left: i32, enemy_hp_left: i32) -> FightRow {
         FightRow {
             level,
@@ -668,8 +663,8 @@ mod tests {
         }
     }
 
-    /// Rows that hold every band: level 1 won, level 20 lost, each Commander lost by more than the
-    /// level before it.
+    /// Rows that hold every band: level 1 won, level 20 lost, each Commander lost by more than the level
+    /// before it.
     fn holding() -> Vec<FightRow> {
         let mut rows = vec![row(1, true, 10, 0), row(ASSAULT_LEVELS, false, 0, 30)];
         for commander in ASSAULT_COMMANDER_LEVELS {
@@ -692,7 +687,6 @@ mod tests {
         let mut soft_top = holding();
         soft_top[1] = row(ASSAULT_LEVELS, true, 1, 0);
         let broken = broken_bands(&soft_top);
-        // A won level 20 is also no harder than level 19.
         assert_eq!(broken.len(), 2, "{broken:?}");
         assert!(broken[0].starts_with("level 20 won 1 of 1"), "{broken:?}");
         let mut soft_boss = holding();
@@ -721,7 +715,6 @@ mod tests {
         let (kind, with, without) = effects[0];
         assert_eq!(kind, AssaultUpgradeKind::HeroArmor);
         assert_eq!((with.fights, with.won), (1, 0));
-        // Level 9 holds no armor anywhere, so it is not weighed.
         assert_eq!((without.fights, without.won), (2, 2));
         let text = render("t", &rows, &content());
         assert!(text.contains("  heroArmor: 0/1 (0%), 2/2 (100%)\n"), "{text}");
@@ -753,8 +746,7 @@ mod tests {
 
     #[test]
     fn an_attempt_walks_to_its_first_loss_and_its_file_folds() {
-        // Stub fights, no game: won through level 6, lost at 7. The walk's own `assault_fold` check
-        // runs on its file.
+        // Stub fights, no game: won through level 6, lost at 7.
         let content = content();
         let fight = |state: &AssaultState, _day: &AssaultDay| {
             let won = state.level < 7;

@@ -5,24 +5,24 @@
 //! overrides it. A patch takes `PATCH_MIN_REPRINTS` reprinted families, `PATCH_MIN_CARDS` that play
 //! differently or a changed rule every game meets (R2455000, R2499000); else a micro. R2529000: a
 //! change to how cards look (`CARD_VISUALS`) is a micro, a system the owner names (`SYSTEM_RELEASES`)
-//! a patch. R3944000: that reading is the classifier's; a change *ships* as `shipped_tier` of it, a
-//! major when a set ships and a micro otherwise, and its pull request's tier label says the same, since
-//! only the day's cut (`patches cut`) makes a patch.
+//! a patch. R3944000: a change *ships* as `shipped_tier` of that reading, a major when a set ships and
+//! a micro otherwise, and its pull request's tier label says the same: only the day's cut
+//! (`patches cut`) makes a patch.
 //!
 //! Stage 1 reads the diff: every catalog field but `WORDING_FIELDS` plays; a script's code is what
 //! `catalog loc` counts; a set that ships is a major unless the owner wraps it into an earlier set's
 //! line (`WRAPPED_SETS`, R2204000), and a card of an unshipped set is no change (R1420); other paths
-//! keep their `use` lines, since an import can change which code runs (R2050000), and leave out each
-//! `#[cfg(test)]` item but read what follows it (R5302000). R2173001: moving a
-//! card across a BUSTED or complicated threshold (R1846000) plays every shipped reader differently.
+//! keep their `use` lines (R2050000) and leave out each `#[cfg(test)]` item but read what follows it
+//! (R5302000). R2173001: moving a card across a BUSTED or complicated threshold (R1846000) plays every
+//! shipped reader differently.
 //!
-//! Stage 2 (`--parent-bin`, the merge base's build) keeps a script-only claim only when its forced games
-//! diverge, so a refactor claims nothing (R4850000: a quiet plain batch plays again with the forced
-//! cards pinned Radiant, so a Radiant face's change diverges too); script-claimed cards share those games in groups of
-//! `FORCED_GROUP_CARDS`, each still in `FORCED_GAMES` games, and a group that diverges falls back
-//! card by card (R4145000); replays `UNFORCED_GAMES` games for play code, divergences
-//! touching no card being a rule at `RULE_MIN_GAMES` (R2455000); and compares self-play logs for an AI
-//! change, identical logs meaning Internal (`--selfplay-side`/`--selfplay-dir` split it across CI jobs,
+//! Stage 2 (`--parent-bin`, the merge base's build) keeps a script-only claim only when its forced
+//! games diverge, so a refactor claims nothing (R4850000: a quiet plain batch plays again with the
+//! forced cards pinned Radiant); script-claimed cards share those games in groups of
+//! `FORCED_GROUP_CARDS`, each still in `FORCED_GAMES` games, and a group that diverges falls back card
+//! by card (R4145000); it replays `UNFORCED_GAMES` games for play code, divergences touching no card
+//! being a rule at `RULE_MIN_GAMES` (R2455000); and compares self-play logs for an AI change,
+//! identical logs meaning Internal (`--selfplay-side`/`--selfplay-dir` split it across CI jobs,
 //! #2651). It stops at `PATCH_MIN_CARDS` families; without `--parent-bin`, stage 1's answer stands.
 
 use std::collections::{BTreeSet, HashMap};
@@ -41,6 +41,7 @@ use serde_json::Value;
 
 use crate::card_lists::{self, CardLists, Scripts};
 use crate::catalog::{code_lines, code_lines_with_uses};
+use crate::comments::ts_without_comments;
 use crate::golden::{record_seeds, text_at};
 use crate::patches::patches_io::{Catalog, ChangeKind, diff_catalogs};
 use crate::patches::{git, repo_root};
@@ -49,31 +50,26 @@ use crate::patches::{git, repo_root};
 /// engine's, since a card's stats window reads it too (R1367000).
 pub(crate) use jackioh_engine::config::PATCH_MIN_CARDS;
 
-/// R1365000: the catalog fields a player reads and no game does. Every other field plays. The cards
+/// R1365000: the catalog fields a player reads and no game does; every other plays. The cards
 /// crate's, since a card's stats window reads it too (R1367000). A `flavor` (R1437000) never
-/// reaches this list, since `changed_fields` leaves it out.
+/// reaches it: `changed_fields` leaves it out.
 pub(crate) use jackioh_cards::WORDING_FIELDS;
 
-/// The AI crate's own tooling, which plays no decision (gates, the sweep, development runs).
 const AI_TOOLING: &[&str] = &["gate.rs", "sweep.rs", "dev_run.rs", "baselines.rs"];
 
-/// Stage 2: forced games per card a script change claims. A refactor diverges in none of them.
 const FORCED_GAMES: u32 = 40;
 
-/// R4145000: the script-claimed cards one group of forced games shares, five, each still in
-/// `FORCED_GAMES` games. Ten would force two-fifths of a 25-card deck into every game and would
-/// change what the games play.
+/// R4145000: the script-claimed cards one group of forced games shares, each still in
+/// `FORCED_GAMES` games. Ten would force two-fifths of a 25-card deck into every game.
 const FORCED_GROUP_CARDS: usize = 5;
 
 /// R3935001: the cards whose change shows only when another card acts on them, each group with the
 /// cards its forced games hold and play after the subject (`steer.rs`): the random policy seldom
-/// plays an Embiggened Wall and then a card that sets or Buffs it. A subject's forced games force
-/// and steer these too, and a divergence the cards that act on it show counts as its own, since only
-/// the subject's change explains it. Stinkyscape+ #64 to #66, the Walls: Meditative+ #21 Harmony
-/// Spirit sets every other Unit to 3/3 and Classic+ #71 Book of Buff Upgrades a permanent, which writes its
-/// `tuning` (a Buff, R1320). Phase Wall
-/// is left out: Immutable refuses a set and a Buff or Nerf (R23, R386), the changes its bonus read, so
-/// the 40 steered games never reach it differently and a fragment claims it only if they do.
+/// plays an Embiggened Wall and then a card that sets or Buffs it. A divergence the acting cards show
+/// counts as the subject's own. Stinkyscape+ #64 to #66, the Walls: Meditative+ #21 Harmony Spirit
+/// sets every other Unit to 3/3 and Classic+ #71 Book of Buff Upgrades a permanent, which writes its
+/// `tuning` (a Buff, R1320). Phase Wall is left out: Immutable refuses a set and a Buff or Nerf (R23,
+/// R386).
 const STEERED_GAMES: &[(&[&str], &[&str])] = &[(
     &[
         "stinkyscapeplus-064",
@@ -83,47 +79,38 @@ const STEERED_GAMES: &[(&[&str], &[&str])] = &[(
     &["meditativeplus-021", "classicplus-071"],
 )];
 
-/// Stage 2: the unforced games a change to play code replays.
 const UNFORCED_GAMES: u32 = 200;
 
-/// R2455000: the unforced games that must hold a divergence touching no card for it to be a rule
-/// every game meets, a quarter of them. Fewer is a rule few games meet, which moves no card's
-/// statistics enough to restart them all, and counts as no card.
+/// R2455000: the unforced games, a quarter of them, that must hold a divergence touching no card
+/// for it to be a rule every game meets. Fewer moves no card's statistics enough and counts as no card.
 const RULE_MIN_GAMES: usize = UNFORCED_GAMES as usize / 4;
 
-/// R2499000: the families a change must reprint for a patch, however few others it reaches. A
-/// reprinted family's catalog entry changed and it plays differently: a balance pass, which moves
-/// those cards' stats on purpose, as an engine change that only reaches cards does not
-/// (`PATCH_MIN_CARDS`).
+/// R2499000: the families a change must reprint for a patch, however few others it reaches. A reprinted
+/// family's catalog entry changed and it plays differently: a balance pass, which moves those cards' stats
+/// on purpose, as an engine change that only reaches cards (`PATCH_MIN_CARDS`) does not.
 pub(crate) const PATCH_MIN_REPRINTS: usize = 15;
 
-/// Stage 2: the self-play games a change to the AI plays on both builds, and their seed base.
 const SELFPLAY_GAMES: u32 = 8;
 const SELFPLAY_SEED: &str = "classify";
 
 /// R2204000: the sets the owner wraps into an earlier set's release line, each with the set whose
-/// line it joins. Such a set's arrival is no major: it earns the tier its cards do (a patch for any
-/// set of `PATCH_MIN_CARDS` families or more), so `patches ship` names it within the line. Training
-/// Grounds joins Stinkyscape's v0.5 (issue #2204, the owner's decision of 2026-10-28).
+/// line it joins. Such a set's arrival is no major: it earns the tier its cards do, so `patches ship`
+/// names it within the line (issue #2204).
 pub(crate) const WRAPPED_SETS: &[(SetName, SetName)] = &[(SetName::TrainingGrounds, SetName::Stinkyscape)];
 
-/// R2204000: whether `set`, as its name is written, is wrapped into an earlier set's line.
 pub(crate) fn wrapped(set: &str) -> bool {
     WRAPPED_SETS.iter().any(|(wrapped, _)| wrapped.as_str() == set)
 }
 
-/// R2529000: where the cards' look lives in the client: their faces, art, frames, foils and marks,
-/// and the CSS that draws them. A change there (its tests aside) changes how cards look and not how
-/// they play, so it is a micro of no family, claimed by a fragment's `visual`.
+/// R2529000: where the cards' look lives in the client (faces, art, frames, foils, marks, CSS). A
+/// change there (tests aside) is a micro of no family, claimed by a fragment's `visual`.
 const CARD_VISUALS: &str = "apps/web/src/cards/";
 
-/// R2529000: the systems the owner names, each by its tracker issue and a name. The classifier cannot
-/// tell a huge system from a big refactor, so a fragment claims one (`patches --system <issue>`).
-/// Naming one is the owner's call, never a builder's, as wrapping a set is (R2204000). R3944000: the
-/// claim no longer makes a patch; the system ships as a micro and goes out in the day's patch.
+/// R2529000: the systems the owner names, each by its tracker issue and a name; a fragment claims
+/// one (`patches --system <issue>`). Naming one is the owner's call, never a builder's (R2204000).
+/// R3944000: the claim no longer makes a patch; the system ships as a micro.
 pub(crate) const SYSTEM_RELEASES: &[(u32, &str)] = &[];
 
-/// R2529000: whether the owner names `issue` a system (`SYSTEM_RELEASES`).
 pub(crate) fn system_named(issue: u32) -> bool {
     SYSTEM_RELEASES.iter().any(|(named, _)| *named == issue)
 }
@@ -191,17 +178,15 @@ impl SelfplaySide {
 struct Report<'a> {
     #[serde(flatten)]
     classification: &'a Classification,
-    /// The commit stage 1 read the change from: `git merge-base` of the named base and head, so
-    /// a caller can build exactly the parent stage 2 wants.
+    /// The commit stage 1 read the change from: `git merge-base` of the named base and head.
     merge_base: String,
     labels: Vec<String>,
     problems: Vec<String>,
 }
 
 /// R1370000: the labels a pull request carries for its kind and its tier (`kind:cards`,
-/// `tier:micro`), as `bot/harness/config.py`'s `LABELS` lists them.
-/// R3944000: the tier label is the tier the change ships as (`shipped_tier`), so a pull request is
-/// `tier:major` or `tier:micro`, never `tier:patch`: only the day's cut makes a patch.
+/// `tier:micro`), as `bot/harness/config.py`'s `LABELS` lists them. R3944000: the tier label is the
+/// tier the change ships as (`shipped_tier`): `tier:major` or `tier:micro`, never `tier:patch`.
 pub(crate) fn labels(classification: &Classification) -> Vec<String> {
     let mut labels = vec![format!("kind:{}", kind_name(classification.kind))];
     if let Some(tier) = classification.tier {
@@ -214,10 +199,8 @@ pub(crate) fn labels(classification: &Classification) -> Vec<String> {
 }
 
 /// R3944000: the tier a card change ships as. A set that ships is a major (R1420); everything else is
-/// a micro, however many cards it reprints or plays and whatever rule it meets, since a patch is only
-/// ever the day's cut (`patches cut`), which rolls up the micros since the newest major or patch. The
-/// classifier's own reading (`classify`) still says `Patch` past its bars: the retcon (R1371000) and
-/// the stage-2 tests read it.
+/// a micro, since a patch is only the day's cut (`patches cut`). The classifier's own reading
+/// (`classify`) still says `Patch` past its bars: the retcon (R1371000) and the stage-2 tests read it.
 pub(crate) fn shipped_tier(tier: Tier) -> Tier {
     if tier == Tier::Major {
         Tier::Major
@@ -235,7 +218,6 @@ fn kind_name(kind: Kind) -> &'static str {
     }
 }
 
-/// What a change reaches, lowest first, so the highest of several is their `max`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Kind {
@@ -245,8 +227,7 @@ pub(crate) enum Kind {
     Cards,
 }
 
-/// A card change's tier, lowest first. `patches ship` names a version from it and records it on the
-/// patch (R1366000), so it reads back too.
+/// A card change's tier, lowest first; `patches ship` records it on the patch (R1366000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Tier {
@@ -255,18 +236,14 @@ pub(crate) enum Tier {
     Major,
 }
 
-/// Where a path's change lands when no card names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Area {
-    /// `catalog.json`, read card by card.
     Catalog,
-    /// One card's script, claimed by its `pub const ID`.
     Script,
     /// Code a card's play can rest on: the engine outside its wire types and view, and the cards
-    /// crate outside the scripts (shared helpers, the compiled data, the build script).
+    /// crate outside the scripts.
     PlayCode,
     Ai,
-    /// R2529000: the cards' look in the client (`CARD_VISUALS`).
     CardVisual,
     App,
     Internal,
@@ -327,21 +304,28 @@ fn area(path: &str) -> Area {
 
 /// Whether a file's code changed, all white space removed (so a reflow is no change): for a card
 /// script the lines `catalog loc` counts, so its `use` lines are no code (R1365000); for any other
-/// Rust or TypeScript file the same lines with its `use` declarations kept, since moving an import
-/// can change which code runs (R2050000), and each `#[cfg(test)]` item left out with what follows it
-/// read (R5302000); for a stylesheet its rules with its `/* */` comments taken out, since those
-/// draw nothing, and each run of white space outside strings collapsed to one space, so a reflow
-/// is no change but a space that selects or prints differently still is (R5313000); any other file
-/// byte for byte. In TypeScript a comma just
-/// before a closing bracket is layout too, the one a formatter adds when it breaks a call or a list
-/// over lines (R3836000).
+/// Rust file the same lines with its `use` declarations kept (R2050000), minus each `#[cfg(test)]`
+/// item (R5302000); for TypeScript its lines with comments taken out, strings, templates and regular
+/// expressions read as such (R5586000), a comma before a closing bracket being layout (R3836000); for
+/// a stylesheet its rules without `/* */` comments, each run of white space outside strings collapsed
+/// to one space (R5313000); any other file byte for byte.
 pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>) -> bool {
     if path.ends_with(".css") {
-        // R5313000: collapse whitespace runs outside strings to one space (so a reflow is no
-        // change) but keep the space itself (so `.a .b` and `.a.b` differ) and every char inside
-        // quotes (so `content: "a b"` and `content: "ab"` differ).
+        // R5313000: collapse whitespace runs outside strings to one space, but keep the space itself
+        // (`.a .b` vs `.a.b`) and every char inside quotes.
         let code = |text: Option<&str>| {
             text.map(|text| normalize_css_whitespace(&without_css_comments(text).join("\n")))
+        };
+        return code(before) != code(after);
+    }
+    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
+    if typescript {
+        // R5586000: strip TypeScript comments the way TypeScript reads them.
+        let code = |text: Option<&str>| {
+            text.map(|text| {
+                let joined: String = ts_without_comments(text).concat().split_whitespace().collect();
+                without_trailing_commas(&joined)
+            })
         };
         return code(before) != code(after);
     }
@@ -350,15 +334,10 @@ pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>
     } else {
         code_lines_with_uses
     };
-    let typescript = path.ends_with(".ts") || path.ends_with(".tsx");
     let code = |text: Option<&str>| {
         text.map(|text| {
             let joined: String = lines(text).concat().split_whitespace().collect();
-            if typescript {
-                without_trailing_commas(&joined)
-            } else {
-                joined
-            }
+            joined
         })
     };
     if path.ends_with(".rs") || typescript {
@@ -368,11 +347,8 @@ pub(crate) fn code_changed(path: &str, before: Option<&str>, after: Option<&str>
     }
 }
 
-/// R5313000: each line of a stylesheet with its `/* */` comments taken out: what `classify`
-/// compares for a `.css` file, so repointing a comment changes how no card looks. CSS has no
-/// `//` comments, so one stays code — a `url(https://…)` the sheet loads still counts — and a
-/// quoted string reads as such, so a `/*` inside one is code too. Block comments do not nest in
-/// CSS: the first `*/` closes.
+/// R5313000: each line of a stylesheet with its `/* */` comments taken out. CSS has no `//`
+/// comments, so one stays code; a quoted string reads as such. Block comments do not nest.
 fn without_css_comments(source: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut in_comment = false;
@@ -424,11 +400,8 @@ fn without_css_comments(source: &str) -> Vec<String> {
     out
 }
 
-/// R5313000: a comment-stripped stylesheet with every run of white space outside strings
-/// collapsed to one space, so a reflow is no change but a whitespace change that selects or
-/// prints differently still is. Quoted strings read as such, with the same open and escape
-/// rules as [`without_css_comments`]: only `"` or `'` opens a string, and `\` inside one
-/// escapes the next char verbatim.
+/// R5313000: a comment-stripped stylesheet with every run of white space outside strings collapsed
+/// to one space. Strings open and escape as in [`without_css_comments`].
 fn normalize_css_whitespace(code: &str) -> String {
     let mut out = String::new();
     let mut quote: Option<char> = None;
@@ -470,8 +443,8 @@ fn normalize_css_whitespace(code: &str) -> String {
     out
 }
 
-/// R3836000: `code` with each comma that stands just before a `)`, `]` or `}` taken out. In TypeScript
-/// such a comma changes nothing; in Rust `(a,)` is a tuple, so Rust code keeps it.
+/// R3836000: `code` with each comma just before a `)`, `]` or `}` taken out. In TypeScript such a
+/// comma changes nothing; in Rust `(a,)` is a tuple, so Rust code keeps it.
 fn without_trailing_commas(code: &str) -> String {
     let chars: Vec<char> = code.chars().collect();
     chars
@@ -482,9 +455,9 @@ fn without_trailing_commas(code: &str) -> String {
         .collect()
 }
 
-/// R1365000: a card's family, the card a token counts with (`meditative-097-6` is `meditative-097`).
-/// A set's own token (`stinkyscape-t-dormant-starship`) is no one card's, so it is its own family.
-/// A past version (`classic-004@v0.3.0c`, R3538002) counts with its card, the id a fragment claims.
+/// R1365000: a card's family, the card a token counts with (`meditative-097-6` is `meditative-097`);
+/// a set's own token is its own family. A past version (`classic-004@v0.3.0c`, R3538002) counts with
+/// its card.
 pub(crate) fn family(id: &str) -> String {
     let id = id.split_once('@').map_or(id, |(card, _)| card);
     let mut parts = id.splitn(3, '-');
@@ -494,10 +467,9 @@ pub(crate) fn family(id: &str) -> String {
     }
 }
 
-/// The line that opens the set table in `catalog_types.rs` (#3114, R3114000).
+/// The line that opens the set table in `catalog_types.rs` (#3114).
 const SET_TABLE_OPEN: &str = "\nset_table![\n";
 
-/// The set whose `SetName` variant's name (`ClassicPlus`) starts `text`.
 fn set_named(text: &str) -> Result<SetName> {
     let name: String = text.chars().take_while(char::is_ascii_alphanumeric).collect();
     SetName::ALL
@@ -507,8 +479,8 @@ fn set_named(text: &str) -> Result<SetName> {
         .with_context(|| format!("`SetName::{name}` is no set"))
 }
 
-/// The sets that ship in one side's `catalog_types.rs`: its set table's `stage: Shipped` rows, in
-/// their order (R3114000), or, in a revision from before the table, the list `SHIPPED_SETS` names.
+/// The sets that ship in one side's `catalog_types.rs`: its set table's `stage: Shipped` rows
+/// (R3114000), or, before the table, the list `SHIPPED_SETS` names.
 pub(crate) fn shipped_sets(source: &str) -> Result<Vec<SetName>> {
     if let Some(start) = source.find(SET_TABLE_OPEN) {
         let table = &source[start + SET_TABLE_OPEN.len()..];
@@ -536,7 +508,7 @@ pub(crate) fn shipped_sets(source: &str) -> Result<Vec<SetName>> {
 }
 
 /// One side of the change: its catalog, every set's cards, the sets that ship, and its card scripts
-/// as the BUSTED and complicated lists see them (R2173001; none where only the catalog is read).
+/// as the BUSTED and complicated lists see them (R2173001).
 pub(crate) struct Side {
     pub catalog: Catalog,
     pub sets: Vec<SetName>,
@@ -553,7 +525,7 @@ impl Side {
     }
 
     /// R2173001: whether a list's card can join a pool on this side: a card of a set that ships, or
-    /// of a single-player set, which an `everySet` pool takes (R1846001). A held set's is in none.
+    /// of a single-player set (R1846001).
     fn pooled(&self, id: &str) -> bool {
         let single_player = self
             .catalog
@@ -565,10 +537,10 @@ impl Side {
     }
 
     /// R2173001: this side's BUSTED and complicated lists, of the cards that can join a pool.
+    /// R5558000: and its level and simple lists, with the bounds its `config.rs` states.
     fn pooled_lists(&self) -> CardLists {
         let mut lists = self.scripts.lists();
-        lists.busted.retain(|id| self.pooled(id));
-        lists.complicated.retain(|id| self.pooled(id));
+        lists.retain(|id| self.pooled(id));
         lists
     }
 
@@ -582,7 +554,6 @@ impl Side {
     }
 }
 
-/// One changed path, with its text on each side (`None` where it does not exist).
 pub(crate) struct FileChange {
     pub path: String,
     pub before: Option<String>,
@@ -591,13 +562,10 @@ pub(crate) struct FileChange {
 
 #[derive(Default, Debug, PartialEq)]
 pub(crate) struct Diff {
-    /// The sets the head ships and the base does not.
     pub sets: Vec<String>,
     /// Shipped families whose catalog entries changed a field that plays (added and removed ones too).
     pub play: BTreeSet<String>,
-    /// Shipped families whose catalog entries changed wording only.
     pub wording: BTreeSet<String>,
-    /// Shipped cards (ids, not families) whose script's code changed.
     pub scripts: BTreeSet<String>,
     pub play_code: bool,
     pub ai: bool,
@@ -616,8 +584,7 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
             .collect(),
         ..Diff::default()
     };
-    // R2204000: a set that ships brings every card of it into play, whether or not its entries moved
-    // while it was held (R1420), so a wrapped set's arrival earns the tier its cards do.
+    // R2204000: a set that ships brings every card of it into play (R1420).
     for (id, entry) in &after.catalog {
         let set = entry.get("set").and_then(|set| set.as_str());
         if set.is_some_and(|set| diff.sets.iter().any(|shipped| shipped == set)) {
@@ -658,8 +625,8 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
                     Some(id) if after.ships(&id) && after.catalog.contains_key(&id) => {
                         diff.scripts.insert(id);
                     }
-                    // A script whose card left the catalog is the catalog's removal; one of a set not
-                    // shipped is no change (R1420).
+                    // A script whose card left the catalog is the catalog's removal; an unshipped
+                    // set's is no change (R1420).
                     Some(_) => {}
                     None => diff.play_code = true,
                 }
@@ -671,23 +638,22 @@ pub(crate) fn read_diff(before: &Side, after: &Side, files: &[FileChange]) -> Di
             Area::Catalog | Area::Internal => {}
         }
     }
-    // R2173001: while a card that reads the BUSTED or complicated lists ships on both sides, a change
-    // that moves a card across a threshold (a script edit, a card added or removed, a threshold
-    // moved) plays every such reader differently: its pool is not what it was.
+    // R2173001: a change that moves a card across a BUSTED or complicated threshold plays every
+    // reader of the list differently. R5558000: a level's line (20, 40) and the simple cards' (10)
+    // too, wherever both sides state it.
     let readers: Vec<&String> = after
         .scripts
         .readers
         .iter()
         .filter(|id| after.ships(id) && before.ships(id) && before.scripts.readers.contains(*id))
         .collect();
-    if !readers.is_empty() && before.pooled_lists() != after.pooled_lists() {
+    if !readers.is_empty() && after.pooled_lists().moved_from(&before.pooled_lists()) {
         diff.play.extend(readers.into_iter().map(|id| family(id)));
     }
     diff.wording.retain(|family| !diff.play.contains(family));
     diff
 }
 
-/// A card script's `pub const ID`.
 pub(crate) fn script_id(source: &str) -> Option<String> {
     let after = source.split("pub const ID: &str = \"").nth(1)?;
     after.split('"').next().map(str::to_string)
@@ -695,18 +661,14 @@ pub(crate) fn script_id(source: &str) -> Option<String> {
 
 #[derive(Default, Debug, PartialEq)]
 pub(crate) struct Checked {
-    /// Families whose script change made their forced games diverge.
     pub scripts: BTreeSet<String>,
-    /// Families an unforced divergence touched, after a change to play code.
     pub touched: BTreeSet<String>,
-    /// Divergences that touch no card held `RULE_MIN_GAMES` of the unforced games, or the base
-    /// build refused the head's decks: a rule every game meets (R2455000).
+    /// Divergences touching no card held `RULE_MIN_GAMES` unforced games, or the base refused the
+    /// head's decks: a rule every game meets (R2455000).
     pub rule: bool,
-    /// Whether the AI's self-play logs differ; `None` when the check did not run.
     pub ai: Option<bool>,
-    /// The scripts the check left once the tier was a patch, which count as without `--parent-bin`.
+    /// The scripts the check left once the tier was a patch; they count as without `--parent-bin`.
     pub skipped: BTreeSet<String>,
-    /// Play code changed and the check stopped before it replayed the unforced games.
     pub play_code_skipped: bool,
 }
 
@@ -716,23 +678,18 @@ pub(crate) struct Classification {
     pub kind: Kind,
     pub tier: Option<Tier>,
     pub sets: Vec<String>,
-    /// The families that play differently.
     pub cards: Vec<String>,
-    /// R2499000: the families of `cards` whose catalog entry changed, a field that plays or their
-    /// wording beside a change to their play.
+    /// R2499000: the families of `cards` whose catalog entry changed (a field that plays, or wording
+    /// beside a change to their play).
     pub reprinted: Vec<String>,
-    /// The families whose wording alone changed.
     pub wording: Vec<String>,
     /// A rule every game meets (`Checked::rule`) made the tier a patch.
     pub rule: bool,
-    /// R2529000: the cards' look changed, a micro of no family at least.
     pub visual: bool,
     pub stage2: &'static str,
-    /// What stage 2 would have checked, when it did not run or stopped once the tier was a patch.
     pub unchecked: Vec<String>,
 }
 
-/// R1365000: the kind and tier, from stage 1 and, when it ran, stage 2.
 pub(crate) fn classify(diff: &Diff, checked: Option<&Checked>) -> Classification {
     let mut cards = diff.play.clone();
     let mut unchecked = Vec::new();
@@ -740,7 +697,6 @@ pub(crate) fn classify(diff: &Diff, checked: Option<&Checked>) -> Classification
         Some(checked) => {
             cards.extend(checked.scripts.iter().cloned());
             cards.extend(checked.touched.iter().cloned());
-            // A script the check stopped short of counts unconfirmed, as without `--parent-bin`.
             cards.extend(checked.skipped.iter().map(|id| family(id)));
             unchecked.extend(checked.skipped.iter().map(|id| format!("script:{id}")));
             if checked.play_code_skipped {
@@ -807,19 +763,17 @@ pub(crate) fn classify(diff: &Diff, checked: Option<&Checked>) -> Classification
 
 // Stage 2
 
-/// One divergence in the parent's `golden check` report.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Divergence {
     pub seed: String,
     pub step: String,
     pub which: String,
     pub action: Option<String>,
-    /// Where the parent left its side's canonical text.
     pub text: Option<String>,
 }
 
-/// The divergences in a `golden check` report: `seed S step N: \`W\` expected …`, then its indented
-/// `action:` and `Rust side:` lines.
+/// The divergences in a `golden check` report (`seed S step N: \`W\` expected …`, its `action:` and
+/// `Rust side:` lines).
 pub(crate) fn divergences(report: &str) -> Vec<Divergence> {
     let mut out: Vec<Divergence> = Vec::new();
     for line in report.lines() {
@@ -863,9 +817,8 @@ fn strings_in(value: &Value, out: &mut BTreeSet<String>) {
     }
 }
 
-/// The strings that name what differs between two canonical texts: the `defId` of every card
-/// instance that changed, the elements one side's arrays hold and the other's do not (instances
-/// paired by `id`), and the strings where two leaves differ.
+/// The strings that name what differs between two canonical texts: the `defId` of every changed card
+/// instance, the elements one side's arrays hold and the other's do not, and the differing leaves.
 pub(crate) fn differing_strings(a: &Value, b: &Value, out: &mut BTreeSet<String>) {
     if a == b {
         return;
@@ -913,8 +866,7 @@ pub(crate) fn differing_strings(a: &Value, b: &Value, out: &mut BTreeSet<String>
 }
 
 /// The shipped families the strings name, as catalog ids or as the instances of `state`. A crafted
-/// definition (Meditative #17, `craft:#…`) is made in the game and ships in no patch, so it names no
-/// family, and a fragment could not claim it (`patches check`).
+/// definition (Meditative #17, `craft:#…`) ships in no patch, so it names none.
 fn families_named(strings: &BTreeSet<String>, head: &Side, state: &GameState) -> BTreeSet<String> {
     strings
         .iter()
@@ -931,8 +883,8 @@ fn families_named(strings: &BTreeSet<String>, head: &Side, state: &GameState) ->
         .collect()
 }
 
-/// R1487001: the cards a definition stands for: itself, or for a fusion every card it was fused from,
-/// a fusion among them read the same way (R77, R468). A fused definition is no catalog card.
+/// R1487001: the cards a definition stands for: itself, or for a fusion every card it was fused from
+/// (R77, R468).
 fn fused_parts(state: &GameState, def_id: &str) -> Vec<String> {
     match jackioh_engine::subsystems::fuse::fused_ingredients(state, def_id) {
         Some(parts) => parts.iter().flat_map(|part| fused_parts(state, part)).collect(),
@@ -940,8 +892,8 @@ fn fused_parts(state: &GameState, def_id: &str) -> Vec<String> {
     }
 }
 
-/// The instances an action or a legal action acts with: the card played, activated or switched,
-/// and the attacker, never the targets it names.
+/// The instances an action acts with: the card played, activated or switched, and the attacker, never
+/// its targets.
 fn actors(action: &Value) -> BTreeSet<String> {
     ["instanceId", "attackerId"]
         .iter()
@@ -951,8 +903,8 @@ fn actors(action: &Value) -> BTreeSet<String> {
 }
 
 /// The families one divergence touches, most direct first: the cards whose own legal actions differ,
-/// else the card the diverging action acts with, else the cards whose instances differ between the
-/// two builds' texts. Empty when it names none (a deal, a turn's end, a rule every game meets).
+/// else the card the diverging action acts with, else the cards whose instances differ. Empty when it
+/// names none (a deal, a turn's end, a rule every game meets).
 fn touched_by(divergence: &Divergence, game: &Value, head: &Side) -> Result<BTreeSet<String>> {
     let step_before = || match divergence.step.parse::<usize>() {
         Ok(0) => Some("begin".to_string()),
@@ -1005,7 +957,6 @@ fn touched_by(divergence: &Divergence, game: &Value, head: &Side) -> Result<BTre
     Ok(BTreeSet::new())
 }
 
-/// A recorded traces file's games, by seed.
 fn games_in(traces: &Path) -> Result<HashMap<String, Value>> {
     Ok(fs::read_to_string(traces)
         .with_context(|| format!("reading {}", traces.display()))?
@@ -1015,7 +966,6 @@ fn games_in(traces: &Path) -> Result<HashMap<String, Value>> {
         .collect())
 }
 
-/// A path in the temporary directory for one run's recorded traces.
 fn temp_traces() -> PathBuf {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1044,8 +994,7 @@ fn parent_check(parent_bin: &Path, traces: &Path) -> Result<(u64, String)> {
     }
 }
 
-/// `(steps, diverged)` from `golden check`'s summary line, `golden check: N of M games replayed
-/// identically (S steps), D diverged`.
+/// `(steps, diverged)` from `golden check`'s summary line.
 fn summary_counts(stdout: &str) -> Option<(u64, u64)> {
     let line = stdout.lines().find(|line| line.starts_with("golden check: "))?;
     let (_, after) = line.split_once('(')?;
@@ -1054,8 +1003,8 @@ fn summary_counts(stdout: &str) -> Option<(u64, u64)> {
     Some((steps.parse().ok()?, diverged.parse().ok()?))
 }
 
-/// The cards `STEERED_GAMES` has act on `id`, none for the others, less those `changed` (families a
-/// change of this diff also plays differently, whose own divergence would explain a game's).
+/// The cards `STEERED_GAMES` has act on `id`, less those `changed` (whose own divergence would explain
+/// a game's).
 fn steered_with(id: &str, changed: &BTreeSet<String>) -> Vec<String> {
     STEERED_GAMES
         .iter()
@@ -1067,8 +1016,7 @@ fn steered_with(id: &str, changed: &BTreeSet<String>) -> Vec<String> {
 }
 
 /// Whether the parent's `golden check` report over `games` holds a divergence `watch` explains: one
-/// touching one of its families, or one touching no card at all. The games' other cards are random,
-/// so a divergence one of them explains says nothing of the forced cards.
+/// touching one of its families, or no card at all (the games' other cards are random).
 fn diverged_in(
     report: &str,
     games: &HashMap<String, Value>,
@@ -1088,13 +1036,9 @@ fn diverged_in(
 }
 
 /// Whether `FORCED_GAMES` games with `force` in both decks diverge on the parent's build in a way
-/// `watch` explains: a divergence touching one of its families, or one touching no card at all. The
-/// games' other cards are random, so a divergence one of them explains says nothing of the forced
-/// cards. A non-empty `steer` (R3935001) holds those cards and plays them after the forced ones.
-/// R4145000: the shared core behind one card's check and one group's. R4850000: a plain game is
-/// Radiant only by an in-game upgrade, so when the plain batch is quiet a second batch of the same
-/// seeds plays with the forced indices pinned Radiant through `deckMarks`, and its divergences
-/// count the same way.
+/// `watch` explains. A non-empty `steer` (R3935001) holds those cards and plays them after the forced
+/// ones. R4145000: the shared core of one card's check and one group's. R4850000: when the plain batch
+/// is quiet, a second batch of the same seeds plays with the forced indices pinned Radiant.
 fn forced_games_diverge(
     force: &[String],
     steer: &[String],
@@ -1121,12 +1065,9 @@ fn forced_games_diverge(
     Ok(diverged)
 }
 
-/// Whether `id`'s own play diverges from the parent's in `FORCED_GAMES` games with it forced in: a
-/// divergence that touches its family, or one that touches no card at all. The other cards of those
-/// games are random, so a divergence one of them explains says nothing of `id`. R3935001: the games of
-/// `STEERED_GAMES` also hold and play the cards that act on `id` (`actors`), and a divergence that
-/// touches one of them counts too. R4850000: a quiet plain batch plays again with the forced cards
-/// pinned Radiant, so a change to the card's Radiant face diverges too.
+/// Whether `id`'s own play diverges from the parent's in `FORCED_GAMES` games with it forced in.
+/// R3935001: the games of `STEERED_GAMES` also hold and play the cards that act on `id` (`actors`).
+/// R4850000: a quiet plain batch plays again with the forced cards pinned Radiant.
 fn forced_diverge(id: &str, actors: &[String], head: &Side, parent: &Path) -> Result<bool> {
     let mut force = vec![id.to_string()];
     force.extend(actors.iter().cloned());
@@ -1141,21 +1082,17 @@ fn forced_diverge(id: &str, actors: &[String], head: &Side, parent: &Path) -> Re
 }
 
 /// R4145000: whether one group's shared `FORCED_GAMES` games diverge in a way any of its cards
-/// explains: the group's ids forced into both decks, steered by none, watched by each id's family.
-/// A one-card group issues exactly one card's record plus parent check.
+/// explains: the ids forced into both decks, steered by none, watched by each id's family.
 fn forced_group_diverge(ids: &[String], head: &Side, parent: &Path) -> Result<bool> {
     let watch: BTreeSet<String> = ids.iter().map(|id| family(id)).collect();
     forced_games_diverge(ids, &[], &watch, head, parent)
 }
 
-/// Today's stop: the tier is already a patch, so what the check leaves counts as without
-/// `--parent-bin`.
+/// Today's stop: the tier is already a patch, so what the check leaves counts as unconfirmed.
 fn patch_stop(play: &BTreeSet<String>, checked: &Checked) -> bool {
     play.len() + checked.scripts.len() + checked.touched.len() >= PATCH_MIN_CARDS || checked.rule
 }
 
-/// Marks `ids` and the claims from `at` on as skipped, past the families stage 1 already decided,
-/// as the check that stopped once the tier was a patch does.
 fn skip_from(ids: Vec<String>, claims: &[String], at: usize, play: &BTreeSet<String>, checked: &mut Checked) {
     for id in ids.into_iter().chain(claims[at..].iter().cloned()) {
         let own = family(&id);
@@ -1165,7 +1102,6 @@ fn skip_from(ids: Vec<String>, claims: &[String], at: usize, play: &BTreeSet<Str
     }
 }
 
-/// One card's own forced games, counting a card the recorder cannot force as changed, as before.
 fn run_solo(
     id: &str,
     changed: &BTreeSet<String>,
@@ -1175,7 +1111,6 @@ fn run_solo(
     let diverged = match solo(id, &steered_with(id, changed)) {
         Ok(diverged) => diverged,
         Err(error) => {
-            // A card the recorder cannot force counts as changed, never as a refactor.
             eprintln!("classify: {id} could not be forced ({error:#}); counted as changed");
             true
         }
@@ -1186,9 +1121,8 @@ fn run_solo(
 }
 
 /// Plays the accumulated group, then empties it. A group with no relevant divergence clears every
-/// card in it; a group with one, or one the recorder or the parent cannot play, falls back card by
-/// card. When the stop holds before the group or amid the fallback, plays no further game and
-/// returns the ids it left undecided, for the caller to skip.
+/// card in it; one with a divergence, or one the recorder or the parent cannot play, falls back card
+/// by card. When the stop holds, it plays no more and returns the ids it left undecided.
 fn run_group(
     pending: &mut Vec<String>,
     play: &BTreeSet<String>,
@@ -1219,11 +1153,9 @@ fn run_group(
     Vec::new()
 }
 
-/// R4145000: stage 2's script loop over `claims` in order, sharing each card's forced games in
-/// groups of `FORCED_GROUP_CARDS` (R3935001: a card `steered_with` names actors for never joins a
-/// group). `group` plays one group's shared games, `solo` one card's own games as `forced_diverge`
-/// does, so tests drive the grouping without a parent build. The stop is today's: once the tier is
-/// a patch, the remaining cards count as without `--parent-bin`.
+/// R4145000: stage 2's script loop over `claims` in order, sharing forced games in groups of
+/// `FORCED_GROUP_CARDS` (R3935001: a steered card never joins one). `group` and `solo` play a group's
+/// and one card's games, so tests drive the grouping without a parent build.
 fn check_scripts(
     claims: &[String],
     play: &BTreeSet<String>,
@@ -1239,7 +1171,6 @@ fn check_scripts(
             continue;
         }
         if !steered_with(id, changed).is_empty() {
-            // A steered subject never joins a group: the pending group plays first.
             let left = run_group(
                 &mut pending,
                 play,
@@ -1288,9 +1219,8 @@ fn check_scripts(
     }
 }
 
-/// Starts `bin`'s self-play run into `out`. The head's and the base's run side by side (#2353), since
-/// each waits on its slowest game and in turn they took `rust (classify)` past seven minutes; or each
-/// in a CI job of its own (`--selfplay-side`, #2651).
+/// Starts `bin`'s self-play run into `out`: the head's and the base's side by side (#2353), or each in
+/// a CI job of its own (`--selfplay-side`, #2651).
 fn start_selfplay(bin: &Path, out: &Path) -> Result<Child> {
     fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     let games = SELFPLAY_GAMES.to_string();
@@ -1303,7 +1233,6 @@ fn start_selfplay(bin: &Path, out: &Path) -> Result<Child> {
         .with_context(|| format!("running {} selfplay", bin.display()))
 }
 
-/// Waits for a self-play run `start_selfplay` started, and fails when the run did.
 fn finish_selfplay(bin: &Path, run: Child) -> Result<()> {
     let output = run
         .wait_with_output()
@@ -1318,13 +1247,11 @@ fn finish_selfplay(bin: &Path, run: Child) -> Result<()> {
     Ok(())
 }
 
-/// The file a self-play run of `SELFPLAY_GAMES` on `SELFPLAY_SEED` writes into `out`.
 fn selfplay_file(out: &Path) -> PathBuf {
     out.join(format!("selfplay-{SELFPLAY_SEED}-1-{SELFPLAY_GAMES}.jsonl"))
 }
 
-/// A self-play run's games, in `out`, as the comparison reads them: seed, log, final hash and result
-/// (not the catalog version or the commit, which name the build).
+/// A self-play run's games as the comparison reads them: seed, log, final hash and result.
 fn selfplay_games(out: &Path) -> Result<Vec<Value>> {
     let file = selfplay_file(out);
     let text = fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
@@ -1341,40 +1268,31 @@ fn selfplay_games(out: &Path) -> Result<Vec<Value>> {
         .collect()
 }
 
-/// R1705004: the text of the parent's refusal of a deck of the size the head deals (§2.6 L2), which
-/// `validate_deck_with` words as "deck must hold exactly N cards (§2.6 L2), got M".
+/// R1705004: the text of the parent's refusal of a deck of the size the head deals (§2.6 L2).
 const PARENT_REFUSED_DECKS: &str = "cards (§2.6 L2), got ";
 
-/// R1705004: whether the parent's `golden check` failed because it refuses the decks the head's
-/// games are dealt, as a build from before #1705 refuses every 25-card deck. Its `create_game`
-/// panics on them (it catches no unwind), so `parent_check` fails with the panic's text in its
-/// stderr: the change moved what every game is dealt, a rule.
+/// R1705004: whether the parent's `golden check` failed because it refuses the decks the head's games
+/// are dealt, as a build from before #1705 refuses every 25-card deck: a rule every game meets.
 fn refuses_decks(error: &anyhow::Error) -> bool {
     let text = format!("{error:#}");
     text.contains(PARENT_REFUSED_DECKS) || text.contains(PARENT_REFUSED_PAIR)
 }
 
 /// R2511001: the text of a parent's refusal of a deck holding a Core card beside its Training Grounds
-/// snapshot, which builds from before issue #2511 word as "… a deck holds one of the two (§2.6 L3,
-/// R2195000)". The head lifted that part of §2.6 L3, so it deals decks the parent refuses: a deck
-/// rule, read as R1705004 reads a refused deck size.
+/// snapshot (§2.6 L3, R2195000): a deck rule, read as R1705004 reads a refused deck size.
 const PARENT_REFUSED_PAIR: &str = "a deck holds one of the two (§2.6 L3, R2195000)";
 
-/// R1884002: the text of the parent's refusal of a card of a set it does not ship (§2.6 L3, R1420),
-/// which `validate_setup` words as "\"<id>\" is a card of <set>, which has not shipped yet".
+/// R1884002: the text of the parent's refusal of a card of a set it does not ship (§2.6 L3, R1420).
 const PARENT_REFUSED_HELD: &str = "which has not shipped yet (§2.6 L3";
 
 /// R1884002: whether the parent's `golden check` failed because the head's games deal cards of a set
-/// the parent holds back, as main refuses every Stinkyscape card before the set's release: the
-/// change ships that set, a major already (`diff.sets`), and the replay can say nothing more.
+/// the parent holds back: the change ships that set, a major already.
 fn refuses_held_cards(error: &anyhow::Error) -> bool {
     format!("{error:#}").contains(PARENT_REFUSED_HELD)
 }
 
-/// What the parent's failure to replay the head's unforced games says: a rule every game meets when it
-/// refuses the head's decks (R1705004); nothing more when the head ships a set whose cards it refuses,
-/// the release being the major it reads (R1884002); and an error otherwise, a refusal of held cards
-/// with no set shipping among them.
+/// What the parent's failure to replay the head's unforced games says: a rule when it refuses the
+/// head's decks (R1705004); nothing more when the head ships a set it refuses (R1884002); else an error.
 fn read_refusal(error: anyhow::Error, ships_a_set: bool) -> Result<bool> {
     if refuses_decks(&error) {
         Ok(true)
@@ -1385,20 +1303,16 @@ fn read_refusal(error: anyhow::Error, ships_a_set: bool) -> Result<bool> {
     }
 }
 
-/// R2455000: whether the unforced games holding a divergence that touches no card, by seed, are
-/// enough for a rule every game meets.
 fn every_game(cardless: &BTreeSet<String>) -> bool {
     cardless.len() >= RULE_MIN_GAMES
 }
 
-/// Whether stage 2's AI check can run on stage 1's reading: the AI changed and, by the diff alone,
-/// no card did (a catalog field, wording, the cards' look, a set that ships). `check` also skips it
-/// when its own checks find a card change; `--selfplay-side` plays nothing when this is false.
+/// Whether stage 2's AI check can run on stage 1's reading: the AI changed and, by the diff alone, no
+/// card did. `check` also skips it when its own checks find a card change.
 fn plays_selfplay(diff: &Diff) -> bool {
     diff.ai && diff.play.is_empty() && diff.wording.is_empty() && !diff.visual && diff.sets.is_empty()
 }
 
-/// R1365000's stage 2 against the parent build, this binary being the head's.
 fn check(diff: &Diff, head: &Side, parent: &Path, selfplay_dir: Option<&Path>) -> Result<Checked> {
     let mut checked = Checked::default();
     let changed: BTreeSet<String> = diff
@@ -1456,7 +1370,6 @@ fn check(diff: &Diff, head: &Side, parent: &Path, selfplay_dir: Option<&Path>) -
                     dir.join(SelfplaySide::Head.dir_name()),
                     dir.join(SelfplaySide::Base.dir_name()),
                 );
-                // Both start before either is waited on, so they play side by side (#2353).
                 let ours = start_selfplay(&current, &head_out);
                 let theirs = start_selfplay(parent, &base_out);
                 let ours = ours
@@ -1474,8 +1387,8 @@ fn check(diff: &Diff, head: &Side, parent: &Path, selfplay_dir: Option<&Path>) -
 }
 
 /// `--selfplay-side`: one side of stage 2's AI check, played into `<dir>/<side>` for another run's
-/// `--selfplay-dir` to compare (#2651): `head` on this binary, `base` on `parent`. It plays only
-/// when `plays_selfplay` holds, and prints one JSON line saying whether it played.
+/// `--selfplay-dir` to compare (#2651): `head` on this binary, `base` on `parent`. It plays only when
+/// `plays_selfplay` holds, and prints one JSON line saying whether it played.
 fn play_side(side: SelfplaySide, diff: &Diff, parent: Option<&Path>, dir: &Path) -> Result<()> {
     let out = dir.join(side.dir_name());
     let played = plays_selfplay(diff);
@@ -1498,7 +1411,6 @@ fn play_side(side: SelfplaySide, diff: &Diff, parent: Option<&Path>, dir: &Path)
 
 // The command
 
-/// `rev:path`'s text, or `None` where the commit has no such file.
 pub(crate) fn show(root: &Path, rev: &str, path: &str) -> Option<String> {
     git(root, &["cat-file", "-p", &format!("{rev}:{path}")], &[]).ok()
 }
@@ -1514,11 +1426,8 @@ pub(crate) fn side_at(root: &Path, rev: &str) -> Result<Side> {
     })
 }
 
-/// The commit the change starts from: `git merge-base` of the named base and head, so a base
-/// behind the head still classifies only the branch's own change. A base that is already an
-/// ancestor is its own merge base, so that call reads exactly what it did. Where the two share
-/// no history (which `run`'s `rev` already rules out for commits it can resolve), it falls back
-/// to the named base, today's behavior.
+/// The commit the change starts from: `git merge-base` of the named base and head (the named base
+/// when they share no history).
 fn effective_base(root: &Path, base: &str, head: &str) -> Result<String> {
     match git(root, &["merge-base", base, head], &[]) {
         Ok(out) => Ok(out.trim().to_string()),
@@ -1526,8 +1435,6 @@ fn effective_base(root: &Path, base: &str, head: &str) -> Result<String> {
     }
 }
 
-/// Everything stage 1 reads: the file list and both sides, each at the merge base, never at a
-/// base behind the head.
 struct Loaded {
     effective: String,
     files: Vec<FileChange>,
@@ -1702,12 +1609,9 @@ mod tests {
         ] {
             assert_eq!(steered_with(wall, &none), actors, "{wall}");
         }
-        // A card of no entry plays the games it played.
         assert!(steered_with("core-001", &none).is_empty());
-        // A card that acts on the subject and moves in the same change stays out of the steer.
         let moved: BTreeSet<String> = ["classicplus-071".to_string()].into();
         assert_eq!(steered_with("stinkyscapeplus-065", &moved), [actors[0].clone()]);
-        // Every card an entry names can be forced into a deck.
         for (subjects, acting) in STEERED_GAMES {
             let ids: Vec<String> = subjects
                 .iter()
@@ -1752,7 +1656,6 @@ mod tests {
         assert!(classified.cards.is_empty());
     }
 
-    // R2499000: a balance pass is a patch from `PATCH_MIN_REPRINTS` reprinted families.
     #[test]
     fn r2499000_fourteen_reprinted_families_are_a_micro_and_fifteen_a_patch() {
         for (n, tier) in [
@@ -1773,8 +1676,6 @@ mod tests {
         }
     }
 
-    // R2455000, R2499000: families an engine change only reaches reprint nothing, so they need the
-    // wider bar, `PATCH_MIN_CARDS`.
     #[test]
     fn r2455000_r2499000_families_the_engine_only_reaches_need_the_wider_bar() {
         let both = side(cards(1, 1, "T."), SHIPPED);
@@ -1800,8 +1701,6 @@ mod tests {
         }
     }
 
-    // R2499000: a rework rewrites a card's text and its script, so its wording beside a script that
-    // plays reprints it; its wording alone does not.
     #[test]
     fn r2499000_a_rework_reprints_its_card_through_its_wording_and_its_script() {
         let diff = read_diff(
@@ -1859,8 +1758,6 @@ mod tests {
         assert_eq!(classify(&many, None).tier, Some(Tier::Patch));
     }
 
-    // R2204000: a set the owner wraps into an earlier line earns the tier its cards do, every card of
-    // it playing differently once it ships though no entry moved; an unwrapped set is still a major.
     #[test]
     fn r2204000_a_wrapped_set_earns_its_cards_tier_and_an_unwrapped_one_is_a_major() {
         let set_cards = |set: &str, prefix: &str, n: usize| -> Vec<(String, crate::patches::js::Object)> {
@@ -1914,7 +1811,6 @@ mod tests {
         assert!(!wrapped("Classic") && wrapped(tg));
     }
 
-    // R1437000: a flavor is display only, so a change to it alone is no card change.
     #[test]
     fn r1437000_a_flavor_alone_is_no_card_change() {
         let flavored = |flavor: &str| -> Vec<(String, crate::patches::js::Object)> {
@@ -1957,13 +1853,62 @@ mod tests {
 
     const SCRIPT: &str = "use jackioh_engine::prelude::*;\n\npub const ID: &str = \"core-001\";\n\npub fn script() -> CardScripts {\n    CardScripts::default()\n}\n\n#[cfg(test)]\nmod tests {}\n";
 
-    /// R2173001: a side whose catalog holds `ids`, its scripts counted from `scripts`.
     fn side_with_scripts(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String]) -> Side {
-        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         let config =
             "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
+        side_with_config(ids, sets, scripts, config)
+    }
+
+    fn side_with_config(ids: &[(&str, &str)], sets: &[SetName], scripts: &[String], config: &str) -> Side {
+        let mut side = side(ids.iter().map(|(id, set)| card(id, set, 1, "x")).collect(), sets);
         side.scripts = Scripts::read(scripts, &side.catalog, config).expect("the scripts");
         side
+    }
+
+    const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
+
+    /// R5558000: an edit across a level's line (20, 40) or the simple cards' (10) plays the readers
+    /// differently, as one across 60 or 100 does; a line only one side states is not compared.
+    #[test]
+    fn r5558000_an_edit_across_a_level_line_plays_the_readers_differently() {
+        use crate::card_lists::tests::script;
+        let ids = [("core-001", "Core"), ("stinkyscape-109", "Stinkyscape")];
+        let shipping = [SetName::Core, SetName::Stinkyscape];
+        let reader = script("stinkyscape-109", 30, true);
+        let with = |lines: usize, config: &str| {
+            side_with_config(
+                &ids,
+                &shipping,
+                &[script("core-001", lines, false), reader.clone()],
+                config,
+            )
+        };
+        let edit = |before: &Side, after: &Side| {
+            let files = [file(
+                "crates/cards/src/scripts/core/c001_x.rs",
+                &script("core-001", 1, false),
+                &script("core-001", 2, false),
+            )];
+            read_diff(before, after, &files)
+        };
+        let readers = BTreeSet::from(["stinkyscape-109".to_string()]);
+        for (from, to) in [(20, 21), (21, 20), (40, 41), (10, 11), (60, 61), (100, 101)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert_eq!(diff.play, readers, "{from} to {to} lines");
+        }
+        for (from, to) in [(21, 39), (11, 20), (41, 60)] {
+            let diff = edit(&with(from, LEVELS_CONFIG), &with(to, LEVELS_CONFIG));
+            assert!(diff.play.is_empty(), "{from} to {to} lines: {diff:?}");
+        }
+        let old_config = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\n";
+        let diff = edit(&with(30, old_config), &with(30, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "the levels coming in: {diff:?}");
+        let diff = edit(&with(20, old_config), &with(21, LEVELS_CONFIG));
+        assert!(diff.play.is_empty(), "a line the base lacks: {diff:?}");
+        let diff = edit(&with(10, old_config), &with(11, LEVELS_CONFIG));
+        assert_eq!(diff.play, readers, "the simple cards' line, which both state");
+        let classification = classify(&edit(&with(20, LEVELS_CONFIG), &with(21, LEVELS_CONFIG)), None);
+        assert!(classification.cards.contains(&"stinkyscape-109".to_string()));
     }
 
     #[test]
@@ -1998,17 +1943,13 @@ mod tests {
             read_diff(before, after, &files)
         };
 
-        // core-001 grows from 60 lines to 61: complicated now, so xxFreshJack's family plays differently.
         let diff = edit(&with(60, 10, &shipping), &with(61, 10, &shipping));
         assert_eq!(diff.play, BTreeSet::from(["stinkyscape-109".to_string()]));
         assert_eq!(diff.scripts, BTreeSet::from(["core-001".to_string()]));
-        // Across BUSTED's 100 too; an edit that stays on one side of both moves no reader.
         let diff = edit(&with(100, 10, &shipping), &with(101, 10, &shipping));
         assert!(diff.play.contains("stinkyscape-109"));
         let diff = edit(&with(62, 10, &shipping), &with(90, 10, &shipping));
         assert!(diff.play.is_empty(), "{diff:?}");
-        // A card no pool can draw (a held set's) moves no reader, nor does any move while no reader ships
-        // on both sides: before the release (#1884) the rule is inert.
         let core_only = [SetName::Core];
         let held = side_with_scripts(
             &[
@@ -2039,20 +1980,15 @@ mod tests {
         assert!(read_diff(&held, &held_long, &[]).play.is_empty());
         let diff = edit(&with(60, 10, &core_only), &with(61, 10, &core_only));
         assert!(diff.play.is_empty(), "no reader ships: {diff:?}");
-        // The reader's own set shipping is the release, not a threshold move: every card of the set
-        // plays differently for that alone (R2204000), and the threshold adds nothing to it.
         let diff = edit(&with(60, 10, &core_only), &with(61, 10, &shipping));
         assert_eq!(diff.sets, vec!["Stinkyscape".to_string()]);
         assert!(diff.play.contains("stinkyscape-109"));
         let level = edit(&with(60, 10, &core_only), &with(60, 10, &shipping));
         assert_eq!(diff.play, level.play);
-        // The classification names the reader, so `--claims` asks a fragment for it (R1370000).
         let classification = classify(&edit(&with(60, 10, &shipping), &with(61, 10, &shipping)), None);
         assert!(classification.cards.contains(&"stinkyscape-109".to_string()));
     }
 
-    // R3944000: a pull request is labeled by the tier it ships as: the classifier's patch (past its bars,
-    // or a rule) ships as a micro, a set that ships as a major, and no pull request is ever `tier:patch`.
     #[test]
     fn r3944000_a_change_that_reads_as_a_patch_is_labeled_and_ships_as_a_micro() {
         assert_eq!(shipped_tier(Tier::Patch), Tier::Micro);
@@ -2076,7 +2012,6 @@ mod tests {
         assert_eq!(labeled(Tier::Major), vec!["kind:cards", "tier:major"]);
     }
 
-    // R2529000: how cards look is a micro of no family; its tests and the rest of the client are not.
     #[test]
     fn r2529000_a_change_to_how_cards_look_is_a_micro_of_no_family() {
         let both = side(cards(1, 1, "T."), SHIPPED);
@@ -2110,8 +2045,6 @@ mod tests {
         assert_eq!(classify(&comment, None).kind, Kind::Internal);
     }
 
-    // R5313000: a stylesheet's comments are not how cards look: repointing one under the cards'
-    // look changes no pixel, while a rule it draws or a `url()` it loads still is such a change.
     #[test]
     fn r5313000_a_css_comment_only_change_is_no_change_to_how_cards_look() {
         let path = "apps/web/src/cards/cards.css";
@@ -2221,8 +2154,6 @@ mod tests {
         assert_eq!(classify(&diff, Some(&rule)).tier, Some(Tier::Patch));
     }
 
-    // R1365000: a check that stopped once the tier was a patch leaves what it skipped as stage 1 named
-    // it, a script claim unconfirmed and a change to play code unreplayed, never "plays as before".
     #[test]
     fn r1365000_what_the_check_stops_short_of_counts_unconfirmed() {
         let both = side(cards(1, 1, "T."), SHIPPED);
@@ -2247,7 +2178,6 @@ mod tests {
         assert!(classify(&diff, Some(&Checked::default())).unchecked.is_empty());
     }
 
-    // R4145000: a group of five with no divergence costs one check and clears all five.
     #[test]
     fn r4145000_a_group_of_five_with_no_divergence_costs_one_check_and_clears_all_five() {
         let claims: Vec<String> = (1..=5).map(|k| format!("core-{k:03}")).collect();
@@ -2269,8 +2199,6 @@ mod tests {
         assert!(checked.skipped.is_empty());
     }
 
-    // R4145000: a group with a divergence falls back card by card, keeping only the cards whose
-    // own games diverge.
     #[test]
     fn r4145000_a_group_with_a_divergence_falls_back_card_by_card() {
         let claims: Vec<String> = (1..=5).map(|k| format!("core-{k:03}")).collect();
@@ -2292,8 +2220,6 @@ mod tests {
         assert!(checked.skipped.is_empty());
     }
 
-    // R4145000: a group the recorder refuses falls back card by card, and a card that cannot be
-    // forced counts as changed, as before.
     #[test]
     fn r4145000_a_group_the_recorder_refuses_falls_back_and_an_unforceable_card_counts_as_changed() {
         let claims: Vec<String> = (1..=5).map(|k| format!("core-{k:03}")).collect();
@@ -2319,7 +2245,6 @@ mod tests {
         assert!(checked.skipped.is_empty());
     }
 
-    // R4145000: R3935001's steered subjects never join a group; a Wall plays its own steered games.
     #[test]
     fn r4145000_the_walls_are_never_grouped() {
         let claims: Vec<String> = [
@@ -2357,8 +2282,6 @@ mod tests {
         assert!(checked.scripts.is_empty() && checked.skipped.is_empty());
     }
 
-    // R4145000: the `PATCH_MIN_CARDS` stop still marks the remaining cards skipped, as
-    // `r1365000_what_the_check_stops_short_of_counts_unconfirmed` has it for one card at a time.
     #[test]
     fn r4145000_the_patch_stop_still_marks_the_remaining_cards_skipped() {
         let claims: Vec<String> = (1..=6).map(|k| format!("core-{k:03}")).collect();
@@ -2447,8 +2370,6 @@ mod tests {
         );
     }
 
-    // R3114000: the shipped sets are the set table's `Shipped` rows; a held row is left out, and a
-    // revision from before the table still reads by its list.
     #[test]
     fn r3114000_shipped_sets_reads_the_set_table_and_the_older_list() {
         let table = "pub const SHIPPED_SETS: [SetName; count_in(SHIPPED_STAGES)] = sets_in(SHIPPED_STAGES);\n\n\
@@ -2475,8 +2396,7 @@ mod tests {
         assert!(shipped_sets(&unknown).is_err());
     }
 
-    // R3114000, R1678000: the sweep workflow's range (`sed -n '/^pub const SHIPPED_SETS/,/^];/p'`)
-    // over the live file holds the whole set table, so a row that changes stage starts a sweep.
+    // R3114000, R1678000: the sweep workflow's range holds the whole set table.
     #[test]
     fn r3114000_the_sweep_workflow_s_range_holds_the_whole_set_table() {
         let here = fs::read_to_string(repo_root().join(SETS_PATH)).expect("catalog_types.rs");
@@ -2609,9 +2529,8 @@ mod tests {
         assert!(code_changed("a.json", Some("{}"), Some("{ }")));
     }
 
-    /// R3836000: a TypeScript call broken over lines, with the comma a formatter adds and a comment
-    /// between its lines, is the same code; a Rust one is not, and a TypeScript comma before an
-    /// argument, or a bracket changed, still is.
+    /// R3836000: a TypeScript call broken over lines (a formatter's comma, a comment between) is the
+    /// same code; a Rust one is not, nor is a TypeScript comma before an argument or a changed bracket.
     #[test]
     fn r3836000_a_typescript_comma_before_a_closing_bracket_is_layout() {
         let before = "fit(ref, bare ? \"\" : name);\nconst list = [a, b];\n";
@@ -2630,7 +2549,6 @@ mod tests {
             Some("const x = { a };"),
             Some("const x = [a];")
         ));
-        // In Rust `(a,)` is a tuple and `(a)` its element.
         assert!(code_changed(
             "crates/engine/src/a.rs",
             Some("let x = (a);"),
@@ -2640,7 +2558,78 @@ mod tests {
         assert_eq!(without_trailing_commas("f(a,b)"), "f(a,b)");
     }
 
-    // R2050000: outside a card script a `use` line is code, so a moved import is checked.
+    #[test]
+    fn r5586000_a_block_comment_holding_an_opener_ends_where_it_closes() {
+        let path = "apps/web/src/x.ts";
+        let before = "/** Reads `fixtures/decks/*.json`. */\nexport const A = 1;\n";
+        let after = before.replace("A = 1", "A = 2");
+        assert!(code_changed(path, Some(before), Some(&after)));
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("/** Reads `fixtures/decks/*.json` twice. */\nexport const A = 1;\n")
+        ));
+    }
+
+    #[test]
+    fn r5586000_a_url_in_a_single_quoted_string_or_template_is_code() {
+        let path = "apps/web/src/x.ts";
+        assert!(code_changed(
+            path,
+            Some("const u = 'https://a.example/x';\n"),
+            Some("const u = 'https://a.example/y';\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some("const t = `https://b.example/${id}`;\n"),
+            Some("const t = `https://b.example/v2/${id}`;\n")
+        ));
+    }
+
+    #[test]
+    fn r5586000_a_comment_only_edit_below_a_regex_holding_a_quote_is_no_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const r = /\"/;\n// note\n";
+        assert!(!code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// a longer note\n")
+        ));
+        assert!(code_changed(
+            path,
+            Some(before),
+            Some("const r = /\"/;\n// note\nexport const A = 2;\n")
+        ));
+    }
+
+    #[test]
+    fn r5586000_a_change_below_a_template_holding_a_glob_is_code() {
+        let path = "apps/web/src/x.ts";
+        let before = "const t = `prefix /assets/*.wasm-*.br suffix`;\nexport const BOOT = \"low\";\n";
+        let after = before.replace("\"low\"", "\"high\"");
+        assert!(code_changed(path, Some(before), Some(&after)));
+    }
+
+    #[test]
+    fn r5586000_rust_and_card_script_readings_are_unchanged() {
+        let rust = "/* outer /* inner */ still comment */\npub fn go() {}\n";
+        assert!(!code_changed(
+            "crates/engine/src/combat.rs",
+            Some(rust),
+            Some("/* outer /* inner, reworded */ still comment */\npub fn go() {}\n")
+        ));
+        let script = "use jackioh_engine::prelude::*;\n\npub fn script() {}\n";
+        let moved = script.replace(
+            "use jackioh_engine::prelude::*;",
+            "use jackioh_engine::prelude::{CardScripts, *};",
+        );
+        assert!(!code_changed(
+            "crates/cards/src/scripts/core/c001.rs",
+            Some(script),
+            Some(&moved)
+        ));
+    }
+
     const MODULE: &str = "use crate::a::run;\n\npub fn go() {\n    run()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n}\n";
 
     #[test]
@@ -2698,7 +2687,6 @@ mod tests {
         }
     }
 
-    // R5302000: outside a card script a `#[cfg(test)]` item is no code, but what follows it is.
     const HELPERS: &str = "use crate::a::run;\n\n#[cfg(test)]\nmod helpers;\n\npub fn go() {\n    run()\n}\n";
 
     #[test]
@@ -2717,7 +2705,6 @@ mod tests {
         }
     }
 
-    /// `source` with its one `from` replaced by `to`.
     fn edited(source: &str, from: &str, to: &str) -> String {
         assert_eq!(source.matches(from).count(), 1, "{from}");
         source.replace(from, to)
@@ -2783,7 +2770,6 @@ mod tests {
 
     #[test]
     fn r1705004_a_base_build_refusing_the_heads_deck_size_is_a_rule() {
-        // `parent_check`'s failure when main's `golden check` panics in `create_game` on a 25-card deck.
         let refused = anyhow::anyhow!(
             "/tmp/main-jackioh could not check /tmp/traces.jsonl: thread 'main' panicked at \
              crates/engine/src/state.rs:2066:13:\np1: deck must hold exactly 20 cards (§2.6 L2), got 25"
@@ -2796,10 +2782,9 @@ mod tests {
         assert!(!refuses_decks(&handicap));
     }
 
+    // #2511: a build from before it refuses a Core card beside its Training Grounds snapshot.
     #[test]
     fn r2511001_a_base_build_refusing_a_core_card_beside_its_legacy_card_is_a_rule() {
-        // `parent_check`'s failure when a build from before #2511 panics in `create_game` on a deck
-        // holding core-026 beside traininggrounds-050.
         let refused = anyhow::anyhow!(
             "/tmp/main-jackioh could not check /tmp/traces.jsonl: thread '<unnamed>' panicked at \
              crates/engine/src/state.rs:2585:9:\np2: \"traininggrounds-050\" and \"core-026\" are a Core \
@@ -2809,9 +2794,7 @@ mod tests {
         assert!(read_refusal(refused, false).expect("a rule"));
     }
 
-    // R2455000: divergences that touch no card are a rule every game meets only once they hold a
-    // quarter of the unforced games; fewer leave the change to the families its divergences name, so
-    // a narrow engine fix (v0.5.10's six families) is a micro.
+    // R2455000: divergences touching no card are a rule only once they hold a quarter of the games.
     #[test]
     fn r2455000_a_rule_needs_a_quarter_of_the_unforced_games() {
         let seeds = |n: usize| -> BTreeSet<String> { (1..=n).map(|seed| seed.to_string()).collect() };
@@ -2834,10 +2817,9 @@ mod tests {
         assert_eq!(classify(&diff, Some(&wide)).tier, Some(Tier::Patch));
     }
 
+    // #1884: a held Stinkyscape card is refused until the set ships.
     #[test]
     fn r1884002_a_base_build_refusing_the_set_the_head_ships_reads_as_that_release() {
-        // `parent_check`'s failure when main's `golden check` panics in `create_game` on a deck
-        // holding a card of the held Stinkyscape set, as it did on the set's release (#1884).
         let refused = anyhow::anyhow!(
             "/tmp/main-jackioh could not check /tmp/traces.jsonl: thread '<unnamed>' panicked at \
              crates/engine/src/state.rs:2475:9:\np1: \"stinkyscape-156\" is a card of Stinkyscape, which \
@@ -2860,17 +2842,13 @@ mod tests {
                  Stinkyscape, which has not shipped yet (§2.6 L3, R1420)"
             )
         };
-        // A set ships: the replay ends there, no rule.
         assert!(!read_refusal(held(), true).expect("the release"));
-        // No set ships: the same refusal is still an error.
         assert!(read_refusal(held(), false).is_err());
-        // R1705004's refused deck size is a rule either way.
         let decks = || anyhow::anyhow!("p1: deck must hold exactly 20 cards (§2.6 L2), got 25");
         assert!(read_refusal(decks(), false).expect("a rule"));
         assert!(read_refusal(decks(), true).expect("a rule"));
     }
 
-    // #2651: each side of stage 2's AI check can play in a job of its own.
     #[derive(clap::Parser, Debug)]
     struct Cli {
         #[command(flatten)]
@@ -2896,7 +2874,6 @@ mod tests {
         );
     }
 
-    /// The AI's file changed and nothing else: stage 1 finds an AI change and no card.
     fn ai_only() -> (Side, Diff) {
         let both = side(cards(1, 1, "T."), SHIPPED);
         let diff = read_diff(
@@ -2911,7 +2888,6 @@ mod tests {
     fn a_selfplay_dir_is_compared_by_seed_log_hash_and_result() {
         let (both, diff) = ai_only();
         let dir = temp_traces().with_extension("selfplay-test");
-        // A side's one game, its log and the build's name as given.
         let play = |side: SelfplaySide, log: Value, build: &str| {
             let out = dir.join(side.dir_name());
             fs::create_dir_all(&out).unwrap();
@@ -2923,14 +2899,11 @@ mod tests {
         };
         let log = || json!([{ "type": "endTurn" }]);
         let checked = || check(&diff, &both, Path::new("no-parent-is-run"), Some(&dir));
-        // The builds' names differ and nothing else does: the AI decides as it did.
         play(SelfplaySide::Head, log(), "head-build");
         play(SelfplaySide::Base, log(), "base-build");
         assert_eq!(checked().unwrap().ai, Some(false));
-        // One log differs: the AI decides differently.
         play(SelfplaySide::Base, json!([]), "base-build");
         assert_eq!(checked().unwrap().ai, Some(true));
-        // A side that never played is an error, not "the same".
         fs::remove_dir_all(&dir).unwrap();
         assert!(checked().is_err());
     }
@@ -2939,7 +2912,6 @@ mod tests {
     fn a_side_plays_only_when_the_ai_check_can_run() {
         let (both, ai_diff) = ai_only();
         assert!(plays_selfplay(&ai_diff));
-        // The AI changed, and so did a card's wording: stage 2 skips the AI check.
         let reworded = read_diff(
             &side(cards(1, 1, "Old."), SHIPPED),
             &side(cards(1, 1, "New."), SHIPPED),
@@ -2954,21 +2926,15 @@ mod tests {
         assert!(!plays_selfplay(&server));
 
         let dir = temp_traces().with_extension("selfplay-side-test");
-        // Nothing to play: it says so and writes nothing.
         play_side(SelfplaySide::Base, &server, None, &dir).unwrap();
         assert!(!dir.exists());
-        // The base's side without the base's build is an error. (The head's side would run this
-        // test binary as `selfplay`, so it is not tried.)
         assert!(play_side(SelfplaySide::Base, &ai_diff, None, &dir).is_err());
         assert!(!dir.exists());
     }
 
-    // R1365000: a base behind the head still classifies only the branch: the diff, the base side
-    // and the base fragments are read at their merge base, never at the diverged base.
     use std::process::Command;
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    /// A directory under the system temp dir, removed when dropped.
     struct TempRepo(PathBuf);
 
     impl TempRepo {
@@ -2987,7 +2953,6 @@ mod tests {
             &self.0
         }
 
-        /// `git args` in the repo, as a test author with no config of their own.
         fn git(&self, args: &[&str]) -> String {
             let output = Command::new("git")
                 .args([
@@ -3016,7 +2981,6 @@ mod tests {
             fs::write(path, text).expect("a fixture file");
         }
 
-        /// Commits everything as it stands and names the commit.
         fn commit(&self, message: &str) -> String {
             self.git(&["add", "-A"]);
             self.git(&["commit", "-q", "-m", message]);
@@ -3030,7 +2994,6 @@ mod tests {
         }
     }
 
-    /// One card's catalog entry, fields in the order a catalog writes them.
     fn entry(id: &str, cost: i64) -> String {
         format!(r#""{id}": {{ "id": "{id}", "name": "Card {id}", "cost": {cost} }}"#)
     }
@@ -3048,8 +3011,6 @@ mod tests {
     const C001: &str = "crates/cards/src/scripts/core/c001.rs";
     const C002: &str = "crates/cards/src/scripts/core/c002.rs";
 
-    /// Commit A holds the catalog and both scripts; main moves to B changing core-002's script;
-    /// a branch off A commits C changing core-001's script.
     fn diverged() -> (TempRepo, String, String, String) {
         let repo = TempRepo::new();
         repo.write(

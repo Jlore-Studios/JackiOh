@@ -1,20 +1,11 @@
-//! Stinkyscape #111 Shockwave447 (SPEC §8.10 row 111). (4) Unit, Human, Acclaimed, Mythic, 4/7 → 8/14.
-//!   Base:    "Has {keywords|random combat keyword|random combat keywords}.\nCry: Replace both
-//!            players' hands with random complicated cards." — keywords 3
-//!   Radiant: "… Cry: Replace both players' hands with random complicated cards. Make yours Radiant." — 3
-//!
-//! The Aura is M #65 Keymaster Keenus's (R781004): §10.4's layers read with no rng, so the keywords are
-//! drawn as it arrives on the field (played, summoned, Flickered, back through Reborn, or made there by a
-//! Transform, R4991000), different ones from the combat keyword pool, none it has, into one list kept on
-//! it until it leaves the field (R78).
-//! The Aura gives the first `keywords` of it: a Buff of the number, a number set higher or the Radiant
-//! face draws only the rest, a lower number takes the newest off and the number back returns them
-//! (R3778000). The Aura reads them back (`conditionalKeywords`), so a Vanilla takes them.
-//! Cry (R1): C+ #65.5's `replace_hand_with_random` for each player, its controller's first: each hand is
-//! moved to its owner's graveyard (no discard) and as many random cards of `{ complicated: true }`
-//! (R1846000) added, repeats allowed (R60), never this card (R387); an empty hand gets none (R129). The
-//! pool is the sets that ship, as no `everySet` is asked (R1846001). The Radiant face makes its
-//! controller's new cards Radiant, the opponent's not. The count is the declared `keywords` (R386).
+//! Stinkyscape #111 Shockwave447 (SPEC §8.10 row 111; §10.4, R1, R60, R78, R129, R386, R387, R781004, R1846000, R1846001, R3778000, R4991000, R5558000, R5559000).
+//! The Aura is M #65 Keymaster Keenus's (R781004): keywords are drawn as it arrives (R4991000), none it
+//! has, into a list kept until it leaves the field (R78); the Aura gives the first `keywords` of it, and
+//! a changed number adds or removes (R3778000). Cry (R1): C+ #65.5's `replace_hand_with_random` for each
+//! player, its controller's first: hands go to the graveyard (no discard), refilled from `{ complexity:
+//! ["Complicated", "Busted"] }` (the alias `complicated: true` draws as R1846000 did), unique until the pool
+//! runs out (R3563000), never this card, an empty hand getting none (R129). The pool is the shipped sets (R1846001).
+//! Radiant makes its controller's new cards Radiant.
 
 use jackioh_engine::effects::{
     DrawCombatKeywordsArgs, aura_combat_keywords, draw_combat_keywords, drawn_combat_keywords,
@@ -24,12 +15,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-111";
 
-/// R781004, R4991000: what the Aura draws on as it arrives (`self_arrived_on_field`): a `summoned`, or
-/// the `transformed` of a Transform that made it on the field. The kept scripts draw on `summoned` alone.
+/// R781004, R4991000: the Aura draws as it arrives (`self_arrived_on_field`): a `summoned` or a
+/// Transform's `transformed`. The kept scripts draw on `summoned` alone.
 const ARRIVALS: &[GameEventType] = &[GameEventType::Summoned, GameEventType::Transformed];
 
-/// R3778000: `top_up` draws what the number asks beyond the list; the kept script's draw keeps any it
-/// holds (R781004).
+/// R3778000: `top_up` draws what the number asks beyond the list; the kept script keeps any it holds (R781004).
 fn draw_on_arrival(top_up: bool, on: &[GameEventType]) -> TriggerDef {
     TriggerDef::new(
         "shockwave447-combat-keywords",
@@ -55,7 +45,6 @@ fn draw_on_arrival(top_up: bool, on: &[GameEventType]) -> TriggerDef {
 fn shockwave(radiant: bool, top_up: bool, on: &[GameEventType]) -> Script {
     Script {
         triggers: vec![draw_on_arrival(top_up, on)],
-        // R3778000: a Buff, a number set or the Radiant face that raises its number draws the rest.
         combat_keywords_follow: top_up.then_some("keywords"),
         conditional_keywords: Some(if top_up {
             read_hook(|args| aura_combat_keywords(&args, "keywords", None))
@@ -63,13 +52,13 @@ fn shockwave(radiant: bool, top_up: bool, on: &[GameEventType]) -> Script {
             read_hook(|args| drawn_combat_keywords(args.self_, None))
         }),
         cry: Some(hook(move |_ctx| {
-            let mut yours = json!({ "query": { "complicated": true } });
+            let mut yours = json!({ "query": { "complexity": ["Complicated", "Busted"] } });
             if radiant {
                 yours["radiant"] = json!(true);
             }
             vec![
                 replace_hand_with_random(json_as(yours)),
-                replace_hand_with_random(json_as(json!({ "query": { "complicated": true }, "player": "enemy" }))),
+                replace_hand_with_random(json_as(json!({ "query": { "complexity": ["Complicated", "Busted"] }, "player": "enemy" }))),
             ]
         })),
         ..Script::default()
@@ -83,8 +72,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R4991000: in every version before this change's, a Shockwave447 a Transform made drew nothing;
-/// `KEPT_SCRIPTS` folds those replays under it, keyed by the change's fragment (R767000, R4779000).
+/// R4991000: before it a Transform-made Shockwave447 drew nothing; `KEPT_SCRIPTS` folds those replays under it (R767000, R4779000).
 pub fn script_before_transform_draw() -> CardScripts {
     CardScripts {
         base: shockwave(false, true, &[GameEventType::Summoned]),
@@ -101,21 +89,14 @@ pub fn script_v0_6_0c() -> CardScripts {
     }
 }
 
-// Stinkyscape #111 Shockwave447 — SPEC §8.10 row 111, BUILD M12 row S 111 (R1846000, R781004).
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::catalog::is_complicated;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
     use crate::BOOK_OF_BUFF;
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn played(radiant: bool, seed: &str, theirs: usize) -> (Scenario, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({
@@ -141,14 +122,12 @@ mod tests {
             .collect()
     }
 
-    /// R3778000: the drawn keywords it acts with, in draw order: what its Aura gives.
     fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         let acting: Vec<KeywordKind> = keywords_of(s.state(), s.card(id)).iter().map(Keyword::kind).collect();
         drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
     }
 
-    /// Shockwave447 on the field and, as its Cry replaces the hands, the Book of Buff drawn the next turn
-    /// (a library's first card is drawn first).
+    /// Shockwave447 on the field and the Book of Buff drawn next turn, after its Cry replaces the hands.
     fn with_book(seed: &str) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -163,14 +142,11 @@ mod tests {
         (s, id)
     }
 
-    /// (1) Spell: Transform a permanent into one that costs (1) more (S+ #104 Tireless Cultivation).
+    /// S+ #104 Tireless Cultivation: Transform a permanent into one costing (1) more.
     const CULTIVATION: &str = "stinkyscapeplus-104";
-    /// (3) 4/6 Unit with no keywords, which a Transform may touch: one costing (1) more costs (4), as
-    /// Shockwave447 does.
     const RENO: &str = "core-053";
 
-    /// Tireless Cultivation cast on p1's Reno on `seed`: the id of the Unit standing in its zone after, and
-    /// both hands' ids before the cast, Tireless Cultivation's left out.
+    /// Tireless Cultivation cast on p1's Reno on `seed`: the Unit's id after, and both hands' ids before.
     fn cultivated(seed: &str) -> (Scenario, String, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -186,7 +162,6 @@ mod tests {
         (s, id, mine, theirs)
     }
 
-    /// The first seed whose Tireless Cultivation turns the Reno into Shockwave447.
     fn shockwave_seed() -> String {
         seed_where("shockwave-4991", |seed| {
             let (s, id, _, _) = cultivated(seed);
@@ -286,7 +261,6 @@ mod tests {
         let id = me(&s);
         let list = drawn(&s, &id);
         assert_eq!(list.len(), usize::try_from(keywords).expect("a count"));
-        // R3778000: and on the field it follows the number, a Nerf taking the newest off.
         assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), keywords - 1);
         assert_eq!(aura(&s, &id), list[..list.len() - 1]);
     }
@@ -336,6 +310,24 @@ mod tests {
         let (s, _, _) = played(false, "shockwave-empty", 0);
         assert!(s.hand(P2).is_empty());
         assert_eq!(s.hand(P1).len(), 2);
+    }
+
+    /// R5558000: `complicated: true` aliases `complexity: [...]`: the same pool.
+    #[test]
+    fn complexity_filter_draws_the_complicated_pool() {
+        crate::register_all();
+        let mut aliased: Vec<&str> = query(&json_as(json!({ "complicated": true })))
+            .iter()
+            .map(|def| def.id.as_str())
+            .collect();
+        let mut named: Vec<&str> = query(&json_as(json!({ "complexity": ["Complicated", "Busted"] })))
+            .iter()
+            .map(|def| def.id.as_str())
+            .collect();
+        aliased.sort_unstable();
+        named.sort_unstable();
+        assert!(!aliased.is_empty(), "the complicated pool is non-empty");
+        assert_eq!(named, aliased, "the respelled query draws the same pool");
     }
 
     #[test]

@@ -35,19 +35,17 @@ func declinedPlanRunner(text string) *runner.FakeRunner {
 func TestDeclined_QueuedWorkThatWaitsForAnotherSubscriptionNoLongerStopsASurvey(t *testing.T) {
 	// By day only Muse is free, and a hard item needs a strong model: Muse has nothing it can
 	// start, so its lanes are spare (its four and the two it fills while gpt and agy are off),
-	// though the queue is not empty. Muse's seat is medium, and a survey runs on Opus alone (#5337),
-	// so none starts there; forced, it does. Six spare lanes start a survey in each of the five
-	// areas (#4026), so the first takes a fifth of the ten suggestions' room.
+	// though the queue is not empty. Muse is in `suggestions.survey_on` (#5841), so it surveys on its
+	// medium seat without the excess-compute rule (#5337). Six spare lanes start a survey in each of
+	// the five areas (#4026), so the first takes a fifth of the twenty suggestions' room.
 	h := ratingDayHarness(t, "muse")
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:hard"}})
 	look := plan.Peek_(h.ctx, false, nil, "auto")
 	assertEqual(t, []any{look.Work, look.Idle, look.Spare}, []any{false, true, 6})
 	testsupport.IdleFor(h.ctx, 0)
 	planned := plan.Make(h.ctx, false, nil, "auto", nil)
-	assertEqual(t, planned.Get("action"), "none")
-	planned = plan.Make(h.ctx, false, nil, "suggest", nil)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), planned.Get("count")},
-		[]any{"suggest", "muse", 2})
+		[]any{"suggest", "muse", 4})
 }
 
 // A survey claimed before #4026 (`suggest.provider`, lane 0) was given all the room there was,
@@ -61,12 +59,12 @@ func TestDeclined_NoSecondSurveyWhileOneRuns(t *testing.T) {
 	}, "state")
 	spare := h.ctx.Cfg.SuggestionsSpareLanes
 	assertEqual(t, plan.SuggestionsDue(h.ctx, h.ctx.Store.Load(), false, spare), 0)
-	assertEqual(t, plan.SuggestionsDue(h.ctx, h.ctx.Store.Load(), true, spare), 10)
+	assertEqual(t, plan.SuggestionsDue(h.ctx, h.ctx.Store.Load(), true, spare), 20)
 }
 
 func TestDeclined_TheCapStillHolds(t *testing.T) {
 	h := newFlowHarness(t)
-	for n := 20; n < 30; n++ {
+	for n := 20; n < 20+h.ctx.Cfg.SuggestionsMaxOpen; n++ {
 		h.gh.AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
 	}
 	testsupport.IdleFor(h.ctx, 120)

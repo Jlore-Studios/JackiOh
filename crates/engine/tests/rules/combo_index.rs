@@ -1,6 +1,6 @@
-//! Combo-Index (BUILD M3-T7): SPEC §8 #93, R27, R60, R62 and §4.4 step 8. A Field Spell with a grade
-//! counter: at the end of its controller's turn, "if cards played this turn >= grade, grade +1 and run
-//! every step from E up to the new grade" (§8 #93), the steps run in order and S is terminal (R27).
+//! Combo-Index (BUILD M3-T7; SPEC §8 #93, R27, R60, R62, §4.4 step 8): a Field Spell with a grade counter. At
+//! its controller's end of turn, "if cards played this turn >= grade, grade +1 and run every step from E up
+//! to the new grade" (§8 #93), in order; S is terminal (R27).
 
 use jackioh_engine::query::cards_played_this_turn;
 use jackioh_engine::subsystems::combo_index::{
@@ -11,7 +11,7 @@ use jackioh_engine::subsystems::combo_index::{
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use crate::rules::fixtures::harness::{both, events_of_type, in_hand, json_of, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, events_of_type, in_hand, json_of, live, new_game, put_at, slot};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut out = json!({
@@ -35,7 +35,7 @@ fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     json_as(out)
 }
 
-/// #93 Combo-Index itself: a Field Spell whose end-of-turn hook is the subsystem (§8, R62).
+/// #93 itself: its end-of-turn hook is the subsystem (§8, R62).
 fn combo_index() -> CardDef {
     def(
         "combo-index",
@@ -44,7 +44,7 @@ fn combo_index() -> CardDef {
         json!({ "cost": 2, "rarity": "Legendary" }),
     )
 }
-/// Anything cheap to play and to hold: a Spell lands in the graveyard, so a copy can still be made.
+/// Cheap: a Spell goes to the graveyard, so a copy can still be made.
 fn trick() -> CardDef {
     def("trick", 932, "Spell", json!({ "cost": 1 }))
 }
@@ -96,7 +96,7 @@ fn game(seed: &str) -> GameState {
 }
 
 fn on_field(state: &mut GameState, grade: Option<i32>) -> CardInstance {
-    let card = put(state, &combo_index().id, slot(P1, Row::Backrow, 1), json!({}));
+    let card = put_at(state, &combo_index().id, slot(P1, Row::Backrow, 1));
     if let Some(grade) = grade {
         find_instance_mut(state, &card.id)
             .expect("on the field")
@@ -106,7 +106,7 @@ fn on_field(state: &mut GameState, grade: Option<i32>) -> CardInstance {
     find_instance(state, &card.id).expect("on the field").clone()
 }
 
-/// Play a card for real: R70's cast is the same `turnLog` bookkeeping §10.5 step 4 writes.
+/// Plays a card for real: R70's cast is §10.5 step 4's `turnLog` bookkeeping.
 fn play(sink: &mut EngineSink<'_>, def_id: &str, radiant: bool) -> CardInstance {
     let mut card = in_hand(sink.state, def_id, P1, 1).remove(0);
     if radiant {
@@ -129,8 +129,7 @@ fn kinds_of(effects: &[Effect]) -> Vec<&'static str> {
     effects.iter().map(|effect| effect.kind).collect()
 }
 
-/// The five steps as the cascade names them: B is the library's `setRadiantRandom` (R60) and A a
-/// `damage` effect that states its Lifesteal (R85).
+/// The cascade's five step names: B is `setRadiantRandom` (R60), A a `damage` stating its Lifesteal (R85).
 const STEP_KINDS: [&str; 5] = [
     "comboIndexStepE",
     "comboIndexStepD",
@@ -161,7 +160,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let card = on_field(sink.state, None);
 
-            // An instance that has never written the counter is at E (§8 #93 "starts at E").
+            // Unwritten, the counter is at E (§8 #93 "starts at E").
             assert_eq!(card.counters.grade, None);
             assert_eq!(grade_of(&card), 1);
             assert_eq!(json_of(grade_name(grade_of(&card))), json!("E"));
@@ -184,7 +183,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             );
             assert!(is_terminal_grade(6));
 
-            // The counter is plain state, so the client sees it and a replay round-trips it (§10.1).
+            // Plain state: the client sees it, a replay round-trips it (§10.1).
             run(&mut sink, &card, vec![start_grade(StartGradeArgs::default())]);
             card.id
         };
@@ -209,8 +208,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn s8_93_does_nothing_at_the_end_of_a_turn_with_fewer_plays_than_the_grade() {
         let mut state = game("below-threshold");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, Some(grade_value(Grade::C))); // grade 3 needs 3 plays
 
@@ -279,7 +277,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             kinds_of(&cascade_effects(grade_value(Grade::A))),
             STEP_KINDS.to_vec()
         );
-        // S is "run E–A again", so reaching S runs the five steps twice and never itself (R27).
+        // S is "run E–A again": the five steps run twice, S never (R27).
         assert_eq!(
             kinds_of(&grade_step_effects(grade_value(Grade::S))),
             STEP_KINDS.to_vec()
@@ -352,8 +350,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn r27_grade_s_is_terminal_so_the_end_of_turn_check_does_nothing_at_s() {
         let mut state = game("terminal-s");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, Some(grade_value(Grade::S)));
         in_hand(sink.state, &trick().id, P1, 3);
@@ -370,12 +367,12 @@ mod r27_combo_index_s8_93_m3_t7 {
         assert!(effects.is_empty());
         run(&mut sink, &card, effects);
 
-        // Nothing changed: R27's "nothing further happens at S".
+        // R27's "nothing further happens at S".
         assert_eq!(grade_now(sink.state, &card.id), Some(6));
         assert_eq!(*sink.state, before);
         assert_eq!(sink.events.len(), events_before);
 
-        // Even asked directly, the counter refuses to pass S.
+        // Even asked directly, it will not pass S.
         run(&mut sink, &card, vec![raise_grade(RaiseGradeArgs::default())]);
         assert_eq!(grade_now(sink.state, &card.id), Some(6));
     }
@@ -437,8 +434,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     fn r60_grade_d_makes_2_different_random_hand_cards_cost_1_less() {
         let mut state = game("step-d");
         let hand_ids: Vec<String> = {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let card = on_field(sink.state, None);
             let hand = in_hand(sink.state, &trick().id, P1, 4);
@@ -477,7 +473,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             2
         );
 
-        // R60: fewer cards than asked for means all of them, and an empty hand means nothing.
+        // R60: too few cards means all; an empty hand, nothing.
         let mut small = game("step-d-small");
         let mut only_id = String::new();
         sink_events(&mut small, &mut Vec::new(), |sink| {
@@ -546,8 +542,7 @@ mod r27_combo_index_s8_93_m3_t7 {
      {
         let mut state = game("step-b");
         let (card_id, hand_ids) = {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let card = on_field(sink.state, None);
             let hand = in_hand(sink.state, &trick().id, P1, 4);
@@ -555,7 +550,7 @@ mod r27_combo_index_s8_93_m3_t7 {
                 find_instance_mut(sink.state, &held.id).expect("in hand").radiant = true;
             }
 
-            // Only one non-Radiant card is eligible, so the random pick must land on it (R60).
+            // One non-Radiant card is eligible: the pick lands on it (R60).
             run(&mut sink, &card, vec![step_b()]);
             (
                 card.id,
@@ -565,8 +560,8 @@ mod r27_combo_index_s8_93_m3_t7 {
         assert!(live(&state, &hand_ids[0]).radiant);
         assert!(hand_ids.iter().all(|id| live(&state, id).radiant));
 
-        // With every hand card Radiant the pool is empty and nothing changes (R60): no card and no
-        // random number (R129). The hidden hand is still cued once, as a pick would cue it (R177).
+        // All hand cards Radiant: an empty pool changes nothing (R60), no card or random number (R129). The
+        // hidden hand is still cued once, as a pick would (R177).
         let mut events_after: Vec<GameEvent> = Vec::new();
         {
             let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -584,12 +579,12 @@ mod r27_combo_index_s8_93_m3_t7 {
             vec![GameEventType::RadiantSet]
         );
 
-        // A Radiant card on the field is not in the hand pool either.
+        // Nor is a Radiant field card in the pool.
         let mut field = game("step-b-field");
         let mut unit_id = String::new();
         sink_events(&mut field, &mut Vec::new(), |sink| {
             let field_card = on_field(sink.state, None);
-            unit_id = put(sink.state, &body().id, slot(P1, Row::Units, 1), json!({})).id;
+            unit_id = put_at(sink.state, &body().id, slot(P1, Row::Units, 1)).id;
             run(sink, &field_card, vec![step_b()]);
         });
         assert!(!live(&field, &unit_id).radiant);
@@ -620,7 +615,7 @@ mod r27_combo_index_s8_93_m3_t7 {
             json!([{ "type": "healed", "targetId": "hero-p1", "amount": 8, "via": "Lifesteal" }])
         );
 
-        // §4.4 step 8 heals by the amount dealt, so Armor cuts the heal with the hit.
+        // §4.4 step 8 heals by the amount dealt: Armor cuts both.
         let mut armored = game("step-a-armor");
         sink_events(&mut armored, &mut Vec::new(), |sink| {
             let armored_card = on_field(sink.state, None);
@@ -673,8 +668,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn r62_the_rise_is_an_ordinary_end_of_turn_trigger_so_ending_the_turn_runs_the_cascade() {
         let mut state = game("end-of-turn");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, None);
         in_hand(sink.state, &trick().id, P1, 2);
@@ -711,7 +705,7 @@ mod r27_combo_index_s8_93_m3_t7 {
         assert!(index_of(GameEventType::CounterChanged) < index_of(GameEventType::TurnEnded));
         assert!(index_of(GameEventType::AddedToHand) < index_of(GameEventType::TurnEnded));
 
-        // The end of the opponent's turn is not this card's end of turn (§6.2, R62), so the grade sits.
+        // The opponent's end of turn is not this card's (§6.2, R62).
         assert_eq!(sink.state.active, P2);
         end_turn(&mut sink);
         assert_eq!(grade_now(sink.state, &card.id), Some(2));
@@ -728,8 +722,7 @@ mod r86_what_a_pool_of_cards_played_this_turn_holds {
     #[test]
     fn r86_skips_a_played_card_that_no_longer_exists_and_keeps_one_that_only_changed_zone() {
         let mut state = game("played-pool");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, None);
 
@@ -740,7 +733,7 @@ mod r86_what_a_pool_of_cards_played_this_turn_holds {
             vec![spell.id.clone(), unit.id.clone()]
         );
 
-        // A card that moved zone is still a card, so both are in the pool.
+        // A card that moved zone is still a card: both in the pool.
         let pool = |state: &GameState| -> Vec<String> {
             played_cards_this_turn(state, P1)
                 .iter()
@@ -749,13 +742,13 @@ mod r86_what_a_pool_of_cards_played_this_turn_holds {
         };
         assert_eq!(pool(&*sink.state), vec![spell.id.clone(), unit.id.clone()]);
 
-        // Gone, as a unit token leaving the field is (R11): out of every pile, its zone `gone`.
+        // Gone like a token leaving the field (R11): in no pile, zone `gone`.
         remove_from_any_zone(sink.state, &mut unit);
         unit.zone = Zone::Gone { player: P1 };
         assert!(find_instance(sink.state, &unit.id).is_none());
 
         assert_eq!(pool(&*sink.state), vec![spell.id.clone()]);
-        // And the E step picks from what is left rather than fizzling on the missing id.
+        // The E step picks from what is left, not fizzling.
         run(&mut sink, &card, vec![step_e()]);
         assert_eq!(
             sink.state
@@ -775,8 +768,8 @@ mod r3800001_a_grade_is_written_only_on_the_field {
 
     #[test]
     fn r3800001_start_and_raise_grade_write_nothing_on_a_combo_index_already_exiled() {
-        // Seed 6091: a fused Cry exiled its card (C #44's "Exile this"), and #93's Cry part after it wrote
-        // `counters.grade` on the exiled card, field state R78 had reset.
+        // Seed 6091: a fused Cry exiled its card (C #44's "Exile this"), then #93's part wrote
+        // `counters.grade` on it, field state R78 had reset.
         let mut state = game("r3800001");
         let index = on_field(&mut state, None);
         sink_events(&mut state, &mut Vec::new(), |sink| {

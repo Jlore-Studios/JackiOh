@@ -1,8 +1,6 @@
-// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
-// `voiceData.ts` that the engine, the cue table and the hook read (B41, B43), its parser of
-// `card-audio.json5` (B42, R655), and the file's layout. The parser does not check word limits or
-// the lines every card must have (B33, B34 do). `withVoiceText` joins the words of `voice-text.json`
-// (written from crates/cards/card-text.yaml, #2498) to the hooks and portraits that speak them.
+// docs/polish/2-sound.md B41 to B43, R655: `voiceData.ts`'s lookups (B41, B43), the `card-audio.json5`
+// parser (B42) and its layout; word limits and coverage are B33, B34's. `withVoiceText` joins in
+// `voice-text.json`'s words (from card-text.yaml, #2498).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -73,7 +71,7 @@ const CATALOG: CatalogTypes = {
 const SAY = { say: "Rocko (English (US))", rate: 215, pbas: 50, pmod: 45, web: { pitch: 1, rate: 1.15 }, gain: 1.22 };
 const CRONE = { say: "Grandma (English (US))", rate: 170, pbas: 50, pmod: 40, web: { pitch: 1.1, rate: 0.9 } };
 
-/** A small file for one malformed edit at a time: a line, an effect and both on a unit, a line on a spell, an effect on a trap. */
+/** A small file for one malformed edit at a time. */
 function fixture(): RawTable {
   return {
     voices: { hustler: { ...SAY }, crone: { ...CRONE } },
@@ -176,22 +174,24 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
     expect(lineFor(CARD_AUDIO, "core-004", "death")).toEqual({ text: entry.death.text, persona: CARD_AUDIO.voices[entry.death.voice] });
   });
 
-  it("B41 lineFor speaks core-016 in a voice of its own, the hustler at rate 170 and pbas 32", () => {
-    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler with `rate 170, pbas 32`, the voice
-    // `hustler-hitman` (R655).
+  it("B41 R5526000 lineFor speaks core-016 in a voice of its own, hustler-hitman: the hustler's lead pack, slower and lower", () => {
+    // Personas: core-016 is `hustler-hitman` (R655); since R5526000 both are Kokoro blends.
     const entry = CARD_AUDIO.cards["core-016"];
     if (entry?.kind !== "spell" || entry.cast?.voice === undefined || !("text" in entry.cast)) {
       throw new Error("core-016 should be a spell with a cast line");
     }
     const hustler = CARD_AUDIO.voices.hustler;
-    if (hustler === undefined || hustler.backend === "sapi") throw new Error("no say voice hustler");
+    const hitman = CARD_AUDIO.voices["hustler-hitman"];
+    if (hustler?.backend !== "kokoro" || hitman?.backend !== "kokoro") throw new Error("hustler and hustler-hitman should be Kokoro voices");
 
     const spoken = lineFor(CARD_AUDIO, "core-016", "cast");
 
     expect(entry.cast.voice).toBe("hustler-hitman");
     expect(spoken?.text).toBe(entry.cast.text);
-    expect(spoken?.persona).toEqual({ ...hustler, rate: 170, pbas: 32 });
-    expect(hustler.rate).not.toBe(170);
+    expect(spoken?.persona).toEqual(hitman);
+    expect(Object.keys(hitman.blend)[0]).toBe(Object.keys(hustler.blend)[0]);
+    expect(hitman.speed).toBeLessThan(hustler.speed);
+    expect(hitman.semitones).toBeLessThan(hustler.semitones);
   });
 
   it("B41 lineFor returns the named voice whole, gain included, on a table of its own", () => {
@@ -212,7 +212,7 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
     expect(lineFor(CARD_AUDIO, "core-005", "death")).toBeNull();
     expect(lineFor(CARD_AUDIO, "core-041", "death")).toBeNull();
     expect(lineFor(CARD_AUDIO, "core-041", "cast")).not.toBeNull();
-    // An effect-only attack hook has no line; every shipped unit's has one (#103), so the fixture carries it.
+    // An effect-only attack hook has no line; every shipped unit's has one (#103).
     const table = parseCardAudio(fixture(), CATALOG);
     expect(hookFor(table, "core-004", "attack")).toEqual({ effect: "zip" });
     expect(lineFor(table, "core-004", "attack")).toBeNull();
@@ -277,7 +277,7 @@ describe("B42 parseCardAudio", () => {
     const kinded = fixture();
     kinded.cards["core-004"] = { kind: "unit", ...kinded.cards["core-004"] };
     expect(parseError(kinded)).toBe(
-      "card-audio.json5: cards.core-004.kind: unknown hook (expected one of play, attack, death, cast, trigger, startOfTurn, endOfTurn, whenever, activate, hurt, hit)",
+      "card-audio.json5: cards.core-004.kind: unknown hook (expected one of play, attack, death, cast, trigger, startOfTurn, endOfTurn, whenever, activate, hurt, hit, onPlayHook, whenAttacks, afterAttack, afterAttacked, allyAttacked, allyAttack, startOfGame, entersHand, delayed)",
     );
 
     const slow = fixture();
@@ -345,9 +345,9 @@ describe("R501 SAPI voices", () => {
 
     const unknownBackend = tableWithSapi();
     unknownBackend.voices["test-sapi"] = { ...sapi, backend: "espeak" };
-    expect(parseError(unknownBackend)).toBe('card-audio.json5: voices.test-sapi.backend: must be "say" or "sapi"');
+    expect(parseError(unknownBackend)).toBe('card-audio.json5: voices.test-sapi.backend: must be "say", "sapi" or "kokoro"');
 
-    // A `say` voice's pitch fields would never reach a SAPI render, so a SAPI voice may not carry them.
+    // A SAPI voice may not carry a `say` voice's pitch fields: they would never reach the render.
     for (const field of ["say", "pbas", "pmod"]) {
       const sayField = tableWithSapi();
       sayField.voices["test-sapi"] = { ...sapi, [field]: field === "say" ? "Fred" : 40 };
@@ -355,6 +355,51 @@ describe("R501 SAPI voices", () => {
         `card-audio.json5: voices.test-sapi.${field}: unknown field (expected backend, voice, rate, semitones, filter, web, gain)`,
       );
     }
+  });
+});
+
+describe("R5526000 Kokoro voices", () => {
+  const kokoro = {
+    backend: "kokoro",
+    blend: { am_onyx: 60, bm_george: 40 },
+    accent: "uk",
+    speed: 0.9,
+    semitones: -3,
+    filter: "lowpass=f=3500",
+    web: { pitch: 0.8, rate: 0.9 },
+  };
+
+  function tableWith(voice: Record<string, unknown>): RawTable {
+    const table = fixture();
+    table.voices["test-kokoro"] = voice;
+    table.cards["core-005"] = { cast: { voice: "test-kokoro", text: "A blend of two voices." } };
+    return table;
+  }
+
+  it("R5526000 parses a Kokoro voice, its blend as written, and speaks its line with it", () => {
+    const table = parseCardAudio(tableWith({ ...kokoro }), CATALOG);
+    expect(table.voices["test-kokoro"]).toEqual(kokoro);
+    expect(lineFor(table, "core-005", "cast")).toEqual({ text: "A blend of two voices.", persona: kokoro });
+  });
+
+  it("R5526000 refuses a voice of one pack, an excluded pack, an unknown pack and weights that are not whole or do not sum to 100", () => {
+    const at = "card-audio.json5: voices.test-kokoro";
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 100 } }))).toBe(`${at}.blend: must blend at least 2 voice packs`);
+    expect(parseError(tableWith({ ...kokoro, blend: { af_sky: 50, af_heart: 50 } }))).toBe(`${at}.blend.af_sky: is excluded`);
+    expect(parseError(tableWith({ ...kokoro, blend: { zz_robot: 50, af_heart: 50 } }))).toBe(
+      `${at}.blend.zz_robot: is not one of Kokoro's English voice packs`,
+    );
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 50.5, af_heart: 49.5 } }))).toBe(`${at}.blend.am_onyx: must be a whole number from 1`);
+    expect(parseError(tableWith({ ...kokoro, blend: { am_onyx: 60, af_heart: 60 } }))).toBe(`${at}.blend: weights must sum to 100 (found 120)`);
+  });
+
+  it("R5526000 names the path of a Kokoro voice's bad accent, speed or field", () => {
+    const at = "card-audio.json5: voices.test-kokoro";
+    expect(parseError(tableWith({ ...kokoro, accent: "au" }))).toBe(`${at}.accent: must be "us" or "uk"`);
+    expect(parseError(tableWith({ ...kokoro, speed: 3 }))).toBe(`${at}.speed: must be a number from 0.5 to 2`);
+    expect(parseError(tableWith({ ...kokoro, rate: 10 }))).toBe(
+      `${at}.rate: unknown field (expected backend, blend, accent, speed, semitones, filter, web, gain)`,
+    );
   });
 });
 
@@ -391,7 +436,7 @@ describe("R655 parseCardAudio's shape errors", () => {
   it("R655 names an unknown hook", () => {
     expectError((t) => {
       t.cards["core-004"] = { jump: { effect: "zip" } };
-    }, "cards.core-004.jump: unknown hook (expected one of play, attack, death, cast, trigger, startOfTurn, endOfTurn, whenever, activate, hurt, hit)");
+    }, "cards.core-004.jump: unknown hook (expected one of play, attack, death, cast, trigger, startOfTurn, endOfTurn, whenever, activate, hurt, hit, onPlayHook, whenAttacks, afterAttack, afterAttacked, allyAttacked, allyAttack, startOfGame, entersHand, delayed)");
   });
 
   it("R5188000 parses a pool on any voiced hook and an effect list, naming a bad one's path", () => {
@@ -701,7 +746,7 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
     expect(entryFor(table, "core-041")).toBeNull();
   });
 
-  /** A unit with a pool on play, a single line on its new hooks, a list of effects, and a trigger. */
+  /** A unit with a play pool, single lines, an effect list and a trigger. */
   function pooled(): CardAudioTable {
     const raw = fixture();
     raw.cards["core-004"] = {

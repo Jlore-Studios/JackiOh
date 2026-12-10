@@ -38,6 +38,15 @@
   font-size: var(--type-md);
 }
 
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the dungeon ledger's filter menus are
+   --type-md (14 px) above, so a touch screen reads --type-lg. `tabs.css` sets the same class at --type-sm, and the
+   two sheets' load order is not fixed, so the extra class makes this rule win whichever comes last. */
+@media (pointer: coarse), (max-width: 600px) {
+  .dungeon-stats .dungeon-stats__select {
+    font-size: var(--type-lg);
+  }
+}
+
 .dungeon-stats__check {
   display: inline-flex;
   align-items: center;

@@ -1,13 +1,9 @@
-//! T-AI-3 Hallucination's verb (SPEC §8.7 row T-AI-3; R57, R60, R129, R385): copies of `count`
-//! different random cards of a player's deck, added to the running card's controller's hand as new
-//! cards they own, each carrying its source's definition, radiant flag, `statsOverride` and `tuning`
-//! (R57's copy, R386) — never a Brittle count or a cost rider (only the text's own costMod rides) — the source staying where it is. A copy
-//! that reaches the hand is given Brittle `brittle` (B3.3); one the hand cap burns is not (§2.4, R586).
+//! T-AI-3 Hallucination's verb (SPEC §8.7 row T-AI-3; R57, R60, R129, R385): copies of `count` random
+//! distinct cards of a deck into the caster's hand, each R57's copy (R386; no Brittle count or cost rider),
+//! the source staying. A copy reaching the hand gets Brittle `brittle` (B3.3), a burned one not (§2.4, R586).
 //!
-//! R586: the copies go to the hand in the order drawn, never the deck's, so their order says nothing of
-//! where the sources lay (§9.1); a deck of no more than `count` cards gives one of each with no draw
-//! (R129), ordered by definition id. The other player reads only that cards reached the hand
-//! (`addedToHand` under the sentinel, R97).
+//! R586: hand order is draw order, hiding the deck's (§9.1); a deck of at most `count` gives one each by
+//! definition id (R129). The opponent sees `addedToHand` under the sentinel (R97).
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -20,8 +16,7 @@ use crate::script::Effect;
 use crate::state::{CardInstance, new_instance};
 use crate::wire::Zone;
 
-/// `addLibraryCopies`'s arguments: whose deck the copies come `of`, how many, and the Brittle a copy
-/// that reaches the hand is given.
+/// `addLibraryCopies`'s arguments: whose deck, how many, the Brittle given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +35,7 @@ pub fn add_library_copies(args: AddLibraryCopiesArgs) -> Effect {
         let count = args.count.max(0);
         let library = ctx.sink.state.players[whose].library.clone();
         let picked: Vec<CardInstance> = if library.len() <= count as usize {
-            // R586, R129: every card, with no draw, ordered by definition id (a stable sort).
+            // R586, R129: all cards, no draw, stable-sorted by definition id.
             let mut sorted = library;
             sorted.sort_by(|a, b| a.def_id.cmp(&b.def_id));
             sorted
@@ -63,7 +58,7 @@ pub fn add_library_copies(args: AddLibraryCopiesArgs) -> Effect {
             copy.radiant = source.radiant;
             // ME-CN, R1300: a copy of a Chinese card is Chinese.
             copy.chinese = source.chinese;
-            // MD-B15, R923: a copy keeps the granted tags of the card copied.
+            // MD-B15, R923: granted tags carry over.
             copy.granted_tags = source.granted_tags.clone();
             if let Some(stats) = source.stats_override {
                 copy.stats_override = Some(stats);

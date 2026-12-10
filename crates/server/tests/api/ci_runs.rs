@@ -12,21 +12,16 @@ use crate::support::deps::{call, test_app};
 
 const PATH: &str = "/api/stats/ci";
 
-/// How long the server keeps what GitHub answered, in milliseconds.
 fn ttl_ms() -> u64 {
     u64::try_from(CI_RUNS_CACHE_TTL_SECONDS).expect("the TTL is not negative") * 1000
 }
 
 async fn get(app: &Arc<App>) -> (u16, Option<String>, Value) {
     let (status, headers, body) = call(app, "GET", PATH, None, Value::Null).await;
-    let cache = headers
-        .get("cache-control")
-        .and_then(|value| value.to_str().ok())
-        .map(str::to_string);
+    let cache = headers.get("cache-control").and_then(|value| value.to_str().ok()).map(str::to_string);
     (status, cache, body)
 }
 
-/// A run as GitHub's `GET /repos/{repo}/actions/workflows/{file}/runs` lists it.
 fn run(id: u64, attempt: u64, status: &str, conclusion: Option<&str>) -> Value {
     json!({
         "id": id,
@@ -44,7 +39,6 @@ fn runs(listed: Vec<Value>) -> Value {
     json!({ "total_count": listed.len(), "workflow_runs": listed })
 }
 
-/// A job as GitHub's `GET /repos/{repo}/actions/runs/{id}/attempts/{n}/jobs` lists it.
 fn job(name: &str, status: &str, conclusion: Option<&str>) -> Value {
     json!({
         "name": name,
@@ -78,10 +72,7 @@ mod r1935000_daily_runs {
 
         let (status, cache, data) = get(&app).await;
         assert_eq!(status, 200);
-        assert_eq!(
-            cache.as_deref(),
-            Some(format!("public, max-age={CI_RUNS_CACHE_TTL_SECONDS}").as_str())
-        );
+        assert_eq!(cache.as_deref(), Some(format!("public, max-age={CI_RUNS_CACHE_TTL_SECONDS}").as_str()));
         assert_eq!(
             data,
             json!({ "runs": [
@@ -122,7 +113,6 @@ mod r1935000_daily_runs {
                 },
             ] })
         );
-        // Only the failed run's jobs were read.
         assert_eq!(app.ci_runs.reads(), (1, 1));
     }
 
@@ -149,20 +139,13 @@ mod r1935000_daily_runs {
     #[tokio::test(start_paused = true)]
     async fn r1935000_what_github_answered_is_kept_for_the_ttl_and_a_failed_runs_jobs_are_read_once() {
         let app = test_app().await;
-        app.ci_runs
-            .answer_runs(runs(vec![run(2, 1, "completed", Some("failure"))]));
-        app.ci_runs.answer_jobs(
-            2,
-            1,
-            json!({ "jobs": [job("e2e (4/8)", "completed", Some("failure"))] }),
-        );
+        app.ci_runs.answer_runs(runs(vec![run(2, 1, "completed", Some("failure"))]));
+        app.ci_runs.answer_jobs(2, 1, json!({ "jobs": [job("e2e (4/8)", "completed", Some("failure"))] }));
 
         let (_, _, first) = get(&app).await;
         // A new run GitHub would now list is not shown until the kept answer expires.
-        app.ci_runs.answer_runs(runs(vec![
-            run(3, 1, "in_progress", None),
-            run(2, 1, "completed", Some("failure")),
-        ]));
+        app.ci_runs
+            .answer_runs(runs(vec![run(3, 1, "in_progress", None), run(2, 1, "completed", Some("failure"))]));
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         let (_, _, within) = get(&app).await;
         assert_eq!(within, first);
@@ -172,7 +155,6 @@ mod r1935000_daily_runs {
         let (_, _, after) = get(&app).await;
         assert_eq!(after["runs"][0]["result"], json!("running"));
         assert_eq!(after["runs"][1], first["runs"][0]);
-        // The runs were read again; the finished run's jobs were not.
         assert_eq!(app.ci_runs.reads(), (2, 1));
     }
 
@@ -185,12 +167,10 @@ mod r1935000_daily_runs {
         assert_eq!(body["error"]["code"], json!("unavailable"));
 
         // A failed run whose jobs cannot be read fails the read too.
-        app.ci_runs
-            .answer_runs(runs(vec![run(5, 1, "completed", Some("failure"))]));
+        app.ci_runs.answer_runs(runs(vec![run(5, 1, "completed", Some("failure"))]));
         let (status, _, _) = get(&app).await;
         assert_eq!(status, 503);
 
-        // Nothing was kept: the next request reads again, at once.
         app.ci_runs.answer_jobs(5, 1, json!({ "jobs": [] }));
         let (status, _, data) = get(&app).await;
         assert_eq!(status, 200);
@@ -208,7 +188,6 @@ mod cache_poisoning {
 
     use crate::support::deps::{json_request, send};
 
-    /// `GET path` carrying `headers`, signed in when `token` is `Some`.
     async fn get_with(
         app: &Arc<App>,
         path: &str,
@@ -228,9 +207,7 @@ mod cache_poisoning {
     #[tokio::test]
     async fn cache_poisoning_ci_runs_same_bytes_whatever_the_caller_carries() {
         let app = test_app().await;
-        // A passed run, so no jobs are read.
-        app.ci_runs
-            .answer_runs(runs(vec![run(7, 1, "completed", Some("success"))]));
+        app.ci_runs.answer_runs(runs(vec![run(7, 1, "completed", Some("success"))]));
 
         let poisoned = format!("{PATH}?poison=1");
         let forwarded = [

@@ -1,13 +1,12 @@
 //! `cargo jackioh catalog check`, `cargo jackioh catalog loc <path>` and `cargo jackioh
 //! catalog-version` (SURFACE §12).
 //!
-//! `catalog check` validates `crates/cards/catalog.json`'s shape and census against SPEC §5, §6.1, §7
-//! and §8 and patch v0.2.0's sets and fields (docs/classic-sets.md B2, B3.4, E36, E40), set by set
-//! (Core to Stinkyscape+, R1857000, R2194000, R3535000): every card and token
-//! once, every enum value in the engine's wire unions, stats only on Units and Animated backrow cards
-//! (B3.1, a whole line or none, R2280000), each set's rarities as `jackioh_cards::census` carries them.
-//! It does NOT re-read the §8 cells (`crates/cards/tests/cross/catalog.rs` does); the pending-fragment
-//! proof is `patches check`.
+//! `catalog check` validates `crates/cards/catalog.json`'s shape and census against SPEC §5, §6.1, §7 and
+//! §8 and patch v0.2.0's sets and fields (docs/classic-sets.md B2, B3.4, E36, E40), set by set (Core to
+//! Stinkyscape+, R1857000, R2194000, R3535000): every card and token once, every enum value in the
+//! engine's wire unions, stats only on Units and Animated backrow cards (B3.1, a whole line or none,
+//! R2280000), each set's rarities as `jackioh_cards::census` carries them. It does NOT re-read the §8 cells
+//! (`crates/cards/tests/cross/catalog.rs` does); the pending-fragment proof is `patches check`.
 //!
 //! `catalog loc <path>` prints a card script's lines of code (SURFACE §7.5): `loc` is frozen gameplay
 //! data, so nothing recomputes it; a test holds each entry written since the newest snapshot to it.
@@ -66,6 +65,8 @@ const NUMBERED_KEYWORDS: &[&str] = &[
     // R5236000, R5236020.
     "Durability",
     "Unlucky",
+    // R5865000.
+    "Crit",
 ];
 
 /// R3566004: the keywords that may print a number but need none (Stinkyscape+ #6.2 Stinky Cheese's
@@ -80,8 +81,8 @@ struct SetExpectation {
     segment: &'static str,
     /// Non-token cards, indexed 1..cards.
     cards: usize,
-    /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
-    /// Starship). Each counts as a card, beside `cards`.
+    /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant Starship);
+    /// each counts as a card beside `cards`.
     shared_cards: Vec<String>,
     /// Tokens a card defines, indexed N.k after card N.
     card_defined_tokens: Vec<String>,
@@ -91,10 +92,8 @@ struct SetExpectation {
 }
 
 impl SetExpectation {
-    /// R1420: whether the set ships. A set that does not is checked for its shape alone: every entry
-    /// it holds must be one of its listed indices, once, and no rarity may pass its count, but none
-    /// need be there yet, and none counts toward the totals or the tag census, which are the
-    /// shipped catalog's.
+    /// R1420: whether the set ships. One that does not is checked for shape alone (each entry one of its
+    /// listed indices, once; no rarity past its count) and counts toward no total or tag census.
     fn ships(&self) -> bool {
         SetName::ALL
             .iter()
@@ -291,8 +290,8 @@ fn validate_face(
             .is_some_and(|kind| ANIMATED_KEYWORDS.contains(&kind))
     });
 
-    // R3828000: Flexible is a Unit's keyword: a non-Unit face prints none, and it gives no face a
-    // stat line; only Animated does.
+    // R3828000: Flexible is a Unit's keyword: a non-Unit face prints none, and it gives no face a stat
+    // line; only Animated does.
     if !is_unit
         && kinds_written
             .iter()
@@ -304,10 +303,24 @@ fn validate_face(
             "Flexible is a Unit's keyword; a non-Unit face prints none (R3828000)",
         );
     }
+    // R5936000: a GIGA takes both rows of its lanes as it enters (R3546000), so Flexible would do nothing.
+    if kinds_written
+        .iter()
+        .any(|kind| kind.and_then(Json::as_str) == Some("GIGA"))
+        && kinds_written
+            .iter()
+            .any(|kind| kind.and_then(Json::as_str) == Some("Flexible"))
+    {
+        fail(
+            failures,
+            &at,
+            "a face that prints GIGA prints no Flexible, which would change nothing (R5936000)",
+        );
+    }
     let stat_line = animated;
 
-    // Stats: present on both faces of every Unit, on an Animated backrow card's as a whole line or not
-    // at all (B3.1, R2280000: it becomes a Unit only with stats), absent on every other non-Unit (§5, §8).
+    // Stats: on both faces of every Unit, on an Animated backrow card's as a whole line or none (B3.1,
+    // R2280000: it becomes a Unit only with stats), absent on every other non-Unit (§5, §8).
     if !is_unit && stat_line && face.get("attack").is_some() != face.get("health").is_some() {
         fail(
             failures,
@@ -377,8 +390,8 @@ fn validate_face(
             &format!("`text` must be a string (got {})", describe(face.get("text"))),
         );
     }
-    // R3806000: a card played face-down as a Trap runs no Cry at its play, so no Trap or Field Trap
-    // prints one: an effect a Trap has as it is set is written "When played face down:".
+    // R3806000: a card played face-down as a Trap runs no Cry at its play, so no Trap or Field Trap prints
+    // one: an effect it has as it is set is written "When played face down:".
     if matches!(running_type.and_then(Json::as_str), Some("Trap" | "Field Trap"))
         && matches!(face.get("text"), Some(Json::String(text)) if text.contains("Cry:"))
     {
@@ -670,11 +683,11 @@ fn read_mark_failure(param: &Object, key: &str, texts: &[String]) -> Option<Stri
     })
 }
 
-/// B3.4 rule 5: `params` holds distinct camelCase keys, integer values within [min, max], a direction
-/// and a positive step, each written `{key}` in some face's text, and every `{key}` a text writes is
-/// declared. A number one face alone writes is tuned on that face only (`tunedOn`, R749, R1431,
-/// R824000); one that belongs to a power names its Activate ability's id (`power`, R1430); one read at
-/// one time or in one place says so (`read`, `readOn`, R3888001).
+/// B3.4 rule 5: `params` holds distinct camelCase keys, integer values within [min, max], a direction and
+/// a positive step, each written `{key}` in some face's text, and every `{key}` a text writes is declared.
+/// A number one face alone writes is tuned on that face only (`tunedOn`, R749, R1431, R824000); one that
+/// belongs to a power names its Activate ability's id (`power`, R1430); one read at one time or in one
+/// place says so (`read`, `readOn`, R3888001).
 fn validate_params(failures: &mut Vec<String>, at: &str, value: &Object) {
     let params = value.get("params");
     let texts: Vec<String> = ["base", "radiant"]
@@ -843,11 +856,10 @@ fn validate_params(failures: &mut Vec<String>, at: &str, value: &Object) {
                     ),
                 );
             }
-            // R3888001 (after R1748000 and R2261001): a number every line writing it reads at one time
-            // (a Cry, a Combo, a Cast on draw, an awakening, an Evolve) or in one place (a hand or a
-            // deck, a graveyard) is marked `read` with it, and only such a number is; one only one
-            // face's such lines read, while the other face's lasting text reads it too, also names that
-            // face (`readOn`).
+            // R3888001 (after R1748000, R2261001): a number every line writing it reads at one time (a Cry,
+            // a Combo, a Cast on draw, an awakening, an Evolve) or in one place (a hand or deck, a graveyard)
+            // is marked `read` with it, and only such a number is; one that only one face's such lines read,
+            // while the other face's lasting text reads it too, also names that face (`readOn`).
             if let Some(message) = read_mark_failure(param, key, &texts) {
                 fail(failures, &p_at, &format!("{key}: {message}"));
             }
@@ -906,9 +918,9 @@ fn validate_params(failures: &mut Vec<String>, at: &str, value: &Object) {
 /// R349's fallback face, as `validate_fallback` holds a `radiantFallback` entry's `radiant` to it.
 const RADIANT_FALLBACK_FACTOR: f64 = 2.0;
 
-/// R1748001: `dealsDamage` marks a Spell or a Field Spell whose text deals damage, so a Buff may give it
-/// Pierce or Lifesteal. R1748002: `usesPlague` marks a Field Spell whose text names Plague Counters, so
-/// on the field a Buff places one on it and a Nerf removes one. Each is `true` when present.
+/// R1748001: `dealsDamage` marks a Spell or Field Spell whose text deals damage, so a Buff may give it
+/// Pierce or Lifesteal. R1748002: `usesPlague` marks a Field Spell whose text names Plague Counters, so on
+/// the field a Buff places one on it and a Nerf removes one. Each is `true` when present.
 fn validate_buff_targets(failures: &mut Vec<String>, at: &str, value: &Object) {
     let card_type = value.get("type").and_then(Json::as_str).unwrap_or_default();
     let text: String = ["base", "radiant"]
@@ -1012,8 +1024,8 @@ pub fn check_catalog(catalog: &Object) -> CatalogReport {
     check_catalog_against(catalog, sets())
 }
 
-/// `check_catalog` against these set expectations: `sets()`, or in a test those and a stand-in set
-/// that does not ship, while the catalog holds none (R1420).
+/// `check_catalog` against these set expectations: `sets()`, or in a test those and a stand-in set that
+/// does not ship (R1420).
 fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> CatalogReport {
     // R1420: the totals are the shipped catalog's.
     let expected_non_token: usize = sets
@@ -1057,10 +1069,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
 
     let mut non_token_count = 0;
     let mut token_count = 0;
-    // Per set: rarity counts over its non-token cards.
     let mut rarity_counts: IndexMap<String, IndexMap<String, usize>> = IndexMap::new();
     let mut tag_counts: IndexMap<String, usize> = IndexMap::new();
-    // R279: every entry's `refs`, checked against the ids once the whole file has been read.
     let mut refs_by_card: IndexMap<&str, &Json> = IndexMap::new();
     // Per set: index -> the keys that carry it (an index is unique only within its set, B2.2).
     let mut seen_indices: IndexMap<&str, IndexMap<String, Vec<String>>> = IndexMap::new();
@@ -1285,8 +1295,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
                             .or_default() += 1;
                     }
                 }
-                // B2.5: a token may print the rarity the designer gave it, for display only; a card
-                // never does.
+                // B2.5: a token may print the rarity the designer gave it, for display only; a card never.
                 if let Some(printed) = value.get("printedRarity") {
                     if !token {
                         fail(&mut failures, &at, "`printedRarity` is a token's (B2.5)");
@@ -1391,9 +1400,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             refs_by_card.insert(key.as_str(), refs);
         }
 
-        // R349: a card that prints no Radiant form carries `radiantFallback: true`, and its `radiant`
-        // face is exactly the fallback the rule gives it: the base face with its attack and health
-        // doubled, the same keywords and the same text.
+        // R349: a card with no Radiant form carries `radiantFallback: true`, its `radiant` face the base face
+        // with attack and health doubled, the same keywords and text.
         if value.contains_key("radiantFallback") {
             validate_fallback(&mut failures, &at, value);
         }
@@ -1541,9 +1549,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
         }
     }
 
-    // 12. R279: `refs` is a non-empty list of distinct catalog ids. Whether each one is named in
-    // the card's text, and every named card listed, is crates/cards/tests/cross/references.rs's to
-    // prove.
+    // 12. R279: `refs` is a non-empty list of distinct catalog ids. That each is named in the card's text
+    // and every named card listed is crates/cards/tests/cross/references.rs's to prove.
     for (key, refs) in &refs_by_card {
         let at = format!("catalog[\"{key}\"].refs");
         let refs = match refs {
@@ -1612,22 +1619,20 @@ fn starts_use(code: &str) -> bool {
         .is_some_and(|tail| tail.is_empty() || tail.starts_with(|c: char| c.is_whitespace() || c == '{'))
 }
 
-/// SURFACE §7.5: the lines of code in one card script — every line that holds code once comments
-/// are removed, except the lines of a `use` declaration — above the file's `#[cfg(test)]`. Strings
-/// (plain, raw, byte) and character literals are read as such, so a `//` inside a string is code,
-/// not a comment; block comments nest, as Rust's do.
+/// SURFACE §7.5: the lines of code in one card script (every line that holds code once comments are
+/// removed, bar a `use` declaration) above the file's `#[cfg(test)]`. Strings (plain, raw, byte) and
+/// character literals are read as such, so a `//` inside a string is code; block comments nest.
 pub fn count_loc(source: &str) -> usize {
     code_lines(source).len()
 }
 
 /// The first line after the `#[cfg(test)]` item whose attribute is `lines[attr]` (R5302000): the
-/// attribute, the attributes after it, and the one item it marks. A line ending in `;` or `,` or a
-/// braced item on one line is the whole item; otherwise it runs to the first later line at the
-/// attribute's indent that starts with `}` (rustfmt puts a braced item's closing brace there), or
-/// with `]` or `)` and ends in `;` (a multi-line `const`). The search stops, and drops only the
-/// attribute, at a line at that indent that is no continuation (`)`, `]`, `{`, `where`): it starts
-/// the next item, as after a `const X: &str =` broken before its value. An item whose end is not
-/// found drops only its attribute, so a misreading counts test code as code and never the other way.
+/// attribute, those after it, and the one item it marks. A line ending in `;` or `,` or a braced item on
+/// one line is the whole item; otherwise it runs to the first later line at the attribute's indent that
+/// starts with `}` (rustfmt puts a braced item's closing brace there), or with `]` or `)` and ends in `;`
+/// (a multi-line `const`). The search stops, dropping only the attribute, at a line at that indent that is
+/// no continuation (`)`, `]`, `{`, `where`): it starts the next item. An item whose end is not found drops
+/// only its attribute, so a misreading counts test code as code, never the other way.
 fn test_item_end(lines: &[String], attr: usize) -> usize {
     let indent = |line: &str| line.len() - line.trim_start().len();
     let attr_indent = indent(&lines[attr]);
@@ -1654,8 +1659,8 @@ fn test_item_end(lines: &[String], attr: usize) -> usize {
         {
             return at + 1;
         }
-        // rustfmt puts every following item at this indent, so a line here that does not continue
-        // this one starts the next item: stop before the search swallows it.
+        // rustfmt puts every following item at this indent: a line here that does not continue this one
+        // starts the next item, so stop before swallowing it.
         if !code.is_empty() && !code.starts_with(['}', ']', ')', '{']) && !code.starts_with("where") {
             return attr + 1;
         }
@@ -1663,11 +1668,11 @@ fn test_item_end(lines: &[String], attr: usize) -> usize {
     attr + 1
 }
 
-/// The lines that hold code once comments are removed, each trimmed and blank ones left out, with
-/// each `#[cfg(test)]` item left out and the code after it kept, its `use` declarations included:
-/// what `classify` compares for a Rust or TypeScript file that is no card script, where an import
-/// can change which code a call reaches (R2050000, R5302000). A card script's reading stops at its
-/// first `#[cfg(test)]` instead (`script_lines`).
+/// The lines that hold code once comments are removed, each trimmed, blank ones left out, with each
+/// `#[cfg(test)]` item left out and the code after it kept, its `use` declarations included: what
+/// `classify` compares for a Rust or TypeScript file that is no card script, where an import can change
+/// which code a call reaches (R2050000, R5302000). A card script's reading stops at its first
+/// `#[cfg(test)]` (`script_lines`).
 pub fn code_lines_with_uses(source: &str) -> Vec<String> {
     let lines = jackioh_cards::code_lines::without_comments(source);
     let mut out = Vec::new();
@@ -1686,15 +1691,15 @@ pub fn code_lines_with_uses(source: &str) -> Vec<String> {
     out
 }
 
-/// A card script's code lines, each trimmed, above its first `#[cfg(test)]`, its `use`
-/// declarations included: the reading `count_loc` and the card metrics rest on (R1846000).
+/// A card script's code lines, each trimmed, above its first `#[cfg(test)]`, `use` declarations included:
+/// the reading `count_loc` and the card metrics rest on (R1846000).
 fn script_lines(source: &str) -> Vec<String> {
     jackioh_cards::code_lines::script_code(source).collect()
 }
 
-/// The lines `count_loc` counts, each trimmed: `script_lines` without its `use`
-/// declarations, what `classify` compares to tell a change to a card script's code from one to its
-/// comments, tests, imports or layout (R1365000).
+/// The lines `count_loc` counts, each trimmed: `script_lines` without its `use` declarations, what
+/// `classify` compares to tell a change to a card script's code from one to its comments, tests, imports
+/// or layout (R1365000).
 pub fn code_lines(source: &str) -> Vec<String> {
     let mut code = Vec::new();
     let mut in_use = false;
@@ -1761,6 +1766,8 @@ pub enum CatalogCommand {
         /// The card's `.rs` script file.
         path: PathBuf,
     },
+    /// R5558000: each set's cards by complexity level (Simple, Standard, Involved, Complicated, Busted).
+    Levels,
 }
 
 /// `cargo jackioh catalog-version [path/to/patches.json]` (SURFACE §12).
@@ -1778,7 +1785,37 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             println!("{}", count_loc(&source));
             Ok(())
         }
+        CatalogCommand::Levels => {
+            jackioh_cards::register_all();
+            println!("catalog levels: each set's cards by complexity level (R5558000)");
+            for (set, counts) in level_census(&jackioh_cards::CATALOG) {
+                let counted: Vec<String> = jackioh_engine::Complexity::ALL
+                    .iter()
+                    .zip(counts)
+                    .map(|(level, count)| format!("{count} {level}"))
+                    .collect();
+                println!("  {set}: {}", counted.join(", "));
+            }
+            Ok(())
+        }
     }
+}
+
+/// R5558000: each set's cards (tokens left out), in the catalog's order of sets, counted by complexity level
+/// (`complexity_of`) in `Complexity::ALL`'s order. A card with no level is in none.
+fn level_census(catalog: &jackioh_engine::CardDefs) -> Vec<(String, [usize; 5])> {
+    let mut census: IndexMap<String, [usize; 5]> = IndexMap::new();
+    for def in catalog.values().filter(|def| !def.is_token()) {
+        let counts = census.entry(def.set.as_str().to_string()).or_default();
+        if let Some(level) = jackioh_engine::complexity_of(&def.id) {
+            let at = jackioh_engine::Complexity::ALL
+                .iter()
+                .position(|listed| *listed == level)
+                .unwrap_or_default();
+            counts[at] += 1;
+        }
+    }
+    census.into_iter().collect()
 }
 
 fn run_check() -> anyhow::Result<()> {
@@ -1876,6 +1913,35 @@ mod tests {
 
     use super::*;
 
+    /// R5558000: the census counts every card but a token once, on its level, and its Busted cards are
+    /// the build's BUSTED list's.
+    #[test]
+    fn r5558000_the_level_census_counts_every_card_once() {
+        jackioh_cards::register_all();
+        let catalog = &jackioh_cards::CATALOG;
+        let census = level_census(catalog);
+        assert!(!census.is_empty());
+        for (set, counts) in &census {
+            let cards = catalog
+                .values()
+                .filter(|def| !def.is_token() && def.set.as_str() == set)
+                .count();
+            assert_eq!(counts.iter().sum::<usize>(), cards, "{set}");
+        }
+        let busted = jackioh_cards::BUSTED
+            .iter()
+            .filter(|id| !catalog[**id].is_token())
+            .count();
+        assert_eq!(census.iter().map(|(_, counts)| counts[4]).sum::<usize>(), busted);
+        let simple = jackioh_cards::CODE_LINES
+            .iter()
+            .filter(|(id, lines)| {
+                !catalog[*id].is_token() && *lines <= jackioh_engine::SIMPLE_LEVEL_CODE_LINES
+            })
+            .count();
+        assert_eq!(census.iter().map(|(_, counts)| counts[0]).sum::<usize>(), simple);
+    }
+
     fn shipped_catalog() -> Object {
         match js::parse(jackioh_cards::catalog_json()).expect("crates/cards/catalog.json") {
             Json::Object(catalog) => catalog,
@@ -1894,7 +1960,6 @@ mod tests {
     fn the_shipped_catalog_passes_every_check() {
         let report = check_catalog(&shipped_catalog());
         assert_eq!(report.failures, Vec::<String>::new());
-        // The totals are the census's sums over the sets that ship (R1420, #2581).
         let shipped = || CENSUS.iter().filter(|census| census.ships());
         let cards: usize = shipped().map(SetCensus::card_count).sum();
         let tokens: usize = shipped().map(SetCensus::token_count).sum();
@@ -1928,7 +1993,6 @@ mod tests {
 
     #[test]
     fn r1178000_holds_the_meditative_plus_set_to_every_count_since_it_shipped() {
-        // Since its release (#1187) its entries count toward the totals; only a held set's are held apart.
         let shipped = check_catalog(&shipped_catalog());
         assert_eq!(shipped.failures, Vec::<String>::new());
         let held = shipped_catalog()
@@ -1944,8 +2008,6 @@ mod tests {
             })
             .count();
         assert_eq!(shipped.unshipped_count, held);
-        // Stinkyscape ships, so leaving it out holds no more apart: every set the catalog holds ships since
-        // the Stinkyscape+ release (#3573, R3535000), so nothing is held apart.
         assert_eq!(check_catalog(&without_stinkyscape()).unshipped_count, held);
 
         let rarity = |name: &str| {
@@ -1959,7 +2021,6 @@ mod tests {
         let (common, epic) = (rarity("Common"), rarity("Epic"));
         let potions = tag_count(Tag::Potion);
 
-        // So a card it lacks fails, as any shipped set's would: the totals and the index.
         let mut missing = shipped_catalog();
         missing.shift_remove("meditativeplus-002");
         let failures = check_catalog(&missing).failures;
@@ -1978,7 +2039,6 @@ mod tests {
             assert!(failures.contains(&expected), "{expected} in {failures:#?}");
         }
 
-        // Its rarities are held to their counts both ways: M+ #2, an Epic, made a sixth Common.
         assert_eq!(
             check_catalog(&with_field("meditativeplus-002", "rarity", Json::from("Common"))).failures,
             [
@@ -1993,7 +2053,6 @@ mod tests {
             ]
         );
 
-        // Its tags are in the census: M+ #11 Living Mana Potion without its Potion tag.
         assert_eq!(
             check_catalog(&with_field("meditativeplus-011", "tags", Json::Array(Vec::new()))).failures,
             [format!(
@@ -2002,19 +2061,19 @@ mod tests {
             )]
         );
 
-        // An index the brief does not list (#27, a sixth helper #1.6, #2521's #1.5 Star Chart being
-        // the fifth), or an id that does not follow its index, still fails.
+        // An unlisted index (#27; #1.7, as #1.6 Stasis Field is the sixth helper, #5720) or an id off
+        // its index still fails.
         let mut wrong = shipped_catalog();
         for (index, id) in [
             ("27", "meditativeplus-027"),
-            ("1.6", "meditativeplus-001-6"),
+            ("1.7", "meditativeplus-001-7"),
             ("3", "meditativeplus-x"),
         ] {
             wrong.insert(id.to_string(), fixture_entry("Meditative+", index, id));
         }
         let failures = check_catalog(&wrong).failures.join("\n");
         assert!(failures.contains("unexpected index \"27\""), "{failures}");
-        assert!(failures.contains("unexpected index \"1.6\""), "{failures}");
+        assert!(failures.contains("unexpected index \"1.7\""), "{failures}");
         assert!(
             failures.contains("implies id \"meditativeplus-003\""),
             "{failures}"
@@ -2049,7 +2108,6 @@ mod tests {
     #[test]
     fn r1857000_holds_the_stinkyscape_set_to_its_shape_alone_until_it_ships() {
         if set_ships(SetName::Stinkyscape) {
-            // From its release (#1884) it is held to every count, as Meditative+ is (R1178000).
             return;
         }
         let expectation = sets()
@@ -2074,7 +2132,6 @@ mod tests {
         assert_eq!(id_for_index("stinkyscape", "T-AI-1"), "stinkyscape-t-ai-01");
         assert_eq!(id_for_index("stinkyscape", "137.4"), "stinkyscape-137-4");
 
-        // Whatever of it has landed, it counts toward no total and no tag.
         let shipped = check_catalog(&shipped_catalog());
         assert_eq!(shipped.failures, Vec::<String>::new());
         let bare = check_catalog(&without_stinkyscape());
@@ -2082,8 +2139,6 @@ mod tests {
         let totals = |report: &CatalogReport| (report.entries, report.non_token_count, report.token_count);
         assert_eq!(totals(&shipped), totals(&bare));
 
-        // A card, the Dormant Starship (a card at a T- index), a token a card defines and a shared
-        // token, its tags among them: all pass, outside the totals and the census.
         let mut held = without_stinkyscape();
         let mut drone_core = fixture_entry("Stinkyscape", "27", "stinkyscape-027");
         if let Json::Object(entry) = &mut drone_core {
@@ -2143,8 +2198,8 @@ mod tests {
     }
 
     /// R1420's stand-in for a set being built, since the catalog holds none once Meditative+ ships
-    /// (R1178000): `sets()` and the reserved Boss set, which `SHIPPED_SETS` does not list, with a
-    /// brief of three cards (one Common, two Rare) and the token #1.1.
+    /// (R1178000): `sets()` and the reserved Boss set, which `SHIPPED_SETS` does not list, with a brief of
+    /// three cards (one Common, two Rare) and the token #1.1.
     fn with_a_held_set() -> Vec<SetExpectation> {
         let mut sets = sets();
         sets.push(SetExpectation {
@@ -2165,7 +2220,6 @@ mod tests {
         let shipped = check_catalog_against(&shipped_catalog(), with_a_held_set());
         assert_eq!(shipped.failures, Vec::<String>::new());
 
-        // Its brief's entries need not all be there, and those that are count toward no total.
         let mut held = shipped_catalog();
         held.insert("boss-002".to_string(), fixture_entry("Boss", "2", "boss-002"));
         let report = check_catalog_against(&held, with_a_held_set());
@@ -2192,7 +2246,6 @@ mod tests {
             ["Boss: expected 1 Common non-token cards, found 2"]
         );
 
-        // An index its brief does not list, or an id that does not follow it, fails, as for a set that ships.
         let mut wrong = held;
         wrong.insert("boss-004".to_string(), fixture_entry("Boss", "4", "boss-004"));
         wrong.insert("boss-x".to_string(), fixture_entry("Boss", "3", "boss-x"));
@@ -2225,13 +2278,11 @@ mod tests {
     #[test]
     fn a_broken_entry_fails_naming_the_entry_and_the_field() {
         let mut catalog = shipped_catalog();
-        // TG #41 Legacy: Speciesist, a Unit that declares no numbers (Core #2 does since #4353), so the one
-        // param below is the only one.
+        // TG #41 Legacy: Speciesist, a Unit that declares no numbers (Core #2 does since #4353).
         let mut entry = catalog["traininggrounds-041"]
             .as_object()
             .expect("traininggrounds-041")
             .clone();
-        // A Unit face without its attack, a param no face writes, and a field nobody knows.
         if let Some(Json::Object(base)) = entry.get_mut("base") {
             base.shift_remove("attack");
         }
@@ -2304,7 +2355,6 @@ mod tests {
 
     #[test]
     fn r3828000_no_field_spell_prints_flexible_and_it_gives_no_stat_line() {
-        // core-006, a shipped Field Spell with no keywords and no stats, stands in for S+ #59.
         assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
         fn faced(keywords: &str, attack: Option<i32>, health: Option<i32>) -> Object {
             let mut catalog = shipped_catalog();
@@ -2332,26 +2382,41 @@ mod tests {
             "catalog[\"core-006\"].base: non-Unit face must not carry `attack` (got 0)",
             "catalog[\"core-006\"].base: non-Unit face must not carry `health` (got 6)",
         ];
-        // R3828000: Flexible is a Unit's keyword, so no Field Spell prints it, with stats or without,
-        // as R3543001 once let S+ #40 Mender and S+ #59 Mass Driver do.
+        // R3828000: Flexible is a Unit's keyword, so no Field Spell prints it, with stats or without, as
+        // R3543001 once let S+ #40 Mender and S+ #59 Mass Driver do.
         assert_eq!(check_catalog(&faced(flexible, None, None)).failures, [not_a_unit]);
-        // Nor does it give a Field Spell a stat line.
         let mut flexible_with_stats = vec![not_a_unit];
         flexible_with_stats.extend(stats);
         assert_eq!(
             check_catalog(&faced(flexible, Some(0), Some(6))).failures,
             flexible_with_stats
         );
-        // No more than a Field Spell without it has one.
         assert_eq!(check_catalog(&faced("[]", Some(0), Some(6))).failures, stats);
     }
 
     #[test]
+    fn r5936000_no_face_prints_both_giga_and_flexible() {
+        assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"},{"kind":"Flexible"}]"#),
+            [
+                "catalog[\"core-002\"].base: a face that prints GIGA prints no Flexible, which would change nothing (R5936000)"
+            ]
+        );
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"}]"#),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"Flexible"}]"#),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
     fn r2280000_an_animated_face_may_print_no_stats_but_not_half_a_line() {
-        // The shipped catalog's statless Animated faces (S #16 Rod of Ages, C+ #74) pass.
         assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
         let mut catalog = shipped_catalog();
-        // C #5 Tesla, an Animated Field Trap, with its base face's attack gone and its health kept.
         let mut entry = catalog["classic-005"].as_object().expect("classic-005").clone();
         if let Some(Json::Object(base)) = entry.get_mut("base") {
             base.shift_remove("attack");
@@ -2367,10 +2432,8 @@ mod tests {
 
     #[test]
     fn r3806000_a_trap_or_field_trap_face_that_prints_a_cry_fails() {
-        // The shipped catalog prints no Cry on a Trap or Field Trap face.
         assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
         let mut catalog = shipped_catalog();
-        // C #41 Sheepish, a Trap, on its base face; C #5 Tesla, a Field Trap, on its Radiant one.
         for (id, face) in [("core-041", "base"), ("classic-005", "radiant")] {
             let mut entry = catalog[id].as_object().expect("the entry").clone();
             if let Some(Json::Object(printed)) = entry.get_mut(face) {
@@ -2408,7 +2471,6 @@ mod tests {
                 )]
             );
         }
-        // An entry with none fails, naming the entry and showing `undefined`.
         let mut catalog = shipped_catalog();
         match catalog.get_mut("core-002") {
             Some(Json::Object(entry)) => {
@@ -2455,7 +2517,6 @@ mod tests {
     {
         let marked = r#"[{"key":"cards","base":1,"radiant":1,"better":"up","tunedOn":"base"}]"#;
         let unmarked = r#"[{"key":"cards","base":1,"radiant":1,"better":"up"}]"#;
-        // Mind Melt's shape: the base face alone writes the number, tuned there alone.
         assert_eq!(
             params_failures(marked, "Exile {cards}.", "Exile every card of a cost."),
             Vec::<String>::new()
@@ -2468,7 +2529,6 @@ mod tests {
             params_failures(unmarked, "Exile {cards}.", "Exile every card of a cost."),
             ["x.params[0]: cards: only the base face's text writes {cards}, so it is `tunedOn: \"base\"`"]
         );
-        // Both faces write it: tuned on both, unmarked.
         assert_eq!(
             params_failures(unmarked, "Exile {cards}.", "Exile {cards} twice."),
             Vec::<String>::new()
@@ -2488,7 +2548,6 @@ mod tests {
         let marked = r#"[{"key":"discount","base":1,"radiant":1,"better":"up","tunedOn":"radiant"}]"#;
         let unmarked = r#"[{"key":"discount","base":1,"radiant":1,"better":"up"}]"#;
         let (plain, shining) = ("Discover a card.", "Discover a card. It costs ({discount}) less.");
-        // Jewelosco Scarab's shape: the Radiant face alone writes the number, tuned there alone.
         assert_eq!(params_failures(marked, plain, shining), Vec::<String>::new());
         assert_eq!(
             params_failures(unmarked, plain, shining),
@@ -2496,7 +2555,6 @@ mod tests {
                 "x.params[0]: discount: only the Radiant face's text writes {discount}, so it is `tunedOn: \"radiant\"`"
             ]
         );
-        // Both faces write it: unmarked passes, marked is refused.
         assert_eq!(params_failures(unmarked, shining, shining), Vec::<String>::new());
         assert_eq!(
             params_failures(marked, shining, shining),
@@ -2539,15 +2597,12 @@ mod tests {
             params_failures(unmarked, cry, cry_radiant),
             ["x.params[0]: draw: every line that writes {draw} is a Cry, so it is `read: \"cry\"`"]
         );
-        // A line that is no Cry writes it on each face, beside a Cry or not: unmarked, it passes;
-        // marked, it is refused. (A Cry on one face beside a lasting text on the other is R2261001's.)
         assert_eq!(params_failures(unmarked, lasting, lasting), Vec::<String>::new());
         assert_eq!(params_failures(unmarked, both, both), Vec::<String>::new());
         assert_eq!(
             params_failures(marked, both, lasting),
             ["x.params[0]: draw: `read: \"cry\"`, but a line that writes {draw} is no Cry"]
         );
-        // `read` is one of its marks or absent, and the old `cry` is no field.
         assert_eq!(
             params_failures(
                 r#"[{"key":"draw","base":1,"radiant":2,"better":"up","read":false}]"#,
@@ -2573,7 +2628,6 @@ mod tests {
         let on = |mark: &str| format!(r#"[{{"key":"lucky","base":1,"radiant":1,"better":"up"{mark}}}]"#);
         let cry = "Cry: Give it Lucky {lucky}.";
         let activate = "Activate: Give it Lucky {lucky}.";
-        // Meditative #101 Gachaholic's shape: the base face's Cry and the Radiant face's Activate.
         assert_eq!(
             params_failures(&on(r#","read":"cry","readOn":"base""#), cry, activate),
             Vec::<String>::new()
@@ -2588,7 +2642,6 @@ mod tests {
             params_failures(&on(r#","read":"cry""#), cry, activate),
             [base_cry]
         );
-        // The other face, every face's Cry, or no face's Cry alone: not that face.
         assert_eq!(
             params_failures(&on(r#","read":"cry","readOn":"radiant""#), cry, activate),
             [base_cry]
@@ -2686,7 +2739,6 @@ mod tests {
                 "{line}"
             );
         }
-        // A lasting line beside one, or a sentence that opens otherwise, wants no mark.
         for line in [
             "Cry: Draw {n}.\\nEnd of turn: Draw {n}.",
             "Cry and when this attacks: Draw {n}.",
@@ -2722,7 +2774,6 @@ mod tests {
                 "x.params[0]: n: only the Radiant face's Cast on draw line reads {n}, so it is `read: \"castOnDraw\"` with `readOn: \"radiant\"`"
             ]
         );
-        // A face that never writes it leaves the other face's mark whole.
         let tuned =
             r#"[{"key":"n","base":1,"radiant":1,"better":"up","tunedOn":"radiant","read":"graveyard"}]"#;
         assert_eq!(
@@ -2738,14 +2789,11 @@ mod tests {
     #[test]
     fn r1748001_deals_damage_marks_only_a_spell_or_field_spell_that_deals_damage() {
         let failures = |id: &str, value: Json| check_catalog(&with_field(id, "dealsDamage", value)).failures;
-        // The shipped catalog marks Lunar Eclipse, a Spell that deals damage, and passes.
         assert_eq!(failures("core-035", Json::Bool(true)), Vec::<String>::new());
-        // Mana Well, a Field Spell that deals none.
         assert_eq!(
             failures("core-006", Json::Bool(true)),
             ["catalog[\"core-006\"]: `dealsDamage`, but no face's text says \"damage\""]
         );
-        // Speciesist, a Unit that deals none.
         assert_eq!(
             failures("core-002", Json::Bool(true)),
             [
@@ -2762,15 +2810,12 @@ mod tests {
     #[test]
     fn r1748002_uses_plague_marks_only_a_field_spell_that_names_plague_counters() {
         let failures = |id: &str| check_catalog(&with_field(id, "usesPlague", Json::Bool(true))).failures;
-        // Corpse Plantation, marked in the shipped catalog, passes.
         assert_eq!(failures("classic-074"), Vec::<String>::new());
-        // Living Bomb names Plague Counters, but on other permanents: still a Field Spell that names them.
         assert_eq!(failures("classic-062"), Vec::<String>::new());
         assert_eq!(
             failures("core-006"),
             ["catalog[\"core-006\"]: `usesPlague`, but no face's text says \"Plague Counter\""]
         );
-        // Outbreak is a Spell: it never stays on the field to carry them.
         assert_eq!(
             failures("classic-039"),
             ["catalog[\"classic-039\"]: `usesPlague` marks a Field Spell, not a Spell"]
@@ -2779,7 +2824,6 @@ mod tests {
 
     #[test]
     fn r1840000_catalog_check_admits_resource_data() {
-        // The Coin, a (0) Spell token, made a Resource: the check admits the field.
         let resource = parse_object(
             r#"{"rarity":"Common","base":{"sellMin":1,"sellMax":3,"buy":3},"radiant":{"sellMin":10,"sellMax":20,"buy":20}}"#,
         );
@@ -2858,8 +2902,8 @@ mod tests {
             reads("fn a() {}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n}\n"),
             ["fn a() {}"]
         );
-        // An item broken before its value ends nowhere the search can see: the next item at the
-        // attribute's indent stops it, and the production code after it is read.
+        // An item broken before its value ends nowhere the search can see: the next item at the attribute's
+        // indent stops it, and the production code after it is read.
         assert_eq!(
             reads(
                 "#[cfg(test)]\npub const X: &str =\n    \"a\";\n\npub const N: usize = 5;\n\npub fn go() {\n    run()\n}\n"
@@ -2888,12 +2932,10 @@ mod tests {
                 "}"
             ]
         );
-        // An end that is not found drops only the attribute: test code counts as code.
         assert_eq!(
             reads("#[cfg(test)]\nmod t {\n    fn a() {}\n"),
             ["mod t {", "fn a() {}"]
         );
-        // A card script keeps its reading: it stops at its first `#[cfg(test)]`.
         let script = "#[cfg(test)]\nmod helpers;\npub fn go() {\n}\n";
         assert!(code_lines(script).is_empty());
         assert_eq!(count_loc(script), 0);
@@ -2962,10 +3004,8 @@ mod tests {
                 "x-001: `loc` is {loc}, its script's lines of code {counted} (`cargo jackioh catalog loc`)"
             ))
         };
-        // A new entry, which the snapshot lacks, is its script's count.
         assert_eq!(loc_failure("x-001", Some(7), None, Some(7)), None);
         assert_eq!(loc_failure("x-001", Some(8), None, Some(7)), wrong(8, 7));
-        // A missing `loc` fails, new or shipped.
         assert_eq!(
             loc_failure("x-001", None, None, Some(7)),
             Some("x-001: no `loc`".to_string())
@@ -2974,15 +3014,12 @@ mod tests {
             loc_failure("x-001", None, Some(Some(7)), Some(7)),
             Some("x-001: no `loc`".to_string())
         );
-        // A shipped `loc` is frozen, whatever its script counts now.
         assert_eq!(loc_failure("x-001", Some(10), Some(Some(10)), Some(23)), None);
-        // A hand-edited `loc` is written again: it must be the count.
         assert_eq!(
             loc_failure("x-001", Some(11), Some(Some(10)), Some(23)),
             wrong(11, 23)
         );
         assert_eq!(loc_failure("x-001", Some(23), Some(Some(10)), Some(23)), None);
-        // A `loc` the shipped entry lacked is written too.
         assert_eq!(loc_failure("x-001", Some(9), Some(None), Some(7)), wrong(9, 7));
         assert_eq!(
             loc_failure("x-001", Some(7), None, None),
@@ -2992,7 +3029,7 @@ mod tests {
 
     #[test]
     fn every_catalog_entry_carries_a_loc_and_each_written_one_is_its_scripts_count() {
-        let shipped = jackioh_cards::catalog_defs_at(jackioh_cards::CATALOG_VERSION)
+        let shipped = jackioh_cards::snapshot_defs_at(jackioh_cards::CATALOG_VERSION)
             .expect("the newest shipped catalog is carried");
         let locs = script_locs();
         for id in jackioh_cards::CATALOG.keys() {

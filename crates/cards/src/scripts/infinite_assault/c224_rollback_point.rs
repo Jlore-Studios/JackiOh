@@ -1,28 +1,17 @@
-//! IA #224 Rollback Point (SPEC §8.13 row 224), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Summon copies of the three most expensive friendly Units that died this game."
-//!   Radiant: "Summon copies of the three most expensive friendly Units that died this game. They
-//!            have Rush."
-//!
-//! The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per death under its controller
-//! (R172), tokens in; a discard is no death. The three most expensive are read by printed cost
-//! (`query_cost`), the list stable-sorted highest first; a tie at the cut is drawn from the match
-//! rng, and with no tie no number is drawn (R129). Each is a fresh copy on its printed face, most
-//! expensive first, with Rush on the Radiant face. With nothing to summon, nothing is drawn and
-//! the cursor stands. Issue #5158: the Radiant face once summoned Radiant copies
-//! (`script_before_printed_face`, R767000).
-//!
-//! Engine: `recursion_log::deaths_this_game`, `summon` (R4594005). Built by C10 (#4594).
+//! IA #224 Rollback Point (SPEC §8.13 row 224, R4577000, R4589000, R4594005, R767000, R172, R129).
+//! The deaths are the recursion log's (`deaths_this_game`, R4589000): one record per death under
+//! its controller (R172), tokens in; a discard is no death. The three most expensive by printed
+//! cost (`query_cost`), stable-sorted highest first; a tie at the cut is drawn from the match
+//! rng, with no tie no number is drawn (R129). Each is a fresh copy on its printed face, most
+//! expensive first, Rush on the Radiant face. With nothing to summon the cursor stands.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-224";
 
-/// How many of the dead come back.
 const COPIES: i32 = 3;
 
-/// `copies_radiant`: whether each copy is summoned on the Radiant face, which only the script kept for the
-/// games before issue #5158 does.
+/// `copies_radiant`: only the script kept for games before #5158 summons Radiant copies.
 fn rollback(radiant: bool, copies_radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -76,29 +65,24 @@ pub fn script() -> CardScripts {
     CardScripts { base: rollback(false, false), radiant: rollback(true, false) }
 }
 
-/// R767000: what it ran before issue #5158, the Radiant face summoning Radiant copies (doubled stats and
-/// their Radiant text); `KEPT_SCRIPTS` folds the games before it under this.
+/// R767000: the Radiant face once summoned Radiant copies; `KEPT_SCRIPTS` folds those games under this.
 pub fn script_before_printed_face() -> CardScripts {
     CardScripts { base: rollback(false, false), radiant: rollback(true, true) }
 }
 
-// IA #224 Rollback Point — SPEC §8.13 row 224 (R4594005).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const WASTES: &str = "classicplus-012-6"; // Frozen Wastes: destroy all Units.
-    const HINDER: &str = "core-021"; // Hinder: cast on draw, discard a random card.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     const DEAR: &str = "stand-in (4) 6/6";
     const MID: &str = "stand-in (3) 5/5";
     const CHEAP: &str = "stand-in (2) 3/3";
     const ENEMY: &str = "stand-in (1) 2/2";
+    const CHEAPEST: &str = "stand-in (1) 1/1";
 
     fn field_ids(s: &Scenario) -> Vec<String> {
         s.state().players[P1]
@@ -110,7 +94,6 @@ mod tests {
             .collect()
     }
 
-    /// Lanes 1 and 2 as `(radiant, attack, max health, has Rush)`.
     fn copies(s: &Scenario) -> Vec<(bool, i32, i32, bool)> {
         [1, 2]
             .into_iter()
@@ -135,7 +118,6 @@ mod tests {
             "p2": { "field": [ENEMY], "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
         }));
         s.end_turn();
-        // Frozen Wastes kills every Unit: two of p1's, one of p2's.
         s.play(WASTES, json!({}));
         s.end_turn();
         // The turn draw casts Hinder, discarding one of the hand at random; a Rollback survives it
@@ -144,13 +126,40 @@ mod tests {
         s
     }
 
+    /// Four of p1's Units died; the cheapest of them is left out.
+    fn four_died(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "rollback-four",
+            "active": "p2",
+            "p1": {
+                "field": [CHEAP, DEAR, CHEAPEST, MID],
+                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "library": [STOCKPILE, STOCKPILE, STOCKPILE],
+            },
+            "p2": { "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
+        }));
+        s.play(WASTES, json!({}));
+        s.end_turn();
+        s.play(ID, json!({}));
+        s
+    }
+
+    fn the_three_most_expensive() -> Vec<String> {
+        vec![DEAR.to_string(), MID.to_string(), CHEAP.to_string()]
+    }
+
     mod base {
         use super::*;
+
+        /// R4594005: three copies, not two nor four, the cheapest of the four dead left out.
+        #[test]
+        fn r4594005_only_the_three_most_expensive_of_four_come_back() {
+            assert_eq!(field_ids(&four_died(false)), the_three_most_expensive());
+        }
 
         #[test]
         fn r4594005_the_two_most_expensive_come_back_most_expensive_first() {
             let s = wipe_and_point(false, "rollback-base");
-            // The discarded hand card and the enemy's dead Unit are ignored.
             assert_eq!(field_ids(&s), vec![DEAR.to_string(), MID.to_string()]);
             for lane in [1, 2] {
                 let view = unit_view(s.state(), &s.unit_at(P1, lane));
@@ -182,6 +191,12 @@ mod tests {
     mod radiant {
         use super::*;
 
+        /// R4594005: the Radiant face takes the same three; it adds only Rush.
+        #[test]
+        fn r4594005_only_the_three_most_expensive_of_four_come_back() {
+            assert_eq!(field_ids(&four_died(true)), the_three_most_expensive());
+        }
+
         #[test]
         fn r4594005_the_copies_have_rush() {
             let s = wipe_and_point(true, "rollback-radiant");
@@ -192,8 +207,7 @@ mod tests {
             }
         }
 
-        /// R4594005, issue #5158: the Radiant face adds only Rush; each copy is on its printed face, not
-        /// Radiant, with its printed stats.
+        /// R4594005: the Radiant face adds only Rush; each copy has its printed face and stats.
         #[test]
         fn r4594005_the_copies_are_on_their_printed_face_with_rush() {
             let s = wipe_and_point(true, "rollback-radiant");
@@ -205,8 +219,7 @@ mod tests {
         use super::super::script_before_printed_face;
         use super::*;
 
-        /// R767000, R4594005: the script kept for the games before issue #5158 summoned Radiant copies
-        /// on the Radiant face, with doubled stats (a stand-in's Radiant fallback).
+        /// R767000, R4594005: the kept script summons Radiant copies on the Radiant face (doubled stats).
         #[test]
         fn r767000_r4594005_a_game_before_issue_5158_summons_radiant_copies_on_the_radiant_face() {
             let kept = crate::under_kept(ID, script_before_printed_face(), || {

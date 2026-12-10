@@ -1,14 +1,14 @@
-//! Stinkyscape #150 Call to Chaos (Stinky Edition)'s table (`subsystems/call_to_chaos_stinky.rs`), rolled
-//! by Core #95's subsystem (R28, R87, R423, R436): the ten entries in the card's order, those that add or
-//! summon the set's cards by index against `fixtures::call_to_chaos_stinkyscape`, the freeze (R1882003),
-//! and the rest-of-game death watch with its cap (R1882004) and its casts a turn (R2176001).
+//! Stinkyscape #150's table (`subsystems/call_to_chaos_stinky.rs`) via Core #95's subsystem (R28, R87, R423,
+//! R436): ten entries in order, set cards added or summoned by index (`fixtures::call_to_chaos_stinkyscape`),
+//! the freeze (R1882003), rest-of-game death watch, its cap (R1882004), casts a turn (R2176001).
 
 use jackioh_engine::config::{
     CHAOS_STINKY_DEATH_WATCH_CAP, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN, CHAOS_STINKYSCAPE_COST,
 };
 use jackioh_engine::subsystems::call_to_chaos_stinky::{
-    CHAOS_DEATH_WATCH_HOOK, CHAOS_DEATH_WATCH_LABEL, CHAOS_STINKY_EFFECTS, death_watch_casts_this_turn,
-    death_watch_step, death_watches_held,
+    CHAOS_DEATH_WATCH_HOOK, CHAOS_DEATH_WATCH_LABEL, CHAOS_DEATH_WATCH_LABEL_BEFORE_5700,
+    CHAOS_STINKY_EFFECTS, CHAOS_STINKY_EFFECTS_BEFORE_5700, death_watch_casts_this_turn, death_watch_step,
+    death_watches_held,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -17,7 +17,7 @@ use jackioh_engine::work::script_step_for;
 use crate::rules::fixtures::call_to_chaos_stinkyscape::{
     ARCTIC_CITADEL, DANDY_LAD, ETHICS, GOLEM, VANGUARD, stinkyscape_game as game,
 };
-use crate::rules::fixtures::harness::{put, slot};
+use crate::rules::fixtures::harness::{put_at, slot};
 
 fn entry(name: &str) -> Effect {
     let found = CHAOS_STINKY_EFFECTS
@@ -29,8 +29,7 @@ fn entry(name: &str) -> Effect {
 
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     let me = new_instance(&mut *state, ETHICS, P1, Zone::Resolving { player: P1 });
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
         let options = HookOptions {
@@ -47,7 +46,7 @@ fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     events
 }
 
-/// p1's hand, as `(def, radiant, costOverride)`.
+/// p1's hand as `(def, radiant, costOverride)`.
 fn hand(state: &GameState) -> Vec<(String, bool, Option<i32>)> {
     state
         .players
@@ -79,7 +78,16 @@ mod the_stinky_editions_table {
                 "recast"
             ]
         );
-        assert_eq!(CHAOS_STINKY_EFFECTS[7].label, CHAOS_DEATH_WATCH_LABEL);
+        // R5700057: the badge is the clause after the Siva 1s.
+        let watch = CHAOS_STINKY_EFFECTS[7].label.to_lowercase();
+        assert!(
+            watch.ends_with(&CHAOS_DEATH_WATCH_LABEL.to_lowercase()),
+            "{watch}"
+        );
+        assert_eq!(
+            CHAOS_STINKY_EFFECTS_BEFORE_5700[7].label,
+            CHAOS_DEATH_WATCH_LABEL_BEFORE_5700
+        );
         assert_eq!(CHAOS_STINKY_EFFECTS[9].label, "Cast a random Call to Chaos");
     }
 
@@ -97,9 +105,26 @@ mod the_stinky_editions_table {
     }
 
     #[test]
-    fn the_dandy_entry_adds_a_very_dandy_lad_then_an_arctic_citadel_at_zero() {
+    fn r5700057_the_dandy_entry_summons_a_very_dandy_lad_then_adds_an_arctic_citadel_at_its_printed_cost() {
         let mut state = game("stinky-dandy");
         run(&mut state, entry("dandy"));
+        let lads = state.players.p1.units.iter().flatten().flatten();
+        assert_eq!(
+            lads.filter(|card| card.def_id == DANDY_LAD && !card.radiant)
+                .count(),
+            1
+        );
+        assert_eq!(hand(&state), vec![(ARCTIC_CITADEL.to_string(), false, None)]);
+    }
+
+    #[test]
+    fn r5700057_the_kept_dandy_entry_adds_both_at_zero() {
+        let mut state = game("stinky-dandy");
+        let kept = CHAOS_STINKY_EFFECTS_BEFORE_5700
+            .iter()
+            .find(|effect| effect.name == "dandy")
+            .expect("dandy");
+        run(&mut state, (kept.build)());
         let at_zero = Some(CHAOS_STINKYSCAPE_COST);
         assert_eq!(
             hand(&state),
@@ -125,12 +150,12 @@ mod r1882003_the_freeze {
     #[test]
     fn r1882003_every_enemy_unit_goes_to_attack_position_and_is_frozen_and_the_casters_are_not() {
         let mut state = game("stinky-freeze");
-        let guard = put(&mut state, VANGUARD, slot(P2, Row::Units, 1), json!({}));
+        let guard = put_at(&mut state, VANGUARD, slot(P2, Row::Units, 1));
         find_instance_mut(&mut state, &guard.id)
             .expect("on the field")
             .position = Some(Position::Def);
-        let enemy = put(&mut state, VANGUARD, slot(P2, Row::Units, 2), json!({}));
-        let own = put(&mut state, VANGUARD, slot(P1, Row::Units, 1), json!({}));
+        let enemy = put_at(&mut state, VANGUARD, slot(P2, Row::Units, 2));
+        let own = put_at(&mut state, VANGUARD, slot(P1, Row::Units, 1));
         run(&mut state, entry("freeze"));
         for id in [&guard.id, &enemy.id] {
             let card = find_instance(&state, id).expect("on the field");
@@ -176,8 +201,7 @@ mod r1882004_the_death_watch {
         let mut state = game("stinky-watch-casts");
         let step = death_watch_step();
         let casts = |state: &mut GameState| -> usize {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
             let options = HookOptions {
                 controller: Some(P1),

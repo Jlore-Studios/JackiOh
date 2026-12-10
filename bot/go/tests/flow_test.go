@@ -342,7 +342,7 @@ func TestFlow_EitherQueueLabelOnEitherKindOfThread(t *testing.T) {
 func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{Cfg: testsupport.MakeConfig(testsupport.Config{Env: crossAll})})
-	for n := 20; n < 29; n++ {
+	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen-1; n++ { // room for one more
 		gh.AddIssue(n, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
 	}
 	assertEqual(t, flowMake(ctx).Get("action"), "none") // no tick has seen the lanes spare yet
@@ -356,7 +356,7 @@ func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	// (`suggestions.idle_minutes` is 0, #3659).
 	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "completed"))
 	assertEqual(t, flowMake(ctx).Get("action"), "suggest")
-	gh.AddIssue(29, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
+	gh.AddIssue(20+ctx.Cfg.SuggestionsMaxOpen-1, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)}) // the last
 	assertTrue(t, plan.SuggestionPlan(ctx, &plan.Lanes{Limit: 3}, true, "") == nil, "suggestion_plan is None")
 }
 
@@ -721,7 +721,9 @@ func TestFlow_ARevisionTheReviewerRejectsGoesToItsFinal(t *testing.T) {
 
 func TestFlow_SuggestionsOpenIssuesUpToTheCap(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
-	h.gh.AddIssue(20, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
+	for n := 20; n < 20+h.ctx.Cfg.SuggestionsMaxOpen-9; n++ { // room for nine more
+		h.gh.AddIssue(n, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)})
+	}
 	ideas := []string{}
 	for i := 0; i < 11; i++ {
 		ideas = append(ideas, pyjson.Dumps(pyjson.New("title", fmt.Sprintf("Idea %d", i), "body", "## Why\nx")))

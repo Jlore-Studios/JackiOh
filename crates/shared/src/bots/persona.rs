@@ -6,13 +6,12 @@
 //! log, or search. R1344: every roll picks only from the bot seat's dealt hand, or sends nothing.
 //! R643: `emote_gate` takes whole milliseconds, rounding `now + delay_ms` to nearest millisecond.
 //!
-//! R639000: a ladder bot is dealt its persona by `BOT_PERSONA_WEIGHTS` (`pick_bot_persona`) and waits
-//! out emotes inside `BOT_EMOTE_DELAY_FIT` and `BOT_EMOTE_REPLY_DELAY_FIT` (`EmotePersona::with_delays`).
+//! R639000: a ladder bot is dealt its persona by `BOT_PERSONA_WEIGHTS` and waits out emotes inside
+//! `BOT_EMOTE_DELAY_FIT` and `BOT_EMOTE_REPLY_DELAY_FIT` (`EmotePersona::with_delays`).
 //!
-//! The match host's machine holds one `EmotePersona` per bot that passes for a person (`host/duel.rs`,
-//! R1452) and rolls it on its own stream (`{seed}:bot-persona:{home}`): `EmotePersona` keeps no
-//! generator, each method takes the draws as `rng`, so the persona is plain data and part of the host's
-//! checkpoint (the host contract, `crates/shared/README.md`).
+//! The match host's machine holds one `EmotePersona` per bot that passes for a person (R1452) and rolls it
+//! on its own stream (`{seed}:bot-persona:{home}`): each method takes the draws as `rng`, so the persona is
+//! plain data and part of the host's checkpoint (the host contract).
 
 use serde::{Deserialize, Serialize};
 
@@ -26,14 +25,12 @@ use crate::config::{
     PERSONA_DEAL_STEPS, PERSONA_NAMES, PersonaName, persona_spec,
 };
 
-/// R645: the practice AI's delay window, `AI_EMOTE`'s, as an `EmoteDelayFit`.
 pub const PRACTICE_EMOTE_DELAY: EmoteDelayFit = EmoteDelayFit {
     samples: 0,
     min_ms: AI_EMOTE.delay_min_ms,
     max_ms: AI_EMOTE.delay_max_ms,
 };
 
-/// R645: an emote the persona wants on screen, `delay_ms` after its trigger.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -58,7 +55,6 @@ fn unit_count(side: &SideView) -> usize {
     side.units.iter().filter(|unit| unit.is_some()).count()
 }
 
-/// The highest attack on `side`'s units, never below 0.
 fn max_attack_of(side: &SideView) -> i32 {
     side.units
         .iter()
@@ -66,24 +62,19 @@ fn max_attack_of(side: &SideView) -> i32 {
         .fold(0, |top, unit| top.max(unit.attack))
 }
 
-/// The id a hit on `seat`'s hero names (`hero-p1`).
 fn hero_id(seat: PlayerId) -> String {
     format!("hero-{seat}")
 }
-
-// The pure rolls (R645, R1344).
 
 /// R645: the weighted deal, one draw. A tutorial bot is always Silent instead.
 pub fn pick_persona(rng: &mut dyn FnMut() -> f64) -> PersonaName {
     deal_by(rng, &AI_PERSONAS.map(|(_, spec)| spec.weight))
 }
 
-/// R639000: a ladder bot's deal, the same draw over `BOT_PERSONA_WEIGHTS`.
 pub fn pick_bot_persona(rng: &mut dyn FnMut() -> f64) -> PersonaName {
     deal_by(rng, &BOT_PERSONA_WEIGHTS.weights)
 }
 
-/// The weighted deal over `weights`, in `PERSONA_NAMES` order.
 fn deal_by(rng: &mut dyn FnMut() -> f64, weights: &[f64; 4]) -> PersonaName {
     // Whole-number thresholds keep 0.85 in Silent despite floating-point summation.
     let draw = (rng() * PERSONA_DEAL_STEPS).floor();
@@ -98,7 +89,6 @@ fn deal_by(rng: &mut dyn FnMut() -> f64, weights: &[f64; 4]) -> PersonaName {
     PersonaName::Silent
 }
 
-/// The uniform pick from a pool, returning `None` if empty or invalid.
 fn pick_from(pool: &[EmoteId], rng: &mut dyn FnMut() -> f64) -> Option<EmoteId> {
     let drawn = (rng() * pool.len() as f64).floor();
     let last = pool.len().checked_sub(1)?;
@@ -108,12 +98,10 @@ fn pick_from(pool: &[EmoteId], rng: &mut dyn FnMut() -> f64) -> Option<EmoteId> 
     pool.get((drawn as usize).min(last)).copied()
 }
 
-/// R645, R639000: delay drawn inside `window`.
 pub fn roll_delay(rng: &mut dyn FnMut() -> f64, window: &EmoteDelayFit) -> f64 {
     window.min_ms + rng() * (window.max_ms - window.min_ms)
 }
 
-/// R1344: the part of a row's pool the seat's hand holds, in the pool's order.
 pub fn pool_in_hand(pool: &[EmoteId], hand: &[EmoteId]) -> Vec<EmoteId> {
     pool.iter()
         .copied()
@@ -121,9 +109,8 @@ pub fn pool_in_hand(pool: &[EmoteId], hand: &[EmoteId]) -> Vec<EmoteId> {
         .collect()
 }
 
-/// R645 trigger roll, R1344 filtering the pool by `hand` (`EMOTE_IDS` for the whole pool). The draws
-/// are the chance, then the pick, then the delay; a dash draws nothing. Caps and the rate limit are
-/// `EmotePersona`'s.
+/// R645 trigger roll, R1344 filtering the pool by `hand`. The draws are the chance, then the pick, then the
+/// delay; a dash draws nothing. Caps and the rate limit are `EmotePersona`'s.
 pub fn roll_for_trigger(
     persona: PersonaName,
     trigger: EmoteTrigger,
@@ -133,7 +120,6 @@ pub fn roll_for_trigger(
     roll_for_trigger_within(persona, trigger, rng, hand, &PRACTICE_EMOTE_DELAY)
 }
 
-/// `roll_for_trigger`, its delay drawn inside `window` (R639000).
 pub fn roll_for_trigger_within(
     persona: PersonaName,
     trigger: EmoteTrigger,
@@ -152,8 +138,8 @@ pub fn roll_for_trigger_within(
     })
 }
 
-/// R645, R1344: the reply row a player's `emote` is answered as, or `None` (a yawn, a shrug, a
-/// thinking face and a gasp earn none).
+/// R645, R1344: the reply row a player's `emote` is answered as, or `None` (a yawn, a shrug, a thinking
+/// face and a gasp earn none).
 pub fn reply_key_of(emote: EmoteId) -> Option<EmoteReplyKey> {
     match emote {
         EmoteId::Greetings | EmoteId::Wave => Some(EmoteReplyKey::Greetings),
@@ -176,8 +162,7 @@ pub fn reply_key_of(emote: EmoteId) -> Option<EmoteReplyKey> {
     }
 }
 
-/// R645 reply roll, with R1344's hand filtering: the answer and the row it answered from. An emote
-/// with no row draws nothing.
+/// R645 reply roll, with R1344's hand filtering. An emote with no row draws nothing.
 pub fn roll_for_reply(
     persona: PersonaName,
     emote: EmoteId,
@@ -187,7 +172,6 @@ pub fn roll_for_reply(
     roll_for_reply_within(persona, emote, rng, hand, &PRACTICE_EMOTE_DELAY)
 }
 
-/// `roll_for_reply`, its delay drawn inside `window` (R639000).
 pub fn roll_for_reply_within(
     persona: PersonaName,
     emote: EmoteId,
@@ -210,9 +194,6 @@ pub fn roll_for_reply_within(
     ))
 }
 
-// One match's persona: the session triggers, the caps and the rate limit (R645, R643).
-
-/// Whose turn it is and in which phase: what a roll's caps are counted against.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -224,12 +205,10 @@ struct Moment {
     phase: Phase,
 }
 
-/// R643: the instant an emote rolled at `now` goes out, in whole milliseconds.
 fn send_instant(now: i64, delay_ms: f64) -> i64 {
     (now as f64 + delay_ms).round() as i64
 }
 
-/// R645, R1344: match persona for the bot in `seat`, constrained to its dealt hand.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -241,27 +220,22 @@ pub struct EmotePersona {
     persona: PersonaName,
     seat: PlayerId,
     hand: Vec<EmoteId>,
-    /// R639000: the windows a triggered emote's and a reply's delays are drawn inside.
     trigger_delay: EmoteDelayFit,
     reply_delay: EmoteDelayFit,
-    /// R643: the send instants of the emotes it let through, oldest first.
     #[cfg_attr(feature = "ts", ts(type = "Array<number>"))]
     sent_at: Vec<i64>,
     sent_match: usize,
     sent_own_turn: usize,
     sent_other_turn: usize,
-    /// R645: the reply rows already answered; each answers at most once a match.
     replies_used: Vec<EmoteReplyKey>,
     kills_this_turn: usize,
     big_play_rolled_turn: Option<i32>,
     long_turn_rolled_turn: Option<i32>,
-    /// The latest moment seen, which a reply's caps are counted against.
     last_moment: Option<Moment>,
 }
 
 impl EmotePersona {
-    /// A persona for `seat`, choosing within `hand` (`None`: the whole pool, `EMOTE_IDS`, as a test
-    /// makes it). Its draws are the caller's: each roll takes them as `rng`.
+    /// A persona for `seat`, choosing within `hand` (`None`: the whole pool, `EMOTE_IDS`).
     pub fn new(persona: PersonaName, seat: PlayerId, hand: Option<Vec<EmoteId>>) -> Self {
         EmotePersona {
             persona,
@@ -281,8 +255,7 @@ impl EmotePersona {
         }
     }
 
-    /// R639000: the persona, waiting out its triggered emotes inside `trigger` and its replies inside
-    /// `reply` instead of the practice AI's window: a ladder bot's refit rows.
+    /// R639000: the persona, with its triggered emotes and replies waiting inside `trigger` and `reply`.
     pub fn with_delays(self, trigger: EmoteDelayFit, reply: EmoteDelayFit) -> Self {
         EmotePersona {
             trigger_delay: trigger,
@@ -342,7 +315,6 @@ impl EmotePersona {
         Some(roll)
     }
 
-    /// Rolls `trigger` and pushes what `admit` lets through.
     fn fire(
         &mut self,
         rng: &mut dyn FnMut() -> f64,
@@ -358,7 +330,6 @@ impl EmotePersona {
         }
     }
 
-    /// R645: detects and fires triggers across one view step (`prev` to `view`).
     pub fn on_events(
         &mut self,
         rng: &mut dyn FnMut() -> f64,
@@ -380,7 +351,6 @@ impl EmotePersona {
         };
         self.last_moment = Some(moment);
 
-        // The mulligan's end is the step away from a view that showed it open.
         if prev.is_some_and(|prev| prev.mulligan.is_some()) && view.mulligan.is_none() {
             self.fire(rng, EmoteTrigger::MulliganEnd, moment, now, true, &mut out);
         }
@@ -388,7 +358,6 @@ impl EmotePersona {
         for event in fresh {
             match event {
                 GameEvent::TurnStarted { player, .. } => {
-                    // Reset before the same batch's rolls use the new turn's caps and kill count.
                     if *player == seat {
                         self.sent_own_turn = 0;
                     } else {
@@ -411,7 +380,6 @@ impl EmotePersona {
                         self.fire(rng, EmoteTrigger::DealtBigHit, moment, now, false, &mut out);
                     }
                     if *target_id == own_hero && *amount >= AI_EMOTE.big_hit {
-                        // The same hit rolls tookBigHit and playerBigPlay, independently.
                         self.fire(rng, EmoteTrigger::TookBigHit, moment, now, false, &mut out);
                         self.fire(rng, EmoteTrigger::PlayerBigPlay, moment, now, false, &mut out);
                     }
@@ -435,7 +403,6 @@ impl EmotePersona {
                         if *attack >= top {
                             self.fire(rng, EmoteTrigger::LostTopUnit, moment, now, false, &mut out);
                         }
-                        // playerBigPlay rolls once, as a player's turn reaches its kill threshold.
                         if view.active != seat {
                             self.kills_this_turn += 1;
                             if self.kills_this_turn >= AI_EMOTE.kills_for_big_play
@@ -466,8 +433,7 @@ impl EmotePersona {
         out
     }
 
-    /// R645: a player's emote may earn a reply, each reply row at most once a match. A row is spent
-    /// only when its reply is sent.
+    /// R645: a player's emote may earn a reply, each reply row at most once a match, spent only when sent.
     pub fn on_player_emote(
         &mut self,
         rng: &mut dyn FnMut() -> f64,
@@ -495,7 +461,6 @@ impl EmotePersona {
         }
     }
 
-    /// R645: rolls when the player's turn exceeds `AI_EMOTE.long_turn_ms`.
     pub fn on_player_turn_long(
         &mut self,
         rng: &mut dyn FnMut() -> f64,
@@ -522,9 +487,8 @@ impl EmotePersona {
     }
 }
 
-/// R5269000: a persona and the stream it rolls on, as a host with no machine of its own holds them
-/// between calls (the practice page, through `BotCall`'s persona calls): each roll draws from
-/// `Rng::new(seed, cursor)` and moves `cursor` on, as the match host's `{seed}:bot-persona:{home}` does.
+/// R5269000: a persona and the stream it rolls on, as a host with no machine of its own holds them (the
+/// practice page): each roll draws from `Rng::new(seed, cursor)` and moves `cursor` on.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -539,8 +503,8 @@ pub struct PersonaStream {
 }
 
 impl PersonaStream {
-    /// R645, R5269000: the practice AI's persona for `seat`, choosing within `hand` (R1344), dealt by
-    /// `pick_persona` off the stream's first draw; a lesson's is Silent and draws nothing.
+    /// R645, R5269000: the practice AI's persona for `seat`, choosing within `hand` (R1344); a lesson's is
+    /// Silent and draws nothing.
     pub fn deal(seed: String, seat: PlayerId, hand: Vec<EmoteId>, lesson: bool) -> Self {
         let mut rng = Rng::new(&seed, 0);
         let name = if lesson {
@@ -555,7 +519,6 @@ impl PersonaStream {
         }
     }
 
-    /// Runs `roll` on the persona with the stream's draws, and moves the stream on.
     pub fn roll<T>(&mut self, roll: impl FnOnce(&mut EmotePersona, &mut dyn FnMut() -> f64) -> T) -> T {
         let mut rng = Rng::new(&self.seed, self.cursor);
         let rolled = roll(&mut self.persona, &mut || rng.next());

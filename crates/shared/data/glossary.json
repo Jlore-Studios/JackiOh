@@ -103,7 +103,8 @@
       "label": "Can't attack",
       "rule": "Cannot declare attacks",
       "section": "§6.1",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Armor",
@@ -128,6 +129,14 @@
       "section": "§6.1",
       "aliases": [],
       "row": "Unlucky X"
+    },
+    {
+      "id": "Crit",
+      "label": "Crit",
+      "rule": "Each hit this card deals has an X% chance to be a critical strike: double damage, with Pierce. Each miss makes the next roll likelier until a crit is sure, a crit starting it over; Lucky rolls again and keeps a crit",
+      "section": "§6.1",
+      "aliases": [],
+      "row": "Crit X"
     },
     {
       "id": "Woozy",
@@ -223,7 +232,8 @@
       "label": "Untributable",
       "rule": "Can't be Tributed, by any cost or effect",
       "section": "§6.1",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Equip",
@@ -307,14 +317,8 @@
       "label": "Can't Defend",
       "rule": "Never in Defense Position",
       "section": "§6.1",
-      "aliases": []
-    },
-    {
-      "id": "Can't be attacked",
-      "label": "Can't be attacked",
-      "rule": "No attack may target it",
-      "section": "§6.1",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Evasive",
@@ -328,7 +332,8 @@
       "label": "Only Units in this lane can attack this",
       "rule": "An attack on it is legal only from the enemy unit zone of its own lane",
       "section": "§6.1",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Berserk",
@@ -382,7 +387,8 @@
       "section": "§6.2",
       "aliases": [
         "start of turn"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "End of turn",
@@ -391,7 +397,8 @@
       "section": "§6.2",
       "aliases": [
         "end of turn"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Once per turn",
@@ -399,7 +406,8 @@
       "rule": "Activated ability limit",
       "section": "§6.2",
       "aliases": [],
-      "row": "Once per Turn"
+      "row": "Once per Turn",
+      "tip": false
     },
     {
       "id": "Aura",
@@ -471,14 +479,16 @@
       "label": "When launched",
       "rule": "When the Starship this is fused into launches, after its Cries",
       "section": "§6.2",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Evolves when",
       "label": "Evolves when",
       "rule": "When the condition after it comes true, this evolves",
       "section": "§6.2",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Endless Evolve",
@@ -538,7 +548,8 @@
       "aliases": [
         "transform",
         "transforms"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Vanilla",
@@ -562,7 +573,8 @@
       "label": "Choose one",
       "rule": "Modal effect",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Counter",
@@ -580,14 +592,16 @@
       "section": "§6.3",
       "aliases": [
         "steal"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Unlock",
       "label": "Unlock",
       "rule": "A Locked zone accepts plays again",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Flicker",
@@ -613,7 +627,8 @@
       "section": "§6.3",
       "aliases": [
         "Nerfs"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Buff",
@@ -624,7 +639,8 @@
         "Buffs",
         "buff",
         "buffs"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Plague Counter",
@@ -640,7 +656,8 @@
       "label": "Set health",
       "rule": "A hero's health becomes N",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Redirect",
@@ -656,7 +673,8 @@
       "label": "Trigger a Cry",
       "rule": "Run a unit's Cry again",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [],
+      "tip": false
     },
     {
       "id": "Allure",
@@ -685,7 +703,8 @@
       "aliases": [
         "awaken",
         "awakens"
-      ]
+      ],
+      "tip": false
     },
     {
       "id": "Launch",

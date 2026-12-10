@@ -1,14 +1,9 @@
-//! S #120 Wild System (SPEC §8.10 row S 120; §4.2, §4.5, R53, R1848004, R1848005, R1857001): (3)
-//! Spell, Epic.
-//!   Base:    "All Units attack each other until only one survives. Gain {mana} mana next turn." — 1.
-//!   Radiant: the same text — 2.
-//!
-//! Engine: `melee` (R1848005): forced attacks (R53) between pairs drawn from the match rng, allies
-//! as good a target as enemies, each its own combat and state check, until one Unit or none is left,
-//! none may attack another, or `MELEE_MAX_ATTACKS` (20) attacks are made; no hero is a target
-//! (ST-S14-9). Then `next_turn_mana` of `mana` on its caster (R1848004). The designer wrote one text
-//! on both faces, which R276 refuses, so the Radiant face's declared number is 2 (R1857001): both
-//! faces run this one script.
+//! S #120 Wild System (SPEC §8.10 row S 120; §4.2, §4.5, R53, R276, R1848004, R1848005, R1857001).
+//! `melee` (R1848005): forced attacks (R53) between pairs drawn from the match rng, allies as good a
+//! target as enemies, each its own combat and state check, until one Unit or none is left, none may
+//! attack another, or `MELEE_MAX_ATTACKS` attacks are made; no hero is a target (ST-S14-9). Then
+//! `next_turn_mana` of `mana` (R1848004). The designer wrote one text on both faces, which R276 refuses,
+//! so the Radiant face's declared number is 2 (R1857001): both faces run this one script.
 
 use jackioh_engine::prelude::*;
 
@@ -28,22 +23,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #120 Wild System — SPEC §8.10 row S 120, BUILD M12 row S 120.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WILD: &str = "stinkyscape-120";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
     const STATE_OF_THE_GAME: &str = "classic-041"; // State of the Game: Indestructible
-    const FILLER: &str = "core-005";
 
     fn forced(s: &Scenario) -> Vec<(String, String)> {
         s.last_events()

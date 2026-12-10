@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #141 Plagiarized: Copycat Drone, a frozen copy of IA #173 Copycat Drone (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Copycat Drone`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #173: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #173 Copycat Drone ((2) Unit, Common, 2/3 → 4/6), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Transform this into a copy of the last Unit your opponent played."
-//!   Radiant: "Cry: Transform this into a Radiant copy of the last Unit your opponent played."
-//!
-//! Built by C8 (#4592). R4592000, R4592007.
+//! SPEC §8.14 FvH #141 Plagiarized: Copycat Drone (R2195003, R4577000, R4592000, R4592007).
+//! A copy of IA #173 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{TransformArgs, TransformTarget, transform};
 use jackioh_engine::recursion_log::last_unit_played;
@@ -51,18 +40,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #141 Plagiarized: Copycat Drone — SPEC §8.14 row 141; IA #173's tests (SPEC §8.13 row 173), on this
-// card.
+// FvH #141 — SPEC §8.14 row 141; IA #173's tests (SPEC §8.13 row 173), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
-    const TARGET_UNIT: &str = "core-019"; // Midrange Menace
+    const TARGET_UNIT: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

@@ -1,12 +1,12 @@
-//! The Classic+ Fruit verbs (effects/fruit.rs): the Grapes C+ #65 Two Grapes and #66 Vine of Grapes roll
-//! by `GRAPE_ODDS` with Lucky (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58,
-//! R65), and C+ #65.5 Mythic Grape's hand replaced card for card (R11, R60, R129, R387). Through fixture
-//! scripts (fixtures/fruit.rs); the real cards' tests cover the same cases again.
+//! The Classic+ Fruit verbs: C+ #65 Two Grapes' and #66 Vine of Grapes' roll by `GRAPE_ODDS` with Lucky
+//! (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58, R65), and C+ #65.5 Mythic Grape's
+//! hand replaced card for card (R11, R60, R129, R387). Fixtures: `fixtures/fruit.rs`.
 
 use jackioh_engine::effects::fruit::{
     add_rolled, add_rolled_grapes, damage_enemy_or_heal_friend, draw_priced, replace_hand_with_random,
     roll_grape, roll_weighted,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
@@ -16,7 +16,7 @@ use crate::rules::fixtures::fruit::{
     FRUIT_SCRIPTS, cast_on_draw, fruit_catalog, grape_roller, mythic, priced_draw, replacer,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, live, live_mut, new_game, put, run_with_targets as run, set_library, slot,
+    events_of_type, in_hand, live, live_mut, new_game, put_at, run_with_targets as run, set_library, slot,
 };
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
@@ -25,7 +25,7 @@ fn grape_ids() -> Vec<&'static str> {
     GRAPE_ODDS.iter().map(|grape| grape.def_id).collect()
 }
 
-/// The index in `GRAPE_ODDS`, or -1 when absent.
+/// The index in `GRAPE_ODDS`, or -1.
 fn grape_index(id: &str) -> i64 {
     grape_ids()
         .iter()
@@ -46,12 +46,12 @@ fn game(seed: &str) -> GameState {
     scripts.extend(COMBAT_SCRIPTS.clone());
     scripts.extend(FRUIT_SCRIPTS.clone());
     register_scripts(scripts);
-    state.players[PlayerId::P1].hand = vec![];
-    state.players[PlayerId::P2].hand = vec![];
+    state.players[P1].hand = vec![];
+    state.players[P2].hand = vec![];
     state
 }
 
-/// The card running the script, resolving as a Spell does (§10.5 step 4), in no pile.
+/// The running card, resolving as a Spell does (§10.5 step 4), in no pile.
 fn resolving(state: &mut GameState, def_id: &str, radiant: bool, player: PlayerId) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Resolving { player });
     card.radiant = radiant;
@@ -60,12 +60,12 @@ fn resolving(state: &mut GameState, def_id: &str, radiant: bool, player: PlayerI
 
 /// `resolving` on the base face, for p1.
 fn resolving_p1(state: &mut GameState, def_id: &str) -> CardInstance {
-    resolving(state, def_id, false, PlayerId::P1)
+    resolving(state, def_id, false, P1)
 }
 
 /// `run` with no targets, for p1.
 fn run_as(state: &mut GameState, effect: Effect, self_: &CardInstance) -> Vec<GameEvent> {
-    run(state, effect, Some(self_), vec![], PlayerId::P1)
+    run(state, effect, Some(self_), vec![], P1)
 }
 
 fn zone_of(state: &GameState, id: &str) -> Option<ZoneName> {
@@ -82,7 +82,7 @@ fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
     }
 }
 
-/// `count` rolls from `rng` with `lucky`, as a share in percent per Grape id.
+/// `count` rolls from `rng` with `lucky`, as percent shares per Grape id.
 fn shares(seed: &str, lucky: i32, rolls: i32) -> IndexMap<String, f64> {
     let mut rng = Rng::new(seed, 0);
     let mut counts: IndexMap<String, i32> = IndexMap::new();
@@ -165,14 +165,9 @@ mod add_rolled_grapes_c_65_66 {
             &self_,
         );
 
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 3);
-        assert!(
-            state.players[PlayerId::P1]
-                .hand
-                .iter()
-                .all(|card| is_grape(&card.def_id))
-        );
-        assert!(state.players[PlayerId::P1].hand.iter().all(|card| !card.radiant));
+        assert_eq!(state.players[P1].hand.len(), 3);
+        assert!(state.players[P1].hand.iter().all(|card| is_grape(&card.def_id)));
+        assert!(state.players[P1].hand.iter().all(|card| !card.radiant));
         assert_eq!(events_of_type(&events, GameEventType::AddedToHand).len(), 3);
         assert_eq!(state.rng_cursor, 3);
     }
@@ -186,13 +181,13 @@ mod add_rolled_grapes_c_65_66 {
             add_rolled_grapes(json_as(json!({ "count": 3, "radiant": true, "lucky": 0 }))),
             &self_,
         );
-        assert!(state.players[PlayerId::P1].hand.iter().all(|card| card.radiant));
+        assert!(state.players[P1].hand.iter().all(|card| card.radiant));
     }
 
     #[test]
     fn the_lucky_is_the_running_card_s_own_the_radiant_face_s_printed_lucky_1_is_two_draws_a_grape() {
         let mut state = game("grapes-lucky");
-        let self_ = resolving(&mut state, &grape_roller.id, true, PlayerId::P1);
+        let self_ = resolving(&mut state, &grape_roller.id, true, P1);
         run_as(
             &mut state,
             add_rolled_grapes(json_as(json!({ "count": 3, "radiant": true }))),
@@ -201,7 +196,7 @@ mod add_rolled_grapes_c_65_66 {
         assert_eq!(state.rng_cursor, 6);
 
         let mut plain = game("grapes-lucky");
-        let self_ = resolving(&mut plain, &grape_roller.id, false, PlayerId::P1);
+        let self_ = resolving(&mut plain, &grape_roller.id, false, P1);
         run_as(
             &mut plain,
             add_rolled_grapes(json_as(json!({ "count": 3 }))),
@@ -213,21 +208,16 @@ mod add_rolled_grapes_c_65_66 {
     #[test]
     fn r987_luck_adds_a_roll_to_each_grape() {
         let mut state = game("grapes-luck-judge");
-        // After `game()`: `new_game` resets the registry, so the judge registers here.
+        // After `game()`, which resets the registry, register the judge.
         register_feng_shui();
-        put(
-            &mut state,
-            &FS.judge.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let self_ = resolving(&mut state, &grape_roller.id, false, PlayerId::P1);
+        put_at(&mut state, &FS.judge.id, slot(P1, Row::Backrow, 1));
+        let self_ = resolving(&mut state, &grape_roller.id, false, P1);
         run_as(
             &mut state,
             add_rolled_grapes(json_as(json!({ "count": 3 }))),
             &self_,
         );
-        // The base face's own Lucky is 0; its controller's Luck 1 doubles the three rolls.
+        // The base face's Lucky is 0; its controller's Luck 1 doubles the three rolls.
         assert_eq!(state.rng_cursor, 6);
     }
 
@@ -235,17 +225,17 @@ mod add_rolled_grapes_c_65_66 {
     #[test]
     fn r4_a_full_hand_burns_each_grape_that_doesn_t_fit() {
         let mut state = game("grapes-burn");
-        in_hand(&mut state, "fx-1", PlayerId::P1, HAND_CAP - 1);
+        in_hand(&mut state, "fx-1", P1, HAND_CAP - 1);
         let self_ = resolving_p1(&mut state, &grape_roller.id);
         let events = run_as(
             &mut state,
             add_rolled_grapes(json_as(json!({ "count": 3 }))),
             &self_,
         );
-        assert_eq!(state.players[PlayerId::P1].hand.len(), HAND_CAP as usize);
+        assert_eq!(state.players[P1].hand.len(), HAND_CAP as usize);
         assert_eq!(events_of_type(&events, GameEventType::Burned).len(), 2);
         assert_eq!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .graveyard
                 .iter()
                 .filter(|card| is_grape(&card.def_id))
@@ -265,7 +255,7 @@ mod add_rolled_grapes_c_65_66 {
                 add_rolled_grapes(json_as(json!({ "count": 5 }))),
                 &self_,
             );
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .hand
                 .iter()
                 .map(|card| card.def_id.clone())
@@ -283,7 +273,7 @@ mod add_rolled_grapes_c_65_66 {
             add_rolled_grapes(json_as(json!({ "count": 0 }))),
             &self_,
         );
-        assert_eq!(state.players[PlayerId::P1].hand, Vec::<CardInstance>::new());
+        assert_eq!(state.players[P1].hand, Vec::<CardInstance>::new());
         assert_eq!(state.rng_cursor, 0);
     }
 }
@@ -294,7 +284,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
     #[test]
     fn an_enemy_unit_takes_the_hit_from_the_card_running_the_script() {
         let mut state = game("hit-enemy");
-        let enemy = put(&mut state, "fx-5", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let enemy = put_at(&mut state, "fx-5", slot(P2, Row::Units, 1));
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         let events = run(
             &mut state,
@@ -303,7 +293,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
             vec![Selection::Instance {
                 instance_id: enemy.id.clone(),
             }],
-            PlayerId::P1,
+            P1,
         );
         assert_eq!(live(&state, &enemy.id).damage, 2);
         assert_eq!(
@@ -320,16 +310,16 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
             &mut state,
             damage_enemy_or_heal_friend(json_as(json!({ "amount": 2 }))),
             Some(&self_),
-            vec![Selection::Hero { player: PlayerId::P2 }],
-            PlayerId::P1,
+            vec![Selection::Hero { player: P2 }],
+            P1,
         );
-        assert_eq!(state.players[PlayerId::P2].hero.health, 28);
+        assert_eq!(state.players[P2].hero.health, 28);
     }
 
     #[test]
     fn r19_a_friendly_unit_is_healed_never_hit() {
         let mut state = game("heal-friend");
-        let friend = put(&mut state, "fx-5", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let friend = put_at(&mut state, "fx-5", slot(P1, Row::Units, 1));
         live_mut(&mut state, &friend.id).damage = 1;
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         let events = run(
@@ -339,7 +329,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
             vec![Selection::Instance {
                 instance_id: friend.id.clone(),
             }],
-            PlayerId::P1,
+            P1,
         );
         assert_eq!(live(&state, &friend.id).damage, 0);
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
@@ -353,10 +343,10 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
             &mut state,
             damage_enemy_or_heal_friend(json_as(json!({ "amount": 4 }))),
             Some(&self_),
-            vec![Selection::Hero { player: PlayerId::P1 }],
-            PlayerId::P1,
+            vec![Selection::Hero { player: P1 }],
+            P1,
         );
-        assert_eq!(state.players[PlayerId::P1].hero.health, 34);
+        assert_eq!(state.players[P1].hero.health, 34);
     }
 
     #[test]
@@ -370,7 +360,7 @@ mod damage_enemy_or_heal_friend_c_65_2_65_3 {
             vec![Selection::Instance {
                 instance_id: "c-missing".to_string(),
             }],
-            PlayerId::P1,
+            P1,
         );
         assert_eq!(events, Vec::<GameEvent>::new());
     }
@@ -382,13 +372,10 @@ mod draw_priced_c_65_2_65_3 {
     #[test]
     fn r65_the_drawn_card_takes_the_discount_which_stacks_on_its_cost_mod() {
         let mut state = game("priced-mod");
-        let Some(top) = set_library(
-            &mut state,
-            PlayerId::P1,
-            &["fx-3".to_string(), "fx-4".to_string()],
-        )
-        .into_iter()
-        .next() else {
+        let Some(top) = set_library(&mut state, P1, &["fx-3".to_string(), "fx-4".to_string()])
+            .into_iter()
+            .next()
+        else {
             panic!("library");
         };
         live_mut(&mut state, &top.id).cost_mod = 1;
@@ -405,7 +392,7 @@ mod draw_priced_c_65_2_65_3 {
     #[test]
     fn r65_a_set_price_is_a_cost_override() {
         let mut state = game("priced-override");
-        let top = set_library(&mut state, PlayerId::P1, &["fx-3".to_string()])
+        let top = set_library(&mut state, P1, &["fx-3".to_string()])
             .into_iter()
             .next();
         let self_ = resolving_p1(&mut state, &priced_draw.id);
@@ -421,8 +408,8 @@ mod draw_priced_c_65_2_65_3 {
     #[test]
     fn r4_a_burned_card_takes_no_price() {
         let mut state = game("priced-burn");
-        in_hand(&mut state, "fx-1", PlayerId::P1, HAND_CAP);
-        let top = set_library(&mut state, PlayerId::P1, &["fx-3".to_string()])
+        in_hand(&mut state, "fx-1", P1, HAND_CAP);
+        let top = set_library(&mut state, P1, &["fx-3".to_string()])
             .into_iter()
             .next()
             .expect("library");
@@ -435,7 +422,7 @@ mod draw_priced_c_65_2_65_3 {
     #[test]
     fn a_fatigue_draw_brings_no_card_and_prices_nothing() {
         let mut state = game("priced-fatigue");
-        state.players[PlayerId::P1].library = vec![];
+        state.players[P1].library = vec![];
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         let events = run_as(&mut state, draw_priced(json_as(json!({ "costMod": -1 }))), &self_);
         assert_eq!(events_of_type(&events, GameEventType::Fatigue).len(), 1);
@@ -446,11 +433,7 @@ mod draw_priced_c_65_2_65_3 {
     fn r596_a_card_cast_on_draw_never_reaches_the_hand_so_neither_it_nor_the_card_the_draw_then_brings_is_priced()
      {
         let mut state = game("priced-cod");
-        let library = set_library(
-            &mut state,
-            PlayerId::P1,
-            &[cast_on_draw.id.clone(), "fx-3".to_string()],
-        );
+        let library = set_library(&mut state, P1, &[cast_on_draw.id.clone(), "fx-3".to_string()]);
         let (cast, next) = (library[0].clone(), library[1].clone());
         let self_ = resolving_p1(&mut state, &priced_draw.id);
         run_as(&mut state, draw_priced(json_as(json!({ "costMod": -1 }))), &self_);
@@ -495,8 +478,7 @@ mod pick_generated_r382 {
             *counts.entry(key).or_insert(0) += 1;
         }
         let count = |id: &str| -> i32 { counts.get(id).copied().unwrap_or(0) };
-        // The odds, not the pool's one entry: Normal (60%) is the plurality, and the pool's own Mythic
-        // entry is not what comes out (it would be all 300 without the re-roll).
+        // The odds rule, not the pool's one entry: Normal (60%) leads; without the re-roll, all 300 Mythic.
         assert!(count(grape_ids()[1]) > count(grape_ids()[2]));
         assert!(count(grape_ids()[1]) > count(grape_ids()[0]));
         assert!(count(grape_ids()[0]) >= 5);
@@ -536,7 +518,7 @@ mod replace_hand_with_random_c_65_5 {
     #[test]
     fn moves_every_hand_card_to_the_graveyard_not_a_discard_and_adds_as_many_cards_of_the_pool() {
         let mut state = game("replace-hand");
-        let old = in_hand(&mut state, "fx-1", PlayerId::P1, 3);
+        let old = in_hand(&mut state, "fx-1", P1, 3);
         let self_ = resolving_p1(&mut state, &replacer.id);
         let events = run_as(
             &mut state,
@@ -558,9 +540,9 @@ mod replace_hand_with_random_c_65_5 {
             ),
             old.iter().map(|card| json!(card.id)).collect::<Vec<_>>()
         );
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 3);
+        assert_eq!(state.players[P1].hand.len(), 3);
         assert!(
-            state.players[PlayerId::P1]
+            state.players[P1]
                 .hand
                 .iter()
                 .all(|card| card.def_id == mythic.id && card.cost_override == Some(0))
@@ -570,7 +552,7 @@ mod replace_hand_with_random_c_65_5 {
     #[test]
     fn r387_the_card_running_it_is_never_in_its_own_pool() {
         let mut state = game("replace-self");
-        in_hand(&mut state, "fx-1", PlayerId::P1, 4);
+        in_hand(&mut state, "fx-1", P1, 4);
         let self_ = resolving_p1(&mut state, &replacer.id);
         run_as(
             &mut state,
@@ -578,7 +560,7 @@ mod replace_hand_with_random_c_65_5 {
             &self_,
         );
         assert!(
-            !state.players[PlayerId::P1]
+            !state.players[P1]
                 .hand
                 .iter()
                 .any(|card| card.def_id == replacer.id)
@@ -588,7 +570,7 @@ mod replace_hand_with_random_c_65_5 {
     #[test]
     fn r74_radiant_the_new_cards_are_radiant() {
         let mut state = game("replace-radiant");
-        in_hand(&mut state, "fx-1", PlayerId::P1, 2);
+        in_hand(&mut state, "fx-1", P1, 2);
         let self_ = resolving_p1(&mut state, &replacer.id);
         run_as(
             &mut state,
@@ -597,17 +579,17 @@ mod replace_hand_with_random_c_65_5 {
             )),
             &self_,
         );
-        assert!(state.players[PlayerId::P1].hand.iter().all(|card| card.radiant));
+        assert!(state.players[P1].hand.iter().all(|card| card.radiant));
     }
 
     #[test]
     fn r11_a_unit_token_card_in_the_hand_ceases_to_exist_and_still_counts_as_a_card_replaced() {
         let mut state = game("replace-token");
-        let token = in_hand(&mut state, "fx-token-rush", PlayerId::P1, 1)
+        let token = in_hand(&mut state, "fx-token-rush", P1, 1)
             .into_iter()
             .next()
             .expect("the token");
-        in_hand(&mut state, "fx-1", PlayerId::P1, 1);
+        in_hand(&mut state, "fx-1", P1, 1);
         let self_ = resolving_p1(&mut state, &replacer.id);
         run_as(
             &mut state,
@@ -615,13 +597,8 @@ mod replace_hand_with_random_c_65_5 {
             &self_,
         );
         assert_ne!(zone_of(&state, &token.id), Some(ZoneName::Graveyard));
-        assert!(
-            !state.players[PlayerId::P1]
-                .graveyard
-                .iter()
-                .any(|card| card.id == token.id)
-        );
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 2);
+        assert!(!state.players[P1].graveyard.iter().any(|card| card.id == token.id));
+        assert_eq!(state.players[P1].hand.len(), 2);
     }
 
     #[test]
@@ -645,7 +622,7 @@ mod roll_weighted_r960_md_c1 {
         AUSPICIOUS_ROCK_ODDS.iter().map(|entry| entry.def_id).collect()
     }
 
-    /// The index in `AUSPICIOUS_ROCK_ODDS`, or -1 when absent.
+    /// The index in `AUSPICIOUS_ROCK_ODDS`, or -1.
     fn rock_index(id: &str) -> i64 {
         rock_ids()
             .iter()
@@ -653,7 +630,7 @@ mod roll_weighted_r960_md_c1 {
             .map_or(-1, |index| index as i64)
     }
 
-    /// `count` rolls over the Rock's table from `rng` with `lucky`, as a share in percent per id.
+    /// `count` rolls over the Rock's table, as percent shares per id.
     fn rock_shares(seed: &str, lucky: i32, rolls: i32) -> IndexMap<String, f64> {
         let mut rng = Rng::new(seed, 0);
         let mut counts: IndexMap<String, i32> = IndexMap::new();
@@ -667,7 +644,7 @@ mod roll_weighted_r960_md_c1 {
             .collect()
     }
 
-    /// `game` with the Jade stand-ins registered too, so an `addRolled` over the Rock's table lands.
+    /// `game` plus the Jade stand-ins, so an `addRolled` over the Rock's table lands.
     fn rock_game(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
         register_catalog(jade_catalog(fruit_catalog(combat_catalog(fixture_catalog(
@@ -678,8 +655,8 @@ mod roll_weighted_r960_md_c1 {
         scripts.extend(FRUIT_SCRIPTS.clone());
         scripts.extend(JADE_SCRIPTS.clone());
         register_scripts(scripts);
-        state.players[PlayerId::P1].hand = vec![];
-        state.players[PlayerId::P2].hand = vec![];
+        state.players[P1].hand = vec![];
+        state.players[P2].hand = vec![];
         state
     }
 
@@ -723,12 +700,11 @@ mod roll_weighted_r960_md_c1 {
 
     #[test]
     fn r960_lucky_2_is_three_draws_and_keeps_the_best_of_them() {
-        // §6.1: a Lucky 2 roll is three draws of the rng (one plus two extra).
+        // §6.1: a Lucky 2 roll is three rng draws (one plus two).
         let mut lucky = Rng::new("rock-lucky-draws", 0);
         roll_weighted(&mut lucky, AUSPICIOUS_ROCK_ODDS, 2);
         assert_eq!(lucky.cursor(), 3);
-        // …and keeps the best of them: with a fixed seed the Lucky 2 pick is the max of three
-        // plain picks, ranked Dud < Jade < Red Jade.
+        // …keeping the best: the Lucky 2 pick is the max of three plain picks (Dud < Jade < Red Jade).
         for i in 0..30 {
             let mut plain = Rng::new(&format!("rock-best-{i}"), 0);
             let picks: Vec<i64> = (0..3)
@@ -765,8 +741,8 @@ mod roll_weighted_r960_md_c1 {
             add_rolled(json_as(json!({ "table": "auspiciousRock" }))),
             &self_,
         );
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 1);
-        let added = &state.players[PlayerId::P1].hand[0];
+        assert_eq!(state.players[P1].hand.len(), 1);
+        let added = &state.players[P1].hand[0];
         assert!(rock_index(&added.def_id) >= 0, "a Dud, a Jade or a Red Jade");
         assert!(!added.radiant);
         assert_eq!(events_of_type(&events, GameEventType::AddedToHand).len(), 1);

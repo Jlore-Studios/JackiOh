@@ -25,7 +25,7 @@ import {
   STARTER_CARDS,
   XP_WIN_BONUS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
-import { openQueuePanel } from "../../support/play.ts";
+import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
   E2E_RESEED_PATH,
   FULL_ART_GATED_KEY,
@@ -57,10 +57,15 @@ import {
   PACK_SCENE,
   PACK_SKIP_ALL,
   PACK_SLOTS as PACK_SLOTS_ID,
+  PACKS_TRAY_ENTRY,
   PLAY_DECK_SELECT,
   PLAY_QUEUE,
   PLAY_STATUS,
   QUESTS_QUEST,
+  SHOP_BOUGHT,
+  SHOP_CONFIRM,
+  SHOP_DETAIL,
+  SHOP_KEEP_SHOPPING,
   SHOP_WALLET,
   TOKEN_HELD_CARD,
   collectionCardId,
@@ -73,10 +78,12 @@ import {
   filterOwnershipId,
   heroId,
   packSlotId,
-  packSlotOutcomeId,
+  packSlotStampId,
   packsOpenId,
+  packsStackId,
   poolCardId,
   shopBuyId,
+  shopTileId,
   ts,
 } from "../../support/testids.ts";
 
@@ -204,13 +211,6 @@ function heldOf(tokens: TokensBody, step: CosmeticStep): number {
     case "cosmeticPack":
       return tokens.tokens.cosmeticPack;
   }
-}
-
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
 }
 
 /** Seat two concedes over its own socket (§2.5 stamps the socket's seat; `playerId` is only action-shape data). */
@@ -384,22 +384,35 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
   });
   cy.intercept("POST", "**/api/packs/buy").as("buy");
   cy.intercept("POST", "**/api/packs/open").as("open");
-  cy.visitAs(econ(), routes.shop());
+  // #5818: the wallet line and the pack tiles are the Card Packs category's.
+  cy.visitAs(econ(), routes.shopCategory("packs"));
   cy.then(() => {
     cy.get(ts(SHOP_WALLET), { timeout: timeouts.view }).should("have.text", `${String(loop.jlore)} Jlore`);
   });
+  // #5819: the tile opens the pack's product detail, whose Buy asks first and whose Confirm
+  // sends the one buy; the loop buys one pack, so the question names a count of one.
+  cy.get(ts(shopTileId(GLOBAL_PACK_NAME))).should("be.visible").click();
+  cy.get(ts(SHOP_DETAIL), { timeout: timeouts.view }).should("be.visible");
   cy.get(ts(shopBuyId(GLOBAL_PACK_NAME))).should("not.be.disabled").click();
+  cy.get(ts(SHOP_CONFIRM), { timeout: timeouts.view }).should("be.visible").click();
+  cy.get(ts(SHOP_BOUGHT), { timeout: timeouts.view }).should("be.visible");
   cy.wait("@buy").then((interception) => {
+    expect(interception.request.body, "one buy of one pack").to.deep.eq({ pack: GLOBAL_PACK_NAME, count: 1 });
     expect(interception.response?.statusCode, "POST /api/packs/buy").to.eq(200);
     const bought = interception.response?.body as BoughtBody;
     expect(bought.pack).to.eq(GLOBAL_PACK_NAME);
     expect(bought.jlore, "§14.3: the pack costs PACK_PRICE_JLORE").to.eq(loop.jlore - PACK_PRICE_JLORE);
     loop.jlore = bought.jlore;
   });
+  // The bought state overlays the screen: keep shopping to reach the opening.
+  cy.get(ts(SHOP_KEEP_SHOPPING)).click();
+  cy.get(ts(SHOP_DETAIL)).should("not.exist");
   cy.then(() => {
     read<WalletBody>(econ(), "/api/wallet").its("jlore").should("eq", loop.jlore);
   });
 
+  cy.get(ts(PACKS_TRAY_ENTRY), { timeout: timeouts.view }).click();
+  cy.get(ts(packsStackId(GLOBAL_PACK_NAME)), { timeout: timeouts.view }).click();
   cy.get(ts(packsOpenId(GLOBAL_PACK_NAME)), { timeout: timeouts.view }).click();
   cy.get(ts(PACK_SCENE), { timeout: timeouts.view }).should("be.visible");
   // Reveal all tears the sealed pack too: the one request is the opening.
@@ -414,7 +427,7 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
   cy.get(ts(PACK_SLOTS_ID), { timeout: timeouts.view }).should("be.visible");
 }
 
-/** 4. §14.3: a new card's slot says so, and the collection holds it. */
+/** 4. §14.3, R5571000: a new card's slot is stamped NEW, and the collection holds it. */
 function collectTheNewCards(loop: Loop): void {
   cy.then(() => {
     const slots = loop.opened?.slots ?? [];
@@ -426,7 +439,7 @@ function collectTheNewCards(loop: Loop): void {
     for (const { index, cardId } of fresh) {
       expect(loop.owned.has(cardId), `${cardId} was not owned before the pack`).to.eq(false);
       cy.get(ts(packSlotId(index))).should("have.attr", "data-grant", "card").and("have.attr", "data-revealed", "true");
-      cy.get(ts(packSlotOutcomeId(index))).should("have.text", NEW_CARD_WORDS);
+      cy.get(ts(packSlotStampId(index))).should("have.attr", "aria-label", NEW_CARD_WORDS);
     }
     const expected = new Set([...loop.owned, ...fresh.map((slot) => slot.cardId)]);
     read<CollectionBody>(econ(), "/api/collection").then((collection) => {
@@ -455,8 +468,8 @@ function redeemACardToken(loop: Loop): void {
     });
   });
 
-  // The token picker is on the Shop (R1580000) and reads its tokens when it mounts.
-  cy.visitAs(econ(), routes.shop());
+  // The token panel is the Shop's Tokens category (R1580000, #5821) and reads its tokens when it mounts.
+  cy.visitAs(econ(), routes.shopCategory("tokens"));
   cy.then(() => {
     cy.get(ts(TOKEN_HELD_CARD), { timeout: timeouts.view }).should("have.text", `Card tokens held: ${String(held)}`);
   });

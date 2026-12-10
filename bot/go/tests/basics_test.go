@@ -35,6 +35,8 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	first := cfg.Pool.Get("claude-1")
 	assertEqual(t, []string{first.ID, first.CLI, first.Model, first.Effort, first.Secret},
 		[]string{"claude-1", "claude", "opus", "xhigh", "CLAUDE_CODE_OAUTH_TOKEN"})
+	// Plans at xhigh, builds at high (#5841).
+	assertEqual(t, first.BuildEffort, "high")
 	assertEqual(t, []string{first.Schedule.Start, first.Schedule.End}, []string{"21:00", "07:00"})
 	assertEqual(t, first.OffHours, pyjson.New("five_hour", 0.4)) // and outside, up to 40%
 	fourth := cfg.Pool.Get("claude-4")
@@ -48,13 +50,12 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	assertEqual(t, sixth.OffHours, pyjson.New("five_hour", 0.5))
 	firstCaps := cfg.Pool.Get("claude-1")
 	assertEqual(t, firstCaps.Limits.Stops(), pyjson.New("five_hour", 1.0)) // no weekly cap
-	assertEqual(t, cfg.MaxSelfCheckRounds, 3)
 	assertIn(t, "plan", cfg.MaxTurns)
 	assertEqual(t, [2]int{cfg.Pool.MaxParallel, cfg.Pool.MachineParallel}, [2]int{16, 6})
 	assertIn(t, ".github/", cfg.ForbiddenPaths)
 	assertIn(t, "bot/", cfg.ForbiddenPaths)
 	assertIn(t, ".harness/", cfg.ForbiddenPaths)
-	assertEqual(t, cfg.SuggestionsMaxOpen, 10)
+	assertEqual(t, cfg.SuggestionsMaxOpen, 20) // #5841
 	assertIn(t, "bot selftest", cfg.RequiredChecks)
 }
 
@@ -452,6 +453,20 @@ func TestBasics_EveryTemplateRenders(t *testing.T) {
 	assertEqual(t, work.CheckTemplates(), []string{})
 }
 
+// #5784: the system prompt points at CLAUDE.md and restates none of its rules, which drift apart from
+// it (it once named three pure crates when CLAUDE.md rule 4 had five).
+func TestBasics_TheSystemPromptRestatesNoClaudeMdRule(t *testing.T) {
+	template, err := prompts.Load("system", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertIn(t, "`CLAUDE.md` is loaded and binding", template.Template)
+	for _, restated := range []string{"pure", "Hearthstone", "named constant", "hidden information",
+		"crates/", "spec/rulings/", "## How to work"} {
+		assertNotIn(t, restated, template.Template)
+	}
+}
+
 func TestBasics_DataFenceOutgrowsBackticksInside(t *testing.T) {
 	wrapped := prompts.Data("before ```` after", "Thing")
 	assertIn(t, "`````text", wrapped)
@@ -580,7 +595,7 @@ func TestBasics_AnExceptionTakesAPathBackOut(t *testing.T) {
 	}{{".harness", true}, {".squishy", false}} {
 		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, c.home, "config.json")))
 		forbidden := pyjson.Strings(raw.Get("forbidden_paths"))
-		assertEqual(t, git.Matches(".claude/skills/maxi-tail/SKILL.md", forbidden), c.skillsForbidden, c.home)
+		assertEqual(t, git.Matches(".claude/skills/handoff/SKILL.md", forbidden), c.skillsForbidden, c.home)
 		for _, path := range []string{".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/x.sh"} {
 			assertTrue(t, git.Matches(path, forbidden), c.home, " ", path)
 		}

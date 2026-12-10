@@ -3,6 +3,7 @@ import type { AnimatedFace } from "./AnimatedFace";
 import type { CardElement } from "./CardElement";
 import type { CardMark } from "./CardMark";
 import type { CardType } from "./CardType";
+import type { Complexity } from "./Complexity";
 import type { Copying } from "./Copying";
 import type { DormantFace } from "./DormantFace";
 import type { Enchantment } from "./Enchantment";
@@ -40,11 +41,7 @@ known: boolean, name: string, type: CardType, tags: Array<Tag>, rarity: Rarity |
 /**
  * B2.5, R503: the rarity a token prints, which its frame shows in place of Token's. Display only.
  */
-printedRarity: PrintedRarity | null, 
-/**
- * R1177001: the card is a token.
- */
-token: boolean, index: string | null, set: SetName | null, radiant: boolean, cost: FaceCost, 
+printedRarity: PrintedRarity | null, token: boolean, index: string | null, set: SetName | null, radiant: boolean, cost: FaceCost, 
 /**
  * Units only: live when `live` was given, else the printed face; null for non-units and unknown stats.
  */
@@ -54,67 +51,35 @@ stats: FaceStats | null,
  */
 text: RichText, 
 /**
- * A short form of the text, for a box that cannot hold it (issues #814, #1017): a card's own short
- * form, or a Quest's one stage (R2450000). Absent when the face prints its whole text.
+ * A short form of the text for a box that cannot hold it (#814, #1017): the card's own, or a Quest's
+ * one stage (R2450000). Absent when the face prints its whole text.
  */
 short?: RichText, 
 /**
  * The Summit's header and next Ascent line (#814), for a board that gives its level.
  */
-summit?: RichText, 
-/**
- * The Summit's Ascent level as the view gives it (`CardView.preview`, R280).
- */
-ascent: number | null, 
+summit?: RichText, ascent: number | null, 
 /**
  * The face's text is longer than any box holds, so it clamps (#1017): its short form is the whole text.
  */
-clamp: boolean, 
+clamp: boolean, hasShortForm: boolean, 
 /**
- * The card has a short form for this face (issues #814, #1017), whether or not it cuts anything.
+ * R5693000: the card's long description (`long.rs`), filled and marked as `text` is. Only on a
+ * collection face printing the build's catalog text, in the reader's language.
  */
-hasShortForm: boolean, 
+long?: RichText, questBox: QuestBox | null, refs: Array<string>, 
 /**
- * R2450000: a Quest card's rules box, or null for a face that prints its text as it is.
+ * R279: the cards the text names, in first-named order, each once and the card itself left out.
  */
-questBox: QuestBox | null, 
-/**
- * R279: the cards and tokens this card's text names (`CardDef.refs`).
- */
-refs: Array<string>, 
-/**
- * R279: the cards the text names, in the order it first names them, each once per face and the card
- * itself left out, since the hover preview already shows it. The preview's column of named cards.
- */
-mentions: Array<Mention>, 
-/**
- * R280: in play, what the card's formula comes to now, each printed in braces after its label.
- */
-values: Array<PreviewValue>, 
+mentions: Array<Mention>, values: Array<PreviewValue>, 
 /**
  * Live keywords when `live` was given, a hand card's as the view gives them, else the printed face's.
  */
-keywords: Array<Keyword>, 
-/**
- * Each of `keywords` in the face's words ("Armor 2", on a Chinese face "护甲2").
- */
-keywordWords: Array<string>, 
+keywords: Array<Keyword>, keywordWords: Array<string>, 
 /**
  * What joins a list of keywords in the face's words: ", ", or "，" on a Chinese face.
  */
-keywordJoin: string, inPlay: boolean, 
-/**
- * R243, §6.3 Vanilla: the unit's text is gone.
- */
-vanilla: boolean, 
-/**
- * Keywords the card has now that its printed face does not print, printed after its text.
- */
-gained: Array<Keyword>, 
-/**
- * `gained` as the rules box prints it ("Rush, Taunt"), with the terms in bold.
- */
-gainedLine: RichText, 
+keywordJoin: string, inPlay: boolean, vanilla: boolean, gained: Array<Keyword>, gainedLine: RichText, 
 /**
  * ME-GRANT, R1107: the Death abilities other cards granted the unit, each on its own line.
  */
@@ -122,54 +87,33 @@ grants: Array<RichText>,
 /**
  * The collection's text for this face when the face in play prints something else.
  */
-printed: RichText | null, brittle: number | null, temporary: number | null, element: CardElement | null, tuning: FaceTuning | null, 
+printed: RichText | null, brittle: number | null, temporary: number | null, element: CardElement | null, tuning: FaceTuning | null, tuningChips: Array<TuningChip>, enchantments: Array<Enchantment>, animated: AnimatedFace | null, berserk: boolean, frozen: boolean, dormant: DormantFace | null, frozenForever: boolean, starship: StarshipFace | null, 
 /**
- * The keyword chips a tuned face prints at the foot of its box.
- */
-tuningChips: Array<TuningChip>, enchantments: Array<Enchantment>, animated: AnimatedFace | null, berserk: boolean, frozen: boolean, dormant: DormantFace | null, frozenForever: boolean, starship: StarshipFace | null, 
-/**
- * R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into, whose
- * name and text the face prints, and the gear; absent for any other card.
+ * R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into,
+ * whose name and text the face prints, and the gear; absent otherwise.
  */
 equipped?: EquippedFace, 
 /**
- * R3337001: the code of the board an Anomaly Found! in play holds (its label, R2247000), whose
- * picture its art draws; absent for any other card and for a printed face.
+ * R3337001: the code of the board an Anomaly Found! in play holds (its label, R2247000), whose picture
+ * its art draws; absent otherwise.
  */
-anomaly?: string, created: boolean, createdBy?: string, 
+anomaly?: string, created: boolean, createdBy?: string, loc: number | null, 
 /**
- * E36: the lines of code of the card's script.
+ * R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
  */
-loc: number | null, 
-/**
- * R2521009: a Resource's sale prices.
- */
-credits: FaceCredits | null, 
-/**
- * R2521009: "Credits: 2–5"; empty on any other face.
- */
-creditsLine: string, marks: Array<CardMark>, quest: QuestView | null, copying: Copying | null, 
+complexity: Complexity | null, credits: FaceCredits | null, creditsLine: string, marks: Array<CardMark>, quest: QuestView | null, copying: Copying | null, 
 /**
  * The type line in the face's words: "Unit", "Token Unit", on a Chinese face "衍生物单位" (R1177001).
  */
 typeLine: string, 
 /**
- * The tags the frame prints, in the face's words, "All Tribes" in place of every tribal tag (R1382), each
- * short on a crowded row (R5375000).
+ * The frame's tags, "All Tribes" for every tribal tag (R1382), short on a crowded row (R5375000).
  */
-tagChips: Array<TagChip>, 
-/**
- * The states the card is in, as badges, in rail order.
- */
-badges: Array<StateBadge>, 
+tagChips: Array<TagChip>, badges: Array<StateBadge>, 
 /**
  * The glossary entries the face names: its text's terms, then its keywords, then its states'.
  */
-glossary: Array<GlossaryEntry>, 
-/**
- * ME-CN, R1301: the face prints its words in Chinese. Absent otherwise.
- */
-chinese?: boolean, 
+glossary: Array<GlossaryEntry>, chinese?: boolean, 
 /**
  * R711000: the view flagged the card Chinese (R1301), as opposed to a Chinese reader's own language.
  */
@@ -177,23 +121,7 @@ flagged?: boolean,
 /**
  * R1301: on a Chinese face, the name the English face prints, which picks the art's motif (R503).
  */
-englishName?: string, 
-/**
- * R1301: on a Chinese face, the text the English face prints.
- */
-englishText?: string, 
-/**
- * R849000: in play, why the viewer's own unit cannot attack now.
- */
-attackReason?: string, 
-/**
- * R3821000: in play, why the viewer's own unit cannot switch now.
- */
-switchReason?: string, 
-/**
- * R2321000: in play, the counts cards on the field keep on the unit.
- */
-tallies?: Array<NamedTally>, 
+englishName?: string, englishText?: string, attackReason?: string, switchReason?: string, tallies?: Array<NamedTally>, 
 /**
  * R979000: in play, why a card in the viewer's own hand (or graveyard) cannot be played now.
  */

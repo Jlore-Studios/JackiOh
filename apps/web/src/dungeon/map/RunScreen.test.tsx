@@ -571,6 +571,12 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
   ];
   const packs = (packList: RewardPacks): RunPhase => ({ phase: "reward", artifact: null, packs: packList });
   const dropped = (): RunPhase => ({ phase: "reward", artifact: "test-relic-might", packs: [] });
+  /** Renders the reward after the node at `row`, `col` was beaten (#5749) and returns the first pack's button. */
+  const firstPackAfter = (row: number, col: number): HTMLElement => {
+    const { dungeon } = fakeDungeon(runWith(packs(DEFAULT_PACKS), { row, col }));
+    render(<RunScreen dungeon={dungeon} />);
+    return screen.getByTestId(dungeonMapTestid.pack(0));
+  };
 
   // B28
   it("B28 takes or leaves the relic before the four packs show", () => {
@@ -593,7 +599,7 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
   it("B28 the four packs are labelled by kind and open by index", () => {
     const { dungeon, act } = fakeDungeon(runWith(packs(DEFAULT_PACKS)));
     render(<RunScreen dungeon={dungeon} />);
-    expect(screen.getByTestId(dungeonMapTestid.pack(0))).toHaveTextContent("Boss deck");
+    expect(screen.getByTestId(dungeonMapTestid.pack(0))).toHaveTextContent("Enemy deck");
     expect(screen.getByTestId(dungeonMapTestid.pack(1))).toHaveTextContent("Random");
     expect(screen.getByTestId(dungeonMapTestid.pack(2))).toHaveTextContent("Set: Core");
     expect(screen.getByTestId(dungeonMapTestid.pack(3))).toHaveTextContent("Type: Unit");
@@ -637,6 +643,56 @@ describe("B28 the relic comes before the packs, and the pack keeps its count", (
     expect(first.getByText("Boss")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(dungeonMapTestid.pack(0)));
     expect(act).toHaveBeenCalledWith({ type: "openPack", index: 0 });
+  });
+
+  // #5749
+  it("#5749 after a fight node the first pack reads Enemy deck", () => {
+    const first = firstPackAfter(0, 0);
+    expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
+    expect(first).toHaveTextContent("Cave Troll");
+    expect(within(first).queryByText("Boss")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("Boss deck");
+    expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
+  });
+
+  // #5749
+  it("#5749 after an elite node the first pack reads Enemy deck", () => {
+    const first = firstPackAfter(0, 1);
+    expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
+    expect(first).toHaveTextContent("Elite Guard");
+    expect(within(first).queryByText("Boss")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("Boss deck");
+    expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
+  });
+
+  // #5749
+  it("#5749 after a ghost node the first pack reads Enemy deck", () => {
+    const first = firstPackAfter(4, 1);
+    expect(within(first).getByText("Enemy deck")).toBeInTheDocument();
+    expect(first).toHaveTextContent("Ghost");
+    expect(within(first).queryByText("Boss")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("Boss deck");
+    expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-enemy");
+  });
+
+  // #5749
+  it("#5749 after a mini-boss node the first pack still reads Boss deck with its Boss badge", () => {
+    const first = firstPackAfter(3, 0);
+    expect(within(first).getByText("Boss deck")).toBeInTheDocument();
+    expect(within(first).getByText("Boss")).toBeInTheDocument();
+    expect(first).toHaveTextContent("Mini Boss");
+    expect(document.body).not.toHaveTextContent("Enemy deck");
+    expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-boss");
+  });
+
+  // #5749
+  it("#5749 after the final boss node the first pack still reads Boss deck with its Boss badge", () => {
+    const first = firstPackAfter(6, 0);
+    expect(within(first).getByText("Boss deck")).toBeInTheDocument();
+    expect(within(first).getByText("Boss")).toBeInTheDocument();
+    expect(first).toHaveTextContent("Final Boss");
+    expect(document.body).not.toHaveTextContent("Enemy deck");
+    expect(screen.getByTestId(dungeonMapTestid.packObject(0))).toHaveAttribute("data-pack", "dungeon-boss");
   });
 
   // B28

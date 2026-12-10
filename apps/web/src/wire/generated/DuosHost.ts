@@ -9,7 +9,7 @@ import type { DuosTeamB } from "./DuosTeamB";
 import type { Fx } from "./Fx";
 
 /**
- * The Duos host's state: the checkpoint. Serializable, with the `DuosState` inside it.
+ * The Duos host's state: the checkpoint, serializable with the `DuosState` inside.
  */
 export type DuosHost = { matchId: string, createdAt: number, game: DuosState, nextSeq: number, 
 /**
@@ -21,7 +21,7 @@ acks: { [key in string]: DuosAck },
  */
 panicked: Array<string>, awaiting: DuosAwaiting | null, 
 /**
- * R3731002: who plays team B, which says whose seats are people's (`DuosTeamB::people`).
+ * R3731002: who plays team B, hence whose seats are people's (`DuosTeamB::people`).
  */
 teamB: DuosTeamB, 
 /**
@@ -41,7 +41,7 @@ grace: [DuosArmed | null, DuosArmed | null, DuosArmed | null, DuosArmed | null],
  */
 ceiling: DuosArmed | null, forced: [DuosForced | null, DuosForced | null, DuosForced | null, DuosForced | null], aiBusy: [boolean, boolean, boolean, boolean], 
 /**
- * Each seat's AI stream cursor; a rebuilt host starts them again.
+ * Each seat's AI stream cursor; a rebuilt host restarts them.
  */
 aiCursor: [number, number, number, number], aiJobs: [DuosJob | null, DuosJob | null, DuosJob | null, DuosJob | null], 
 /**

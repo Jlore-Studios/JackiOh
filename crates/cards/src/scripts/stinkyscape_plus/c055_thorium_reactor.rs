@@ -1,19 +1,8 @@
-//! SPEC §8.12 S+ #55 Thorium Reactor (R3556005; R62, R1420):
-//! (2) Field Spell, Mindustrial, Epic, a card of the Stinkyscape+ set.
-//!   Base:    "Start of turn: Gain {mana} mana & draw {card|card|cards}.
-//!            End of turn: {chance}% chance to blow up dealing {damage} damage to your hero.
-//!            Activate: Discard a Thorium to skip the blow up chance this turn."
-//!   Radiant: "Lucky 1
-//!            Start of turn: Gain {mana} mana & draw {card|card|cards}.
-//!            End of turn: {chance}% chance to blow up dealing {damage} damage to your hero.
-//!            Activate: Discard a Thorium to skip the blow up chance this turn."
-//!
-//! Start of its controller's turn (R62): temporary mana and a draw (as S T-red-narcor's). End of its
-//! controller's turn: a `chance`% roll (12 since issue #4440, 15 before it, catalog data) from the game's
-//! Rng — Lucky and Luck rerolling toward a miss
-//! (R3556005) — and on a hit `damage` to its controller's hero, then it destroys itself ("blow up").
-//! The Activate discards a chosen #48 Thorium from hand (an existing `choose_from_hand` prompt, as
-//! S+ #29 Grinder Veteran's) to skip this turn's roll. With no Thorium in hand it is not offered.
+//! SPEC §8.12 S+ #55 Thorium Reactor (R3556005; R62, R1420).
+//! Start of its controller's turn (R62): temporary mana and a draw (as S T-red-narcor's). End of turn:
+//! a `chance`% roll from the game's Rng, Lucky and Luck rerolling toward a miss (R3556005); a hit
+//! deals `damage` to its controller's hero and destroys it. The Activate discards a chosen #48
+//! Thorium (a `choose_from_hand` prompt, as S+ #29's) to skip this turn's roll; not offered without one.
 
 use std::sync::Arc;
 
@@ -22,23 +11,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-055";
 
-/// S+ #48 Thorium, the card the Activate discards.
 const THORIUM: &str = "stinkyscapeplus-048";
-/// What the Activate remembers: the turn it skipped the blow up on.
 const SKIPPED: &str = "skipBlowUp";
-/// The resume step answering the Thorium pick.
 const DISCARD: &str = "discard";
-/// The Activate's id.
 const THORIUM_ACTIVATE: &str = "thorium";
-/// A percent chance is out of a hundred.
 const PERCENT: f64 = 100.0;
 
-/// R3556005: "a Thorium" is a #48 Thorium.
 fn is_thorium(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     card.def_id == THORIUM && card.zone.z() == ZoneName::Hand && card.controller == ctx.controller
 }
 
-/// R3556005: this turn's roll is skipped when the Activate ran this turn.
 fn skipped_this_turn(ctx: &EffectContext<'_>) -> bool {
     recalled(ctx, SKIPPED).and_then(|value| value.as_i64()) == Some(i64::from(ctx.state.turn))
 }
@@ -114,20 +96,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #55 Thorium Reactor — SPEC §8.12 row S+ 55 (R3556005; R62).
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005";
-
-    /// p1 holds the hand; `"mana": 10` plays the Reactor from hand.
     fn reactor_board(seed: &str, hand: Value) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -149,12 +123,10 @@ mod tests {
         reactor_board(seed, json!([{ "def": ID, "radiant": radiant }, FILLER]))
     }
 
-    /// Whether the Reactor blew up: it is in p1's graveyard, off the field.
     fn blew_up(s: &Scenario) -> bool {
         s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID)
     }
 
-    /// The Thorium in p1's hand.
     fn thorium_in_hand(s: &Scenario) -> String {
         s.hand(P1)
             .iter()
@@ -164,7 +136,6 @@ mod tests {
             .clone()
     }
 
-    /// Answers the open Thorium pick with p1's Thorium.
     fn answer_thorium(s: &mut Scenario) {
         let id = thorium_in_hand(s);
         s.answer(json!(id));
@@ -188,14 +159,13 @@ mod tests {
                 break;
             }
             let s = found.expect("some seed survives the first roll");
-            // Start of turn: the refresh, then 4 mana gained (3 until issue #3951), a natural draw and the
-            // Reactor's draw.
+            // Start of turn: the refresh, then 4 mana gained, a natural draw and the Reactor's draw.
             let mana = &s.state().players[P1].mana;
             assert_eq!(mana.current, mana.max + 4, "4 mana gained past the refresh");
             assert_eq!(s.hand(P1).len(), 3, "the natural draw and the Reactor's draw");
         }
 
-        /// Issue #4440: the chance is 12% on both faces, from 15%.
+        /// The chance is 12% on both faces, from 15%.
         #[test]
         fn issue_4440_both_faces_declare_a_12_percent_chance() {
             let def = crate::card_def(ID);
@@ -267,6 +237,28 @@ mod tests {
                 blown += blew_up(&s) as i32;
             }
             assert!(blown > 0, "the roll returns next turn");
+        }
+
+        #[test]
+        fn r3556005_the_opponents_end_of_turn_never_rolls() {
+            crate::register_all();
+            // Every seed whose own end survives reaches p2's end; were that end rolled too, about 12% of
+            // them would blow up there.
+            let mut reached = 0;
+            for n in 0..100 {
+                let mut s = reactor_only(false, &format!("s55-p2-end-{n}"));
+                s.end_turn();
+                if blew_up(&s) {
+                    continue;
+                }
+                reached += 1;
+                assert_eq!(s.state().active, P2);
+                s.end_turn();
+                assert!(!blew_up(&s), "p2's end of turn never blows the Reactor up");
+                assert_eq!(s.state().players[P1].hero.health, HERO_HEALTH);
+                assert_eq!(s.card(ID).zone.z(), ZoneName::Field, "the Reactor still stands");
+            }
+            assert!(reached > 50, "the premise: most seeds reach p2's end, {reached} of 100");
         }
 
         #[test]

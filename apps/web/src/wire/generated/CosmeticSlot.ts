@@ -2,7 +2,4 @@
 import type { CosmeticRarity } from "./CosmeticRarity";
 import type { CosmeticSlotGrant } from "./CosmeticSlotGrant";
 
-/**
- * One slot of an opened cosmetic pack: the rarity it rolled and what that granted.
- */
 export type CosmeticSlot = { rarity: CosmeticRarity, grant: CosmeticSlotGrant, };

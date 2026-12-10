@@ -1,6 +1,7 @@
 // #936 S8: `/together`, the Friends page (B54–B56, B59; R3732002: five tabs). The page renders what the social
 // routes answer and sends intent (CLAUDE.md rule 7). The server is a stubbed `fetch`
-// (`test/stubServer.ts`); the signed-in session is put where `net/session.ts` reads it.
+// (`test/stubServer.ts`); the signed-in session is put where `net/session.ts` reads it. R5659000: an accepted
+// answer to a request tells the toast's listeners which one was answered.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +25,9 @@ import { takeInviteRefusal } from "../lobby/inviteRefusal.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { challengeKindTestid, togetherTestid } from "./testids.ts";
 import type { FriendsSection } from "./anchors.ts";
+import { onNotificationGonePush } from "./socialPoll.ts";
 import { TogetherRoute } from "./TogetherRoute.tsx";
+import { press } from "../test/ui.ts";
 
 const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 
@@ -293,11 +296,6 @@ async function clickConfirmed(control: HTMLElement, done: () => boolean): Promis
     .queryAllByRole("button")
     .find((button) => /remove|block|yes|confirm|ok/i.test(button.textContent ?? ""));
   if (confirm !== undefined) fireEvent.click(confirm);
-}
-
-/** A key pressed wherever the focus is: the challenge dialog reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
 }
 
 const IN_MATCH = /in[\s_-]?(a\s)?(match|game)|playing/i;
@@ -1415,5 +1413,85 @@ describe("R3729002 ?replay= opens a shared replay", () => {
     await settle({ macrotasks: 3 });
     expect(screen.getByTestId(togetherTestid.root)).toBeInTheDocument();
     expect(server.calls.some((call) => call.path.startsWith("/api/replays/m-"))).toBe(false);
+  });
+});
+
+describe("R5659000 an answer on the Friends page takes its toast away", () => {
+  let heard: [string, string][] = [];
+  let stopHearing: () => void = () => undefined;
+  beforeEach(() => {
+    heard = [];
+    stopHearing = onNotificationGonePush((kind, subject) => {
+      heard.push([kind, subject]);
+    });
+  });
+  afterEach(() => {
+    stopHearing();
+  });
+
+  const SECOND: FriendRequest = { requestId: "rq-in-2", from: { profileId: "p-hal", username: "Hal#9" }, to: ME, createdAt: "2026-10-14T09:02:00.000Z" };
+
+  async function requestRow(id: string): Promise<HTMLElement> {
+    await waitFor(() => {
+      expect(screen.getAllByTestId(togetherTestid.requestRow).some((each) => each.getAttribute("data-request-id") === id)).toBe(true);
+    }, SLOW);
+    return must(
+      screen.getAllByTestId(togetherTestid.requestRow).find((each) => each.getAttribute("data-request-id") === id),
+      `the request ${id}`,
+    );
+  }
+
+  async function answersBoth(section: FriendsSection): Promise<void> {
+    await renderPage(world({ incoming: [INCOMING, SECOND] }), undefined, undefined, section);
+    fireEvent.click(within(await requestRow("rq-in")).getByTestId(togetherTestid.requestAccept));
+    await waitFor(() => {
+      expect(heard).toEqual([["friendRequest", "rq-in"]]);
+    }, SLOW);
+
+    await waitFor(async () => {
+      expect(within(await requestRow("rq-in-2")).getByTestId(togetherTestid.requestDecline)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(await requestRow("rq-in-2")).getByTestId(togetherTestid.requestDecline));
+    await waitFor(() => {
+      expect(heard).toEqual([
+        ["friendRequest", "rq-in"],
+        ["friendRequest", "rq-in-2"],
+      ]);
+    }, SLOW);
+  }
+
+  it("R5659000 on the Friends tab, Accept and Decline each say which request was answered", async () => {
+    await answersBoth("friends");
+  });
+
+  it("R5659000 on the Requests tab, Accept and Decline each say which request was answered", async () => {
+    await answersBoth("requests");
+  });
+
+  it("R5659000 a refused Accept or Decline on the Requests tab says nothing was answered", async () => {
+    const server = await renderPage(
+      world(),
+      (call) =>
+        call.method === "POST" && /^\/api\/friends\/requests\/[^/]+\/(accept|decline)$/.test(call.path)
+          ? refusal(409, "request_gone", "That request is no longer open.")
+          : undefined,
+      undefined,
+      "requests",
+    );
+    fireEvent.click(within(await requestRow("rq-in")).getByTestId(togetherTestid.requestAccept));
+    expect(await screen.findByTestId(togetherTestid.error, undefined, SLOW)).toHaveTextContent("That request is no longer open.");
+
+    await waitFor(async () => {
+      expect(within(await requestRow("rq-in")).getByTestId(togetherTestid.requestDecline)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(within(await requestRow("rq-in")).getByTestId(togetherTestid.requestDecline));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/friends/requests/rq-in/decline")).toHaveLength(1);
+    }, SLOW);
+    await waitFor(async () => {
+      expect(within(await requestRow("rq-in")).getByTestId(togetherTestid.requestDecline)).toBeEnabled();
+    }, SLOW);
+    await settle();
+    expect(heard).toEqual([]);
   });
 });

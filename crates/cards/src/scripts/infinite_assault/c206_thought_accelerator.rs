@@ -1,12 +1,6 @@
-//! IA #206 Thought Accelerator (SPEC §8.13 row 206), a card of the held Infinite Assault
-//! set (R4577000).
-//!   Base:    "Cry: Your Dormant Units awaken."
-//!   Radiant: "Cry: Your Dormant Units awaken. They gain +{buff}/+{buff}."
-//!
-//! Engine: a Cry (R1): each Dormant card its controller has on the field, in lane order,
-//! `awaken`s — each "When this awakens" answering (R1839002) — and on the Radiant face each
-//! takes a permanent `buff` of the declared `buff` after it wakes (R4593011). Built by C9
-//! (#4593).
+//! IA #206 Thought Accelerator (SPEC §8.13 row 206, R4577000, R4593011).
+//! A Cry (R1): each Dormant card of its controller, in lane order, `awaken`s (its "When this
+//! awakens" answering, R1839002); the Radiant face buffs each after it wakes.
 
 use jackioh_engine::effects::{awaken, buff};
 use jackioh_engine::prelude::*;
@@ -48,17 +42,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #206 Thought Accelerator — SPEC §8.13 row 206 (R4593011).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const SLEEPER: &str = "infiniteassault-199"; // Patient Machine: Dormant for 1 turn.
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn accelerated(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
@@ -70,7 +60,6 @@ mod tests {
             },
             "p2": { "hand": [FILLER], "library": crate::filler(4) },
         }));
-        // Played from the hand, the sleeper enters Dormant.
         s.play(SLEEPER, json!({ "zone": 1 }));
         assert!(is_slumbering(&s.unit_at(P1, 1)), "Dormant as it lands");
         s.play(ID, json!({ "zone": 2 }));

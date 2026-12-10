@@ -59,7 +59,7 @@ The logo is `public/brand`: the mark (two fanned cards, a gold J), the wordmark 
 the stacked logo and the mark alone each on the tavern's wood, and opaque app icons, as SVGs, which a screen shows (smaller, and sharp at any size). Their PNGs are in
 the repository's `photos/logo`, which no build reads. `scripts/brand-logo.py` draws them all, outlining
 the wordmark from the self-hosted Alegreya, so no SVG needs a font; run it by hand and commit what it
-writes. The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
+writes. The share image `public/og.png` is rebuilt by the repository's `scripts/og-image.mjs` (`node scripts/og-image.mjs`), by hand, and needs Chrome (`google-chrome` on `PATH`). The logo's shadows are stacked strokes, not SVG filters: WebKit draws whatever a filter touches
 at 1x, so an `feDropShadow` blurred the whole mark on a phone (the wood variants' grain and glow, which
 no screen shows, still use filters).
 
@@ -243,7 +243,8 @@ wood (`auth/tavern.css`); both are drawn only once the panel shows, so a short w
 for a link, `onPress` for a button). The ruling lists what stays text.
 
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
-`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`: `GlitchPath` names the path in
+`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
+names the path in
 Glitch's glyphs (`cards/glitch.ts`), seeded by the path, settling one character at a time while the element's text
 stays the path; `NotFoundPlay` draws the lost card `notfound/lost.ts` picks by a hash of the path, which says its
 voice line through the audio engine when tapped, beside three face-down `CardBack`s that turn over into
@@ -254,7 +255,7 @@ writes it from the built `index.html` (entry script, `noindex`, the 404 title, n
 starts and draws that `NotFound` with the real path. Its body, which shows with no script and until the client
 replaces `#root`, is a fallback in the app's look (`shellTestid.notFoundStatic`: the tavern board, the stacked logo,
 the button home) whose hand is three placeholder `CardFace` Spells, Error 4, Not 0 and Found 4, that deal in, fan out,
-turn over from the brand's card back and float in CSS alone (`notfound/notfound.css` `.nf-hand`, still under Reduce
+turn over from the brand's card back and float in CSS alone (`notfound/hand.css` `.nf-hand`, which `main.tsx` imports so the entry stylesheet carries it, #6256; still under Reduce
 motion). `handCardHtml` writes their markup from the art builders `CardArt` calls, and `static-pages.test.ts` holds it
 to `CardFace`'s own render. No `public/404.html` ships beside it.
 
@@ -794,7 +795,8 @@ inbox/                  R3729002: the bell (`InboxBell`, in the top bar's end gr
                         badge counts nothing (the social read's `notificationsUnread`); while the tab is
                         hidden its title carries the badge's count, except on a board or /daily (`title.ts`);
                         one toast for the newest row the socket pushes, none for a lobby invite (it has its
-                        own), held while a board is shown (`NotificationToast.tsx`, in `main.tsx`); and a
+                        own), held while a board is shown and dropped once its sender takes back the request
+                        or challenge it tells of (R5535000; `NotificationToast.tsx`, in `main.tsx`); and a
                         desktop notification for a daily move, a daily challenge, a lobby invite or a friend
                         request while the tab is hidden, when the player turned them on (`desktop.ts`)
 net/clientErrors.ts     #3619: a crash in this browser told to the owners: the route boundary's error, an
@@ -899,10 +901,15 @@ routes/QuestsPanel.tsx  /collection's Progress tab's quests (§14.9) from GET /a
 routes/NewsPanel.tsx    the landing's news (§14.13, #2875) from GET /api/news: the live entries, newest first (R2875001),
                         each with its reward in words (R2875003) and Claim, POST /api/news/:id/claim, a spend sent
                         once (R2875000); the bookmark's count is the entries the server says are unclaimed (R2875002)
-routes/shop.tsx         /shop (#1577, #1580, R1580000): the four panels, each folding the answer of a spend (a buy's, an
-                        opening's) that it shows, and the page reading the rest once, when the opening scene closes
-                        (R3211000), and at its foot one "Odds & pity" link to /purchases (R1665000); the scene's close
-                        has the open screen and the next read the owned cosmetics again; the page never scrolls, its body does
+routes/shop.tsx         /shop (#1577, #1580, #5816, R1580000): the card pack storefront in its own dark frame
+                        (`shop/storefront.css`): the top bar (`shop/StorefrontTopBar.tsx`), the category nav
+                        (`shop/StorefrontNav.tsx`: Featured, Card packs, Cosmetics and Tokens, chosen by `?c=`,
+                        `shop/storefront.ts`; a left rail on desktop, a tab strip on a phone), and the four
+                        categories' panels, all kept mounted with the inactive ones hidden, each folding the
+                        answer of a spend (a buy's, an opening's) that it shows, and the page reading the rest
+                        once, when the opening scene closes (R3211000), and at its foot one "Odds & pity" link to
+                        /purchases (R1665000); the scene's close has the open screen and the next read the owned
+                        cosmetics again; the page never scrolls, only the category body does (R1579000)
 routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, public, linked from the site
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
@@ -931,7 +938,11 @@ routes/DevTools.tsx     R1300000: a dev account's own tools on /account (XP, Jlo
                         its answer or refusal; /account's Sign-in & security section shows every account
                         its account secret ID, hidden until Reveal, with a copy button
 packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, §14.4; `PackOpening.tsx`, imported
-                        by routes/shop.tsx): the packs held, each a physical pack (`PackObject.tsx`, #1663: a
+                        by routes/shop.tsx): the packs held, in the held-packs tray under Card packs
+                        (`HeldPacksTray.tsx`, #5820: a collapsed entry naming the total, opened a shelf of one
+                        stack per kind, the chosen one brought forward with Open and Open all; the top bar's
+                        badge and a buy's "Open now" open it through its module store, `openTray`), each a
+                        physical pack (`PackObject.tsx`, #1663: a
                         foil wrapper with crimped seals, its set's emblem and colors, a sheen and a tilt
                         that follow the pointer, a press and a tear, the shelf and the scene drawing the
                         same object), and the scene that opens one (`POST /api/packs/open`; Open all is one
@@ -939,17 +950,26 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC §14.3, �
                         nothing more sent, R3212000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: a tear or swipe, the best rarity tinting the
-                        glow, cards turned one at a time (Epic and above on a hold), what each became, a
-                        stinger and fx per rarity, skip-all, batch opening, Reduce motion showing the results
-                        at once, and a new cosmetic's Equip (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
+                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
+                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
+                        independently and shivers open for a late answer while an early release or refusal
+                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
+                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
+                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
+                        (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
 shop/                   #1309: spending what the economy pays, on /shop (R1580000) beside the opening
                         (`Shop.tsx`, `TokenPicker.tsx`, `CosmeticPacks.tsx`, imported by
                         routes/shop.tsx): the Jlore shop buys set and global packs at
-                        `GET /api/packs`' price (`POST /api/packs/buy`), each shelved as a PackObject that
-                        flies into the held count when bought, the button disabled with the shortfall shown
-                        when the wallet (`GET /api/wallet`) is short; the token picker shows both token
+                        `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
+                        with its name, price chip and held count, and the newest shipped set as the Featured hero
+                        (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
+                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
+                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
+                        flies a copy of the pack into the top bar's held-packs badge and shows a short
+                        confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
                         bars as filling bars and the cycle's next step (`GET /api/tokens`),
                         the tokens held, with a link to the Collection, where each is spent from a locked
                         item's preview (R1953001, R2730000); the
@@ -963,7 +983,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         that lands hands the page its answer (`onChanged`), which folds it into the panels that show it
                         (`bought`, `opened`, `opening`), and the page reads what no answer carries once, when the
                         opening scene closes (`onClosed`, `settled`, `revision`) (R3211000) (`shop.ts` holds the
-                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the look)
+                        pure model and the test ids, `fixtures.ts` the fixture responses, `shop.css` the panels'
+                        look, `pack-grid.css` the grid, the detail and the flight, `cosmetics-tokens.css` the
+                        Cosmetics and Tokens sections, `storefront.css` the frame)
 ```
 
 A practice game offers the account's complete saved decks by name, read from `GET /api/decks`.
@@ -1086,7 +1108,8 @@ lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbi
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
 lobby/LobbyInviteToast.tsx  mounted once beside the challenge toast: a friend's `lobbyInvite`, Open or
-                         Dismiss (R3730005)
+                         Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000), and a
+                         `lobbyInviteGone` drops a non-member's (R5476000)
 lobby/seats.ts           the seats a lobby view shows, whether Start may light, a seat's deck words
 lobby/inviteRefusal.ts   R3874000: a friend's refused invite from the Friends page or drawer, said once on its lobby's screen
 duos/DuosBoard.tsx       Game.tsx for the own duel, the life strip (both teams' own HP and pools, a
@@ -1189,7 +1212,7 @@ daily/NotificationSettings.tsx  email and push on or off, and (R4039001) desktop
 daily/DailyBadge.tsx     the count of games waiting on the player (the social read's dailyWaiting), on
                          the Play hub's Daily games
 daily/push.ts            this device's push subscription from GET /api/daily/settings's vapidPublicKey,
-                         kept at POST /api/daily/push; dropped at sign-out (routes/account.tsx)
+                         kept at POST /api/daily/push; dropped at sign-out (auth/signOut.ts)
 public/sw.js             the service worker: shows a push and opens its game; caches nothing
 public/manifest.webmanifest  the web app manifest, so iOS and iPadOS deliver web push once the site is
                          added to the Home Screen
@@ -1315,8 +1338,9 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   (both together start a game at once), `?seat=p1|p2`, and `?pace=fast` for e2e, which a
   production build ignores.
 - `vite.config.ts` sets `worker: { format: "es" }` for the module worker.
-- The setup previews decks from the catalog a short-lived worker sends (`{ type: "catalog" }`), so
-  the page still bundles no card data; an autostarted game (`?difficulty=&deck=`) asks for none.
+- The setup previews decks from the page's own catalog (`registeredCatalog()`, loaded by `EngineGate`
+  before the route renders), so no worker boots before a game starts (#6060); the worker's
+  `{ type: "catalog" }` stays for the replays screen.
 - The AI's next step waits while anything on the board carries `data-animating`, while any
   element on the page carries `data-speaking` (Game marks its root while a voice line holds the
   audio engine's channel; a mark that is never cleared holds the AI for at most
@@ -1409,9 +1433,9 @@ src/tutorial/
 
 ## Regenerating the music
 
-The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score, built
+The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score (card intros live in `scripts/music/intros/`), built
 on the toolkit in `compose.mjs` and `theory.mjs`. That means keys, tempos, progressions,
-arrangements, and melodies on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
+arrangements, and melodies, the station tracks' on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
 renders it with FluidSynth and the FluidR3 GM SoundFont, and encodes it with ffmpeg to stereo AAC at
 44.1 kHz and 80 kbps. The tracks are committed with `src/audio/music-manifest.json`, so CI never
 renders. After editing a score, run `pnpm --filter @jackioh/web gen:music` on a machine with
@@ -1434,15 +1458,15 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   `src/audio/music-cards.json`, and the music system needs no change for it. No card plays a theme (R822000).
   A Legendary's or Mythic's intro is also its play sting (R3332002): with dynamic music off or the music at zero, its
   first `MUSIC_STING_S` play on the effects bus instead, and the shared `entrance` sting plays only for one with no intro.
-- A card's intro (R1352) is a score in `tracks.mjs`'s `INTRO_CARDS`: the card's facts as the catalog printed them and
+- A card's intro (R1352, R5827000) is a score in `scripts/music/intros/`'s `INTRO_CARDS`: the card's facts as the catalog printed them, its `family` and
   its `tune`, from which `introSpec` derives the rest (key, tempo, meter, motif and answer from the id; instruments,
-  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). R2722000 makes it an orchestral
-  fanfare: a riser into the first downbeat, a Mythic's own motif (brass and choir, picked by its id), the melody under
-  brass, tremolo strings, trombone and an orchestra hit, and an ending held to the bar line, all FluidR3's (no other
-  SoundFont). A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
+  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). Each family builds it in an idiom
+  of its own, its forces, opening and ending listed in R5825000 (the shared orchestral fanfare of R2722000 survives
+  only in the epic station's family), its music ending on a bar line (R631), all FluidR3's (no other SoundFont).
+  `scripts/music/intros/README.md` says how to add a family. A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
   with a 1.2 s faded tail (`tail`, `post.fadeOutS`), its loudness measured over the file it keeps
   (`post.loudnessOverFile`); a track without those fields renders exactly as before. A Legendary or Mythic added to a
-  set that ships needs its `INTRO_CARDS` row, its `intro` in `music-cards.json`, a render and a license row:
+  set that ships needs its row in `intros/cards/<family>.mjs`, its `intro` in `music-cards.json`, a render and a license row:
   `music-assets.test.ts` refuses a shipped one without them.
 
 ## Regenerating the voice lines
@@ -1451,7 +1475,9 @@ Every card's sounds are in `src/audio/card-audio.json5` (R655), a JSON5 file edi
 header explains it: a `voices` bank, an `effects` bank (a procedural recipe from `sfx.ts` at its own
 `pitch` and `gain`, which renders nothing), and `cards`, in catalog order with each card's name in a
 comment beside its id, where each hook (`play`, `attack`, `death`, `cast`, `trigger`, and R5188000's
-recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`; `CARD_HOOKS` in
+recurring `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt` and `hit`, and R5189001's
+recurring `onPlayHook`, `whenAttacks`, `afterAttack`, `afterAttacked`, `allyAttacked`, `allyAttack`,
+`startOfGame`, `entersHand` and `delayed`, each sounding at its `hookResolving`; `CARD_HOOKS` in
 `constants.ts`) gives a voice line (its `voice`), an `effect` (or a list of effects, played in order,
 each `EFFECT_SEQUENCE_GAP_MS` after the last ends), or both — a `trigger` (R1088) gives a voice for a
 non-empty list of lines, one of which plays when the runner starts the `summoned` entry the card
@@ -1461,27 +1487,36 @@ lines speak are not in it: they are each card's `voice` and the portraits' `emot
 `crates/cards/card-text.yaml` (#2498), which `cargo test -p jackioh-tools --test export_card_text`
 writes into `src/audio/voice-text.json`. `voiceData.ts` joins the two (`withVoiceText`), checks them
 at load and names the path of any mistake. The voice files are generated from its lines and
-committed, so CI never runs a synthesizer. Each voice names its backend (R501): Core's voices are
-macOS `say` (the default), and the Classic and Classic+ voices are `backend: "sapi"`, Windows SAPI
-(`System.Speech`, the "Microsoft David Desktop" and "Microsoft Zira Desktop" voices) shaped by
-`ffmpeg`: trimmed, pitched by the voice's `semitones`, colored by its `filter` chain, peak-normalized
-and encoded to the same mono AAC at 22050 Hz and about 32 kbps. After editing a line or a voice, run
-`pnpm --filter @jackioh/web gen:voice` on a Mac for `say` voices, or on Windows or WSL (it finds
-`/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`) with `ffmpeg` and `ffprobe` on the
-`PATH` for SAPI voices; with neither it exits 2. It renders only the keys whose input hash changed
-and whose backend this machine has, reports a stale key of the other backend as needing it, deletes
-orphan files, rewrites `src/audio/voice-manifest.json`, and fails if the set passes
-`VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 MiB since R3596000, 16 MiB since R1884000, 12 MiB since R1448; 6 MiB from R501) or a line runs past 4 s. `--only <defId>` limits it to one card
-and `--force` renders everything this machine can again (legacy `say` voices such as Fred are not
-byte-deterministic, so expect a large diff). Commit the manifest together with `public/audio/voice/`.
-With neither machine at hand, push a commit whose message holds `[gen:voice]` (or run the `voice`
-workflow by hand): GitHub's macOS runner renders the `say` lines and its Windows runner the SAPI ones,
-each committing what it rendered back to the branch, and a Linux job runs `--check` on the result
-(`.github/workflows/voice.yml`, R1448).
+committed, so CI never runs a synthesizer. Each voice names its backend (R501, R5526000). Every
+voice in the bank is `backend: "kokoro"`: Kokoro-82M (Apache-2.0, `assets/voice/SOURCES.md`), a
+`blend` of at least two of its English voice packs by whole weights summing to 100 (never one pack
+alone, never `af_sky`), an `accent` (`us` or `uk`), a `speed`, a pitch shift in `semitones` and an
+ffmpeg `filter` chain. `scripts/kokoro-speak.py` speaks each line; `gen-voice.mjs` trims, pitches and
+filters it, levels it to -20 LUFS (its peak at most -2 dBFS), speeds a line past 3.85 s up to fit, and
+encodes it to mono AAC at 22050 Hz and about 32 kbps. A sound word the phonemizer would spell out
+("Bzzt") is spoken as `scripts/kokoro-spoken.json5`'s phonemes. The renderer keeps its first two
+backends, macOS `say` (the default when a voice names none) and Windows SAPI (`backend: "sapi"`,
+`System.Speech` shaped by `ffmpeg`), which no shipped voice uses. After editing a line or a voice, run
+`pnpm --filter @jackioh/web gen:voice` on any OS with ffmpeg and a Python 3.10 to 3.12 that has
+`scripts/kokoro-requirements.txt` (`JACKIOH_KOKORO_PYTHON` names one off the `PATH`); with no
+synthesizer at all it exits 2. A whole re-render takes about 45 minutes on a laptop's CPU. It
+renders only the keys whose input hash changed and whose backend this machine has, reports a stale
+key of another backend as needing it, deletes orphan files, rewrites `src/audio/voice-manifest.json`
+(each file's hash, its bytes and its length in `ms`, read from its MP4 header), and fails if the set
+passes `VOICE_BUDGET_BYTES` (37 MiB since R5222002, 32 MiB since R5188001, 24 MiB since R3596000, 16 MiB since R1884000, 12 MiB since R1448; 6 MiB from R501) or a line runs past 4 s. `--only <defId>` limits it to one card,
+`--force` renders everything this machine can again, and `--masters <dir>` also writes each Kokoro line
+it renders as a 16-bit 24 kHz WAV in that directory, which is never committed. Commit the manifest
+together with `public/audio/voice/`. With no synthesizer at hand, push a commit whose message holds
+`[gen:voice]` (or run the `voice` workflow by hand): GitHub's macOS runner renders any `say` lines,
+its Windows runner any SAPI ones and a Linux runner the Kokoro ones, each committing what it rendered
+back to the branch, and a Linux job runs `--check` on the result (`.github/workflows/voice.yml`,
+R1448, R5526000).
 `node apps/web/scripts/gen-voice.mjs --check` needs no synthesizer, runs on any OS and is what the
-asset test calls; `--catalog <file>` checks the lines against another catalog. A line must stay
+asset test calls; it also holds each voice's recipe to the rules above and each entry's `ms` to its
+file's header; `--catalog <file>` checks the lines against another catalog. A line must stay
 flavour text: `voice-lines.test.ts` enforces the word limits (four words for every line added since
-`census-baseline.json`, R5188001) and bans rules words. At runtime a file
+`census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
+word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
 pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a

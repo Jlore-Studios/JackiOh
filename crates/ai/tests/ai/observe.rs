@@ -1,15 +1,10 @@
-//! What the AI may know (SPEC §9.9, R185; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B9–B12; docs/v0.3.0/README.md V11).
+//! What the AI may know (SPEC §9.9, R185; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B9–B12; docs/v0.3.0/SURFACE.md §0, V11).
 //!
-//! `redact(state, seat)` is the only code that reads a true state, and `determinize` turns what it
-//! leaves into one concrete world. The proofs here are all observable: two true states that differ
-//! only in what the seat cannot see redact to the same hash and give the same decision; a
-//! determinized world shows the seat exactly the view the true state shows it; and every card the
-//! seat can read comes through a determinization untouched.
-//!
-//! The fixed pair (B9, B11) is the one the design names: p2's hand #2 Speciesist and #11 Tempo Timmy
-//! against #53 Reno and #20 Pointmaster, a face-down #41 Sheepish against a face-down #60 Bear
-//! Honeypot. The mutation property generalises it to random mutations of random real games: with no
-//! property-test crate in the workspace (SURFACE §2), its 150 cases run from a seeded `Rng`.
+//! `redact(state, seat)` is the only code that reads a true state; `determinize` turns what it leaves
+//! into one concrete world. This file owns the redaction's proofs, which the `redact_*` files name: states
+//! differing only in what the seat cannot see redact to one hash and one decision; a determinized world
+//! shows the seat its true view; every readable card comes through untouched. The mutation property
+//! generalises the fixed pair (B9, B11) to random real games: 150 cases from a seeded `Rng` (SURFACE §2).
 
 use std::sync::OnceLock;
 
@@ -66,7 +61,6 @@ fn build(seed: &str, p2: Value, p1: Value) -> GameState {
         .clone()
 }
 
-/// A and B differ only in what p1 cannot see: p2's hidden cards, p1's library order and the seed.
 fn pair() -> (GameState, GameState) {
     let a = build("observe-a", p2_a(), p1_side());
     let mut b = clone(&build("observe-b", p2_b(), p1_side()));
@@ -78,7 +72,6 @@ fn ids_of(cards: &[CardInstance]) -> Vec<String> {
     cards.iter().map(|card| card.id.clone()).collect()
 }
 
-/// The seat-visible fields B12 says a determinization leaves alone.
 fn readable(card: &CardInstance) -> Value {
     json!({
         "id": card.id,
@@ -96,12 +89,9 @@ fn is_hidden_backrow(state: &GameState, card: &CardInstance, seat: PlayerId) -> 
         && def_of(Some(state), &card.def_id).type_ != CardType::FieldSpell
 }
 
-/// B9's mutation: rewrite everything `seat` may not know and nothing else. The opponent's hand and
-/// library get new identities, Radiant flags and order; a backrow card the seat cannot read gets another
-/// Trap (another card of the pool, if it is no Trap) that shows the same cost (R351, #85's own included)
-/// and leaves the seat's view unchanged, and an opponent's hidden backrow card's play counts move with it
-/// (R4804000); the seat's own library is reordered; seed, cursor and the nonce log are replaced, and the
-/// id counter moves up (R4824000).
+/// B9's mutation: rewrite what `seat` may not know and nothing else: the opponent's hand and library,
+/// an unreadable backrow card (another Trap of the same shown cost, R351, its play counts moving with
+/// it, R4804000), the seat's library order, seed, cursor, nonce log and the id counter, up (R4824000).
 fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     let mut out = clone(state);
     let mut rng = create_rng(&format!("observe-mutate:{seed}"), 0);
@@ -123,10 +113,8 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
             if !is_hidden_backrow(state, &card, seat) {
                 continue;
             }
-            // R403, R602: a face-down trap with no reveal condition is live, so a trap of the same cost
-            // can still change what the seat reads off the board (an aura over its units; C #88 Siphon
-            // Squad's sleeps until it is revealed, R1149000). That is not hidden from it, so the swap
-            // must leave the seat's view as it was.
+            // R403, R602: a face-down trap with no reveal condition is live, so a same-cost swap can still
+            // change what the seat reads (C #88 Siphon Squad's aura sleeps, R1149000).
             let shown = effective_cost(&out, &card, Default::default());
             let original = card.def_id.clone();
             let seen = view_without_events(&out, seat);
@@ -176,12 +164,10 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     out.seed = format!("observe-mutated-{seed}");
     out.rng_cursor = rng.int(10_000) as u32;
     out.applied = Vec::new();
-    // R4824000: ids minted where the seat cannot see move the counter, and only up.
     out.next_id += 1 + rng.int(10) as u32;
     out
 }
 
-/// One count less of `key`; a count reaching 0 is removed (`redact`'s own, R4804000).
 fn take_one<K: std::hash::Hash + Eq>(counts: &mut IndexMap<K, i32>, key: &K) {
     match counts.get_mut(key) {
         Some(count) if *count > 1 => *count -= 1,
@@ -192,8 +178,7 @@ fn take_one<K: std::hash::Hash + Eq>(counts: &mut IndexMap<K, i32>, key: &K) {
     }
 }
 
-/// R4804000: in a world where the opponent's hidden backrow card is `picked`, their counts hold
-/// `picked`'s tags, set and type where they held the card's (`redact`'s reading, run backwards).
+/// R4804000: with the opponent's hidden backrow card `picked`, their counts hold its tags, set and type.
 fn recount_face_down_play(out: &mut GameState, opp: PlayerId, card: &CardInstance, picked: &str) {
     let mut now = card.clone();
     now.def_id = picked.to_string();
@@ -236,10 +221,7 @@ fn recount_face_down_play(out: &mut GameState, opp: PlayerId, card: &CardInstanc
     }
 }
 
-/// viewFor without its event tail, which B10 exempts, and without the match-made definitions only that
-/// tail names (R243 copies a definition beside any id the view names, its events' included): a state
-/// read just after a Fuse names the ingredient its event reported, and a redaction, which keeps no
-/// events, does not.
+/// viewFor without its event tail (B10) and the match-made definitions only that tail names (R243).
 fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     fn named(value: &Value, out: &mut IndexSet<String>) {
         match value {
@@ -267,7 +249,6 @@ fn view_without_events(state: &GameState, seat: PlayerId) -> Value {
     view
 }
 
-/// Real mid-game states for the property and for B10 (ids minted by createGame, both seats valid).
 fn real_states() -> &'static [GameState] {
     static REAL_STATES: OnceLock<Vec<GameState>> = OnceLock::new();
     REAL_STATES.get_or_init(|| {
@@ -313,8 +294,7 @@ mod redact_b9 {
         assert_eq!(serde_json::to_string(&a).expect("serializable"), before);
     }
 
-    /// R1956001: the opponent's Created cards' generators, a hidden hand card's among them, are no
-    /// seat's to read, and redact drops them; the seat's own stay, as its view names them
+    /// R1956001: the opponent's Created cards' generators are no seat's to read.
     #[test]
     fn r1956001_redact_keeps_the_seats_own_generators_and_drops_the_opponents() {
         let (a, _) = pair();
@@ -332,8 +312,7 @@ mod redact_b9 {
         );
     }
 
-    /// R4672001: the Created cards' makers are the game record's alone, the seat's own cards' among them,
-    /// and redact drops every one
+    /// R4672001: the Created cards' makers are the game record's alone: redact drops every one
     #[test]
     fn r4672001_redact_drops_every_maker() {
         let (a, _) = pair();
@@ -493,8 +472,7 @@ mod redact_b9 {
         );
     }
 
-    /// R2739000: the seat's view counts the cards of this Choose one out of a public graveyard, so the
-    /// redaction keeps that many blank options and none of what they were.
+    /// R2739000: a Choose one's options out of a public graveyard too.
     #[test]
     fn r185_r2739000_b9_the_opponents_open_prompt_reaches_the_seat_as_its_count_of_blank_options() {
         jackioh_cards::register_all();
@@ -581,12 +559,12 @@ mod redact_b9 {
         );
     }
 
-    /// R266 B9: a sealed answer owed behind the seat's own paused resolution reaches it as keeping everything
+    /// R266 B9.
     #[test]
     fn r266_b9_a_sealed_answer_owed_behind_the_seats_own_paused_resolution_reaches_it_as_keeping_everything()
     {
-        // A cast-on-draw Spell that asks its caster (no Core one asks, so a fixture): p1's replacement
-        // draw casts it, and p2's sealed answer waits in setup's owed item until p1 answers (R224, R265).
+        // A cast-on-draw Spell that asks its caster (a fixture): p1's replacement draw casts it; p2's
+        // sealed answer waits in setup's owed item (R224, R265).
         jackioh_cards::register_all();
         let asking = "ai-r266-cod-asks";
         let script = Script {
@@ -675,7 +653,7 @@ mod redact_b9 {
         );
     }
 
-    /// R185 B9: a card in the seat's own library that was minted for the opponent's deck (R73) is hidden too
+    /// R185 B9, R73.
     #[test]
     fn r185_b9_a_card_in_the_seats_own_library_that_was_minted_for_the_opponents_deck_r73_is_hidden_too() {
         let mut state = clone(&real_game("observe-r73"));
@@ -709,12 +687,54 @@ mod redact_b9 {
         }
     }
 
+    /// R5344009: a card of the opponent's deck the seat stole (R12) and then openly put in its library
+    /// (R311) is read as its record shows it, so a determinized world lists it as the view does; one
+    /// still the opponent's stays hidden (R73).
+    #[test]
+    fn r5344009_a_card_of_the_opponents_deck_the_seat_made_its_own_and_put_in_openly_reads_as_its_view_shows_it()
+     {
+        let base = clone(&real_game("observe-r5344009"));
+        let in_seats_library = |made_its_own: bool| {
+            let mut state = clone(&base);
+            let mut card = state.players[PlayerId::P2].library.remove(0);
+            card.zone = Zone::Library { player: AI };
+            if made_its_own {
+                card.owner = AI;
+                card.controller = AI;
+            }
+            jackioh_engine::own_library::show_to_owner(&mut card);
+            let id = card.id.clone();
+            state.players[AI].library.push(card);
+            (state, id)
+        };
+
+        let (state, id) = in_seats_library(true);
+        assert!(
+            !hidden_instance_ids(&state, AI).contains(&id),
+            "{id} is the seat's, shown to it"
+        );
+        let public = redact(&state, AI);
+        let def_id = card_by_id(&state, &id).map(|card| card.def_id.clone());
+        assert_eq!(card_by_id(&public, &id).map(|card| card.def_id.clone()), def_id);
+        let world = det(&public, AI, &mut create_rng("observe-r5344009", 0));
+        assert_eq!(
+            view_without_events(&world, AI)["you"]["ownLibrary"],
+            view_without_events(&state, AI)["you"]["ownLibrary"]
+        );
+
+        let (theirs, id) = in_seats_library(false);
+        assert!(
+            hidden_instance_ids(&theirs, AI).contains(&id),
+            "{id} is still the opponent's"
+        );
+    }
+
     #[test]
     fn r312_a_card_in_the_seats_own_library_it_was_never_shown_is_hidden_so_what_it_is_cannot_move_a_decision()
      {
         let mut a = clone(&real_game("observe-r312"));
-        // #83's library replacements (or a library #87 swapped away and back), reduced to two cards:
-        // p1 was never shown them, so its own `viewFor` counts them unknown (R312) and so must the AI.
+        // #83's library replacements (or #87's swap away and back), cut to two cards: p1 was never shown
+        // them, so its `viewFor` counts them unknown (R312), and so must the AI.
         let replaced: Vec<String> = a.players[AI]
             .library
             .iter()
@@ -859,7 +879,7 @@ mod determinize_loses_nothing_the_seat_can_see_b10 {
         assert!(states.iter().filter(|state| state.result.is_none()).count() > 20);
         for (at, state) in states.iter().enumerate() {
             // R434: a finished game's view shows the opponent's hand in full, which a redaction cannot
-            // keep. No seat is to act in one, so the AI never determinizes it.
+            // keep; no seat acts in one, so it is never determinized.
             if state.result.is_some() {
                 continue;
             }
@@ -927,8 +947,7 @@ mod decide_cannot_see_hidden_cards_b11 {
 mod lethal_hint_r2102000 {
     use super::*;
 
-    /// R2102000: the lethal hint gives one answer for random mutations of real states, asked for the
-    /// seat whose main phase it is
+    /// R2102000: the answer is the seat to move's.
     #[test]
     fn r2102000_the_lethal_hint_gives_one_answer_for_random_mutations_of_real_states() {
         let candidates: Vec<&GameState> = real_states()
@@ -953,7 +972,7 @@ mod lethal_hint_r2102000 {
 mod determinize_b12 {
     use super::*;
 
-    /// R2691000: a card of `seat`'s own library reads as its owner was shown it, unless its own prompt offers it.
+    /// R2691000: a card of `seat`'s own library reads as its owner was shown it, unless its prompt offers it.
     fn shown_to(state: &GameState, card: &CardInstance, seat: PlayerId) -> CardInstance {
         let mut shown = card.clone();
         let offered = state.pending.as_ref().is_some_and(|pending| {
@@ -1018,7 +1037,7 @@ mod determinize_b12 {
         }
     }
 
-    /// R380 B12: every hidden card gets a real non-token def of any set; opponent samples are distinct and unseen; face-down ones are traps
+    /// R380 B12.
     #[test]
     fn r380_b12_every_hidden_card_gets_a_real_non_token_def_of_any_set_opponent_samples_are_distinct_and_unseen_face_down_ones_are_traps()
      {
@@ -1064,15 +1083,14 @@ mod determinize_b12 {
         }
     }
 
-    /// R762 B12: each face-down card takes an unseen trap of the cost it shows; with none of that cost left, the sampler falls back to the trap pool
+    /// R762 B12.
     #[test]
     fn r762_b12_each_face_down_card_takes_an_unseen_trap_of_the_cost_it_shows_with_none_of_that_cost_left_the_sampler_falls_back_to_the_trap_pool()
      {
         jackioh_cards::register_all();
         let face_down = ["core-018", "core-041", "core-060", "core-071", "core-085"];
-        // Every card a hidden backrow card may be (a trap of any set, or a card that prints Cloaked,
-        // R783009: Cloaked Toe Cracker) is shown but four traps, so four unseen traps are left for
-        // five lanes.
+        // Every card a hidden backrow card may be (a trap of any set, or one that prints Cloaked, R783009:
+        // Cloaked Toe Cracker) is shown but four traps, leaving four unseen for five lanes.
         let unshown = ["core-018", "core-060", "core-071", "core-085"];
         let mut candidates = trap_pool();
         candidates.extend(jackioh_engine::alt_play::printed_cloaked_def_ids());
@@ -1108,7 +1126,6 @@ mod determinize_b12 {
                 )
             })
             .collect();
-        // Core #85 Unlicensed Experimentation costs (3) since issue #3136 (it was (2)).
         assert_eq!(costs, vec![1, 1, 1, 1, 3]);
 
         for k in 0..20 {
@@ -1244,7 +1261,7 @@ mod determinize_b12 {
         assert!(hands.len() > 1);
     }
 
-    /// B12: a hidden hand or library slot never samples an excluded card (#98's memory, R43)
+    /// B12, R43: #98's memory.
     #[test]
     fn b12_a_hidden_hand_or_library_slot_never_samples_an_excluded_card_98s_memory_r43() {
         let state = dealt_game("observe-b12-exclude");
@@ -1276,8 +1293,7 @@ mod determinize_b12 {
 mod r923_placeholder_carries_no_granted_tag {
     use super::*;
 
-    /// MD-B15, R923: a granted tag is read by rules, so a placeholder — which stands in for a
-    /// card the seat cannot read — carries none.
+    /// MD-B15, R923: rules read a granted tag, so a placeholder has none
     #[test]
     fn r923_a_placeholder_carries_no_granted_tag() {
         let (mut a, _) = pair();
@@ -1299,9 +1315,8 @@ mod r923_placeholder_carries_no_granted_tag {
 mod r1176000_placeholder_is_not_in_chinese {
     use super::*;
 
-    /// R1176000: a card in Chinese is CN, and whether a hidden card is in Chinese goes with its face
-    /// (R1301), so a placeholder is not in Chinese: translating the cards a seat cannot read changes
-    /// nothing it may know.
+    /// R1176000: whether a hidden card is in Chinese goes with its face (R1301), so a placeholder is not:
+    /// translating cards a seat cannot read changes nothing it may know.
     #[test]
     fn r1176000_a_placeholder_is_not_in_chinese() {
         let (mut a, _) = pair();
@@ -1324,8 +1339,7 @@ mod r1181003_placeholder_names_no_embiggened_price {
     use super::*;
 
     /// R1181003: the price of an embiggen card's Embiggened version alone (Meditative+ #23 Enormous
-    /// Elderberry's (0)) is the card's, so a placeholder carries none: which hidden cards the
-    /// Elderberry added is nothing the seat may know.
+    /// Elderberry's (0)) is the card's.
     #[test]
     fn r1181003_a_placeholder_names_no_embiggened_price() {
         let (mut a, _) = pair();
@@ -1349,9 +1363,7 @@ mod r1181003_placeholder_names_no_embiggened_price {
 mod r4350000_placeholder_names_no_embiggen_premium {
     use super::*;
 
-    /// R4350000, R185: an embiggen card's no-premium mark (Meditative+ #23 Enormous Elderberry's "no
-    /// extra mana") is the card's, so a placeholder carries none: which hidden cards the Elderberry
-    /// added is nothing the seat may know.
+    /// R4350000, R185: an embiggen card's no-premium mark (Elderberry's "no extra mana") is the card's.
     #[test]
     fn r4350000_a_placeholder_carries_no_embiggen_premium_mark() {
         let (mut a, _) = pair();
@@ -1372,14 +1384,9 @@ mod r4350000_placeholder_names_no_embiggen_premium {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// R2691000: the seat's own library as its owner was shown it
-// ---------------------------------------------------------------------------------------------
-
 mod r2691000_own_library_as_its_owner_was_shown {
     use super::*;
 
-    /// The instance ids `seat`'s own open prompt offers.
     fn offered_to(state: &GameState, seat: PlayerId) -> Vec<String> {
         state
             .pending
@@ -1398,9 +1405,8 @@ mod r2691000_own_library_as_its_owner_was_shown {
             .unwrap_or_default()
     }
 
-    /// R2691000: a card of the seat's own library changed after it went in redacts to the face its
-    /// owner was shown; one shown Radiant as it went in (a Radiant Created copy shuffled in openly)
-    /// stays so.
+    /// R2691000: a card changed after it went in; one shown Radiant as it went in (a Created copy shuffled
+    /// in) stays so.
     #[test]
     fn r2691000_a_known_own_library_card_redacts_to_the_face_its_owner_was_shown() {
         let mut a = clone(&real_game("observe-r2691000"));
@@ -1413,7 +1419,6 @@ mod r2691000_own_library_as_its_owner_was_shown {
                 def_id: card.def_id.clone(),
                 radiant: false,
             });
-            // A discount, made inside the library.
             card.cost_mod = -1;
         }
         {
@@ -1426,7 +1431,6 @@ mod r2691000_own_library_as_its_owner_was_shown {
             });
         }
         let mut b = clone(&a);
-        // #42's roll, made inside the library: the record stays as it was.
         find_instance_mut(&mut b, &secret)
             .expect("the secret card")
             .radiant = true;
@@ -1449,12 +1453,10 @@ mod r2691000_own_library_as_its_owner_was_shown {
         assert_eq!(kept.known_as.as_ref().map(|known| known.radiant), Some(true));
     }
 
-    /// R2691000: after Selective Breeding (#42) resolves, the AI's decision on a fixed seed is the same whatever
-    /// its rolls made Radiant in the AI's own library.
+    /// R2691000: Selective Breeding (#42)'s rolls in the AI's own library, on a fixed seed.
     #[test]
     fn r2691000_after_selective_breeding_the_ais_decision_is_the_same_whatever_its_rolls_made_radiant() {
         jackioh_cards::register_all();
-        // #25 costs 4, so Selective Breeding exiles none of them; Stockpile's draws then read their faces.
         let library = vec!["core-025"; 20];
         let mut s = scenario(json!({
             "seed": "observe-r2691000-selective-breeding",
@@ -1497,8 +1499,7 @@ mod r2691000_own_library_as_its_owner_was_shown {
         );
     }
 
-    /// R2691000, §10.8: a card the seat's own prompt reveals out of its library (#51) keeps the face the
-    /// prompt shows it; one the prompt does not offer reads as its owner was shown it.
+    /// R2691000, §10.8: #51's prompt; a card it does not offer reads as its owner was shown it.
     #[test]
     fn r2691000_a_library_card_the_seats_own_prompt_offers_keeps_the_face_the_prompt_shows() {
         jackioh_cards::register_all();

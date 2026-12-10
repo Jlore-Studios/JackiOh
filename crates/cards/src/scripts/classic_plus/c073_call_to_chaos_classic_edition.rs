@@ -1,13 +1,4 @@
-//! C+ #73 Call to Chaos (Classic+ Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436). (4) Spell, Call
-//! to Chaos, Legendary.
-//!   Base:    "One random effect: Add 5 random Fruits to your hand, which cost (0); add 3 random Books to
-//!            your hand, which cost (0); destroy all enemy permanents; add 3 random Classic cards to your
-//!            hand, which cost (0); Buff every card in your hand and deck twice; fuse a random card
-//!            into each card in your deck, each keeping its cost; Nerf every card on your opponent's
-//!            field and in their hand three times; summon a Classic Golem; replace your deck with random
-//!            Call to Chaos cards, which cost (0); cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
+//! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436).
 //! Core #95's subsystem with this edition's table (`CHAOS_PLUS_EFFECTS`): the roll, the announcement both
 //! players read (R436), the chain cap counting casts of either edition (R28) and the order the Radiant's
 //! three resolve in (R423) are the one rule both editions share.
@@ -16,47 +7,42 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-073";
 
-pub fn script() -> CardScripts {
-    // §8.7: "One random effect" of the ten.
-    let base = Script {
-        cry: Some(hook(|_ctx| {
+/// R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_PLUS_EFFECTS),
+                radiant: Some(radiant),
+                table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
-
-    // §8.7, R423: three different random effects of the ten, resolved in the order the list writes them.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_PLUS_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
-// BUILD M9 Classic+ row C+ 73 (R382, R386, R23, R387, R97, R177, R311, R179).
+pub fn script() -> CardScripts {
+    rolling(subsystems::CHAOS_PLUS_EFFECTS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_PLUS_EFFECTS_BEFORE_5700)
+}
+
+// R382, R386, R23, R387, R97, R177, R311, R179.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CHAOS: &str = "classicplus-073";
     const CORE_CHAOS: &str = "core-095";
     const MEDITATIVE_CHAOS: &str = "meditative-095";
-    /// The "Call to Chaos" pool: every edition, #95, this card, M #95, Stinkyscape #150 and #151 (#1884),
-    /// Training Grounds #39 (#2204, R2200004) and Stinkyscape+ #142 (#3573) (§8.7 row 73, R1240, R1420).
+    /// The "Call to Chaos" pool: every edition (§8.7 row 73, R1240, R1420, R2200004).
     const EDITIONS: [&str; 8] = [
         CORE_CHAOS,
         CHAOS,
@@ -68,23 +54,17 @@ mod tests {
         "felinorsvshumans-100",
     ];
     const GOLEM: &str = "classicplus-073-1";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
-    const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power: a Field Spell, Indestructible
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const HINDER: &str = "core-021"; // Hinder: a Spell, cast on draw; base face: discard 1 (R431)
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
+    const BEAR: &str = "core-060";
+    const TWINSPELL: &str = "core-079";
+    const HEROIC_POWER: &str = "core-098";
+    const BIG_FELINOR: &str = "core-043";
+    const HINDER: &str = "core-021"; // Hinder: cast on draw; base face discards 1 (R431)
 
     const SEED: &str = "chaos-plus";
     const CURSOR_SEARCH: u32 = 800;
 
-    use crate::js;
-
-    /// The names of the entries rolled at `cursor` of `seed`, with this card's table.
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
         let mut rng = Rng::new(seed, cursor);
         subsystems::roll_chaos_effects(&mut rng, radiant, Some(subsystems::CHAOS_PLUS_EFFECTS))
@@ -144,7 +124,6 @@ mod tests {
             .insert(subsystems::CHAOS_CHAIN_KEY.to_string(), json!(chain));
     }
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events().iter().filter(|event| event.event_type().as_str() == kind).map(js).collect()
     }
@@ -165,7 +144,6 @@ mod tests {
         s.events().iter().map(|event| event.event_type().as_str()).collect()
     }
 
-    /// −1 when absent; a negative `from` counts back from the end.
     fn index_of_from(order: &[&str], kind: &str, from: i64) -> i64 {
         let len = order.len() as i64;
         let start = (if from < 0 { (len + from).max(0) } else { from }) as usize;
@@ -225,17 +203,28 @@ mod tests {
         }
 
         #[test]
-        fn r380_2_10_adds_3_random_non_token_books_that_cost_0() {
+        fn r380_r5700052_2_10_fills_your_hand_with_random_non_token_books_that_cost_0() {
             crate::register_all();
             let s = chaos(Some("books"), Opts::default());
             let added = added_to(&s);
-            assert_eq!(added.len(), 3);
+            assert_eq!(added.len(), HAND_CAP as usize - 1, "the spare Vanilla stays");
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+            assert!(events_of(&s, "burned").is_empty());
             for card in &added {
                 let def = crate::card_def(&card.def_id);
                 assert!(def.tags.contains(&Tag::Book));
                 assert!(!def.token);
                 assert_eq!(card.cost_override, Some(0));
             }
+        }
+
+        #[test]
+        fn r767000_r5700052_the_script_kept_from_before_issue_5700_adds_3_books() {
+            crate::under_kept(CHAOS, script_before_5700(), || {
+                let s = chaos(Some("books"), Opts::default());
+                assert_eq!(added_to(&s).len(), 3);
+                assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!(["Add 3 random Books to your hand, which cost (0)"]));
+            });
         }
 
         #[test]
@@ -306,7 +295,6 @@ mod tests {
                 Opts { p1: Some(deck(json!([MENACE, TIMMY]))), p2: Some(json!({ "hand": [MENACE] })), ..Opts::default() },
             );
             let upgraded = events_of(&s, "upgraded");
-            // The Vanilla in hand and the two deck cards: two Upgrades each, every one of them a change.
             assert_eq!(upgraded.len(), 6);
             assert!(s.hand(P2).first().and_then(|card| card.tuning.clone()).is_none());
         }
@@ -442,7 +430,7 @@ mod tests {
             );
             assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(GOLEM.to_string()));
             let golem = s.unit(P1, 2).map(|unit| unit.id).unwrap_or_default();
-            s.expect_stats(golem.as_str(), json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(golem.as_str(), json!({ "attack": 8, "health": 8 }));
         }
 
         #[test]
@@ -484,8 +472,7 @@ mod tests {
         fn r70_r28_10_10_casts_a_random_call_to_chaos_of_any_edition_free_and_counted_as_a_play() {
             crate::register_all();
             let mut editions: IndexSet<String> = IndexSet::new();
-            // Which edition a recast picks is a roll of the pool, which a card joining it moves, so no fixed
-            // handful of games is known to reach all three: eight games, and on until every edition has cast.
+            // Which edition a recast picks is a roll of the pool, which a card joining it moves: eight games, and on until every edition has cast.
             for n in 0..SEED_SEARCH_BOUND {
                 if n >= 8 && editions.len() == EDITIONS.len() {
                     break;
@@ -502,8 +489,7 @@ mod tests {
                 });
                 s.state_mut().rng_cursor = cursor;
                 s.play(CHAOS, json!({}));
-                // The recast edition rolls an entry of its own, which may cast more cards (S+ #142's Jlockeed
-                // casts): the Call to Chaos cast is the one counted.
+                // The recast edition rolls its own entry, which may cast more: the Call to Chaos cast is the one counted.
                 let cast: Vec<Value> = events_of(&s, "cardPlayed")
                     .into_iter()
                     .skip(1)
@@ -534,7 +520,6 @@ mod tests {
             crate::register_all();
             let s = chaos(Some("recast"), Opts { chain: Some(CALL_TO_CHAOS_CHAIN_CAP - 1), ..Opts::default() });
             let played = events_of(&s, "cardPlayed");
-            // The played card, then one cast (link 20). Whatever that cast rolled, a further cast would be link 21.
             assert_eq!(played.len(), 2);
             let edition = played[1]["defId"].as_str().unwrap_or("");
             assert!(EDITIONS.contains(&edition));
@@ -600,6 +585,17 @@ mod tests {
         }
 
         #[test]
+        fn r5700052_its_books_entry_fills_the_hand_with_books_that_cost_0() {
+            crate::register_all();
+            let cursor = radiant_cursor_where(|names| names.join(",") == ["books", "destroy", "golem"].join(","));
+            let s = chaos(None, Opts { radiant_cursor: Some(cursor), ..Opts::default() });
+            assert_eq!(events_of(&s, "chaosRolled")[0]["effects"][0], json!("Fill your hand with random Books, which cost (0)"));
+            let added = added_to(&s);
+            assert_eq!(added.len(), HAND_CAP as usize - 1);
+            assert!(added.iter().all(|card| crate::card_def(&card.def_id).tags.contains(&Tag::Book) && card.cost_override == Some(0)));
+        }
+
+        #[test]
         fn r423_r87_the_recursion_resolves_where_it_falls_last_after_the_two_entries_before_it() {
             crate::register_all();
             let cursor = radiant_cursor_where(|names| names.len() == 3 && names[2] == "recast" && names.contains(&"golem"));
@@ -614,9 +610,7 @@ mod tests {
         #[test]
         fn r436_r87_the_recursion_finishes_in_one_pass_hinder_s_random_discard_pauses_nothing_and_nothing_runs_twice() {
             crate::register_all();
-            // The recursion, one link short of the cap, casts a base Core #95 that rolls "draw your whole
-            // deck": the deck's Hinder is cast and discards at random (R682, R431: no prompt), so the draw
-            // and the Golem run through with no prompt open (R113) and the chain lands once.
+            // One link short of the cap, a base Core #95 rolls "draw your whole deck": the deck's Hinder is cast and discards at random (R682, R431), so no prompt opens (R113) and the chain lands once.
             let mut found: Option<Scenario> = None;
             let mut cursor = 0;
             while cursor < CURSOR_SEARCH * 4 && found.is_none() {

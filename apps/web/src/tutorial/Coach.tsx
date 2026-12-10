@@ -128,9 +128,12 @@ function sameGeometry(a: Geometry, b: Geometry): boolean {
 function useCaughtUp(latest: CoachView, root: HTMLElement | null): CoachView | null {
   const [shown, setShown] = useState<CoachView | null>(null);
   const newest = useRef(latest);
-  newest.current = latest;
   const showing = useRef<CoachView | null>(null);
-  showing.current = shown;
+  // Synced in a layout effect, before the passive effect below reads them.
+  useLayoutEffect(() => {
+    newest.current = latest;
+    showing.current = shown;
+  });
 
   useEffect(() => {
     let live = true;
@@ -211,10 +214,8 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
 
   // Re-measure as cards animate or fan on hover; neither resizes a page-observable element.
   useLayoutEffect(() => {
-    if (!visible) {
-      setGeometry((prev) => (sameGeometry(prev, NO_GEOMETRY) ? prev : NO_GEOMETRY));
-      return;
-    }
+    // Hidden, the coach draws nothing; shown again, it measures here before the browser paints.
+    if (!visible) return;
     const ids = targetKey.length === 0 ? [] : targetKey.split(" ");
     const measure = (): void => {
       const prompt = byTestid(PROMPT_MODAL);
@@ -270,9 +271,10 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
   }, [visible, shown, targetKey, panel, expanded]);
 
   // Never move focus out of an open prompt or dialog.
+  // A bubble's ack is its script's, so it changes only with the display's key.
+  const wantsAck = display !== null && isBubble(display) && display.ack;
   useEffect(() => {
-    if (!visible || display === null) return;
-    const wantsAck = isBubble(display) && display.ack;
+    if (!visible) return;
     const active = document.activeElement;
     const kept = active instanceof Element && active.closest(FOCUS_KEEPERS) !== null;
     if (wantsAck && !kept) {
@@ -282,7 +284,7 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
     }
     refocus.current = false;
     // Only a new display moves focus, never a re-render of the same one.
-  }, [visible, key]);
+  }, [visible, key, wantsAck]);
 
   const answer = useCallback(() => {
     refocus.current = bubble.current?.contains(document.activeElement) === true;

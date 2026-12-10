@@ -1,6 +1,5 @@
-//! What `viewFor` hands each seat about cards it may not read (SPEC §9.1, §10.8, R33, R35, R60,
-//! R97, R119, R177, R222, R223, R224, R242, R243; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md lens L10).
-//! Test paths: SURFACE §4.1, §8.
+//! What `viewFor` hands each seat about cards it may not read (SPEC §9.1, §10.8, R33, R35, R60, R97, R119, R177,
+//! R222, R223, R224, R242, R243, R265; SURFACE §4.1, §8).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -9,9 +8,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::subsystems::hero_power::power_of;
 use jackioh_engine::testkit::*;
 
-/// A seed on which a base #95's one roll is "every card in your hand and library costs 2 less" in the game
-/// `game` builds from it (R28), searched at test time: the roll's place in the effect table moves whenever
-/// an effect joins it.
+/// A seed on which a base #95's one roll is the 2-less discount in the game `game` builds (R28); searched, as the roll's place in the effect table moves.
 fn discount_seed(game: impl Fn(&str) -> Scenario) -> String {
     let label = jackioh_engine::subsystems::CHAOS_EFFECTS
         .iter()
@@ -30,7 +27,6 @@ fn discount_seed(game: impl Fn(&str) -> Scenario) -> String {
     })
 }
 
-/// viewFor's R97 sentinel.
 const HIDDEN: &str = "hidden";
 
 const GARY: &str = "core-004";
@@ -40,8 +36,6 @@ const MENACE: &str = "core-019";
 const MATH_EQUATION: &str = "core-031";
 const SHEEPISH: &str = "core-041";
 const SPEK: &str = "core-048";
-/// Classic #39 Outbreak, a (4) Spell that targets any permanent: two Plague Counters, and an enemy
-/// card they cover its cost with is stolen.
 const OUTBREAK: &str = "classic-039";
 const TWINSPELL: &str = "core-079";
 const SEVEN_SEVEN: &str = "core-025";
@@ -63,7 +57,6 @@ const GIFTED: &str = "core-064";
 const SORCERER: &str = "core-068";
 const MASK: &str = "core-065";
 const HONEYPOT: &str = "core-060";
-/// Classic #60 Pile On: "Recruit every permanent in your deck".
 const PILE_ON: &str = "classic-060";
 const CALL_TO_ARMS: &str = "core-069";
 const MOTHS: &str = "core-009";
@@ -74,15 +67,10 @@ const DREAM: &str = "core-023";
 const KNOCKOFF: &str = "core-028";
 
 fn events_of(view: &PlayerView, type_: GameEventType) -> Vec<GameEvent> {
-    view.events
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .cloned()
-        .collect()
+    view.events.iter().filter(|event| event.event_type() == type_).cloned().collect()
 }
 
-/// R1074000: the game as one duel of a Duos match sees it, both sides on Duos life (§13.4), where a
-/// hand card can leave by a pass (B20).
+/// R1074000: the game as one duel of a Duos match sees it, both sides on Duos life (§13.4), where a hand card can leave by a pass (B20).
 fn as_a_duel(s: &mut Scenario) {
     for player in PLAYER_IDS {
         s.state_mut().players[player].duos = Some(DuosLife {
@@ -129,7 +117,7 @@ mod r177_a_prompt_option_that_offers_a_face_down_card {
      {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test (#848).
             "seed": "hunt-l10-echo",
             "p1": { "hand": [TWINSPELL, OUTBREAK, STOCKPILE], "mana": 10, "library": [HIT_JOB, HIT_JOB] },
             "p2": {
@@ -148,22 +136,13 @@ mod r177_a_prompt_option_that_offers_a_face_down_card {
 
         s.play(TWINSPELL, json!({}));
         s.activate(TWINSPELL, json!({}));
-        s.play(
-            OUTBREAK,
-            json!({ "targets": [{ "pick": "instance", "instanceId": menace.id }] }),
-        );
+        s.play(OUTBREAK, json!({ "targets": [{ "pick": "instance", "instanceId": menace.id }] }));
 
-        // The Echo repeat asks again (§10.5 step 6, R81) and offers p2's two face-down traps.
+        // The Echo repeat asks again (R81) and offers p2's two face-down traps.
         let view = s.view("p1");
-        assert_eq!(
-            json_of(&view.opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
-        let pending = prompt_for_viewer(
-            view.pending.clone(),
-            "p1's Echo prompt",
-            "the Echo prompt should be p1's",
-        );
+        assert_eq!(json_of(&view.opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
+        let pending =
+            prompt_for_viewer(view.pending.clone(), "p1's Echo prompt", "the Echo prompt should be p1's");
         let trap_options: Vec<&PendingOption> = pending
             .options
             .iter()
@@ -199,25 +178,19 @@ mod r177_a_card_replaced_where_the_viewer_cannot_see_it {
             "p2": { "hand": [STOCKPILE], "library": [HIT_JOB] },
         }));
 
-        // Embiggened, the one face that reaches the board since #2179.
         s.play(TRANSMOGULATE, json!({ "embiggen": true }));
 
-        // p2's view: those three, the trap, and
-        // the Stockpile in p1's hand, which Transmogulate replaces too (R365).
-        let expect_hidden = PerPlayer {
-            p1: 3usize,
-            p2: 5usize,
-        };
+        // p2's view: those three, the trap, and p1's Stockpile, which Transmogulate replaces too (R365).
+        let expect_hidden = PerPlayer { p1: 3usize, p2: 5usize };
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let into_hidden: Vec<(String, String)> = events_of(&s.view(viewer), GameEventType::Transformed)
                 .into_iter()
                 .filter_map(|event| match event {
-                    GameEvent::Transformed {
-                        instance_id,
-                        from_def_id,
-                        new_instance_id,
-                        ..
-                    } if new_instance_id == HIDDEN => Some((instance_id, from_def_id)),
+                    GameEvent::Transformed { instance_id, from_def_id, new_instance_id, .. }
+                        if new_instance_id == HIDDEN =>
+                    {
+                        Some((instance_id, from_def_id))
+                    }
                     _ => None,
                 })
                 .collect();
@@ -237,7 +210,6 @@ mod r177_a_card_replaced_where_the_viewer_cannot_see_it {
 mod r177_a_cost_change_on_a_card_the_viewer_may_not_read {
     use super::*;
 
-    /// #93 at E, one card played, so end of turn runs E and D: two random hand cards cost 1 less.
     fn combo_index_game(held: &[&str]) -> Scenario {
         let mut hand = vec![SPEK];
         hand.extend_from_slice(held);
@@ -266,7 +238,7 @@ mod r177_a_cost_change_on_a_card_the_viewer_may_not_read {
         );
     }
 
-    /// A game on a seed whose #95 rolls "every card in your hand and library costs 2 less" (`discount_seed`).
+    /// A game on a seed whose #95 rolls the 2-less discount.
     fn chaos_discount_game(library: &[&str]) -> Scenario {
         let seed = discount_seed(|seed| discount_game_on(seed, library));
         discount_game_on(&seed, library)
@@ -306,44 +278,30 @@ mod r177_identities_an_event_carries_outside_its_redacted_fields {
             "p2": { "field": [GARY], "hand": [STOCKPILE], "library": [HIT_JOB, HIT_JOB] },
         }));
         let gary = must(s.unit("p2", 1), "p2's Gary");
-        let math = must(
-            s.hand("p1").into_iter().find(|card| card.def_id == MATH_EQUATION),
-            "p1's Math Equation",
-        );
+        let math =
+            must(s.hand("p1").into_iter().find(|card| card.def_id == MATH_EQUATION), "p1's Math Equation");
 
-        s.play(
-            &math,
-            json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }),
-        );
+        s.play(&math, json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }));
         s.expect_in_zone(&gary, "graveyard");
         s.end_turn();
         s.expect_in_zone(&math, "hand");
 
         let view = s.view("p2");
-        // The damage event already hides the Spell, since it now sits in p1's hand (R97)...
         let hit = must(
-            events_of(&view, GameEventType::Damage)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Damage {
-                        source_id, target_id, ..
-                    } if target_id == gary.id => Some(source_id),
-                    _ => None,
-                }),
+            events_of(&view, GameEventType::Damage).into_iter().find_map(|event| match event {
+                GameEvent::Damage { source_id, target_id, .. } if target_id == gary.id => Some(source_id),
+                _ => None,
+            }),
             "the damage event",
         );
         assert_eq!(hit.as_deref(), Some(HIDDEN));
         let death = must(
-            events_of(&view, GameEventType::Destroyed)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Destroyed {
-                        instance_id,
-                        killer_id,
-                        ..
-                    } if instance_id == gary.id => Some(killer_id),
-                    _ => None,
-                }),
+            events_of(&view, GameEventType::Destroyed).into_iter().find_map(|event| match event {
+                GameEvent::Destroyed { instance_id, killer_id, .. } if instance_id == gary.id => {
+                    Some(killer_id)
+                }
+                _ => None,
+            }),
             "Gary's destroyed event",
         );
         assert_eq!(death.as_deref(), Some(HIDDEN));
@@ -362,16 +320,10 @@ mod r177_a_card_that_ceased_to_exist_in_a_hidden_zone_stays_hidden_in_earlier_ev
             "p1": { "hand": [SHEEPISH, TRANSMOGULATE, STOCKPILE], "mana": 10, "library": [HIT_JOB, HIT_JOB] },
             "p2": { "hand": [STOCKPILE], "library": [HIT_JOB] },
         }));
-        let sheep = must(
-            s.hand("p1").into_iter().find(|card| card.def_id == SHEEPISH),
-            "p1's Sheepish",
-        );
+        let sheep = must(s.hand("p1").into_iter().find(|card| card.def_id == SHEEPISH), "p1's Sheepish");
 
         s.play(&sheep, json!({ "zone": 1 }));
-        assert_eq!(
-            json_of(&s.view("p2").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&s.view("p2").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
         assert!(!json_text(&s.view("p2")).contains(SHEEPISH));
 
         s.play(TRANSMOGULATE, json!({}));
@@ -380,22 +332,13 @@ mod r177_a_card_that_ceased_to_exist_in_a_hidden_zone_stays_hidden_in_earlier_ev
         let view = s.view("p2");
         let played = events_of(&view, GameEventType::CardPlayed)
             .into_iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::CardPlayed {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::CardPlayed { player: PlayerId::P1, .. }))
             .count();
         assert!(played >= 2);
         assert!(!json_text(&view).contains(SHEEPISH));
         assert!(!json_text(&view.events).contains(&format!("\"{}\"", sheep.id)));
     }
 
-    /// A game on a seed whose #95 rolls "every card in your hand and library costs 2 less" (`discount_seed`).
     fn chaos_then_transmogulate(library: &[&str]) -> Scenario {
         let seed = discount_seed(|seed| transmogulate_game_on(seed, library));
         transmogulate_game_on(&seed, library)
@@ -440,19 +383,13 @@ mod r177_a_hidden_hand_cards_buff {
             },
         }));
         let vanilla = must(s.unit("p2", 1), "p2's Mr. Vanilla");
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
         s.expect_in_zone(&vanilla, "graveyard");
         s
     }
 
     fn eater_of(s: &Scenario) -> CardInstance {
-        must(
-            s.hand("p2").into_iter().find(|card| card.def_id == CORPSE_EATER),
-            "p2's Eater",
-        )
+        must(s.hand("p2").into_iter().find(|card| card.def_id == CORPSE_EATER), "p2's Eater")
     }
 
     #[test]
@@ -461,12 +398,10 @@ mod r177_a_hidden_hand_cards_buff {
         let base = eater_game(false);
         let radiant = eater_game(true);
 
-        // Both Eaters fed on a 4/4: +4/+4 on the base face, double on the radiant one (§8 #89).
         assert_eq!(eater_of(&base).buffs, AttackHealth { attack: 4, health: 4 });
         assert_eq!(eater_of(&radiant).buffs, AttackHealth { attack: 8, health: 8 });
 
-        // p2's hand is a count to p1 (§10.8), and the size of a hidden card's buff is the card's: the
-        // event still plays its cue, and p1 cannot tell the two games apart.
+        // p2's hand is a count to p1 (§10.8), and a hidden card's buff size is the card's: p1 cannot tell the games apart.
         assert_eq!(
             json_of(&events_of(&base.view("p1"), GameEventType::Buffed)),
             json!([{ "type": "buffed", "instanceId": HIDDEN, "attack": 0, "health": 0 }])
@@ -504,8 +439,7 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
             let sheep = must(s.backrow("p1", 1), "p1's Sheepish");
             (s, sheep)
         };
-        // Transmogulate's pick for the trap is a random Legendary Trap of every set (R35, R380), and every
-        // Trap joining the pool moves it: search for a seed where it is #85 Unlicensed Experimentation.
+        // Transmogulate's trap pick is a random Legendary Trap of every set (R35, R380): search a seed where it is #85.
         let seed = seed_where("hunt-r3-transmog-trap", |seed| {
             let (mut s, _) = setup(seed);
             s.play(TRANSMOGULATE, json!({ "embiggen": true }));
@@ -513,41 +447,31 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
         });
         let (mut s, sheep) = setup(&seed);
 
-        // Embiggened, the one face that reaches the board since #2179.
         s.play(TRANSMOGULATE, json!({ "embiggen": true }));
         s.expect_in_zone(&sheep, "gone");
         let replacement = must(s.backrow("p1", 1), "the replacement trap");
         assert_eq!(replacement.def_id, UNLICENSED);
 
-        // p2 destroys p1's face-down replacement on its own turn (a Magic Jammed in p1's hand would have
-        // been replaced too, R365), and it reaches p1's public graveyard.
+        // p2 destroys p1's face-down replacement (a hand card would have been replaced too, R365); it reaches p1's public graveyard.
         if s.state().active == PlayerId::P1 {
             s.end_turn();
         }
-        s.play(
-            MAGIC_JAMMED,
-            json!({ "targets": [{ "pick": "instance", "instanceId": replacement.id }] }),
-        );
+        s.play(MAGIC_JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": replacement.id }] }));
         s.expect_in_zone(&replacement, "graveyard");
 
         let view = s.view("p2");
         assert!(!events_of(&view, GameEventType::Transformed).is_empty());
         assert!(!json_text(&view).contains(SHEEPISH));
         assert!(!json_text(&view.events).contains(&format!("\"{}\"", sheep.id)));
-        assert!(
-            events_of(&s.view("p1"), GameEventType::Transformed)
-                .iter()
-                .any(|event| matches!(
-                    event,
-                    GameEvent::Transformed { instance_id, from_def_id, .. }
-                        if *instance_id == sheep.id && from_def_id == SHEEPISH
-                ))
-        );
+        assert!(events_of(&s.view("p1"), GameEventType::Transformed).iter().any(|event| matches!(
+            event,
+            GameEvent::Transformed { instance_id, from_def_id, .. }
+                if *instance_id == sheep.id && from_def_id == SHEEPISH
+        )));
         assert!(!json_text(&s.view("p1").events).contains("hiddenFrom"));
     }
 
-    /// p1's one library card is replaced, then p2's Collateral Damage exiles the replacement into public
-    /// view (a card in p1's own hand would have been replaced too, R365).
+    /// p1's one library card is replaced, then p2's Collateral Damage exiles the replacement into public view.
     fn library_game(card: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": "hunt-r3-transmog-library",
@@ -559,10 +483,7 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
             s.end_turn();
         }
         let gary = must(s.unit("p2", 1), "p2's Gary");
-        s.play(
-            COLLATERAL,
-            json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }),
-        );
+        s.play(COLLATERAL, json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }));
         s
     }
 
@@ -578,8 +499,7 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
             b.pile("p1", "exile").first().map(|card| card.def_id.clone())
         );
 
-        // p1's library held a card neither player saw and that has ceased to exist (R35): two games that
-        // differ only in what it was look the same to both seats.
+        // p1's library held a card that has ceased to exist (R35): games differing only in it look the same to both.
         assert_eq!(b.view("p2"), a.view("p2"));
         assert_eq!(b.view("p1"), a.view("p1"));
     }
@@ -601,13 +521,9 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
         let with_immutable = immutable_library_game(json!({ "def": MENACE, "radiant": true }));
         let without = immutable_library_game(json!(STOCKPILE));
 
-        // "Other zones: any card from the pool, same counts": Immutable stays only on the board, where
-        // the Replace is a Transform (R23, §8 #83), so the library is replaced whole.
-        let library: Vec<String> = with_immutable
-            .pile("p1", "library")
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
+        // Immutable stays only on the board, where the Replace is a Transform (R23, §8 #83): the library is replaced whole.
+        let library: Vec<String> =
+            with_immutable.pile("p1", "library").into_iter().map(|card| card.def_id).collect();
         assert!(!library.contains(&MENACE.to_string()));
         assert_eq!(with_immutable.view("p2"), without.view("p2"));
     }
@@ -616,7 +532,6 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
 mod r177_a_number_the_view_carries_is_never_taken_by_a_hidden_card {
     use super::*;
 
-    /// A Rush Token dies (no Eater gain, R11), then p1 installs a modifier with Lunar Eclipse.
     fn modifier_game(p2_hand: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": "hunt-r3-seq",
@@ -624,15 +539,9 @@ mod r177_a_number_the_view_carries_is_never_taken_by_a_hidden_card {
             "p2": { "field": ["T-rush"], "hand": [p2_hand, STOCKPILE], "library": [HIT_JOB, HIT_JOB] },
         }));
         let token = must(s.unit("p2", 1), "p2's Rush Token");
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": token.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": token.id }] }));
         s.expect_in_zone(&token, "gone");
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         s
     }
 
@@ -642,7 +551,6 @@ mod r177_a_number_the_view_carries_is_never_taken_by_a_hidden_card {
         let eater = modifier_game(CORPSE_EATER);
         let plain = modifier_game(SEVEN_SEVEN);
 
-        // The token fed nothing (R11), so no `buffed` went out, and the hand is a count (§10.8).
         assert!(events_of(&eater.view("p1"), GameEventType::Buffed).is_empty());
         assert_eq!(eater.view("p1").you.modifiers.len(), 1);
         assert_eq!(eater.view("p1"), plain.view("p1"));
@@ -656,8 +564,7 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
     fn r177_r97_29_giga_and_26_glowy_jelly_bean_do_not_tell_the_opponent_which_hidden_hand_cards_were_already_radiant()
      {
         jackioh_cards::register_all();
-        // #29: "Every card in your hand becomes Radiant". Afterwards both hands are wholly Radiant, so
-        // the games differ only in the face p1's 4-mana 7/7 had while p2 could not read it.
+        // #29: both hands end wholly Radiant, so the games differ only in the face p1's 7/7 had.
         fn giga(radiant: bool) -> Scenario {
             let mut s = scenario(json!({
                 "seed": "hunt-r4-giga",
@@ -673,21 +580,14 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
         assert!(giga_radiant.hand("p1").iter().all(|card| card.radiant));
         indistinguishable(PlayerId::P2, &giga_base, &giga_radiant);
 
-        // #26: "Choose a card in your hand; it becomes Radiant". The same no-op on the chosen card.
         fn glowy(radiant: bool) -> Scenario {
             let mut s = scenario(json!({
                 "seed": "hunt-r4-glowy",
                 "p1": { "hand": [GLOWY, { "def": SEVEN_SEVEN, "radiant": radiant }, SPECIESIST], "mana": 10, "library": [HIT_JOB] },
                 "p2": { "hand": [STOCKPILE], "library": [HIT_JOB] },
             }));
-            let chosen = must(
-                s.hand("p1").into_iter().find(|card| card.def_id == SEVEN_SEVEN),
-                "p1's 7/7",
-            );
-            s.play(
-                GLOWY,
-                json!({ "targets": [{ "pick": "instance", "instanceId": chosen.id }] }),
-            );
+            let chosen = must(s.hand("p1").into_iter().find(|card| card.def_id == SEVEN_SEVEN), "p1's 7/7");
+            s.play(GLOWY, json!({ "targets": [{ "pick": "instance", "instanceId": chosen.id }] }));
             assert!(s.card(&chosen).radiant);
             s
         }
@@ -698,8 +598,7 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
     fn r177_r33_r97_r213_64_gifted_program_does_not_tell_the_opponent_that_a_face_down_trap_was_already_radiant()
      {
         jackioh_cards::register_all();
-        // The trap is p1's first card costing 1 or less this turn, so §10.5 step 3 makes it Radiant
-        // (R213). It lands face-down and Radiant in both games; only its face in hand differed.
+        // p1's first card costing 1 or less this turn, so §10.5 step 3 makes it Radiant (R213) in both games.
         fn game(radiant: bool) -> Scenario {
             let mut s = scenario(json!({
                 "seed": "hunt-r4-gifted",
@@ -718,10 +617,7 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
         let radiant = game(true);
         assert_eq!(base.backrow("p1", 2).map(|card| card.radiant), Some(true));
         assert_eq!(radiant.backrow("p1", 2).map(|card| card.radiant), Some(true));
-        assert_eq!(
-            json_of(&base.view("p2").opponent.backrow[1]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&base.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
         indistinguishable(PlayerId::P2, &base, &radiant);
     }
 }
@@ -729,10 +625,8 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
 mod r177_selective_breeding_radiant_roll_over_a_hidden_library {
     use super::*;
 
-    /// Selective Breeding exiles every
-    /// card that costs (2) or less (§8 #42, R831014), so the 7/7 is the card left; the Radiant face then
-    /// makes each remaining library card Radiant (a 100% roll). The two games differ only in whether
-    /// that one library card, which neither player can read (§9.1), was Radiant already.
+    /// Selective Breeding exiles every card costing (2) or less (§8 #42, R831014), leaving the 7/7, which the Radiant face
+    /// then makes Radiant; the games differ only in whether that unreadable library card (§9.1) was Radiant already.
     fn selective_breeding_game(left_card_radiant: bool) -> Scenario {
         let library: Vec<Value> = (0..8)
             .map(|at| {
@@ -767,9 +661,7 @@ mod r177_selective_breeding_radiant_roll_over_a_hidden_library {
         assert_eq!(faces(&base), vec![true]);
         assert_eq!(faces(&radiant), vec![true]);
 
-        // "Each card left in your deck becomes Radiant" (§8 #42): the already-Radiant card is rolled
-        // like any other, and a success on a card nobody may read is cued whether or not its flag
-        // changed (R177). A cue for the changed cards only lets both seats count the Radiant ones.
+        // The already-Radiant card is rolled like any other (§8 #42), and a success on an unreadable card is cued whether or not its flag changed (R177).
         indistinguishable(PlayerId::P2, &base, &radiant);
         indistinguishable(PlayerId::P1, &base, &radiant);
     }
@@ -778,10 +670,9 @@ mod r177_selective_breeding_radiant_roll_over_a_hidden_library {
 mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
     use super::*;
 
-    /// p1's Twisted Sorcerer swings for lethal at p2 (5 health); p2's lane-1 My Pawn cancels it and the AI
-    /// plays out p1's turn (R44). p2's turn starts inside that playout and Masochism Mask asks p2 (§8 #65),
-    /// so the trap window stops with a prompt open. The games differ only in p2's face-down lane-2 card.
-    /// p2 answers, then plays Lunar Eclipse, whose modifier both seats read with its id (R169).
+    /// p1's Twisted Sorcerer swings for lethal; p2's lane-1 My Pawn cancels it and the AI plays out p1's turn (R44).
+    /// p2's turn starts inside that playout and Masochism Mask asks p2 (§8 #65), so the trap window stops with a
+    /// prompt open; the games differ only in p2's face-down lane-2 card. p2 answers, then plays Lunar Eclipse (R169).
     fn pawn_game(lane_two: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r5-owed-window",
@@ -799,10 +690,7 @@ mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
         }));
         s.attack(SORCERER, "hero");
         s.answer(json!("lose 3"));
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p1" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
         s
     }
 
@@ -816,15 +704,11 @@ mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
         for s in [&two_pawns, &pawn_and_sheep, &pawn_and_honeypot] {
             assert_eq!(s.state().turn, 10);
             assert_eq!(s.state().active, PlayerId::P2);
-            assert_eq!(
-                json_of(&s.view("p1").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p1").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
             assert_eq!(s.view("p1").opponent.modifiers.len(), 1);
         }
 
-        // What p2's lane-2 face-down card is must not reach p1 (R33), not even through the number the
-        // counter hands the next modifier: R177's "no number the view carries is taken by a hidden card".
+        // p2's face-down card must not reach p1 (R33), even through the number the counter hands the next modifier (R177).
         indistinguishable(PlayerId::P1, &pawn_and_sheep, &two_pawns);
         indistinguishable(PlayerId::P1, &pawn_and_honeypot, &two_pawns);
     }
@@ -846,10 +730,8 @@ fn offered_to(s: &Scenario, viewer: PlayerId) -> Vec<String> {
 mod r222_97_zephyrs_dry_run_and_hidden_information {
     use super::*;
 
-    /// p1 casts Zephyrs against p2's 1/14 Moths, which no affordable printed attack kills, so a
-    /// candidate "clears the enemy board" (§10.7) only through what its text does. p2's lane-1 card is
-    /// face-down, and the two games differ only in what it is: Sheepish, or My Pawn (which answers a
-    /// declared attack and never a play).
+    /// p1 casts Zephyrs against p2's 1/14 Moths, which no affordable attack kills, so a candidate clears the board (§10.7)
+    /// only through its text. p2's lane-1 face-down card is Sheepish or My Pawn.
     fn zephyrs_against(trap: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r6-zephyrs-trap",
@@ -866,25 +748,16 @@ mod r222_97_zephyrs_dry_run_and_hidden_information {
         let sheep = zephyrs_against(SHEEPISH);
         let pawn = zephyrs_against(MY_PAWN);
 
-        assert_eq!(
-            json_of(&sheep.view("p1").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
-        assert_eq!(
-            json_of(&pawn.view("p1").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&sheep.view("p1").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
+        assert_eq!(json_of(&pawn.view("p1").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
         assert_eq!(offered_to(&sheep, PlayerId::P1).len(), 3);
 
-        // The scorer ranks for p1 (§10.7, R29), and what p1 may read is the same in both games, so the
-        // three cards it offers must be too: an offer that moves with p2's face-down card names it.
+        // The scorer ranks for p1 (§10.7, R29), who reads the same in both games, so its three offers must match.
         assert_eq!(offered_to(&sheep, PlayerId::P1), offered_to(&pawn, PlayerId::P1));
         indistinguishable(PlayerId::P1, &pawn, &sheep);
     }
 
-    /// p1 is at 5 health, so §10.7's heal priority applies, and p2 has no units. The two games differ
-    /// only in the order of p1's own library, which nobody may read (§3, §9.1, §10.8): Blood Ridden
-    /// Glowy Jelly Bean (cast on draw: lose 5) is on top, or at the bottom.
+    /// p1 is at 5 health, so §10.7's heal priority applies; the games differ only in p1's own library order, which nobody may read (§3, §9.1, §10.8).
     fn zephyrs_over_library(library: &[&str]) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r6-zephyrs-library",
@@ -904,12 +777,8 @@ mod r222_97_zephyrs_dry_run_and_hidden_information {
         assert_eq!(offered_to(&on_top, PlayerId::P1).len(), 3);
         assert_eq!(on_top.view("p1").you.library_count, 3);
 
-        // "The rest of the library stays hidden from both" (§10.8): an offer that moves with the order
-        // of p1's library tells p1 what is on top of it.
-        assert_eq!(
-            offered_to(&on_top, PlayerId::P1),
-            offered_to(&at_bottom, PlayerId::P1)
-        );
+        // The rest of the library stays hidden (§10.8): an offer moving with its order tells p1 what is on top.
+        assert_eq!(offered_to(&on_top, PlayerId::P1), offered_to(&at_bottom, PlayerId::P1));
         assert!(events_of(&on_top.view("p1"), GameEventType::Drawn).is_empty());
         indistinguishable(PlayerId::P1, &at_bottom, &on_top);
     }
@@ -918,9 +787,7 @@ mod r222_97_zephyrs_dry_run_and_hidden_information {
 mod r177_a_library_cards_place_in_a_library_wide_event_sequence {
     use super::*;
 
-    /// A game on a seed whose #95 rolls "every card in your hand and library costs 2 less" (`discount_seed`),
-    /// which emits one `costChanged` per hand card and then one per library card, top first. #69 Call to
-    /// Arms then recruits p1's one Unit (Gary, 1 cost) out of the library.
+    /// A #95 seed rolling the 2-less discount: one `costChanged` per hand card then per library card, top first; #69 then recruits p1's one Unit out of the library.
     fn chaos_then_recruit(library: &[&str]) -> Scenario {
         let seed = discount_seed(|seed| recruit_game_on(seed, library));
         recruit_game_on(&seed, library)
@@ -961,18 +828,12 @@ mod r177_a_library_cards_place_in_a_library_wide_event_sequence {
 
         for s in [&on_top, &second] {
             assert!(events_of(&s.view("p2"), GameEventType::CostChanged).len() >= 5);
-            let library: Vec<String> = s
-                .pile("p1", "library")
-                .into_iter()
-                .map(|card| card.def_id)
-                .collect();
+            let library: Vec<String> = s.pile("p1", "library").into_iter().map(|card| card.def_id).collect();
             assert_eq!(library, vec![HIT_JOB.to_string(), HIT_JOB.to_string()]);
         }
 
-        // §9.1 hides library order from both players, so R97 blanks `shuffledIn.position` and R177 hides
-        // a library card's cost. The discount went out one event per card in library order: read openly
-        // once Gary did, its place among them would say how deep Gary lay. The event was made where nobody
-        // could read it (§3), so it stays unread for good and both seats read the same batch in both games.
+        // §9.1 hides library order, so R97 blanks `shuffledIn.position` and R177 hides a library card's cost. The discount went out
+        // one event per card in library order, read openly once Gary did its place would say how deep he lay; it was made unread (§3).
         for viewer in [PlayerId::P1, PlayerId::P2] {
             assert_eq!(place_of_recruited(&on_top, viewer), -1);
             assert_eq!(place_of_recruited(&second, viewer), -1);
@@ -984,10 +845,8 @@ mod r177_a_library_cards_place_in_a_library_wide_event_sequence {
 mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
     use super::*;
 
-    // The server's store hands `createGame` each deck ordered by card id, and `createGame` numbers its
-    // cards in that order before §2.1 shuffles. `scenario()` numbers in its own setup order, so this
-    // plays the engine's own path: `createGame` → `beginGame` → mulligans → turns. p2's deck is 23
-    // cheap cards, #98 Heroic Power and one it never shows: #1 (sorts first) or #100 (sorts last).
+    // The store hands `createGame` each deck ordered by card id, numbered in that order before §2.1 shuffles, so this plays the engine's own
+    // path (`createGame` → `beginGame` → mulligans → turns). p2's deck is 23 cheap cards, #98 and one never shown: #1 (sorts first) or #100 (last).
     const P1_DECK: [&str; DECK_SIZE as usize] = [
         "core-003", "core-004", "core-005", "core-007", "core-008", "core-010", "core-011", "core-015",
         "core-018", "core-023", "core-031", "core-035", "core-036", "core-039", "core-041", "core-044",
@@ -1057,19 +916,9 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
         let mut state = begin_game(&create_game(&deck_options("r6-deck-order", hidden))).state;
         let mut nonce = 0;
         let keep: Vec<String> = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();
-        act(
-            &mut state,
-            &mut nonce,
-            PlayerId::P1,
-            ActionBody::Mulligan { keep },
-        );
+        act(&mut state, &mut nonce, PlayerId::P1, ActionBody::Mulligan { keep });
         let keep: Vec<String> = state.players.p2.hand.iter().map(|card| card.id.clone()).collect();
-        act(
-            &mut state,
-            &mut nonce,
-            PlayerId::P2,
-            ActionBody::Mulligan { keep },
-        );
+        act(&mut state, &mut nonce, PlayerId::P2, ActionBody::Mulligan { keep });
         for _guard in 0..16 {
             if heroic_power_of(&state).is_some() {
                 break;
@@ -1089,30 +938,16 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
                 .find(|card| card.def_id == HEROIC_POWER)
                 .map(|card| card.id.clone());
             let play = power.and_then(|power| plays_in(&state, PlayerId::P2, &power).into_iter().next());
-            act(
-                &mut state,
-                &mut nonce,
-                PlayerId::P2,
-                play.unwrap_or(ActionBody::EndTurn),
-            );
+            act(&mut state, &mut nonce, PlayerId::P2, play.unwrap_or(ActionBody::EndTurn));
         }
-        // R3134002: the Cry of the Heroic Power just played Discovers its power, and p1's view of the hero
-        // panel names it once it holds one.
+        // R3134002: the Heroic Power's Cry Discovers its power; p1's view of the hero panel names it once held.
         if let Some(pending) = state.pending.clone() {
-            let selection = pending
-                .options
-                .iter()
-                .take(1)
-                .map(|option| option.selection.clone())
-                .collect();
+            let selection = pending.options.iter().take(1).map(|option| option.selection.clone()).collect();
             act(
                 &mut state,
                 &mut nonce,
                 pending.player_id,
-                ActionBody::Answer {
-                    choice_id: pending.id.clone(),
-                    selection,
-                },
+                ActionBody::Answer { choice_id: pending.id.clone(), selection },
             );
         }
         state
@@ -1135,30 +970,18 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
     #[test]
     fn r223_r97_a_cards_instance_id_does_not_tell_the_opponent_where_it_sorts_in_its_owners_deck() {
         jackioh_cards::register_all();
-        // The id reaches the opponent: p2 plays Heroic Power and p1's view names it (§10.8, R97).
         let game = game_with_hidden("core-100");
         let id = must(heroic_power_of(&game), "p2's Heroic Power on the field");
         assert_eq!(
-            view_for(&game, PlayerId::P1)
-                .opponent
-                .hero
-                .powers
-                .first()
-                .map(|power| power.instance_id.clone()),
+            view_for(&game, PlayerId::P1).opponent.hero.powers.first().map(|power| power.instance_id.clone()),
             Some(id)
         );
 
-        // §9.1 asks that the id tell p1 nothing. Numbered in the store's sort order, the power's id was
-        // its rank (c50 when p2's hidden card sorts before it, c49 after). The seed that orders the
-        // numbers is as hidden as the one that shuffles the library (§2.1), so whatever id p1 reads, the
-        // other game shows it under some seed, and the id is not the rank.
+        // §9.1 asks that the id tell p1 nothing. Numbered in the store's sort order the power's id was its rank (c50 or c49); the seed
+        // ordering the numbers is as hidden as the shuffle's (§2.1), so whatever id p1 reads, the other game shows it under some seed.
         let seeds = seeds();
         for hidden in ["core-001", "core-100"] {
-            let other = if hidden == "core-001" {
-                "core-100"
-            } else {
-                "core-001"
-            };
+            let other = if hidden == "core-001" { "core-100" } else { "core-001" };
             let seen = power_id_at(seeds.first().map_or("", String::as_str), hidden);
             assert!(
                 seeds.iter().any(|seed| power_id_at(seed, other) == seen),
@@ -1176,17 +999,13 @@ const TUTOR: &str = "core-051";
 
 fn id_number(id: &str) -> i64 {
     let digits = id.strip_prefix('c').unwrap_or(id);
-    digits
-        .parse::<i64>()
-        .unwrap_or_else(|_| panic!("not an instance id: {id}"))
+    digits.parse::<i64>().unwrap_or_else(|_| panic!("not an instance id: {id}"))
 }
 
 mod r177_a_random_make_radiant_over_a_hidden_hand {
     use super::*;
 
-    /// p1 plays Stockpile; its first draw is #27 Blood Ridden Glowy Jelly Bean, which casts itself and
-    /// makes a random non-Radiant card of p1's hand Radiant (R60). p1's hand then holds two cards, both
-    /// Radiant or both not — hidden from p2 (§9.1, §10.8).
+    /// p1 plays Stockpile; its first draw is #27, which makes a random non-Radiant hand card Radiant (R60): both hand cards Radiant or both not (§9.1, §10.8).
     fn blood_ridden_game(hand_radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "hunt-r7-blood-ridden",
@@ -1213,9 +1032,7 @@ mod r177_a_random_make_radiant_over_a_hidden_hand {
         }
         assert_eq!(radiant.view("p2").opponent.hand, plain.view("p2").opponent.hand);
 
-        // R177: "a cue for the changed cards only would count the Radiant ones". R60 narrows the random
-        // pick to non-Radiant cards, so a cue only for a card that changed tells p2 whether any of p1's
-        // hidden hand cards was still non-Radiant.
+        // R177: R60 narrows the pick to non-Radiant cards, so a cue only for a changed card would tell p2 whether any hidden card was non-Radiant.
         indistinguishable(PlayerId::P2, &plain, &radiant);
     }
 }
@@ -1231,7 +1048,7 @@ mod r223_instance_ids_transmogulate_gives_a_library {
             "seed": "hunt-r7-transmog-ids",
             "p1": {
                 "hand": [TRANSMOGULATE, RAPID],
-                // A unit (replaced by a Legendary one) that can still switch keeps §2.5's auto-end away.
+                // A unit that can still switch keeps §2.5's auto-end away.
                 "field": [SEVEN_SEVEN],
                 "library": sixteen_hit_jobs,
                 "graveyard": [HIT_JOB],
@@ -1240,44 +1057,29 @@ mod r223_instance_ids_transmogulate_gives_a_library {
         }));
 
         s.play(TRANSMOGULATE, json!({}));
-        // The Tutor comes to hand only now: one held while Transmogulate resolved would have been
-        // replaced with the rest of the hand (R365).
-        let tutor = new_instance(
-            s.state_mut(),
-            TUTOR,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        // The Tutor comes to hand only now: one held during Transmogulate would have been replaced (R365).
+        let tutor = new_instance(s.state_mut(), TUTOR, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
         s.state_mut().players.p1.hand.push(tutor);
 
-        // What p1 reads after the Replace: the graveyard card's replacement is public, and the library is
-        // a count. R35 walks the hand, the library and then the graveyard (R365), so if the replacements
-        // were numbered in that walk the library's ids are the block just below the graveyard one's.
+        // p1 reads the graveyard card's replacement as public, the library as a count. R35 walks hand, library, then graveyard (R365): the library's ids sit just below.
         let after_replace = s.view("p1");
         let gy_replacement = must(
-            events_of(&after_replace, GameEventType::Transformed)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Transformed { new_instance_id, .. } if new_instance_id != HIDDEN => {
-                        Some(new_instance_id)
-                    }
-                    _ => None,
-                }),
+            events_of(&after_replace, GameEventType::Transformed).into_iter().find_map(|event| match event {
+                GameEvent::Transformed { new_instance_id, .. } if new_instance_id != HIDDEN => {
+                    Some(new_instance_id)
+                }
+                _ => None,
+            }),
             "the graveyard card's public replacement",
         );
         let library_count = after_replace.you.library_count;
         let first_library_id = id_number(&gy_replacement) - i64::from(library_count);
 
-        // #51 Private Tutor reveals library cards to p1 as prompt options (§10.8). Pick the type and
-        // bracket with the most matches so the reveal shows as many cards as it can.
         s.play(TUTOR, json!({}));
         let library = s.pile("p1", "library");
         let type_prompt = must(s.state().pending.clone(), "the type prompt");
         let best_type = most_matching(&type_prompt, |want| {
-            library
-                .iter()
-                .filter(|card| type_matches(s.state(), &card.def_id, want))
-                .count()
+            library.iter().filter(|card| type_matches(s.state(), &card.def_id, want)).count()
         });
         s.answer(json!(best_type));
         let bracket_prompt = must(s.state().pending.clone(), "the bracket prompt");
@@ -1292,31 +1094,18 @@ mod r223_instance_ids_transmogulate_gives_a_library {
         });
         s.answer(json!(best_bracket));
 
-        let reveal = prompt_for_viewer(
-            s.view("p1").pending,
-            "p1's reveal prompt",
-            "the reveal should be p1's",
-        );
-        let revealed: Vec<String> = reveal
-            .options
-            .iter()
-            .filter_map(|option| option.instance_id.clone())
-            .collect();
+        let reveal =
+            prompt_for_viewer(s.view("p1").pending, "p1's reveal prompt", "the reveal should be p1's");
+        let revealed: Vec<String> =
+            reveal.options.iter().filter_map(|option| option.instance_id.clone()).collect();
         assert!(revealed.len() >= 2);
 
-        // §9.1, §10.8: "the rest of the library stays hidden from both", its order included, for its own
-        // player too (§3's "Nobody"). R223: an instance id says nothing of where its card came from. The
-        // option's id is p1's to read as the answer's handle, but reading a revealed card's place off it
-        // must not give its real place: the two cards p1 does not take stay in the library.
+        // §9.1, §10.8: the rest of the library stays hidden, order included, even from its owner (§3). R223: an instance id
+        // says nothing of where its card came from, so an option's id must not give a revealed card's real place.
         let ids: Vec<String> = s.pile("p1", "library").into_iter().map(|card| card.id).collect();
-        let read_off_the_id: Vec<i64> = revealed
-            .iter()
-            .map(|id| id_number(id) - first_library_id)
-            .collect();
-        let actual: Vec<i64> = revealed
-            .iter()
-            .map(|id| ids.iter().position(|at| at == id).map_or(-1, |at| at as i64))
-            .collect();
+        let read_off_the_id: Vec<i64> = revealed.iter().map(|id| id_number(id) - first_library_id).collect();
+        let actual: Vec<i64> =
+            revealed.iter().map(|id| ids.iter().position(|at| at == id).map_or(-1, |at| at as i64)).collect();
         assert_ne!(read_off_the_id, actual);
     }
 }
@@ -1346,14 +1135,11 @@ fn in_bracket(cost: i32, bracket: &str) -> bool {
     bracket.parse::<i32>().is_ok_and(|n| cost == n)
 }
 
-// #28 Knockoff Temu Glowy Jelly Bean: where a hidden Make Radiant landed
-
+// #28: where a hidden Make Radiant landed.
 mod r177_where_a_random_make_radiant_over_hidden_zones_landed {
     use super::*;
 
-    /// p1 plays #28 ("2 random cards among your library, hand and field become Radiant", R60). p1's
-    /// hand then holds one Hit Job, Radiant already or not, and the library three 4-mana 7/7s, none
-    /// Radiant; p1 has nothing on the field. Neither the hand nor the library is p2's to read (§9.1).
+    /// p1 plays #28 (R60): its hand holds one Hit Job, Radiant or not, its library three 7/7s, none Radiant, nothing on the field; unreadable by p2 (§9.1).
     fn knockoff_game(hand_radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r8-l10-knockoff-0",
@@ -1379,15 +1165,11 @@ mod r177_where_a_random_make_radiant_over_hidden_zones_landed {
             assert!(must(s.hand("p1").into_iter().next(), "p1's Hit Job").radiant);
         }
 
-        // R177: a cue on a card p2 may not read must not count p1's hidden Radiant cards. The zone a
-        // redacted `radiantSet` carries says whether the pick landed in the hand or the library, so a
-        // "hand" cue tells p2 that p1's hand still held a non-Radiant card.
+        // R177: a cue on an unreadable card must not count p1's hidden Radiant cards: a `radiantSet` zone would tell p2 the hand held a non-Radiant card.
         indistinguishable(PlayerId::P2, &plain, &radiant);
     }
 
-    /// The same pick over "field" (§8 #28): p1's lane-2 Sheepish is face-down, so only p1 reads it
-    /// (R33), and it is Radiant already or not. With this seed the base-face trap is one of the picks
-    /// (R242 draws the owner's hidden cards' share of the pick by the groups' sizes alone).
+    /// The same pick over "field" (§8 #28): p1's lane-2 Sheepish is face-down (R33); the base-face trap is one of the picks (R242 draws the owner's hidden share by group sizes alone).
     fn trap_game(trap_radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r8-l10-knockoff-trap-5",
@@ -1409,27 +1191,20 @@ mod r177_where_a_random_make_radiant_over_hidden_zones_landed {
         let radiant = trap_game(true);
 
         for s in [&plain, &radiant] {
-            assert_eq!(
-                json_of(&s.view("p2").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
             assert_eq!(events_of(&s.view("p2"), GameEventType::RadiantSet).len(), 2);
             assert!(must(s.backrow("p1", 2), "p1's trap").radiant);
         }
 
-        // Which of p1's hidden cards the owner's share of the pick lands on hangs on their faces (R60
-        // picks the non-Radiant ones, R242), so a cue whose zone named the face-down trap's lane would
-        // tell p2 the trap was base-face, the face R33 keeps from p2: the view says only whose it was.
+        // The owner's share lands by face (R60, R242), so a cue whose zone named the trap's lane would tell p2 the trap was base-face, which R33 keeps from p2.
         indistinguishable(PlayerId::P2, &plain, &radiant);
     }
 }
 
-// #23 Reoccurring Dream: the roll on an all-Radiant hand
-
+// #23: the roll on an all-Radiant hand.
 mod r177_23s_chance_on_a_hidden_hand {
     use super::*;
 
-    /// p1 plays #23 with one other card in hand, Radiant or not. With this seed the 30% succeeds.
     fn dream_game(hand_radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r8-l10-dream-8",
@@ -1447,30 +1222,16 @@ mod r177_23s_chance_on_a_hidden_hand {
         let radiant = dream_game(true);
 
         assert!(
-            must(
-                plain.hand("p1").into_iter().find(|card| card.def_id == HIT_JOB),
-                "p1's Hit Job"
-            )
-            .radiant
+            must(plain.hand("p1").into_iter().find(|card| card.def_id == HIT_JOB), "p1's Hit Job").radiant
         );
-        assert!(
-            plain
-                .view("p2")
-                .events
-                .iter()
-                .any(|event| event.event_type() == GameEventType::RadiantSet)
-        );
+        assert!(plain.view("p2").events.iter().any(|event| event.event_type() == GameEventType::RadiantSet));
 
-        // R177 lists #23 among the random picks whose unmade picks are cued on the zone's Radiant cards,
-        // "so an all-Radiant hand … is cued as a hand the pick changed". #23 skips its roll when the
-        // hand holds nothing it could change, so it never cues then, and a cue tells p2 the hand held a
-        // non-Radiant card.
+        // R177 cues #23's unmade picks on the zone's Radiant cards; #23 skips its roll when nothing could change, so it never cues then, and a cue would tell p2 the hand held a non-Radiant card.
         indistinguishable(PlayerId::P2, &plain, &radiant);
     }
 }
 
-// R119's bookkeeping on `cardResolved`
-
+// R119's bookkeeping on `cardResolved`.
 mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
     use super::*;
 
@@ -1478,8 +1239,7 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
     fn r119_r33_r97_card_resolveds_arrived_during_which_can_name_a_face_down_trap_the_plays_recruit_set_reaches_neither_seats_view()
      {
         jackioh_cards::register_all();
-        // Classic #60 Pile On's Radiant face, "Recruit every permanent in your deck": a play whose Recruit
-        // sets a trap as it resolves.
+        // Classic #60's Radiant face recruits every permanent in the deck: a Recruit that sets a trap as it resolves.
         let mut s = scenario(json!({
             "seed": "edge-r8-hp-honeypot",
             "p1": {
@@ -1497,9 +1257,7 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
         s.play(&power, json!({}));
 
         let honeypot = must(
-            (1..=5)
-                .filter_map(|lane| s.backrow("p1", lane))
-                .find(|card| card.def_id == HONEYPOT),
+            (1..=5).filter_map(|lane| s.backrow("p1", lane)).find(|card| card.def_id == HONEYPOT),
             "the recruited Bear Honeypot",
         );
         assert_ne!(honeypot.face_up, Some(true));
@@ -1507,11 +1265,9 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
             .events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::CardResolved {
-                    instance_id,
-                    arrived_during,
-                    ..
-                } if *instance_id == power.id => Some(arrived_during.clone()),
+                GameEvent::CardResolved { instance_id, arrived_during, .. } if *instance_id == power.id => {
+                    Some(arrived_during.clone())
+                }
                 _ => None,
             })
             .collect();
@@ -1524,8 +1280,6 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
         assert!(!json_text(&s.view("p2").events).contains(&format!("\"{}\"", honeypot.id)));
     }
 }
-
-// Round 9: the mulligan's returned cards and #28's cues (R224, R177)
 
 fn fixture_def(id: &str, type_: CardType) -> CardDef {
     let face = if type_ == CardType::Unit {
@@ -1585,22 +1339,14 @@ fn registered_scripts_now() -> IndexMap<String, CardScripts> {
     }
 }
 
-// The mulligan's returned cards while setup waits on a question (R224, R97)
-
 const ASKING: &str = "edge-r9-view-asks";
 
-/// A card whose start-of-game clause asks as it arrives in a hand (R151), once: §2.1 step 4 runs it
-/// again. Setup draws no cast-on-draw card (R635), so this is what can still make it wait (R224).
+/// A card whose start-of-game clause asks as it arrives in a hand (R151), once: §2.1 step 4 runs it again. Setup draws no cast-on-draw card (R635), so this is what makes setup wait (R224).
 fn asking(state: &mut GameState) {
-    state
-        .transient_defs
-        .insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
+    state.transient_defs.insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
     let script = Script {
         start_of_game: Some(hook(|ctx| {
-            let asked = ctx
-                .live_self()
-                .and_then(|card| card.memory.get("asked"))
-                .and_then(Value::as_bool)
+            let asked = ctx.live_self().and_then(|card| card.memory.get("asked")).and_then(Value::as_bool)
                 == Some(true);
             if asked {
                 vec![]
@@ -1619,22 +1365,12 @@ fn asking(state: &mut GameState) {
         ..Script::default()
     };
     let mut scripts = registered_scripts_now();
-    scripts.insert(
-        ASKING.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(ASKING.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 
-/// core-001 to core-026 but #21 Hinder, which casts on draw.
 fn setup_p1_deck() -> Vec<String> {
-    (1..=DECK_SIZE + 1)
-        .map(|at| format!("core-{at:03}"))
-        .filter(|id| id != "core-021")
-        .collect()
+    (1..=DECK_SIZE + 1).map(|at| format!("core-{at:03}")).filter(|id| id != "core-021").collect()
 }
 
 fn setup_p2_deck() -> Vec<String> {
@@ -1645,10 +1381,9 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
     use super::*;
 
     #[test]
-    fn r224_r97_p2s_returned_opening_card_stays_unread_by_p1_while_p2s_replacements_clause_asks() {
+    fn r224_r97_r5710000_p2s_returned_opening_card_stays_unread_by_p1_while_p2s_replacements_clause_asks() {
         jackioh_cards::register_all();
-        // p1's opening draw hits an asking card, so p2's opening deal happens inside p1's answer: a
-        // recorded action, whose `drawn` events for p2's cards are in p1's view, redacted (R97).
+        // p1's opening draw hits an asking card, so p2's opening deal happens inside p1's answer: its `drawn` events are in p1's view, redacted (R97).
         let mut begun: Option<GameState> = None;
         for at in 0..300 {
             let candidate = format!("edge-r9-view-deal-{at}");
@@ -1656,12 +1391,7 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
                 json!({ "seed": candidate, "decks": [setup_p1_deck(), setup_p2_deck()] }),
             ));
             asking(&mut game);
-            let asker = new_instance(
-                &mut game,
-                ASKING,
-                PlayerId::P1,
-                Zone::Library { player: PlayerId::P1 },
-            );
+            let asker = new_instance(&mut game, ASKING, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
             game.players.p1.library[0] = asker;
             let state = begin_game(&game).state;
             if state
@@ -1680,65 +1410,34 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
             PlayerId::P1,
             ActionBody::Answer {
                 choice_id: first.id.clone(),
-                selection: vec![Selection::Mode {
-                    option: "ok".to_string(),
-                }],
+                selection: vec![Selection::Mode { option: "ok".to_string() }],
             },
         );
         assert_eq!(mulligan_owed(&state), vec![PlayerId::P1, PlayerId::P2]);
         assert!(!state.players.p2.hand.is_empty());
 
-        // p1 keeps its hand, sealed until p2 answers (R265).
         let keep: Vec<String> = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();
         state = act_as(&state, PlayerId::P1, ActionBody::Mulligan { keep });
         assert_eq!(mulligan_owed(&state), vec![PlayerId::P2]);
 
-        // p2 returns one card, and its replacement draw is the asking card, so setup waits (R224) with
-        // the returned card in no pile until it goes back.
+        // p2 returns one card and its replacement draw is the asking card, so setup waits (R224) with the returned card in no pile.
         let returned = must(state.players.p2.hand.first().cloned(), "a card for p2 to return");
-        let cod = new_instance(
-            &mut state,
-            ASKING,
-            PlayerId::P2,
-            Zone::Library { player: PlayerId::P2 },
-        );
+        let cod = new_instance(&mut state, ASKING, PlayerId::P2, Zone::Library { player: PlayerId::P2 });
         state.players.p2.library.insert(0, cod);
-        let keep: Vec<String> = state
-            .players
-            .p2
-            .hand
-            .iter()
-            .skip(1)
-            .map(|card| card.id.clone())
-            .collect();
+        let keep: Vec<String> = state.players.p2.hand.iter().skip(1).map(|card| card.id.clone()).collect();
         state = act_as(&state, PlayerId::P2, ActionBody::Mulligan { keep });
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Mode)
-        );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Mode));
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(PlayerId::P2));
 
         let view = view_for(&state, PlayerId::P1);
         let deal = view
             .events
             .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P2,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P2, .. }))
             .count();
         assert!(deal > 0);
 
-        // §9.1: p2's hand is hidden from p1, and the card is on its way back to p2's library, hidden
-        // from both.
+        // §9.1: p2's hand is hidden from p1, and the card is on its way back to p2's hidden library.
         let leaks: Vec<&GameEvent> = view
             .events
             .iter()
@@ -1751,15 +1450,12 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
     }
 }
 
-// #28's picks and its cues, in the order the other seat sees them (R177, R60, §9.1)
-
-/// p2's view of the `radiantSet` events #28's play made, redacted as p2 reads them, with their order.
+/// p2's view of the `radiantSet` events #28's play made, with their order.
 fn knockoff_cues(seed: &str, hand_radiant: bool) -> (Vec<String>, Vec<GameEvent>) {
     let mut s = scenario(json!({
         "seed": seed,
         "p1": {
             "mana": 2,
-            // The one card left in p1's hand once #28 is played, Radiant or not; the library is empty.
             "hand": ["core-028", { "def": "core-016", "radiant": hand_radiant }],
             "library": [],
             "field": ["core-025"],
@@ -1771,11 +1467,9 @@ fn knockoff_cues(seed: &str, hand_radiant: bool) -> (Vec<String>, Vec<GameEvent>
     let order = events
         .iter()
         .filter_map(|event| match event {
-            GameEvent::RadiantSet { instance_id, .. } => Some(if *instance_id == unit_id {
-                "unit".to_string()
-            } else {
-                instance_id.clone()
-            }),
+            GameEvent::RadiantSet { instance_id, .. } => {
+                Some(if *instance_id == unit_id { "unit".to_string() } else { instance_id.clone() })
+            }
             _ => None,
         })
         .collect();
@@ -1788,16 +1482,10 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
     #[test]
     fn r177_r60_28s_cue_on_an_all_radiant_hand_can_come_in_any_order_a_pick_could() {
         jackioh_cards::register_all();
-        // Two worlds p2 cannot tell apart by what changed: p1's one hidden hand card is base-face (A) or
-        // already Radiant (B). Either way #28's two picks make p1's public unit Radiant and cue one hidden
-        // card in p1's hand, since R177 cues the pick R60 could not make ("so an all-Radiant hand ... is
-        // cued as a hand the pick changed").
+        // Two worlds p2 cannot tell apart: p1's one hidden hand card is base-face (A) or Radiant (B). Either way #28's picks make p1's public unit Radiant and cue one hidden hand card, since R177 cues the pick R60 could not make.
         let seeds: Vec<String> = (0..40).map(|at| format!("edge-r9-view-28-{at}")).collect();
         let orders = |radiant: bool| -> IndexSet<String> {
-            seeds
-                .iter()
-                .map(|seed| json_text(&knockoff_cues(seed, radiant).0))
-                .collect()
+            seeds.iter().map(|seed| json_text(&knockoff_cues(seed, radiant).0)).collect()
         };
         let in_a = orders(false);
         let in_b = orders(true);
@@ -1806,7 +1494,6 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
             parsed.sort();
             assert_eq!(parsed, vec![HIDDEN_ID.to_string(), "unit".to_string()]);
         }
-        // R242 sends the public card's event first and the hand's after it, in both worlds alike.
         let only_in_a: Vec<&String> = in_a.iter().filter(|order| !in_b.contains(*order)).collect();
         assert!(
             only_in_a.is_empty(),
@@ -1819,9 +1506,7 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
     #[test]
     fn r177_r60_28s_cue_for_a_pick_it_could_not_make_lands_where_its_owner_cannot_read_it_either() {
         jackioh_cards::register_all();
-        // §3, §9.1: nobody reads a library, p1 included, so p1 must not learn which world it is in. #28
-        // wants two picks and R177 cues the ones R60 could not make; if the cues went to p1's own hand
-        // cards, which p1 reads, their number would spell out how many library cards were base-face.
+        // §3, §9.1: p1 must not learn which world it is in; cues to p1's own hand cards would spell out how many library cards were base-face.
         fn cues_for(library_radiant: bool) -> Vec<GameEvent> {
             let mut s = scenario(json!({
                 "seed": "edge-r9-view-28-owner",
@@ -1841,17 +1526,9 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
             let mut shape: Vec<String> = events
                 .iter()
                 .map(|event| match event {
-                    GameEvent::RadiantSet {
-                        instance_id, zone, ..
-                    } => format!(
-                        "{}:{}",
-                        zone.z(),
-                        if instance_id == HIDDEN_ID {
-                            "unread"
-                        } else {
-                            "read"
-                        }
-                    ),
+                    GameEvent::RadiantSet { instance_id, zone, .. } => {
+                        format!("{}:{}", zone.z(), if instance_id == HIDDEN_ID { "unread" } else { "read" })
+                    }
                     _ => String::new(),
                 })
                 .collect();
@@ -1859,26 +1536,17 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
             shape
         }
         assert_eq!(world_a.len(), 2);
-        assert_eq!(
-            shape(&world_b),
-            shape(&world_a),
-            "A {}\nB {}",
-            json_text(&world_a),
-            json_text(&world_b)
-        );
+        assert_eq!(shape(&world_b), shape(&world_a), "A {}\nB {}", json_text(&world_a), json_text(&world_b));
     }
 }
 
-// Round 10: a random pick over public and hidden cards (R242), and what the view carries (R243)
-
+// R242, R243: a random pick over public and hidden cards.
 const TEMPO_TIMMY: &str = "core-011";
 
 mod r242_28s_pick_over_public_and_hidden_cards {
     use super::*;
 
-    /// p1 plays #28 with one card left in hand and two in the library, all base-face in world A and all
-    /// Radiant in world B, and one public unit on the field. Neither the hand nor the library is p2's to
-    /// read (§9.1).
+    /// p1 plays #28 with one card left in hand and two in the library, all base-face in world A and all Radiant in world B, plus one public unit.
     fn odds_game(seed: &str, hidden_radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -1897,18 +1565,12 @@ mod r242_28s_pick_over_public_and_hidden_cards {
         s
     }
 
-    /// What p2 can see #28 did: whether p1's public unit turned Radiant, and the cues' shape.
     fn outcome(s: &Scenario) -> String {
-        let unit = must(
-            s.view("p2").opponent.units.first().cloned().flatten(),
-            "p1's unit",
-        );
+        let unit = must(s.view("p2").opponent.units.first().cloned().flatten(), "p1's unit");
         let cues: Vec<String> = events_of(&s.view("p2"), GameEventType::RadiantSet)
             .iter()
             .filter_map(|event| match event {
-                GameEvent::RadiantSet {
-                    instance_id, zone, ..
-                } => Some(if instance_id == HIDDEN_ID {
+                GameEvent::RadiantSet { instance_id, zone, .. } => Some(if instance_id == HIDDEN_ID {
                     format!("hidden@{}", zone.z())
                 } else {
                     "unit".to_string()
@@ -1924,13 +1586,9 @@ mod r242_28s_pick_over_public_and_hidden_cards {
      {
         jackioh_cards::register_all();
         let seeds: Vec<String> = (0..24).map(|at| format!("r10-l10-knockoff-odds-{at}")).collect();
-        let world_a: IndexSet<String> = seeds
-            .iter()
-            .map(|seed| outcome(&odds_game(seed, false)))
-            .collect();
+        let world_a: IndexSet<String> = seeds.iter().map(|seed| outcome(&odds_game(seed, false))).collect();
         let world_b: IndexSet<String> = seeds.iter().map(|seed| outcome(&odds_game(seed, true))).collect();
-        // R177's cues make an all-Radiant hidden pile look like a pile the pick changed: every outcome p2
-        // can see in the base-face world must be one the all-Radiant world can produce too.
+        // R177's cues make an all-Radiant hidden pile look like one the pick changed: every outcome p2 sees in world A is producible in world B.
         let only_in_a: Vec<&String> = world_a.iter().filter(|seen| !world_b.contains(*seen)).collect();
         assert!(
             only_in_a.is_empty(),
@@ -1943,9 +1601,7 @@ mod r242_28s_pick_over_public_and_hidden_cards {
         }));
     }
 
-    /// Exactly one of the two hidden cards is base-face: the Hit Job in world A, the trap in
-    /// world B. #28's two picks take that card and the unit in both worlds, so both end with the same
-    /// faces everywhere.
+    /// Exactly one hidden card is base-face: the Hit Job in world A, the trap in world B; #28's two picks end both worlds with the same faces.
     fn order_game(trap_base: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": "r10-l10-knockoff-order",
@@ -1972,15 +1628,9 @@ mod r242_28s_pick_over_public_and_hidden_cards {
             assert!(must(s.unit("p1", 1), "Timmy").radiant);
             assert!(must(s.backrow("p1", 2), "Sheepish").radiant);
             assert!(must(s.hand("p1").into_iter().next(), "Hit Job").radiant);
-            assert_eq!(
-                json_of(&s.view("p2").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
         }
-        // Both worlds end with every card Radiant; which hidden card was base-face is the face R33 and
-        // §9.1 keep from p2. In the zones' own order the backrow comes after the unit row, so a hidden
-        // pick after the public unit's could only have been the face-down trap; R242 sends the public
-        // cards' events first and then p1's hidden ones.
+        // Both worlds end all Radiant; which hidden card was base-face is what R33 and §9.1 keep from p2. The backrow follows the unit row, so a hidden pick after the public unit's could only be the trap; R242 sends public events first.
         indistinguishable(PlayerId::P2, &hand_pick, &trap_pick);
     }
 }
@@ -1992,10 +1642,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         let HandView::Cards(hand) = &view.you.hand else {
             panic!("expected the viewer's own hand in full");
         };
-        json_of(must(
-            hand.iter().find(|card| card.instance_id == id),
-            &format!("{id} in the viewer's hand"),
-        ))
+        json_of(must(hand.iter().find(|card| card.instance_id == id), &format!("{id} in the viewer's hand")))
     }
 
     #[test]
@@ -2012,13 +1659,11 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         let eater = g.card(CORPSE_EATER).clone();
         g.attack(SEVEN_SEVEN, TEMPO_TIMMY);
         g.expect_in_zone(TEMPO_TIMMY, "graveyard");
-        // §8 #89: in hand it gains the dead unit's attack and max health, 2/2 + 3/3.
         assert_eq!(g.card(&eater).buffs, AttackHealth { attack: 3, health: 3 });
 
         let entry = hand_entry(&g.view("p1"), &eater.id);
         assert_eq!(entry["attack"], json!(5), "the hand card's attack in p1's view");
         assert_eq!(entry["health"], json!(5), "the hand card's health in p1's view");
-        // p2 sees a count of p1's hand, as before (§10.8).
         assert_eq!(g.view("p2").opponent.hand, HandView::Count { count: 2 });
     }
 
@@ -2030,31 +1675,21 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
             "p1": { "hand": ["core-021"], "library": [HEROIC_POWER, MR_VANILLA, MR_VANILLA] },
             "p2": { "hand": ["core-021"], "library": [MR_VANILLA] },
         }));
-        // The turn's draw puts the Heroic Power in hand. Through v0.5.11r R151 rolled its power as it
-        // arrived; since issue #3134 it holds none until its Cry Discovers one (R3134002), so its view
-        // names none, and one it does hold (an old game's, or a power given) is named.
+        // The Heroic Power in hand holds no power until its Cry Discovers one (R3134002; the kept script rolled one on arrival through v0.5.11r, R151), so its view names none, and one it does hold is named.
         g.start_turn();
-        let power = must(
-            g.hand("p1").into_iter().find(|card| card.def_id == HEROIC_POWER),
-            "the drawn Heroic Power",
-        );
+        let power =
+            must(g.hand("p1").into_iter().find(|card| card.def_id == HEROIC_POWER), "the drawn Heroic Power");
         assert!(power_of(&power).is_none());
         assert!(hand_entry(&g.view("p1"), &power.id).get("power").is_none());
-        g.card_mut(&power.id).memory.insert(
-            jackioh_engine::subsystems::hero_power::POWER_KEY.to_string(),
-            json!("burn"),
-        );
+        g.card_mut(&power.id)
+            .memory
+            .insert(jackioh_engine::subsystems::hero_power::POWER_KEY.to_string(), json!("burn"));
         let power = g.card(&power.id).clone();
         let rolled = must(power_of(&power), "a power on the Heroic Power");
         let entry = hand_entry(&g.view("p1"), &power.id);
-        // The card costs (1) whatever power it holds (R752, since issue #3996), so the cost in the view does
-        // not say which it is.
+        // The card costs (1) whatever power it holds (R752).
         assert_eq!(entry["cost"], json!(1));
-        assert_eq!(
-            entry["power"],
-            json!(rolled.name.to_string()),
-            "p1's view of the card names its power"
-        );
+        assert_eq!(entry["power"], json!(rolled.name.to_string()), "p1's view of the card names its power");
     }
 
     #[test]
@@ -2071,14 +1706,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         let crafted = {
             let mut sink = EngineSink::new(g.state_mut(), &mut events, &mut rng);
             must(
-                fuse(
-                    &mut sink,
-                    FuseArgs {
-                        ingredients,
-                        to_hand: Some(PlayerId::P1),
-                        ..Default::default()
-                    },
-                ),
+                fuse(&mut sink, FuseArgs { ingredients, to_hand: Some(PlayerId::P1), ..Default::default() }),
                 "the crafted card",
             )
         };
@@ -2089,8 +1717,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         assert_eq!(def.name, "Felinor Fiender + The Rock");
         assert_eq!([def.base.attack, def.base.health], [Some(15), Some(17)]);
 
-        // The definition exists only in match state (R179): no catalog a client holds has it, so the
-        // view is the only place its owner can read what they crafted.
+        // The definition exists only in match state (R179): the view is the only place its owner can read it.
         let own = g.view("p1");
         assert_eq!(
             own.defs
@@ -2100,15 +1727,8 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
             Some(def.name.clone())
         );
         assert_eq!(hand_entry(&own, &crafted.id)["attack"], json!(15));
-        // It is still a hidden hand card for the other seat (§10.8): nothing names it there.
         assert!(!json_text(&g.view("p2")).contains(&def.name));
-        assert!(
-            g.view("p2")
-                .defs
-                .as_ref()
-                .and_then(|defs| defs.get(&crafted.def_id))
-                .is_none()
-        );
+        assert!(g.view("p2").defs.as_ref().and_then(|defs| defs.get(&crafted.def_id)).is_none());
     }
 }
 
@@ -2132,13 +1752,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         s.play(REMINISCE, json!({}));
         s.answer(json!(SHEEPISH));
         let back = must(
-            s.state()
-                .players
-                .p2
-                .hand
-                .iter()
-                .find(|card| card.id == old_id)
-                .cloned(),
+            s.state().players.p2.hand.iter().find(|card| card.id == old_id).cloned(),
             "Sheepish back in p2's hand",
         );
         s.play(back, json!({}));
@@ -2155,12 +1769,9 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         let played: Vec<(String, Option<String>)> = events_of(&s.view("p2"), GameEventType::CardPlayed)
             .into_iter()
             .filter_map(|event| match event {
-                GameEvent::CardPlayed {
-                    instance_id,
-                    def_id,
-                    former_id,
-                    ..
-                } if def_id == SHEEPISH => Some((instance_id, former_id)),
+                GameEvent::CardPlayed { instance_id, def_id, former_id, .. } if def_id == SHEEPISH => {
+                    Some((instance_id, former_id))
+                }
                 _ => None,
             })
             .collect();
@@ -2168,12 +1779,9 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         let summoned: Vec<(String, Option<String>)> = events_of(&s.view("p2"), GameEventType::Summoned)
             .into_iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id,
-                    def_id,
-                    former_id,
-                    ..
-                } if def_id == SHEEPISH => Some((instance_id, former_id)),
+                GameEvent::Summoned { instance_id, def_id, former_id, .. } if def_id == SHEEPISH => {
+                    Some((instance_id, former_id))
+                }
                 _ => None,
             })
             .collect();
@@ -2204,14 +1812,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
         s.play(MR_VANILLA, json!({}));
-        assert!(
-            s.state()
-                .players
-                .p2
-                .graveyard
-                .iter()
-                .any(|card| card.def_id == SHEEPISH)
-        );
+        assert!(s.state().players.p2.graveyard.iter().any(|card| card.def_id == SHEEPISH));
 
         let naming: Vec<GameEvent> = s
             .view("p1")
@@ -2222,9 +1823,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         assert!(naming.iter().any(|event| json_text(event).contains(SHEEPISH)));
     }
 
-    /// R1074000: in a duel a card in no pile last seen in a hand was passed out of it, but a card set
-    /// face-down left its hand under its old id (R227), so that id is no passed card's: once the trap
-    /// fires, its return to hand reads openly as in a 1v1 game.
+    /// R1074000: in a duel a card in no pile last seen in a hand was passed out of it, but a face-down card left its hand under its old id (R227), so once the trap fires its return reads openly as in 1v1.
     #[test]
     fn r1074000_r227_in_a_duel_a_card_set_from_a_hand_is_judged_where_it_went_not_as_passed() {
         jackioh_cards::register_all();
@@ -2240,8 +1839,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
     }
 }
 
-/// R1074000: in a duel a card in no pile that the events last show in a hand was passed out of it, but a
-/// unit token bounced off the field ceases to exist on its way to the hand (R11), so it reached none:
+/// R1074000: a card in no pile last shown in a hand was passed out of it, but a unit token bounced off the field ceases to exist on its way (R11), so it reached none:
 mod r1074000_r11_a_unit_token_bounced_in_a_duel_reached_no_hand {
     use super::*;
 
@@ -2259,23 +1857,15 @@ mod r1074000_r11_a_unit_token_bounced_in_a_duel_reached_no_hand {
         as_a_duel(&mut s);
         let token = must(s.unit("p2", 1), "p2's Rush Token").id;
         s.play(FLOOD, json!({}));
-        assert!(
-            find_instance(s.state(), &token).is_none(),
-            "the token ceased to exist (R11)"
-        );
+        assert!(find_instance(s.state(), &token).is_none(), "the token ceased to exist (R11)");
 
         for seat in PLAYER_IDS {
-            let bounced = events_of(&s.view(seat), GameEventType::Bounced)
-                .into_iter()
-                .any(|event| {
-                    matches!(&event, GameEvent::Bounced { instance_id, def_id, .. }
+            let bounced = events_of(&s.view(seat), GameEventType::Bounced).into_iter().any(|event| {
+                matches!(&event, GameEvent::Bounced { instance_id, def_id, .. }
                         if *instance_id == token && def_id == RUSH_TOKEN)
-                });
+            });
             assert!(bounced, "{seat} reads the bounced token");
         }
-        assert_eq!(
-            create_invariant_monitor(s.state()).hidden(s.state()),
-            Vec::<String>::new()
-        );
+        assert_eq!(create_invariant_monitor(s.state()).hidden(s.state()), Vec::<String>::new());
     }
 }

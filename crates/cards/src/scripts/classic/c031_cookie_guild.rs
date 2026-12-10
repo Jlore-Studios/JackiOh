@@ -1,16 +1,8 @@
-//! C #31 Cookie Guild (SPEC §8.6 row 31). (2) Unit, Human, Common, 2/4 → 4/8.
-//!   Base:    "Cry: Recruit {units|Unit|Units} of ({costLimit}) Cost or less." — 1 Unit, (2)
-//!   Radiant: "Cry: Recruit {units|Unit|Units} of ({costLimit}) Cost or less." — 2 Units, (2)
-//!   Engine:  "Recruit (§6.3) filtered to Units whose deck cost (R65) is (2) or less, an X Unit counting
-//!            0 there (R396); two scans on the Radiant face, as #69 Call to Arms does, each passing
-//!            over a match no zone takes (R4238000). Tunes: cost limit 2 ↑; units 1 ↑."
-//!
-//! §6.3 Recruit is one top-down scan for the first permanent that matches, summoned per R64 into the
-//! leftmost open zone with no Cry (R1). "Recruit N" is N scans, each taking the card it found, as #69
-//! Call to Arms writes it; a scan passes over a Unit no open zone takes, which stays in the library,
-//! for the next match that lands (R4238000).
-//! The filter is `type: "Unit"` and `costRange.max`: the scan reads each library card's cost out of
-//! play (R65: its own cost plus its `costMod`, no player discount; an X card 0, R396).
+//! C #31 Cookie Guild (SPEC §8.6 row 31).
+//! §6.3 Recruit: top-down scans, each for the first Unit whose deck cost is (2) or less (R65: its
+//! cost plus `costMod`, no player discount; an X Unit 0, R396, skipped unless the only match, R690),
+//! summoned per R64 with no Cry (R1). The Radiant face runs two, as #69 Call to Arms does, each
+//! passing over a match no open zone takes (R4238000). Numbers read through `param()` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -33,31 +25,17 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #31 Cookie Guild — SPEC §8.6 row 31, BUILD M9 Classic row C 31: Cry: Recruit the first (2) Cost or
-// less Unit from the top of your deck (its cost in the deck per R65: an X Unit 0, skipped unless the only
-// valid target, R690), summoned without a Cry into your leftmost open zone; radiant 4/8: two scans,
-// stopping when the row fills (as #69); numbers read through `param()` (R386).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GUILD: &str = "classic-031";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: Cry: summon a copy of this
-    const BIG_D: &str = "core-001"; // Big D-fender
-    const TEMPO: &str = "core-011"; // Tempo Timmy
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a permanent, not a Unit
-    const BUFF_BILLY: &str = "classicplus-069"; // Buff Billy
+    const BIG_D: &str = "core-001";
+    const TEMPO: &str = "core-011";
+    const VANILLA: &str = "core-008";
+    const ARMOR: &str = "core-073";
+    const BUFF_BILLY: &str = "classicplus-069";
     const ANCHOR: &str = "core-010";
 
     fn unit_defs(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
@@ -65,13 +43,7 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn lanes(defs: [Option<&str>; 5]) -> Vec<Option<String>> {

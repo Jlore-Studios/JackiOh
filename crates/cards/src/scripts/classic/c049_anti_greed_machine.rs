@@ -1,15 +1,9 @@
-//! C #49 Anti-Greed Machine (SPEC §8.6 row 49, BUILD M9 Classic row C 49). (3) Unit 9/9 → 18/18, Common.
-//!   Base:    "Rush / Aura: Players can't draw more than 1 card each turn."
-//!   Radiant: "Rush / Aura: Your opponent can't draw more than {limit|card|cards} each turn." (1)
-//!   Engine:  "A draw limit (§2.4) of 1 on both players (Radiant: on the opponent only) while it is on
-//!            the field, on every turn, the start-of-turn draw included, read against the per-turn draw
-//!            count (§10.1), so draws made earlier in the turn count: a draw beyond it does not happen at
-//!            all (no card moves, no fatigue, no cast on draw), and with several limits the lowest holds.
-//!            Tunes: Radiant limit 1 ↓ (never below 1)."
-//!
+//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; B5 E3).
 //! The aura is B5 E3's draw limit (`Script.drawLimit`), asked of every card acting on the field before
-//! each draw, so it lifts the moment the Machine leaves; Rush is printed on both faces (§10.4 layer 1).
-//! The base face's 1 is printed; the Radiant limit reads `param(…, "limit")` (R386, `min` 1).
+//! each draw, so it lifts the moment the Machine leaves; read against the per-turn draw count (§10.1),
+//! so earlier draws count, and the lowest limit holds. A draw beyond it does not happen at all (§2.4).
+//! Rush is printed on both faces (§10.4 layer 1). The base face's 1 is printed; the Radiant limit reads
+//! `param(…, "limit")` (R386, `min` 1).
 
 use jackioh_engine::prelude::*;
 
@@ -45,31 +39,17 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M9 Classic row C 49 (SPEC §8.6 row 49): draws beyond 1 a turn do not happen at all, no card
-// moves, no fatigue, nothing cast on draw (§2.4); the lowest limit holds, shown with C #4 Palantir and
-// two Machines; lifted when it leaves; radiant: the opponent only, its limit reads `param()` (R386).
-// The aura is B5 E3's draw limit. Stockpile (core-005, "Draw 2. Heal your hero 2.") makes the draws.
+// §2.4, R386: draws beyond the limit do not happen; the lowest holds, shown with C #4 Palantir and two
+// Machines; lifted when it leaves; radiant: the opponent only. Stockpile makes the draws.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MACHINE: &str = "classic-049";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage
-    const FILLER: &str = "core-010"; // Rapid Replenish: Combo 3, a card to keep in hand
-    const PALANTIR: &str = "classic-004"; // Palantir: Aura: your opponent can't draw more than 1 card each turn
-
-    use crate::js;
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
+    const PALANTIR: &str = "classic-004";
 
     fn of_type(s: &Scenario, kind: &str, player: PlayerId) -> Vec<Value> {
         s.last_events()

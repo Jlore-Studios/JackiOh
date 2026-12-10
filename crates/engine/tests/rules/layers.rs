@@ -1,21 +1,17 @@
-//! SPEC §10.4's stat and keyword layers (BUILD M3-T4). `unit_view` is the only reader of a unit's
-//! totals ("compute a unit's view on every read, never store totals"), so every assertion goes
-//! through it: one layer at a time, then the ordered sequence, then the keyword set. The last test
-//! proves nothing is written back into the state.
-//!
-//! `fixtures/combat.rs` carries the aura and keyword bodies; Suppressive Aura (#46), Jlockeed's
-//! Weapons (#14) and Felinor Fiender (#92) get local defs below.
+//! SPEC §10.4's stat and keyword layers (BUILD M3-T4) through `unit_view`, the only reader of a unit's
+//! totals: each layer, their order, the keyword set, and that nothing is written back. #46, #14 and #92 get
+//! local defs below; `fixtures/combat.rs` has the rest.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{
     armored, big_body, big_dfender, indestructible, plain, poisonous, shielded, spikey_pillow, stacker,
     taunter, zero_attack,
 };
-use crate::rules::fixtures::harness::{both, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot};
 
-// Local defs for the three §10.4 cards ./fixtures/combat lacks. Indices start above 1200 so they
-// never collide with a fixture catalog or another test file's local defs.
+// Local defs for the three §10.4 cards, indexed above 1200 to collide with none.
 
 fn def(index: u32, overrides: Value) -> CardDef {
     let mut card = json!({
@@ -35,7 +31,7 @@ fn def(index: u32, overrides: Value) -> CardDef {
     json_as(card)
 }
 
-/// A 2/2 with no keywords: the "2-health unit" Suppressive Aura takes to 0 (BUILD M3-T4).
+/// A 2/2: the "2-health unit" Suppressive Aura takes to 0 (BUILD M3-T4).
 fn small_body() -> CardDef {
     def(
         1201,
@@ -48,7 +44,7 @@ fn small_body() -> CardDef {
     )
 }
 
-/// §8 #46 Suppressive Aura: a Field Spell whose aura is all units −2/−2; radiant, enemies −4/−4.
+/// §8 #46 Suppressive Aura.
 fn suppressive_aura() -> CardDef {
     def(
         1202,
@@ -64,7 +60,7 @@ fn suppressive_aura() -> CardDef {
     )
 }
 
-/// §8 #14 Jlockeed's Weapons: your units +4 attack, Rush and First Strike (+10 attack radiant).
+/// §8 #14 Jlockeed's Weapons.
 fn jlockeeds_weapons() -> CardDef {
     def(
         1203,
@@ -79,7 +75,7 @@ fn jlockeeds_weapons() -> CardDef {
     )
 }
 
-/// §8 #92 Felinor Fiender, 5/7 → 10/14: Stack, Human, and §10.4's layer-2 set-stat card.
+/// §8 #92 Felinor Fiender: §10.4's layer-2 set-stat card.
 fn felinor_fiender() -> CardDef {
     def(
         1204,
@@ -105,7 +101,7 @@ fn felinor_fiender() -> CardDef {
     )
 }
 
-/// #92 after a Fuse that unioned the `Felinor` tag onto it (R77) — the case R131 exists for.
+/// #92 with a Fuse's `Felinor` tag (R77), the case R131 exists for.
 fn fused_fiender() -> CardDef {
     def(
         1205,
@@ -126,7 +122,6 @@ fn fused_fiender() -> CardDef {
     )
 }
 
-/// A plain Felinor body for #92 to count.
 fn felinor() -> CardDef {
     def(
         1206,
@@ -147,7 +142,7 @@ enum Side {
     Enemy,
 }
 
-/// A layer-5 aura over units on one side of the field, or on both (§10.4 layer 5).
+/// A layer-5 aura over units on one side, or both (§10.4 layer 5).
 fn units_aura(stat_mod: Value, side: Side) -> AuraHook {
     let stat_mod: StatMod = json_as(stat_mod);
     aura_hook(move |args| {
@@ -166,11 +161,10 @@ fn units_aura(stat_mod: Value, side: Side) -> AuraHook {
     })
 }
 
-/// §10.4 layer 2 and R39: Felinor Fiender's stats are its printed ones plus the combined layer-4
-/// stats of its controller's OTHER Felinors, R13's dormant Stack cards included, never below printed.
-/// R131: it never counts itself, and the sum reads `face_of` plus `buffs`, never `unit_view`, so it
-/// cannot recurse. It rides on the aura hook (layer 5): observably equal for an additive
-/// contribution, though §10.4 orders the set-stat before layer 4.
+/// §10.4 layer 2, R39: printed stats plus the layer-4 stats of its controller's OTHER Felinors, R13's
+/// dormant ones too, never below printed. R131: never itself; it reads `face_of` plus `buffs`, not
+/// `unit_view`, so cannot recurse. As a layer-5 aura it equals the set-stat for an additive sum, though
+/// §10.4 orders it before layer 4.
 fn felinor_set_stat() -> AuraHook {
     aura_hook(|args| {
         let state = args.state;
@@ -178,7 +172,7 @@ fn felinor_set_stat() -> AuraHook {
         let mut attack = 0;
         let mut health = 0;
         let mut count = |unit: &CardInstance| {
-            // R131: excluded by instance, so no granted tag can make it self-feed.
+            // R131: excluded by instance, so no granted tag makes it self-feed.
             if unit.id == me.id {
                 return;
             }
@@ -199,7 +193,7 @@ fn felinor_set_stat() -> AuraHook {
             count(unit);
         }
         let id = me.id.clone();
-        // R39: "never below printed", so the contribution itself never goes negative.
+        // R39: "never below printed", so the contribution is never negative.
         vec![AuraEntry {
             applies: Box::new(move |unit: &CardInstance| unit.id == id),
             mod_: StatMod {
@@ -211,9 +205,8 @@ fn felinor_set_stat() -> AuraHook {
     })
 }
 
-/// R349: a token that prints no Radiant form (the Ghoul Token's shape): printed 0/0 for an X/X, so its
-/// Radiant face is the fallback written out and the X doubles at runtime. `printed_radiant_token`
-/// is the Bread Token's shape, whose X stays put.
+/// R349: a token with no printed Radiant form (the Ghoul Token's): 0/0 for an X/X, so Radiant is the
+/// fallback and X doubles; `printed_radiant_token` (the Bread Token's) keeps its X.
 fn fallback_token() -> CardDef {
     def(
         1207,
@@ -311,7 +304,7 @@ fn layer_scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// A fresh game with the local defs folded in; `new_game` resets the registry, so this runs after.
+/// A fresh game with the local defs, registered after `new_game` resets the registry.
 fn board(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = catalog::registered_catalog().clone();
@@ -325,7 +318,6 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `put`, with the card made Radiant before it is placed.
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
     card.radiant = true;
@@ -370,10 +362,9 @@ fn kinds_of(id: &str, state: &GameState) -> Vec<String> {
     kinds
 }
 
-/// The state check with an rng at the state's cursor, not written back.
+/// The state check, its rng not written back.
 fn run_state_check(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     state_check::state_check(&mut sink);
     events
@@ -394,7 +385,7 @@ fn dormant(state: &GameState, player: PlayerId) -> Vec<String> {
 }
 
 fn p1(row: Row, lane: i32) -> ZoneSlot {
-    slot(PlayerId::P1, row, lane)
+    slot(P1, row, lane)
 }
 
 mod s10_4_stat_layers {
@@ -403,10 +394,10 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_layer_1_is_the_printed_face_of_the_running_form_with_stats_override_ahead_of_both() {
         let mut state = board("layer-1");
-        let base = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
+        let base = put_at(&mut state, &plain.id, p1(Row::Units, 1));
         let radiant = put_radiant(&mut state, &plain.id, p1(Row::Units, 2));
-        let token = put(&mut state, &plain.id, p1(Row::Units, 3), json!({}));
-        // §10.4: "or `statsOverride` for tokens summoned with X/X" (Adaptive UI's Rush Token).
+        let token = put_at(&mut state, &plain.id, p1(Row::Units, 3));
+        // §10.4: "or `statsOverride` for tokens summoned with X/X".
         edit(&mut state, &token.id, |c| {
             c.stats_override = Some(AttackHealth { attack: 7, health: 5 })
         });
@@ -422,32 +413,27 @@ mod s10_4_stat_layers {
     #[test]
     fn r39_layer_2_adds_the_sum_of_your_felinors_layer_4_stats_and_r13_counts_the_ones_under_a_stack() {
         let mut state = board("layer-2");
-        let fiender = put(&mut state, &felinor_fiender().id, p1(Row::Units, 1), json!({}));
+        let fiender = put_at(&mut state, &felinor_fiender().id, p1(Row::Units, 1));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (5, 7));
 
-        let ally = put(&mut state, &felinor().id, p1(Row::Units, 2), json!({}));
+        let ally = put_at(&mut state, &felinor().id, p1(Row::Units, 2));
         edit(&mut state, &ally.id, |c| {
             c.buffs = AttackHealth { attack: 1, health: 1 }
         });
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (8, 11));
 
-        // R13: a card under a Stack is not on the field for anything else, and still counts here.
-        let dormant_one = put(&mut state, &felinor().id, p1(Row::Units, 3), json!({}));
+        // R13: a card under a Stack is off the field for all else but counts here.
+        let dormant_one = put_at(&mut state, &felinor().id, p1(Row::Units, 3));
         stack_on(&mut state, &stacker.id, p1(Row::Units, 3));
-        assert!(!units(&state, PlayerId::P1).contains(&dormant_one.id));
-        assert!(dormant(&state, PlayerId::P1).contains(&dormant_one.id));
+        assert!(!units(&state, P1).contains(&dormant_one.id));
+        assert!(dormant(&state, P1).contains(&dormant_one.id));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (10, 14));
 
-        // "All *your* Felinors": the opponent's are not yours (§8 #92).
-        put(
-            &mut state,
-            &felinor().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        // "All *your* Felinors" (§8 #92): not the opponent's.
+        put_at(&mut state, &felinor().id, slot(P2, Row::Units, 1));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (10, 14));
     }
@@ -456,21 +442,20 @@ mod s10_4_stat_layers {
     fn r131_layer_2_never_counts_itself_even_once_a_fuse_has_given_it_the_felinor_tag() {
         let mut state = board("layer-2-self");
 
-        // A Fiender tagged Felinor, alone: its printed 5/7, so the sum excluded it by instance (a tag filter
-        // alone would give 10/14).
-        let fused = put(&mut state, &fused_fiender().id, p1(Row::Units, 1), json!({}));
+        // A Fiender tagged Felinor alone reads its printed 5/7 (a tag filter would give 10/14).
+        let fused = put_at(&mut state, &fused_fiender().id, p1(Row::Units, 1));
         let v = view(&state, &fused.id);
         assert_eq!((v.attack, v.max_health), (5, 7));
 
-        let ally = put(&mut state, &felinor().id, p1(Row::Units, 2), json!({}));
+        let ally = put_at(&mut state, &felinor().id, p1(Row::Units, 2));
         edit(&mut state, &ally.id, |c| {
             c.buffs = AttackHealth { attack: 1, health: 1 }
         });
         let v = view(&state, &fused.id);
         assert_eq!((v.attack, v.max_health), (8, 11));
 
-        // Two of them: each adds the other's printed-and-buffed stats, never its layer-2 total (R131, R116).
-        let second = put(&mut state, &fused_fiender().id, p1(Row::Units, 3), json!({}));
+        // Two: each adds the other's printed-and-buffed stats, not its layer-2 total (R131, R116).
+        let second = put_at(&mut state, &fused_fiender().id, p1(Row::Units, 3));
         let v = view(&state, &fused.id);
         assert_eq!((v.attack, v.max_health), (13, 18));
         let v = view(&state, &second.id);
@@ -480,7 +465,7 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_layer_4_adds_the_instances_permanent_buffs_to_both_stats() {
         let mut state = board("layer-4");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 1));
         let v = view(&state, &unit.id);
         assert_eq!((v.attack, v.max_health), (3, 3));
 
@@ -494,16 +479,11 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_layer_5_auras_apply_while_their_source_is_in_play_and_stop_the_moment_it_leaves_14() {
         let mut state = board("layer-5");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
-        let weapons = put(
-            &mut state,
-            &jlockeeds_weapons().id,
-            p1(Row::Backrow, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 1));
+        let weapons = put_at(&mut state, &jlockeeds_weapons().id, p1(Row::Backrow, 1));
         assert_eq!(view(&state, &unit.id).attack, 7);
 
-        // §8 #14: "removed when it leaves". Nothing was stored on the unit, so nothing has to be undone.
+        // §8 #14: "removed when it leaves": nothing stored to undo.
         let weapons = live(&state, &weapons.id);
         zones::remove_from_field(&mut state, &weapons, Default::default());
         assert_eq!(view(&state, &unit.id).attack, 3);
@@ -516,13 +496,13 @@ mod s10_4_stat_layers {
     #[test]
     fn r13_a_dormant_stack_card_projects_no_aura() {
         let mut state = board("dormant-aura");
-        let ally = put(&mut state, &plain.id, p1(Row::Units, 2), json!({}));
+        let ally = put_at(&mut state, &plain.id, p1(Row::Units, 2));
         edit(&mut state, &ally.id, |c| c.position = Some(Position::Def));
-        put(&mut state, &big_dfender.id, p1(Row::Units, 1), json!({}));
-        // Defense Position's own Armor +1 plus Big D-fender's +2 (§4.1, §8 #1).
+        put_at(&mut state, &big_dfender.id, p1(Row::Units, 1));
+        // Defense Position's Armor +1 plus Big D-fender's +2 (§4.1, §8 #1).
         assert_eq!(view(&state, &ally.id).armor, 3);
 
-        // §3.2: only the top of a pile is on the field, so only it projects its aura.
+        // §3.2: only a pile's top is on the field, so only it projects an aura.
         stack_on(&mut state, &stacker.id, p1(Row::Units, 1));
         assert_eq!(view(&state, &ally.id).armor, 1);
     }
@@ -530,21 +510,21 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_layer_5_floors_attack_at_0_and_floors_max_health_at_nothing_spikey_pillow() {
         let mut state = board("attack-floor");
-        let pillow = put(&mut state, &spikey_pillow.id, p1(Row::Units, 1), json!({}));
-        let small = put(&mut state, &poisonous.id, p1(Row::Units, 2), json!({}));
-        let big = put(&mut state, &plain.id, p1(Row::Units, 3), json!({}));
+        let pillow = put_at(&mut state, &spikey_pillow.id, p1(Row::Units, 1));
+        let small = put_at(&mut state, &poisonous.id, p1(Row::Units, 2));
+        let big = put_at(&mut state, &plain.id, p1(Row::Units, 3));
 
         assert_eq!(view(&state, &small.id).attack, 0);
         assert_eq!(view(&state, &pillow.id).attack, 0);
         assert_eq!(view(&state, &big.id).attack, 1);
-        // §10.4: only attack is floored — max health is left to fall, for the state check to read.
+        // §10.4: only attack is floored; max health falls for the state check to read.
         assert_eq!(view(&state, &small.id).max_health, 1);
     }
 
     #[test]
     fn s10_4_layer_6_reads_current_health_as_max_health_minus_damage() {
         let mut state = board("layer-6");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| c.damage = 2);
         let v = view(&state, &unit.id);
         assert_eq!((v.max_health, v.health), (3, 1));
@@ -559,12 +539,12 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_composes_layers_1_2_4_5_and_6_in_that_order() {
         let mut state = board("layer-order");
-        let fiender = put(&mut state, &felinor_fiender().id, p1(Row::Units, 2), json!({}));
+        let fiender = put_at(&mut state, &felinor_fiender().id, p1(Row::Units, 2));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health, v.health), (5, 7, 7));
 
-        // 2: the set-stat, reading the Felinor's layer-4 stats (printed 2/3 plus its +1/+1).
-        let ally = put(&mut state, &felinor().id, p1(Row::Units, 3), json!({}));
+        // 2: the set-stat reads the Felinor's layer-4 stats (2/3 plus +1/+1).
+        let ally = put_at(&mut state, &felinor().id, p1(Row::Units, 3));
         edit(&mut state, &ally.id, |c| {
             c.buffs = AttackHealth { attack: 1, health: 1 }
         });
@@ -577,14 +557,14 @@ mod s10_4_stat_layers {
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (9, 13));
 
-        // 5: auras come last, and an aura never changes the layer-4 stats layer 2 summed.
-        put(&mut state, &spikey_pillow.id, p1(Row::Units, 1), json!({}));
+        // 5: auras last, never changing the layer-4 stats layer 2 summed.
+        put_at(&mut state, &spikey_pillow.id, p1(Row::Units, 1));
         let v = view(&state, &ally.id);
         assert_eq!((v.attack, v.max_health), (1, 4));
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (7, 13));
 
-        // 6: current health is the last step, off the max the layers above settled on.
+        // 6: current health last, off the settled max.
         edit(&mut state, &fiender.id, |c| c.damage = 3);
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health, v.health), (7, 13, 10));
@@ -593,21 +573,21 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_applies_layer_4s_buffs_before_layer_5s_auras_and_floors_attack_once_at_the_end() {
         let mut state = board("floor-once");
-        let unit = put(&mut state, &zero_attack.id, p1(Row::Units, 2), json!({}));
+        let unit = put_at(&mut state, &zero_attack.id, p1(Row::Units, 2));
         edit(&mut state, &unit.id, |c| {
             c.buffs = AttackHealth { attack: 3, health: 0 }
         });
-        put(&mut state, &spikey_pillow.id, p1(Row::Units, 1), json!({}));
+        put_at(&mut state, &spikey_pillow.id, p1(Row::Units, 1));
 
-        // 0 + 3 − 2 = 1. A floor taken before the buff (max(0, 0 − 2) = 0, then +3) would read 3.
+        // 0 + 3 − 2 = 1. Flooring before the buff (max(0, 0 − 2) = 0, then +3) would read 3.
         assert_eq!(view(&state, &unit.id).attack, 1);
     }
 
     #[test]
     fn c46_suppressive_aura_takes_a_2_health_units_max_health_to_0_and_the_next_state_check_kills_it() {
         let mut state = board("suppressive-kill");
-        let small = put(&mut state, &small_body().id, p1(Row::Units, 1), json!({}));
-        put(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1), json!({}));
+        let small = put_at(&mut state, &small_body().id, p1(Row::Units, 1));
+        put_at(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1));
         let v = view(&state, &small.id);
         assert_eq!((v.attack, v.max_health, v.health), (0, 0, 0));
 
@@ -627,12 +607,12 @@ mod s10_4_stat_layers {
     #[test]
     fn c46_removing_suppressive_aura_restores_a_surviving_units_max_health() {
         let mut state = board("suppressive-restore");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
-        let aura = put(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 1));
+        let aura = put_at(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1));
         let v = view(&state, &unit.id);
         assert_eq!((v.attack, v.max_health, v.health), (1, 1, 1));
 
-        // 1 health is still above 0, so the state check leaves it alone (§4.5 step 1).
+        // 1 health is above 0: the state check spares it (§4.5 step 1).
         run_state_check(&mut state);
         assert_eq!(
             state.players.p1.units[0]
@@ -651,13 +631,8 @@ mod s10_4_stat_layers {
     #[test]
     fn s10_4_layer_5_an_aura_picks_its_own_side_radiant_suppressive_aura_touches_enemy_units_only() {
         let mut state = board("suppressive-radiant");
-        let mine = put(&mut state, &big_body.id, p1(Row::Units, 1), json!({}));
-        let theirs = put(
-            &mut state,
-            &big_body.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &big_body.id, p1(Row::Units, 1));
+        let theirs = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         put_radiant(&mut state, &suppressive_aura().id, p1(Row::Backrow, 1));
 
         let v = view(&state, &mine.id);
@@ -673,17 +648,12 @@ mod s10_4_keyword_set {
     #[test]
     fn s10_4_the_keyword_set_is_the_union_of_printed_granted_aura_and_position_sources() {
         let mut state = board("keyword-union");
-        let unit = put(&mut state, &taunter.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &taunter.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| {
             c.granted_keywords = vec![Keyword::Lifesteal];
             c.position = Some(Position::Def);
         });
-        put(
-            &mut state,
-            &jlockeeds_weapons().id,
-            p1(Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &jlockeeds_weapons().id, p1(Row::Backrow, 1));
 
         assert_eq!(
             kinds_of(&unit.id, &state),
@@ -695,7 +665,7 @@ mod s10_4_keyword_set {
     #[test]
     fn s6_3_vanilla_strips_printed_keywords_but_not_granted_keywords_and_keeps_stats_buffs_and_damage() {
         let mut state = board("vanilla");
-        let unit = put(&mut state, &taunter.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &taunter.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| {
             c.buffs = AttackHealth { attack: 1, health: 1 };
             c.damage = 2;
@@ -712,13 +682,8 @@ mod s10_4_keyword_set {
         // §6.1 Vanilla: "Clears printed keywords and scripts; keeps stats, buffs and damage".
         assert_eq!((v.attack, v.max_health, v.health), (3, 6, 4));
 
-        // An aura is the board's text, not the unit's, so a Vanilla unit still takes aura grants.
-        put(
-            &mut state,
-            &jlockeeds_weapons().id,
-            p1(Row::Backrow, 1),
-            json!({}),
-        );
+        // An aura is the board's text, not the unit's: a Vanilla unit still takes it.
+        put_at(&mut state, &jlockeeds_weapons().id, p1(Row::Backrow, 1));
         assert_eq!(kinds_of(&unit.id, &state), ["First Strike", "Rush"]);
         assert_eq!(view(&state, &unit.id).attack, 7);
     }
@@ -726,21 +691,21 @@ mod s10_4_keyword_set {
     #[test]
     fn s6_3_a_vanilla_units_own_aura_stops_applying_because_vanilla_clears_its_scripts() {
         let mut state = board("vanilla-aura");
-        let dfender = put(&mut state, &big_dfender.id, p1(Row::Units, 1), json!({}));
-        let ally = put(&mut state, &plain.id, p1(Row::Units, 2), json!({}));
+        let dfender = put_at(&mut state, &big_dfender.id, p1(Row::Units, 1));
+        let ally = put_at(&mut state, &plain.id, p1(Row::Units, 2));
         edit(&mut state, &ally.id, |c| c.position = Some(Position::Def));
         assert_eq!(view(&state, &ally.id).armor, 3);
 
         edit(&mut state, &dfender.id, |c| c.vanilla = true);
         // Vanilla clears printed keywords and scripts, aura included (§6.1, §6.3, §10.9): only Defense
-        // Position's own Armor +1 is left.
+        // Position's +1 is left.
         assert_eq!(view(&state, &ally.id).armor, 1);
     }
 
     #[test]
     fn s4_1_a_unit_in_defense_position_gains_taunt_and_armor_1() {
         let mut state = board("defense-position");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 1));
         let v = view(&state, &unit.id);
         assert_eq!((v.position, v.armor), (Position::Atk, 0));
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
@@ -756,7 +721,7 @@ mod s10_4_keyword_set {
     #[test]
     fn s10_4_armor_is_summed_across_every_source_printed_granted_defense_position_and_auras() {
         let mut state = board("armor-sum");
-        let unit = put(&mut state, &armored.id, p1(Row::Units, 2), json!({}));
+        let unit = put_at(&mut state, &armored.id, p1(Row::Units, 2));
         assert_eq!(view(&state, &unit.id).armor, 7);
 
         edit(&mut state, &unit.id, |c| {
@@ -767,8 +732,8 @@ mod s10_4_keyword_set {
         edit(&mut state, &unit.id, |c| c.position = Some(Position::Def));
         assert_eq!(view(&state, &unit.id).armor, 10);
 
-        // §4.1: Big D-fender's aura stacks with printed Armor and with Defense Position's own +1.
-        put(&mut state, &big_dfender.id, p1(Row::Units, 1), json!({}));
+        // §4.1: Big D-fender's aura stacks with printed Armor and Defense Position's +1.
+        put_at(&mut state, &big_dfender.id, p1(Row::Units, 1));
         let v = view(&state, &unit.id);
         assert_eq!(v.armor, 12);
         assert_eq!(armor_of(&v.keywords), 12);
@@ -777,7 +742,7 @@ mod s10_4_keyword_set {
     #[test]
     fn r347_an_indestructible_unit_never_has_taunt_printed_granted_or_from_defense_position() {
         let mut state = board("indestructible-no-taunt");
-        let unit = put(&mut state, &indestructible.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &indestructible.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| {
             c.granted_keywords = vec![Keyword::Taunt];
             c.position = Some(Position::Def);
@@ -787,7 +752,7 @@ mod s10_4_keyword_set {
         assert_eq!(view(&state, &unit.id).armor, 1);
         assert_eq!(live(&state, &unit.id).granted_keywords, vec![Keyword::Taunt]);
 
-        // Take the Indestructible away (a Vanilla clears the printed keyword) and the Taunt is back.
+        // A Vanilla clears the printed Indestructible: the Taunt is back.
         edit(&mut state, &unit.id, |c| c.vanilla = true);
         assert!(!has(&state, &unit.id, KeywordKind::Indestructible));
         assert!(has(&state, &unit.id, KeywordKind::Taunt));
@@ -797,7 +762,7 @@ mod s10_4_keyword_set {
     fn r349_a_unit_with_no_radiant_form_of_its_own_doubles_its_base_stat_layer_when_radiant_a_summons_x_x_included()
      {
         let mut state = board("radiant-fallback");
-        let ghoul = put(&mut state, &fallback_token().id, p1(Row::Units, 1), json!({}));
+        let ghoul = put_at(&mut state, &fallback_token().id, p1(Row::Units, 1));
         edit(&mut state, &ghoul.id, |c| {
             c.stats_override = Some(AttackHealth { attack: 3, health: 3 });
             c.buffs = AttackHealth { attack: 1, health: 1 };
@@ -806,7 +771,7 @@ mod s10_4_keyword_set {
         let v = view(&state, &ghoul.id);
         assert_eq!((v.attack, v.max_health, v.health), (4, 4, 2));
 
-        // §5.2: the base-stat layer swaps, buffs and damage are kept — here the swap is R349's doubling.
+        // §5.2: the base-stat layer swaps (here R349's doubling); buffs and damage are kept.
         edit(&mut state, &ghoul.id, |c| c.radiant = true);
         assert_eq!(
             serde_json::to_value(layers::face_of(&state, &live(&state, &ghoul.id)))
@@ -820,13 +785,8 @@ mod s10_4_keyword_set {
             Some(AttackHealth { attack: 3, health: 3 })
         );
 
-        // A token that prints a Radiant form keeps its X on both faces, as §7's Bread Token does.
-        let bread = put(
-            &mut state,
-            &printed_radiant_token().id,
-            p1(Row::Units, 2),
-            json!({}),
-        );
+        // A token printing a Radiant form keeps its X on both faces, like §7's Bread Token.
+        let bread = put_at(&mut state, &printed_radiant_token().id, p1(Row::Units, 2));
         edit(&mut state, &bread.id, |c| {
             c.stats_override = Some(AttackHealth { attack: 3, health: 3 });
             c.radiant = true;
@@ -843,7 +803,7 @@ mod s10_4_keyword_set {
      {
         let mut state = board("taunt-suppression");
         state.turn = 4;
-        let unit = put(&mut state, &indestructible.id, p1(Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &indestructible.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| {
             c.granted_keywords = vec![Keyword::Taunt];
             c.position = Some(Position::Def);
@@ -851,25 +811,24 @@ mod s10_4_keyword_set {
         // R347: while Indestructible it has no Taunt at all.
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
 
-        // R46: a would-destroy on an Indestructible unit switches it to Attack and stamps the turn.
+        // R46: a would-destroy on an Indestructible unit switches it to Attack, stamping the turn.
         edit(&mut state, &unit.id, |c| c.marked_destroyed = Some(true));
         run_state_check(&mut state);
         assert_eq!(live(&state, &unit.id).taunt_suppressed_turn, Some(4));
         assert_eq!(view(&state, &unit.id).position, Position::Atk);
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
 
-        // A Vanilla this turn takes its printed Indestructible: R347 stops holding the granted Taunt off,
-        // R46's stamp still does, for "this turn" and no longer.
+        // A Vanilla loses printed Indestructible: R347 lets the Taunt back; R46's stamp holds it this turn.
         edit(&mut state, &unit.id, |c| c.vanilla = true);
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
         state.turn = 5;
         assert!(has(&state, &unit.id, KeywordKind::Taunt));
-        // And a stamp from an earlier turn suppresses nothing.
+        // A stamp from an earlier turn suppresses nothing.
         state.turn = 6;
         edit(&mut state, &unit.id, |c| c.taunt_suppressed_turn = Some(5));
         assert!(has(&state, &unit.id, KeywordKind::Taunt));
 
-        // While the stamp does name this turn, even Defense Position's Taunt goes; its Armor stays.
+        // A stamp naming this turn drops even Defense Position's Taunt; its Armor stays.
         state.turn = 5;
         edit(&mut state, &unit.id, |c| c.position = Some(Position::Def));
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
@@ -879,21 +838,21 @@ mod s10_4_keyword_set {
     #[test]
     fn s6_1_a_spent_divine_shield_and_a_used_reborn_are_gone_until_they_are_granted_again() {
         let mut state = board("spent-keywords");
-        let shield = put(&mut state, &shielded.id, p1(Row::Units, 1), json!({}));
+        let shield = put_at(&mut state, &shielded.id, p1(Row::Units, 1));
         assert!(has(&state, &shield.id, KeywordKind::DivineShield));
 
-        // §6.1: "Negate the first damage instance, then lose it" (§10.1's `divineShieldSpent`).
+        // §6.1: "Negate the first damage instance, then lose it" (§10.1).
         edit(&mut state, &shield.id, |c| c.divine_shield_spent = Some(true));
         assert!(!has(&state, &shield.id, KeywordKind::DivineShield));
 
-        // §10.1: "gone until granted again": a grant clears the flag and the keyword returns.
+        // §10.1: "gone until granted again": a grant clears the flag.
         edit(&mut state, &shield.id, |c| {
             c.granted_keywords = vec![Keyword::DivineShield];
             c.divine_shield_spent = None;
         });
         assert!(has(&state, &shield.id, KeywordKind::DivineShield));
 
-        let reborn = put(&mut state, &plain.id, p1(Row::Units, 2), json!({}));
+        let reborn = put_at(&mut state, &plain.id, p1(Row::Units, 2));
         edit(&mut state, &reborn.id, |c| {
             c.granted_keywords = vec![Keyword::Reborn]
         });
@@ -910,11 +869,11 @@ mod s10_4_recomputation {
     #[test]
     fn s10_4_recomputes_the_view_on_every_read_and_stores_no_total_in_the_state() {
         let mut state = board("no-cache");
-        let unit = put(&mut state, &plain.id, p1(Row::Units, 2), json!({}));
+        let unit = put_at(&mut state, &plain.id, p1(Row::Units, 2));
         let first = view(&state, &unit.id);
         assert_eq!((first.attack, first.max_health, first.health), (3, 3, 3));
 
-        // Reading writes nothing: §10.1 keeps the state JSON-only, so a round-trip compares exactly.
+        // Reading writes nothing: §10.1's state is JSON-only, so a round-trip compares exactly.
         let snapshot = serde_json::to_string(&state).expect("a state serializes");
         view(&state, &unit.id);
         view(&state, &unit.id);
@@ -931,8 +890,8 @@ mod s10_4_recomputation {
         assert!(!fields.contains_key("keywords"));
         assert!(!fields.contains_key("armor"));
 
-        // A second read around a mutation sees the new board, and the first view is untouched by it.
-        put(&mut state, &spikey_pillow.id, p1(Row::Units, 1), json!({}));
+        // A read after a mutation sees the new board; the first view is unchanged.
+        put_at(&mut state, &spikey_pillow.id, p1(Row::Units, 1));
         edit(&mut state, &unit.id, |c| {
             c.buffs = AttackHealth { attack: 1, health: 1 };
             c.damage = 1;

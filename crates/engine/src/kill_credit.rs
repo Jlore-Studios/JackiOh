@@ -1,11 +1,9 @@
-//! A kill credited to another unit (R42, R412): Classic+ #19.2 Jungle Loser's Radiant face credits the
-//! kill its attack makes to Classic+ #19.5 Bot Loser, whose "After this destroys a Unit" then fires.
+//! A kill credited to another unit (R42, R412): Classic+ #19.2 Jungle Loser's Radiant face credits its
+//! attack's kill to Classic+ #19.5 Bot Loser, firing its "After this destroys a Unit".
 //!
-//! R42's killer is set the moment a hit dooms its victim (`damage::credit_killer`), and it is what the
-//! `destroyed` event names and every kill trigger reads. A credit in force on the striker names the
-//! paired unit instead for its lethal hit on the named victim; the hit's source is still the striker.
-//! The record is plain JSON in the striker's `memory` (a key no card script writes), written and cleared
-//! around one effect by `effects/kill_credit.rs`, and R78's reset takes it off a unit leaving the field.
+//! R42's killer is set as a hit dooms its victim (`damage::credit_killer`); a credit on the striker names the
+//! paired unit instead, the source unchanged. It is JSON in the striker's `memory`, set around one effect by
+//! `effects/kill_credit.rs`, cleared by R78's reset.
 
 use serde::{Deserialize, Serialize};
 
@@ -21,10 +19,8 @@ pub struct KillCredit {
     pub to_id: String,
 }
 
-/// R42, R412: whom a lethal hit by `source` on `victim` names as its killer.
-///
-/// The memory bag is read defensively (SURFACE §4.4.10): a list of `{ victimId, toId }` records,
-/// the first naming the victim wins; anything else there is no credit.
+/// R42, R412: the killer a lethal hit by `source` on `victim` names. Read defensively (SURFACE §4.4.10): the
+/// first matching `{ victimId, toId }` wins.
 pub fn credited_killer_id(source: &CardInstance, victim: &CardInstance) -> String {
     let credit = source
         .memory

@@ -1,13 +1,8 @@
-//! SPEC §8.11 Training Grounds 28 Occidental: (3) Unit, Human, Epic, 9/5 → 18/10, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: Destroy all permanents in the rightmost lane."
-//! Radiant: "Cry: Destroy all enemy permanents in the rightmost lane."
-//! Engine: C+ #24 Crushing Walls' sweep on one lane, each zone's top card (§3: lanes run left to right
-//! from each owner's seat, so the rightmost is the board's last,
-//! `UNIT_ZONES`), both sides and both rows (Radiant: the enemy's alone), passing a Unit standing on an
-//! Ivory Tower as its play resolves (R446, R653). A GIGA covering the lane is in it (R3546001). The base face destroys itself there too, as
-//! Hearthstone's "destroy all minions" (R2196003). TG #29 Easterner mirrors it on lane 1.
+//! SPEC §8.11 TG #28 Occidental (§3, §3.1, R446, R653, R1420, R2194000, R2196003, R3546001).
+//! C+ #24 Crushing Walls' sweep on the rightmost lane (`UNIT_ZONES`; §3: lanes run left to right from each
+//! owner's seat), each zone's top card, both sides and rows (Radiant: the enemy's alone), passing a Unit
+//! standing on an Ivory Tower as its play resolves (R446, R653). A GIGA covering the lane is in it
+//! (R3546001). The base face destroys itself there too, as Hearthstone's "destroy all minions" (R2196003).
 
 use jackioh_engine::prelude::*;
 
@@ -46,26 +41,17 @@ pub fn script() -> CardScripts {
     }
 }
 
-// TG #28 Occidental — SPEC §8.11 row 28, BUILD M13 row TG 28.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const OCCIDENTAL: &str = super::ID;
     const LANE: i32 = super::RIGHTMOST;
-    const BODY: &str = "core-008"; // Mr. Vanilla
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const BODY: &str = "core-008";
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
     const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer: Death: shuffle a Felinor Flagbearer Prime into your deck
     const PRIME: &str = "classicplus-046-1";
-    const FILLER: &str = "core-005";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
     const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill: a printed GIGA Field Spell
 

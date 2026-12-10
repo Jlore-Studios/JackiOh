@@ -1,13 +1,13 @@
 //! A set track's reward table (SPEC §14.7, #1302): what reaching a level pays, kept as data.
 //!
-//! Each level pays once, as ledger rows, when its track reaches it. Packs are always the track's
-//! own set; card tokens stand in for card rewards (a token unlocks any new card, so no card ids
-//! are needed). The numbers live here, not in [`crate::config`]: the table is data, one per set,
-//! and this is the first table of every set's, generous early (CLAUDE.md rule 9).
+//! Each level pays once, as ledger rows, when its track reaches it. Packs are the track's own set; card
+//! tokens stand in for card rewards (a token unlocks any new card). The numbers live here, not in
+//! [`crate::config`]: the table is data, one per set, and this is every set's first, generous early
+//! (CLAUDE.md rule 9).
 
 use serde::{Deserialize, Serialize};
 
-/// What one set-track level pays when its track reaches it (SPEC §14.7).
+/// What one set-track level pays (SPEC §14.7).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -16,19 +16,18 @@ use serde::{Deserialize, Serialize};
 )]
 #[serde(rename_all = "camelCase")]
 pub struct LevelReward {
-    /// Jlore granted with the ledger's `Track` Jlore reason.
+    /// Jlore, with the ledger's `Track` Jlore reason.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub jlore: i64,
-    /// Card packs of the track's own set, granted with the ledger's `Track` reason.
+    /// Card packs of the track's own set, with the `Track` reason.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub set_packs: i64,
-    /// Card tokens (any new card), granted with the ledger's `Track` reason.
+    /// Card tokens (any new card), with the `Track` reason.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub card_tokens: i64,
 }
 
-/// Past level 10 every tenth level repeats level 10's, every fifth a pack, and any other a small
-/// Jlore purse.
+/// Past level 10 every tenth level repeats level 10's, every fifth a pack, any other a small Jlore purse.
 pub fn reward_for_level(level: i64) -> LevelReward {
     match level {
         1 => LevelReward {

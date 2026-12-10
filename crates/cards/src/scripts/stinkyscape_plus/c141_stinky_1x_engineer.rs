@@ -1,19 +1,12 @@
-//! SPEC §8.12 S+ #141 Stinky 1x Engineer, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    2/3, "Cry: Nerf {nerf} other random permanents."
-//!   Radiant: 4/6, "Cry: Destroy {nerf} other random permanents."
-//!
-//! Engine: "other random permanents" is both fields minus itself (R3553003): the base face `degrade`s
-//! `nerf` of them at random (C+ #70's shape: uniform over the scope, different cards, R60, R129),
-//! the Radiant face `destroy`s that many, each pick drawn with `ctx.rng` as the Cry resolves, one
-//! `destroy` per pick in one state check (R59). A hand and a library are never in scope. (The voice
-//! line, "Prod is down. Report the intern.", is S26's render; S+ has no text/audio entries yet.)
+//! SPEC §8.12 S+ #141 Stinky 1x Engineer (R1420, R3535000, R3553003).
+//! "Other random permanents" is both fields minus itself, drawn with `ctx.rng` per pick, different cards (R60,
+//! R129); Radiant `destroy`s one per pick in one state check (R59). Hand and library are never in scope.
 
 use jackioh_engine::effects::{cards_in_scope_aimed, degrade, destroy};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-141";
 
-/// "Nerf {nerf} other random permanents" over both fields minus itself.
 fn nerf_others() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -26,7 +19,6 @@ fn nerf_others() -> Script {
     }
 }
 
-/// "Destroy {nerf} other random permanents" over both fields minus itself (#43's shape).
 fn destroy_others() -> Script {
     Script {
         cry: Some(hook(|ctx| {
@@ -57,21 +49,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #141 Stinky 1x Engineer — SPEC §8.12 row S+ 141 (R3553003; R59, R60, R129).
-// Cry Nerfs (base) or destroys (Radiant) 3 other random permanents.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SHELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell for the backrow
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
 
     /// The engineer waits in p1's hand; `p1_field`/`p1_backrow`/`p2_field`/`p2_backrow` stand already.
     fn engineer_board(radiant: bool, seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value, p2_backrow: Value) -> Scenario {
@@ -88,26 +71,13 @@ mod tests {
     }
 
     fn degraded_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
-    /// Five other permanents: a unit and a backrow card of p1's, two units and a backrow card of p2's.
     fn wide(radiant: bool, seed: &str) -> Scenario {
         engineer_board(
             radiant,
@@ -219,6 +189,44 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r3553003_radiant_destroys_exactly_the_other_permanents_of_both_sides() {
+            crate::register_all();
+            let mut s = narrow(true, "s141-radiant-scope");
+            let me = s.card(ID).id.clone();
+            let others = others(&s);
+            assert_eq!(others.len(), 3);
+            let in_hand: Vec<String> = s
+                .hand(P1)
+                .into_iter()
+                .chain(s.hand(P2))
+                .map(|card| card.id)
+                .filter(|id| *id != me)
+                .collect();
+            let in_library: Vec<String> =
+                s.pile(P1, "library").into_iter().chain(s.pile(P2, "library")).map(|card| card.id).collect();
+
+            s.play(ID, json!({ "zone": 2 }));
+
+            // p1's unit, p2's unit and p2's backrow card, no more: the hand and the library are never in
+            // scope.
+            let mut destroyed = destroyed_ids(&s);
+            destroyed.sort();
+            let mut want = others.clone();
+            want.sort();
+            assert_eq!(destroyed, want);
+            assert!(!destroyed.contains(&me), "never itself");
+            for id in &in_hand {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "hand");
+            }
+            for id in &in_library {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "library");
+            }
+            s.expect_in_zone(ID, "field");
+        }
 
         #[test]
         fn radiant_destroys_3_and_self_survives() {

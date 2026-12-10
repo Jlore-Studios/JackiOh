@@ -8,7 +8,7 @@
 // their own (`STARSHIP_SIGNATURES`), each planned on its gallery play within R200's bounds and its tier's
 // ceiling and loudness (R3332000), and none keyed by a hidden play.
 
-import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import { entranceEntries, planEntries, setPieceEntries, takeoverClaim, type EntranceResolver } from "../../game/animations.ts";
@@ -33,6 +33,7 @@ import { hasSetPiece, wipeClaim } from "../setPieces.ts";
 import { isCardRecipeKey } from "./bespoke.ts";
 import rawTable from "./stinkyscape-2.md?raw";
 import { entryAura, FX_CARD_FILES, isSignature, parseFxCardTable, type FxCardEntry } from "./tables.ts";
+import { played } from "../../test/fxPlan.ts";
 
 const FILE = FX_CARD_FILES.find((candidate) => candidate.file === "stinkyscape-2.json5");
 if (FILE === undefined) throw new Error("no stinkyscape-2.json5");
@@ -66,8 +67,6 @@ function entryOf(id: string): FxCardEntry {
   if (entry === undefined) throw new Error(`${id} has no entry`);
   return entry;
 }
-
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 
 /** The play's motif on its gallery fixture, as the board plans it once the play's `cardPlayed` is remembered. */
 function playMotif(defId: string, instanceId: string, motif: Parameters<typeof motifFixture>[0]) {

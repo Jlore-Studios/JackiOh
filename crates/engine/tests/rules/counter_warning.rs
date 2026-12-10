@@ -1,10 +1,10 @@
-//! R667: the counter warning a hand card's view carries (`counter_warning.rs`, `view_for`), driven with
-//! fixture scripts; Classic #87 Plague Chalice's own test proves the real card again. Fixtures are
-//! prefixed `cw-` and indexed above 1480 so they cannot collide (BUILD §0).
+//! R667: a hand card view's counter warning (`counter_warning.rs`, `view_for`) on `cw-` fixtures above 1480
+//! (BUILD §0); Classic #87 Plague Chalice's test has the real card.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_result, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, cost: i32, index: i32) -> CardDef {
     json_as(json!({
@@ -22,12 +22,12 @@ fn def(name: &str, type_: &str, cost: i32, index: i32) -> CardDef {
     }))
 }
 
-/// Counters every play at cost 2, whoever makes it: a Plague Chalice standing at 2.
+/// Counters every play at cost 2, anyone's: a Plague Chalice at 2.
 fn counter_field() -> CardDef {
     def("counter-field", "Field Spell", 1, 1481)
 }
 
-/// The same counter as a Trap, which answers through `traps.rs` and so warns of nothing.
+/// The same as a Trap, answering through `traps.rs`: no warning.
 fn counter_trap() -> CardDef {
     def("counter-trap", "Trap", 1, 1482)
 }
@@ -49,7 +49,7 @@ fn defs() -> Vec<CardDef> {
     vec![counter_field(), counter_trap(), opponents_only(), two(), one()]
 }
 
-/// A counter trigger on `cardAnnounced` that never fires: the warning reads its zone, not its run.
+/// A never-firing counter on `cardAnnounced`: the warning reads its zone, not its run.
 fn announced() -> TriggerDef {
     TriggerDef::new(
         "cw-counter",
@@ -91,7 +91,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-/// Past the mulligans, in p1's main phase, each hand holding a (2) and a (1) Spell.
+/// p1's main phase, each hand holding a (2) and a (1) Spell.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
@@ -114,14 +114,14 @@ fn playing(seed: &str) -> GameState {
     let mut all = registered_scripts().clone();
     all.extend(scripts());
     register_scripts(all);
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         in_hand(&mut state, &two().id, player, 1);
         in_hand(&mut state, &one().id, player, 1);
     }
     state
 }
 
-/// The definitions `player`'s own view marks `counteredOnPlay`.
+/// The definitions `player`'s view marks `counteredOnPlay`.
 fn warned(view: &PlayerView) -> Vec<String> {
     match &view.you.hand {
         HandView::Cards(hand) => hand
@@ -139,17 +139,12 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_marks_each_seats_own_hand_cards_that_a_field_card_would_counter_at_every_price_and_no_others() {
         let mut state = playing("r658-field");
-        put(
-            &mut state,
-            &counter_field().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &counter_field().id, slot(P2, Row::Backrow, 1));
 
-        assert_eq!(warned(&view_for(&state, PlayerId::P1)), vec![two().id]);
-        assert_eq!(warned(&view_for(&state, PlayerId::P2)), vec![two().id]);
-        // Never `false`: a card it would not counter carries no key at all.
-        let HandView::Cards(hand) = view_for(&state, PlayerId::P1).you.hand else {
+        assert_eq!(warned(&view_for(&state, P1)), vec![two().id]);
+        assert_eq!(warned(&view_for(&state, P2)), vec![two().id]);
+        // Never `false`: a card it would not counter has no key.
+        let HandView::Cards(hand) = view_for(&state, P1).you.hand else {
             panic!("p1 reads its own hand");
         };
         assert!(
@@ -157,9 +152,9 @@ mod r667_the_counter_warning_on_the_viewers_hand {
                 .filter(|card| card.def_id != two().id)
                 .all(|card| card.countered_on_play.is_none())
         );
-        // R97: the opponent's hand is a count, with nothing on it.
+        // R97: the opponent's hand is a bare count.
         assert_eq!(
-            view_for(&state, PlayerId::P1).opponent.hand,
+            view_for(&state, P1).opponent.hand,
             HandView::Count {
                 count: state.players.p2.hand.len() as i32
             }
@@ -169,46 +164,31 @@ mod r667_the_counter_warning_on_the_viewers_hand {
     #[test]
     fn r667_a_counter_that_covers_only_its_controllers_opponent_warns_only_them() {
         let mut state = playing("r658-opponent");
-        put(
-            &mut state,
-            &opponents_only().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &opponents_only().id, slot(P1, Row::Backrow, 1));
 
-        assert_eq!(warned(&view_for(&state, PlayerId::P1)), Vec::<String>::new());
-        assert_eq!(warned(&view_for(&state, PlayerId::P2)), vec![two().id]);
+        assert_eq!(warned(&view_for(&state, P1)), Vec::<String>::new());
+        assert_eq!(warned(&view_for(&state, P2)), vec![two().id]);
     }
 
     #[test]
     fn r667_nothing_warns_while_no_card_on_the_field_would_counter_none_at_all_one_in_a_hand_or_a_trap() {
         let none = playing("r658-none");
-        assert_eq!(countered_hand_cards(&none, PlayerId::P1).len(), 0);
+        assert_eq!(countered_hand_cards(&none, P1).len(), 0);
 
         let mut held = playing("r658-held");
-        in_hand(&mut held, &counter_field().id, PlayerId::P2, 1);
-        assert_eq!(warned(&view_for(&held, PlayerId::P1)), Vec::<String>::new());
+        in_hand(&mut held, &counter_field().id, P2, 1);
+        assert_eq!(warned(&view_for(&held, P1)), Vec::<String>::new());
 
         // A Trap answers through `traps.rs`, not the trigger dispatch, and face-down is unreadable (R97).
         let mut trapped = playing("r658-trap");
-        put(
-            &mut trapped,
-            &counter_trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        assert_eq!(warned(&view_for(&trapped, PlayerId::P1)), Vec::<String>::new());
+        put_at(&mut trapped, &counter_trap().id, slot(P2, Row::Backrow, 1));
+        assert_eq!(warned(&view_for(&trapped, P1)), Vec::<String>::new());
     }
 
     #[test]
     fn r667_the_warning_is_the_viewers_own_it_is_asked_for_one_hand_and_lists_that_hands_ids() {
         let mut state = playing("r658-ids");
-        put(
-            &mut state,
-            &counter_field().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &counter_field().id, slot(P1, Row::Backrow, 2));
         let ids = |state: &GameState, player: PlayerId| -> Vec<String> {
             state.players[player]
                 .hand
@@ -219,16 +199,16 @@ mod r667_the_counter_warning_on_the_viewers_hand {
         };
 
         assert_eq!(
-            countered_hand_cards(&state, PlayerId::P1)
+            countered_hand_cards(&state, P1)
                 .into_iter()
                 .collect::<Vec<String>>(),
-            ids(&state, PlayerId::P1)
+            ids(&state, P1)
         );
         assert_eq!(
-            countered_hand_cards(&state, PlayerId::P2)
+            countered_hand_cards(&state, P2)
                 .into_iter()
                 .collect::<Vec<String>>(),
-            ids(&state, PlayerId::P2)
+            ids(&state, P2)
         );
     }
 }

@@ -1,22 +1,15 @@
-//! SPEC §8.14 FvH #60.2 Tools of Cremation ((2) Field Spell, Token, printed Legendary), the token FvH #60
-//! Toolmaster Luna summons. Built by S10 (#5260).
-//!   Base:    "After you play the leftmost card in your hand, give {cards|random card|random cards} in your
-//!            graveyard Flashback." (cards 1)
-//!   Radiant: the same text. (cards 3)
-//!
-//! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2, R5237005): a play of its
-//! controller's whose card left the hand from its left end, the one card of a one-card hand included; a
-//! cast or a play from no hand never counts (R70). Then the declared `cards` (R386) different cards of its
-//! controller's graveyard that lack Flashback, drawn at random as the trigger resolves (R60), each
-//! `gain_keyword_for_good` Flashback, kept in every zone so its graveyard play is offered (R4154202,
-//! Classic #37 Last Hurrah's shape). Fewer such cards, all of them with no draw; none, nothing (R129).
-//! Tunes: cards 1 ↑ (Radiant 3).
+//! SPEC §8.14 FvH #60.2 Tools of Cremation (R5237005, R4154202, R60, R129, R386, R70, R5700013).
+//! FvH #60.1's `cardPlayed` trigger with `played_leftmost` (FV2 #60.2): a play whose card left the hand
+//! from its left end, the one card of a one-card hand included; a cast or a play from no hand never counts
+//! (R70). Then `cards` (R386) different graveyard cards lacking Flashback, drawn at random as the trigger
+//! resolves (R60), each `gain_keyword_for_good` Flashback, kept in every zone so its graveyard play is
+//! offered (R4154202, Classic #37's shape), then one `upgrade` (R3569001). Fewer such cards: all, no draw;
+//! none: nothing (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-060-2";
 
-/// "After you play the leftmost card in your hand" (R5237005).
 fn you_played_the_leftmost(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardPlayed { player, .. } if *player == ctx.controller)
         && played_leftmost(event)
@@ -36,17 +29,28 @@ fn flashback_picks(c: &mut EffectContext<'_>) -> Vec<String> {
     c.sink.rng.shuffle(&candidates).into_iter().take(count).map(|card| card.id).collect()
 }
 
-fn cremation() -> Script {
+fn flashback(instance_id: &str) -> Effect {
+    gain_keyword_for_good(json_as(json!({
+        "keyword": { "kind": "Flashback" },
+        "instanceId": instance_id,
+    })))
+}
+
+fn cremation(buff: bool) -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new("tools-of-cremation", &[GameEventType::CardPlayed], |_ctx, _event| {
+            TriggerDef::new("tools-of-cremation", &[GameEventType::CardPlayed], move |_ctx, _event| {
                 vec![for_each_card(ForEachCardArgs {
                     cards: Arc::new(flashback_picks),
-                    each: Arc::new(|instance_id: &str| {
-                        gain_keyword_for_good(json_as(json!({
-                            "keyword": { "kind": "Flashback" },
-                            "instanceId": instance_id,
-                        })))
+                    each: Arc::new(move |instance_id: &str| {
+                        if !buff {
+                            return flashback(instance_id);
+                        }
+                        let id = instance_id.to_string();
+                        jackioh_engine::lazy_part("flashbackThenBuff", move |_ctx, _memo| EffectPart {
+                            effects: vec![flashback(&id), upgrade(json_as(json!({ "instanceId": id })))],
+                            memo: None,
+                        })
                     }),
                 })]
             })
@@ -57,42 +61,45 @@ fn cremation() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared number: catalog data.
-    let base = cremation();
+    // Same script on both faces: the number is catalog data.
+    let base = cremation(true);
     CardScripts {
         radiant: base.clone(),
         base,
     }
 }
 
+pub fn script_before_5700() -> CardScripts {
+    let base = cremation(false);
+    CardScripts { radiant: base.clone(), base }
+}
+
 // FvH #60.2 Tools of Cremation — SPEC §8.14 row 60.2 (R5237005, R4154202, R60, R129, R386).
 #[cfg(test)]
 mod tests {
-    use super::ID;
-    use jackioh_engine::testkit::*;
+    use super::{ID, script_before_5700};
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    /// The cards the base face gives Flashback, and the Radiant face's.
     const CARDS: usize = 1;
     const RADIANT_CARDS: usize = 3;
 
     /// A Unit to play from the hand: it stays on the field, so the graveyard holds only what the test
     /// put there.
     const UNIT: &str = "stand-in (0) 1/1";
-    /// A textless card lying in the graveyard.
     const DEAD: &str = "stand-in (1) Spell";
+    const DEAD_UNIT: &str = "stand-in (1) 2/2";
 
-    /// p1's Tools in its backrow, `hand` Units in its hand and `graveyard` cards in its graveyard.
     fn tools_out(radiant: bool, hand: usize, graveyard: usize) -> Scenario {
+        board(radiant, hand, vec![DEAD; graveyard])
+    }
+
+    fn board(radiant: bool, hand: usize, graveyard: Vec<&str>) -> Scenario {
         weapon_board(
             "fvh060-2",
             json!({
                 "backrow": [{ "def": ID, "radiant": radiant }],
                 "hand": vec![UNIT; hand],
-                "graveyard": vec![DEAD; graveyard],
+                "graveyard": graveyard,
                 "library": filler(4),
                 "mana": 10,
             }),
@@ -100,7 +107,6 @@ mod tests {
         )
     }
 
-    /// How many of p1's graveyard cards have Flashback now.
     fn with_flashback(s: &Scenario) -> usize {
         s.pile(P1, "graveyard").iter().filter(|card| has_flashback(s.state(), card)).count()
     }
@@ -108,6 +114,88 @@ mod tests {
     fn play_at(s: &mut Scenario, index: usize) {
         let card = s.hand(P1)[index].clone();
         s.play(card, json!({}));
+    }
+
+    fn given_and_buffed(radiant: bool) -> (Vec<String>, Vec<String>) {
+        let mut s = board(radiant, 3, vec![DEAD_UNIT; 5]);
+        play_at(&mut s, 0);
+        let mut given: Vec<String> = s
+            .pile(P1, "graveyard")
+            .iter()
+            .filter(|card| has_flashback(s.state(), card))
+            .map(|card| card.id.clone())
+            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
+        given.sort();
+        buffed.sort();
+        (given, buffed)
+    }
+
+    /// Spirit Lash: a graveyard card printing Flashback already.
+    const LASH: &str = "meditativeplus-005";
+
+    /// R4154202: beside a card printing Flashback, the leftmost play gives it to the one Unit lacking it, and
+    /// only that one is buffed.
+    fn a_card_holding_flashback_is_passed_by(radiant: bool) {
+        let mut s = board(radiant, 2, vec![LASH, LASH, LASH, DEAD_UNIT, LASH, LASH]);
+        let dead = must(
+            s.pile(P1, "graveyard")
+                .into_iter()
+                .find(|card| card.def_id == DEAD_UNIT),
+            "the Unit",
+        )
+        .id;
+        play_at(&mut s, 0);
+        assert!(has_flashback(s.state(), s.card(&dead)), "radiant {radiant}");
+        let buffed: Vec<String> =
+            collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
+        assert_eq!(buffed, [dead], "radiant {radiant}: only the one that lacked it");
+    }
+
+    #[test]
+    fn r4154202_a_card_already_holding_flashback_is_passed_by() {
+        a_card_holding_flashback_is_passed_by(false);
+        a_card_holding_flashback_is_passed_by(true);
+    }
+
+    /// R70: p1's turn draws Hinder, which casts itself on draw from no hand place.
+    fn a_cast_never_counts(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh060-2-cast",
+            json!({
+                "backrow": [{ "def": ID, "radiant": radiant }],
+                "hand": [UNIT],
+                "graveyard": [DEAD, DEAD],
+                "library": [HINDER, FILLER, FILLER, FILLER],
+            }),
+            json!({ "hand": [UNIT, FILLER], "library": filler(4) }),
+        );
+        next_turn_of(&mut s, P1);
+        s.expect_in_zone(HINDER, "graveyard");
+        assert_eq!(with_flashback(&s), 0, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r70_a_card_cast_on_draw_never_counts() {
+        a_cast_never_counts(false);
+        a_cast_never_counts(true);
+    }
+
+    #[test]
+    fn r5700013_each_card_given_flashback_is_buffed_once() {
+        for (radiant, count) in [(false, CARDS), (true, RADIANT_CARDS)] {
+            let (given, buffed) = given_and_buffed(radiant);
+            assert_eq!(given.len(), count, "radiant {radiant}");
+            assert_eq!(buffed, given, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5700013_r767000_before_5700_it_buffed_nothing() {
+        crate::under_kept(ID, script_before_5700(), || {
+            let (given, buffed) = given_and_buffed(true);
+            assert_eq!((given.len(), buffed.len()), (RADIANT_CARDS, 0));
+        });
     }
 
     mod base {
@@ -168,6 +256,15 @@ mod tests {
             for card in nonempty(s.pile(P1, "graveyard"), "p1's graveyard cards") {
                 assert!(has_flashback(s.state(), &card));
             }
+        }
+
+        #[test]
+        fn r4154202_the_flashback_offers_the_card_from_the_graveyard() {
+            let mut s = tools_out(true, 2, 1);
+            play_at(&mut s, 0);
+            let dead = must(s.pile(P1, "graveyard").first().cloned(), "the graveyard card");
+            assert!(has_flashback(s.state(), &dead));
+            assert!(s.can_play(&dead));
         }
 
         #[test]

@@ -56,6 +56,22 @@ describe("R644 EmoteShow", () => {
     expect(bubble.style.getPropertyValue("--emote-hold")).toMatch(/^\d+ms$/);
   });
 
+  it("#5872 the bubble's --emote-hold is the span left as it mounts, and a re-render keeps it", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(10_000);
+      const show: EmoteShowState = { key: 7, emote: "greetings", text: "Hey there, friend! Feeling lucky?", until: 13_000 };
+      const { rerender } = render(<EmoteShow show={show} />);
+      const bubble = screen.getByTestId("emote-bubble");
+      expect(bubble.style.getPropertyValue("--emote-hold")).toBe("3000ms");
+      vi.setSystemTime(11_000);
+      rerender(<EmoteShow show={{ ...show }} />);
+      expect(bubble.style.getPropertyValue("--emote-hold")).toBe("3000ms");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("R644 an emoji emote draws its sticker — the SVG for that id, and no words", () => {
     const show: EmoteShowState = { key: 2, emote: "wahWah", text: null, until: Date.now() + 2_000 };
     render(<EmoteShow show={show} />);

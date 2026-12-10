@@ -3,7 +3,10 @@
 
 package fakes
 
-import "github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+import (
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+)
 
 // Patches is a replacement for each gh.Client method, set on one FakeGitHub: Python's
 // `gh.put_file = put` and mock.patch.object(gh, "put_file", ...). A nil one is the fake's own
@@ -44,6 +47,7 @@ type Patches struct {
 	SyncLabel              func(name string, color string, description string) string
 	DeleteLabel            func(name string) bool
 	GetPull                func(number int) *pyjson.Object
+	PullFiles              func(number int, limit int) []string
 	ListPulls              func(state string, head string, limit int) []*pyjson.Object
 	CreatePull             func(title string, head string, base string, body string, draft bool) *pyjson.Object
 	UpdatePull             func(number int, fields *pyjson.Object) *pyjson.Object
@@ -56,7 +60,8 @@ type Patches struct {
 	InMergeQueue           func(nodeID string) bool
 	QueueRemoval           func(nodeID string) map[string]string
 	Dequeue                func(nodeID string)
-	QueueOrder             func(branch string) []int
+	QueueOrder             func(branch string) []gh.QueueEntry
+	QueueRefs              func(branch string) []string
 	PinIssue               func(nodeID string)
 	MarkReady              func(nodeID string)
 	MarkDraft              func(nodeID string)
@@ -72,6 +77,8 @@ type Patches struct {
 	DispatchWorkflow       func(workflow string, ref string, inputs map[string]string)
 	GetRun                 func(runID any) *pyjson.Object
 	ListRuns               func(workflow string, status string, limit int, cached bool) []*pyjson.Object
+	ListRunsWhole          func(workflow string, status string, limit int) ([]*pyjson.Object, bool)
+	ListBranchRuns         func(branch string, event string, status string, limit int) []*pyjson.Object
 	ListRepoRuns           func(status string, limit int, cached bool) []*pyjson.Object
 	ListCommits            func(author string, limit int) []*pyjson.Object
 	RunsForSHA             func(sha string, limit int) []*pyjson.Object
@@ -350,6 +357,13 @@ func (c *FakeGitHub) ListPulls(state string, head string, limit int) []*pyjson.O
 	return c.Own().ListPulls(state, head, limit)
 }
 
+func (c *FakeGitHub) PullFiles(number int, limit int) []string {
+	if c.Patch.PullFiles != nil {
+		return c.Patch.PullFiles(number, limit)
+	}
+	return c.Own().PullFiles(number, limit)
+}
+
 func (c *FakeGitHub) CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object {
 	if c.Patch.CreatePull != nil {
 		return c.Patch.CreatePull(title, head, base, body, draft)
@@ -431,11 +445,18 @@ func (c *FakeGitHub) Dequeue(nodeID string) {
 	c.Own().Dequeue(nodeID)
 }
 
-func (c *FakeGitHub) QueueOrder(branch string) []int {
+func (c *FakeGitHub) QueueOrder(branch string) []gh.QueueEntry {
 	if c.Patch.QueueOrder != nil {
 		return c.Patch.QueueOrder(branch)
 	}
 	return c.Own().QueueOrder(branch)
+}
+
+func (c *FakeGitHub) QueueRefs(branch string) []string {
+	if c.Patch.QueueRefs != nil {
+		return c.Patch.QueueRefs(branch)
+	}
+	return c.Own().QueueRefs(branch)
 }
 
 func (c *FakeGitHub) PinIssue(nodeID string) {
@@ -550,6 +571,20 @@ func (c *FakeGitHub) ListRuns(workflow string, status string, limit int, cached 
 		return c.Patch.ListRuns(workflow, status, limit, cached)
 	}
 	return c.Own().ListRuns(workflow, status, limit, cached)
+}
+
+func (c *FakeGitHub) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	if c.Patch.ListRunsWhole != nil {
+		return c.Patch.ListRunsWhole(workflow, status, limit)
+	}
+	return c.Own().ListRunsWhole(workflow, status, limit)
+}
+
+func (c *FakeGitHub) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	if c.Patch.ListBranchRuns != nil {
+		return c.Patch.ListBranchRuns(branch, event, status, limit)
+	}
+	return c.Own().ListBranchRuns(branch, event, status, limit)
 }
 
 func (c *FakeGitHub) ListRepoRuns(status string, limit int, cached bool) []*pyjson.Object {

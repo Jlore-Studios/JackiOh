@@ -1,24 +1,16 @@
-//! FvH #78 Human Harbinger (SPEC §8.14 row 78): (3) Unit, Human, Catalyst, Legendary, 6/6 → 12/12. Built by
-//! S08 (#5258).
-//!   Base:    "Taunt\nAura: Your other Humans have +{aura}/+{aura}.\nDeath: Shuffle a Human Harbinger Prime
-//!            into your deck." — aura 2
-//!   Radiant: the same with "a Radiant Human Harbinger Prime" — aura 4
-//!
-//! C+ #46 Felinor Flagbearer's Catalyst shape with Human for Felinor. Taunt is catalog data. The aura
-//! (§10.4 layer 5) reaches its controller's other Units whose tags now hold Human (`tags_of`, a granted
-//! tag counting, R923) in the unit row or standing in the backrow (R1081000), "other" on both faces;
-//! `applies` reads instance data only. The Death shuffles one FvH #78.1 in at a random place of the deck
-//! of the player who controlled it as it died, Radiant on the Radiant face, turned away at the deck cap
-//! (R80). Tunes: aura 2 ↑ (Radiant 4).
+//! FvH #78 Human Harbinger (SPEC §8.14 row 78; §10.4, R923, R1081000, R80).
+//! C+ #46's Catalyst shape with Human for Felinor. The aura (§10.4 layer 5) reaches its controller's other
+//! Units whose tags now hold Human (`tags_of`, granted counted, R923) in the unit row or standing in the
+//! backrow (R1081000), "other" on both faces; `applies` reads instance data only. The Death shuffles one
+//! FvH #78.1 in at a random place of the deck of the player who controlled it as it died, turned away at
+//! the deck cap (R80).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-078";
 
-/// FvH #78.1 Human Harbinger Prime, the Death's card.
 const PRIME: &str = "felinorsvshumans-078-1";
 
-/// "Your other Humans have +N/+N".
 fn human_aura() -> AuraHook {
     aura_hook(|ctx| {
         let amount = param(&ctx, "aura");
@@ -64,20 +56,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
-    const KILL: &str = "core-016"; // Hit Job: the removal
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const KILL: &str = "core-016";
 
-    /// The Harbinger in p1's hand, beside a Human (lane 1) and a non-Human (lane 2) of p1's and a Human of
-    /// p2's (lane 1).
     fn rally(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -106,6 +90,32 @@ mod tests {
         let harbinger = s.card(ID).id.clone();
         s.play(KILL, pick::targets(pick::id(&harbinger)));
         s.expect_in_zone(harbinger.as_str(), "graveyard");
+    }
+
+    /// R172: a Harbinger p2 stole from p1 dies as p2's, so the Prime goes into p2's deck.
+    fn a_stolen_ones_prime_goes_to_the_thief(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [KILL, FILLER], "library": [FILLER], "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": [FILLER] },
+        }));
+        let harbinger = s.unit_at(P2, 1).id;
+        s.card_mut(&harbinger).owner = P1;
+        s.play(KILL, pick::targets(pick::id(&harbinger)));
+        assert!(primes(&s).is_empty(), "radiant {radiant}: none for its owner");
+        let shuffled: Vec<CardInstance> = s
+            .pile(P2, "library")
+            .into_iter()
+            .filter(|card| card.def_id == PRIME)
+            .collect();
+        let shuffled = nonempty(shuffled, "the Prime in the thief's deck");
+        assert_eq!(shuffled.len(), 1);
+        assert_eq!(shuffled[0].radiant, radiant);
+    }
+
+    #[test]
+    fn r172_a_stolen_ones_prime_goes_into_the_deck_of_the_player_who_controlled_it() {
+        a_stolen_ones_prime_goes_to_the_thief(false);
+        a_stolen_ones_prime_goes_to_the_thief(true);
     }
 
     mod base {
@@ -199,6 +209,17 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(stat_line(&s, &human), (before.0 + 4, before.1 + 4));
             assert_eq!(stat_line(&s, ID), own_before);
+        }
+
+        #[test]
+        fn a_granted_human_tag_counts() {
+            let mut s = rally(true);
+            let other = s.unit_at(P1, 2).id;
+            let before = stat_line(&s, &other);
+            s.play(ID, json!({}));
+            let unit = must(find_instance_mut(s.state_mut(), &other), "the non-Human");
+            unit.granted_tags = Some(vec![Tag::Human]);
+            assert_eq!(stat_line(&s, &other), (before.0 + 4, before.1 + 4));
         }
 
         #[test]

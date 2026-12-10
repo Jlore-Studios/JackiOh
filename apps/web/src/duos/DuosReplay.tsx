@@ -8,7 +8,7 @@
 // outside the board, so a remount never takes the scrubber from under the pointer, and the scrubber
 // held moves the board only when it is let go (#2025). Download JSON (R1242000) waits for the steps.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
@@ -101,8 +101,8 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   const busy = useBoardBusy(root);
   const view = steps[shown.at] ?? steps[0];
   // R4606000: one music key per replay, so steps that remount the board keep the match's music; a
-  // different replay is a different key, so it moves the rotation on.
-  const musicKey = useMemo(() => ({}), [steps]);
+  // different replay is a different key, so it moves the rotation on. The replay's steps are that key.
+  const musicKey: object = steps;
 
   /** Shows step `index`, clamped to the replay; only the next step carries the board on. */
   const show = useCallback(
@@ -142,14 +142,16 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
   }, [playing, busy, shown.at, last, fx.speed, show]);
 
   const keys = useRef<(event: KeyboardEvent) => void>(ignore);
-  keys.current = (event) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || isTyping(event.target)) return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    if (event.shiftKey) goRound(direction);
-    else goTo(shown.at + direction);
-  };
+  useLayoutEffect(() => {
+    keys.current = (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || isTyping(event.target)) return;
+      event.preventDefault();
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      if (event.shiftKey) goRound(direction);
+      else goTo(shown.at + direction);
+    };
+  });
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => {
       keys.current(event);

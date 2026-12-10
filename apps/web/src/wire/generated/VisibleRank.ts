@@ -3,7 +3,6 @@ import type { GrapeTier } from "./GrapeTier";
 import type { RankTier } from "./RankTier";
 
 /**
- * What a player is shown as (R612): Raisin with their placements, a Grape tier with its division,
- * pips and the floor that holds them, or a Jlorious position. Never the rating.
+ * What a player is shown (R612): Raisin with placements, a Grape tier or a Jlorious position; no rating.
  */
 export type VisibleRank = { seasonId?: string | null, tier: RankTier, placementsPlayed?: number | null, placementGames?: number | null, position?: number | null, division?: number | null, pips?: number | null, pipsPerDivision?: number | null, floor?: GrapeTier | null, };

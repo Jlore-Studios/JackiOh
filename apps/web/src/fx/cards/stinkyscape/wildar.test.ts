@@ -15,9 +15,10 @@ import { planCardFx } from "../../cardFx.ts";
 import { FX_CENTER } from "../../constants.ts";
 import { planFx } from "../../cues.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
-import type { FxAnchor, FxCue, FxPlanEnv } from "../../types.ts";
+import type { FxCue, FxPlanEnv } from "../../types.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { chaosOrbFixture } from "./wildar.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const WILDAR = "stinkyscape-149";
 const ID = "fx-wildar";
@@ -27,7 +28,6 @@ const CARD_ID = /(core|classic|meditative|stinkyscape|traininggrounds)[a-z]*-\d/
 /** R202: an anchor reaching for a card in a hand. */
 const HAND_CARD = '"kind":"handCard"';
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const CENTRE = tid(testid.board, FX_CENTER);
 const played = (player: PlayerId): GameEvent => ({ type: "cardPlayed", player, instanceId: ID, defId: WILDAR, costPaid: 3 });
 const resolved = (player: PlayerId): GameEvent => ({ type: "cardResolved", player, instanceId: ID, defId: WILDAR, permanent: false, costPaid: 3 });

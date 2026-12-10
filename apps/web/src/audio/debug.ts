@@ -1,6 +1,5 @@
-// `window.__jackiohAudio`: a read-only window onto the audio engine for Cypress (spec 15), outside
-// production builds only, like `window.__jackioh`. It reports what the engine accepted, never what
-// the speakers did, because a headless browser has no output device.
+// `window.__jackiohAudio`: a read-only engine view for Cypress (spec 15), non-production only. It reports
+// what the engine accepted: a headless browser has no output device.
 
 import { getMusicPlayer } from "./music.ts";
 import type { AudioEngine, AudioState, PlayedCue } from "./types.ts";

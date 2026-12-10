@@ -1,10 +1,7 @@
-//! Duos with the real cards (#1168). Every card sees a 1v1 game (§13.1), so a card in a duel plays as
-//! it does in a 1v1 game but for what §13 changes: the round, the shared life and passing. The
-//! wrapper's own rules are proven with fixture scripts in the engine's `tests/rules/duos.rs`; these
-//! are the catalog's cards inside it.
-//! Two setups: `duos_scenario`, the real wrapper, where the round, the pools or a pass matter; and a
-//! 1v1 `scenario()` with a side's `duos` life set, which is what `duos_create` puts on a duel's side
-//! (`duos_seat`), for a rule that lives inside one duel.
+//! Duos with the real cards (#1168). Every card sees a 1v1 game (§13.1), so a card plays as in 1v1 but for what §13
+//! changes: the round, the shared life and passing (the wrapper's rules are proven in the engine's `tests/rules/duos.rs`).
+//! Two setups: `duos_scenario`, the real wrapper, where the round, pools or a pass matter; and a 1v1 `scenario()`
+//! with a side's `duos` life set (as `duos_create` and `duos_seat` do), for a rule inside one duel.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -18,28 +15,21 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::DuosSeat::{A1, A2, B1, B2};
 
-const VANILLA: &str = "core-008"; // Mr. Vanilla
+const VANILLA: &str = "core-008";
 const FILLER: &str = "core-005"; // Stockpile: draw 1, heal your hero 3
 const COIN: &str = "core-t-coin";
 const TEMPO: &str = "classicplus-026"; // Tommy Tempo: cast on draw, ends its caster's turn (R456).
 
 fn deck() -> Vec<String> {
-    [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 25, 26, 28,
-    ]
-    .iter()
-    .map(|n| format!("core-{n:03}"))
-    .collect()
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 22, 23, 24, 25, 26, 28]
+        .iter()
+        .map(|n| format!("core-{n:03}"))
+        .collect()
 }
 
 fn begun_with(seed: &str, teams: Option<PerTeam<DuosTeamRules>>) -> DuosState {
     jackioh_cards::register_all();
-    let decks = DuosDecks {
-        a1: deck(),
-        a2: deck(),
-        b1: deck(),
-        b2: deck(),
-    };
+    let decks = DuosDecks { a1: deck(), a2: deck(), b1: deck(), b2: deck() };
     duos_scenario(seed, decks, teams)
 }
 
@@ -62,14 +52,7 @@ fn nonce() -> String {
 }
 
 fn act(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosReduceResult {
-    duos_reduce(
-        state,
-        &DuosAction {
-            seat,
-            nonce: nonce(),
-            body,
-        },
-    )
+    duos_reduce(state, &DuosAction { seat, nonce: nonce(), body })
 }
 
 fn ok(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
@@ -82,15 +65,11 @@ fn ok(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosState {
 }
 
 fn end_turn() -> DuosActionBody {
-    DuosActionBody::Duel {
-        body: ActionBody::EndTurn,
-    }
+    DuosActionBody::Duel { body: ActionBody::EndTurn }
 }
 
 fn pass(instance_id: &str) -> DuosActionBody {
-    DuosActionBody::Pass {
-        instance_id: instance_id.to_string(),
-    }
+    DuosActionBody::Pass { instance_id: instance_id.to_string() }
 }
 
 fn side(state: &DuosState, seat: DuosSeat) -> &PlayerState {
@@ -132,11 +111,7 @@ fn draws_next(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
 }
 
 fn held(state: &DuosState, seat: DuosSeat, def_id: &str) -> Option<String> {
-    side(state, seat)
-        .hand
-        .iter()
-        .find(|card| card.def_id == def_id)
-        .map(|card| card.id.clone())
+    side(state, seat).hand.iter().find(|card| card.def_id == def_id).map(|card| card.id.clone())
 }
 
 fn legal_play(state: &DuosState, seat: DuosSeat, id: &str) -> DuosActionBody {
@@ -190,25 +165,14 @@ fn keep_all(state: &DuosState, seat: DuosSeat) -> DuosState {
     let prompt = jackioh_engine::setup::mulligan_prompt_for(&state.duels[seat.duel()], seat.player())
         .unwrap_or_else(|| panic!("{seat} owes no mulligan"));
     let keep: Vec<String> = prompt.options.iter().map(|option| option.key.clone()).collect();
-    ok(
-        state,
-        seat,
-        DuosActionBody::Duel {
-            body: ActionBody::Mulligan { keep },
-        },
-    )
+    ok(state, seat, DuosActionBody::Duel { body: ActionBody::Mulligan { keep } })
 }
 
 /// A spent seat's health reads the pool (§13.4).
 fn duos_side(s: &mut Scenario, player: PlayerId, own: i32, pool: i32, cap: i32, spent: bool) {
     let side = &mut s.state_mut().players[player];
     side.hero.health = if spent { pool } else { own };
-    side.duos = Some(DuosLife {
-        pool,
-        pool_cap: cap,
-        spent,
-        own_start: None,
-    });
+    side.duos = Some(DuosLife { pool, pool_cap: cap, spent, own_start: None });
 }
 
 // Meditative #19 Expedition123 and #19.1 Temporal Rift (R844, R846)
@@ -219,9 +183,7 @@ mod expedition123 {
     const EXPEDITION: &str = "meditative-019";
     const RIFT: &str = "meditative-019-1";
 
-    /// The lost refreshes land on A1's extra turn and on its next own turn, in duel 0 alone; the third is
-    /// normal, as in the 1v1 game below. The extra turn keeps duel 0's round on A1 (§13.3), so the rounds run
-    /// [A1, B2], [B1, A2] from then on, and no seat acts out of its round.
+    /// Lost refreshes land on A1's extra turn and next own turn, in duel 0 alone (§13.3).
     #[test]
     fn r844_r846_expedition123_and_its_rift_lose_the_casters_own_turns_in_its_own_duel() {
         let mut s = begun("cross-duos-expedition");
@@ -231,11 +193,7 @@ mod expedition123 {
         }
         let s = play_def(&s, A1, EXPEDITION);
         assert!(held(&s, A1, RIFT).is_some(), "the Rift is in hand");
-        assert_eq!(
-            side(&s, A2).lost_refresh_through,
-            None,
-            "the teammate loses nothing"
-        );
+        assert_eq!(side(&s, A2).lost_refresh_through, None, "the teammate loses nothing");
         let s = play_def(&s, A1, COIN);
         let s = play_def(&s, A1, COIN);
         let s = play_def(&s, A1, RIFT);
@@ -249,31 +207,16 @@ mod expedition123 {
             let expected = if round % 2 == 0 { [A1, B2] } else { [B1, A2] };
             assert_eq!(s.round_seats, expected, "round {round}");
             for duel in 0..DUOS_DUELS {
-                assert_eq!(
-                    s.round_seats[duel],
-                    DuosSeat::of(duel, s.duels[duel].active),
-                    "round {round}"
-                );
-                assert_eq!(
-                    s.duels[duel].turn, round,
-                    "round {round}: each duel's turn moves once a round"
-                );
+                assert_eq!(s.round_seats[duel], DuosSeat::of(duel, s.duels[duel].active), "round {round}");
+                assert_eq!(s.duels[duel].turn, round, "round {round}: each duel's turn moves once a round");
             }
             if round % 2 == 0 {
                 mana.push(side(&s, A1).mana.current);
             } else {
-                assert_eq!(
-                    side(&s, A2).mana.current,
-                    side(&s, A2).mana.max,
-                    "A2's refreshes are whole"
-                );
+                assert_eq!(side(&s, A2).mana.current, side(&s, A2).mana.max, "A2's refreshes are whole");
             }
         }
-        assert_eq!(
-            mana,
-            vec![0, 0, 4],
-            "the extra turn and A1's next turn are lost, the third is not"
-        );
+        assert_eq!(mana, vec![0, 0, 4], "the extra turn and A1's next turn are lost, the third is not");
 
         jackioh_cards::register_all();
         let library = [VANILLA; 6];
@@ -283,7 +226,7 @@ mod expedition123 {
             "p1": { "hand": [EXPEDITION, COIN, COIN], "library": library, "mana": 1 },
             "p2": { "hand": [VANILLA], "library": library },
         }));
-        // A duel's players have R82's automatic turn end off (B9), so a lost turn is ended by hand.
+        // A duel's players have R82's automatic turn end off (B9): a lost turn is ended by hand.
         one.state_mut().players.p1.auto_end_turn = Some(false);
         one.state_mut().players.p2.auto_end_turn = Some(false);
         one.play(EXPEDITION, json!({}));
@@ -314,10 +257,7 @@ mod pass_links {
     const HEROIC_POWER: &str = "core-098";
 
     fn free_passes() -> Option<PerTeam<DuosTeamRules>> {
-        let free = DuosTeamRules {
-            pass_cost: 0,
-            ..DUOS_HUMAN_TEAM
-        };
+        let free = DuosTeamRules { pass_cost: 0, ..DUOS_HUMAN_TEAM };
         Some(PerTeam::new(free, free))
     }
 
@@ -328,9 +268,7 @@ mod pass_links {
         }
     }
 
-    /// B1 and B2 each keep a Mind Games secret under the same id, as two duels numbering from the same
-    /// start do. A1 passes B1's Fortify Mind to A2, whose guess would beat B2's choice: it has no link
-    /// in duel 1 (R862), so it judges, reveals and cancels nothing there.
+    /// B1 and B2 each keep a Mind Games secret under the same id; A1 passes B1's Fortify Mind to A2: no link in duel 1 (R862).
     #[test]
     fn r1168000_a_passed_fortify_mind_judges_no_secret_of_the_other_duel() {
         let mut state = close_round(begun_with("cross-duos-fortify", free_passes()));
@@ -343,11 +281,7 @@ mod pass_links {
             state.duels[duel].secrets.clone().expect("a secret")[0].id.clone()
         };
         let b2_secret = secret_in(&state, 1);
-        assert_eq!(
-            secret_in(&state, 0),
-            b2_secret,
-            "the same secret id in both duels"
-        );
+        assert_eq!(secret_in(&state, 0), b2_secret, "the same secret id in both duels");
 
         let mut state = close_round(state);
         top_up(&mut state);
@@ -355,11 +289,7 @@ mod pass_links {
         let passed = act(&state, A1, pass(&fortify));
         assert!(passed.error.is_none(), "{:?}", passed.error);
         let moved = last_passed(&passed.events);
-        let card = side(&passed.state, A2)
-            .hand
-            .iter()
-            .find(|card| card.id == moved)
-            .expect("passed");
+        let card = side(&passed.state, A2).hand.iter().find(|card| card.id == moved).expect("passed");
         assert!(card.memory.is_empty(), "no link crosses: {:?}", card.memory);
 
         let played = act(&passed.state, A2, play_with_modes(&moved, &["attack"]));
@@ -381,8 +311,7 @@ mod pass_links {
         );
     }
 
-    /// A1's Journey Complete remembers a card of A1's own sent on a journey in duel 0 (R1246). Duel 1
-    /// numbers its cards from the same start, so that id is one of A2's own cards, exiled there:
+    /// A1's Journey Complete remembers a card sent on a journey in duel 0 (R1246); duel 1 numbers cards alike, so that id is A2's own, exiled there:
     #[test]
     fn r1168000_a_passed_journey_complete_returns_nothing_of_the_other_duel() {
         let mut state = begun_with("cross-duos-journey", free_passes());
@@ -395,25 +324,15 @@ mod pass_links {
             .expect("an id in both libraries");
         for seat in [A1, A2] {
             let side = side_mut(&mut state, seat);
-            let at = side
-                .library
-                .iter()
-                .position(|card| card.id == journeyed)
-                .expect("the same id in each duel");
+            let at =
+                side.library.iter().position(|card| card.id == journeyed).expect("the same id in each duel");
             let mut card = side.library.remove(at);
-            card.zone = Zone::Exile {
-                player: seat.player(),
-            };
+            card.zone = Zone::Exile { player: seat.player() };
             side.exile.push(card);
         }
         let complete = give(&mut state, A1, JOURNEY_COMPLETE);
-        let card = side_mut(&mut state, A1)
-            .hand
-            .iter_mut()
-            .find(|card| card.id == complete)
-            .expect("given");
-        card.memory
-            .insert("journey".to_string(), json!([journeyed.clone()]));
+        let card = side_mut(&mut state, A1).hand.iter_mut().find(|card| card.id == complete).expect("given");
+        card.memory.insert("journey".to_string(), json!([journeyed.clone()]));
 
         let passed = act(&state, A1, pass(&complete));
         assert!(passed.error.is_none(), "{:?}", passed.error);
@@ -425,23 +344,16 @@ mod pass_links {
         );
     }
 
-    /// What a card is travels with it: KY's Math Equation's climbing price stays a price, and Heroic
-    /// Power keeps the power it holds (R43; through v0.5.11r it rolled one in the hand, R3134002).
+    /// A card's nature travels with it: Math Equation's price stays a price, Heroic Power keeps its power (R43; R3134002 for the kept script).
     #[test]
     fn r1168000_a_passed_card_keeps_its_return_price_and_its_rolled_power() {
         jackioh_cards::register_all();
         let mut a1 = deck();
         a1[19] = HEROIC_POWER.to_string();
-        let decks = DuosDecks {
-            a1,
-            a2: deck(),
-            b1: deck(),
-            b2: deck(),
-        };
+        let decks = DuosDecks { a1, a2: deck(), b1: deck(), b2: deck() };
         let mut state = duos_scenario("cross-duos-power", decks, free_passes());
         let power = held(&state, A1, HEROIC_POWER).expect("Quickdraw deals Heroic Power");
-        // R3134002: a copy in a hand holds no power until its Cry Discovers one, so this one is given one,
-        // as the kept script's roll gave it through v0.5.11r.
+        // R3134002: a hand copy holds no power until its Cry Discovers one, so it is given one.
         side_mut(&mut state, A1)
             .hand
             .iter_mut()
@@ -449,53 +361,30 @@ mod pass_links {
             .expect("held")
             .memory
             .insert("power".to_string(), json!("recruit"));
-        let rolled = side(&state, A1)
-            .hand
-            .iter()
-            .find(|card| card.id == power)
-            .expect("held")
-            .memory
-            .clone();
+        let rolled = side(&state, A1).hand.iter().find(|card| card.id == power).expect("held").memory.clone();
         assert!(rolled.contains_key("power"));
         let price = give(&mut state, A1, "core-031");
         let climb = json!(2);
-        let card = side_mut(&mut state, A1)
-            .hand
-            .iter_mut()
-            .find(|card| card.id == price)
-            .expect("given");
+        let card = side_mut(&mut state, A1).hand.iter_mut().find(|card| card.id == price).expect("given");
         card.memory.insert("@returnPrice".to_string(), climb.clone());
 
         let state = ok(&state, A1, pass(&power));
         let passed = act(&state, A1, pass(&price));
         let price_moved = last_passed(&passed.events);
         let a2 = side(&passed.state, A2);
-        let power_moved = a2
-            .hand
-            .iter()
-            .find(|card| card.def_id == HEROIC_POWER)
-            .expect("passed");
+        let power_moved = a2.hand.iter().find(|card| card.def_id == HEROIC_POWER).expect("passed");
         assert_eq!(power_moved.memory, rolled);
-        let price_card = a2
-            .hand
-            .iter()
-            .find(|card| card.id == price_moved)
-            .expect("passed");
+        let price_card = a2.hand.iter().find(|card| card.id == price_moved).expect("passed");
         assert_eq!(price_card.memory.get("@returnPrice"), Some(&climb));
     }
 
-    /// A Radiant Do or Die watches every card of A1's hand (R1140). A pass ends each card's stay in
-    /// that hand as any other way out of it does, so once A1 has passed them all, nothing is watched.
+    /// A Radiant Do or Die watches every card of A1's hand (R1140); a pass ends a card's stay there.
     #[test]
     fn r1168000_a_pass_ends_the_cards_stay_under_a_hand_watch() {
         let mut state = close_round(begun_with("cross-duos-watch", free_passes()));
         top_up(&mut state);
         let watcher = give(&mut state, B1, DO_OR_DIE);
-        let card = side_mut(&mut state, B1)
-            .hand
-            .iter_mut()
-            .find(|card| card.id == watcher)
-            .expect("given");
+        let card = side_mut(&mut state, B1).hand.iter_mut().find(|card| card.id == watcher).expect("given");
         card.radiant = true;
         let state = ok(&state, B1, play_with_modes(&watcher, &[]));
         let watched = |state: &DuosState| -> Vec<String> {
@@ -509,7 +398,7 @@ mod pass_links {
         assert!(!ids.is_empty(), "A1's hand is watched");
         let mut state = close_round(state);
         top_up(&mut state);
-        // Room for every watched card: A1's hand passed to A2's own could pass the hand cap (R4).
+        // Room for every watched card: passing A1's hand to A2's could pass the hand cap (R4).
         side_mut(&mut state, A2).hand.clear();
         for id in &ids {
             if side(&state, A1).hand.iter().any(|card| &card.id == id) {
@@ -525,9 +414,7 @@ mod pass_links {
 mod round_turns {
     use super::*;
 
-    /// Round 2 closes into A1's turn 3, which a Tommy Tempo drawn at its start ends at once, so the
-    /// close runs on into B1's turn 4. A1's turn was round 3's in duel 0, already over: round 3 is
-    /// team A's with A1 counted as ended, and round 4 team B's, both duels on turn 4.
+    /// Round 2 closes into A1's turn 3, which a drawn Tommy Tempo ends at once, so the close runs into B1's turn 4: round 3 is team A's with A1 ended, round 4 team B's.
     #[test]
     fn r1168001_a_turn_that_ends_as_the_close_starts_it_is_the_next_rounds_turn() {
         let mut state = close_round(quiet("cross-duos-tempo-close", &[VANILLA]));
@@ -541,25 +428,17 @@ mod round_turns {
         let state = close_round(state);
         assert_eq!(state.round_seats, [B1, B2]);
         assert_eq!(state.ended, [false, false]);
-        assert_eq!(
-            state.duels[0].turn, state.duels[1].turn,
-            "the duels are in step again"
-        );
+        assert_eq!(state.duels[0].turn, state.duels[1].turn, "the duels are in step again");
     }
 
-    /// In round 1, A1's Stockpile draws a Tommy Tempo (A1's turn ends) and B1's turn, begun at once,
-    /// draws another (B1's ends too): duel 0 is on turn 3 before round 1 closes. Each of those turns
-    /// takes a round of its own: round 2 is B1's, already over, beside B2's, and round 3 is team A's.
+    /// Round 1: A1's Stockpile and B1's turn each draw a Tommy Tempo and end: duel 0 is on turn 3 before round 1 closes, so round 2 is B1's beside B2's and round 3 is team A's.
     #[test]
     fn r1168001_two_turns_ended_in_one_round_each_take_a_round() {
         let mut state = quiet("cross-duos-tempo-twice", &[VANILLA]);
         rig(&mut state, A1, &[FILLER], &[TEMPO, VANILLA, VANILLA, VANILLA]);
         rig(&mut state, B1, &[VANILLA], &[TEMPO, VANILLA, VANILLA, VANILLA]);
         let state = play_def(&state, A1, FILLER);
-        assert_eq!(
-            state.duels[0].turn, 3,
-            "A1's and B1's turns both ended by themselves"
-        );
+        assert_eq!(state.duels[0].turn, 3, "A1's and B1's turns both ended by themselves");
         let state = close_round(state);
         assert_eq!(state.round_seats, [B1, B2]);
         assert_eq!(state.ended, [true, false], "B1's turn 2 is over");
@@ -589,10 +468,7 @@ mod glitch {
 
     fn outcome(events: &[DuosEvent]) -> Option<GlitchOutcome> {
         events.iter().find_map(|event| match event {
-            DuosEvent::Duel {
-                event: GameEvent::Glitched { outcome, .. },
-                ..
-            } => Some(*outcome),
+            DuosEvent::Duel { event: GameEvent::Glitched { outcome, .. }, .. } => Some(*outcome),
             _ => None,
         })
     }
@@ -604,11 +480,7 @@ mod glitch {
             let id = give(&mut state, A1, GLITCH_DEF_ID);
             let body = legal_play(&state, A1, &id);
             let result = act(&state, A1, body);
-            assert!(
-                result.error.is_none(),
-                "the Glitch was refused: {:?}",
-                result.error
-            );
+            assert!(result.error.is_none(), "the Glitch was refused: {:?}", result.error);
             if outcome(&result.events) == Some(want) {
                 return (state, result);
             }
@@ -616,17 +488,13 @@ mod glitch {
         panic!("no seed draws {want:?}");
     }
 
-    /// A reset deals duel 0 again (R676), and its life totals start over: A1's own HP is whole and
-    /// unspent again, on its team's pool as it stands.
+    /// A reset deals duel 0 again (R676); A1's own HP is whole and unspent, on its team's pool as it stands.
     #[test]
     fn r1168002_a_reset_deals_a_spent_seat_its_own_hp_again_on_the_pool_as_it_stands() {
         let (_, reset) = glitched(GlitchOutcome::Reset);
         let a1 = side(&reset.state, A1);
         let life = a1.duos.expect("a Duos seat again");
-        assert_eq!(
-            (a1.hero.health, life.spent, life.pool),
-            (DUOS_HUMAN_TEAM.own_health, false, 15)
-        );
+        assert_eq!((a1.hero.health, life.spent, life.pool), (DUOS_HUMAN_TEAM.own_health, false, 15));
         assert_eq!(reset.state.teams[Team::A].pool, 15);
     }
 
@@ -661,7 +529,7 @@ mod glitch {
         assert_eq!(state.round, 3, "round 2 closed");
     }
 
-    /// A void ends duel 0 with no winner (R679), and with it the co-op game: a draw, `voided`.
+    /// A void ends duel 0 with no winner (R679) and the co-op game with it: a draw, `voided`.
     #[test]
     fn r1168002_a_void_ends_the_coop_game_drawn_as_voided() {
         let (_, void) = glitched(GlitchOutcome::Void);
@@ -671,8 +539,7 @@ mod glitch {
         assert_eq!(result.reason, DUOS_REASON_VOIDED);
     }
 
-    /// A swap counts on duel 0 (R677), but no seat changes hands in a co-op game: A1 still plays duel
-    /// 0's Player 1 for team A, its view and its actions as before.
+    /// A swap counts on duel 0 (R677), but no seat changes hands in co-op.
     #[test]
     fn r1168002_a_swap_moves_no_seat() {
         let (before, swap) = glitched(GlitchOutcome::Swap);
@@ -685,15 +552,8 @@ mod glitch {
             side(&before, A1).duos.map(|life| life.spent)
         );
         let a1_moves = duos_legal_actions(&swap.state, A1);
-        assert!(
-            a1_moves.iter().any(|body| *body == end_turn()),
-            "A1 still acts in duel 0"
-        );
-        assert!(
-            !duos_legal_actions(&swap.state, B1)
-                .iter()
-                .any(|body| *body == end_turn())
-        );
+        assert!(a1_moves.iter().any(|body| *body == end_turn()), "A1 still acts in duel 0");
+        assert!(!duos_legal_actions(&swap.state, B1).iter().any(|body| *body == end_turn()));
     }
 }
 
@@ -726,8 +586,7 @@ mod lethal {
         s
     }
 
-    /// §10.7's scorer (Zephyrs, Zephrys Zealotism) against 27 life: a 1v1 hero at 27 health, or a Duos
-    /// hero at own HP 7 with a pool of 20.
+    /// §10.7's scorer against 27 life: a 1v1 hero at 27 health, or a Duos hero at own HP 7 with a pool of 20.
     #[test]
     fn r1168003_the_scorer_judges_lethal_against_own_hp_and_the_pool() {
         let one = scorer_board(json!([]), false);
@@ -755,12 +614,11 @@ mod lethal {
         assert!(judge_play(scorer_board(hand, true).state(), P1, &best.0));
     }
 
-    /// The Radiant Mayor Medinamogger's Lucky (R1201) ranks a hero a 4-attack cannot destroy alike
-    /// whether its 23 life is health or own HP 3 and a pool of 20.
+    /// The Radiant Mayor's Lucky (R1201) ranks a hero a 4-attack cannot destroy alike whether its 23 life is health or own HP 3 plus a pool of 20.
     #[test]
     fn r1168003_the_radiant_mayors_lucky_ranks_a_hero_by_its_whole_life() {
         const MAYOR: &str = "meditative-086";
-        const WALL: &str = "core-001"; // Big D-fender
+        const WALL: &str = "core-001";
         let board = |health: i32| -> Scenario {
             jackioh_cards::register_all();
             scenario(json!({
@@ -800,7 +658,7 @@ mod lethal {
                 "seed": "cross-duos-pawn-cap",
                 "p1": {
                     "hand": [FILLER], "library": library, "health": 15,
-                    "field": [CHAOS_GOLEM],
+                    "field": [{ "def": CHAOS_GOLEM, "statsOverride": { "attack": 10, "health": 10 } }],
                     "backrow": [{ "def": PAWN, "faceUp": false }],
                 },
                 "p2": {
@@ -823,10 +681,7 @@ mod lethal {
             s
         };
         let fired = |s: &Scenario| {
-            s.events()
-                .iter()
-                .filter(|event| event.event_type() == GameEventType::TrapFired)
-                .count()
+            s.events().iter().filter(|event| event.event_type() == GameEventType::TrapFired).count()
         };
         let one = swing(false);
         assert_eq!((fired(&one), one.state().players.p1.hero.health), (0, 5));

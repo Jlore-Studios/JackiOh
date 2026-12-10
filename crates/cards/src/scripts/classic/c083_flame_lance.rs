@@ -1,16 +1,7 @@
-//! C #83 Flame Lance (SPEC §8.6 row 83). (3) Spell, Common.
-//!   Base:    "Trample\nDeal {damage} damage to a Unit." — damage 10
-//!   Radiant: "Trample\nDeal {damage} damage to a Unit." — damage 20
-//!   Engine:  "Trample on a Spell (§4.4): the excess over the target Unit's health hits that Unit's
-//!            controller's hero as a new instance, as R346 put Pierce on a Spell. Tunes: damage 10 ↑
-//!            (step 2)."
-//!
-//! "a Unit": a declared target (R81), a Unit on either side, never a hero (R90). One §4.4 hit carrying
-//! Trample (B5 E6): the Spell prints it, and the effect states it too (`trample`), so the hit tramples
-//! however it is read. Step 2's Armor lowers the hit first; then the amount beyond the target's health
-//! before the hit goes to its controller's hero as a new instance (§4.4 step 9, R63). A Divine Shield
-//! (step 1) or an Indestructible target (step 4) stops the whole hit, and nothing tramples. The amount
-//! is the declared `damage` (R386), 10 or 20, read through `param`.
+//! C #83 Flame Lance (SPEC §8.6 row 83; R63, R81, R90, R346, R386).
+//! A declared Unit target, never a hero. One §4.4 hit carrying Trample (B5 E6; the effect states it
+//! too): Armor lowers it first, then the amount beyond the target's prior health hits its
+//! controller's hero as a new instance (step 9). Divine Shield or Indestructible stops the whole hit.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
@@ -39,23 +30,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #83 Flame Lance (SPEC §8.6 row 83; BUILD M9 row C 83). (3) Spell, Common: Trample; deal {damage}
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LANCE: &str = "classic-083";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const JILLIAX: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
-    const THE_ROCK: &str = "core-066"; // The Rock: Indestructible
-    const STOCKPILE: &str = "core-005";
-
-    use crate::scenario;
-
-    use crate::js;
+    const JILLIAX: &str = "core-056";
+    const THE_ROCK: &str = "core-066";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })
@@ -80,13 +61,7 @@ mod tests {
     }
 
     fn hits_of(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn amounts(s: &Scenario) -> Vec<i32> {

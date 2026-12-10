@@ -1,10 +1,6 @@
-//! M+ #11 Living Mana Potion (SPEC §8.9 row 11, BUILD M11 row M+ 11): (1) Unit, Potion, Rare,
-//! 5/1 → 10/2.
-//!   Base:    "Activate: Tribute this. You have Spell Damage +{spellDamage} this turn." (5)
-//!   Radiant: "Activate: You have Spell Damage +{spellDamage} this turn." (5)
-//!
-//! Activate in main phase (§6.2, R384): base tributes self (C #84, M #54); Radiant stays on field.
-//! Grants SpellDamage player modifier this turn (R1180001, §4.4 step 0, M+ #9); read via param (R386).
+//! Meditative+ #11 Living Mana Potion (SPEC §8.9 row 11, R384, R1180001, §4.4).
+//! Activate in main phase (§6.2, R384): base tributes self (C #84, M #54); Radiant stays on field. Grants
+//! SpellDamage player modifier this turn (R1180001, §4.4 step 0, M+ #9); via param (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -49,18 +45,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #11 Living Mana Potion — SPEC §8.9 row 11, BUILD M11 row M+ 11 (R384).
 #[cfg(test)]
 mod tests {
     use super::ID;
     use jackioh_engine::damage::spell_damage_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
-    const SOLARIUS: &str = "classicplus-038";
     const AMPLIFIER: &str = "meditativeplus-009";
     const FILLER: &str = "core-008";
 
@@ -83,6 +73,9 @@ mod tests {
     fn health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn it_activates_the_turn_it_lands_no_sickness_and_is_tributed() {
@@ -136,14 +129,18 @@ mod tests {
     }
 
     #[test]
-    fn spell_damage_reads_through_param() {
-        // A card in hand, so the turn does not end itself once the potion is gone (§2.5).
+    fn r386_spell_damage_reads_through_param() {
+        // A card in hand, so the turn does not end with the potion gone (§2.5).
         let mut s = game("m+011-param", json!({ "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
         set_param(s.card_mut(&potion), "spellDamage", 3);
         s.activate(potion.as_str(), json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 3);
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_it_stays_once_a_turn_and_again_next_turn() {
@@ -161,5 +158,6 @@ mod tests {
         assert_eq!(spell_damage_of(s.state(), P1), 0);
         s.activate(ID, json!({}));
         assert_eq!(spell_damage_of(s.state(), P1), 5);
+    }
     }
 }

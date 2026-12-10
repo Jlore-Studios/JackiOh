@@ -1,5 +1,4 @@
-//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4): end of turn, heal your hero, then each of your Units,
-//! {heal}.
+//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4, R413, §4.1).
 
 use jackioh_engine::prelude::*;
 
@@ -30,30 +29,20 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: Reborn and the Radiant heal 6 are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-// C+ #19.4 Support Loser — SPEC §8.7 row 19.4, BUILD M9 Classic+ row C+ 19.4 (R63, R413).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SUPPORT: &str = "classicplus-019-4";
-    const BODY: &str = "core-019"; // Midrange Menace: Taunt; end of turn: heal this to full — kept off the board here
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const BODY: &str = "core-019";
     const MOON: &str = "classicplus-022";
-    const HIT_JOB: &str = "core-016";
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn support(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
@@ -78,8 +67,6 @@ mod tests {
         find_instance_mut(s.state_mut(), &id).expect("no Support Loser in lane 3")
     }
 
-    use crate::unit_or_blank;
-
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
@@ -103,7 +90,6 @@ mod tests {
         mod base {
             use super::*;
 
-            /// §4.1: a 3/3 since issue #4154 (0/4 before), it may declare an attack like any Unit.
             #[test]
             fn s4_1_with_3_attack_it_may_declare_an_attack() {
                 let s = support(json!({}), false, json!({}));
@@ -113,7 +99,6 @@ mod tests {
                 ));
             }
 
-            /// Attacked by a 4/4, its Divine Shield takes the hit and it strikes back for 3, leaving the 4/4 at 1.
             #[test]
             fn attacked_its_divine_shield_takes_the_hit_and_it_strikes_back_for_3() {
                 let mut s = scenario(json!({
@@ -130,7 +115,6 @@ mod tests {
                     GameEvent::Damage { source_id: Some(source), .. } if *source == me.id
                 )));
                 s.expect_stats(&attacker, json!({ "health": 1 }));
-                // Its Divine Shield took the hit.
                 s.expect_stats(&me, json!({ "health": 3 }));
                 assert!(!has_keyword(&s, &me.id, KeywordKind::DivineShield));
             }
@@ -149,7 +133,6 @@ mod tests {
                     false,
                     json!({ "field": [{ "def": VANILLA, "lane": 1, "damage": 3 }] }),
                 );
-                // The 3/3 at 1 health: healed 3, but only up to its 3.
                 loser_mut(&mut s).damage = 2;
                 s.end_turn();
                 let first = unit_or_blank(&s, P1, 1);
@@ -170,7 +153,6 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": DECK },
                 }));
                 s.end_turn();
-                // p1's own start of turn follows; no heal came at p2's end.
                 s.expect_health(P1, 20);
             }
 
@@ -183,8 +165,8 @@ mod tests {
                 );
                 let vanilla = s.unit(P1, 1).expect("setup");
                 s.end_turn();
-                // The hero heal fires the trap and is converted, and so is each Unit's heal that turn: the damaged
-                // 4/4 (2 health left) takes 3 and dies, and the Support Loser's own Divine Shield takes its 3.
+                // The hero heal fires the trap and is converted, as is each Unit's heal: the 4/4 (2 left) dies, and the
+                // Support Loser's Divine Shield takes its 3.
                 s.expect_health(P1, 17);
                 s.expect_in_zone(&vanilla, "graveyard");
                 let me = loser(&s);

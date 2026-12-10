@@ -2,8 +2,8 @@ package resolve
 
 // Mergiraf, the syntax-aware merge driver (#2948, section 3).
 //
-// The repository's root `.gitattributes` gives TypeScript, TSX, JavaScript, JSON and YAML files
-// `merge=mergiraf`, lockfiles and generated files excepted. Git runs a driver of that name only
+// The repository's root `.gitattributes` gives Rust, Markdown, TypeScript, TSX, JavaScript, JSON and
+// YAML files `merge=mergiraf`, lockfiles and generated files excepted (Rust and Markdown since #6050). Git runs a driver of that name only
 // where one is configured: a clone with none merges those files with git's own text merge. The
 // bot's work job registers it in a worktree it is about to merge `main` into, once a test-merge
 // shows a conflict in a file the driver takes (`Takes`), so a run with no such conflict spends
@@ -317,4 +317,40 @@ func Mergiraf(repo, wt *git.Git, env map[string]string, scratch string, seconds 
 		return fmt.Sprintf("not used: %s. Git's own merge instead", why), false
 	}
 	return fmt.Sprintf("Mergiraf %s is the merge driver here (%s)", MergirafVersion, how), true
+}
+
+// Formatters is the formatter each extension's files run through once Mergiraf has merged them
+// (#6050): Mergiraf rebuilds the text of a node it merged without the repository's layout (two
+// imports added to one `use` list come out on one long line), so the run's format check would fail
+// a merge no model touched. A file of another extension is left as Mergiraf wrote it.
+var Formatters = map[string][]string{".rs": {"rustfmt"}}
+
+// FormatSeconds is the most one formatter call may take.
+var FormatSeconds = 60
+
+// Format runs each of `paths` (the files Mergiraf merged) through its extension's formatter in `wt`
+// and stages the result. Returns, per path that has a formatter, "" when it was formatted, else why
+// not; a formatter that is missing or fails leaves the file as Mergiraf wrote it, for the run's
+// checks to judge.
+func Format(wt *git.Git, paths []string, env map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, path := range paths {
+		argv, ok := Formatters[filepath.Ext(path)]
+		if !ok {
+			continue
+		}
+		if marked(filepath.Join(wt.Cwd, path)) {
+			out[path] = "it holds a conflict marker"
+			continue
+		}
+		args := append(append([]string{}, argv[1:]...), path)
+		if text, err := command(argv[0], args, wt.Cwd, env, time.Duration(FormatSeconds)*time.Second); err != nil {
+			out[path] = fmt.Sprintf("`%s` failed (%s): %s", argv[0], err,
+				py.SliceTo(py.Strip(text), 200))
+			continue
+		}
+		wt.Run(true, 600, nil, "add", "--", path)
+		out[path] = ""
+	}
+	return out
 }

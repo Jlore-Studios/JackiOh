@@ -12,17 +12,13 @@ use jackioh_server::api::cors::{CorsOptions, VITE_DEV_ORIGINS, is_origin_allowed
 use jackioh_server::app::browser_origins;
 use jackioh_server::env::{Env, load_env};
 
-/// A complete environment, so `browser_origins` is called with the shape it is declared for.
 fn test_env(public_origins: &str, e2e: bool) -> Env {
     let mut source: IndexMap<String, String> = IndexMap::new();
     for (name, value) in [
         ("SUPABASE_URL", "https://project.supabase.test"),
         ("SUPABASE_SECRET_KEY", "secret"),
         ("DATABASE_URL", "postgres://localhost/jackioh"),
-        (
-            "SUPABASE_JWKS_URL",
-            "https://project.supabase.test/auth/v1/.well-known/jwks.json",
-        ),
+        ("SUPABASE_JWKS_URL", "https://project.supabase.test/auth/v1/.well-known/jwks.json"),
         ("CODE_PEPPER", "pepper-pepper-pepper-pepper-pepper-pepper"),
         ("PORT", "8787"),
         ("PUBLIC_ORIGINS", public_origins),
@@ -31,17 +27,13 @@ fn test_env(public_origins: &str, e2e: bool) -> Env {
     ] {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     match load_env(&source) {
         Ok(env) => env,
         Err(problems) => panic!("the test environment loads: {problems}"),
     }
 }
 
-/// Two allowed origins, so "echoes the one that asked" can be told from "echoes the first".
 const APP: &str = "http://localhost:5173";
 const OTHER: &str = "https://play.jackioh.test";
 const ALLOWED: [&str; 2] = [APP, OTHER];
@@ -59,14 +51,10 @@ struct Reply {
 
 impl Reply {
     fn header(&self, name: &str) -> Option<String> {
-        self.headers
-            .get(name)
-            .and_then(|value| value.to_str().ok())
-            .map(str::to_string)
+        self.headers.get(name).and_then(|value| value.to_str().ok()).map(str::to_string)
     }
 }
 
-/// What a test sends: an `Origin` or none, a method, and whether it is a preflight.
 #[derive(Default)]
 struct Init<'a> {
     origin: Option<&'a str>,
@@ -75,7 +63,6 @@ struct Init<'a> {
 }
 
 struct Wrapped {
-    /// How many times the wrapped handler was entered — the premise every negative leans on.
     calls: Arc<AtomicUsize>,
     service: axum::Router,
 }
@@ -86,11 +73,7 @@ impl Wrapped {
     }
 
     async fn send(&self, init: Init<'_>) -> Reply {
-        let method = if init.preflight {
-            "OPTIONS"
-        } else {
-            init.method.unwrap_or("GET")
-        };
+        let method = if init.preflight { "OPTIONS" } else { init.method.unwrap_or("GET") };
         let mut builder = Request::builder().method(method).uri(PATH);
         if let Some(origin) = init.origin {
             builder = builder.header("origin", origin);
@@ -99,27 +82,16 @@ impl Wrapped {
             builder = builder.header("access-control-request-method", "POST");
         }
         let request = builder.body(Body::empty()).expect("a well-formed request");
-        let response = self
-            .service
-            .clone()
-            .oneshot(request)
-            .await
-            .expect("the router always answers");
+        let response = self.service.clone().oneshot(request).await.expect("the router always answers");
         let status = response.status().as_u16();
         let headers = response.headers().clone();
-        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("the body reads");
-        Reply {
-            status,
-            headers,
-            text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8"),
-        }
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
+        Reply { status, headers, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
     }
 }
 
-/// `with_cors` around a handler that records every entry and answers the same 200 every time, so a
-/// difference in any response below comes from the CORS layer and from nothing else.
+/// `with_cors` around a handler that records every entry and answers the same 200, so any difference below
+/// comes from the CORS layer.
 fn wrapped(origins: &[&str]) -> Wrapped {
     let calls = Arc::new(AtomicUsize::new(0));
     let seen = calls.clone();
@@ -130,17 +102,13 @@ fn wrapped(origins: &[&str]) -> Wrapped {
             ([(header::CONTENT_TYPE, "application/json")], BODY)
         }
     });
-    let options = Arc::new(CorsOptions {
-        origins: origins.iter().map(|origin| origin.to_string()).collect(),
-    });
+    let options =
+        Arc::new(CorsOptions { origins: origins.iter().map(|origin| origin.to_string()).collect() });
     let service = axum::Router::new().fallback(move |request: axum::extract::Request| {
         let (options, handler) = (options.clone(), handler.clone());
         async move {
             with_cors(&options, request, |request| async move {
-                handler
-                    .oneshot(request)
-                    .await
-                    .unwrap_or_else(|never| match never {})
+                handler.oneshot(request).await.unwrap_or_else(|never| match never {})
             })
             .await
         }
@@ -157,36 +125,18 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_echoes_the_one_origin_that_asked_never_star_and_never_allows_credentials() {
         let layer = wrapped(&ALLOWED);
 
-        let first = layer
-            .send(Init {
-                origin: Some(APP),
-                ..Init::default()
-            })
-            .await;
-        let second = layer
-            .send(Init {
-                origin: Some(OTHER),
-                ..Init::default()
-            })
-            .await;
+        let first = layer.send(Init { origin: Some(APP), ..Init::default() }).await;
+        let second = layer.send(Init { origin: Some(OTHER), ..Init::default() }).await;
 
-        // The premise: the layer is awake and the handler's own answer came through untouched.
         assert_eq!(layer.calls(), 2);
         assert_eq!(first.status, 200);
         assert_eq!(first.text, BODY);
 
         // Echoed *as itself*: each request gets its own origin back, not the first in the list.
         assert_eq!(first.header("access-control-allow-origin").as_deref(), Some(APP));
-        assert_eq!(
-            second.header("access-control-allow-origin").as_deref(),
-            Some(OTHER)
-        );
+        assert_eq!(second.header("access-control-allow-origin").as_deref(), Some(OTHER));
         for response in [&first, &second] {
-            assert_ne!(
-                response.header("access-control-allow-origin").as_deref(),
-                Some("*")
-            );
-            // §9.1's bearer token is in a header, so no cookie is ever in play.
+            assert_ne!(response.header("access-control-allow-origin").as_deref(), Some("*"));
             assert_eq!(response.header("access-control-allow-credentials"), None);
             // The answer depends on the request's origin: a shared cache must key on it.
             assert_eq!(response.header("vary").as_deref(), Some("Origin"));
@@ -197,35 +147,18 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_answers_an_allowed_preflight_itself_with_the_same_echo_and_no_credentials() {
         let layer = wrapped(&ALLOWED);
 
-        let preflight = layer
-            .send(Init {
-                origin: Some(APP),
-                preflight: true,
-                ..Init::default()
-            })
-            .await;
+        let preflight = layer.send(Init { origin: Some(APP), preflight: true, ..Init::default() }).await;
 
         // The preflight never reaches the router, which knows no OPTIONS route and would 404 it.
         assert_eq!(layer.calls(), 0);
         assert_eq!(preflight.status, 204);
-        assert_eq!(
-            preflight.header("access-control-allow-origin").as_deref(),
-            Some(APP)
-        );
-        assert_ne!(
-            preflight.header("access-control-allow-origin").as_deref(),
-            Some("*")
-        );
+        assert_eq!(preflight.header("access-control-allow-origin").as_deref(), Some(APP));
+        assert_ne!(preflight.header("access-control-allow-origin").as_deref(), Some("*"));
         assert_eq!(preflight.header("access-control-allow-credentials"), None);
         assert_eq!(preflight.header("vary").as_deref(), Some("Origin"));
         // The methods the router allows and the three headers `apps/web/src/net/api.ts` sends, a
         // spend's `Idempotency-Key` among them (R2124000).
-        assert!(
-            preflight
-                .header("access-control-allow-methods")
-                .unwrap_or_default()
-                .contains("POST")
-        );
+        assert!(preflight.header("access-control-allow-methods").unwrap_or_default().contains("POST"));
         assert_eq!(
             preflight.header("access-control-allow-headers").as_deref(),
             Some("authorization, content-type, idempotency-key")
@@ -236,36 +169,18 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_gives_an_unlisted_origin_the_ordinary_response_with_no_cors_headers_not_a_403() {
         let layer = wrapped(&ALLOWED);
 
-        // PREMISE FIRST. Without this the assertions below would pass against a layer that never ran,
-        // a handler that always 403s, or an `origins` list this test misspelled.
-        let allowed = layer
-            .send(Init {
-                origin: Some(APP),
-                ..Init::default()
-            })
-            .await;
+        // PREMISE FIRST: without it the assertions below would pass against a layer that never ran.
+        let allowed = layer.send(Init { origin: Some(APP), ..Init::default() }).await;
         assert_eq!(allowed.status, 200);
-        assert_eq!(
-            allowed.header("access-control-allow-origin").as_deref(),
-            Some(APP)
-        );
+        assert_eq!(allowed.header("access-control-allow-origin").as_deref(), Some(APP));
 
-        let unlisted = layer
-            .send(Init {
-                origin: Some(STRANGER),
-                ..Init::default()
-            })
-            .await;
+        let unlisted = layer.send(Init { origin: Some(STRANGER), ..Init::default() }).await;
 
         assert_eq!(layer.calls(), 2);
-        // The *ordinary* response: byte for byte what the allowed origin got, minus the headers.
         assert_eq!(unlisted.status, 200);
         assert_ne!(unlisted.status, 403);
         assert_eq!(unlisted.text, BODY);
-        assert_eq!(
-            unlisted.header("content-type").as_deref(),
-            Some("application/json")
-        );
+        assert_eq!(unlisted.header("content-type").as_deref(), Some("application/json"));
         assert_eq!(unlisted.header("access-control-allow-origin"), None);
         assert_eq!(unlisted.header("access-control-allow-credentials"), None);
     }
@@ -274,26 +189,10 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_refuses_an_unlisted_preflight_by_silence_rather_than_by_a_status() {
         let layer = wrapped(&ALLOWED);
 
-        // PREMISE: the allowed preflight really is decorated, so "no headers" below means something.
-        let allowed = layer
-            .send(Init {
-                origin: Some(APP),
-                preflight: true,
-                ..Init::default()
-            })
-            .await;
-        assert_eq!(
-            allowed.header("access-control-allow-origin").as_deref(),
-            Some(APP)
-        );
+        let allowed = layer.send(Init { origin: Some(APP), preflight: true, ..Init::default() }).await;
+        assert_eq!(allowed.header("access-control-allow-origin").as_deref(), Some(APP));
 
-        let unlisted = layer
-            .send(Init {
-                origin: Some(STRANGER),
-                preflight: true,
-                ..Init::default()
-            })
-            .await;
+        let unlisted = layer.send(Init { origin: Some(STRANGER), preflight: true, ..Init::default() }).await;
 
         assert_eq!(unlisted.status, 204);
         assert_ne!(unlisted.status, 403);
@@ -306,16 +205,8 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_leaves_a_caller_with_no_origin_at_all_completely_alone_section_9_1_not_a_browser() {
         let layer = wrapped(&ALLOWED);
 
-        let decorated = layer
-            .send(Init {
-                origin: Some(APP),
-                ..Init::default()
-            })
-            .await;
-        assert_eq!(
-            decorated.header("access-control-allow-origin").as_deref(),
-            Some(APP)
-        );
+        let decorated = layer.send(Init { origin: Some(APP), ..Init::default() }).await;
+        assert_eq!(decorated.header("access-control-allow-origin").as_deref(), Some(APP));
 
         let curl = layer.send(Init::default()).await;
 
@@ -330,8 +221,7 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
 
     #[test]
     fn r162_reads_one_list_for_both_doors_so_cors_and_the_websocket_origin_check_cannot_diverge() {
-        // `app.rs` builds the list once and hands the same list to `with_cors` and to the WebSocket
-        // upgrade's origin check; `is_origin_allowed` is the predicate the CORS half applies to it.
+        // `app.rs` builds the list once for `with_cors` and the WebSocket upgrade's origin check.
         let origins = browser_origins(&test_env(OTHER, true));
         assert!(origins.iter().any(|origin| origin == OTHER));
         for dev in VITE_DEV_ORIGINS {
@@ -352,34 +242,15 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
     async fn r162_carries_vary_origin_on_every_response_the_layer_touches_refusals_included() {
         let layer = wrapped(&ALLOWED);
 
-        // Premise: the allowed path really does set it, so a blanket failure cannot pass this test.
-        let allowed = layer
-            .send(Init {
-                origin: Some(APP),
-                ..Init::default()
-            })
-            .await;
+        let allowed = layer.send(Init { origin: Some(APP), ..Init::default() }).await;
         assert_eq!(allowed.header("vary").as_deref(), Some("Origin"));
 
-        // A refused preflight: no CORS headers, but still an origin-dependent answer, so still varied.
-        let refused = layer
-            .send(Init {
-                origin: Some(STRANGER),
-                preflight: true,
-                ..Init::default()
-            })
-            .await;
+        let refused = layer.send(Init { origin: Some(STRANGER), preflight: true, ..Init::default() }).await;
         assert_eq!(refused.status, 204);
         assert_eq!(refused.header("access-control-allow-origin"), None);
         assert_eq!(refused.header("vary").as_deref(), Some("Origin"));
 
-        // An unlisted origin gets the ordinary answer — body intact, no CORS headers, still varied.
-        let unlisted = layer
-            .send(Init {
-                origin: Some(STRANGER),
-                ..Init::default()
-            })
-            .await;
+        let unlisted = layer.send(Init { origin: Some(STRANGER), ..Init::default() }).await;
         assert_eq!(unlisted.status, 200);
         assert_eq!(unlisted.text, BODY);
         assert_eq!(unlisted.header("access-control-allow-origin"), None);

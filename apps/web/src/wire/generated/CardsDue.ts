@@ -2,7 +2,4 @@
 import type { PlayerId } from "./PlayerId";
 import type { SeatCards } from "./SeatCards";
 
-/**
- * `cardsDue`'s answer: [`cards_due`]'s result, and the `sent` set it left.
- */
 export type CardsDue = { cards: Array<SeatCards>, sent: Array<[PlayerId, string]>, };

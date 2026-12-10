@@ -1,4 +1,4 @@
-// R3399000: Classic+ Call to Chaos (Classic+ Edition) (`classicplus-073`, bespoke "chaosLever"), its signature (#3399):
+// R3399000: Classic+ Call to Chaos (Classic Edition) (`classicplus-073`, bespoke "chaosLever"), its signature (#3399):
 // Cast: a giant stone lever slams down at the board's right edge (dust, a ring and a shake there) and a wheel
 // of ten carved faces spins up behind the board, rattling (a ring and chaos sparks at its centre).
 // Text: it lands on its faces (`chaosRolled`, up to three effects in the order they resolve), each flaring in a
@@ -43,7 +43,7 @@ const GOLEM_LANE = 3;
 /** What an outcome's label draws, by the words its clause uses (the engine's labels, `chaosNames`'s keys). */
 type Outcome = "cards" | "golem" | "wipe" | "fusion" | "flare";
 const OUTCOMES: readonly (readonly [RegExp, Outcome])[] = [
-  [/^(Add|Replace)\b/, "cards"],
+  [/^(Add|Fill|Replace)\b/, "cards"],
   [/Golem/, "golem"],
   [/^(Destroy|Nerf)\b/, "wipe"],
   [/^Fuse\b/, "fusion"],
@@ -103,5 +103,5 @@ export const chaosLever: CardRecipe = (event, p, play) => {
 
 /** The gallery's Call: it rolls a card-adding effect, a golem and a wipe. */
 export function chaosLeverFixture(_view: PlayerView, instanceId: string, player: PlayerId): GameEvent[] {
-  return [{ type: "chaosRolled", player, instanceId, defId: "classicplus-073", effects: ["Add 3 random Books to your hand, which cost (0)", "Summon a Classic Golem", "Destroy all enemy permanents"] }];
+  return [{ type: "chaosRolled", player, instanceId, defId: "classicplus-073", effects: ["Fill your hand with random Books, which cost (0)", "Summon a Classic Golem", "Destroy all enemy permanents"] }];
 }

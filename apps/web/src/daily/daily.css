@@ -193,3 +193,13 @@
   color: var(--text-dim);
   font-size: var(--type-sm);
 }
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759). The new daily dialog's friend and deck menus
+   are `.lobby-select`, which has rules only under `.lobby` and `.tavern.play-screen` (routes/lobby.css); the dialog sits
+   in the body, and from a daily board's Rematch under `.app-shell--wide.daily-board`, so they take the browser's own
+   form-control size (about 13 px). A touch screen reads --type-lg. */
+@media (pointer: coarse), (max-width: 600px) {
+  .dialog.daily-dialog .lobby-select {
+    font-size: var(--type-lg);
+  }
+}

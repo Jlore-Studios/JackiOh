@@ -41,18 +41,20 @@ export default function RewardReveal({ items, testid, onDone }: RewardRevealProp
     callbacks.current.onDone?.();
   }, [reduced, items]);
 
+  // Keyed to the next item's key and sting, never to the item object a render builds again.
   const nextKey = next?.key;
+  const nextSting = next === undefined ? undefined : stingOf(next);
   useEffect(() => {
-    if (next === undefined) return undefined;
+    if (nextKey === undefined || nextSting === undefined) return undefined;
     const timer = window.setTimeout(() => {
-      stung.current.add(next.key);
-      playStinger(stingOf(next));
-      setRevealed((before) => new Set(before).add(next.key));
+      stung.current.add(nextKey);
+      playStinger(nextSting);
+      setRevealed((before) => new Set(before).add(nextKey));
     }, REVEAL_STAGGER_MS);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [nextKey]);
+  }, [nextKey, nextSting]);
 
   // The last item has flown out: done once its flight ends, unless another item arrives first.
   useEffect(() => {

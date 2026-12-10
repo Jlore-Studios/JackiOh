@@ -7,29 +7,34 @@
 import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef, Rarity } from "@jackioh/shared";
+import type { Rarity } from "@jackioh/shared";
 
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
-import {
-  RADIANT_GOLD_HUE_MAX_DEG,
-  RADIANT_GOLD_HUE_MIN_DEG,
-  RADIANT_GOLD_LIGHTNESS_MAX,
-  RADIANT_GOLD_LIGHTNESS_MIN,
-  RADIANT_GOLD_SATURATION_MIN,
-} from "../constants.ts";
 import { FIGURE_KIT, figureLookFor } from "./figureKit.ts";
 import { seededRandom } from "./hash.ts";
 import { artSeedOf } from "./pictures.ts";
 import { artSpec } from "./procedural.ts";
 import { ART_DETAIL_MAX_BYTES, ART_DETAIL_MIN, ART_DETAIL_SHORT, artElements } from "./richness.ts";
-import { composeScene, SCENE_LAYERS, SCENE_PALETTE, sceneRecipeOf, sceneUse, type KitCategory, type PaletteName, type SceneLayer, type ScenePlacement, type SceneRecipe } from "./scene.ts";
+import {
+  composeScene,
+  SCENE_LAYERS,
+  SCENE_PALETTE,
+  sceneRecipeOf,
+  sceneUse,
+  type KitCategory,
+  type PaletteName,
+  type SceneLayer,
+  type ScenePlacement,
+} from "./scene.ts";
 import { SCENE_KIT, type SceneryPartId } from "./sceneKit.ts";
 import { ALT_SCENE_RECIPES, SCENE_RECIPES, STINKYSCAPE_91_RECIPES } from "./sceneRecipes.ts";
 import { isStinkyscapeArt, STARSHIP_PIECES } from "./stinkyscape.ts";
 import { STINKYSCAPE_RECIPES } from "./stinkyscapeRecipes.ts";
 import { compositionFor, themeFor } from "./themes.ts";
+import { inRadiantGold } from "../../test/color.ts";
+import { median, recipe, svgOf } from "../../test/artScene.tsx";
+import { def } from "../../test/catalog.ts";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** #3391's table, by id: every Stinkyscape card but the Starship Pieces, the Dormant Starship and Olivian Expanse. */
 const PASS: readonly string[] = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 41, 42, 44, 45, 46, 47, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89].map(
   (n) => `stinkyscape-${String(n).padStart(3, "0")}`,
@@ -127,53 +132,6 @@ const BRIEF_PARTS: Readonly<Record<string, readonly string[]>> = {
   "stinkyscape-088": ["corridor", "item-venom-blade"],
   "stinkyscape-089": ["market-stall", "credit-chips", "scales"],
 };
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
-}
-
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1 (scene.test.ts's). */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
-}
-
-function inRadiantGold(hex: string): boolean {
-  const { h, s, l } = hsl(hex);
-  return (
-    h >= RADIANT_GOLD_HUE_MIN_DEG &&
-    h <= RADIANT_GOLD_HUE_MAX_DEG &&
-    s >= RADIANT_GOLD_SATURATION_MIN &&
-    l >= RADIANT_GOLD_LIGHTNESS_MIN &&
-    l <= RADIANT_GOLD_LIGHTNESS_MAX
-  );
-}
 
 /** A card's base picture as its face draws it. */
 const BASE: ReadonlyMap<string, string> = new Map(PASS.map((id) => [id, svgOf(proceduralCardArtUri(def(id), false))]));

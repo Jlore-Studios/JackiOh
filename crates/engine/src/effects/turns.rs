@@ -1,5 +1,4 @@
-//! Turn effects: lost refreshes and owed extra turns (SPEC §2.2, §2.3, ME-TURN, R844–R847), for
-//! Meditative #18, #19 and #19.1.
+//! Lost refreshes and extra turns (§2.2, §2.3, ME-TURN, R844–R847), Meditative #18, #19, #19.1.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,9 +17,8 @@ pub struct LoseRefreshesArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R844: "lose all mana next N turns" — the caster's next N refreshes give 0 (spending their riders,
-/// `mana::refreshed_mana`). The loss is a `turns_started` index through which the refresh is lost, so
-/// overlapping losses keep the latest end; a change of 0 announces nothing.
+/// R844: the next N refreshes give 0 (riders spent, `mana::refreshed_mana`), stored as a `turns_started`
+/// index so overlaps keep the latest end; no change, no event.
 pub fn lose_refreshes(args: LoseRefreshesArgs) -> Effect {
     Effect::new("loseRefreshes", move |ctx| {
         if args.turns <= 0 {
@@ -48,14 +46,13 @@ pub fn lose_refreshes(args: LoseRefreshesArgs) -> Effect {
 pub struct TakeExtraTurnArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R847: set by Temporal Rift — at most one granted turn per player per game.
+    /// R847: Temporal Rift: once per player per game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rift: Option<bool>,
 }
 
-/// R845–R847: owe the player one extra turn, taken when their turn ends by starting their turn
-/// again. With `rift` set and the player's Rift flag already set, nothing is granted and nothing
-/// is reported; otherwise `rift` sets the flag first. The count is never stored at 0.
+/// R845–R847: owe one extra turn. With `rift` and the flag already set, nothing; else `rift` sets it. Never
+/// stored at 0.
 pub fn take_extra_turn(args: TakeExtraTurnArgs) -> Effect {
     Effect::new("takeExtraTurn", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`. The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
@@ -54,7 +54,8 @@ it that came from the opponent or that it was never shown (R312), what changed o
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
 prompt offers it (R2691000), the seed, the event history, how many ids the game has handed out (its id counter restarts one past the highest id the redaction names, R4824000), every card's hidden Nerfs, its own
 hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
-hidden card. Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
+hidden card. It keeps a match-made definition (a fused, crafted or past-version card's) while a string
+left in the redacted state names it, as `view_for` ships them (R243, R5666000). Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
 non-token cards of every set their own side has not shown (R185, R380, R2826000: the opponent's hidden
 cards and a card of the seat's library from the opponent's deck, R73, against what the opponent shows,
 every other hidden card of its library against what the seat shows), a hidden backrow card from the
@@ -85,6 +86,18 @@ legal play of any other card), and keeps A Glimpse (`AI_LAST_RESORT_REFILLED`) t
 its hand or on its field shuffles cards into its own deck by its running face's text (`refills_own_deck`).
 The Trade of a Tradable Last Hurrah stays. It reads only the seat's own hand, field and turn and the public
 board, so every determinization keeps the same plays.
+
+The same pool holds back three more plays (`hold_back` runs the holds in this order, so a play one drops is no
+other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
+while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
+script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
+Felinors vs Humans #37 Old Grum is Tradable, and the AI would rather Trade it (`AI_TRADED_UNFREED`, R5888008):
+while no card of the seat's hand or field frees it, by vanillaing a Unit or making one attack by its running
+face's text (`FREEING_PHRASES`, `frees_held`), it is dead in hand (its Trade tried first) and its plays are
+dropped while its Trade is legal (`hold_traded_unfreed`). With no Trade left to make, or once freed, it is
+played (`AI_HELD_UNSUPPORTED`, R5691021) only while it is freed, a card of the seat's hand gives a Unit Taunt
+or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or no other card can be
+played, at any point of the turn.
 
 A question of a sequence (Meditative+ #20 KY's Competition, R1184000) is answered at once, before
 any search, with the option its redacted statement works out to (`ky_competition::worked_answer`),
@@ -146,7 +159,11 @@ side the evaluation reads as swinging this turn (the seat at its turn start afte
 turn in a passed line) counts no attack from a Frozen unit, though `frozen_next_turn` says it thaws at this
 turn's cleanup, none from a unit summoning sick without Rush or Charge, and none on a hero from one with
 Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are untouched
-(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A
+(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit its own text keeps summoning
+sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
+controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
+it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
+on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). A
 hit from a source that exiles what it damages (M #72 The Banisher) reads as a Poisonous one in `blow`,
 `kills_and_survives`, the Taunt walk and its Cleave splash, `breaks_alone` and `falls_to_first_strike`
 (`exiles_what_it_damages`), and `trade_value` prices what it exiles at its whole `unit_worth`, with no Death
@@ -591,6 +608,13 @@ back beside each other world's reserve. It ships at 3 (R4697000), so `decide` ke
 `AI_BUDGET`'s 1,200 nodes back from the beam (21 for each of three finalists on two other worlds); at 0 a
 cut replay ends its turn where it stands and a decision is node for node what it was before R4447000.
 
+`decide` splits the nodes left after the lethal solver in two (step 6, `beam_split`). The reserve is what
+the finalists need (each one's replies and its scores on the other determinizations, R4447000's fill
+slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (`AI_FINALIST_RESERVE_DIVISOR`,
+2, an integer division); the beam's slice is what is left after the reserve. At `AI_BUDGET` the finalists
+need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
+state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
+
 ## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
@@ -611,7 +635,8 @@ Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
-AI on it (issue #5223, R5223002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
+wave 2's sweep of record measured the AI on it (issue #5678, R5678002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.
@@ -655,7 +680,7 @@ promotion, sweep and live practice keep the live table.
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`run_gate_games`, `AI_GATE`) are
 three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins (the rule spec §9.9 proposes); only wins count. Hard against
+needs `gate_needed(matchup, n)` wins (SPEC §9.9's rule); only wins count. Hard against
 Easy's floor is 75%, below the brief's 80%, by the user's decision (R4132001).
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
@@ -698,7 +723,9 @@ the config's other keys) carries the setup inputs `create_game` takes beyond the
 (#1697). Unset, a game is created, played and folded exactly as before. No gate sets it.
 `SweepOptions.face` (`SweepFace`, base when absent) picks the face the forced card is dealt on: the
 Radiant one sets a `deckMarks` entry for it on the AI's seat (R2702000), and `cargo jackioh sweep`
-plays both (#4466). `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
+plays both (#4466). A sweep line carries `firstFailure` (its first game that erred or timed out: the
+seed and the game's first error) and a suspect `firstError`, to replay that one game; triage only, read by no
+flag, threshold or ban. `cargo jackioh run-sim` sets `deckMarks` for a dungeon run's fight (#3065).
 
 ## Development runs for the card statistics (R378)
 
@@ -760,6 +787,9 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   zone its Tribute frees), when the seat can pay the pass; with `pass_cost` 0 also a card the
   teammate can afford next turn and the seat cannot, each side's next refresh read as its turn's
   start gives it, a "+N mana per turn" (R4440052) and a credit line's instalment (R1224) counted;
+  this turn's price is the engine's `can_pay` (credit and infinite mana counted, R3548004), and
+  next turn a side with infinite mana acting on its field now affords any price, a Dormant giver
+  counting for nothing (R6148000);
   never more than the passes left or the teammate's free hand slots. Immediate passes rank by the teammate's best bounded follow-up
   (R1127000; at most `DUOS_PASS_MAX_FOLLOWUPS` plays on a fixed-seed probe, past it the first plays
   of the teammate's best-valued hand cards, R4932000), ties by cost then hand order; free-pass

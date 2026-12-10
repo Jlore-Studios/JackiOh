@@ -3,12 +3,12 @@
 // while JackiOh is open, which ask its permission and stay off when it says no. The server is a stubbed `fetch`
 // as `DailyRoute.test.tsx` stubs it, and the browser's `Notification` is stubbed.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DESKTOP_NOTIFY_KEY } from "../inbox/config.ts";
 import type { DailySettings } from "../net/daily.ts";
-import { signIn, stubServer } from "../test/stubServer.ts";
+import { refusal, signIn, stubServer, type Reply } from "../test/stubServer.ts";
 import { NotificationSettings } from "./NotificationSettings.tsx";
 import { dailyTestid } from "./testids.ts";
 
@@ -106,5 +106,87 @@ describe("R4039001 the notification settings", () => {
     render(<NotificationSettings />);
     await screen.findByTestId(dailyTestid.email, undefined, SLOW);
     expect(screen.queryByTestId(dailyTestid.desktop)).toBeNull();
+  });
+});
+
+describe("#5925 a failed settings read offers Try again", () => {
+  const FAILED = "The settings are out of reach.";
+
+  it("#5925 a failed load shows the alert with Try again and no toggles", async () => {
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/daily/settings") return refusal(500, "internal", FAILED);
+      return undefined;
+    });
+    render(<NotificationSettings />);
+    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent(FAILED);
+    expect(screen.getByTestId(dailyTestid.settingsRetry)).toHaveTextContent("Try again");
+    expect(screen.queryByTestId(dailyTestid.email)).toBeNull();
+    expect(screen.queryByTestId(dailyTestid.desktop)).toBeNull();
+    expect(screen.queryByTestId(dailyTestid.push)).toBeNull();
+    expect(server.to("GET", "/api/daily/settings")).toHaveLength(1);
+  });
+
+  it("#5925 Try again reads once more, and a success drops the alert and shows the toggles", async () => {
+    let first = true;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/daily/settings") {
+        if (first) {
+          first = false;
+          return refusal(500, "internal", FAILED);
+        }
+        return { status: 200, body: SETTINGS };
+      }
+      return undefined;
+    });
+    render(<NotificationSettings />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.settingsRetry, undefined, SLOW));
+    expect(await screen.findByTestId(dailyTestid.email, undefined, SLOW)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    }, SLOW);
+    expect(screen.queryByTestId(dailyTestid.settingsRetry)).toBeNull();
+    expect(server.to("GET", "/api/daily/settings")).toHaveLength(2);
+  });
+
+  it("#5925 pressing Try again twice while the read is out sends one read", async () => {
+    let gets = 0;
+    let release: ((reply: Reply) => void) | null = null;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/daily/settings") {
+        gets += 1;
+        if (gets === 1) return refusal(500, "internal", FAILED);
+        return new Promise<Reply>((resolve) => {
+          release = resolve;
+        });
+      }
+      return undefined;
+    });
+    render(<NotificationSettings />);
+    const retry = await screen.findByTestId(dailyTestid.settingsRetry, undefined, SLOW);
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.settingsRetry)).toBeDisabled();
+    }, SLOW);
+    expect(server.to("GET", "/api/daily/settings")).toHaveLength(2);
+    expect(release).not.toBeNull();
+    await act(async () => {
+      release?.({ status: 200, body: SETTINGS });
+    });
+    expect(await screen.findByTestId(dailyTestid.email, undefined, SLOW)).toBeInTheDocument();
+    expect(server.to("GET", "/api/daily/settings")).toHaveLength(2);
+  });
+
+  it("#5925 a toggle-action failure shows no retry and keeps the toggles", async () => {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/daily/settings") return { status: 200, body: SETTINGS };
+      if (call.method === "PUT" && call.path === "/api/daily/settings") return refusal(500, "internal", "The switch would not move.");
+      return undefined;
+    });
+    render(<NotificationSettings />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.email, undefined, SLOW));
+    expect(await screen.findByRole("alert", undefined, SLOW)).toHaveTextContent("The switch would not move.");
+    expect(screen.queryByTestId(dailyTestid.settingsRetry)).toBeNull();
+    expect(screen.getByTestId(dailyTestid.email)).toBeInTheDocument();
   });
 });

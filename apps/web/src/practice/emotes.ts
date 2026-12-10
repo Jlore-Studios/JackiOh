@@ -4,12 +4,11 @@
 // shares (the session, the sounds, the shared gate, the mutes); this hook owns what only practice has.
 // The hands (R1341) are each seat's eight, dealt from the game's seed as a match deals them.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
 
-import { getAudioEngine } from "../audio/index.ts";
 import { newEventsSince } from "../game/animations.ts";
 import { dealEmoteHands } from "../emotes/deal.ts";
 import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
@@ -118,10 +117,11 @@ export function usePracticeEmotes(
       hands,
     });
   }
+  // Synced in a layout effect, before any passive effect or timer below reads them.
   const dealRef = useRef(deal);
-  dealRef.current = deal;
   const configRef = useRef(config);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    dealRef.current = deal;
     configRef.current = config;
   });
 
@@ -131,7 +131,9 @@ export function usePracticeEmotes(
   const timers = useRef<number[]>([]);
   const emotesRef = useRef<EmotesApi | null>(null);
   const portRef = useRef(port);
-  portRef.current = port;
+  useLayoutEffect(() => {
+    portRef.current = port;
+  });
   const schedule = useCallback((intent: AiEmote, seat: PlayerId) => {
     const owner = dealRef.current;
     const timer = window.setTimeout(() => {
@@ -162,7 +164,8 @@ export function usePracticeEmotes(
       if (view?.emotesHeard === true) portRef.current?.act({ type: "emote", emote });
       const current = dealRef.current;
       if (current === null || current.config !== config) return;
-      const seat = opponentOf(config?.humanSeat ?? "p1");
+      // R677: the AI sits across from the seat the player plays now, which a Glitch swap moves off the dealt one.
+      const seat = opponentOf(view?.viewer ?? config?.humanSeat ?? "p1");
       for (const intent of current.persona.onPlayerEmote(emote, Date.now())) {
         schedule(intent, seat);
       }
@@ -174,11 +177,15 @@ export function usePracticeEmotes(
     portraits: deal?.portraits ?? null,
     hands: deal?.hands ?? null,
     emit: onPlayerEmote,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view?.viewer ?? config?.humanSeat ?? "p1",
+    match: config,
   });
-  emotesRef.current = emotes;
+  useLayoutEffect(() => {
+    emotesRef.current = emotes;
+  });
 
   // Every new snapshot's events run the table once, by the animation runner's own delta
   // (`newEventsSince`); practice has no seat hand-over, so the views always compare.
@@ -210,7 +217,9 @@ export function usePracticeEmotes(
     timer: null,
   });
   const latestView = useRef(view);
-  latestView.current = view;
+  useLayoutEffect(() => {
+    latestView.current = view;
+  });
   useEffect(() => {
     const armed = longTurn.current;
     if (armed.timer !== null) {

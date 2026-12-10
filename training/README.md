@@ -16,7 +16,7 @@ through the night bot as an issue with a measured acceptance, measured with the 
 - **The arena** (`cargo jackioh arena`, `agent`), where a change to the AI is screened, below.
 - **The history** of every promotion (`training/history/`, Reading the history).
 
-The design is docs/v0.3.0/README.md §8; the interfaces are docs/v0.3.0/SURFACE.md §14.
+The arena's interfaces are docs/v0.3.0/SURFACE.md §14.
 
 Generation 8 (`training/history/unban.jsonl`, 2026-10-10) removed the last ban on the earlier sets,
 Core, Classic and Classic+. Generation 9 (#732, `training/history/meditative.jsonl`) brought the
@@ -90,12 +90,12 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
 `.github/workflows/gather.yml` plays without a pause since #3740
 (it played 5,000 games of each new patch or set, once, on the PC's gather half, before): five of
 GitHub's runners (two until 2026-11-26) each play `GATHER_HOURS` (5) hours of the newest version on
-`main` in one `stats --out-every` stopped at the deadline, which writes each `GATHER_FILE_GAMES` (250)
+`main` in one `stats --out-every` stopped at the deadline, which writes each `GATHER_FILE_GAMES` (50)
 games to a file of their own as soon as all of them have finished and keep the files as the run's
 artifacts. `gather-production.yml` files the files of each finished UTC day, once the day is over and
 every run that started on it has ended, into both projects' card statistics as totals only, a day and a
 version to a batch (`training/file-day.sh`, R5363000), so a version's totals are rewritten once a day,
-and its figures are a day behind at most. As a run ends it starts the next on `main` as
+and its figures wait about 33 hours at most: each run that closes a day starts the filing as it ends, and a failure opens an issue for a person (R5664000). As a run ends it starts the next on `main` as
 it is then, so a version shipped meanwhile is played from the next run on, within five hours, and a
 schedule every six hours starts the lane again should that chain stop. It runs only while the
 repository variable `GATHER_ON_PATCH` is `true`: each version's development totals take about 3 MB of
@@ -109,6 +109,39 @@ this build's deal pool, and the number grows with the catalog: 29000 at 633 card
 `crates/tools/README.md` has the formula. The lane playing without a pause reaches it for a version
 that stays the newest about 12 hours (five runners at about 500 games an hour, #5103). A change to `gather.yml` is a person's, since the bots never edit `.github/`;
 so is growing `GATHER_STRIDE` (100,000), which a run's games pass only past 20,000 a part.
+
+Three numbers of `gather.yml` set how many games a version gets (R6019000):
+
+| Number | Now | What it buys |
+|---|---|---|
+| `GATHER_FILE_GAMES` | 50 | The games a file holds. A file is written once all its games have finished, so the deadline discards on average half a file a part: about 1% of a part's games at 50, about 5% at the 250 it was. It costs nothing else: the files are filed a day at a time, whatever their size (R5363000). |
+| `part:` (the matrix) | five | The runners playing side by side, about 2,500 games each in a run. Ten would double the games and hold five more of the organization's hosted jobs for most of the day; `GATHER_STRIDE` leaves each of ten parts 10,000 game numbers, more than a part plays. |
+| `GATHER_HOURS` | 5 | How long a part plays. GitHub stops a job at six hours, and the build and the upload take the rest, so it has no room to grow. |
+
+Each part's summary says the games it played, kept and lost to the deadline, and every run's figures
+and every filing's batches are on record in the gather ledger (below).
+
+### The gather ledger
+
+`gather/<YYYY-MM>.jsonl` on the data branch `_pipeline-data` (R6020000; `git fetch origin _pipeline-data`, or
+`python3 .github/ci/pipeline_data.py read gather/<YYYY-MM>.jsonl` with `GH_TOKEN` and
+`GITHUB_REPOSITORY` set) holds one JSON object a line, in the month of its day:
+
+- `"kind": "part"`: one part of a gather run, written as the run ends: the UTC `day` its run started
+  on, the `run`'s id and `number`, the `attempt`, the `part`, the `version` it played, the games
+  `played`, `kept` (in its record files) and `discarded` at the deadline, the games that ended with no
+  record (`unrecorded`), its `files` and the `seconds` it played.
+- `"kind": "filing"`: one day's games of one version folded into one site's database: the `day`, the
+  `version`, the `site`, the `batch`'s id and the records the importer `read`, `folded` and left out as
+  already imported (`left_out`). A day filed again folds nothing and adds no line.
+
+So a version's games gathered are its part lines' `kept` summed, and its games filed its filing lines'
+`folded` for a site; the two differ by the days not yet filed. The filing reads the ledger before it
+files a day: a part the ledger says kept games whose artifact holds fewer stops the day and opens the
+"not filed" issue naming the day, the version and the part, since a database claims a day's batch once
+and a day filed short would stay short. When the games are truly gone, dispatch `gather-production.yml`
+with `short_days` naming the day to file it as it is. Nothing here reads either database, so the ledger
+is checked against `game_record_batches` by hand.
 
 The games are `stats --series gather` (R378): the AI on `main` against itself on R258's All Random
 deals at the browser's budget, each finished game a record with `source: "dev"`, mode `random`, both
@@ -189,7 +222,8 @@ change to the AI does not wait for it.
 | What | Where |
 |---|---|
 | Every game the arena plays: one `GameRecord` (R376) per line, `source: "dev"`, `mode: "random"` | `$JACKIOH_TRAINING_OUT/<date>.jsonl`; without it, stdout |
-| The gather lane's records, a file each 250 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000), once a day, a day and a version to a batch (`gather-production.yml`, `training/file-day.sh`, R5363000) |
+| The gather lane's records, a file each 50 games | the run's artifacts, `gather-<run>-<part>`, and both projects' card statistics as totals (`stats-import --totals-only`, R1976000), once a day, a day and a version to a batch (`gather-production.yml`, `training/file-day.sh`, R5363000) |
+| What each gather part played, kept and lost to its deadline, and each batch a filing folded | the gather ledger, `gather/<YYYY-MM>.jsonl` on the data branch `_pipeline-data` (R6020000) |
 | A retired lane's promotions | `training/history/<lane>.jsonl` and `crates/ai/generation.json` |
 
 ## Reading the history

@@ -1,19 +1,19 @@
-//! The turn cap doubled (docs/classic-sets.md B4.3, R389, rewriting R2): 60 player-turns, 30 each, then
-//! the game is a draw. Its knock-on is proved too: two 25-card decks that do nothing fatigue out
-//! before the cap, so fatigue is the usual end of a long game and the cap a backstop for games that
-//! never fatigue (§2.4, R3).
+//! The turn cap doubled (docs/classic-sets.md B4.3, R389, rewriting R2): 60 player-turns, 30 each, then a
+//! draw. Two do-nothing 25-card decks fatigue out first: the cap backstops games that never fatigue (§2.4,
+//! R3).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act, act_result, new_game, put, slot};
+use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, slot};
 use crate::rules::fixtures::scripts::infinite_reserves;
 
-/// Past both mulligans, in p1's main phase on turn 1, with nothing ending a turn but End turn.
+/// Past both mulligans, p1's main phase on turn 1; only End turn ends a turn.
 fn playing(seed: &str) -> GameState {
     let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
     let mut state = begin_game(&new_game(&format!("turn-cap-{seed}"), Some(decks))).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player]
             .hand
             .iter()
@@ -27,7 +27,7 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// Both players press End turn until the game is over, and nothing else.
+/// Both press End turn, nothing else, until the game ends.
 fn pass_until_over(state: GameState) -> GameState {
     let mut next = state;
     let mut step = 0;
@@ -45,19 +45,9 @@ mod r389_b4_3_the_turn_cap {
     fn r389_the_cap_is_60_player_turns_30_each_a_game_that_never_fatigues_is_a_draw_at_the_end_of_the_60th() {
         assert_eq!(TURN_CAP_PLAYER_TURNS, 60);
         let mut state = playing("reserves");
-        // #75 Infinite Reserves turns every empty-library draw into a card, so no hero ever fatigues.
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        // #75 Infinite Reserves turns every empty-library draw into a card: no hero fatigues.
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &infinite_reserves().id, slot(P2, Row::Backrow, 1));
         let over = pass_until_over(state);
         assert_eq!(
             over.result,
@@ -71,18 +61,13 @@ mod r389_b4_3_the_turn_cap {
         assert_eq!(over.players.p2.turns_started, 30);
     }
 
-    /// §2.5, R2, R389 (#3514): the 60th player-turn is still played, the game ends with it, and past the
-    /// cap nothing moves: an action is refused and the turn count stays at the cap.
+    /// §2.5, R2, R389 (#3514): the 60th player-turn is played and ends the game; past the cap an action is
+    /// refused and the turn count stays.
     #[test]
     fn r2_r389_nothing_moves_past_the_turn_cap() {
         let mut state = playing("past");
-        for player in [PlayerId::P1, PlayerId::P2] {
-            put(
-                &mut state,
-                &infinite_reserves().id,
-                slot(player, Row::Backrow, 1),
-                Default::default(),
-            );
+        for player in [P1, P2] {
+            put_at(&mut state, &infinite_reserves().id, slot(player, Row::Backrow, 1));
         }
         while state.turn < TURN_CAP_PLAYER_TURNS && state.result.is_none() {
             state = act(&state, json!({ "type": "endTurn", "playerId": state.active }));
@@ -109,9 +94,9 @@ mod r389_b4_3_the_turn_cap {
             Some(GameOverReason::HeroDeath)
         );
         assert!(over.turn < TURN_CAP_PLAYER_TURNS);
-        // B4.3's arithmetic at 25 cards (R1705000) on three and four opening cards (R2368000): the first
-        // player's library holds 22 and empties on its 22nd turn, the second's 21 on its 21st; the eighth
-        // fatigue draw kills on the second player's 29th turn, player-turn 58, before the first's 30th.
+        // B4.3 at 25 cards (R1705000), opening three and four (R2368000): p1's 22-card library empties on its
+        // 22nd turn, p2's 21 on its 21st; the eighth fatigue draw kills p2 on its 29th turn, player-turn 58,
+        // before p1's 30th.
         assert_eq!(over.turn, 58);
         assert_eq!(over.result.map(|result| result.winner), Some(Winner::P1));
     }

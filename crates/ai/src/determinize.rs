@@ -1,11 +1,10 @@
-//! R185: one concrete world consistent with what the seat knows. `redact` has already turned every
-//! hidden card into a placeholder; this fills each one with a real non-token definition of any set
-//! (R380), or of the sets its side's deck is dealt from when the game names them (R4595000), drawn
-//! from what its own side has not shown (R2826000), shuffles the seat's own library, and
-//! gives the world a seed of its own, so no simulation can foresee a real draw or a real coin flip.
-//!
-//! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md's six steps, in order. `rng` is the AI's own stream and every draw below comes
-//! from it in a fixed order, so the same public state and the same rng give the same world.
+//! R185: one concrete world consistent with what the seat knows. `redact` has already turned every hidden
+//! card into a placeholder; this fills each with a real non-token definition of any set (R380), or of the
+//! sets its side's deck is dealt from when the game names them (R4595000), drawn from what its own side
+//! has not shown (R2826000), shuffles the seat's own library, and gives the world a seed of its own.
+//! Every draw comes from `rng` in a fixed order, so the same public state and rng give the same world.
+//! The six steps are in
+//! https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md
 
 use indexmap::IndexSet;
 use jackioh_engine::prelude::json_as;
@@ -20,8 +19,8 @@ use serde_json::json;
 use crate::config::AI_DETERMINIZE;
 use crate::observe::{HIDDEN_DEF_ID, minted_for_deck_of};
 
-/// One def id, uniformly, from `pool` minus `seen` minus what this determinization already sampled;
-/// with replacement from the whole pool once that is empty.
+/// One def id, uniformly, from `pool` minus `seen` minus what this determinization already sampled; with
+/// replacement from the whole pool once that is empty.
 fn sample_def(
     pool: &[String],
     seen: &IndexSet<String>,
@@ -46,7 +45,7 @@ fn is_placeholder(card: &CardInstance) -> bool {
     card.def_id == HIDDEN_DEF_ID
 }
 
-/// Every unit's Attack, Health and keywords as the board shows them, one string per unit.
+/// Every unit's shown Attack, Health and keywords, one string per unit.
 fn shown_units(state: &GameState) -> String {
     PLAYER_IDS
         .into_iter()
@@ -64,14 +63,14 @@ fn shown_units(state: &GameState) -> String {
         .join("|")
 }
 
-/// Whether either face of a def projects an aura, which a face-down Trap does from the moment it is set (R403).
+/// Whether either face of a def projects an aura, which a face-down Trap does once set (R403).
 fn has_aura(state: &GameState, def_id: &str) -> bool {
     let scripts = scripts_for(state, def_id);
     scripts.base.aura.is_some() || scripts.radiant.aura.is_some()
 }
 
-/// R762: the cost a trap of `def_id` would show in the zone `card` holds, read as the board reads a
-/// face-down card's (R65, R351), without the shown number `redact` parked on the placeholder.
+/// R762: the cost a trap of `def_id` would show in the zone `card` holds (R65, R351), without the number
+/// `redact` parked on the placeholder.
 fn cost_in(state: &GameState, card: &CardInstance, def_id: &str) -> i32 {
     let mut slot = card.clone();
     slot.def_id = def_id.to_string();
@@ -79,17 +78,16 @@ fn cost_in(state: &GameState, card: &CardInstance, def_id: &str) -> i32 {
     effective_cost(state, &slot, CostOptions::default())
 }
 
-/// How a determinization samples. `greedy_action` keeps the sampler the quality gates were fixed on.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DeterminizeOptions {
-    /// R762: a face-down card showing a cost takes a trap of that cost while an unseen one is left. Default true.
+    /// R762: a face-down card showing a cost takes a trap of that cost while one is unseen. Default true.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_shown_cost: Option<bool>,
 }
 
 /// Where a face-down placeholder of one side sits: a backrow top, a card dormant under a backrow pile
-/// (lane index, depth), or a card waiting in the resolving zone.
+/// (lane, depth), or a card in the resolving zone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrapSlot {
     Top(usize),
@@ -124,8 +122,7 @@ fn slot_card_mut(state: &mut GameState, side: PlayerId, slot: TrapSlot) -> Optio
 }
 
 /// R783009, R1046: stamp a sampled card that may be set by its Cloaked (`cloakable`) as a set card
-/// (`cloaked`, which has no timing), with no rng draw. Any other sampled card is a Trap or a Field
-/// Trap and stays unstamped.
+/// (`cloaked`, no timing), with no rng draw. Any other sampled card is a Trap or Field Trap, unstamped.
 fn stamp_sampled_set_as(
     state: &mut GameState,
     side: PlayerId,
@@ -156,7 +153,6 @@ fn set_slot_def(state: &mut GameState, side: PlayerId, slot: TrapSlot, def_id: &
     }
 }
 
-/// What a trap's sampling reads: the trap pools, what the board shows, and the two id sets.
 struct TrapSampler<'a> {
     trap_pool: &'a [String],
     aura_traps: &'a [String],
@@ -203,8 +199,8 @@ impl TrapSampler<'_> {
         } else {
             self.trap_pool.to_vec()
         };
-        // R762: the board shows this card's cost (R351), so a trap that would show another is no world the
-        // seat could be in; with no unseen trap of that cost left, the pool falls back as before.
+        // R762: the board shows this card's cost (R351), so a trap showing another is no world the seat could
+        // be in; with no unseen trap of that cost left, the pool falls back.
         if self.match_shown_cost
             && let Some(shown_cost) = shown_cost
         {
@@ -228,26 +224,24 @@ impl TrapSampler<'_> {
     }
 }
 
-/// `rng.int(2 ** 31)`: 2³¹ is past `Rng::int`'s `i32`, so the same draw is made here by hand.
+/// `rng.int(2 ** 31)`, drawn by hand: 2³¹ is past `Rng::int`'s `i32`.
 fn int_2_31(rng: &mut Rng) -> u64 {
     const N: f64 = 2_147_483_648.0;
     ((rng.next() * N).floor() as u64) % (N as u64)
 }
 
-/// The ids a catalog query answers, in its order.
 fn query_ids(args: serde_json::Value) -> Vec<String> {
     let args: CatalogQueryArgs = json_as(args);
     query(&args).into_iter().map(|def| def.id.clone()).collect()
 }
 
-/// What a determinization reads off `public_state` before its first draw: identical for every
-/// determinization of one decision, so `decide` computes it once (`det_ground`). A side's `cloakable`
-/// reads only the auras that reach its own hand (R783007), so sampling the other side's slots first
-/// does not change it.
+/// What a determinization reads off `public_state` before its first draw, identical for every one of a
+/// decision (`det_ground`), so `decide` computes it once. A side's `cloakable` reads only the auras that
+/// reach its own hand (R783007), so the other side's slots do not change it.
 pub struct DetGround {
-    /// R2826000: what each side has shown, by the card's owner, in any zone.
+    /// R2826000: what each side has shown, in any zone.
     seen: PerPlayer<IndexSet<String>>,
-    /// R2826000: whose shown cards each card of the seat's own library is sampled against, in its order.
+    /// R2826000: whose shown cards each card of the seat's own library is sampled against, in order.
     own_library_sides: Vec<PlayerId>,
     aura_traps: Vec<String>,
     shown: String,
@@ -257,20 +251,18 @@ pub struct DetGround {
     card_pool: PerPlayer<Vec<String>>,
 }
 
-/// The `DetGround` of a public state: step 2's `seen` per side and the side of each card of the seat's
-/// library, step 3's pools and aura baseline, steps 4/5's card pool — every read made on the state as it
-/// was handed in, before any sampling.
+/// The `DetGround` of a public state: step 2's `seen` and library sides, step 3's pools and aura baseline,
+/// steps 4/5's card pool, all read before any sampling.
 pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     let opp = seat.opponent();
     let mut seen: PerPlayer<IndexSet<String>> = PerPlayer::default();
-    // B5 E21, R446: a backrow pile's dormant cards and a carrier's Unit are on the board too.
+    // R446: a carrier's Unit counts too.
     for card in every_instance(public_state) {
         if !is_placeholder(card) {
             seen[card.owner].insert(card.def_id.clone());
         }
     }
-    // R2826000, R73: a hidden card of the seat's library minted for the opponent's deck is the
-    // opponent's; every other is the seat's own (R312, R433).
+    // R2826000, R73: a hidden card of the seat's library minted for the opponent's deck is the opponent's.
     let own_library_sides: Vec<PlayerId> = public_state.players[seat]
         .library
         .iter()
@@ -284,16 +276,16 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
         .collect();
     let trap_pool = query_ids(json!({ "type": ["Trap", "Field Trap"] }));
     let every_set = query_ids(json!({ "excludeDefId": AI_DETERMINIZE.exclude_def_ids }));
-    // R783009: a hidden backrow card may also be a card set by its Cloaked — one that prints it, or
-    // one an aura lends it to in that side's hand now.
+    // R783009: a hidden backrow card may also be one set by its Cloaked: printed, or lent by an aura in that
+    // side's hand now.
     let printed_cloaked = jackioh_engine::alt_play::printed_cloaked_def_ids();
     let mut cloakable: PerPlayer<Vec<String>> = PerPlayer::default();
     let mut slot_pool: PerPlayer<Vec<String>> = PerPlayer::default();
     let mut card_pool: PerPlayer<Vec<String>> = PerPlayer::default();
     let mut aura_candidates = trap_pool.clone();
     for side in PLAYER_IDS {
-        // R4595000: a side whose deck the game says is dealt from these sets holds only their non-token
-        // cards, in its hand, its library and its backrow alike; any other side, every set's.
+        // R4595000: a side whose deck is dealt from named sets holds only their non-token cards, in hand,
+        // library and backrow alike; any other side, every set's.
         let (side_traps, side_printed, side_cards) = match &public_state.players[side].deck_sets {
             Some(sets) => {
                 let args: CatalogQueryArgs =
@@ -314,8 +306,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
             }
             None => (trap_pool.clone(), printed_cloaked.clone(), every_set.clone()),
         };
-        // R1046: Knowledge Breaker Prime's and Paranoia's auras lend Cloaked to a hand's Units and Spells,
-        // so while one acts those cards are `lent_cloaked_def_ids` too.
+        // R1046: Knowledge Breaker Prime's and Paranoia's auras lend Cloaked to a hand's Units and Spells.
         let mut side_cloakable = side_printed;
         for id in jackioh_engine::alt_play::lent_cloaked_def_ids(public_state, side) {
             let in_deck = public_state.players[side].deck_sets.is_none() || side_cards.contains(&id);
@@ -338,8 +329,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
         slot_pool[side] = pool;
         card_pool[side] = side_cards;
     }
-    // R602: aura_candidates is the trap pool, then whatever a named side adds (R4595000), so a game
-    // that names no sets reads exactly the traps it read before.
+    // R602: aura_candidates is the trap pool, then what a named side adds (R4595000).
     let aura_traps: Vec<String> = aura_candidates
         .into_iter()
         .filter(|id| has_aura(public_state, id))
@@ -360,7 +350,6 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     }
 }
 
-/// R185: one concrete world consistent with `public_state` (the output of redact). Pure given rng.
 pub fn determinize(
     public_state: &GameState,
     seat: PlayerId,
@@ -370,7 +359,6 @@ pub fn determinize(
     determinize_on(public_state, seat, rng, options, &det_ground(public_state, seat))
 }
 
-/// `determinize` on a `DetGround` already computed: the same world `determinize` would build.
 pub fn determinize_on(
     public_state: &GameState,
     seat: PlayerId,
@@ -385,17 +373,16 @@ pub fn determinize_on(
     next.seed = format!("ai:{}", int_2_31(rng));
     next.rng_cursor = 0;
 
-    // Step 2: what each side has shown (det_ground's `seen`) and what this determinization has given
-    // each side so far (R2826000): two decks may hold the same card, one deck holds it once (§2.6).
+    // Step 2: what each side has shown (`seen`) and been given so far (R2826000); a deck holds a card once
+    // (§2.6).
     let seen = &ground.seen;
     let mut sampled: PerPlayer<IndexSet<String>> = PerPlayer::default();
 
     // Step 3: face-down backrow placeholders, in lane order, from the Trap and Field Trap pool. R602: a
-    // face-down Trap's aura is live (R403) and the units it changes are on the board for the seat to read,
-    // so a candidate whose aura would change any unit's shown stats is not in the pool for that card.
-    // R33, R448: a backrow or resolving card is hidden from the seat only while it is the opponent's, so
-    // each is sampled as the opponent's (R2826000). A side's slot pool is the trap pool and its
-    // cloakable cards (R783009), cut to its deck's sets when the game names them (R4595000).
+    // face-down Trap's aura is live (R403), so a candidate whose aura would change any unit's shown stats
+    // is not in the pool. R33, R448: a backrow or resolving card is hidden only while the opponent's, so
+    // each is sampled as the opponent's (R2826000). A side's slot pool is the trap pool plus its cloakable
+    // cards (R783009), cut to its deck's sets when named (R4595000).
     for side in [opp, seat] {
         let cloakable = &ground.cloakable[side];
         let sampler = TrapSampler {
@@ -404,12 +391,10 @@ pub fn determinize_on(
             shown: &ground.shown,
             match_shown_cost: options.match_shown_cost.unwrap_or(true),
         };
-        // B5 E21: then the face-down cards dormant under each backrow pile, lane by lane.
         let mut slots: Vec<TrapSlot> = (0..next.players[side].backrow.len()).map(TrapSlot::Top).collect();
         for (lane, pile) in next.players[side].backrow_piles.iter().flatten().enumerate() {
             slots.extend((0..pile.len()).map(|depth| TrapSlot::Dormant(lane, depth)));
         }
-        // R448: a card being set face-down waits in the resolving zone as a placeholder; it is a trap too.
         slots.extend((0..next.players[side].resolving.len()).map(TrapSlot::Resolving));
         for slot in slots {
             let Some(card) = slot_card(&next, side, slot) else {
@@ -419,7 +404,7 @@ pub fn determinize_on(
                 continue;
             }
             let set_turn = card.summoned_turn.unwrap_or(next.turn);
-            // R762: a top card shows its cost (R351); a dormant one beneath shows only that it is there (R447).
+            // R762: a top card shows its cost (R351); one beneath a pile shows nothing (R447).
             let shown_cost = if matches!(slot, TrapSlot::Top(_)) {
                 card.cost_override
             } else {
@@ -439,8 +424,7 @@ pub fn determinize_on(
         }
     }
 
-    // Step 4: the opponent's hand, then its library, in (sorted) order, from the non-token pool of
-    // every set, or of its deck's sets when the game names them (det_ground's card_pool, R4595000).
+    // Step 4: the opponent's hand, then its library, in sorted order, from `card_pool` (R4595000).
     let pool = &ground.card_pool[opp];
     for at in 0..next.players[opp].hand.len() {
         if is_placeholder(&next.players[opp].hand[at]) {
@@ -452,8 +436,8 @@ pub fn determinize_on(
             next.players[opp].library[at].def_id = sample_def(pool, &seen[opp], &mut sampled[opp], rng);
         }
     }
-    // Step 5: the seat's own library, then shuffled. R2826000: a card minted for the opponent's deck
-    // (R73) is sampled as in step 4; every other hidden card there is the seat's own (R312, R433).
+    // Step 5: the seat's own library, then shuffled. R2826000: a card minted for the opponent's deck (R73) is
+    // sampled as in step 4; every other hidden card there is the seat's own (R312, R433).
     for at in 0..next.players[seat].library.len() {
         if is_placeholder(&next.players[seat].library[at]) {
             let side = ground.own_library_sides.get(at).copied().unwrap_or(seat);
@@ -463,8 +447,7 @@ pub fn determinize_on(
     }
     next.players[seat].library = rng.shuffle(&next.players[seat].library);
 
-    // R865, the last draw: every dropped secret choice becomes one of the three, uniformly, so no
-    // simulation reads the true one.
+    // R865, the last draw: every dropped secret choice becomes one of the three, uniformly.
     if let Some(secrets) = next.secrets.as_mut() {
         for secret in secrets.iter_mut() {
             if secret.choice.is_none() {
@@ -473,6 +456,5 @@ pub fn determinize_on(
         }
     }
 
-    // Step 6: every sampled card kept its instance id, owner, controller and zone above.
     next
 }

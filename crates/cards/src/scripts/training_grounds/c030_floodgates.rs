@@ -1,14 +1,9 @@
-//! TG #30 Floodgates (SPEC §8.11 row 30; R2197003, R2197005): (3) Unit, Epic, 0/12 → 0/24, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!   Base:    "Armor 3 / Whenever a Unit is summoned, this gains +{armorGain} Armor. / Death: Destroy all your
-//!            Units." — armorGain 1
-//!   Radiant: the same with Armor 6 — armorGain 2
-//! Engine: Armor 3 and Armor 6 are printed keywords (§6.1, R1360). The trigger is S #23 Warp Disruptor's
-//!   arrival (R1875003) on either side (R2197003), never Floodgates' own; each grants Armor {armorGain}
-//!   (`grant_keyword`; Armor stacks), kept until it leaves the field (R78). Death: `destroy_all` of its
-//!   controller's Units as it died (R89). Tunes: armorGain 1 ↑.
-//! The end (REVIEW A3.6, R2197005): a fused self-resummon (S #112 Job Application's) stays, and two such
-//!   bodies on one side cannot destroy each other's return forever.
+//! SPEC §8.11 TG #30 Floodgates (R1420, R2194000, R2197003, R2197005; §6.1, R78, R89, R1360, R1875003).
+//! Armor is a printed keyword (§6.1, R1360). The trigger is S #23 Warp Disruptor's arrival (R1875003) on
+//! either side (R2197003), never its own; each grants Armor {armorGain} (`grant_keyword`; stacks), kept until
+//! it leaves the field (R78). Death: `destroy_all` of its controller's Units as it died (R89). The end
+//! (REVIEW A3.6, R2197005): a fused self-resummon (S #112 Job Application's) stays, and two such bodies on
+//! one side cannot destroy each other's return forever.
 
 use jackioh_engine::prelude::*;
 
@@ -82,32 +77,24 @@ fn floodgates() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face is the same text at Armor 6 and +2, catalog values.
+    // Same script on both faces.
     CardScripts {
         base: floodgates(),
         radiant: floodgates(),
     }
 }
 
-// TG #30 Floodgates — SPEC §8.11 row 30, BUILD M13 row TG 30 (S #112, R2197005, Core #12, TG #23, #2196).
-// Armor gain on unit summons; Death destroys all own units.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token: Cry: Summon a Rush Token.
+    const VANILLA: &str = "core-008";
     const DUPLICATING: &str = "core-012"; // Duplicating Felinors: Cry: Summon a copy of this.
     const CALL_TO_ARMS: &str = "core-069"; // Call to Arms: Recruit 3 Units costing 1 or less.
     const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
     const HONEYPOT: &str = "core-060"; // Bear Honeypot: a Trap
     const STATE_OF_THE_GAME: &str = "classic-041"; // State of the Game: Indestructible
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile a permanent and a random card from the enemy deck.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
 
     /// Floodgates stands in p1's lane 5; p2 holds a Mr. Vanilla to play on its turn.
     fn board(radiant: bool, mine: Value, hand: Value, theirs: Value) -> Scenario {

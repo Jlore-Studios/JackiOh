@@ -1,5 +1,5 @@
-//! Admin script: writes the game records whose detail is still held to a file, so they can be
-//! worked on outside Postgres (SPEC §9.11, R376, R378).
+//! Admin script: writes the game records whose detail is still held to a file, so they can be worked on
+//! outside Postgres (SPEC §9.11, R376, R378).
 //!
 //! ```text
 //! jackioh-server stats-export --out=<records.jsonl> [--source=live|dev|all] [--mode=bo1|bo3|random]
@@ -7,16 +7,13 @@
 //! jackioh-server stats-export --claims --out=<claims.jsonl>
 //! ```
 //!
-//! Reads `public.game_records` through the store (DATABASE_URL) for the sources, mode and patch the
-//! flags name. R1044001: only the records written in the last `GAME_RECORD_RAW_RETENTION_DAYS` hold
-//! their detail, so only those are written. One GameRecord per line in id order, every seat of every
-//! game: the format `cargo jackioh stats --out` and the training lanes write, which `stats-import` and
-//! `cargo jackioh stats report` read and `analysis/` loads. `--out` is resolved against the directory
-//! the command was started in, and an existing file there is replaced.
+//! Reads `public.game_records` through the store (DATABASE_URL) for the sources, mode and patch the flags
+//! name. R1044001: only records written in the last `GAME_RECORD_RAW_RETENTION_DAYS` hold their detail, so
+//! only those are written, one GameRecord per line in id order, every seat of every game (the format
+//! `stats-import` reads). `--out` is resolved against the starting directory; an existing file is replaced.
 //!
-//! `--claims` writes migration 0078's practice claim counts instead (#2884, §14.8): one
-//! `{ day, outcome, count }` per line, oldest day first, how many claims ended that UTC day paid or
-//! refused for each reason. Aggregates alone: no account, seed or log leaves with them.
+//! `--claims` writes migration 0078's practice claim counts instead (§14.8): one `{ day, outcome, count }`
+//! per line, oldest day first. Aggregates alone: no account, seed or log leaves with them.
 
 use std::path::{Path, PathBuf};
 
@@ -45,7 +42,6 @@ const USAGE: &str = "Usage: jackioh-server stats-export --out=<records.jsonl> [o
 pub struct ExportOptions {
     pub query: GameRecordQuery,
     pub out: PathBuf,
-    /// #2884: the practice claim counts instead of the records.
     pub claims: bool,
 }
 
@@ -114,7 +110,6 @@ pub fn render_records(records: &[GameRecord]) -> anyhow::Result<String> {
     Ok(text)
 }
 
-/// #2884: every day's practice claim counts, oldest day first.
 pub async fn read_claim_counts(db: &Db) -> Result<Vec<PracticeClaimCount>, StoreError> {
     let mut tx = db.begin(None).await?;
     let counts = tx.economy_practice_claim_counts().await?;
@@ -122,7 +117,6 @@ pub async fn read_claim_counts(db: &Db) -> Result<Vec<PracticeClaimCount>, Store
     Ok(counts)
 }
 
-/// #2884: one `{ day, outcome, count }` per line.
 pub fn render_claim_counts(counts: &[PracticeClaimCount]) -> anyhow::Result<String> {
     let mut text = String::new();
     for count in counts {
@@ -132,7 +126,6 @@ pub fn render_claim_counts(counts: &[PracticeClaimCount]) -> anyhow::Result<Stri
     Ok(text)
 }
 
-/// Writes the records, or with `claims` the claim counts, to `out`; answers how many lines.
 pub async fn export_records(db: &Db, options: &ExportOptions) -> anyhow::Result<usize> {
     let (text, written) = if options.claims {
         let counts = read_claim_counts(db).await?;

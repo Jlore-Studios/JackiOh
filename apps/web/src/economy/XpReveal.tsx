@@ -5,7 +5,7 @@
 // different XP, so a track plays as one bar per level it passes through (`stagesOf`), each the size
 // the answer gives. REDUCED MOTION draws every end state and reward at once, with one sting.
 
-import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
+import { useState, type CSSProperties, type ReactElement } from "react";
 
 import { SET_TRACK_LEVELS } from "@jackioh/server-config";
 import type { SetName } from "@jackioh/shared";
@@ -78,12 +78,11 @@ function TrackReveal({ gain, testid }: { gain: TrackGain; testid: string }): Rea
   const [done, setDone] = useState(false);
 
   // Motion off: the end state at once, whatever the bars have played, and kept if motion comes back.
-  useEffect(() => {
-    if (!reduced) return;
+  if (reduced && (at !== stages.length - 1 || reached !== after.level || !done)) {
     setAt(stages.length - 1);
     setReached(after.level);
     setDone(true);
-  }, [reduced, stages.length, after.level]);
+  }
   const index = reduced ? stages.length - 1 : at;
   const stage = stages[index]!;
   const level = reduced ? after.level : reached;

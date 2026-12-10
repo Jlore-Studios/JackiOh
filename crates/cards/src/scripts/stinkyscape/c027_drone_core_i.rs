@@ -1,17 +1,14 @@
-//! S #27 Drone Core I (SPEC §8.10 row 27): (0) Spell, Drone Core, Common, a card of the Stinkyscape set.
-//!   Base:    "Discard a random card. Summon a Drone Interceptor."
-//!   Radiant: "Discard a random card. Summon a Radiant Drone Interceptor."
-//! Engine: a random discard of its caster's hand (R682), nothing with an empty hand, then a summon of the
-//!   Drone Interceptor into the caster's leftmost open unit zone (R64), no Cry (R1); with a full unit row
-//!   it flies into the leftmost open backrow zone (R2248000), with no open zone nothing is summoned, and
-//!   the discard is made either way. Radiant: the Interceptor is summoned Radiant.
-//!   Drone Core is a family tag no rule reads (R1857000).
+//! S #27 Drone Core I (SPEC §8.10 row 27, R2248000).
+//! A random discard of its caster's hand (R682), nothing with an empty hand, then the Interceptor into the
+//! leftmost open unit zone (R64), no Cry (R1); with a full unit row the leftmost open backrow zone
+//! (R2248000), with no open zone nothing, the discard made either way. Drone Core is a family tag no rule
+//! reads (R1857000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-027";
 
-/// The Drone Interceptor token (§8.10 T-drone-interceptor).
+/// The Drone Interceptor token.
 const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
 
 fn face(radiant: bool) -> Script {
@@ -33,20 +30,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #27 Drone Core I — SPEC §8.10 row 27, BUILD M12 row S 27 (R2248000).
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CORE: &str = "stinkyscape-027";
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];

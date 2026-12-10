@@ -31,6 +31,7 @@ export type { ActionBody } from "./generated/ActionBody.ts";
 export type { ActivationSource } from "./generated/ActivationSource.ts";
 export type { ActivationView } from "./generated/ActivationView.ts";
 export type { AttackForecast } from "./generated/AttackForecast.ts";
+export type { BoardPlace } from "./generated/BoardPlace.ts";
 export type { CardCost } from "./generated/CardCost.ts";
 export type { CardDef } from "./generated/CardDef.ts";
 export type { CardFace } from "./generated/CardFace.ts";

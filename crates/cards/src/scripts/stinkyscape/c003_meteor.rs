@@ -1,29 +1,21 @@
-//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001): (3) Spell, Epic.
-//!   Base:    "Deal {damage} damage to a Unit, trampling onto the Units adjacent to it. Lock its zone."
-//!            — 15.
-//!   Radiant: "Deal {damage} damage to a Unit, trampling onto the Units adjacent to it and then its
-//!            hero. Lock its zone." — 15 (20 before #2521's balance pass, which tuned it down; it still
-//!            tramples on to the hero).
-//!
-//! Engine: a declared target, any Unit on either side (R81); one `damage` whose `trampleOnto` sends
-//! its excess past the target's Health onto the Units beside it in its row on its side (§3.1), one
-//! drawn from the match rng when there are two, each counting it only up to its Health, a neighbor
-//! Immune to Spells passed by and one that takes the hit whole stopping the rest (R1848001); with no
-//! neighbor the excess is lost. The Radiant face's `adjacentAndHero` sends what passes both on to
-//! the target's controller's hero. Then `lock` on the target's zone (§6.3 Lock), in the text's order:
-//! a target the hit killed still stands there until the state check, so its zone is Locked whether
-//! it died or not.
+//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001).
+//! One `damage` whose `trampleOnto` sends the excess onto the Units beside the target in its row on its
+//! side (§3.1), the first drawn from the match rng when there are two, each taking only up to its
+//! Health; a neighbour Immune to Spells is passed by, one that takes the hit whole stops the rest, and
+//! with none the excess is lost. The Radiant `adjacentAndHero` sends what passes on to the target's
+//! controller's hero. Then `lock` on the target's zone: a target the hit killed still stands there
+//! until the state check.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-003";
 
-/// R81: any Unit on either side, picked with the play.
+/// R81.
 fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-/// R1848001: `onto` is `adjacent` on the base face, `adjacentAndHero` on the Radiant one.
+/// R1848001.
 fn meteor(onto: &'static str) -> Script {
     Script {
         targets: targets(),
@@ -48,21 +40,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #3 Meteor — SPEC §8.10 row S 3, BUILD M12 row S 3 (R1848001, #2521).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const METEOR: &str = "stinkyscape-003";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GENN: &str = "stand-in (4) 14/14 R42/42";
-    const JILLIAX: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
-    const FILLER: &str = "core-005";
+    const JILLIAX: &str = "core-056"; // Jilliax: Divine Shield
 
     fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health
@@ -82,8 +66,8 @@ mod tests {
         }))
     }
 
-    /// R4453000: [VANILLA ×3] on `seed`, lane 1 stamped Dormant (white-box, as the engine's tests do):
-    /// the sleeper, the lane-2 target and the lane-3 Unit.
+    /// R4453000: three Vanillas, lane 1 stamped Dormant white-box (as the engine's tests do); returned in
+    /// lane order.
     fn dormant_board(seed: &str, radiant: bool) -> (Scenario, [CardInstance; 3]) {
         let mut s = scenario(json!({
             "seed": seed,
@@ -99,13 +83,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1848001_15_tramples_onto_both_neighbours_and_the_rest_is_lost() {
+        fn r1848001_12_tramples_onto_both_neighbours() {
             let mut s = meteor_board(false, json!([VANILLA, VANILLA, VANILLA]));
             let units: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
 
             s.play(METEOR, json!({ "targets": pick::instance(&units[1]) }));
 
-            // 4 to the target, 4 to each neighbor, and the last 3 lost.
+            // 4 to the target and 4 to each neighbor: the 12 spent whole.
             for unit in &units {
                 s.expect_in_zone(unit, "graveyard");
             }
@@ -153,8 +137,7 @@ mod tests {
 
         #[test]
         fn r4453000_a_dormant_neighbour_is_passed_by() {
-            // A Dormant card acts not (§6.1 Dormant): it is no neighbour, so whichever way a coin would
-            // have landed the 11 left go on to lane 3, never stopping on a card no effect reaches.
+            // §6.1 Dormant: no neighbour, so on every seed the 11 left go on to lane 3.
             for n in 0..8 {
                 let (mut s, [sleeper, target, other]) = dormant_board(&format!("meteor-dormant-{n}"), false);
                 s.play(METEOR, json!({ "targets": pick::instance(&target) }));
@@ -228,7 +211,8 @@ mod tests {
             let survivor = s.unit_at(P2, 4);
             s.play(METEOR, json!({ "targets": pick::instance(&survivor) }));
             s.expect_in_zone(&survivor, "field");
-            assert_eq!(s.card(&survivor).damage, 15);
+            // 12 since issue #5691 (R5691005).
+            assert_eq!(s.card(&survivor).damage, 12);
             assert!(locked_event(&s, 4));
             assert!(is_locked(
                 s.state(),
@@ -243,14 +227,16 @@ mod tests {
         #[test]
         fn damage_reads_through_param() {
             let mut s = meteor_board(false, json!([{ "def": VANILLA, "lane": 1 }, { "def": GENN, "lane": 2 }]));
-            assert_eq!(degrade_number(&mut s, METEOR, "damage"), 11);
+            // 12 less its step of 4 (R5691005).
+            assert_eq!(degrade_number(&mut s, METEOR, "damage"), 8);
             let target = s.unit_at(P2, 1);
             let genn = s.unit_at(P2, 2);
 
             s.play(METEOR, json!({ "targets": pick::instance(&target) }));
 
             s.expect_in_zone(&target, "graveyard");
-            assert_eq!(s.stats(&genn).health, 7);
+            // The 4 past the Vanilla's 4 Health trample on.
+            assert_eq!(s.stats(&genn).health, 10);
         }
     }
 
@@ -258,8 +244,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1848001_15_and_the_rest_hits_its_controllers_hero() {
-            let mut s = meteor_board(true, json!([VANILLA, VANILLA, VANILLA]));
+        fn r1848001_12_and_the_rest_hits_its_controllers_hero() {
+            const THREE: &str = "stand-in (1) 3/3";
+            let mut s = meteor_board(true, json!([THREE, THREE, THREE]));
             let units: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P2, lane)).collect();
 
             s.play(METEOR, json!({ "targets": pick::instance(&units[1]) }));
@@ -267,18 +254,18 @@ mod tests {
             for unit in &units {
                 s.expect_in_zone(unit, "graveyard");
             }
-            // 15 less 4 for each of the three is 3 on their hero (#2521: the Radiant face deals 15).
+            // 12 (R5691005) less 3 for each of the three is 3 on their hero.
             assert_eq!(hero_health(&s, P2), HERO_HEALTH - 3);
             assert_eq!(hero_health(&s, P1), HERO_HEALTH);
         }
 
         #[test]
         fn r4453000_radiant_sends_the_rest_to_the_hero() {
-            // 15 less 4 for the target and 4 for lane 3 is 7 on their hero; the Dormant lane 1 takes none.
+            // 12 less 4 and 4 is 4 on their hero; the Dormant lane 1 takes none.
             for n in 0..8 {
                 let (mut s, [sleeper, target, _]) = dormant_board(&format!("meteor-dormant-radiant-{n}"), true);
                 s.play(METEOR, json!({ "targets": pick::instance(&target) }));
-                assert_eq!(hero_health(&s, P2), HERO_HEALTH - 7, "seed {n}");
+                assert_eq!(hero_health(&s, P2), HERO_HEALTH - 4, "seed {n}");
                 assert_eq!(s.card(&sleeper).damage, 0, "seed {n}");
             }
         }

@@ -13,9 +13,8 @@ import type { WinRateTable } from "./WinRateTable";
  */
 export type CreateGameOptions = { seed: string, decks: [Array<string>, Array<string>], 
 /**
- * The catalog to deal from. TS registered it for the process; Rust registers nothing here (the
- * registry is a `OnceLock`, SURFACE §3, and tests use the testkit's override, §8): when given,
- * `create_game` validates the decks against it instead of the registered catalog.
+ * The catalog to validate decks against instead of the registered `OnceLock` (SURFACE §3; tests use the
+ * testkit's override, §8).
  */
 catalog?: { [key in string]: CardDef }, 
 /**
@@ -23,47 +22,38 @@ catalog?: { [key in string]: CardDef },
  */
 handicaps?: PerPlayerOpt<Handicap>, 
 /**
- * R433: the seats whose deck their player was dealt rather than built — All Random's (R258),
- * practice's fresh random deck. Their starting library is written no record of what its owner
- * was shown (R311), so its cards list as unknown until they leave it (R312). Setup, not an
- * action: a replay passes the same list (`replay::ReplayInput.dealt`). Omitted, every deck was built.
+ * R433: seats dealt a deck, not built (All Random's, R258; practice): no shown record (R311), so unknown
+ * until a card leaves (R312); a replay passes the same (`replay::ReplayInput.dealt`).
  */
 dealt?: Array<PlayerId>, 
 /**
- * R417: each seat's last board (C+ #29). Setup, not an action: a replay passes the same boards
- * (`replay::ReplayInput.lastBoards`). Omitted, both are empty (hotseat, practice, a first game).
+ * R417: each seat's last board (C+ #29), passed again by a replay (`replay::ReplayInput.lastBoards`);
+ * omitted, empty.
  */
 lastBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R678: the boards of two other players' games a Glitch may put on the field, one per seat. Setup,
- * not an action, frozen as `lastBoards` is (R564): a replay passes the same boards
- * (`replay::ReplayInput.glitchBoards`). Omitted, a Glitch's boards outcome leaves both fields empty.
+ * R678: two other games' boards a Glitch may field, frozen as `lastBoards` (R564;
+ * `replay::ReplayInput.glitchBoards`).
  */
 glitchBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R923000: make the game a practice sandbox (`GameState.sandbox`). Setup, not an action: a replay
- * passes the same flag (`replay::ReplayInput.sandbox`). The server never sets it. Omitted or
- * false, the game is no sandbox.
+ * R923000: make the game a sandbox (`GameState.sandbox`; `replay::ReplayInput.sandbox`); never set by
+ * the server.
  */
 sandbox?: boolean, 
 /**
- * R2702000: each seat's deck marks, cards of its list dealt Radiant or Buffed at setup. Setup,
- * not an action: a replay passes the same marks (`replay::ReplayInput.deckMarks`). Omitted,
- * nothing is marked or stored.
+ * R2702000: each seat's deck marks, list cards dealt Radiant or Buffed
+ * (`replay::ReplayInput.deckMarks`).
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, 
 /**
- * R3049000: the win-rate snapshot M #50 CN Tech and M+ #2 NA Tech read, the server's cached card
- * stats as a match starts (`win_rates::win_rates_from_report`). Setup, not an action: the game
- * keeps what a pick can name (`GameState.winRates`) and a replay passes the same snapshot
- * (`replay::ReplayInput.winRates`). Omitted (practice, hotseat, the Sandbox, the run, the tools),
- * the game reads its shipped catalog's frozen table, else none.
+ * R3049000: the win-rate snapshot M #50 and M+ #2 read, the server's cached stats
+ * (`win_rates::win_rates_from_report`), kept as `GameState.winRates` (`replay::ReplayInput.winRates`);
+ * omitted, the shipped frozen table.
  */
 winRates?: WinRateTable, 
 /**
- * R4595000: per seat, the sets its deck is dealt from, public (the view shows them), so
- * determinization samples that seat's unseen cards from those sets. Every card of the seat's deck
- * must be of one of them. Setup, not an action: a replay passes the same sets
- * (`replay::ReplayInput.deckSets`). Omitted, or a seat's list empty, the seat names none.
+ * R4595000: per seat, the public sets its deck is dealt from, holding all of it, for determinization
+ * (`replay::ReplayInput.deckSets`); omitted or empty, none.
  */
 deckSets?: PerPlayerOpt<Array<SetName>>, };

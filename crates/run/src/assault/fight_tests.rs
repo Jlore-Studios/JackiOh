@@ -1,10 +1,10 @@
-//! The Assault on the real catalog: the placeholder's shape, the set read by name, and every
-//! level's fight on the engine ([[R4579001]], [[R4579002]]).
+//! The Assault on the real catalog: the placeholder's shape, the set read by name and every level's fight
+//! on the engine ([[R4579001]], [[R4579002]]).
 
 use super::*;
 use crate::assault::content::content_file;
 use crate::assault::day::MONTH_DAYS;
-use crate::config::ASSAULT_LEVELS;
+use crate::config::{ASSAULT_COMMANDER_TAG, ASSAULT_LEVELS};
 use crate::fight::VOIDED_FIGHT;
 use crate::fight_tests::voided_game;
 use jackioh_engine::catalog::{deckable, registered_catalog};
@@ -14,9 +14,8 @@ use jackioh_engine::replay::{self, ReplayInput, fold};
 use jackioh_engine::state::{
     CreateGameOptions, SetupKind, create_game, create_recorded_game, validate_setup,
 };
-use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Winner};
+use jackioh_engine::wire::{Action, ActionBody, GameOverReason, PerPlayerOpt, PlayerId, Rarity, Tag, Winner};
 
-/// The first `n` `deckable` ids of the catalog that ships, in catalog order.
 fn first_deckable(n: usize) -> Vec<String> {
     registered_catalog()
         .values()
@@ -26,12 +25,10 @@ fn first_deckable(n: usize) -> Vec<String> {
         .collect()
 }
 
-/// Every date of 2027's first week.
 fn week() -> Vec<String> {
     (1..=7).map(|day| format!("2027-01-{day:02}")).collect()
 }
 
-/// Every date of 2027, from `MONTH_DAYS`.
 fn year() -> Vec<String> {
     let mut days = Vec::new();
     for (month, &length) in MONTH_DAYS.iter().enumerate() {
@@ -43,7 +40,7 @@ fn year() -> Vec<String> {
     days
 }
 
-/// One level's fight as `createGame` options, with the human's deck at P1 and the marks as P2's.
+/// One level's fight as `createGame` options: the human's deck at P1, the marks as P2's.
 fn fight_options(
     human: &[String],
     level: &AssaultLevel,
@@ -69,7 +66,6 @@ fn fight_options(
     (options, handicaps)
 }
 
-/// Past both seats' keep-all mulligans, with the mulligans logged.
 fn keep_all(state: &jackioh_engine::state::GameState) -> (jackioh_engine::state::GameState, Vec<Action>) {
     let mut state = state.clone();
     let mut log = Vec::new();
@@ -105,7 +101,6 @@ fn the_placeholder_holds_every_deckable_card_and_twelve_stand_ins() {
     let catalog = registered_catalog();
     let content = assault_placeholder_content(catalog);
 
-    // The cards are the catalog's deckable ids, in order.
     let expected: Vec<&str> = catalog
         .values()
         .filter(|def| deckable(def))
@@ -114,7 +109,6 @@ fn the_placeholder_holds_every_deckable_card_and_twelve_stand_ins() {
     let ids: Vec<&str> = content.cards.iter().map(|card| card.id.as_str()).collect();
     assert_eq!(ids, expected);
 
-    // Twelve stand-ins, three per rank, with their cards flagged and of their doctrine.
     assert_eq!(content.commanders.len(), 12);
     for rank in 1..=4 {
         assert_eq!(
@@ -140,7 +134,6 @@ fn the_placeholder_holds_every_deckable_card_and_twelve_stand_ins() {
         }
     }
 
-    // Every group holds every rarity.
     let groups: Vec<Option<&str>> = std::iter::once(None)
         .chain(content.doctrines.iter().map(|row| Some(row.id.as_str())))
         .collect();
@@ -167,13 +160,69 @@ fn the_catalog_content_reads_the_set_by_name_and_assault_json() {
     jackioh_cards::register_all();
     let catalog = registered_catalog();
     let content = assault_catalog_content(catalog);
-    // Every card is of `ASSAULT_SET`, C1's set.
     for card in &content.cards {
         assert_eq!(catalog[&card.id].set, crate::config::ASSAULT_SET, "{}", card.id);
     }
-    // The doctrines are the file's eight.
     assert_eq!(content.doctrines, content_file().doctrines);
     assert_eq!(content.doctrines.len(), 8);
+}
+
+/// R4579001: a card's doctrine is the file's doctrine one of its tags names, else none; a Commander ships
+/// only whole: one with a card lacking `ASSAULT_COMMANDER_TAG` is dropped and that card deals as its
+/// doctrine's.
+#[test]
+fn r4579001_a_cards_doctrine_is_the_one_its_tags_name_and_a_commander_ships_whole() {
+    jackioh_cards::register_all();
+    let catalog = registered_catalog();
+    let content = assault_catalog_content(catalog);
+    let names_doctrine = |tag: &Tag| content.doctrines.iter().any(|row| row.id == tag.as_str());
+    for card in &content.cards {
+        let tags = &catalog[&card.id].tags;
+        match &card.doctrine {
+            Some(doctrine) => assert!(
+                tags.iter().any(|tag| tag.as_str() == doctrine),
+                "{}: {doctrine} is one of its tags",
+                card.id
+            ),
+            None => assert!(
+                !tags.iter().any(names_doctrine),
+                "{}: no tag names a doctrine",
+                card.id
+            ),
+        }
+    }
+    let card_of = |content: &AssaultContent, id: &str| {
+        content
+            .cards
+            .iter()
+            .find(|card| card.id == id)
+            .unwrap_or_else(|| panic!("{id} is a card of the content"))
+            .clone()
+    };
+    assert_eq!(card_of(&content, "infiniteassault-001").doctrine, None);
+    assert_eq!(
+        card_of(&content, "infiniteassault-219").doctrine.as_deref(),
+        Some("Overclock")
+    );
+    let echo = "infiniteassault-217";
+    let signature = "infiniteassault-218";
+    assert!(content.commanders.iter().any(|commander| commander.id == echo));
+    assert!(card_of(&content, signature).commander);
+    let mut untagged = catalog.clone();
+    untagged
+        .get_mut(signature)
+        .expect("Echo-1's signature card ships")
+        .tags
+        .retain(|tag| *tag != ASSAULT_COMMANDER_TAG);
+    let partial = assault_catalog_content(&untagged);
+    assert_eq!(partial.commanders.len(), content.commanders.len() - 1);
+    assert!(
+        !partial.commanders.iter().any(|commander| commander.id == echo),
+        "a Commander missing a card ships not at all"
+    );
+    let card = card_of(&partial, signature);
+    assert!(!card.commander, "{signature} is no Commander card now");
+    assert_eq!(card.doctrine.as_deref(), Some("Hallucination"));
 }
 
 #[test]
@@ -194,9 +243,9 @@ fn create_game_takes_every_level_of_a_year_on_the_placeholder() {
     }
 }
 
-/// R4597001: since the release every level of a year dealt from the set's real cards is a setup
-/// `createGame` takes, the enemy's seat naming the Assault's set (`enemy_sets`, R4595000), and refused
-/// when it names none: the set is single-player, so no other deck may hold its cards.
+/// R4597001: every level of a year dealt from the set's real cards is a setup `createGame` takes, the
+/// enemy's seat naming the Assault's set (`enemy_sets`, R4595000), refused when it names none: the set is
+/// single-player, so no other deck may hold its cards.
 #[test]
 fn r4597001_create_game_takes_every_level_of_a_year_on_the_catalog_content() {
     jackioh_cards::register_all();
@@ -261,7 +310,6 @@ fn every_level_of_a_week_folds_back_to_its_hash() {
     }
 }
 
-/// A replay's setup as `createGame` options.
 fn input_to_options(input: &ReplayInput) -> CreateGameOptions {
     CreateGameOptions {
         seed: input.seed.clone(),
@@ -326,7 +374,6 @@ fn r4579002_a_draw_at_the_turn_cap_reports_a_loss_and_a_concession_a_win() {
         );
     }
 
-    // When P2 concedes, P1 reports a win.
     let log = conceded_log(&options, PlayerId::P2);
     let conceded = ReplayInput {
         seed: options.seed.clone(),
@@ -344,8 +391,8 @@ fn r4579002_a_draw_at_the_turn_cap_reports_a_loss_and_a_concession_a_win() {
     );
 }
 
-/// The placeholder content's day `2027-01-02` and an attempt at level 1 on the catalog's first 25
-/// deckable cards, its first fight begun.
+/// The placeholder content's day `2027-01-02`, an attempt at level 1 on the catalog's first 25 deckable
+/// cards, its first fight begun.
 fn first_fight() -> (AssaultDay, AssaultState) {
     jackioh_cards::register_all();
     let catalog = registered_catalog();
@@ -368,8 +415,8 @@ fn first_fight() -> (AssaultDay, AssaultState) {
     (day, fighting)
 }
 
-/// The log of `options`' game, both hands kept, every seat ending its turns until `conceder`'s first
-/// turn, when it concedes.
+/// The log of `options`' game: both hands kept, every seat ending its turns until `conceder`'s first turn,
+/// when it concedes.
 fn conceded_log(options: &CreateGameOptions, conceder: PlayerId) -> Vec<Action> {
     let begun = begin_game(&create_recorded_game(options)).state;
     let (mut state, mut log) = keep_all(&begun);

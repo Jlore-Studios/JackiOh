@@ -1,11 +1,11 @@
 {
   "core-095": {
     "Summon 3 random (3) Cost Units": "Summon 3 random (3) Cost Units",
-    "Heal your hero 30": "Heal the caster's hero 30",
-    "Draw your whole deck and gain 4 mana": "Draw the whole Deck, gain 4 mana",
+    "Heal your hero 50": "Heal the caster's hero 50",
+    "Draw your whole deck and gain 4 mana, then shuffle 25 random Core cards into your deck": "Draw your Deck, gain 4 mana, a new Core Deck",
     "Add 3 random cards to your hand, which cost (0)": "Add 3 random (0) Cost cards",
     "Make your hand Radiant": "The caster's hand becomes Radiant",
-    "Summon 5 Radiant Rush Tokens": "Summon 5 Radiant Rush Tokens",
+    "Summon 3 Radiant Rush Tokens": "Summon 3 Radiant Rush Tokens",
     "Cards in your hand and deck cost (2) less": "Hand and Deck cost (2) less",
     "Summon a Chaos Golem": "Summon a Chaos Golem",
     "Summon 5 random Field Spells or Traps into your backrow, Traps face-down": "Fill the backrow with Field Spells and Traps",
@@ -13,7 +13,7 @@
   },
   "classicplus-073": {
     "Add 5 random Fruits to your hand, which cost (0)": "Add 5 (0) Cost Fruits",
-    "Add 3 random Books to your hand, which cost (0)": "Add 3 (0) Cost Books",
+    "Fill your hand with random Books, which cost (0)": "Fill the hand with (0) Cost Books",
     "Destroy all enemy permanents": "Destroy all enemy permanents",
     "Add 3 random Classic cards to your hand, which cost (0)": "Add 3 (0) Cost Classic cards",
     "Buff every card in your hand and deck twice": "Buff hand and Deck twice",
@@ -25,9 +25,9 @@
   },
   "meditative-095": {
     "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (1)": "Fuse the hand, add 1 copy, both (1) Cost",
-    "Add 2 random CN cards to your hand, which cost (1)": "Add 2 (1) Cost CN cards",
-    "Add 2 random Prime cards to your hand, which cost (1)": "Add 2 (1) Cost Prime cards",
-    "Your hero gains 3 Armor and you heal it 3": "Hero gains 3 Armor and heals 3",
+    "Add 2 random CN cards to your hand, which cost (0)": "Add 2 (0) Cost CN cards",
+    "Add 2 random Prime cards to your hand": "Add 2 Prime cards",
+    "Your hero gains 10 Armor": "Hero gains 10 Armor",
     "Summon a Jade Beauty": "Summon a Jade Beauty",
     "Summon 2 random Acclaimed cards": "Summon 2 random Acclaimed cards",
     "Bounce every enemy permanent, then Nerf each card bounced": "Bounce the enemy's field, then Nerf it",

@@ -1,8 +1,7 @@
 //! R171 and R172 at the verb level (SPEC §4.1, §11; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md behaviors 7, 8 and
-//! 10 to 14). A change of control on the field is an entry: the card takes the current turn as its
-//! `summonedTurn` and a fresh exertion, on every path that changes control and on nothing else.
-//! R172: a stolen unit dies as its controller's. `control_change_property.rs` checks the same rows
-//! over random boards.
+//! 10 to 14). A change of control on the field is an entry (this turn as `summonedTurn`, a fresh
+//! exertion) on every control-changing path, no other. R172: a stolen unit dies as its controller's.
+//! Random boards: `control_change_property.rs`.
 
 use std::collections::BTreeSet;
 
@@ -13,11 +12,9 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::{spell_def, token_def};
 use crate::rules::fixtures::combat::{charger, plain, rusher, stacker};
-use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, put, run_effect, slot};
+use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, put_at, run_effect, slot};
 
-// Fixtures
-
-/// A face-down backrow card: the board swap moves the backrow row too (R73).
+/// A face-down backrow card: the board swap moves the backrow too (R73).
 fn trap() -> CardDef {
     spell_def(
         730,
@@ -25,12 +22,12 @@ fn trap() -> CardDef {
     )
 }
 
-/// The shared fixture unit token, which the Reborn fixture's Death summons for "you".
+/// The shared token the Reborn fixture's Death summons for "you".
 fn token_id() -> String {
     token_def("rush", [Tag::Token]).id
 }
 
-/// R172: Reborn, and a Death that summons for its controller, so "you" is observable.
+/// R172: Reborn, plus a Death summoning for its controller, so "you" shows.
 fn reborner() -> CardDef {
     json_as(json!({
         "id": "cc-reborner",
@@ -54,7 +51,7 @@ fn reborner_script() -> Script {
     }
 }
 
-/// Past both mulligans, in p1's main phase, with an empty board and this file's fixtures.
+/// p1's main phase, mulligans done, empty board, fixtures registered.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -88,8 +85,7 @@ fn playing(seed: &str) -> GameState {
 }
 
 fn rotate(state: &mut GameState, direction: RotationDirection, radiant: bool) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let perspective = state.active;
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -150,7 +146,7 @@ fn unit(instance: &CardInstance) -> AttackTarget {
     }
 }
 
-/// A refusal's message, from the engine's `Result` (SURFACE §4.4.9).
+/// A refusal's message from the engine's `Result` (SURFACE §4.4.9).
 fn refusal(result: Result<(), EngineError>) -> Option<String> {
     result.err().map(|error| error.message)
 }
@@ -195,9 +191,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_a_stolen_unit_with_neither_rush_nor_charge_is_summoning_sick_for_the_rest_of_the_turn() {
         let mut state = playing("cc-steal-sick");
         let turn = state.turn;
-        let victim = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let victim = ready(&mut state, victim, turn - 1);
-        let bystander = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         let bystander = ready(&mut state, bystander, turn - 1);
 
         let events = run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P1);
@@ -222,7 +218,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         );
         assert!(attack_targets(&state, &victim).is_empty());
         assert_eq!(offered_attacks(&state, &victim), Vec::<String>::new());
-        // §4.1: a sick unit may still switch position, and legalActions offers it.
+        // §4.1: a sick unit may switch; legalActions offers it.
         assert!(offers_switch(&state, &victim));
     }
 
@@ -230,11 +226,11 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_a_stolen_rush_unit_may_attack_units_but_not_the_hero_a_stolen_charge_unit_may_attack_both() {
         let mut state = playing("cc-steal-keywords");
         let turn = state.turn;
-        let rush = put(&mut state, &rusher.id, slot(P2, Row::Units, 1), json!({}));
+        let rush = put_at(&mut state, &rusher.id, slot(P2, Row::Units, 1));
         let rush = ready(&mut state, rush, turn - 1);
-        let charge = put(&mut state, &charger.id, slot(P2, Row::Units, 2), json!({}));
+        let charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 2));
         let charge = ready(&mut state, charge, turn - 1);
-        let bystander = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
+        let bystander = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         let bystander = ready(&mut state, bystander, turn - 1);
 
         run_effect(&mut state, steal(json_as(json!({ "instanceId": rush.id }))), P1);
@@ -261,9 +257,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_the_exertion_is_fresh_a_unit_that_attacked_or_switched_for_the_player_it_left_may_act_again() {
         let mut state = playing("cc-steal-exertion");
         let turn = state.turn;
-        let charge = put(&mut state, &charger.id, slot(P2, Row::Units, 1), json!({}));
+        let charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 1));
         let charge = exhausted(&mut state, charge, turn - 1);
-        let switcher = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let switcher = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let switcher = exhausted(&mut state, switcher, turn - 1);
 
         run_effect(&mut state, steal(json_as(json!({ "instanceId": charge.id }))), P1);
@@ -286,9 +282,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-swap-marks");
         let turn = state.turn;
-        let mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mine = exhausted(&mut state, mine, turn - 1);
-        let beneath = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let beneath = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let beneath = exhausted(&mut state, beneath, turn - 2);
         let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         let top_id = top.id.clone();
@@ -300,13 +296,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         ));
         let top = live(&state, &top_id);
         let top = exhausted(&mut state, top, turn - 1);
-        let my_trap = put(&mut state, &trap().id, slot(P1, Row::Backrow, 3), json!({}));
+        let my_trap = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 3));
         find_instance_mut(&mut state, &my_trap.id)
             .expect("in the backrow")
             .summoned_turn = Some(turn - 1);
-        let theirs = put(&mut state, &plain.id, slot(P2, Row::Units, 4), json!({}));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
         let theirs = exhausted(&mut state, theirs, turn - 1);
-        let their_trap = put(&mut state, &trap().id, slot(P2, Row::Backrow, 5), json!({}));
+        let their_trap = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 5));
         find_instance_mut(&mut state, &their_trap.id)
             .expect("in the backrow")
             .summoned_turn = Some(turn - 1);
@@ -329,7 +325,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             assert_eq!(now.summoned_turn, Some(turn), "{}", card.id);
             assert_eq!(now.exertion, FRESH, "{}", card.id);
         }
-        // The pile crossed whole, top still on top (§3.2), and the dormant card is marked too.
+        // The pile crossed whole, top on top (§3.2); the dormant card marked too.
         assert_eq!(card_id_at(&state, slot(P2, Row::Units, 2)), Some(top.id.clone()));
         assert_eq!(live(&state, &beneath).controller, P2);
     }
@@ -339,13 +335,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-swap-turns");
         let turn = state.turn;
-        let own = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, own, turn - 1);
-        let their_plain = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
+        let their_plain = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let their_plain = ready(&mut state, their_plain, turn - 1);
-        let their_charge = put(&mut state, &charger.id, slot(P2, Row::Units, 4), json!({}));
+        let their_charge = put_at(&mut state, &charger.id, slot(P2, Row::Units, 4));
         let their_charge = ready(&mut state, their_charge, turn - 1);
-        let their_rush = put(&mut state, &rusher.id, slot(P2, Row::Units, 5), json!({}));
+        let their_rush = put_at(&mut state, &rusher.id, slot(P2, Row::Units, 5));
         let their_rush = ready(&mut state, their_rush, turn - 1);
 
         run_effect(
@@ -356,13 +352,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             P1,
         );
 
-        // What p1 received entered this turn: sick, with Rush and Charge applying as usual.
+        // p1's received unit entered this turn: sick, Rush and Charge apply.
         assert!(attack_targets(&state, &live(&state, &their_plain)).is_empty());
         assert!(offered_attacks(&state, &live(&state, &their_charge)).contains(&"hero-p2".to_string()));
         assert!(!offered_attacks(&state, &live(&state, &their_rush)).contains(&"hero-p2".to_string()));
         assert!(!offered_attacks(&state, &live(&state, &their_rush)).is_empty());
 
-        // What p2 received is free on p2's next turn, which is the next turn of the game.
+        // p2's received unit is free on p2's next turn.
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(state.active, P2);
         let Some(received) = card_at(&state, slot(P2, Row::Units, 1)).cloned() else {
@@ -377,10 +373,10 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     {
         let mut state = playing("cc-rotate");
         let turn = state.turn;
-        // Rotating right from p1's seat: p1 lane n → n+1, p1 lane 5 → p2 lane 5, p2 lane 1 → p1 lane 1.
-        let along_ready = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        // Rotate right from p1: p1 lane n → n+1, p1 lane 5 → p2 lane 5, p2 lane 1 → p1 lane 1.
+        let along_ready = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let along_ready = ready(&mut state, along_ready, turn - 1);
-        let along_spent = put(&mut state, &plain.id, slot(P1, Row::Units, 3), json!({}));
+        let along_spent = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         {
             let held = find_instance_mut(&mut state, &along_spent.id).expect("on the field");
             held.summoned_turn = Some(turn - 1);
@@ -390,9 +386,9 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
                 attacks: None,
             };
         }
-        let outbound = put(&mut state, &plain.id, slot(P1, Row::Units, 5), json!({}));
+        let outbound = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let outbound = exhausted(&mut state, outbound, turn - 1);
-        let inbound = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let inbound = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let inbound = exhausted(&mut state, inbound, turn - 1);
 
         let events = rotate(&mut state, RotationDirection::Right, false);
@@ -412,7 +408,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         assert_eq!(inbound.controller, P1);
         assert!(attack_targets(&state, &inbound).is_empty());
 
-        // Along its own side a card entered nothing: the ready one still attacks, the spent one not.
+        // Along its side a card entered nothing: the ready one attacks, the spent not.
         let along_ready = live(&state, &along_ready);
         assert_eq!(along_ready.summoned_turn, Some(turn - 1));
         assert_eq!(along_ready.exertion, FRESH);
@@ -438,14 +434,13 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-rotate-radiant");
         let turn = state.turn;
-        // Rotating right from p1's seat: p1 lane 5 is bounced instead of crossing (R14); p2 lane 1
-        // crosses onto p1's side as on the base face.
-        let along = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        // Rotate right from p1: p1 lane 5 bounces, not crosses (R14); p2 lane 1 crosses as on base.
+        let along = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let along = exhausted(&mut state, along, turn - 1);
-        let their_along = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
+        let their_along = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let their_along = ready(&mut state, their_along, turn - 1);
-        let outbound = put(&mut state, &plain.id, slot(P1, Row::Units, 5), json!({}));
-        let inbound = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let outbound = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
+        let inbound = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let inbound = exhausted(&mut state, inbound, turn - 1);
 
         let events = rotate(&mut state, RotationDirection::Right, true);
@@ -472,8 +467,8 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     {
         let mut state = playing("cc-round-trip");
         let turn = state.turn;
-        // Right then left from p1's seat: p1 lane 5 → p2 lane 5 → p1 lane 5.
-        let traveller = put(&mut state, &plain.id, slot(P1, Row::Units, 5), json!({}));
+        // Right then left: p1 lane 5 → p2 lane 5 → p1 lane 5.
+        let traveller = put_at(&mut state, &plain.id, slot(P1, Row::Units, 5));
         let traveller = ready(&mut state, traveller, turn - 1);
         assert!(offered_attacks(&state, &traveller).contains(&"hero-p2".to_string()));
 
@@ -495,8 +490,8 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_a_charge_unit_that_attacked_and_made_the_round_trip_may_attack_once_more() {
         let mut state = playing("cc-round-trip-charge");
         let turn = state.turn;
-        // Left then right from p1's seat: p1 lane 1 → p2 lane 1 → p1 lane 1.
-        let charge = put(&mut state, &charger.id, slot(P1, Row::Units, 1), json!({}));
+        // Left then right: p1 lane 1 → p2 lane 1 → p1 lane 1.
+        let charge = put_at(&mut state, &charger.id, slot(P1, Row::Units, 1));
         {
             let held = find_instance_mut(&mut state, &charge.id).expect("on the field");
             held.summoned_turn = Some(turn - 1);
@@ -526,16 +521,16 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_r76_r15_a_steal_that_does_nothing_touches_neither_summonedturn_nor_exertion() {
         let mut state = playing("cc-noop");
         let turn = state.turn;
-        let mine = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mine = exhausted(&mut state, mine, turn - 1);
         for lane in 2..=5 {
-            put(&mut state, &plain.id, slot(P1, Row::Units, lane), json!({}));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
-        let theirs = put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let theirs = exhausted(&mut state, theirs, turn - 1);
 
-        // R76: already yours. R15: no free zone on the thief's side, so it is only marked destroyed
-        // (R4205000), which the state check collects.
+        // R76: already yours. R15: no free zone on the thief's side: only marked destroyed for the check
+        // (R4205000).
         assert_eq!(
             run_effect(&mut state, steal(json_as(json!({ "instanceId": mine.id }))), P1),
             vec![]
@@ -560,14 +555,14 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
      {
         let mut state = playing("cc-opponents-turn");
         let turn = state.turn;
-        let first = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, first, turn - 1);
-        let victim = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let victim = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let victim = exhausted(&mut state, victim, turn - 1);
-        let other = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
 
-        // p1 is active, so this is the inactive player stealing: the unit enters p2's side on turn T.
+        // p1 active, the inactive player steals: it enters p2's side on turn T.
         run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P2);
         let now = live(&state, &victim);
         assert_eq!(now.controller, P2);
@@ -586,7 +581,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
     fn r171_r53_forced_attacks_still_ignore_sickness_and_spend_nothing() {
         let mut state = playing("cc-forced");
         let turn = state.turn;
-        let victim = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let victim = ready(&mut state, victim, turn - 1);
         find_instance_mut(&mut state, &victim.id)
             .expect("on the field")
@@ -594,7 +589,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
             attack: 0,
             health: 10,
         };
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 4), json!({}));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
         let target = ready(&mut state, target, turn - 1);
         find_instance_mut(&mut state, &target.id)
             .expect("on the field")
@@ -605,8 +600,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P1);
         assert!(is_sick(&state, &live(&state, &victim)));
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let attacker = live(sink.state, &victim);
@@ -632,11 +626,11 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
      {
         let mut state = playing("cc-reborn");
         let turn = state.turn;
-        let first = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         ready(&mut state, first, turn - 1);
-        let body = put(&mut state, &reborner().id, slot(P2, Row::Units, 3), json!({}));
+        let body = put_at(&mut state, &reborner().id, slot(P2, Row::Units, 3));
         let body = ready(&mut state, body, turn - 1);
-        let other = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
         run_effect(&mut state, steal(json_as(json!({ "instanceId": body.id }))), P1);
         assert_eq!(card_id_at(&state, slot(P1, Row::Units, 3)), Some(body.id.clone()));
@@ -645,12 +639,10 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         find_instance_mut(&mut state, &body.id)
             .expect("on the field")
             .damage = max_health;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
-        // It died as p1's, went to p1's graveyard as p1's own card on the way (R2618000), and came back
-        // where it died.
+        // It died as p1's into p1's GY (R2618000) and returned there.
         let destroyed: Vec<(String, PlayerId)> = events_of_type(&events, GameEventType::Destroyed)
             .iter()
             .map(|event| match event {
@@ -667,7 +659,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         assert_eq!(back.owner, P1);
         assert!(!state.players[P1].graveyard.iter().any(|c| c.id == body.id));
         assert!(!state.players[P2].graveyard.iter().any(|c| c.id == body.id));
-        // R83: the return is an entry, so it is sick for the rest of the turn.
+        // R83: the return is an entry: sick this turn.
         assert_eq!(back.summoned_turn, Some(turn));
         assert!(attack_targets(&state, &back).is_empty());
     }
@@ -676,9 +668,9 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
     fn r172_a_stolen_unit_s_death_runs_for_the_player_who_controlled_it_when_it_died() {
         let mut state = playing("cc-death");
         let turn = state.turn;
-        let body = put(&mut state, &reborner().id, slot(P2, Row::Units, 2), json!({}));
+        let body = put_at(&mut state, &reborner().id, slot(P2, Row::Units, 2));
         let body = ready(&mut state, body, turn - 1);
-        let other = put(&mut state, &plain.id, slot(P2, Row::Units, 5), json!({}));
+        let other = put_at(&mut state, &plain.id, slot(P2, Row::Units, 5));
         ready(&mut state, other, turn - 1);
         run_effect(&mut state, steal(json_as(json!({ "instanceId": body.id }))), P1);
 
@@ -686,11 +678,10 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         find_instance_mut(&mut state, &body.id)
             .expect("on the field")
             .damage = max_health;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
-        // "Summon a token" for "you": p1, into p1's leftmost free zone, since the Reborn body holds lane 2.
+        // "Summon a token" for "you": p1's leftmost free zone, the Reborn body holding lane 2.
         let token = token_id();
         let summoned: Vec<(PlayerId, i32)> = events_of_type(&events, GameEventType::Summoned)
             .iter()

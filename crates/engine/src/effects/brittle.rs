@@ -1,8 +1,6 @@
-//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4, R385), on a card anywhere (Classic+ #23
-//! Dropshipping, T-AI-3 Hallucination, #74). The count lives on the instance (`brittle_count.rs`) and
-//! ticks at its controller's start of turn (`brittle.rs`). Events (R440): a named card's is hidden by
-//! where it sits (R97); a scope's cards are reported only where both players read them, or the cues
-//! would count what its filters let through.
+//! Brittle X's verbs (docs/classic-sets.md B3.3 rule 4, R385); the count ticks in `brittle.rs`. Events
+//! (R440): a named card's hidden where it sits (R97), a scope's only where both read them (or the cues count
+//! its filter's passes).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +12,7 @@ use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{CounterKind, GameEvent, ZoneName};
 
-/// Which cards a Brittle verb reaches: one named card (a spec or an id a script captured), or a scope.
+/// One named card (a spec or a captured id) or a scope.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -27,8 +25,7 @@ pub struct BrittleTarget {
     pub scope: Option<CardScope>,
 }
 
-/// TS `BrittleTarget & { n: number }`: `give_brittle`'s (and `gain_brittle`'s) arguments, the target's
-/// fields beside `n`.
+/// TS `BrittleTarget & { n: number }`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +37,7 @@ pub struct GiveBrittleArgs {
 
 pub type GainBrittleArgs = GiveBrittleArgs;
 
-/// One card a Brittle verb reached, and whether its change is reported.
+/// One card reached, and whether its change is reported.
 struct Reached {
     card: CardInstance,
     report: bool,
@@ -65,7 +62,7 @@ fn reached(ctx: &EffectContext<'_>, args: &BrittleTarget) -> Vec<Reached> {
         .collect();
     }
     let mut card: Option<CardInstance> = None;
-    // R174: a card named by id is aimed at the stay it had when the run began.
+    // R174: an id names the stay it had when the run began.
     if let Some(instance_id) = &args.instance_id {
         card = instance_on_its_stay(ctx, instance_id);
     } else if let Some(target) = &args.target {
@@ -74,14 +71,14 @@ fn reached(ctx: &EffectContext<'_>, args: &BrittleTarget) -> Vec<Reached> {
             _ => None,
         };
     }
-    // A card that has ceased to exist (R11, R86) is in no pile to take a count.
+    // Gone (R11, R86): no pile to take a count.
     match card {
         Some(card) if card.zone.z() != ZoneName::Gone => vec![Reached { card, report: true }],
         _ => Vec::new(),
     }
 }
 
-/// The count as the verb left it, read off the card where it stands now.
+/// The count as left, read off the card where it stands.
 fn report(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     let Some(live) = find_instance(ctx.state, &card.id) else {
         return;
@@ -98,7 +95,7 @@ fn report(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     });
 }
 
-/// Change the count of the card as it stands in the state, through a copy written back.
+/// Write the card's count back through a copy.
 fn write_count(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,
@@ -111,7 +108,7 @@ fn write_count(
     }
 }
 
-/// B3.3 rule 4: "Give Brittle N": N from now, whatever it was (R385).
+/// B3.3 rule 4: "Give Brittle N" sets N (R385).
 pub fn give_brittle(args: GiveBrittleArgs) -> Effect {
     Effect::new("giveBrittle", move |ctx| {
         for entry in reached(ctx, &args.on) {
@@ -124,8 +121,7 @@ pub fn give_brittle(args: GiveBrittleArgs) -> Effect {
     })
 }
 
-/// B3.3 rule 4: "gain +N Brittle" — N more on the count in force; a card with none starts one now, at
-/// N more than it prints (R441).
+/// B3.3 rule 4: "gain +N Brittle": N more on the count, or than printed (R441).
 pub fn gain_brittle(args: GainBrittleArgs) -> Effect {
     Effect::new("gainBrittle", move |ctx| {
         for entry in reached(ctx, &args.on) {
@@ -138,9 +134,7 @@ pub fn gain_brittle(args: GainBrittleArgs) -> Effect {
     })
 }
 
-/// R1861001: "lower Brittle by N", never below 0 and only a count in force. A card on the field left
-/// at 0 crumbles at once (B3.3 rule 3), an ordinary destroy, so its Death reads the count spent
-/// (`query::brittle_spent`).
+/// R1861001: "lower Brittle by N" on a count in force, floor 0; a field card at 0 crumbles (B3.3 rule 3).
 pub fn lower_brittle(args: GainBrittleArgs) -> Effect {
     Effect::new("lowerBrittle", move |ctx| {
         for entry in reached(ctx, &args.on) {

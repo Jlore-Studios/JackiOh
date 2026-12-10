@@ -1,21 +1,15 @@
-//! M+ #25 KY's Intuition (SPEC §8.9 row 25; R380, R387, R1183004, R1183005): (2) Spell ((1) until issue #3138), KY, Rare.
-//!
-//! Base:    "Discover one of 3 blocks of card code. Add the Radiant card with that code to your hand."
-//! Radiant: "Discover one of 3 blocks of card code. Add the Radiant card with that code to your hand.
-//!          It costs ({setCost})."
-//! Engine: a code Discover (`discover_from_catalog`'s `offer: code`, R1183005) over 3 different
-//! non-token cards of the sets that ship (R380), never itself (R387), each offered as its code block
-//! alone — its own script's lines of code, compiled in by `crates/cards/build.rs` (R1183004) — so the
-//! chooser reads no id, name or face of it until the pick (§10.8, CLAUDE.md rule 7), and the other
-//! player only that a prompt is open. The card behind the picked code goes to the hand Radiant (M #88's
-//! shape), a full hand burning it (§2.4); the Radiant face adds it at a `costOverride` of setCost.
-//! Tunes: setCost 0 ↓, on the Radiant face only (R824000).
+//! Meditative+ #25 KY's Intuition (SPEC §8.9 row 25, R380, R387, R1183004, R1183005).
+//! A code Discover (`discover_from_catalog`'s `offer: code`, R1183005) over 3 different non-token cards of
+//! shipped sets (R380), never itself (R387), each offered as its code block alone (compiled in by
+//! `crates/cards/build.rs`, R1183004), so the chooser reads no id, name or face until the pick (§10.8,
+//! CLAUDE.md rule 7). The picked card goes to the hand Radiant (M #88's shape), a full hand burning it
+//! (§2.4); the Radiant face adds it at a `costOverride` of setCost (R824000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-025";
 
-/// The one resume step: the Discover's answer comes back here (§10.6).
+/// The Discover's answer re-enters here (§10.6).
 const PICKED: &str = "picked";
 
 fn intuition(radiant: bool) -> Script {
@@ -51,17 +45,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #25 KY's Intuition — SPEC §8.9 row 25, BUILD M11 row M+ 25.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::js;
     use jackioh_engine::effects::{CODE_OFFERS_KEY, CODE_OPTION_PREFIX};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn holding(seed: &str, radiant: bool, fillers: usize) -> Scenario {
         crate::register_all();
@@ -80,7 +68,6 @@ mod tests {
         s
     }
 
-    /// The open Discover's offered card ids, read from its resume data.
     fn offered(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.as_ref().expect("the Discover is open");
         pending.resume.data[CODE_OFFERS_KEY]
@@ -95,11 +82,10 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
 
-    mod mp25_kys_intuition {
+    mod base {
         use super::*;
 
-        /// Issue #3138: it costs (2), from (1), on both faces: refused with 1 mana, played with 2, and
-        /// the Discover opens as before.
+        /// Costs (2) on both faces: refused with 1 mana, played with 2; the Discover opens as before.
         #[test]
         fn issue_3138_it_costs_2_on_both_faces() {
             for radiant in [false, true] {
@@ -220,18 +206,6 @@ mod tests {
             ));
         }
 
-        #[test]
-        fn the_radiant_face_adds_it_at_0() {
-            let mut s = casting("intuition-radiant", true, 1);
-            let behind = offered(&s);
-            s.answer(json!("code-1"));
-            let hand = added(&s);
-            assert_eq!(hand.len(), 1);
-            assert_eq!(hand[0].def_id, behind[1]);
-            assert!(hand[0].radiant);
-            assert_eq!(hand[0].cost_override, Some(0));
-        }
-
         // R1329000: the code blocks stay the build's under every fold, since no final hash holds them.
         #[test]
         fn r1329000_a_code_discover_s_labels_never_reach_a_final_hash() {
@@ -287,11 +261,48 @@ mod tests {
                 .and_then(|params| params.iter().find(|param| param.key == "setCost"))
                 .expect("setCost is declared");
             assert_eq!(set_cost.tuned_on, Some(ParamTunedOn::Radiant));
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn the_radiant_face_adds_it_at_0() {
+            let mut s = casting("intuition-radiant", true, 1);
+            let behind = offered(&s);
+            s.answer(json!("code-1"));
+            let hand = added(&s);
+            assert_eq!(hand.len(), 1);
+            assert_eq!(hand[0].def_id, behind[1]);
+            assert!(hand[0].radiant);
+            assert_eq!(hand[0].cost_override, Some(0));
+        }
+
+        #[test]
+        fn r386_the_radiant_faces_set_cost_reads_through_param() {
             let mut s = holding("intuition-param", true, 1);
             step_param(s.card_mut(ID), "setCost", 1);
             s.play(ID, json!({}));
             s.answer(json!("code-0"));
             assert_eq!(added(&s)[0].cost_override, Some(1), "it reads through param()");
+        }
+
+        #[test]
+        fn radiant_a_full_hand_burns_it() {
+            let mut s = casting("intuition-radiant-burn", true, HAND_CAP as usize);
+            let behind = offered(&s);
+            s.answer(json!("code-0"));
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+            assert!(
+                s.state()
+                    .players
+                    .p1
+                    .graveyard
+                    .iter()
+                    .any(|card| card.def_id == behind[0]),
+                "the Radiant pick burned"
+            );
         }
     }
 }

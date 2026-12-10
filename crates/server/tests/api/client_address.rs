@@ -21,66 +21,55 @@ use jackioh_server::config::{
 };
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 
+use crate::support::common::{json_rows, now_ms};
 use crate::support::deps::{self, from_json};
 use crate::support::store::{fake, hmac_sha256_hex};
 
-/// R109's allowance, as the server carries it.
+/// R109's allowance.
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
 
 /// A well-formed code inside R104's alphabet that is never minted.
 const UNMINTED_CODE: &str = "ABCD-EFGH-JKMN-PQRT";
 
-/// The address our own proxy saw, and wrote last.
 const CLIENT: &str = "203.0.113.20";
-/// The socket's peer: the proxy itself, or a direct caller.
 const PEER: &str = "192.0.2.10";
 
-/// `CODE_PEPPER` for every server here; the IP hash is keyed `${CODE_PEPPER}:ip`, and a test that
-/// compares a stored `ipHash` computes the same one (`ip_hash`).
+/// `CODE_PEPPER` for every server here; the IP hash is keyed `${CODE_PEPPER}:ip`.
 const PEPPER: &str = "client-address-test-pepper-of-32-characters-or-more";
 
-/// The test environment: `E2E=1` (the fake store and fixture auth), the compiled-in catalog
-/// version (SURFACE §11.3) and one trusted proxy hop, the deployed server behind the Cloudflare
-/// Worker, which writes `CF-Connecting-IP` as the one entry (wrangler.jsonc).
+/// `E2E=1` (the fake store and fixture auth), the compiled-in catalog version (SURFACE §11.3) and one trusted
+/// proxy hop: the deployed server behind the Cloudflare Worker, which writes `CF-Connecting-IP`
+/// (wrangler.jsonc).
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
-    for (name, value) in [
-        ("E2E", "1"),
-        ("NODE_ENV", "test"),
-        ("CODE_PEPPER", PEPPER),
-        ("TRUSTED_PROXY_HOPS", "1"),
-    ] {
+    for (name, value) in
+        [("E2E", "1"), ("NODE_ENV", "test"), ("CODE_PEPPER", PEPPER), ("TRUSTED_PROXY_HOPS", "1")]
+    {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
-/// `test_env()` with `TRUSTED_PROXY_HOPS` set to `hops`.
 fn env_with_hops(hops: &str) -> IndexMap<String, String> {
     let mut source = test_env();
     source.insert("TRUSTED_PROXY_HOPS".to_string(), hops.to_string());
     source
 }
 
-/// `deps` as a server with no `TRUSTED_PROXY_HOPS` configured sees them.
 fn env_without_hops() -> IndexMap<String, String> {
     let mut source = test_env();
     source.shift_remove("TRUSTED_PROXY_HOPS");
     source
 }
 
-/// One App and its router. The router is built once, so whatever it keeps per router (the limiter,
-/// the forwarded-for minimum) lasts the test.
+/// One App and its router, built once, so what it keeps per router (the limiter, the forwarded-for minimum)
+/// lasts the test.
 struct Server {
     app: Arc<App>,
     router: axum::Router,
 }
 
-/// One response, read whole.
 struct Reply {
     status: u16,
     text: String,
@@ -92,64 +81,32 @@ impl Reply {
     }
 
     fn error_code(&self) -> String {
-        self.json()["error"]["code"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string()
+        self.json()["error"]["code"].as_str().unwrap_or_default().to_string()
     }
 }
 
-/// A server from `source`, with R144's fixtures wiped so its store starts empty.
+/// A server from `source`, with R144's fixtures wiped.
 async fn server_from(source: &IndexMap<String, String>) -> Server {
     let env = app::load_server_env(source).expect("the test environment loads");
     let app = app::build(env).await.expect("the test app builds");
     fake(&app).lock().await.reset();
-    Server {
-        router: app::router(app.clone()),
-        app,
-    }
+    Server { router: app::router(app.clone()), app }
 }
 
 impl Server {
-    /// The peer travels as axum's `ConnectInfo`, which the host fills from the socket; `None` is a
-    /// request whose host named no peer.
+    /// The peer travels as axum's `ConnectInfo`; `None` is a request whose host named no peer.
     async fn send(&self, mut request: Request<Body>, peer: Option<&str>) -> Reply {
         if let Some(peer) = peer {
             let ip: IpAddr = peer.parse().expect("a peer address");
-            request
-                .extensions_mut()
-                .insert(ConnectInfo(SocketAddr::new(ip, 0)));
+            request.extensions_mut().insert(ConnectInfo(SocketAddr::new(ip, 0)));
         }
-        let response = self
-            .router
-            .clone()
-            .oneshot(request)
-            .await
-            .expect("the router always answers");
+        let response = self.router.clone().oneshot(request).await.expect("the router always answers");
         let status = response.status().as_u16();
-        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("the body reads");
-        Reply {
-            status,
-            text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8"),
-        }
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
+        Reply { status, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
     }
 }
 
-fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("a row serializes"))
-        .collect()
-}
-
-/// The server's clock (`app::now_ms`): what it stamps rows with and counts its windows on, not the
-/// wall clock, which tokio's test clock does not move.
-fn now_ms() -> i64 {
-    jackioh_server::app::now_ms()
-}
-
-/// The IP hash of `raw`, keyed as the server keys it.
 fn ip_hash(raw: &str) -> String {
     hmac_sha256_hex(&format!("{PEPPER}:ip"), &raw.trim().to_lowercase())
 }
@@ -166,32 +123,18 @@ fn headers(entries: &[(&str, &str)]) -> HeaderMap {
 }
 
 fn request(method: &str, path: &str, entries: &[(&str, &str)], body: Body) -> Request<Body> {
-    let mut built = Request::builder()
-        .method(method)
-        .uri(path)
-        .body(body)
-        .expect("a well-formed request");
+    let mut built = Request::builder().method(method).uri(path).body(body).expect("a well-formed request");
     *built.headers_mut() = headers(entries);
     built
 }
 
-/// A redemption request with exactly the headers given, and nothing added.
 fn redeem_request(token: &str, extra: &[(&str, &str)]) -> Request<Body> {
     let bearer = format!("Bearer {token}");
-    let mut entries = vec![
-        ("content-type", "application/json"),
-        ("authorization", bearer.as_str()),
-    ];
+    let mut entries = vec![("content-type", "application/json"), ("authorization", bearer.as_str())];
     entries.extend_from_slice(extra);
-    request(
-        "POST",
-        "/api/codes/redeem",
-        &entries,
-        Body::from(json!({ "code": UNMINTED_CODE }).to_string()),
-    )
+    request("POST", "/api/codes/redeem", &entries, Body::from(json!({ "code": UNMINTED_CODE }).to_string()))
 }
 
-/// A request to an `auth: none` route, with exactly the headers given.
 fn open_request(extra: &[(&str, &str)]) -> Request<Body> {
     request("GET", "/api/catalog", extra, Body::empty())
 }
@@ -214,10 +157,7 @@ async fn seed_caller(server: &Server, id: &str) -> Seeded {
         .lock()
         .await
         .seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
-    Seeded {
-        token,
-        profile_id: id.to_string(),
-    }
+    Seeded { token, profile_id: id.to_string() }
 }
 
 /// An `auth: none` router: the App's own, whose `GET /api/catalog` is open (R163).
@@ -244,7 +184,6 @@ async fn flood_address(server: &Server, address: &str) {
     }
 }
 
-/// The ip hash of the one attempt `profile_id` has on record.
 async fn attempt_ip_hash(server: &Server, profile_id: &str) -> String {
     let rows: Vec<Value> = json_rows(&fake(&server.app).lock().await.tables.attempts)
         .into_iter()
@@ -256,8 +195,7 @@ async fn attempt_ip_hash(server: &Server, profile_id: &str) -> String {
 
 // The log
 
-/// One logged event. Its name is its `event` field, else its message; a snake_case field name is
-/// read as a camelCase key.
+/// One logged event: named by its `event` field, else its message.
 #[derive(Clone, Debug, Serialize)]
 struct Entry {
     level: String,
@@ -274,10 +212,7 @@ impl Recording {
     }
 
     fn forwarded(&self) -> Vec<Entry> {
-        self.entries()
-            .into_iter()
-            .filter(|entry| entry.event == "api.forwarded_for")
-            .collect()
+        self.entries().into_iter().filter(|entry| entry.event == "api.forwarded_for").collect()
     }
 }
 
@@ -346,16 +281,11 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Recording {
             data.extend(object);
         }
         let level = event.metadata().level().to_string().to_lowercase();
-        self.0.lock().expect("the recording").push(Entry {
-            level,
-            event: name,
-            data,
-        });
+        self.0.lock().expect("the recording").push(Entry { level, event: name, data });
     }
 }
 
-/// Records every event this thread logs until the guard drops (`#[tokio::test]` runs the server's
-/// futures on the test's own thread).
+/// Records every event this thread logs until the guard drops.
 fn record() -> (Recording, tracing::subscriber::DefaultGuard) {
     let recording = Recording::default();
     let guard = crate::support::deps::set_log_default(tracing_subscriber::registry().with(recording.clone()));
@@ -397,12 +327,7 @@ mod r190_client_address {
 
     #[test]
     fn r190_b10_gives_the_same_answer_whatever_the_caller_writes_to_the_left() {
-        for spoofed in [
-            "1.1.1.1",
-            "10.0.0.1, 10.0.0.2",
-            "not-an-address",
-            "::1, 127.0.0.1",
-        ] {
+        for spoofed in ["1.1.1.1", "10.0.0.1, 10.0.0.2", "not-an-address", "::1, 127.0.0.1"] {
             let forwarded = headers(&[("x-forwarded-for", &format!("{spoofed}, {CLIENT}"))]);
             assert_eq!(client_address(&forwarded, Some(PEER), 1), CLIENT, "{spoofed}");
         }
@@ -427,18 +352,12 @@ mod r190_client_address {
 
     #[test]
     fn r190_b11_treats_an_x_forwarded_for_of_only_commas_and_spaces_as_none() {
-        assert_eq!(
-            client_address(&headers(&[("x-forwarded-for", " , ,, ")]), Some(PEER), 1),
-            PEER
-        );
+        assert_eq!(client_address(&headers(&[("x-forwarded-for", " , ,, ")]), Some(PEER), 1), PEER);
     }
 
     #[test]
     fn r190_b11_never_reads_cf_connecting_ip_or_x_real_ip() {
-        let vendor = [
-            ("cf-connecting-ip", "198.51.100.66"),
-            ("x-real-ip", "198.51.100.77"),
-        ];
+        let vendor = [("cf-connecting-ip", "198.51.100.66"), ("x-real-ip", "198.51.100.77")];
         assert_eq!(client_address(&headers(&vendor), Some(PEER), 1), PEER);
         assert_eq!(client_address(&headers(&vendor), None, 1), UNKNOWN_CLIENT_ADDRESS);
         let mut with_forwarded = vendor.to_vec();
@@ -467,10 +386,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
         server
             .send(
-                redeem_request(
-                    &first.token,
-                    &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))],
-                ),
+                redeem_request(&first.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
@@ -485,14 +401,8 @@ mod r190_the_per_ip_keys_behind_a_proxy {
             .await;
 
         assert_eq!(attempt_ip_hash(&server, &first.profile_id).await, ip_hash(CLIENT));
-        assert_eq!(
-            attempt_ip_hash(&server, &second.profile_id).await,
-            ip_hash(CLIENT)
-        );
-        assert_ne!(
-            attempt_ip_hash(&server, &first.profile_id).await,
-            ip_hash("198.51.100.1")
-        );
+        assert_eq!(attempt_ip_hash(&server, &second.profile_id).await, ip_hash(CLIENT));
+        assert_ne!(attempt_ip_hash(&server, &first.profile_id).await, ip_hash("198.51.100.1"));
     }
 
     #[tokio::test(start_paused = true)]
@@ -503,10 +413,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
         let spoofed = server
             .send(
-                redeem_request(
-                    &caller.token,
-                    &[("x-forwarded-for", &format!("198.51.100.250, {CLIENT}"))],
-                ),
+                redeem_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.250, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
@@ -516,10 +423,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         // CONTROL: the same caller from an address with room reaches the lookup and fails there.
         let elsewhere = server
             .send(
-                redeem_request(
-                    &caller.token,
-                    &[("x-forwarded-for", &format!("{CLIENT}, 203.0.113.21"))],
-                ),
+                redeem_request(&caller.token, &[("x-forwarded-for", &format!("{CLIENT}, 203.0.113.21"))]),
                 Some(PEER),
             )
             .await;
@@ -540,10 +444,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
             .send(
                 redeem_request(
                     &caller.token,
-                    &[(
-                        "x-forwarded-for",
-                        &format!("198.51.100.251, 198.51.100.252, {CLIENT}, 10.0.0.5"),
-                    )],
+                    &[("x-forwarded-for", &format!("198.51.100.251, 198.51.100.252, {CLIENT}, 10.0.0.5"))],
                 ),
                 Some(PEER),
             )
@@ -559,12 +460,8 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         let caller = seed_caller(&server, "real-ip-spoofer").await;
         flood_address(&server, PEER).await;
 
-        let response = server
-            .send(
-                redeem_request(&caller.token, &[("x-real-ip", "198.51.100.253")]),
-                Some(PEER),
-            )
-            .await;
+        let response =
+            server.send(redeem_request(&caller.token, &[("x-real-ip", "198.51.100.253")]), Some(PEER)).await;
 
         assert_eq!(response.status, 429);
         assert_eq!(response.error_code(), "rate_limited");
@@ -577,10 +474,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         flood_address(&server, PEER).await;
 
         let response = server
-            .send(
-                redeem_request(&caller.token, &[("cf-connecting-ip", "198.51.100.254")]),
-                Some(PEER),
-            )
+            .send(redeem_request(&caller.token, &[("cf-connecting-ip", "198.51.100.254")]), Some(PEER))
             .await;
 
         assert_eq!(response.status, 429);
@@ -594,30 +488,20 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         for i in 0..LIMIT {
             let spoofed = format!("10.{}.{}.1", i % 250, i / 250);
             let response = server
-                .send(
-                    open_request(&[("x-forwarded-for", &format!("{spoofed}, {CLIENT}"))]),
-                    Some(PEER),
-                )
+                .send(open_request(&[("x-forwarded-for", &format!("{spoofed}, {CLIENT}"))]), Some(PEER))
                 .await;
             assert_eq!(response.status, 200, "request {i}");
         }
 
         let next = server
-            .send(
-                open_request(&[("x-forwarded-for", &format!("172.16.0.1, {CLIENT}"))]),
-                Some(PEER),
-            )
+            .send(open_request(&[("x-forwarded-for", &format!("172.16.0.1, {CLIENT}"))]), Some(PEER))
             .await;
         assert_eq!(next.status, 429);
         assert_eq!(next.error_code(), "rate_limited");
 
         // CONTROL: a different client behind the same proxy has its own bucket.
-        let other = server
-            .send(
-                open_request(&[("x-forwarded-for", "172.16.0.1, 203.0.113.21")]),
-                Some(PEER),
-            )
-            .await;
+        let other =
+            server.send(open_request(&[("x-forwarded-for", "172.16.0.1, 203.0.113.21")]), Some(PEER)).await;
         assert_eq!(other.status, 200);
     }
 
@@ -630,10 +514,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
             .send(
                 redeem_request(
                     &caller.token,
-                    &[
-                        ("cf-connecting-ip", "198.51.100.66"),
-                        ("x-real-ip", "198.51.100.77"),
-                    ],
+                    &[("cf-connecting-ip", "198.51.100.66"), ("x-real-ip", "198.51.100.77")],
                 ),
                 Some(PEER),
             )
@@ -649,10 +530,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         for i in 0..LIMIT {
             let spoofed = format!("10.{}.{}.2", i % 250, i / 250);
             let response = server
-                .send(
-                    open_request(&[("cf-connecting-ip", &spoofed), ("x-real-ip", &spoofed)]),
-                    Some(PEER),
-                )
+                .send(open_request(&[("cf-connecting-ip", &spoofed), ("x-real-ip", &spoofed)]), Some(PEER))
                 .await;
             assert_eq!(response.status, 200, "request {i}");
         }
@@ -676,24 +554,14 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         let without_context = seed_caller(&server, "no-context").await;
         let null_peer = seed_caller(&server, "null-peer").await;
 
-        server
-            .send(redeem_request(&without_context.token, &[]), None)
-            .await;
-        server
-            .send(
-                redeem_request(&null_peer.token, &[("x-real-ip", "198.51.100.77")]),
-                None,
-            )
-            .await;
+        server.send(redeem_request(&without_context.token, &[]), None).await;
+        server.send(redeem_request(&null_peer.token, &[("x-real-ip", "198.51.100.77")]), None).await;
 
         assert_eq!(
             attempt_ip_hash(&server, &without_context.profile_id).await,
             ip_hash(UNKNOWN_CLIENT_ADDRESS)
         );
-        assert_eq!(
-            attempt_ip_hash(&server, &null_peer.profile_id).await,
-            ip_hash(UNKNOWN_CLIENT_ADDRESS)
-        );
+        assert_eq!(attempt_ip_hash(&server, &null_peer.profile_id).await, ip_hash(UNKNOWN_CLIENT_ADDRESS));
     }
 
     #[tokio::test(start_paused = true)]
@@ -702,18 +570,10 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         let short = seed_caller(&server, "one-entry").await;
         let full = seed_caller(&server, "two-entries").await;
 
+        server.send(redeem_request(&short.token, &[("x-forwarded-for", CLIENT)]), Some(PEER)).await;
         server
             .send(
-                redeem_request(&short.token, &[("x-forwarded-for", CLIENT)]),
-                Some(PEER),
-            )
-            .await;
-        server
-            .send(
-                redeem_request(
-                    &full.token,
-                    &[("x-forwarded-for", &format!("{CLIENT}, 10.0.0.5"))],
-                ),
+                redeem_request(&full.token, &[("x-forwarded-for", &format!("{CLIENT}, 10.0.0.5"))]),
                 Some(PEER),
             )
             .await;
@@ -729,10 +589,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
         server
             .send(
-                redeem_request(
-                    &caller.token,
-                    &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))],
-                ),
+                redeem_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
@@ -754,19 +611,12 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
 // B12: TRUSTED_PROXY_HOPS in the environment
 
-/// A complete, valid environment for the server (crates/server/.env.example's table), minus the hops.
 fn valid_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
         ("SUPABASE_URL", "https://project.supabase.test"),
-        (
-            "SUPABASE_SECRET_KEY",
-            "sb_secret_0123456789abcdefghijklmnopqrstuv",
-        ),
-        (
-            "DATABASE_URL",
-            "postgres://postgres:postgres@localhost:5432/jackioh",
-        ),
+        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
+        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
         ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
         ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
         ("NODE_ENV", "test"),
@@ -774,10 +624,7 @@ fn valid_env() -> IndexMap<String, String> {
         source.insert(name.to_string(), value.to_string());
     }
     // SURFACE §11.3: the server serves the version it was compiled with.
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
@@ -787,7 +634,6 @@ fn with_hops(source: IndexMap<String, String>, hops: &str) -> IndexMap<String, S
     source
 }
 
-/// Every problem `load_env` reports for `source`, which must be refused.
 fn problems(source: &IndexMap<String, String>) -> String {
     match load_env(source) {
         Ok(_) => panic!("the environment was accepted: {source:?}"),
@@ -831,10 +677,7 @@ mod r190_b12_trusted_proxy_hops {
     #[test]
     fn r190_b12_lists_a_value_that_is_not_a_number_as_a_problem() {
         for value in ["one", "NaN", "1 hop"] {
-            assert!(
-                problems(&with_hops(valid_env(), value)).contains("TRUSTED_PROXY_HOPS"),
-                "{value}"
-            );
+            assert!(problems(&with_hops(valid_env(), value)).contains("TRUSTED_PROXY_HOPS"), "{value}");
         }
     }
 
@@ -865,33 +708,17 @@ mod r190_b12_the_api_forwarded_for_log {
         let server = open_server(&test_env()).await;
         let chain = ["198.51.100.61", "198.51.100.62", "203.0.113.63"];
 
-        server
-            .send(
-                open_request(&[("x-forwarded-for", &chain.join(", "))]),
-                Some(PEER),
-            )
-            .await;
+        server.send(open_request(&[("x-forwarded-for", &chain.join(", "))]), Some(PEER)).await;
         server
             .send(
                 open_request(&[("x-forwarded-for", "198.51.100.64, 203.0.113.65, 203.0.113.60")]),
                 Some(PEER),
             )
             .await;
-        server
-            .send(open_request(&[("x-forwarded-for", "203.0.113.66")]), Some(PEER))
-            .await;
-        server
-            .send(
-                open_request(&[("x-forwarded-for", "198.51.100.64, 203.0.113.65")]),
-                Some(PEER),
-            )
-            .await;
+        server.send(open_request(&[("x-forwarded-for", "203.0.113.66")]), Some(PEER)).await;
+        server.send(open_request(&[("x-forwarded-for", "198.51.100.64, 203.0.113.65")]), Some(PEER)).await;
 
-        let data: Vec<Value> = log
-            .forwarded()
-            .into_iter()
-            .map(|entry| Value::Object(entry.data))
-            .collect();
+        let data: Vec<Value> = log.forwarded().into_iter().map(|entry| Value::Object(entry.data)).collect();
         assert_eq!(
             data,
             vec![
@@ -908,11 +735,8 @@ mod r190_b12_the_api_forwarded_for_log {
             assert!(!everything.contains(address), "{address}");
         }
 
-        // A second router reports for itself: a second App.
         let second = open_server(&test_env()).await;
-        second
-            .send(open_request(&[("x-forwarded-for", "203.0.113.67")]), Some(PEER))
-            .await;
+        second.send(open_request(&[("x-forwarded-for", "203.0.113.67")]), Some(PEER)).await;
         assert_eq!(log.forwarded().len(), 3);
     }
 
@@ -929,14 +753,9 @@ mod r190_b12_the_api_forwarded_for_log {
                 Some(PEER),
             )
             .await;
-        server
-            .send(open_request(&[("x-forwarded-for", "203.0.113.71")]), Some(PEER))
-            .await;
+        server.send(open_request(&[("x-forwarded-for", "203.0.113.71")]), Some(PEER)).await;
 
-        let latest = log
-            .forwarded()
-            .last()
-            .map(|entry| entry.data["fewestEntries"].clone());
+        let latest = log.forwarded().last().map(|entry| entry.data["fewestEntries"].clone());
         assert_eq!(latest, Some(json!(1)));
     }
 
@@ -947,28 +766,12 @@ mod r190_b12_the_api_forwarded_for_log {
 
         // Every request one entry shorter than the one before, from far more entries than any proxy.
         for count in (1..=40).rev() {
-            let chain: Vec<String> = (0..count)
-                .map(|i| format!("10.0.{}.{}", i / 250, i % 250))
-                .collect();
-            server
-                .send(
-                    open_request(&[("x-forwarded-for", &chain.join(", "))]),
-                    Some(PEER),
-                )
-                .await;
+            let chain: Vec<String> = (0..count).map(|i| format!("10.0.{}.{}", i / 250, i % 250)).collect();
+            server.send(open_request(&[("x-forwarded-for", &chain.join(", "))]), Some(PEER)).await;
         }
 
-        assert!(
-            log.forwarded().len() <= MAX_TRUSTED_PROXY_HOPS + 2,
-            "{:?}",
-            log.forwarded()
-        );
-        assert_eq!(
-            log.forwarded()
-                .last()
-                .map(|entry| entry.data["fewestEntries"].clone()),
-            Some(json!(1))
-        );
+        assert!(log.forwarded().len() <= MAX_TRUSTED_PROXY_HOPS + 2, "{:?}", log.forwarded());
+        assert_eq!(log.forwarded().last().map(|entry| entry.data["fewestEntries"].clone()), Some(json!(1)));
     }
 
     #[tokio::test(start_paused = true)]
@@ -977,17 +780,10 @@ mod r190_b12_the_api_forwarded_for_log {
         let server = open_server(&test_env()).await;
 
         server.send(open_request(&[]), Some(PEER)).await;
-        server
-            .send(open_request(&[("x-real-ip", "198.51.100.77")]), Some(PEER))
-            .await;
+        server.send(open_request(&[("x-real-ip", "198.51.100.77")]), Some(PEER)).await;
         assert_eq!(log.forwarded().len(), 0);
 
-        server
-            .send(
-                open_request(&[("x-forwarded-for", "198.51.100.68, 203.0.113.69")]),
-                Some(PEER),
-            )
-            .await;
+        server.send(open_request(&[("x-forwarded-for", "198.51.100.68, 203.0.113.69")]), Some(PEER)).await;
         let forwarded = log.forwarded();
         assert_eq!(forwarded.len(), 1);
         assert_eq!(forwarded[0].level, "info");
@@ -1003,29 +799,15 @@ mod r190_b12_the_api_forwarded_for_log {
         let (log, _guard) = record();
         let hops = std::cmp::min(MAX_TRUSTED_PROXY_HOPS as i64, 2);
         let server = open_server(&env_with_hops(&hops.to_string())).await;
-        server
-            .send(open_request(&[("x-forwarded-for", "198.51.100.70")]), Some(PEER))
-            .await;
-        let data: Vec<Value> = log
-            .forwarded()
-            .into_iter()
-            .map(|entry| Value::Object(entry.data))
-            .collect();
-        assert_eq!(
-            data,
-            vec![json!({ "fewestEntries": 1, "trustedProxyHops": hops })]
-        );
+        server.send(open_request(&[("x-forwarded-for", "198.51.100.70")]), Some(PEER)).await;
+        let data: Vec<Value> = log.forwarded().into_iter().map(|entry| Value::Object(entry.data)).collect();
+        assert_eq!(data, vec![json!({ "fewestEntries": 1, "trustedProxyHops": hops })]);
 
         let (unset_log, _unset_guard) = record();
         let unset = open_server(&env_without_hops()).await;
-        unset
-            .send(open_request(&[("x-forwarded-for", "198.51.100.70")]), Some(PEER))
-            .await;
-        let data: Vec<Value> = unset_log
-            .forwarded()
-            .into_iter()
-            .map(|entry| Value::Object(entry.data))
-            .collect();
+        unset.send(open_request(&[("x-forwarded-for", "198.51.100.70")]), Some(PEER)).await;
+        let data: Vec<Value> =
+            unset_log.forwarded().into_iter().map(|entry| Value::Object(entry.data)).collect();
         assert_eq!(
             data,
             vec![json!({ "fewestEntries": 1, "trustedProxyHops": DEFAULT_TRUSTED_PROXY_HOPS as i64 })]
@@ -1052,17 +834,12 @@ mod r190_the_default_number_of_trusted_hops {
         for i in 0..LIMIT {
             let spoofed = format!("10.{}.{}.9", i % 250, i / 250);
             assert_eq!(
-                server
-                    .send(open_request(&[("x-forwarded-for", &spoofed)]), direct)
-                    .await
-                    .status,
+                server.send(open_request(&[("x-forwarded-for", &spoofed)]), direct).await.status,
                 200,
                 "request {i}"
             );
         }
-        let next = server
-            .send(open_request(&[("x-forwarded-for", "172.16.9.9")]), direct)
-            .await;
+        let next = server.send(open_request(&[("x-forwarded-for", "172.16.9.9")]), direct).await;
         assert_eq!(next.status, 429);
     }
 }
@@ -1092,10 +869,7 @@ mod r190_rate_limit_address {
     #[test]
     fn r190_one_host_s_56_delegation_cannot_be_split_into_a_bucket_per_64() {
         // The panel's pair: two /64s of one typical home /56.
-        assert_eq!(
-            rate_limit_address("2a02:8108:1:abff::1"),
-            rate_limit_address("2a02:8108:1:ab00::1")
-        );
+        assert_eq!(rate_limit_address("2a02:8108:1:abff::1"), rate_limit_address("2a02:8108:1:ab00::1"));
         assert_eq!(
             rate_limit_address("2a02:8108:1:ab00::1"),
             format!("2a02:8108:1:ab00:0:0:0:0/{IPV6_RATE_LIMIT_PREFIX_BITS}")
@@ -1123,10 +897,7 @@ mod r190_rate_limit_address {
         flood_address(&server, &rate_limit_address("2001:db8:1:2::1")).await;
 
         let rotated = server
-            .send(
-                redeem_request(&caller.token, &[("x-forwarded-for", "2001:db8:1:ee::2")]),
-                Some("10.0.0.1"),
-            )
+            .send(redeem_request(&caller.token, &[("x-forwarded-for", "2001:db8:1:ee::2")]), Some("10.0.0.1"))
             .await;
 
         assert_eq!(rotated.status, 429);
@@ -1138,13 +909,28 @@ mod r190_rate_limit_address {
         let server = code_server().await;
         let caller = seed_caller(&server, "dual-stack").await;
 
-        server
-            .send(redeem_request(&caller.token, &[]), Some("::ffff:192.0.2.10"))
-            .await;
+        server.send(redeem_request(&caller.token, &[]), Some("::ffff:192.0.2.10")).await;
 
+        assert_eq!(attempt_ip_hash(&server, &caller.profile_id).await, ip_hash("192.0.2.10"));
+    }
+}
+
+/// #2629 §3: a 404 and a route's answer alike say `nosniff` and name no server.
+#[tokio::test(start_paused = true)]
+async fn every_answer_says_nosniff_and_names_no_server() {
+    let server = server_from(&test_env()).await;
+    for path in ["/api/queue/population", "/api/no-such-route"] {
+        let response = server
+            .router
+            .clone()
+            .oneshot(request("GET", path, &[], Body::empty()))
+            .await
+            .expect("the router always answers");
         assert_eq!(
-            attempt_ip_hash(&server, &caller.profile_id).await,
-            ip_hash("192.0.2.10")
+            response.headers().get("x-content-type-options").map(HeaderValue::as_bytes),
+            Some(&b"nosniff"[..]),
+            "{path}"
         );
+        assert!(response.headers().get("server").is_none(), "{path}");
     }
 }

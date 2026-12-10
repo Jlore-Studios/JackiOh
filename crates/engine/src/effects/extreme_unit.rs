@@ -1,7 +1,5 @@
-//! The cheapest or the highest-Attack Unit of a side (SPEC §6.3, R4588001; Infinite Assault #86
-//! Replica Hatchery, #94 Batch Monarch): the tied best read off the board, one match-rng pick of a tie
-//! as the effect resolves. A hook may not roll dice, as `ctx.rng` advances `rngCursor`, which is
-//! state, so the pick happens here, in the part (`random_picks.rs` does the same).
+//! The cheapest or highest-Attack Unit of a side (SPEC §6.3, R4588001; Infinite Assault #86, #94). A tie is
+//! picked here by match rng, since a hook may not move `rngCursor` (state).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -15,7 +13,7 @@ use crate::zones::active_units_of;
 use super::each::ForEachCardEach;
 use super::targets::{PlayerSpec, player_of};
 
-/// `forExtremeUnit`'s pick: the cheapest Unit, or the highest-Attack one.
+/// `forExtremeUnit`'s pick: cheapest or highest Attack.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -24,8 +22,7 @@ pub enum UnitExtreme {
     HighestAttack,
 }
 
-/// R4588001: the tied best Units acting on `player`'s side (R13) — the cheapest by what each costs
-/// now (R396), the mightiest by shown Attack — in board order; none when they hold no Unit.
+/// R4588001: the tied best Units on `player`'s side (R13), by current cost (R396) or shown Attack.
 pub fn extreme_units_of(state: &GameState, player: PlayerId, extreme: UnitExtreme) -> Vec<CardInstance> {
     let scored: Vec<(i32, CardInstance)> = active_units_of(state, player)
         .into_iter()
@@ -55,10 +52,8 @@ pub struct ForExtremeUnitArgs {
     pub each: ForEachCardEach,
 }
 
-/// R4588001: `each(id)` for the cheapest or the highest-Attack Unit, read once as the list reaches
-/// it (`resolve::lazy_part`): the tied one outright, one match-rng pick of a tie, nothing when no
-/// Unit answers. The pick is the part's memo, so a pause inside it resumes over the Unit it began
-/// with (R113).
+/// R4588001: `each(id)` for that Unit, read once (`resolve::lazy_part`), a tie picked by rng and memoed so a
+/// pause resumes over it (R113).
 pub fn for_extreme_unit(args: ForExtremeUnitArgs) -> Effect {
     lazy_part("forExtremeUnit", move |ctx, memo| {
         let picked: Option<String> = match memo {

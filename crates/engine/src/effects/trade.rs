@@ -1,15 +1,12 @@
-//! Trade offers (issue #1845, Stinkyscape #77 Yuma; R1845002): "Trade offer your opponent at the start
-//! of their turn. You give them any card in your hand and they have to Discover a card in their own to
-//! give to you."
+//! Trade offers (Stinkyscape #77 Yuma; R1845002): on the opponent's turn you give them a hand card and they
+//! Discover one of theirs back.
 //!
-//! A delayed effect (`delay`, R62) "in 1 turn" of the opponent's own (`TRADE_OFFER_TURNS`, R1181000),
-//! badged on the offerer's side (R169), that comes whatever becomes of its card (R76), its steps under
-//! `TRADE_OFFER_HOOK` (answered as `CHAOS_ETERNAL_HOOK` is, R1241). The offerer's `hand` prompt opens on
-//! the other player's turn (R1279000), a card changes hands as C #9's does, a full hand burning it (R12,
-//! R317), and the opponent's Discover answer continues the offerer's sequence (B5 E18).
+//! A delayed effect (`delay`, R62, R1181000) badged for the offerer (R169), independent of its card (R76),
+//! under `TRADE_OFFER_HOOK` (as R1241's). The prompt opens on the other's turn (R1279000); a full hand burns
+//! the card (R12, R317); the Discover continues the offerer's sequence (B5 E18).
 //!
-//! R1877001: the offer carries its card's Lucky as made (`lucky_on`, R1438); with Lucky X the Discover
-//! draws 1 + X times (R65's cost picks the set), once when the hand holds no more than the options.
+//! R1877001: the card's Lucky (R1438) draws the Discover 1 + X times (R65), once when the hand has no more
+//! than the options.
 
 use indexmap::IndexMap;
 
@@ -25,29 +22,28 @@ use crate::wire::{Phase, PlayerId, PromptKind, Selection, Zone, opponent_of};
 
 use super::delay::{DelayArgs, DelayAt, DelayPlayer, delay};
 
-/// R1845002: the hook a trade offer's steps are stored under, which the engine resolves itself.
+/// R1845002: the hook of a trade offer's steps.
 pub const TRADE_OFFER_HOOK: &str = "@tradeOffer";
-/// The delayed step: the offerer's pick opens.
+/// Step 1: the offerer's pick.
 const OFFER_STEP: &str = "offer";
-/// The offerer's answer: the card goes over, and the opponent's Discover opens.
+/// Step 2: the card goes over; the opponent's Discover opens.
 const GIVE_STEP: &str = "give";
-/// The opponent's answer: their card comes back.
+/// Step 3: their card comes back.
 const TAKE_STEP: &str = "take";
-/// R1877001: the data key the offer's Lucky rides under, from the card that made it to the Discover.
+/// R1877001: the data key carrying the offer's Lucky.
 pub const TRADE_OFFER_LUCKY_KEY: &str = "tradeLucky";
-/// R169: the countdown badge's caption on the offerer's side while the offer waits.
+/// R169: the offerer's badge caption.
 pub const TRADE_OFFER_LABEL: &str = "Trade offer";
 /// The offerer's prompt.
 pub const TRADE_OFFER_GIVE_PROMPT: &str = "Trade offer: give your opponent a card from your hand";
 /// The opponent's prompt.
 pub const TRADE_OFFER_TAKE_PROMPT: &str = "Trade offer: Discover a card in your hand to give your opponent";
 
-/// R1845002: "trade offer your opponent at the start of their turn", made for this card's controller,
-/// carrying the Lucky the card has now (R1877001).
+/// R1845002: a trade offer, with the card's Lucky (R1877001).
 pub fn trade_offer() -> Effect {
     Effect::new("tradeOffer", |ctx| {
         let lucky = ctx.self_.as_ref().map_or(0, |card| lucky_on(ctx.state, card));
-        // R5236020: an Unlucky card's offer carries its net luck below 0 too.
+        // R5236020: Unlucky too.
         let data = (lucky != 0).then(|| IndexMap::from([(TRADE_OFFER_LUCKY_KEY.to_string(), lucky.into())]));
         let offer = delay(DelayArgs {
             at: DelayAt {
@@ -68,7 +64,7 @@ pub fn trade_offer() -> Effect {
     })
 }
 
-/// R1845002: the step a trade offer's continuation names, or `None` for a step it never stores.
+/// R1845002: a step's hook.
 pub fn trade_offer_step(step: &str) -> Option<Hook> {
     match step {
         OFFER_STEP => Some(hook(|_ctx| vec![Effect::new("tradeOffer:offer", offer)])),
@@ -78,7 +74,7 @@ pub fn trade_offer_step(step: &str) -> Option<Hook> {
     }
 }
 
-/// The continuation of this run at `step`, under the offer's own hook.
+/// The continuation at `step`.
 fn step_resume(ctx: &EffectContext<'_>, step: &str) -> Resume {
     Resume {
         hook: TRADE_OFFER_HOOK.to_string(),
@@ -86,7 +82,7 @@ fn step_resume(ctx: &EffectContext<'_>, step: &str) -> Resume {
     }
 }
 
-/// A hand card as an option, as `choose_from_hand` offers one.
+/// A hand card as `choose_from_hand` offers it.
 fn hand_option(state: &GameState, card: &CardInstance) -> PromptOption {
     PromptOption {
         key: format!("instance:{}", card.id),
@@ -99,7 +95,7 @@ fn hand_option(state: &GameState, card: &CardInstance) -> PromptOption {
     }
 }
 
-/// The card the answer picked.
+/// The answer's card.
 fn chosen_id(ctx: &EffectContext<'_>) -> Option<String> {
     ctx.targets.iter().find_map(|pick| match pick {
         Selection::Instance { instance_id } => Some(instance_id.clone()),
@@ -107,14 +103,14 @@ fn chosen_id(ctx: &EffectContext<'_>) -> Option<String> {
     })
 }
 
-/// The card `id` names while it is in `player`'s hand.
+/// `id` while in `player`'s hand.
 fn in_hand_of(state: &GameState, id: &str, player: PlayerId) -> Option<CardInstance> {
     find_instance(state, id)
         .filter(|card| card.zone == Zone::Hand { player })
         .cloned()
 }
 
-/// Step 1: the offerer picks the card to give, while each hand holds one; otherwise nothing happens.
+/// Step 1: the offerer picks, if both hands hold a card.
 fn offer(ctx: &mut EffectContext<'_>) {
     let offerer = ctx.controller;
     let taker = opponent_of(offerer);
@@ -144,7 +140,7 @@ fn offer(ctx: &mut EffectContext<'_>) {
     );
 }
 
-/// Step 2: the picked card goes over, then the opponent Discovers one of their other hand cards.
+/// Step 2: give, then the opponent Discovers.
 fn give(ctx: &mut EffectContext<'_>) {
     let offerer = ctx.controller;
     let taker = opponent_of(offerer);
@@ -173,8 +169,8 @@ fn give(ctx: &mut EffectContext<'_>) {
         .map(|card| effective_cost(ctx.state, card, Default::default()))
         .collect();
     let indices: Vec<usize> = (0..pool.len()).collect();
-    // R50, R60: as `offer_instances` draws a Discover's options out of real instances; R1877001: Lucky
-    // draws them again and keeps the set whose cheapest card costs most, the earlier on a tie.
+    // R50, R60: options are real instances (`offer_instances`); R1877001: Lucky redraws, keeping the set
+    // whose cheapest costs most.
     let cheapest = |set: &[usize]| set.iter().map(|&i| costs[i]).min().unwrap_or(0);
     let offered = ctx.rng.lucky(
         lucky,
@@ -208,14 +204,14 @@ fn give(ctx: &mut EffectContext<'_>) {
             min: Some(1),
             max: Some(1),
             budget: None,
-            // B5 E18: the answer continues the offerer's sequence, so the card comes to their hand.
+            // B5 E18: the offerer's sequence.
             owner: Some(offerer),
             resume,
         },
     );
 }
 
-/// Step 3: the Discovered card goes to the offerer's hand.
+/// Step 3: to the offerer's hand.
 fn take(ctx: &mut EffectContext<'_>) {
     let offerer = ctx.controller;
     let taker = opponent_of(offerer);

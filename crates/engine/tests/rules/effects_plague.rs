@@ -1,8 +1,9 @@
-//! Plague Counters, extended (docs/classic-sets.md B5 E19, R471, R689): "Place N Plague Counters" is N
-//! placements all on the one permanent a single prompt names; "Place N on X" is one placement.
+//! Plague Counters (B5 E19, R471, R689): "Place N" is N placements on one permanent a single prompt names;
+//! "Place N on X" is one.
 
 use std::collections::BTreeSet;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::effects::counters;
@@ -28,7 +29,7 @@ use super::fixtures::generation::{
     Run, advance, answer, big_body, body, charger, crawler, dusting, frozen, hand_card, outbreak,
     plague_book, playing, quiet_trap, refusal, replayed, scatter, slime, toxins,
 };
-use super::fixtures::harness::{events_json, put, slot};
+use super::fixtures::harness::{events_json, put, put_at, slot};
 use crate::rules::fixtures::harness::{live, matches_object};
 
 fn pick(card: &CardInstance) -> Selection {
@@ -42,7 +43,7 @@ fn run(sink: &mut EngineSink, effect: Effect, self_: Option<&CardInstance>, targ
         sink,
         self_,
         HookOptions {
-            controller: Some(PlayerId::P1),
+            controller: Some(P1),
             targets: Some(targets.iter().map(|card| pick(card)).collect()),
             ..Default::default()
         },
@@ -50,7 +51,7 @@ fn run(sink: &mut EngineSink, effect: Effect, self_: Option<&CardInstance>, targ
     (effect.apply)(&mut ctx);
 }
 
-/// The Plague Counter changes in `events`: `{ id, value, placed? }`.
+/// Plague Counter changes in `events`: `{ id, value, placed? }`.
 fn placements(events: &[GameEvent]) -> Vec<Value> {
     events
         .iter()
@@ -82,24 +83,9 @@ struct Board {
 
 fn board(seed: &str) -> Board {
     let mut started = playing(seed);
-    let mine = put(
-        &mut started.state,
-        &body.id,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
-    let theirs = put(
-        &mut started.state,
-        &big_body.id,
-        slot(PlayerId::P2, Row::Units, 2),
-        json!({}),
-    );
-    let trap = put(
-        &mut started.state,
-        &quiet_trap.id,
-        slot(PlayerId::P2, Row::Backrow, 3),
-        json!({}),
-    );
+    let mine = put_at(&mut started.state, &body.id, slot(P1, Row::Units, 1));
+    let theirs = put_at(&mut started.state, &big_body.id, slot(P2, Row::Units, 2));
+    let trap = put_at(&mut started.state, &quiet_trap.id, slot(P2, Row::Backrow, 3));
     Board {
         run: started,
         mine,
@@ -142,7 +128,7 @@ fn thaw(state: &GameState) -> GameState {
     serde_json::from_value(serde_json::to_value(state).expect("a state serializes")).expect("a state parses")
 }
 
-/// A sink over `state`, the rng at the state's cursor; the cursor is never written back.
+/// A sink over `state`, rng from its cursor, never written back.
 macro_rules! sink_for {
     ($sink:ident, $state:expr) => {
         let mut rng = Rng::new(&$state.seed, $state.rng_cursor);
@@ -163,15 +149,15 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
             theirs,
             trap,
         } = board("plague-prompts");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
-        let enemy_before = hero_health(&run.state, PlayerId::P2);
+        let enemy_before = hero_health(&run.state, P2);
 
         run = advance(&run, play(&book));
         let first = run.state.pending.clone();
-        assert_eq!(first.as_ref().map(|p| p.player_id), Some(PlayerId::P1));
+        assert_eq!(first.as_ref().map(|p| p.player_id), Some(P1));
         assert_eq!(first.as_ref().map(|p| p.kind), Some(PromptKind::Target));
-        // R68's order, the placer's side first: p1's unit, then p2's unit, then p2's face-down trap.
+        // R68: placer's side first: p1's unit, p2's unit, p2's face-down trap.
         assert_eq!(
             first.map(|p| p
                 .options
@@ -180,15 +166,15 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 .collect::<Vec<_>>()),
             Some(vec![pick(&mine), pick(&theirs), pick(&trap)])
         );
-        // The rest of the Cry waits for the placements (R113).
-        assert_eq!(hero_health(&run.state, PlayerId::P2), enemy_before);
+        // The Cry's rest waits (R113).
+        assert_eq!(hero_health(&run.state, P2), enemy_before);
 
         run = answer(&run, pick(&trap), None);
-        // `reduce` works on a copy, so the card is read back out of the state the answer returned.
+        // `reduce` works on a copy: read the card from the answer's state.
         let trap_now = run.state.players.p2.backrow[2].clone().expect("the trap");
         assert_eq!(plague_on(&trap_now), 2);
         assert!(run.state.pending.is_none());
-        assert_eq!(hero_health(&run.state, PlayerId::P2), enemy_before - 1);
+        assert_eq!(hero_health(&run.state, P2), enemy_before - 1);
 
         let events = last_events(&run.state, 2);
         assert_eq!(
@@ -205,14 +191,14 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
             theirs,
             ..
         } = board("plague-json");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         find_instance_mut(&mut start.state, &book.id)
             .expect("the book")
             .radiant = true;
         let mut run = frozen(&start);
         run = advance(&run, play(&book));
 
-        // Paused on the one prompt, the Spell's damage parked behind it (R113).
+        // One prompt, the Spell's damage parked behind it (R113).
         let paused = run.state.clone();
         let round = thaw(&paused);
         assert_eq!(round, paused);
@@ -237,20 +223,20 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         );
         assert_eq!(hash_state(&from_json.state), hash_state(&live_run.state));
         assert_eq!(hash_state(&replayed(&live_run)), hash_state(&live_run.state));
-        assert_eq!(top_of(&live_run.state, PlayerId::P2, 2).map(plague_on), Some(3));
-        assert_eq!(top_of(&live_run.state, PlayerId::P1, 1).map(plague_on), Some(0));
+        assert_eq!(top_of(&live_run.state, P2, 2).map(plague_on), Some(3));
+        assert_eq!(top_of(&live_run.state, P1, 1).map(plague_on), Some(0));
     }
 
     #[test]
     fn r471_with_no_permanent_on_the_field_nothing_is_asked_and_the_rest_of_the_list_resolves_at_once() {
         let mut start = playing("plague-empty");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
-        let before = hero_health(&run.state, PlayerId::P2);
+        let before = hero_health(&run.state, P2);
         let cursor = run.state.rng_cursor;
         run = advance(&run, play(&book));
         assert!(run.state.pending.is_none());
-        assert_eq!(hero_health(&run.state, PlayerId::P2), before - 1);
+        assert_eq!(hero_health(&run.state, P2), before - 1);
         // R129: a placement with nowhere to go draws nothing.
         assert_eq!(run.state.rng_cursor, cursor);
     }
@@ -260,8 +246,8 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         let Board {
             run: mut start, mine, ..
         } = board("plague-refused");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
-        let in_hand = hand_card(&mut start.state, &body.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
+        let in_hand = hand_card(&mut start.state, &body.id, P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&book));
         let pending = run.state.pending.clone().expect("expected a prompt");
@@ -285,15 +271,15 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         let Board {
             run: mut start, trap, ..
         } = board("plague-view");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&book));
 
         assert_eq!(
-            view_json(&run.state, PlayerId::P2)["pending"],
+            view_json(&run.state, P2)["pending"],
             json!({ "forYou": false, "pendingFor": "p1" })
         );
-        let mine = view_json(&run.state, PlayerId::P1)["pending"].clone();
+        let mine = view_json(&run.state, P1)["pending"].clone();
         assert_eq!(mine["forYou"], json!(true), "expected p1's own prompt");
         let trap_option = mine["options"]
             .as_array()
@@ -309,7 +295,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 "key": format!("instance:{}", trap.id),
                 "label": HIDDEN_OPTION_LABEL,
                 "instanceId": trap.id,
-                // R821000: its zone is public, so the option names it too.
+                // R821000: its zone is public, so the option names it.
                 "player": "p2",
                 "row": "backrow",
                 "lane": 3,
@@ -318,9 +304,8 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
         assert!(!mine.to_string().contains(&quiet_trap.id));
 
         run = answer(&run, pick(&trap), None);
-        // The event names the trap to its controller and hides it from the placer (R97); the count on the
-        // card's back is public to both (R471).
-        let placer_events: Vec<Value> = view_json(&run.state, PlayerId::P1)["events"]
+        // Only the trap's controller sees its name (R97); its count is public (R471).
+        let placer_events: Vec<Value> = view_json(&run.state, P1)["events"]
             .as_array()
             .map(|events| {
                 events
@@ -330,7 +315,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                     .collect()
             })
             .unwrap_or_default();
-        let owner_events: Vec<Value> = view_json(&run.state, PlayerId::P2)["events"]
+        let owner_events: Vec<Value> = view_json(&run.state, P2)["events"]
             .as_array()
             .map(|events| {
                 events
@@ -349,10 +334,10 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
             &json!({ "instanceId": trap.id, "value": 2, "placed": 1 })
         ));
         assert_eq!(
-            view_json(&run.state, PlayerId::P1)["opponent"]["backrow"][2],
+            view_json(&run.state, P1)["opponent"]["backrow"][2],
             json!({ "faceDown": true, "cost": 1, "plague": 2 })
         );
-        let owner_zone = view_json(&run.state, PlayerId::P2)["you"]["backrow"][2].clone();
+        let owner_zone = view_json(&run.state, P2)["you"]["backrow"][2].clone();
         assert!(matches_object(
             &owner_zone,
             &json!({ "faceDown": false, "counters": { "plague": 2 } })
@@ -367,11 +352,11 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
             trap,
             ..
         } = board("plague-zone");
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&book));
 
-        let mine = view_json(&run.state, PlayerId::P1)["pending"].clone();
+        let mine = view_json(&run.state, P1)["pending"].clone();
         let option_of = |id: &str| -> Value {
             mine["options"]
                 .as_array()
@@ -379,7 +364,7 @@ mod r471_r689_e19_place_n_plague_counters_one_prompt_naming_the_single_target {
                 .cloned()
                 .unwrap_or(Value::Null)
         };
-        // The back's place is on the board for both players; its identity is not.
+        // Both see the back's place, not its identity.
         let hidden = option_of(&trap.id);
         assert_eq!(hidden["player"], json!("p2"));
         assert_eq!(hidden["row"], json!("backrow"));
@@ -404,41 +389,39 @@ mod e19_a_placement_prompt_held_by_the_player_who_is_not_taking_the_turn {
     use super::*;
 
     #[test]
-    fn r471_the_placer_is_the_placing_cards_controller_whose_prompt_it_is_on_either_players_turn_c_90s_reward_d()
+    fn r471_r5762000_the_placer_is_the_placing_cards_controller_whose_prompt_it_is_on_either_players_turn_c_90s_reward_d()
      {
         let Board {
-            run: mut start,
-            theirs,
-            ..
+            run: mut start, mine, ..
         } = board("plague-off-turn");
         {
-            // p2's card places on p1's turn: the prompt is p2's, and p1 cannot answer it.
+            // p2's card places on p1's turn: the prompt is p2's alone.
             sink_for!(sink, start.state);
             let mut ctx = make_context(
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P2),
+                    controller: Some(P2),
                     ..Default::default()
                 },
             );
             (place_plague_tokens(json_as(json!({ "count": 1, "amount": 2 }))).apply)(&mut ctx);
         }
-        assert_eq!(start.state.active, PlayerId::P1);
-        assert_eq!(
-            start.state.pending.as_ref().map(|p| p.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(start.state.active, P1);
+        assert_eq!(start.state.pending.as_ref().map(|p| p.player_id), Some(P2));
         let mut run1 = frozen(&start);
         let pending = run1.state.pending.clone().expect("a prompt");
+        // R5762000: a placement names no aim, so p2's off-turn pick keeps p1's side.
+        let keys: Vec<String> = pending.options.iter().map(|option| option.key.clone()).collect();
+        assert_eq!(keys, vec![format!("instance:{}", mine.id)]);
         let refused = refusal(
             &run1,
-            json!({ "type": "answer", "choiceId": pending.id, "selection": [pick(&theirs)], "playerId": "p1" }),
+            json!({ "type": "answer", "choiceId": pending.id, "selection": [pick(&mine)], "playerId": "p1" }),
         );
         assert!(refused.is_some_and(|error| error.contains("other player")));
-        run1 = answer(&run1, pick(&theirs), Some(PlayerId::P2));
+        run1 = answer(&run1, pick(&mine), Some(P2));
         assert!(run1.state.pending.is_none());
-        assert_eq!(top_of(&run1.state, PlayerId::P2, 2).map(plague_on), Some(2));
+        assert_eq!(top_of(&run1.state, P1, 1).map(plague_on), Some(2));
         assert_eq!(hash_state(&replayed(&run1)), hash_state(&run1.state));
     }
 }
@@ -453,8 +436,8 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
             theirs,
             ..
         } = board("plague-outbreak");
-        let spell = hand_card(&mut start.state, &outbreak.id, PlayerId::P1);
-        let radiant = hand_card(&mut start.state, &outbreak.id, PlayerId::P1);
+        let spell = hand_card(&mut start.state, &outbreak.id, P1);
+        let radiant = hand_card(&mut start.state, &outbreak.id, P1);
         find_instance_mut(&mut start.state, &radiant.id)
             .expect("the radiant spell")
             .radiant = true;
@@ -476,11 +459,11 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_a_placement_multiplier_on_the_card_receiving_it_doubled_tripled_on_its_radiant_face() {
         let Board { run: mut start, .. } = board("plague-slime");
         let state = &mut start.state;
-        let base = put(state, &slime.id, slot(PlayerId::P1, Row::Units, 3), json!({}));
+        let base = put_at(state, &slime.id, slot(P1, Row::Units, 3));
         let radiant = put(
             state,
             &slime.id,
-            slot(PlayerId::P1, Row::Units, 4),
+            slot(P1, Row::Units, 4),
             json!({ "radiant": true }),
         );
         sink_for!(sink, *state);
@@ -515,7 +498,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
             ]
         );
 
-        // A Vanilla slime carries no text, so nothing multiplies (§6.3 Vanilla).
+        // A Vanilla slime has no text: nothing multiplies (§6.3 Vanilla).
         find_instance_mut(&mut *sink.state, &base.id)
             .expect("the slime")
             .vanilla = true;
@@ -529,8 +512,8 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_a_fused_cards_multipliers_multiply_a_slime_fused_onto_a_slime_quadruples() {
         let Board { run: mut start, .. } = board("plague-fused-slime");
         let state = &mut start.state;
-        let kept = put(state, &slime.id, slot(PlayerId::P1, Row::Units, 3), json!({}));
-        let other = put(state, &slime.id, slot(PlayerId::P1, Row::Units, 4), json!({}));
+        let kept = put_at(state, &slime.id, slot(P1, Row::Units, 3));
+        let other = put_at(state, &slime.id, slot(P1, Row::Units, 4));
         sink_for!(sink, *state);
         let fused = fuse(
             &mut sink,
@@ -549,33 +532,27 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     #[test]
     fn r471_whenever_plague_counters_are_placed_on_this_answers_once_per_placement_never_a_removal() {
         let Board { run: mut start, .. } = board("plague-crawler");
-        let worm = put(
-            &mut start.state,
-            &crawler.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
-        let spell = hand_card(&mut start.state, &outbreak.id, PlayerId::P1);
+        let worm = put_at(&mut start.state, &crawler.id, slot(P1, Row::Units, 3));
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
+        let spell = hand_card(&mut start.state, &outbreak.id, P1);
         find_instance_mut(&mut start.state, &spell.id)
             .expect("the spell")
             .radiant = true;
         let mut run = frozen(&start);
-        let before = hero_health(&run.state, PlayerId::P2);
+        let before = hero_health(&run.state, P2);
 
         // One placement of 2: one answer.
         run = advance(&run, play_on(&spell, &worm));
-        assert_eq!(hero_health(&run.state, PlayerId::P2), before - 1);
+        assert_eq!(hero_health(&run.state, P2), before - 1);
 
-        // Two placements on it: one answer (R689); all three triggers still wait for the whole effect and
-        // the Spell (R59, R68), so the health lands where two answers put it.
+        // Two placements, one answer (R689); triggers wait for the effect and Spell (R59, R68).
         run = advance(&run, play(&book));
         run = answer(&run, pick(&worm), None);
         assert!(run.state.pending.is_none());
-        assert_eq!(hero_health(&run.state, PlayerId::P2), before - 1 - 1 - 2);
+        assert_eq!(hero_health(&run.state, P2), before - 1 - 1 - 2);
 
         // Taking tokens off is no placement.
-        let live_worm = top_of(&run.state, PlayerId::P1, 3).cloned().expect("the crawler");
+        let live_worm = top_of(&run.state, P1, 3).cloned().expect("the crawler");
         sink_for!(sink, run.state);
         assert_eq!(remove_plague(&mut sink, &live_worm, 1), 1);
         assert_eq!(placements(&*sink.events), vec![placement(&live_worm.id, 3, None)]);
@@ -585,12 +562,7 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
     fn r471_every_gain_is_a_placement_core_91s_plus_1_plague_counter_plague_reports_placed_and_is_multiplied()
     {
         let Board { run: mut start, .. } = board("plague-gain");
-        let on_slime = put(
-            &mut start.state,
-            &slime.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let on_slime = put_at(&mut start.state, &slime.id, slot(P1, Row::Units, 3));
         sink_for!(sink, start.state);
         run(
             &mut sink,
@@ -620,19 +592,14 @@ mod r471_e19_one_placement_multipliers_and_the_placed_trigger {
             run: mut start, mine, ..
         } = board("plague-off-field");
         let state = &mut start.state;
-        let in_hand = hand_card(state, &body.id, PlayerId::P1);
-        // A Stack card played on p1's lane 1, so `mine` lies dormant under it.
-        let mut top = new_instance(
-            state,
-            &big_body.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let in_hand = hand_card(state, &body.id, P1);
+        // A Stack card on p1's lane 1: `mine` lies dormant under it.
+        let mut top = new_instance(state, &big_body.id, P1, Zone::Hand { player: P1 });
         assert!(
             place_on_field(
                 state,
                 &mut top,
-                slot(PlayerId::P1, Row::Units, 1),
+                slot(P1, Row::Units, 1),
                 PlaceOnFieldOptions { stack: Some(true) }
             ),
             "expected a pile"
@@ -662,7 +629,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
             theirs,
             trap,
         } = board("plague-each");
-        let spell = hand_card(&mut start.state, &dusting.id, PlayerId::P1);
+        let spell = hand_card(&mut start.state, &dusting.id, P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&spell));
         let events = last_events(&run.state, 1);
@@ -675,7 +642,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
             ]
         );
         assert_eq!(plague_on_field(&run.state, None::<PlayerId>), 3);
-        assert_eq!(plague_on_field(&run.state, Some(PlayerId::P2)), 2);
+        assert_eq!(plague_on_field(&run.state, Some(P2)), 2);
     }
 
     #[test]
@@ -687,12 +654,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
             theirs,
             ..
         } = board("plague-random");
-        let third = put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        let third = put_at(&mut start.state, &body.id, slot(P2, Row::Units, 4));
         {
             sink_for!(sink, start.state);
             run(
@@ -714,12 +676,7 @@ mod e19_placements_over_a_scope_at_random_and_removals {
         }
 
         let mut lone = playing("plague-random-lone");
-        let only = put(
-            &mut lone.state,
-            &body.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let only = put_at(&mut lone.state, &body.id, slot(P2, Row::Units, 1));
         {
             sink_for!(lone_sink, lone.state);
             run(
@@ -750,13 +707,8 @@ mod e19_placements_over_a_scope_at_random_and_removals {
     #[test]
     fn r471_a_random_placement_played_as_a_spell_replays_the_same_picks() {
         let Board { run: mut start, .. } = board("plague-random-replay");
-        put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
-        let spell = hand_card(&mut start.state, &scatter.id, PlayerId::P1);
+        put_at(&mut start.state, &body.id, slot(P2, Row::Units, 4));
+        let spell = hand_card(&mut start.state, &scatter.id, P1);
         let mut run = frozen(&start);
         run = advance(&run, play(&spell));
         assert_eq!(hash_state(&replayed(&run)), hash_state(&run.state));
@@ -807,28 +759,18 @@ mod e19_stats_per_token_auras_and_self_layers {
             theirs,
             ..
         } = board("plague-aura");
-        put(
-            &mut start.state,
-            &toxins.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        ); // 1/1
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        put_at(&mut start.state, &toxins.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut start.state, &body.id, slot(P2, Row::Units, 4)); // 1/1
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
 
         run = advance(&run, play(&book));
         run = answer(&run, pick(&mine), None);
         assert!(run.state.pending.is_none());
-        let ally = top_of(&run.state, PlayerId::P1, 1).expect("the ally");
+        let ally = top_of(&run.state, P1, 1).expect("the ally");
         let view = unit_view(&run.state, ally);
         assert_eq!((view.attack, view.max_health), (3, 3));
-        let enemy = top_of(&run.state, PlayerId::P2, 2).expect("the enemy");
+        let enemy = top_of(&run.state, P2, 2).expect("the enemy");
         assert_eq!(theirs.id, enemy.id);
         let view = unit_view(&run.state, enemy);
         assert_eq!((view.attack, view.max_health), (3, 5));
@@ -837,24 +779,14 @@ mod e19_stats_per_token_auras_and_self_layers {
     #[test]
     fn r689_a_minus_x_minus_x_from_the_placements_kills_at_the_state_check_after_the_whole_effect() {
         let Board { run: mut start, .. } = board("plague-aura-death");
-        put(
-            &mut start.state,
-            &toxins.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let frail = put(
-            &mut start.state,
-            &body.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        ); // 1/1
-        let book = hand_card(&mut start.state, &plague_book.id, PlayerId::P1);
+        put_at(&mut start.state, &toxins.id, slot(P1, Row::Backrow, 1));
+        let frail = put_at(&mut start.state, &body.id, slot(P2, Row::Units, 4)); // 1/1
+        let book = hand_card(&mut start.state, &plague_book.id, P1);
         let mut run = frozen(&start);
 
         run = advance(&run, play(&book));
         run = answer(&run, pick(&frail), None);
-        // Both placements landed before any state check, so the 1/1 is gone only now that the effect ended.
+        // Both land before any state check: the 1/1 goes once the effect ends.
         assert!(run.state.pending.is_none());
         assert!(run.state.players.p2.units[3].is_none());
         assert_eq!(
@@ -869,12 +801,7 @@ mod e19_stats_per_token_auras_and_self_layers {
     #[test]
     fn r471_a_self_layer_reads_the_cards_own_tokens_classic_69_plus_2_attack_per_token() {
         let Board { run: mut start, .. } = board("plague-self-layer");
-        let unit = put(
-            &mut start.state,
-            &charger.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let unit = put_at(&mut start.state, &charger.id, slot(P1, Row::Units, 3));
         assert_eq!(unit_view(&start.state, &live(&start.state, &unit.id)).attack, 4);
         {
             sink_for!(sink, start.state);
@@ -890,12 +817,7 @@ mod e19_tokens_spent_as_mana_the_removal_the_play_pipeline_pays_with {
     #[test]
     fn r471_remove_plague_is_the_one_way_tokens_come_off_a_card_and_place_plague_on_the_one_way_they_go_on() {
         let Board { run: mut start, .. } = board("plague-payment");
-        let field = put(
-            &mut start.state,
-            &toxins.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let field = put_at(&mut start.state, &toxins.id, slot(P1, Row::Backrow, 2));
         sink_for!(sink, start.state);
         run(
             &mut sink,
@@ -951,7 +873,7 @@ mod r452_e19_placements_under_a_random_cast_b5_e12 {
         assert!(sink.state.pending.is_none());
         assert!(events_json(&*sink.events, "promptOpened").is_empty());
         assert_eq!(placements(&*sink.events).len(), 2);
-        assert_eq!(hero_health(&*sink.state, PlayerId::P2), 29);
+        assert_eq!(hero_health(&*sink.state, P2), 29);
     }
 
     #[test]

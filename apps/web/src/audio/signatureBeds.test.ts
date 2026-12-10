@@ -1,6 +1,4 @@
-// R3389000: each signature's sound bed (signatureBeds.ts): a short sequence of the existing `sfx.ts`
-// recipes, its card's own, laid across the entry its card makes its entrance in and sent as that entry
-// starts (director.ts), beside the card's intro sting and its events' own sounds.
+// R3389000: each signature's own bed (signatureBeds.ts), laid across its entrance entry and sent as it starts.
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent } from "@jackioh/shared";
@@ -95,7 +93,7 @@ describe("R3389000 a signature's sound bed", () => {
       director.onEntryStart(entrance);
       const sent = sink.sent.slice(from);
       const bed = (SIGNATURE_BEDS[defId] ?? []).map((step) => ({ id: step.id, delayMs: Math.round(step.at * entrance.durationMs) }));
-      // Every step of its bed is sent as the entry starts, at its share of the entry, beside its events' own sounds.
+      // Every step is sent as the entry starts, at its share, beside the events' own sounds.
       for (const step of bed) expect(sent, defId).toContainEqual(step);
       director.onIdle();
     }

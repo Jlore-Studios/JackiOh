@@ -1,27 +1,20 @@
-//! SPEC §8.12 S+ #101 A Wee Whelp (Unit, Swarm 2/1 → 4/2, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Evolves after this destroys a Unit.
-//!            Evolve: Gain +8/+8."
-//!   Radiant: "Evolves after this destroys a Unit.
-//!            Evolve: Gain +16/+16."
-//!
-//! "Evolves after this destroys a Unit" is the card's own `destroyed` trigger, the one whose killer is
-//! this card (R42), evolving itself (R3536001): an attack's kill or a defending kill, Cleave and Poisonous
-//! kills included. "After" is R2396000's timing: it answers only for a card still on the field, so a Whelp
-//! that trades itself away in the same combat evolves nothing (a "Whenever" would, `even_if_gone`). The
-//! Evolve text runs once (R3536000): a permanent `buff` of its own, as S+ #2 Lone Drifter's, the declared
-//! `buff` on the base face and `buff2` on the Radiant (the faces print different numbers, so each reads its
-//! own key, R1748003); the buffs it had stay and the damage it took stays taken. R78's reset takes the buff
-//! off as it leaves the field. Until issue #4783 (Stinkyscape+ Balance Changes VIII) it was a 1/1 (Radiant
-//! 2/2) whose Evolve set its stats to 10/10 (Radiant 20/20), which `script_v0_6_13h` keeps (R767000).
+//! SPEC §8.12 S+ #101 A Wee Whelp (R1420, R3535000).
+//! Its own `destroyed` trigger whose killer is this card (R42), evolving itself (R3536001): an attack's or a
+//! defending kill, Cleave and Poisonous kills included. "After" is R2396000's timing: it answers only for a
+//! card still on the field, so a Whelp that trades itself away in the same combat evolves nothing (a
+//! "Whenever" would, `even_if_gone`). The Evolve text runs once (R3536000): a permanent `buff` of its own, as
+//! S+ #2 Lone Drifter's, the declared `buff` on the base face and `buff2` on the Radiant (R1748003); buffs it
+//! had stay and damage taken stays taken. R78's reset takes the buff off as it leaves the field.
+//! `script_v0_6_13h` keeps the older Evolve, which set stats to 10/10 (Radiant 20/20) (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-101";
 
-/// v0.6.13h's "Set stats to 10/10": the base face's Attack and Health.
+/// v0.6.13h's base Attack and Health.
 const KEPT_BASE_SET: i32 = 10;
 
-/// v0.6.13h's "Set stats to 20/20": the Radiant face's.
+/// v0.6.13h's Radiant face's.
 const KEPT_RADIANT_SET: i32 = 20;
 
 /// R3536001, R2396000: the trigger of a kill whose killer is this card, for a card still on the field.
@@ -42,7 +35,6 @@ fn evolves_after_it_destroys_a_unit() -> TriggerDef {
     })
 }
 
-/// "Evolve: Gain +N/+N": the face's own declared number, `key`.
 fn gain(key: &'static str) -> Hook {
     hook(move |ctx| {
         let amount = param(ctx, key);
@@ -69,8 +61,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// v0.6.13h's "Evolve: Set stats to N/N": `set_stats` on this card, layer 1, so its buffs and the stat
-/// half of its tuning go and its damage is healed (R2198000, §10.4).
+/// v0.6.13h's Evolve: `set_stats` on this card, layer 1, so its buffs and the stat half of its tuning go
+/// and its damage is healed (R2198000, §10.4).
 fn kept_set_to(stats: i32) -> Hook {
     hook(move |_ctx| {
         vec![set_stats(json_as(json!({
@@ -81,9 +73,7 @@ fn kept_set_to(stats: i32) -> Hook {
     })
 }
 
-/// R767000: the script through v0.6.13h, before issue #4783 (Stinkyscape+ Balance Changes VIII): its
-/// Evolve set its stats to 10/10 (Radiant 20/20), literals rather than params, kept so the replays of
-/// those versions fold as they were played.
+/// R767000: replays through v0.6.13h, whose Evolve set stats to 10/10 (Radiant 20/20) as literals.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
         base: Script {
@@ -99,16 +89,11 @@ pub fn script_v0_6_13h() -> CardScripts {
     }
 }
 
-// S+ #101 A Wee Whelp — SPEC §8.12 row 101.
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_13h};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FRAGILE: &str = "stand-in (1) 0/1";
     const EQUAL: &str = "stand-in (1) 1/1";
     const WALL: &str = "stand-in (1) 0/3";
@@ -201,6 +186,31 @@ mod tests {
             assert_eq!(evolved_events(&s), 1);
             s.expect_stats(&whelp, json!({ "attack": 10, "health": 9 }));
         }
+
+        /// R42: the killer must be this card; an ally's kill beside it evolves nothing, on either face.
+        #[test]
+        fn an_allys_kill_does_not_evolve_it() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [VANILLA],
+                        "field": [{ "def": ID, "radiant": radiant }, VANILLA],
+                        "library": crate::filler(4),
+                    },
+                    "p2": { "hand": [VANILLA], "field": [FRAGILE], "library": crate::filler(4) },
+                }));
+                let whelp = s.unit_at(P1, 1);
+                let ally = s.unit_at(P1, 2);
+                let foe = s.unit_at(P2, 1);
+                s.attack(&ally, &foe);
+                s.expect_in_zone(&foe, "graveyard");
+                assert_ne!(s.card(&whelp).evolved, Some(true), "radiant {radiant}");
+                let (attack, health) = if radiant { (4, 2) } else { (2, 1) };
+                s.expect_stats(&whelp, json!({ "attack": attack, "health": health }));
+                assert_eq!(evolved_events(&s), 0, "radiant {radiant}");
+            }
+        }
     }
 
     mod radiant {
@@ -241,7 +251,7 @@ mod tests {
         }
     }
 
-    /// R767000: the script kept for v0.6.13h, its Evolve setting the stats to 10/10 (Radiant 20/20).
+    /// R767000: the script kept for v0.6.13h.
     mod kept_v0_6_13h {
         use super::*;
 

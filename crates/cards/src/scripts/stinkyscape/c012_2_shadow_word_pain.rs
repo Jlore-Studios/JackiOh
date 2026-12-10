@@ -1,22 +1,16 @@
-//! S #12.2 Shadow Word Pain (SPEC §8.10 row S 12.2; §10.4, R703, R1867005): (0) Spell,
-//! Other-Origins, Token (printed Epic).
-//!   Base:    "Destroy a Unit with {attack} or less Attack." — 3.
-//!   Radiant: "Destroy a Unit with {attack} or less Attack, and the Units adjacent to it." — 3.
-//!
-//! Engine: the mirror of S #12.1 Shadow Word Death with a ceiling: a declared target, any Unit
-//! whose Attack, read through the layers (§10.4), is the declared number or less (R81) — the same
-//! `target_checks` shape with `<=`, the pick needed (R703). `destroy` on the chosen Unit. Radiant:
-//! `destroy_adjacent_to` as well, the Units beside it whatever their Attack (R59).
+//! S #12.2 Shadow Word Pain (SPEC §8.10 row S 12.2; §10.4, R703, R1867005).
+//! S #12.1's shape with a ceiling: a `target_checks` predicate read through the layers (§10.4) as the
+//! target is chosen (R81), the pick needed (R703); the Radiant face also `destroy_adjacent_to`, whatever
+//! their Attack (R59).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-012-2";
 
-/// The target Checks rule: a Unit with the declared Attack or less.
+/// The target Checks rule.
 const THRESHOLD: &str = "attackAtMost";
 
-/// R81: any Unit on either side, picked with the play — needed (R703), so with no Unit to choose
-/// the play is refused and `legalActions` never offers it.
+/// Needed (R703): with no Unit to choose the play is refused and `legalActions` never offers it.
 fn targets() -> Vec<TargetDecl> {
     let mut decl =
         TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"], "check": THRESHOLD }));
@@ -24,7 +18,7 @@ fn targets() -> Vec<TargetDecl> {
     vec![decl]
 }
 
-/// The declared Attack or less, through the layers.
+/// Through the layers.
 fn meets_threshold(args: TargetCheckArgs<'_>) -> bool {
     let Some(candidate) = args.candidate else {
         return false;
@@ -55,26 +49,23 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #12.2 Shadow Word Pain — SPEC §8.10 row S 12.2, BUILD M12 row S 12.2 (R1867005).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P2: PlayerId = PlayerId::P2;
 
     const PAIN: &str = "stinkyscape-012-2";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
+    const MENACE: &str = "core-019";
+    const ROCK: &str = "core-066"; // The Rock: Indestructible
+    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 Attack
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })
     }
 
-    /// This thread's script for `def_id`, for one test: after each card its controller's opponent
-    /// plays, it gains `attack` Attack (a negative one lowers it), before that card resolves (§10.5).
+    /// For one test: it gains `attack` Attack after each card its controller's opponent plays, before that
+    /// card resolves (§10.5).
     fn moves_on_enemy_plays(def_id: &str, attack: i32) {
         let moves = TriggerDef::new("swd-moves", &[GameEventType::CardPlayed], move |ctx, event| match event {
             GameEvent::CardPlayed { player, .. } if *player != ctx.controller => vec![effects::buff(json_as(
@@ -101,6 +92,32 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r46_an_indestructible_unit_survives() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [PAIN, FILLER] },
+                "p2": { "hand": [FILLER], "field": [{ "def": ROCK, "statsOverride": stats_override(3, 10) }] },
+            }));
+            let survivor = s.unit_at(P2, 1);
+            s.play(PAIN, json!({ "targets": pick::instance(&survivor) }));
+            s.expect_in_zone(&survivor, "field");
+        }
+
+        #[test]
+        fn r1867005_attack_an_aura_gives_counts() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [PAIN, FILLER] },
+                "p2": {
+                    "hand": [FILLER],
+                    "field": [{ "def": VANILLA, "statsOverride": stats_override(3, 4) }],
+                    "backrow": [WEAPONS],
+                },
+            }));
+            let target = s.unit_at(P2, 1);
+            s.expect_stats(&target, json!({ "attack": 4 }));
+            s.expect_refused(|s| s.play(PAIN, json!({ "targets": pick::instance(&target) })));
+        }
+
+        #[test]
         fn r1867005_destroys_a_unit_with_3_attack_or_less_a_0_attack_one_included() {
             let mut s = scenario(json!({
                 "p1": { "hand": [PAIN, PAIN, FILLER] },
@@ -124,8 +141,7 @@ mod tests {
             s.expect_in_zone(&three, "graveyard");
         }
 
-        /// R1867005, R1868000: the limit is checked with the play and not again as the Spell resolves,
-        /// so a target raised from 3 Attack to 5 between the two still dies.
+        /// R1868000: the limit is checked with the play, not as the Spell resolves.
         #[test]
         fn r1867005_a_target_raised_past_the_limit_after_the_pick_still_dies() {
             let mut s = scenario(json!({

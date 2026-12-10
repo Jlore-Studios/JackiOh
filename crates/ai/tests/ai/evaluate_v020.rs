@@ -11,12 +11,12 @@ use jackioh_engine::testkit::{
 
 use super::support::{AI, HUMAN, clone, register_cards, scenario};
 
-const TESLA: &str = "classic-005"; // Field Trap (2), Animated, its unit face 1/4 Lifesteal
+const TESLA: &str = "classic-005"; // Field Trap (2), Animated, unit face 1/4 Lifesteal
 const FROSTSPATULA: &str = "classicplus-012-8"; // Field Spell token (2), Animated on your turn, 10/3 Rush
-const SAME_COST_TRAP: &str = "classic-052"; // Final Gambit: a Trap (2) with no unit face (Unlicensed Experimentation costs 3 since issue #3136)
+const SAME_COST_TRAP: &str = "classic-052"; // Final Gambit: a Trap (2) with no unit face
 const SOLARIUS: &str = "classicplus-038"; // Unit 3/2, Spell Damage +2 (Radiant +4)
 const TOP_LOSER: &str = "classicplus-019-1"; // Unit token; only its Radiant face prints Immune to Spells
-const VANILLA: &str = "core-008"; // Mr. Vanilla, 4/4, no keywords
+const VANILLA: &str = "core-008";
 
 /// A test-only 4/4 whose text bars it from attacking: E35's static flag, no keyword.
 const IDLE: &str = "ai-test-idle";
@@ -47,7 +47,7 @@ fn idle() -> Script {
     }
 }
 
-/// A token, so no deck, pool or determinization ever deals it; registered for this file only.
+/// A token, so no deck, pool or determinization deals it; registered for this file only.
 fn install_idle() {
     register_cards();
     let mut catalog = (*jackioh_cards::CATALOG).clone();
@@ -108,19 +108,16 @@ fn first_hand(state: &GameState) -> CardInstance {
         .expect("setup: nothing there")
 }
 
-/// A clone of `state` with `change` applied to it.
 fn changed(state: &GameState, change: impl FnOnce(&mut GameState)) -> GameState {
     let mut out = clone(state);
     change(&mut out);
     out
 }
 
-/// The state's copy of `card`, to change in place.
 fn live<'a>(state: &'a mut GameState, card: &CardInstance) -> &'a mut CardInstance {
     find_instance_mut(state, &card.id).expect("the card is in the state")
 }
 
-/// TS `giveBrittleCount(out, card, count)` on the state's copy of the card.
 fn give_brittle(out: &mut GameState, card: &CardInstance, count: i32) {
     let mut held = card.clone();
     give_brittle_count(out, &mut held, count);
@@ -135,7 +132,6 @@ fn worth(state: &GameState, unit: &CardInstance) -> f64 {
     unit_worth(state, unit, &AI_EVAL, Prices::NONE)
 }
 
-/// Jest's `toBeCloseTo(expected, digits)`: within half a unit of the last digit.
 fn assert_close(received: f64, expected: f64, digits: i32, label: &str) {
     assert!(
         (expected - received).abs() < 10f64.powi(-digits) / 2.0,
@@ -171,7 +167,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
             assert!(one < three, "{place}");
             assert!(three < eval(&base, AI), "{place}");
         }
-        // On the field the count is the unit's own: unit_worth carries it.
         let unit = |count: i32| {
             let out = changed(&base, |state| {
                 let card = first_unit(state, AI);
@@ -198,7 +193,7 @@ mod evaluate_patch_v0_2_0s_mechanics {
             assert_close(gain, AI_EVAL.animated_share * worth(&state, &card), 10, def_id);
             assert!(gain > 0.0, "{def_id}");
         }
-        // Tesla against a Trap of the same cost with no unit face: the same backrow value, plus the share.
+        // Tesla against a Trap of the same cost with no unit face: the same backrow value plus the share.
         let tesla = board(
             json!({ "p1": { "backrow": [TESLA], "hand": ["core-053"] }, "p2": { "hand": ["core-005"] } }),
         );
@@ -237,7 +232,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
         let tesla = first_unit(&state, AI);
         assert_eq!(tesla.def_id, TESLA);
         assert!(state.players.p1.backrow.iter().all(Option::is_none));
-        // The backrow term is gone with it: the share no longer moves the score.
         let mut no_share: EvalWeights = AI_EVAL;
         no_share.animated_share = 0.0;
         assert_eq!(
@@ -287,7 +281,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
             10,
             "radiant",
         );
-        // The base face prints no immunity.
         assert_eq!(worth(&state, base), unit_worth(&state, base, &none, Prices::NONE));
     }
 
@@ -310,7 +303,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
             "barred",
         );
 
-        // The same 4/4 with the "Can't attack" keyword instead: the same worth, the same threat.
         let keyworded = changed(&plain, |out| {
             let unit = first_unit(out, HUMAN);
             live(out, &unit).granted_keywords.push(Keyword::CantAttack);
@@ -326,7 +318,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
 
     #[test]
     fn b3_4_a_degrade_or_upgrade_on_the_field_reaches_the_evaluation_through_the_layers() {
-        // Mr. Vanilla 4/4 and Midrange Menace 9/9 Taunt on p1's field.
         let base = board(json!({ "p1": { "field": [VANILLA, "core-019"] }, "p2": { "hand": ["core-005"] } }));
         let tune = |change: &dyn Fn(&mut GameState, &CardInstance, &CardInstance)| {
             changed(&base, |out| {
@@ -402,7 +393,6 @@ mod evaluate_patch_v0_2_0s_mechanics {
             "cheaper",
         );
 
-        // A price floors at 0: Mr. Vanilla (1) two crystals cheaper is one crystal cheaper.
         let vanilla = |cost_mod: i32| {
             eval(
                 &board(
@@ -422,9 +412,9 @@ mod evaluate_patch_v0_2_0s_mechanics {
             )
         };
         assert_eq!(dividend(1), dividend(0));
-        // The opponent's hand is placeholders to the AI, so its cards' prices are no term; R5246000: but a crystal
-        // written on one dearer is a Nerf against its holder (`redact` zeroes a hidden card's `costMod`, R185, so a
-        // search sees only its line's own), and one written cheaper counts nothing.
+        // The opponent's hand is placeholders to the AI, so its prices are no term; but (R5246000) a crystal
+        // written on a dearer card is a Nerf against its holder (`redact` zeroes a hidden card's `costMod`,
+        // R185, so a search sees only its line's own); one written cheaper counts nothing.
         let enemy = |cost_mod: i32| {
             eval(
                 &board(

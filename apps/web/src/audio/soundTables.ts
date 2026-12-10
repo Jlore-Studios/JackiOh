@@ -1,12 +1,6 @@
-// Sound tables (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; #4130, R655, R631).
-//
-// `card-audio.json5` (the voices bank, the effects bank, every card's hooks, and the portraits' emote voices),
-// `voice-text.json` (the words those hooks and portraits speak), `voice-manifest.json` (rendered voice files),
-// `music-manifest.json` (rendered music files) and `music-cards.json` (card intros and stations) are imported
-// here and nowhere else in non-test source.
-//
-// This module is reached only via dynamic `import()` (through `soundTablesLoader.ts`) or in test files,
-// keeping json5 and ~100 KB gzipped of sound tables out of the initial page load.
+// Sound tables (docs/polish/2-sound.md; #4130, R655, R631): the only non-test importer of card-audio.json5,
+// voice-text.json, voice-manifest.json, music-manifest.json and music-cards.json. Reached only by dynamic
+// `import()` (soundTablesLoader.ts) or tests, keeping json5 and ~100 KB gzipped out of the initial load.
 
 import JSON5 from "json5";
 
@@ -14,7 +8,14 @@ import { VOICE_EMOTE_IDS } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
 
-import { CARD_HOOKS, CARD_HOOK_NAMES, HIDDEN_DEF_ID } from "./constants.ts";
+import {
+  CARD_HOOKS,
+  CARD_HOOK_NAMES,
+  HIDDEN_DEF_ID,
+  KOKORO_BLEND_TOTAL,
+  KOKORO_EXCLUDED_PACKS,
+  KOKORO_MIN_PACKS,
+} from "./constants.ts";
 import { SFX_ELEMENTS, SFX_IDS, SFX_TIMBRES } from "./sfx.ts";
 import type {
   CardAudioEntry,
@@ -25,6 +26,7 @@ import type {
   EmoteLineEntry,
   HookAssignment,
   HookEffect,
+  KokoroPersona,
   MusicCardEntry,
   MusicManifest,
   Persona,
@@ -102,15 +104,22 @@ const EFFECT_PITCH_RANGE = [0.25, 4] as const;
 /** `amount` as the recipes read it (types.ts SfxParams): a count, clamped by each recipe. */
 const EFFECT_AMOUNT_RANGE = [0, 100] as const;
 
+/** R5526000: Kokoro's speed, a multiplier of its own pace. */
+const KOKORO_SPEED_RANGE = [0.5, 2] as const;
+/** R5526000: a Kokoro-82M English voice pack (`af_heart`, `bm_george`). */
+const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
+const KOKORO_ACCENTS = ["us", "uk"] as const;
+
 const SAY_FIELDS = ["backend", "say", "rate", "pbas", "pmod", "web", "gain"] as const;
 const SAPI_FIELDS = ["backend", "voice", "rate", "semitones", "filter", "web", "gain"] as const;
+const KOKORO_FIELDS = ["backend", "blend", "accent", "speed", "semitones", "filter", "web", "gain"] as const;
 const EFFECT_FIELDS = ["sfx", "pitch", "gain", "params"] as const;
 const PARAM_FIELDS = ["amount", "mine", "timbre", "element", "mythic", "urgent", "release"] as const;
 const ASSIGNMENT_FIELDS = ["voice", "text", "lines", "effect"] as const;
 /** The file's sections, in the order it keeps them. */
 const SECTIONS = ["voices", "effects", "cards"] as const;
 
-/** https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md: Unit -> unit; Spell and Field Spell -> spell; Trap and Field Trap -> trap. */
+/** docs/polish/2-sound.md: Unit -> unit; Spell and Field Spell -> spell; Trap and Field Trap -> trap. */
 const KIND_OF_TYPE: Readonly<Record<string, CardKind>> = {
   Unit: "unit",
   Spell: "spell",
@@ -122,6 +131,22 @@ const KIND_OF_TYPE: Readonly<Record<string, CardKind>> = {
 /** What the parser needs of the catalog: each id's type. */
 export type CatalogTypes = Readonly<Record<string, { readonly type: string }>>;
 
+/** R5526000: a Kokoro blend: KOKORO_MIN_PACKS+ packs, none excluded, whole weights summing to KOKORO_BLEND_TOTAL. */
+function parseBlend(raw: unknown, path: string): Record<string, number> {
+  const o = record(raw, path);
+  const packs = Object.entries(o);
+  if (packs.length < KOKORO_MIN_PACKS) fail(path, `must blend at least ${KOKORO_MIN_PACKS} voice packs`);
+  let total = 0;
+  for (const [pack, weight] of packs) {
+    if (!KOKORO_PACK.test(pack)) fail(`${path}.${pack}`, "is not one of Kokoro's English voice packs");
+    if (KOKORO_EXCLUDED_PACKS.includes(pack)) fail(`${path}.${pack}`, "is excluded");
+    if (typeof weight !== "number" || !Number.isInteger(weight) || weight < 1) fail(`${path}.${pack}`, "must be a whole number from 1");
+    total += weight;
+  }
+  if (total !== KOKORO_BLEND_TOTAL) fail(path, `weights must sum to ${KOKORO_BLEND_TOTAL} (found ${total})`);
+  return { ...o } as Record<string, number>;
+}
+
 function parsePersona(raw: unknown, path: string): Persona {
   const o = record(raw, path);
   const rawWeb = record(o.web, `${path}.web`);
@@ -131,7 +156,20 @@ function parsePersona(raw: unknown, path: string): Persona {
     rate: numberIn(rawWeb.rate, `${path}.web.rate`, ...WEB_RATE_RANGE),
   };
   let persona: Persona;
-  if (o.backend === "sapi") {
+  if (o.backend === "kokoro") {
+    onlyFields(o, path, KOKORO_FIELDS);
+    if (typeof o.filter !== "string") fail(`${path}.filter`, "must be a string");
+    if (!(KOKORO_ACCENTS as readonly unknown[]).includes(o.accent)) fail(`${path}.accent`, 'must be "us" or "uk"');
+    persona = {
+      backend: "kokoro",
+      blend: parseBlend(o.blend, `${path}.blend`),
+      accent: o.accent as KokoroPersona["accent"],
+      speed: numberIn(o.speed, `${path}.speed`, ...KOKORO_SPEED_RANGE),
+      semitones: numberIn(o.semitones, `${path}.semitones`, ...SAPI_SEMITONE_RANGE),
+      filter: o.filter,
+      web,
+    };
+  } else if (o.backend === "sapi") {
     onlyFields(o, path, SAPI_FIELDS);
     if (typeof o.filter !== "string") fail(`${path}.filter`, "must be a string");
     persona = {
@@ -143,7 +181,7 @@ function parsePersona(raw: unknown, path: string): Persona {
       web,
     };
   } else {
-    if (o.backend !== undefined && o.backend !== "say") fail(`${path}.backend`, 'must be "say" or "sapi"');
+    if (o.backend !== undefined && o.backend !== "say") fail(`${path}.backend`, 'must be "say", "sapi" or "kokoro"');
     onlyFields(o, path, SAY_FIELDS);
     persona = {
       say: text(o.say, `${path}.say`),
@@ -277,9 +315,8 @@ function parseEmoteEntry(raw: unknown, path: string, voices: Record<string, Pers
 }
 
 /**
- * The parsed file, checked against `catalog`; throws Error("card-audio.json5: <path>: <problem>") on a shape
- * error. That every catalog card has its lines, and the word limits, the tests check (B33, B34). The
- * `emotes` section (R644) is optional, so a small test table without it still parses.
+ * The parsed file, checked against `catalog`; throws Error("card-audio.json5: <path>: <problem>"). Tests
+ * check coverage and word limits (B33, B34). `emotes` (R644) is optional, for small test tables.
  */
 export function parseCardAudio(raw: unknown, catalog: CatalogTypes): CardAudioTable {
   const root = record(raw, "(root)");
@@ -316,10 +353,7 @@ export function parseCardAudio(raw: unknown, catalog: CatalogTypes): CardAudioTa
 /** A JSON5 word: an identifier, a number or a literal (`true`, `Infinity`, `-0.5`, `1e3`). */
 const WORD = /[\w$+\-.]+/y;
 
-/**
- * The path of the first key written twice in one object, or null: JSON5.parse silently keeps the last,
- * so a second entry left by a merge would replace the first. `source` has already parsed, so it is well formed.
- */
+/** The first key written twice in one object, or null: JSON5.parse silently keeps the last (a bad merge). */
 function duplicateKeyPath(source: string): string | null {
   type Frame = { path: string; keys: Set<string> | null; key: string | null };
   const frames: Frame[] = [];
@@ -381,11 +415,9 @@ function duplicateKeyPath(source: string): string | null {
 }
 
 /**
- * R655, #2498: the raw table with its words filled in from `voiceText` (`voice-text.json`'s shape,
- * `{ cards: { <id>: { <hook>: <line>, trigger: [<line>, …] } }, emotes: { <portrait>: { <line id>: <line> } } }`):
- * each hook that names a voice gets its card's line as its `text` (a trigger its list as its `lines`), and
- * each portrait its five lines. Nothing else moves. Throws when the table writes a line itself, which is the
- * YAML's to write, when the YAML has a line no voice speaks, and when a voiced hook or a portrait has no lines.
+ * R655, #2498: the raw table with words filled in from `voiceText` (`voice-text.json`): each voiced hook's
+ * `text` (or `lines`) and each portrait's five lines. Throws when the table writes a line itself, a line has
+ * no voice, or a voiced hook or portrait has none.
  */
 export function withVoiceText(raw: unknown, voiceText: unknown): unknown {
   if (!isRecord(raw)) return raw;
@@ -417,7 +449,7 @@ export function withVoiceText(raw: unknown, voiceText: unknown): unknown {
         }
         if (!Object.hasOwn(own, hook)) failText(`${defId}.voice.${hook}`, `missing (${FILE} gives the hook a voice)`);
         const { voice, ...rest } = assignment;
-        // R5188000: a pool, written as a list, fills `lines`, as a trigger's always does (R1088).
+        // R5188000: a list fills `lines`, as a trigger's does (R1088).
         hooks[hook] = { voice, [hook === "trigger" || Array.isArray(own[hook]) ? "lines" : "text"]: own[hook], ...rest };
       }
       filled[defId] = hooks;
@@ -456,10 +488,7 @@ export function withVoiceText(raw: unknown, voiceText: unknown): unknown {
   return table;
 }
 
-/**
- * `parseCardAudio` of JSON5 text, its words filled in from `voiceText` when it is given (`withVoiceText`).
- * A syntax error or a key written twice in one object is reported with its line and column.
- */
+/** `parseCardAudio` of JSON5 text, with `voiceText` filled in if given; errors report line and column. */
 export function parseCardAudioText(source: string, catalog: CatalogTypes, voiceText?: unknown): CardAudioTable {
   let raw: unknown;
   try {

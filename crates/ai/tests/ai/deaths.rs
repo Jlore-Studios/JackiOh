@@ -1,36 +1,33 @@
-//! A unit's Death in the AI's evaluation (R2424000): at a decision's root the AI prices each Death it
-//! can read, on either field and among its own hand's Units (placed first), as its controller's
-//! evaluation after the sandbox's destroy less after its remove (R923003); `unit_worth` adds
-//! `AI_EVAL.death` of the price and `kill_worth` takes the whole of it off a kill. The frozen baseline
-//! reads no price, and a call not passed a decision's prices reads none.
+//! A unit's Death in the AI's evaluation (R2424000): at a decision's root the AI prices each Death it can
+//! read, on either field and among its own hand's Units (placed first), as its controller's evaluation
+//! after the sandbox's destroy less after its remove (R923003); `unit_worth` adds `AI_EVAL.death` of the
+//! price and `kill_worth` takes all of it off a kill. The frozen baseline and a call not passed a decision's
+//! prices read none.
 //!
-//! The cards: Trigor, whose Death summons a Trigor with this one's base stats +3/+3; Floodgates, whose
-//! Death destroys all your Units; Training Dummy, whose Death adds a random Radiant Training Grounds
-//! card to your hand; and Mr. Vanilla, a (1) 4/4 with no text.
+//! The cards: Trigor (Death summons a Trigor with this one's base stats +3/+3); Floodgates (Death destroys
+//! all your Units); Training Dummy (Death adds a random Radiant Training Grounds card to your hand); Mr.
+//! Vanilla, a (1) 4/4 with no text.
 //!
-//! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning
-//! one first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so
-//! a piece with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8
-//! Starship Piece whose one hook is a "When launched" only a Starship fires; and Hit Job, "Destroy a Unit".
+//! R2566000: a Starship Piece's death fuses a copy of it into its owner's Dormant Starship, summoning one
+//! first (R1852000), which counts as the unit it wakes as at `slumber_waiting_share` (R2380000), so a piece
+//! with no Death of its own is priced too, after every Death. The cards: After Burner, a (2) 4/8 Starship
+//! Piece whose one hook is a "When launched" only a Starship fires; S++ #27 Padding, a textless (0) 2/2
+//! piece; Hit Job, "Destroy a Unit".
 //!
-//! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI
-//! can read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand
-//! (set first), within the same budget; `material` adds `AI_EVAL.death` of the price outside the
-//! Brittle share, a crumble being a destroy. The cards: Bauble Bubble, a (1) Field Spell, "Brittle 1.
-//! Death: Add 2 Stockpiles to your hand. Each costs (0)"; Comet Crash, a (2) Field Spell, "Crater,
-//! Brittle 1. Death: Gain 3 random Stinkyscape Resources"; Job Application, a (1) Field Spell, a Quest
-//! whose Death resummons it at Stage 1; The Narcor Project, a (3) Field Spell whose Death pays only on a
-//! Brittle destroy (R1861001); and Sheepish and My Pawn, two (1) Traps.
+//! R2687000: a backrow card's Death is priced the same way, after the units: each backrow card the AI can
+//! read on either side (never a face-down enemy card, R185) and each Field Spell in its own hand (set
+//! first), within the same budget; `material` adds `AI_EVAL.death` of the price outside the Brittle share,
+//! a crumble being a destroy. The cards: Bauble Bubble, Comet Crash and Job Application (Field Spells, the
+//! last a Quest whose Death resummons it at Stage 1); The Narcor Project, a Field Spell whose Death pays only
+//! on a Brittle destroy (R1861001); Sheepish and My Pawn, two Traps.
 //!
-//! R4024000: a Death price is kept per controller, so each side's copy is probed and read on its own
-//! board: a Floodgates beside the AI's units costs the AI, the enemy's alone on its board costs the enemy
-//! nothing.
+//! R4024000: a Death price is kept per controller, so each side's copy is probed and read on its own board:
+//! a Floodgates beside the AI's units costs the AI, the enemy's alone on its board costs the enemy nothing.
 //!
 //! R5460000: a castable Spell in the AI's hand that would make its own cards Starship Pieces gets them
-//! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own, so a
-//! line that plays it counts what the pieces are worth. The cards: Kethspiracy, a (1) Spell, "Give every
-//! simple Human and Felinor card on your field, in your hand and in your deck Starship Piece" (Mr.
-//! Vanilla is a simple Human); and Stockpile, a (1) Spell that grants nothing.
+//! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own. The cards:
+//! Kethspiracy, which gives every simple Human and Felinor card on your field, hand and deck Starship Piece
+//! (Mr. Vanilla is a simple Human); Stockpile, a (1) Spell that grants nothing.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -67,7 +64,6 @@ fn board(seed: &str, hand: Value, field: Value, enemy: Value) -> GameState {
     .clone()
 }
 
-/// The AI's Death prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<DeathPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = death_prices(state, AI, &counter);
@@ -89,7 +85,6 @@ fn price_of(prices: &[DeathPrice], def_id: &str) -> f64 {
         .unwrap_or_else(|| panic!("{def_id}'s Death is priced: {prices:?}"))
 }
 
-/// R4024000: the price of `controller`'s copy of `def_id`, which must be priced.
 fn price_for(prices: &[DeathPrice], def_id: &str, controller: PlayerId) -> f64 {
     prices
         .iter()
@@ -98,7 +93,6 @@ fn price_for(prices: &[DeathPrice], def_id: &str, controller: PlayerId) -> f64 {
         .unwrap_or_else(|| panic!("{controller:?}'s {def_id} is priced: {prices:?}"))
 }
 
-/// R4024000: each entry's card and controller, in the order the probes priced them.
 fn priced_order(prices: &[DeathPrice]) -> Vec<(&str, PlayerId)> {
     prices
         .iter()
@@ -106,7 +100,6 @@ fn priced_order(prices: &[DeathPrice]) -> Vec<(&str, PlayerId)> {
         .collect()
 }
 
-/// A 3/3 with no text in Attack Position, as `unit_worth` counts it.
 fn vanilla_three_three() -> f64 {
     3.0 * AI_EVAL.attack + 3.0 * AI_EVAL.health
 }
@@ -246,23 +239,23 @@ fn r2424000_the_frozen_baseline_and_a_finished_decision_read_no_price() {
     );
 }
 
-/// A Mr. Vanilla at After Burner's 4/8, by a stat override (§10.4 layer 1).
+/// A stat override (§10.4 layer 1) makes the 4/8.
 fn vanilla_four_eight() -> Value {
     json!({ "def": VANILLA, "statsOverride": { "attack": 4, "health": 8 } })
 }
 
+/// S++ #27 Padding: no launch text for R5678001 to price on top of the copy.
+const PADDING: &str = "stinkyscapeplusplus-027";
+
 #[test]
 fn r2566000_a_starship_piece_with_no_death_is_priced_by_the_copy_it_fuses() {
-    let state = board("ai-piece-own", json!([]), json!([AFTER_BURNER]), json!([]));
-    let piece = unit(&state, AI, AFTER_BURNER);
-    assert!(
-        death_hook_of(&state, piece).is_none(),
-        "After Burner has no Death"
-    );
+    let state = board("ai-piece-own", json!([]), json!([PADDING]), json!([]));
+    let piece = unit(&state, AI, PADDING);
+    assert!(death_hook_of(&state, piece).is_none(), "Padding has no Death");
     assert!(is_starship_piece(&state, piece));
     let body = unit_worth(&state, piece, &AI_EVAL, Prices::NONE);
-    // R3038000: the Starship its copy fuses into has the Starship tag's Flying and Ranged besides the
-    // copy's 4/8, so it wakes as the piece with those two.
+    // R3038000: the Starship its copy fuses into has the Starship tag's Flying and Ranged besides the copy's
+    // 2/2, so it wakes as the piece with those two.
     let mut flier = state.clone();
     find_instance_mut(&mut flier, &piece.id)
         .expect("the piece")
@@ -276,7 +269,7 @@ fn r2566000_a_starship_piece_with_no_death_is_priced_by_the_copy_it_fuses() {
     );
     assert!(ship > body, "{ship} against {body}");
     let (prices, used) = priced(&state);
-    let price = price_of(&prices, AFTER_BURNER);
+    let price = price_of(&prices, PADDING);
     assert!(
         (price - AI_EVAL.slumber_waiting_share * ship).abs() < 1e-9,
         "its death leaves a Dormant Starship holding its copy, at the slumber share: {price} against {ship}"
@@ -379,8 +372,6 @@ fn r2566000_every_death_is_probed_before_a_starship_piece() {
     );
 }
 
-/// The AI's turn with `p1` and `p2` as their sides' setups (hand, field, backrow, mana), a stocked
-/// library under each.
 fn sides(seed: &str, p1: Value, p2: Value) -> GameState {
     register_cards();
     let side = |setup: Value| {
@@ -394,7 +385,6 @@ fn sides(seed: &str, p1: Value, p2: Value) -> GameState {
         .clone()
 }
 
-/// `player`'s backrow card of `def_id`.
 fn backrow_card<'a>(state: &'a GameState, player: PlayerId, def_id: &str) -> &'a CardInstance {
     state.players[player]
         .backrow
@@ -404,7 +394,7 @@ fn backrow_card<'a>(state: &'a GameState, player: PlayerId, def_id: &str) -> &'a
         .expect("the card is in the backrow")
 }
 
-/// `state` with `player`'s backrow card of `def_id` made Vanilla (§6.3): the same card with no Death.
+/// The card made Vanilla (§6.3).
 fn vanilla_copy(state: &GameState, player: PlayerId, def_id: &str) -> GameState {
     let mut copy = state.clone();
     let card = copy.players[player]
@@ -417,7 +407,6 @@ fn vanilla_copy(state: &GameState, player: PlayerId, def_id: &str) -> GameState 
     copy
 }
 
-/// `state` with every backrow card of `player`'s granted Permanent Underclassman's Book Death.
 fn grant_book_death(state: &mut GameState, player: PlayerId) {
     for card in state.players[player].backrow.iter_mut().flatten() {
         card.grants = Some(vec![Grant {
@@ -429,7 +418,6 @@ fn grant_book_death(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// The AI's evaluation of `state` passed `deaths`.
 fn eval_with(state: &GameState, deaths: Vec<DeathPrice>) -> f64 {
     evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, &prices_of(deaths))
 }
@@ -747,8 +735,8 @@ fn r2687000_decide_plays_comet_crash_and_bauble_bubble_when_nothing_else_is_wort
 }
 
 /// R3038003: the root of the removal test holds a Starship Piece, and the hand eval, which scores every
-/// finalist (R4159000), keeps the vanilla kill above the piece kill in every determinization by the margin
-/// R2566000's price gives it.
+/// finalist (R4159000), keeps the vanilla kill above the piece kill in every determinization by R2566000's
+/// margin.
 #[test]
 fn r3038003_given_one_removal_every_determinization_scores_the_vanilla_kill_above_the_piece_kill() {
     register_cards();
@@ -828,7 +816,6 @@ fn vanilla_is_simple() {
     );
 }
 
-/// `state` with `player`'s field Mr. Vanilla granted Starship Piece, as Kethspiracy's cast leaves it.
 fn landed(state: &GameState, player: PlayerId) -> GameState {
     let id = unit(state, player, VANILLA).id.clone();
     let mut landed = state.clone();
@@ -984,6 +971,140 @@ fn r5460000_the_hard_ai_casts_kethspiracy_with_two_humans_and_nothing_else_to_do
             )),
             "cursor {cursor}: the AI casts Kethspiracy: {}",
             trace(&turn)
+        );
+    }
+}
+
+/// R5678001: a piece's Death price reads what its Starship's launch text gives (S++ #37, #38).
+mod r5678001 {
+    use super::*;
+
+    const SPLICING_MATRIX: &str = "stinkyscapeplusplus-037";
+    const CHANCEMAKER: &str = "stinkyscapeplusplus-038";
+    const MAGIC_MODULE: &str = "stinkyscape-136";
+
+    /// A piece that answers its launch but is not listed, S #136 Magic Module, runs no launch probe:
+    /// the run's elite fights moved past their band when it did (`run_sim`'s tiers test).
+    #[test]
+    fn r5678001_an_unlisted_piece_is_priced_without_its_launch() {
+        let used = |piece: &str| priced(&board("ai-launch-unlisted", json!([]), json!([piece]), json!([]))).1;
+        assert_eq!(used(MAGIC_MODULE), used(PADDING));
+    }
+
+    #[test]
+    fn r5678001_a_piece_that_answers_its_launch_is_priced_over_a_textless_piece_of_its_stats() {
+        let matrix = price_of(
+            &priced(&board(
+                "ai-launch-matrix",
+                json!([]),
+                json!([SPLICING_MATRIX]),
+                json!([]),
+            ))
+            .0,
+            SPLICING_MATRIX,
+        );
+        let padding = price_of(
+            &priced(&board("ai-launch-matrix", json!([]), json!([PADDING]), json!([]))).0,
+            PADDING,
+        );
+        assert!(
+            matrix > padding + 1.0,
+            "the Matrix its launch summons is worth more than nothing: {matrix} against {padding}"
+        );
+    }
+
+    #[test]
+    fn r5678001_a_chancemaker_in_hand_is_priced_by_its_starships_buff() {
+        let (prices, used) = priced(&board(
+            "ai-launch-chancemaker",
+            json!([CHANCEMAKER, PADDING]),
+            json!([]),
+            json!([]),
+        ));
+        let chancemaker = price_of(&prices, CHANCEMAKER);
+        let padding = price_of(&prices, PADDING);
+        assert!(
+            chancemaker > padding + 1.0,
+            "a d12's buff to its Starship: {chancemaker} against {padding}"
+        );
+        assert!(used <= AI_DEATH_PROBE_NODES, "{used}");
+    }
+
+    const AP_ROUNDS: &str = "stinkyscape-100";
+
+    /// R5678001, R6216005: the Radiant face, a 4/4 whose launch summons two copies of its Starship, is
+    /// priced at over twice the base face, a 2/2 whose launch summons one.
+    #[test]
+    fn r5678001_a_radiant_matrix_is_priced_over_twice_its_base_face() {
+        let face = |card: Value| {
+            price_of(
+                &priced(&board(
+                    "ai-launch-matrix-faces",
+                    json!([]),
+                    json!([card]),
+                    json!([]),
+                ))
+                .0,
+                SPLICING_MATRIX,
+            )
+        };
+        let base = face(json!(SPLICING_MATRIX));
+        let radiant = face(json!({ "def": SPLICING_MATRIX, "radiant": true }));
+        assert!(
+            radiant > 2.0 * base,
+            "two copies of a 4/4's Starship against one of a 2/2's: {radiant} against {base}"
+        );
+    }
+
+    /// The AI's AP Rounds dies to its own Hit Job, leaving it a Dormant Starship, with `piece` and a
+    /// Vanilla in hand.
+    fn beside_a_starship(seed: &str, piece: &str) -> GameState {
+        register_cards();
+        let library = json!([VANILLA, VANILLA, VANILLA, VANILLA]);
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": {
+                "hand": [HIT_JOB, piece, VANILLA],
+                "field": [{ "def": AP_ROUNDS, "lane": 1 }],
+                "library": library,
+                "mana": 10,
+            },
+            "p2": { "hand": [VANILLA], "library": library },
+        }));
+        let targets = pick::unit_at(&s, AI, 1);
+        s.play(HIT_JOB, json!({ "targets": targets }));
+        let state = s.state().clone();
+        assert!(
+            dormant_starship_of(&state, AI).is_some(),
+            "the AP Rounds built the AI a Dormant Starship"
+        );
+        state
+    }
+
+    /// R5678001, R6216005: a Matrix fused into a Starship that holds another piece launches a copy holding
+    /// both, so what its launch adds over Padding's textless 2/2 is more there than on an empty board.
+    #[test]
+    fn r5678001_beside_a_dormant_starship_a_matrix_is_priced_by_a_copy_of_all_it_holds() {
+        let empty = |piece: &str| {
+            let state = board(
+                "ai-launch-matrix-ship",
+                json!([piece, VANILLA]),
+                json!([]),
+                json!([]),
+            );
+            price_of(&priced(&state).0, piece)
+        };
+        let beside = |piece: &str| {
+            price_of(
+                &priced(&beside_a_starship("ai-launch-matrix-ship", piece)).0,
+                piece,
+            )
+        };
+        let alone = empty(SPLICING_MATRIX) - empty(PADDING);
+        let shipped = beside(SPLICING_MATRIX) - beside(PADDING);
+        assert!(
+            shipped > alone,
+            "the copy holds the AP Rounds too: {shipped} beside the Starship against {alone} alone"
         );
     }
 }

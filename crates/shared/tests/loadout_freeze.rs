@@ -1,8 +1,7 @@
-//! A seat's loadout as its match freezes it (`src/loadout.rs`, SPEC §14.2; R1834002, R2655000, R2715000, R2725000,
-//! R2949000, R3013002), moved from the server's `loadout.rs` with the functions: every id that leaves
-//! `freeze_loadout` is one of the registry, of its slot's kind and owned where it is worn, and anything else is the
-//! kind's default; the stamps a seat wears; and the plain records the server builds its picks from. These tests
-//! run on a small registry of their own, so what they hold is the rule and not the shipped data.
+//! A seat's loadout as its match freezes it (`src/loadout.rs`, SPEC §14.2; R1834002, R2655000, R2715000,
+//! R2725000, R2949000, R3013002): every id leaving `freeze_loadout` is one of the registry, of its slot's
+//! kind and owned where worn, else the kind's default; the stamps a seat wears; the plain records the picks
+//! come from. The tests use a small registry of their own, so they hold the rule and not the shipped data.
 
 use jackioh_shared::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, CosmeticRarity, LevelAdds, OfferClause, OwnedCosmetics,
@@ -114,10 +113,8 @@ fn r1834002_deck_then_account_then_default() {
     assert_eq!(loadout.seat.foil, "foil-default");
     assert_eq!(loadout.seat.finish, "finish-default");
     assert!(loadout.cards.is_empty());
-    // No deck (All Random): the account's, then the default.
     let random = freeze_loadout(&registry, &owned, &picks, None, &[], &[]);
     assert_eq!(random.seat.table, "table-starter");
-    // No settings at all: every default, the full-art switch on.
     let bare = AccountPicks::of_settings(None);
     assert!(bare.full_art);
     assert_eq!(
@@ -141,7 +138,6 @@ fn r1834002_an_unknown_or_unowned_pick_freezes_as_the_default() {
     );
     let loadout = freeze_loadout(&registry, &none, &picks, None, &[], &[]);
     assert_eq!(loadout.seat, SeatLoadout::defaults_of(&registry));
-    // An unowned deck pick is the default too, never the account's pick under it.
     let deck = DeckSlots {
         table: Some("table-earned".to_owned()),
         ..DeckSlots::default()
@@ -153,7 +149,6 @@ fn r1834002_an_unknown_or_unowned_pick_freezes_as_the_default() {
             .table,
         "table-default"
     );
-    // Owned on the account, the same picks are worn.
     let owned = OwnedCosmetics {
         cards: Vec::new(),
         account: vec!["table-earned".to_owned()],
@@ -164,8 +159,6 @@ fn r1834002_an_unknown_or_unowned_pick_freezes_as_the_default() {
             .table,
         "table-earned"
     );
-    // A per-card kind is never owned on the account, so an earned border picked for every card
-    // is the default on the seat.
     assert_eq!(
         freeze_loadout(&registry, &owned, &picks, None, &[], &[])
             .seat
@@ -201,17 +194,13 @@ fn r3335000_a_seat_freezes_its_owned_starship_picks_and_defaults_the_rest() {
     };
     let picks = account(
         &[
-            // Owned: worn.
             (CosmeticKind::StarshipHull, "starship-hull-earned"),
             (CosmeticKind::StarshipTrail, "starship-trail-earned"),
-            // Owned, but of another kind: the default.
             (CosmeticKind::StarshipLivery, "starship-hull-earned"),
-            // Not owned: the default.
             (CosmeticKind::StarshipPieceSkin, "starship-piece-skin-earned"),
         ],
         true,
     );
-    // A deck carries no Starship slot, so its slots change none of the four.
     let deck = DeckSlots {
         table: Some("table-starter".to_owned()),
         ..DeckSlots::default()
@@ -223,7 +212,6 @@ fn r3335000_a_seat_freezes_its_owned_starship_picks_and_defaults_the_rest() {
     assert_eq!(seat.starship_livery, "starship-livery-default");
     assert_eq!(seat.starship_piece_skin, "starship-piece-skin-default");
     assert_eq!(seat.get(CosmeticKind::StarshipHull), "starship-hull-earned");
-    // No pick at all: every Starship default.
     let bare = freeze_loadout(
         &registry,
         &owned,
@@ -295,31 +283,26 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
     };
     let picks = account(&[(CosmeticKind::Finish, "finish-starter")], true);
     let card_picks = vec![
-        // Owned on its card: worn.
         CardPicks {
             card_id: "core-002".to_owned(),
             foil: Some("foil-earned".to_owned()),
             ..CardPicks::default()
         },
-        // Not owned on this card: the default, which the seat already wears.
         CardPicks {
             card_id: "core-003".to_owned(),
             foil: Some("foil-earned".to_owned()),
             ..CardPicks::default()
         },
-        // The account's own finish: the card's pick, since the seat wears the default (R1953001).
         CardPicks {
             card_id: "core-004".to_owned(),
             finish: Some("finish-starter".to_owned()),
             ..CardPicks::default()
         },
-        // An id the registry does not know: the default, the card's word final.
         CardPicks {
             card_id: "core-005".to_owned(),
             finish: Some("finish-from-a-newer-client".to_owned()),
             ..CardPicks::default()
         },
-        // Not in the deck: never frozen.
         CardPicks {
             card_id: "core-009".to_owned(),
             border: Some("border-starter".to_owned()),
@@ -351,8 +334,6 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
             },
         ]
     );
-    // The full art follows the card's own switch first, then the account's setting, and needs
-    // the cosmetic owned.
     let off = account(&[], false);
     assert!(
         freeze_loadout(&registry, &owned, &off, None, &[], &deck)
@@ -384,7 +365,6 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
     );
 }
 
-/// Rows of `ids`, each on `card`.
 fn rows_on(card: &str, ids: &[&str]) -> OwnedCosmetics {
     OwnedCosmetics {
         cards: ids
@@ -398,8 +378,7 @@ fn rows_on(card: &str, ids: &[&str]) -> OwnedCosmetics {
     }
 }
 
-/// What the shipped registry freezes for Mr. Vanilla, a full-art card, owning `owned`, its own pick `pick`
-/// (none when `None`) and the Full-art cards setting `account_on`.
+/// What the shipped registry freezes for Mr. Vanilla, a full-art card.
 fn vanilla_frozen(
     owned: &OwnedCosmetics,
     account_on: bool,
@@ -430,9 +409,8 @@ fn r2655000_r3015005_a_card_freezes_the_level_its_picked_tier_maps_to_when_owned
         "full-art-mr-vanilla-animated",
         "full-art-mr-vanilla-signed",
     ]);
-    // An owned tier freezes as the level it maps to (R3015005): the Mythic Full art's signed level, the
-    // Legendary its animated one, the Epic, by its id or by `true`, its first; with the setting off the card's
-    // own pick still prints it.
+    // An owned tier freezes as the level it maps to (R3015005): Mythic its signed level, Legendary its
+    // animated one, Epic (by id or `true`) its first; with the setting off the card's own pick still prints.
     assert_eq!(
         frozen(&every, false, Some(id("full-art-mr-vanilla-signed"))),
         Some(id(VERSION_FULL_ART_SIGNED_ID))
@@ -457,8 +435,6 @@ fn r2655000_r3015005_a_card_freezes_the_level_its_picked_tier_maps_to_when_owned
         frozen(&owning(&["full-art-mr-vanilla-signed"]), true, None),
         Some(id(VERSION_FULL_ART_ID))
     );
-    // A tier not owned wears the highest level below it that is; another card's, an unknown id or `false`
-    // freeze nothing.
     let epic_only = owning(&["full-art-mr-vanilla"]);
     assert_eq!(
         frozen(&epic_only, true, Some(id("full-art-mr-vanilla-signed"))),
@@ -477,7 +453,6 @@ fn r2655000_r3015005_a_card_freezes_the_level_its_picked_tier_maps_to_when_owned
         frozen(&OwnedCosmetics::default(), true, Some(FullArtPick::On(true))),
         None
     );
-    // The frozen pick travels as the level's id, as the client reads `fullArt`; `true` still reads as `true`.
     assert_eq!(
         serde_json::to_value(FullArtPick::On(true)).ok(),
         Some(serde_json::json!(true))
@@ -496,16 +471,13 @@ fn r2715000_r3015005_an_owned_animated_art_freezes_as_the_default_animated_level
     let animated = || Some(FullArtPick::Id("animated-mr-vanilla".to_owned()));
     let level = |id: &str| Some(FullArtPick::Id(id.to_owned()));
     let both = owning(&["full-art-mr-vanilla", "animated-mr-vanilla"]);
-    // An owned Animated pick freezes as the Default variant's animated level it maps to, whatever the setting.
     assert_eq!(frozen(&both, false, animated()), level(VERSION_ANIMATED_ID));
     assert_eq!(frozen(&both, true, animated()), level(VERSION_ANIMATED_ID));
-    // `true`, or the setting with no pick, freezes Full art's first level, the still Epic's look.
     assert_eq!(
         frozen(&both, false, Some(FullArtPick::On(true))),
         level(VERSION_FULL_ART_ID)
     );
     assert_eq!(frozen(&both, true, None), level(VERSION_FULL_ART_ID));
-    // The Animated art alone owns no full-art level, so `true` and the setting print nothing.
     let animated_only = owning(&["animated-mr-vanilla"]);
     assert_eq!(
         frozen(&animated_only, true, animated()),
@@ -513,7 +485,6 @@ fn r2715000_r3015005_an_owned_animated_art_freezes_as_the_default_animated_level
     );
     assert_eq!(frozen(&animated_only, true, Some(FullArtPick::On(true))), None);
     assert_eq!(frozen(&animated_only, true, None), None);
-    // Not owned, it freezes nothing.
     assert_eq!(frozen(&owning(&["full-art-mr-vanilla"]), true, animated()), None);
 }
 
@@ -523,8 +494,7 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
         AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, VERSION_ANIMATED_ID, VERSION_FULL_ART_ANIMATED_ID,
         VERSION_FULL_ART_SIGNED_ID,
     };
-    // The shipped registry: Carnivorous Cube (an Epic Unit) is offered Full art's ladder, Speciesist (a Common
-    // Unit) is not, and Mr. Vanilla is one of the 21 with retired full arts.
+    // Shipped registry: Carnivorous Cube (Epic) is offered Full art's ladder, Speciesist (Common) is not.
     let registry = registry();
     let (cube, speciesist, vanilla) = ("core-022", "core-002", "core-008");
     let row = |card: &str, id: &str| CardCosmetic {
@@ -552,7 +522,6 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
             row(cube, AUGMENT_ANIMATED_ID),
             row(cube, VERSION_FULL_ART_ANIMATED_ID),
             row(cube, VERSION_ANIMATED_ID),
-            // Owned on Speciesist by a grant no shop makes, Full art's ladder is not offered there.
             row(speciesist, VERSION_FULL_ART_ID),
             row(speciesist, VERSION_FULL_ART_ANIMATED_ID),
             // A retired signed full art owns Full art's three levels (R3015006).
@@ -573,19 +542,16 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
         &picks,
         &cards(&[cube, speciesist, vanilla]),
     );
-    // The pick names Full art's signed level; the highest owned at or below it is frozen, with no augment.
     assert_eq!(
         loadout.card(cube),
         Some(&pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[]))
     );
-    // Not offered: nothing of its own, so the card is left out.
     assert_eq!(loadout.card(speciesist), None);
     assert_eq!(
         loadout.card(vanilla),
         Some(&pick(vanilla, level(VERSION_FULL_ART_SIGNED_ID), &[]))
     );
-    // A pick from before #2725 freezes as the level it maps to, and the setting alone prints Full art's first
-    // level on a full-art card alone.
+    // A pick from before #2725 freezes as the level it maps to.
     let legacy = OwnedCosmetics {
         cards: vec![
             row(vanilla, "full-art-mr-vanilla"),
@@ -635,8 +601,8 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
     let level = |id: &str| Some(FullArtPick::Id(id.to_owned()));
     let version = || level(VERSION_FULL_ART_ID);
     let both = [AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID];
-    // The version and both augments on Carnivorous Cube and on Mr. Vanilla, whose still Epic is owned too, and
-    // the levels migration 0084 wrote for them (R3015006).
+    // The version and both augments on Carnivorous Cube and on Mr. Vanilla (whose still Epic is owned too),
+    // and the levels migration 0084 wrote for them (R3015006).
     let owned = OwnedCosmetics {
         cards: [cube, vanilla]
             .into_iter()
@@ -667,18 +633,14 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
         frozen(&on, pick(cube, version(), &both)),
         Some(pick(cube, level(VERSION_FULL_ART_SIGNED_ID), &[]))
     );
-    // The version with Signature and no Animated: Full art's first level, as it printed.
     assert_eq!(
         frozen(&on, pick(cube, version(), &[AUGMENT_SIGNATURE_ID])),
         Some(pick(cube, version(), &[]))
     );
-    // Animated on the normal face: the Default variant's animated level.
     assert_eq!(
         frozen(&on, pick(cube, Some(FullArtPick::On(false)), &both)),
         Some(pick(cube, level(VERSION_ANIMATED_ID), &[]))
     );
-    // A full-art card with no pick of a look wears Full art's first level by the setting, so with both
-    // augments its signed level; with the setting off the normal face, so the Default variant's animated level.
     assert_eq!(
         frozen(&on, pick(vanilla, None, &both)),
         Some(pick(vanilla, level(VERSION_FULL_ART_SIGNED_ID), &[]))
@@ -691,7 +653,6 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
         frozen(&off, pick(vanilla, None, &both)),
         Some(pick(vanilla, level(VERSION_ANIMATED_ID), &[]))
     );
-    // A level picked since #3015 freezes as itself, and an unowned one, with nothing owned below it, as nothing.
     assert_eq!(
         frozen(&on, pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[])),
         Some(pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[]))
@@ -740,7 +701,6 @@ fn r3013002_a_stamp_is_frozen_for_a_dealt_card() {
     ];
     let worn = worn_stamps(&rows);
     assert_eq!(worn, vec![stamp("core-001", 2), stamp("core-004", 5)]);
-    // A card the deck did not deal is never frozen, and each dealt card is listed once.
     let picks = SeatPicks {
         stamps: worn,
         ..SeatPicks::default()
@@ -753,16 +713,12 @@ fn r3013002_a_stamp_is_frozen_for_a_dealt_card() {
     assert_eq!(frozen.stamps, vec![stamp("core-001", 2)]);
     assert_eq!(frozen.stamp("core-001"), Some(&stamp("core-001", 2)));
     assert_eq!(frozen.stamp("core-004"), None);
-    // That it travels alone, once, and only once its card is shown is `jackioh-shared`'s rule
-    // (`tests/loadout.rs`).
-    // A bot's seat wears none (R1454): its picks are read off its row, with no stamps.
+    // A bot's seat wears none (R1454).
     assert!(SeatPicks::default().freeze(None, &deck).stamps.is_empty());
 }
 
 #[test]
 fn r1834002_the_settings_hold_the_cosmetics_group_texts_and_the_full_art_switch() {
-    // The server builds `AccountSettings` from a settings row (its own test reads the row); what the picks
-    // are of it is this crate's: a key of a kind, its text, and the switch on unless it is off.
     let settings = AccountSettings {
         cosmetics: [
             ("foil", "foil-starter"),
@@ -781,7 +737,6 @@ fn r1834002_the_settings_hold_the_cosmetics_group_texts_and_the_full_art_switch(
     assert_eq!(picks.get(CosmeticKind::Table), None);
     assert!(!picks.full_art);
     assert_eq!(picks.picks.len(), 2, "a key no kind has is left out");
-    // No settings, or settings with no switch: nothing picked, the switch on.
     assert_eq!(AccountPicks::of_settings(None), AccountPicks::default());
     assert!(AccountPicks::of_settings(Some(&AccountSettings::default())).full_art);
     let on = AccountSettings {
@@ -791,14 +746,12 @@ fn r1834002_the_settings_hold_the_cosmetics_group_texts_and_the_full_art_switch(
     assert!(AccountPicks::of_settings(Some(&on)).full_art);
 }
 
-/// A call as a host sends it: through JSON and back.
 fn over_json(call: &LoadoutCall) -> LoadoutCall {
     serde_json::from_str(&serde_json::to_string(call).expect("a call serializes")).expect("a call reads back")
 }
 
 #[test]
 fn r1834002_the_freeze_calls_answer_what_the_functions_they_name_answer() {
-    // The shipped registry judges a call's picks, as it judges the server's: a pick it owns is worn.
     let table = registry()
         .iter()
         .find(|cosmetic| cosmetic.kind == CosmeticKind::Table && !cosmetic.default && !cosmetic.starter)
@@ -865,7 +818,6 @@ fn r1834002_the_freeze_calls_answer_what_the_functions_they_name_answer() {
 
 #[test]
 fn r1834002_a_freeze_call_reads_from_bare_json() {
-    // A host that has nothing but a deck's cards sends that and gets the defaults, the switch on.
     let call: LoadoutCall = serde_json::from_value(json!({
         "call": "freezeSeat", "picks": {}, "deckCards": ["core-001"],
     }))

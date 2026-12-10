@@ -1,6 +1,5 @@
-// No source of the dashboard renders raw HTML (apps/web/src/auth/no-raw-html.test.ts is the pattern): a
-// news title, a summary, a username or an audit entry is React text, never markup. Sources are read as
-// `?raw`; the patterns are built from pieces so this file does not match itself.
+// No dashboard source renders raw HTML (as apps/web/src/auth/no-raw-html.test.ts): user text is React text,
+// never markup. Patterns are built from pieces so this file does not match itself.
 
 import { describe, expect, it } from "vitest";
 
@@ -13,7 +12,7 @@ const SOURCES = import.meta.glob(["./**/*.{ts,tsx}", "../worker/**/*.ts", "../*.
 /** React's escape hatch for raw markup, by name. */
 const RAW_PROP = new RegExp(["dangerously", "Set", "Inner", "HTML"].join(""));
 
-/** innerHTML or outerHTML at all, read or written: the dashboard has no reason to touch either. */
+/** Read or written: the dashboard has no reason to touch either. */
 const INNER = new RegExp(`\\b(?:${["inner", "HTML"].join("")}|${["outer", "HTML"].join("")})\\b`);
 
 /** Markup written straight into the document. */

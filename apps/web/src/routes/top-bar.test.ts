@@ -10,6 +10,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { rulePairs } from "../test/cssSheet.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -23,26 +24,6 @@ function block(css: string, selector: string): string {
   const start = css.indexOf(`${selector} {`);
   expect(start, selector).toBeGreaterThanOrEqual(0);
   return css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
-}
-
-/**
- * A sheet's `selector { declarations }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly
- * on a long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
 }
 
 /** The `@media` queries of a sheet, in order (#4009: `/@media\s*([^{]*)\{/g` scans super-linearly). */

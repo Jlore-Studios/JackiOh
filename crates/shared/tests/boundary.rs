@@ -1,6 +1,6 @@
 //! The JSON boundary (`src/series.rs`'s `SeriesCall` and `SeriesAnswer`, README.md's host contract): a host
-//! holds the row as JSON, hands it back on every call, and writes what the answer says. Each call is made
-//! here as the browser and Roblox make it, as JSON, and held to the function it names.
+//! holds the row as JSON, hands it back on every call and writes what the answer says. Each call is held to
+//! the function it names.
 
 use jackioh_engine::{GameOverReason, PlayerId, Winner};
 use jackioh_shared::config::{SERIES_PICK_SECONDS, SERIES_WINS_NEEDED};
@@ -39,13 +39,11 @@ fn new_series_input() -> Value {
     })
 }
 
-/// A call as a host sends it and the answer as it reads it: both are JSON, nothing else crosses.
 fn call(request: Value) -> Value {
     let request: SeriesCall = serde_json::from_value(request).expect("a SeriesCall");
     serde_json::to_value(apply(&request)).expect("a SeriesAnswer")
 }
 
-/// The next row a `row` answer holds, as the JSON the host stores.
 fn row(answer: &Value) -> Value {
     assert!(answer.get("row").is_some(), "expected a row, got {answer}");
     answer["row"].clone()
@@ -60,7 +58,6 @@ fn refusal(answer: &Value) -> String {
 
 #[test]
 fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
-    // Game 1's pick phase: the row, and the same row the function builds.
     let input: NewSeriesInput = serde_json::from_value(new_series_input()).expect("a NewSeriesInput");
     let started = call(json!({ "call": "newSeries", "input": new_series_input(), "now": NOW }));
     assert_eq!(
@@ -72,7 +69,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
     assert_eq!(picking["version"], 1);
     assert_eq!(picking["pickDeadline"], NOW + SERIES_PICK_SECONDS * 1000);
 
-    // Nothing to read yet: no game is in play, and nobody has won.
     assert_eq!(
         refusal(&call(json!({ "call": "gameSeats", "series": picking }))),
         "not_playing"
@@ -94,7 +90,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
         "pick_open"
     );
 
-    // Alice's pick is sealed, and the opponent sees only that it is in.
     let alice_picked = row(&call(
         json!({ "call": "pickDeck", "series": picking, "seat": "p1", "slot": 2, "now": NOW + 1, "gameNo": 1 }),
     ));
@@ -132,7 +127,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
         json!([{ "slot": 0, "won": false }, { "slot": 1, "won": false }, { "slot": 2, "won": false }])
     );
 
-    // The clock runs out with Bob's pick missing: his first unwon deck is picked and the game begins.
     let timed_out = row(&call(json!({
         "call": "timeoutPicks", "series": alice_picked, "now": NOW + SERIES_PICK_SECONDS * 1000,
     })));
@@ -140,7 +134,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
     assert_eq!(timed_out["games"][0]["slots"], json!([2, 0]));
     assert_eq!(timed_out["games"][0]["first"], "p1");
 
-    // The game in play: seated, and Alice wins it.
     let seats = call(json!({ "call": "gameSeats", "series": timed_out }));
     assert_eq!(seats["seats"]["seats"][0]["profileId"], ALICE);
     assert_eq!(seats["seats"]["seats"][0]["player"], "p1");
@@ -167,7 +160,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
     .expect("the game ends");
     assert_eq!(game_2, serde_json::to_value(&direct).unwrap());
 
-    // Alice's winning deck is locked, and her view of it says so.
     let alices_view = call(
         json!({ "call": "projectSeries", "series": game_2, "viewerProfileId": ALICE, "now": NOW + 71_000 }),
     );
@@ -184,7 +176,6 @@ fn a_series_played_through_json_calls_is_the_one_the_functions_play() {
         json!({ "view": null })
     );
 
-    // Between games Bob leaves: Alice takes the series, and the one rating move is recorded on the row.
     let forfeited = row(&call(
         json!({ "call": "forfeitSeries", "series": game_2, "seat": "p2", "now": NOW + 72_000 }),
     ));

@@ -9,6 +9,9 @@
 // it with the set's first part (#4577), owed theirs. The foundation (#4602) added the set's other
 // forty-two, owed theirs too. R4596000: the set's look and sound (#4596) took its twenty Commanders and Mythics off.
 // R5264500: the held Felinors vs Humans set's sixty-three joined it with its effects table (#5264), owed theirs.
+// #5691: Stinkyscape+'s Jayaad, its Shawarma Law and Horizon Breaker joined it when the patch raised them from Epic,
+// owed their set's pass with the rest.
+// The held Stinkyscape++ set's eleven joined it with its effects table (#5689), owed theirs.
 
 import { describe, expect, it } from "vitest";
 
@@ -28,14 +31,16 @@ const SIGNATURE_PENDING: readonly string[] = [
   "stinkyscape-t-anomaly-found",
   // Stinkyscape+
   "stinkyscapeplus-003", "stinkyscapeplus-004", "stinkyscapeplus-004-1", "stinkyscapeplus-005", "stinkyscapeplus-007",
-  "stinkyscapeplus-010", "stinkyscapeplus-033", "stinkyscapeplus-045", "stinkyscapeplus-052", "stinkyscapeplus-056", "stinkyscapeplus-064",
+  "stinkyscapeplus-010", "stinkyscapeplus-033", "stinkyscapeplus-045", "stinkyscapeplus-052", "stinkyscapeplus-056",
+  "stinkyscapeplus-061", "stinkyscapeplus-061-1", "stinkyscapeplus-064",
   "stinkyscapeplus-072", "stinkyscapeplus-075", "stinkyscapeplus-075-1", "stinkyscapeplus-077", "stinkyscapeplus-078",
   "stinkyscapeplus-079", "stinkyscapeplus-080", "stinkyscapeplus-081", "stinkyscapeplus-082", "stinkyscapeplus-084",
   "stinkyscapeplus-089", "stinkyscapeplus-090", "stinkyscapeplus-095", "stinkyscapeplus-098", "stinkyscapeplus-106",
   "stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-121", "stinkyscapeplus-121-1", "stinkyscapeplus-123",
   "stinkyscapeplus-125", "stinkyscapeplus-127", "stinkyscapeplus-131", "stinkyscapeplus-132", "stinkyscapeplus-133",
   "stinkyscapeplus-133-5", "stinkyscapeplus-139", "stinkyscapeplus-142", "stinkyscapeplus-142-1", "stinkyscapeplus-142-2",
-  "stinkyscapeplus-145", "stinkyscapeplus-148", "stinkyscapeplus-155", "stinkyscapeplus-157", "stinkyscapeplus-160",
+  "stinkyscapeplus-145", "stinkyscapeplus-148", "stinkyscapeplus-155", "stinkyscapeplus-156", "stinkyscapeplus-157",
+  "stinkyscapeplus-160",
   "stinkyscapeplus-t-tears-of-the-kwzki-tree", "stinkyscapeplus-t-supernova", "stinkyscapeplus-t-alnilam",
   "stinkyscapeplus-t-the-enigmata",
   "stinkyscapeplus-t-terminus-starship-ark-of-ashes", "stinkyscapeplus-t-terminus-starship-dying-ember",
@@ -60,6 +65,10 @@ const SIGNATURE_PENDING: readonly string[] = [
   "felinorsvshumans-115", "felinorsvshumans-147", "felinorsvshumans-167", "felinorsvshumans-173",
   "felinorsvshumans-185", "felinorsvshumans-188", "felinorsvshumans-189", "felinorsvshumans-191",
   "felinorsvshumans-192", "felinorsvshumans-194", "felinorsvshumans-196",
+  // Stinkyscape++
+  "stinkyscapeplusplus-003", "stinkyscapeplusplus-006", "stinkyscapeplusplus-008", "stinkyscapeplusplus-014",
+  "stinkyscapeplusplus-016", "stinkyscapeplusplus-018", "stinkyscapeplusplus-036", "stinkyscapeplusplus-037",
+  "stinkyscapeplusplus-039", "stinkyscapeplusplus-041", "stinkyscapeplusplus-042",
   // Infinite Assault
   "infiniteassault-023", "infiniteassault-024", "infiniteassault-046", "infiniteassault-047", "infiniteassault-070", "infiniteassault-071",
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",

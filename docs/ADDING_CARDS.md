@@ -6,7 +6,11 @@ verbs, keywords and filters the engine already has. Anything else is [§6](#6-a-
 It was first written by reading C+ #5 Guy Att, #6 Wrong-House Attacker, #77 Anti-Softlock and the Rush Token, grepping every file that
 names a card of each kind, and adding a dummy Classic+ unit (a vanilla (1) 1/1 Human) to a scratch worktree and running every gate;
 since v0.3.0 the cards are Rust, and the files and gates below are the Rust ones. The contract a card file is held to is
-[`crates/cards/README.md`](../crates/cards/README.md). One step cannot be done on Linux: [§7](#7-what-cannot-be-done-on-linux).
+[`crates/cards/README.md`](../crates/cards/README.md). Its voice lines are rendered by a synthesizer you install once, or by GitHub's runners: [§7](#7-rendering-the-voice-lines).
+
+Before you write a hook, look for what already does the job: the prelude's read helpers, the `effects` verbs,
+the random pools in `crates/cards/src/query.rs` and a card with the same keyword. The engine's README,
+[Reuse before you write](../crates/engine/README.md#reuse-before-you-write), maps them, with the testkit's `scenario()` for the tests.
 
 ## 1. The files, in the order to touch them
 
@@ -20,13 +24,14 @@ index in three digits after a `c`, then its slug with every `-` and `.` an `_` (
 | 3 | `crates/cards/src/scripts/classic_plus/cNNN_slug.rs` | the script and its tests in one file ([§2](#2-templates)) | the build: `build.rs` refuses a catalog id with no file |
 | 4 | `crates/cards/tests/cross/catalog.rs` and `crates/cards/src/census.rs` | the card's fixture row in `CLASSIC_PLUS`; in `CENSUS` its set's `cards` (a token: its index in `card_defined_tokens` or `shared_tokens`) and its rarity's count, and in `tag_count` each tag it carries but Token. Every total and each set's fixture-row count is the census's sum | `tests/cross/catalog.rs`, `catalog check`, `cargo test -p jackioh-tools` |
 | 5 | `docs/radiant-audit.md` | one row `\| <id> \| <name> \| <verdict> \| <reasoning> \|` in the last section: the verdict against R275 (the Radiant face must be about twice the base face; doubling stats alone is not enough for a unit with text) and its reasoning are yours, and the name is `cargo jackioh names`'s | `tests/cross/radiant_standard.rs` |
-| 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`) meets its rarity's floor of sounds added and stays under its ceiling of lines (R5188001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts` |
+| 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever` (only when every trigger of its script declares its condition in `when`, R5194002), `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and those of the hooks R5189000 marks, `onPlayHook`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`, `delayed` and a Unit's `whenAttacks`, `afterAttack` and `afterAttacked` (R5189001), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`, read from its set's file, `apps/web/src/audio/census/<set>.json5`, which a new set adds: #6050) meets its rarity's floor of sounds added (each effect of a list counted, R5192000) and stays under its ceiling of lines (R5188001), each new line in words no other line has (R5194001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts`, the tools' `export_card_text.rs` |
 | 7 | `crates/cards/card-text.yaml` | the card's entry in catalog order, its name comment written by `cargo jackioh names` (#2498; the file's header says how): its `flavour`, one short line in the source notes' voice, no rules words, at most 120 characters (R660); its `voice` lines, one for each hook row 6 gives a voice, under the hook's name, any of them a list, a pool the client picks one of each time (R5188000), and every line added since R5188001 four words at most; and its `zh` (row 11). Then run `cargo test -p jackioh-tools --test export_card_text`, which writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and `apps/web/src/audio/voice-text.json` from it, and commit them. It is not card data, so no fragment claims it | `crates/tools/tests/export_card_text.rs`, `tests/cross/flavour.rs`, `apps/web/src/cards/flavour.test.tsx`, `voice-lines.test.ts` |
 | 8 | a pinned pool, when the card joins one | `tests/cross/query.rs` names the pools the spec pins down card by card (the KY pool, the (1) Cost Traps, R35's Legendaries, …). No spec row or keyword list needs the card: `spec/CARDS.md`, the cards by keyword, tag and pool, is written from the catalog (#3804) | `tests/cross/query.rs` |
 | 9 | `crates/cards/patches/pending/<slug>.json` | the fragment, `cargo jackioh patches …` ([§3](#3-the-patch-and-its-order)); the shipped history and the version sites move at promotion, not here | `patches check` |
-| 10 | a Legendary or Mythic, or a token printed so: `apps/web/scripts/music/tracks.mjs`, `apps/web/src/audio/music-cards.json`, `assets/music/LICENSES.md` | its intro (R1352): an `INTRO_CARDS` row (its facts, and a `tune` if it is hand-tuned), its `"intro": "intro-<id>"` entry, `pnpm --filter @jackioh/web gen:music` (FluidSynth and ffmpeg, Linux included) with the rendered file and manifest row committed, and its license row | `music-assets.test.ts` (the daily audio run) |
+| 10 | a Legendary or Mythic, or a token printed so: `apps/web/scripts/music/intros/cards/<family>.mjs`, `apps/web/src/audio/music-cards.json`, `assets/music/LICENSES.md` | its intro (R1352): a row (its facts, its `family`, one of those R5825000 lists, chosen by hand from the card's theme with a comment saying why when no tag names one, and a `tune` if it is hand-tuned), its `"intro": "intro-<id>"` entry, `pnpm --filter @jackioh/web gen:music` (FluidSynth and ffmpeg, Linux included) with the rendered file and manifest row committed, and its license row | `music-assets.test.ts` (the daily audio run) |
 | 11 | `crates/cards/card-text.yaml` (the entry's `zh`, row 7) | the card's Chinese (R1303): `name`, `base` and `radiant` in Simplified Chinese, each face keeping exactly its English face's `{key}`s, plus `previews` exactly where the script declares `preview`; it is not card data, so no fragment claims it; and one entry in `apps/web/src/i18n/zh-CN.json` for each prompt the script writes as a literal (`"prompt": "…"`, both arms of an `if radiant`), written in Simplified Chinese with the card's `chinese.json` name where the prompt names the card (R711000) | `tests/cross/chinese.rs`, `apps/web/src/i18n/i18n.test.ts` (`R711000 every prompt a card script or the engine opens reads in Chinese`) |
 | 12 | `apps/web/src/fx/cards/<set>.json5` (Stinkyscape's `stinkyscape-1` to 090, `stinkyscape-2` from 091) | the card's line in catalog order, its name comment written by `cargo jackioh names` (R2784000; the file's header says how): a motif per hook (`{ cast: { motif: "bolt" } }`, `cry` for a Unit), `{ bespoke: "<recipe>" }` with its recipe in `fx/cards/<set>/`, `{ setPiece: "<key>" }` for a card that clears the board (R2800000, `fx/setPieces.ts`), or `"none: <reason>"`; a Field Spell's or a lasting effect's standing look is an `aura: { look, palette?, scope }` beside its hooks or alone (R2787000), and a marquee Unit's entrance an `entrance: "<key>"` beside its hooks (R2794000); a new recipe's fixture goes in `RECIPE_FIXTURES` (`fx/motifs/gallery.ts`) so `/dev/fx` plays it ([https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md](https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md)) | `tables.test.ts` |
+| 13 | `crates/shared/data/long-texts.json` | the card's long description (R5693000), when its text on either face names an effect without its target, uses an X or a "per" without saying what it counts, moves a card without naming both zones, or gives a trigger without whose turn, or prints a short form or clamps and its whole text does one of those: its rules in whole sentences from its §8 row and its script, its numbers as its face's `{key}`s, a `radiant` entry where its faces' words differ (`crates/shared/src/face/long.rs` says how to write one). A card whose text says all that takes none. A change to a card's text or numbers updates its entry. An entry claims no card; a batch of them players should hear about takes a `--visual` fragment for its player note, as #5693's parts do | `cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared r5693000` (an unknown id, an undeclared or left-out `{key}`, differing faces without Radiant words, an entry written twice) |
 
 The catalog and pool counts elsewhere (the web's deck builder, Almanac and patch tests, the e2e component specs) count
 `catalog.json` and `patches.json` themselves and need no edit for a new card. The patch-list tests pin only the history shipped
@@ -35,7 +40,7 @@ before yours, so a pending-claimed card needs no edit there (R646). What stays h
 BUILD's must-pass tables take no row for a new card; its own tests are the record (CLAUDE.md rule 6).
 A new tag needs no server migration: `seed-catalog` checks each entry's tags against the engine's `Tag::ALL`, and `public.cards` keeps no list of its own (R5435000).
 
-**A card of a set that has not shipped** (R1420: the Meditative set was one while issue #496 built it, and the Meditative+ set while issue #1173 built it, until it shipped in v0.3.15, R1178000; the Stinkyscape set while issue #1836 built it, until its release, issue #1884, R1857000; the Training Grounds set while tracker #2193 built it, until its release, issue #2204, R2194000; and the Stinkyscape+ set while tracker #3533 built it, until its release, issue #3573, R3535000; the single-player Infinite Assault set was held, while tracker #4576 built it, on a stage of its own, `HeldSinglePlayer`, R4577000, until its release, #4597; and the Felinors vs Humans set while tracker #5220 built it, until wave 1's release, issue #5222, R5222000) differs in five places, the Training Grounds paths below standing for any held set's (the Infinite Assault's foundation, issue #4602, wrote every entry, row and a stub script for #25–#240: each card part replaced its stubs with the scripts and their tests, and corrected its own rows where its build decided otherwise, under `docs/infinite-assault.md` IA11):
+**A card of a set that has not shipped** (R1420: the Meditative set was one while issue #496 built it, and the Meditative+ set while issue #1173 built it, until it shipped in v0.3.15, R1178000; the Stinkyscape set while issue #1836 built it, until its release, issue #1884, R1857000; the Training Grounds set while tracker #2193 built it, until its release, issue #2204, R2194000; and the Stinkyscape+ set while tracker #3533 built it, until its release, issue #3573, R3535000; the single-player Infinite Assault set was held, while tracker #4576 built it, on a stage of its own, `HeldSinglePlayer`, R4577000, until its release, #4597; and the Felinors vs Humans set while tracker #5220 built it, until wave 1's release, issue #5222, R5222000; the Stinkyscape++ set is one while tracker #5676 builds it, R5680000, its foundation, issue #5680, having written every entry, row and a `STUB (#5680):` script) differs in five places, the Training Grounds paths below standing for any held set's (the Infinite Assault's foundation, issue #4602, wrote every entry, row and a stub script for #25–#240: each card part replaced its stubs with the scripts and their tests, and corrected its own rows where its build decided otherwise, under `docs/infinite-assault.md` IA11):
 - Its script goes in `src/scripts/training_grounds/` (id `traininggrounds-NNN`, a token's `traininggrounds-NNN-k`; Stinkyscape's
   had entries outside the numbers too, `stinkyscape-t-<name>`). The foundation (issue #2194) wrote a stub for every entry there,
   `STUB (#2194):` in its header (the snapshots #41–#60 are part 2's, #2195, which adds their entries and scripts): a card
@@ -52,7 +57,7 @@ A new tag needs no server migration: `seed-catalog` checks each entry's tags aga
 - `cargo jackioh fuzz` previews every set, so the card is fuzzed from the day it lands, while `golden record` deals from the
   shipped sets alone.
 - Its `card-audio.json5` and `card-text.yaml` entries are written as for any card, but no voice file is expected for it until the set ships
-  (`gen-voice.mjs --check` leaves it out), so [§7](#7-what-cannot-be-done-on-linux)'s rendering is owed by the release, not by the card.
+  (`gen-voice.mjs --check` leaves it out), so [§7](#7-rendering-the-voice-lines)'s rendering is owed by the release, not by the card.
   Its intro (row 10) is the release's too: the intros' totality test reads the sets that ship. (The Stinkyscape set's intros
   came early, with its look-and-sound part, issue #1883, R1883000, the Stinkyscape+ set's with its own, issue #3572,
   R3572000, and the single-player Infinite Assault set's with its own, issue #4596, R4596000, so no such release owes any.)
@@ -106,6 +111,14 @@ writes it reads it at one time or in one place: `"cry"`, `"combo"`, `"castOnDraw
   "radiant": { "attack": 2, "health": 2, "keywords": [{ "kind": "Rush" }, { "kind": "Lifesteal" }, { "kind": "Poisonous" }, { "kind": "Reborn" }],
                "text": "Rush, Lifesteal, Poisonous, Reborn" }
 }
+```
+
+**Header.** A script opens with a `//!` header ([cards README §1](../crates/cards/README.md#1-the-card-file)): its § row, the card's name and
+the rulings it cites, then any line on how the script does it that the code does not show, never the card's text, cost, stats or rarity (#5315):
+
+```rust
+//! SPEC §8.13 IA #74 Parallel Instance (R4577000).
+//! One summon of IA #74.1 into R64's leftmost free zone; the Radiant face's is Radiant.
 ```
 
 **Script, keywords only** (`src/scripts/classic_plus/c006_wrong_house_attacker.rs`, its header comment left out). Keywords are catalog
@@ -199,7 +212,7 @@ ships (R1366000, R3944000): a major when a set ships, and otherwise a micro (the
 many cards it reprints or plays, for wording alone and for a change to how cards look
 (`apps/web/src/cards/`, claimed with `--visual`, R2529000); never reopen a shipped one. Once a day
 `patches cut` rolls the micros since the newest major or patch into the day's patch, `v0.X.Y`, the
-release players read ([issues-and-patches.md](issues-and-patches.md), Version numbers). A branch claims its card changes with a pending fragment:
+release players read ([issues-and-patches.md](issues-and-patches.md), Version numbers). A change to a card's text or numbers also updates its long description, if it has one, or writes one when the new text is shorthand ([§1](#1-the-files-in-the-order-to-touch-them) row 13, R5693000). A branch claims its card changes with a pending fragment:
 
 ```
 cargo jackioh patches "<title>" --source "<issue or PR>" --notes "<what changed>" [--plays <ids>] [--rule] [--visual]
@@ -210,7 +223,12 @@ title, sources, notes, the player note and every catalog id the patch changes. A
 an engine rule) changed how it plays with no catalog change is claimed with `--plays`, and a rule every
 game meets with `--rule`: `cargo jackioh classify --base origin/main --parent-bin <main's jackioh>`
 names them, and CI's `rust (classify)` fails a pull request whose fragments claim less or more than it
-finds (R1370000). It never changes the shipped
+finds (R1370000). A script edit that crosses 10, 20, 40, 60 or 100 code lines plays the cards that read
+the complexity levels or the simple cards (FvH #114, S #109, S #111, and the random fuses that name
+`simplest`, R5560000) differently, so `classify` asks a fragment to claim them with `--plays` (R5558000).
+A new script that calls `fuse_random_into` or `fuse_generated` names `simplest`, `true` to draw only its
+pool's simplest cards or `false` with a comment saying why, and `crates/tools/tests/acceptance.rs` fails
+one that does not (R5560000). It never changes the shipped
 history, its snapshots or the catalog version. The player note, `player` (R724001), is what the Patch
 notes page shows of the patch: no flag sets it, so write it into the fragment by hand, a short title
 and one fact per line under `new`, `balance`, `changes`, `text` and `fixes`
@@ -324,13 +342,15 @@ function in `crates/cards/src/query.rs` and a row of its `POOLS`, which the scri
 list of those effects (CLAUDE.md rules 4 and 5). A rule the spec does not decide is a new ruling note with a proving test (CLAUDE.md rule 3).
 No escalation step.
 
-## 7. What cannot be done on Linux
+## 7. Rendering the voice lines
 
 Every card needs its voice lines **rendered**: `apps/web/src/audio/voice-assets.test.ts` (B35, B36, B37, R501) expects an `.m4a` per line in
-`apps/web/public/audio/voice/` and a manifest entry. `pnpm --filter @jackioh/web gen:voice` renders them with macOS `say` and `afconvert` or
-Windows SAPI and ffmpeg, and has no Linux backend. From Linux, write the `card-audio.json5` entry and the `card-text.yaml` lines
-(the text needs no tool but the export, row 7; a Unit has a play, an attack and a death line, R1448) and push a commit whose message
-holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
-macOS and Windows runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start
-no CI, so push once more afterwards. Without it, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never owed. The asset tests run in the daily super run, not
-on a pull request.
+`apps/web/public/audio/voice/` and a manifest entry. Every voice is a Kokoro-82M blend (R5526000), so `pnpm --filter @jackioh/web gen:voice`
+renders them on Linux, macOS or Windows with ffmpeg and a Python 3.10 to 3.12 that has `apps/web/scripts/kokoro-requirements.txt` (its
+header says how to install it; the weights, about 330 MB, download on the first render). A new card's lines take a minute or two. Without
+that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
+attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
+runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
+once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
+owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it
+out; `voice-lines.test.ts` names any that lacks one. The asset tests run in the daily super run, not on a pull request.

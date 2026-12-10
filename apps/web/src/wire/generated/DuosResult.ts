@@ -7,11 +7,10 @@ import type { Team } from "./Team";
  */
 export type DuosResult = { outcome: DuosOutcome, 
 /**
- * The winning team: `Some` exactly when `outcome` is `win`.
+ * `Some` exactly when `outcome` is `win`.
  */
 winner: Team | null, 
 /**
- * `poolEmptied` | `concede` | `turnCap` | `duelResult` | `ceiling` | `voided` (the `DUOS_REASON_*`
- * constants).
+ * A `DUOS_REASON_*` string.
  */
 reason: string, };

@@ -1,30 +1,21 @@
-//! S #22 Gatinsir (SPEC §8.10 row 22; R1849009, R1875002): (4) Trap, Epic, of the Stinkyscape set.
-//!   Base:    "{chance}% chance to reveal when an enemy Unit attacks: Summon {disruptors|Warp Disruptor|Warp
-//!            Disruptors}, then {phalanxes|Phalanx|Phalanxes}. The attack goes on."
-//!   Radiant: the same, every summon Radiant.
-//! Engine: set face-down, it answers an attack an enemy Unit declares (never a forced one, R121;
-//! R1875002) with a chance to reveal (`revealChance`, R1849009): the match rng rolls once against the
-//! declared `chance` out of 100, its controller's Luck rolling again (R987), and a miss leaves it set
-//! and silent (R33). A hit fires it in §4.2 step 4's trap window, before the combat: it summons
-//! {disruptors} S #23 Warp Disruptors into its controller's open backrow zones, then {phalanxes} S #82
-//! Phalanxes into open unit zones (R64), a summon that finds no zone doing nothing. A summon that names
-//! its card fires that card's Cry (R411): each Phalanx that arrived then runs its Cry for Gatinsir's
-//! controller, in the order they arrived (R2176000; a Warp Disruptor prints none). The attack then goes
-//! on as declared (ST9's AMBUSH, R1875002). The Warp Disruptors' aura acts at once.
-//! Radiant: all of them Radiant (Phalanx 6/2). Tunes: chance 30 ↑ (step 10, max 100), disruptors 2 ↑,
-//! phalanxes 2 ↑.
+//! S #22 Gatinsir (SPEC §8.10 row 22; R1849009, R1875002).
+//! Set face-down, it answers an attack an enemy Unit declares (never a forced one, R121; R1875002) with a
+//! chance to reveal (`revealChance`, R1849009): the match rng rolls once against `chance`, its controller's
+//! Luck rolling again (R987); a miss leaves it set (R33). A hit fires it in §4.2 step 4's trap window:
+//! {disruptors} S #23 into open backrow zones, then {phalanxes} S #82 into open unit zones (R64). A summon
+//! that names its card fires its Cry (R411): each Phalanx runs its Cry for Gatinsir's controller in
+//! arrival order (R2176000), their Discovers drawn inside the attack (R5710000). The attack then goes on as
+//! declared (ST9's AMBUSH, R1875002).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-022";
 
-/// S #23 Warp Disruptor and S #82 Phalanx, what it summons.
 const WARP_DISRUPTOR: &str = "stinkyscape-023";
 const PHALANX: &str = "stinkyscape-082";
 
-/// The catalog's declared chance, read off the face that is up; the engine reads the card's own
-/// `chance` over it as it rolls (R386).
+/// The declared chance on the face that is up; the engine reads the card's own `chance` over it (R386).
 fn declared_chance(radiant: bool) -> i32 {
     match crate::card_def(ID)
         .params
@@ -37,8 +28,7 @@ fn declared_chance(radiant: bool) -> i32 {
     }
 }
 
-/// R1875002: "when an enemy Unit attacks": an attack declared by a Unit its controller's opponent
-/// controls; a forced attack is declared by no one (R121).
+/// R1875002: declared by a Unit its controller's opponent controls; a forced one has no declarer (R121).
 fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     match event {
         GameEvent::AttackDeclared {
@@ -50,12 +40,10 @@ fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     }
 }
 
-/// `count` summons of `def_id`, Radiant when `radiant`.
 fn summons(def_id: &str, count: i32, radiant: bool) -> impl Iterator<Item = Effect> + '_ {
     (0..count).map(move |_| summon(json_as(json!({ "defId": def_id, "radiant": radiant }))))
 }
 
-/// R411, R2176000: the Cry of each Phalanx this ambush summoned, in the order they arrived.
 fn phalanx_crys() -> Effect {
     for_each_card(ForEachCardArgs {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| {
@@ -97,17 +85,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #22 Gatinsir — SPEC §8.10 row 22, BUILD M12 row S 22. Each Phalanx it summons runs its Cry (R411,
-// R2176000), and a forced attack rolls nothing (R1875002).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PHALANX, WARP_DISRUPTOR};
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009";
     const PHALANX_PICKS: usize = 2;
     const CHANCE: i32 = 30;
 
@@ -134,41 +117,85 @@ mod tests {
         s.state_mut().rng_cursor = cursor;
     }
 
-    // Differs from Scenario::last_count: whether any trap fired in the last step (a bool), not how many.
+    // Whether any trap fired in the last step (not Scenario::last_count).
     fn fired(s: &Scenario) -> bool {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
 
+    /// What the ambush summoned into `row`, by the summon's definition, and whether each is Radiant (R1862002).
     fn defs_in(s: &Scenario, row: Row) -> Vec<(String, bool)> {
-        (1..=5)
-            .filter_map(|lane| match row {
-                Row::Units => s.unit(P2, lane),
-                Row::Backrow => s.backrow(P2, lane),
-            })
-            .filter(|card| card.def_id != ID)
-            .map(|card| (card.def_id, card.radiant))
-            .collect()
-    }
-
-    fn summoned_defs(s: &Scenario) -> Vec<String> {
         s.last_events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).def_id.clone()),
+                GameEvent::Summoned {
+                    instance_id,
+                    def_id,
+                    row: arrived,
+                    ..
+                } if *arrived == row => Some((def_id.clone(), s.card(instance_id.as_str()).radiant)),
                 _ => None,
             })
             .collect()
     }
 
-    fn answer_phalanx_discovers(s: &mut Scenario) -> usize {
-        let mut asked = 0;
-        while let Some(pending) = s.state().pending.clone() {
-            assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P2));
-            let first = s.prompt_modes().into_iter().next().expect("a Weapon is offered");
-            s.answer(json!(first));
-            asked += 1;
-        }
-        asked
+    fn summoned_defs(s: &Scenario) -> Vec<String> {
+        collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
+    }
+
+    /// The Phalanxes the last step summoned, in arrival order.
+    fn summoned_phalanxes(s: &Scenario) -> Vec<String> {
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => instance_id.clone())
+    }
+
+    /// R5710000: the Phalanxes' Discovers, drawn inside p1's attack.
+    fn discovers_answered(s: &Scenario) -> usize {
+        assert!(s.state().pending.is_none(), "R5710000: nothing is left asking p2 on p1's turn");
+        let opened = s
+            .last_events()
+            .iter()
+            .filter(|event| {
+                matches!(
+                    event,
+                    GameEvent::PromptOpened {
+                        player: P2,
+                        kind: Some(PromptKind::Discover),
+                        ..
+                    }
+                )
+            })
+            .count();
+        let answered = s
+            .last_events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
+            .count();
+        assert_eq!(opened, answered, "each Discover p2 was offered was answered");
+        answered
+    }
+
+    /// Each Weapon a Phalanx fused in the last step (R1862002).
+    fn phalanx_fusions(s: &Scenario) -> Vec<(String, Vec<String>)> {
+        let phalanxes = summoned_phalanxes(s);
+        s.last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Fused {
+                    instance_ids,
+                    result_instance_id,
+                    ..
+                } if phalanxes.contains(result_instance_id) => Some((result_instance_id.clone(), instance_ids.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// How many Weapons each Phalanx the last step summoned took, in arrival order.
+    fn picks_per_phalanx(s: &Scenario) -> Vec<usize> {
+        let fusions = phalanx_fusions(s);
+        summoned_phalanxes(s)
+            .iter()
+            .map(|phalanx| fusions.iter().filter(|(host, _)| host == phalanx).count())
+            .collect()
     }
 
     mod base {
@@ -193,9 +220,9 @@ mod tests {
                 defs_in(&s, Row::Units),
                 vec![(PHALANX.to_string(), false), (PHALANX.to_string(), false)]
             );
-            assert_eq!(answer_phalanx_discovers(&mut s), 2 * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
             s.expect_in_zone(ID, "graveyard");
-            // R1875002: the attack goes on to its declared target, with the two Disruptors' +2 each.
+            // R1875002: the attack goes on, with the two Disruptors' +2 each.
             s.expect_health(P2, HERO_HEALTH - (4 + 2 + 2));
         }
 
@@ -205,46 +232,32 @@ mod tests {
             roll_next(&mut s, CHANCE, true);
             let attacker = s.unit_at(P1, 1);
             s.attack(&attacker, "hero");
-            // The first Phalanx's Cry asks first, the combat waiting on it (R411).
-            let pending = s.state().pending.clone().expect("the first Phalanx's Discover");
-            assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P2));
-            s.expect_health(P2, HERO_HEALTH);
-            let phalanxes: Vec<String> = (1..=5)
-                .filter_map(|lane| s.unit(P2, lane))
-                .filter(|card| card.def_id == PHALANX)
-                .map(|card| card.id)
-                .collect();
-            let bare: Vec<i32> = phalanxes.iter().map(|id| s.stats(id.as_str()).health).collect();
-            assert_eq!(answer_phalanx_discovers(&mut s), 2 * PHALANX_PICKS);
-            // Each took two Weapons, which raise its Health (R1862002).
-            for (id, before) in phalanxes.iter().zip(bare) {
-                assert!(s.stats(id.as_str()).health > before, "{id} was armed");
-            }
+            assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
+            // Each took two Weapons (R1862002), then the combat went on.
+            assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS, PHALANX_PICKS]);
             s.expect_health(P2, HERO_HEALTH - (4 + 2 + 2));
         }
 
+        /// R5710000: the four Discovers are drawn from the match rng: the same seed arms them alike.
         #[test]
-        fn r2176000_a_phalanx_that_has_left_the_field_by_then_runs_nothing() {
-            let mut s = trapped("gatinsir-cry-left", false, json!([]));
-            roll_next(&mut s, CHANCE, true);
-            let attacker = s.unit_at(P1, 1);
-            s.attack(&attacker, "hero");
-            assert!(s.state().pending.is_some(), "the first Phalanx's Discover");
-            let lanes: Vec<i32> = (1..=5)
-                .filter(|lane| s.unit(P2, *lane).is_some_and(|card| card.def_id == PHALANX))
-                .collect();
-            assert_eq!(lanes.len(), 2);
-            let gone = s.unit_at(P2, lanes[1]).id;
-            let pile = s.state_mut().players[P2].units[(lanes[1] - 1) as usize].take().expect("its pile");
-            s.state_mut().players[P2].graveyard.extend(pile);
-            assert_eq!(answer_phalanx_discovers(&mut s), PHALANX_PICKS);
-            s.expect_in_zone(gone.as_str(), "graveyard");
+        fn r5710000_its_phalanxes_discovers_are_answered_at_random_inside_the_attack_the_same_seed_drawing_the_same()
+        {
+            let armed = || {
+                let mut s = trapped("gatinsir-random", false, json!([]));
+                roll_next(&mut s, CHANCE, true);
+                let attacker = s.unit_at(P1, 1);
+                s.attack(&attacker, "hero");
+                assert_eq!(s.state().active, P1, "still p1's turn");
+                assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
+                assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS, PHALANX_PICKS]);
+                phalanx_fusions(&s)
+            };
+            assert_eq!(armed(), armed());
         }
 
         #[test]
         fn r1875002_a_forced_attack_rolls_nothing() {
-            // Moths to the Flame on Gatinsir's side makes p1's Vanilla attack it at p2's start of turn: an
-            // enemy Unit's attack that no one declared (R121).
+            // Moths makes p1's Vanilla attack Gatinsir at p2's turn start: an attack no one declared (R121).
             let mut s = trapped("gatinsir-forced", false, json!([{ "def": MOTHS, "lane": 2 }]));
             let cursor = s.state().rng_cursor;
             s.end_turn();
@@ -290,12 +303,12 @@ mod tests {
             let attacker = s.unit_at(P1, 1);
             s.attack(&attacker, "hero");
             assert!(fired(&s));
-            assert_eq!(s.unit_at(P2, 5).def_id, PHALANX);
+            assert_eq!(summoned_phalanxes(&s), [s.unit_at(P2, 5).id]);
             assert_eq!(
                 summoned_defs(&s),
                 [WARP_DISRUPTOR, WARP_DISRUPTOR, PHALANX].map(String::from)
             );
-            assert_eq!(answer_phalanx_discovers(&mut s), PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), PHALANX_PICKS);
         }
 
         #[test]
@@ -318,7 +331,7 @@ mod tests {
                 summoned_defs(&s),
                 [WARP_DISRUPTOR, WARP_DISRUPTOR, WARP_DISRUPTOR, PHALANX].map(String::from)
             );
-            assert_eq!(answer_phalanx_discovers(&mut s), PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), PHALANX_PICKS);
         }
     }
 
@@ -340,11 +353,8 @@ mod tests {
                 defs_in(&s, Row::Units),
                 vec![(PHALANX.to_string(), true), (PHALANX.to_string(), true)]
             );
-            let phalanx = s.unit_at(P2, 1);
-            // A Phalanx 6/2 (6/6 through v0.6.7k, issue #4285; 8/8 until #2657), with the two Disruptors' +2
-            // each, before its Cry arms it.
-            s.expect_stats(&phalanx, json!({ "attack": 6 + 2 + 2, "health": 2 }));
-            assert_eq!(answer_phalanx_discovers(&mut s), 2 * PHALANX_PICKS);
+            assert_eq!(discovers_answered(&s), 2 * PHALANX_PICKS);
+            assert_eq!(picks_per_phalanx(&s), [PHALANX_PICKS, PHALANX_PICKS]);
         }
 
         #[test]

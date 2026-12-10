@@ -1,27 +1,20 @@
-//! SPEC §8.14 FvH #16.1 Travertine Stack ((9999) Spell, Token, printed Legendary), a token of the Felinors
-//! vs Humans set (R5235000) that FvH #16 Travertine adds.
-//!   Base:    "When you play or discard this: Gain {mana} mana next turn and {credits} Credits, and summon a
-//!            Living Travertine." (2, 15)
-//!   Radiant: the same with 4 and 30, and a Radiant Living Travertine.
-//!
+//! SPEC §8.14 FvH #16.1 Travertine Stack (R5235000).
 //! It prints no Temporary: its count is the one #16 gives it (R5238000), which a printed one would floor
-//! (R2179001). At (9999) it is played only at a lowered price, as FvH #3's (2) (FV2 #16). As it resolves,
-//! and from its graveyard on its own `Discarded` (any discard, Temporary's included: "when discarded or
-//! played"), the same list: since issue #5382 (R5382010) `next_turn_mana` of `mana`, the rider its controller's
-//! next refresh adds (§6.3 Mana, R169), `gain_market_credits` of `credits` (R1840005, the shape of R2250001)
-//! and a `summon` of FvH #16.2 Living Travertine per R64, none with no open zone (R129). Through v0.7.0 the
-//! mana came at once (`gain_mana`, `script_before_5382`, R767000), and a Temporary discard's, coming in
-//! cleanup after the turn's Float was counted, was gone at the next refresh (R62).
+//! (R2179001). At (9999) it is played only at a lowered price, as FvH #3's. As it resolves, and from its
+//! graveyard on its own `Discarded` (any discard, Temporary's included), the same list: `next_turn_mana`
+//! (R5382010), the next refresh's rider (§6.3 Mana, R169); `gain_market_credits` (R1840005, as R2250001);
+//! a `summon` of #16.2 per R64, none with no open zone (R129). `script_before_5382` keeps the mana at once
+//! for replays (R767000): there a Temporary discard's, gained in cleanup after the turn's Float was
+//! counted, was gone at the next refresh (R62).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-016-1";
 
-/// FvH #16.2 Living Travertine (Travertine Golem through v0.7.0), the Unit it summons.
+/// FvH #16.2 Living Travertine.
 const GOLEM: &str = "felinorsvshumans-016-2";
 
-/// "Gain {mana} mana next turn and {credits} Credits, and summon a (Radiant) Living Travertine"; `now`: the
-/// mana at once, as through v0.7.0.
+/// `now`: the mana at once, as `script_before_5382`.
 fn payout(ctx: &EffectContext<'_>, radiant: bool, now: bool) -> Vec<Effect> {
     let mana = json!({ "amount": param(ctx, "mana") });
     vec![
@@ -31,7 +24,7 @@ fn payout(ctx: &EffectContext<'_>, radiant: bool, now: bool) -> Vec<Effect> {
     ]
 }
 
-/// One face; `radiant` is the face its Living Travertine arrives on, `now` whether the mana comes at once.
+/// `radiant`: the face its Living Travertine arrives on.
 fn stack(radiant: bool, now: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| payout(ctx, radiant, now))),
@@ -60,8 +53,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, the mana at once (issue #5382). `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: the mana at once, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: stack(false, true),
@@ -69,39 +61,58 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// FvH #16.1 Travertine Stack — SPEC §8.14 row 16.1 (R1840005, R2250001, R64, R129).
 #[cfg(test)]
 mod tests {
     use super::{GOLEM, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
-    const HINDER: &str = "core-021"; // Hinder: discards a random card of its controller's hand
-    /// The lowered price it is played at, as FvH #3 KY's Pocket Galaxy sets it.
+    /// As FvH #3 sets it.
     const LOWERED: i32 = 2;
 
     fn credits(s: &Scenario) -> i32 {
         s.state().players[P1].market_credits.unwrap_or(0)
     }
 
-    /// p1 holds the Stack (`radiant` its face), its price lowered, beside `with`.
+    /// p1 holds the Stack, its price lowered, beside `with`.
     fn holding(seed: &str, radiant: bool, with: Value) -> Scenario {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant, "costOverride": LOWERED })];
         hand.push(with);
         weapon_board(seed, json!({ "hand": hand }), json!({ "hand": [FILLER] }))
     }
 
-    /// The payout landed: `mana` now and `next` at the next refresh, `credits` Credits and one Living
-    /// Travertine on `radiant` in lane 1.
+    /// `mana` now, `next` at the next refresh, `gained` Credits and a Living Travertine on `radiant` in
+    /// lane 1.
     fn expect_payout(s: &mut Scenario, mana: i32, next: i32, gained: i32, radiant: bool) {
         s.expect_mana(P1, mana);
         assert_eq!(s.state().players[P1].mana.next_turn_mod, next, "R5382010: the mana comes next turn");
         assert_eq!(credits(s), gained);
         let golem = s.unit_at(P1, 1);
         assert_eq!((golem.def_id.as_str(), golem.radiant), (GOLEM, radiant));
+    }
+
+    /// p1 holds the Stack with Temporary 1, so its controller's end of turn discards it (R2179001): the
+    /// payout comes then, and its mana at p1's next refresh.
+    fn discarded_by_temporary(seed: &str, radiant: bool, mana: i32, gained: i32) {
+        let mut s = weapon_board(
+            seed,
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
+            json!({ "hand": [FILLER] }),
+        );
+        s.card_mut(ID).granted_keywords = vec![Keyword::TEMPORARY];
+        let stack = s.card(ID).clone();
+        s.end_turn();
+        s.expect_in_zone(&stack, "graveyard");
+        assert_eq!(s.count("discarded"), 1, "radiant {radiant}: Temporary's discard");
+        assert_eq!(credits(&s), gained, "radiant {radiant}");
+        let golem = s.unit_at(P1, 1);
+        assert_eq!((golem.def_id.as_str(), golem.radiant), (GOLEM, radiant));
+        assert_eq!(
+            s.state().players[P1].mana.next_turn_mod,
+            mana,
+            "radiant {radiant}: kept for p1's refresh"
+        );
+        crate::next_turn_of(&mut s, P1);
+        s.expect_mana(P1, MAX_MANA + mana);
     }
 
     #[test]
@@ -122,7 +133,6 @@ mod tests {
             s.expect_mana(P1, MAX_MANA + 2);
         }
 
-        /// R767000: the script kept for v0.7.0 and before gained the mana at once.
         #[test]
         fn r767000_the_kept_script_gains_the_mana_at_once() {
             crate::under_kept(ID, super::super::script_before_5382(), || {
@@ -141,6 +151,11 @@ mod tests {
             s.expect_in_zone(&stack, "graveyard");
             assert_eq!(s.last_count("discarded"), 1);
             expect_payout(&mut s, MAX_MANA - hinder, 2, 15, false);
+        }
+
+        #[test]
+        fn r5382010_a_temporary_discard_pays_out_and_its_2_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-temporary", false, 2, 15);
         }
 
         #[test]
@@ -168,6 +183,11 @@ mod tests {
             let mut s = holding("fvh016-1-radiant", true, json!(FILLER));
             s.play(ID, json!({}));
             expect_payout(&mut s, MAX_MANA - LOWERED, 4, 30, true);
+        }
+
+        #[test]
+        fn r5382010_a_temporary_discard_pays_out_and_its_4_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-radiant-temporary", true, 4, 30);
         }
 
         #[test]

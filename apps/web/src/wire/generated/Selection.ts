@@ -4,6 +4,6 @@ import type { PlayerId } from "./PlayerId";
 import type { Row } from "./Row";
 
 /**
- * One selection inside a play: an instance, a hero, or a zone (R81).
+ * One selection in a play: an instance, a hero or a zone (R81).
  */
 export type Selection = { "pick": "instance", instanceId: string, } | { "pick": "hero", player: PlayerId, } | { "pick": "zone", player: PlayerId, row: Row, lane: number, } | { "pick": "mode", option: string, } | { "pick": "craft", recipe: CraftRecipe, } | { "pick": "none" };

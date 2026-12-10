@@ -1,12 +1,7 @@
-// wrangler.jsonc and public/_headers: what Cloudflare serves the site with, in both environments.
-// Each environment serves apps/web/dist as static assets and sends only the server's paths, `/api/*`
-// and `/ws/*`, and the engine's brotli-compressed module (#3183) to apps/edge's Worker
-// (`assets.run_worker_first`); every file it serves carries
-// `_headers`' security headers, whose CSP names the build's own hosts (static-pages.ts
-// `connectSources`). cloudflare-serve.test.ts holds how a path that is no file is answered, and
-// deploy-routes.test.ts holds `_redirects` to the route table.
+// wrangler.jsonc and public/_headers in both environments: static assets, with only `/api/*`, `/ws/*`
+// and the brotli module (#3183) sent to the Worker, every file under `_headers`' CSP.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,16 +22,13 @@ type Wrangler = Environment & { main?: string; env?: Record<string, Environment>
 
 const wrangler = JSON5.parse<Wrangler>(readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"));
 
-/** Production (the top level) and staging (`env.staging`), each as wrangler deploys it. */
+/** Production (top level) and staging, as wrangler deploys each. */
 const ENVIRONMENTS: [string, Environment][] = [
   ["production", wrangler],
   ["staging", wrangler.env?.["staging"] ?? {}],
 ];
 
-/**
- * The paths the Worker answers (apps/edge/src/routing.ts `WORKER_ROUTES`): crates/server's routes, and
- * #3183's module, which the Worker serves with its `Content-Encoding` (Vite names it `jackioh_wasm_bg.wasm-<hash>.br`).
- */
+/** `WORKER_ROUTES`: the server's routes and #3183's module, served with its `Content-Encoding`. */
 const WORKER_ROUTES = ["/api/*", "/ws/*", "/assets/*.wasm-*.br"];
 
 describe("wrangler.jsonc", () => {
@@ -94,10 +86,8 @@ function blocks(): HeaderBlock[] {
 const IMMUTABLE: Header[] = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
 
 /**
- * The CSP, exactly. WebAssembly compilation needs `wasm-unsafe-eval` (docs/v0.3.0/SURFACE.md §10.3);
- * Google's own sign-in button (R2983000) needs its script and, under its path, its styles, frames and
- * requests (connect-src's, filled in by the build); `frame-src` keeps the 'self' it had from default-src;
- * the linked Roblox account's headshot (R3507000) needs Roblox's one image host in `img-src`.
+ * The CSP, exactly: `wasm-unsafe-eval` for WebAssembly (SURFACE.md §10.3); Google's button (R2983000)
+ * needs its script, styles, frames and requests; Roblox headshots (R3507000) one image host.
  */
 const CSP =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; " +
@@ -110,8 +100,16 @@ function csp(): string {
 }
 
 describe("public/_headers", () => {
-  it("has five blocks: every path, the fonts, the bundle, the audio and the build's version", () => {
-    expect(blocks().map((block) => block.path)).toEqual(["/*", "/fonts/*", "/assets/*", "/audio/*", "/version.json"]);
+  it("has seven blocks: every path, the fonts, the bundle, the audio, the brand marks, the cursors and the build's version", () => {
+    expect(blocks().map((block) => block.path)).toEqual([
+      "/*",
+      "/fonts/*",
+      "/assets/*",
+      "/audio/*",
+      "/brand/*",
+      "/cursors/*",
+      "/version.json",
+    ]);
   });
 
   it("sends the security headers on every path, with an enforced CSP", () => {
@@ -124,6 +122,8 @@ describe("public/_headers", () => {
       "referrer-policy",
       "permissions-policy",
       "strict-transport-security",
+      "cross-origin-opener-policy",
+      "cross-origin-resource-policy",
     ]);
     expect(headers.get("x-frame-options")).toBe("DENY");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
@@ -132,12 +132,27 @@ describe("public/_headers", () => {
     // #3485: HSTS pairs with Always Use HTTPS (infra/cloudflare.tf); no `preload`, never submitted.
     expect(headers.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
     expect(headers.get("content-security-policy")).toBe(CSP);
+    // #2629: Google's sign-in popup needs its opener.
+    expect(headers.get("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
+    expect(headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  });
+
+  it("#2629 security.txt links the disclosure policy and is renewed before it expires", () => {
+    const text = readFileSync(join(ROOT, "apps/web/public/.well-known/security.txt"), "utf8");
+    const field = (name: string): string | undefined => new RegExp(`^${name}: (.+)$`, "mu").exec(text)?.[1];
+    expect(field("Policy")).toBe("https://github.com/Jlore-Studios/JackiOh/security/policy");
+    // The Policy URL serves SECURITY.md (V23, #133).
+    expect(existsSync(join(ROOT, "SECURITY.md"))).toBe(true);
+    // RFC 9116: at most a year ahead; fails a month early.
+    const expires = Date.parse(field("Expires") ?? "");
+    const day = 24 * 60 * 60 * 1000;
+    expect(expires - Date.now()).toBeGreaterThan(30 * day);
+    expect(expires - Date.now()).toBeLessThan(366 * day);
   });
 
   it("leaves the CSP's connect-src to the build, which names its own hosts in it", () => {
     expect(/connect-src ([^;]+)/u.exec(csp())?.[1]).toBe(CONNECT_SRC_PLACEHOLDER);
-    // The bundle connects only to its own origin (the API), Supabase and Google Identity Services
-    // (sign-in, R2983000) and its own host's sockets.
+    // Own origin, Supabase, Google Identity Services (R2983000) and own sockets.
     expect(connectSources("https://jackioh.com", "https://exmjdaswedxhnzmpzqrq.supabase.co")).toBe(
       "'self' https://exmjdaswedxhnzmpzqrq.supabase.co https://accounts.google.com/gsi/ wss://jackioh.com",
     );
@@ -166,7 +181,6 @@ describe("public/_headers", () => {
     // R3507000: exactly the one host, never a wildcard or `https:` as a whole.
     expect(directive("img-src")).toEqual(["'self'", "data:", "blob:", "https://tr.rbxcdn.com"]);
     expect(directive("frame-src")).toEqual(["'self'", GOOGLE_IDENTITY_SOURCE]);
-    // Google's requests are let in by the build, beside the Supabase host it signs in through.
     const connect = connectSources("https://jackioh.com", "https://fuzpvmjdejvbjcarypyi.supabase.co").split(" ");
     expect(connect.filter((source) => source.startsWith("https:"))).toEqual([
       "https://fuzpvmjdejvbjcarypyi.supabase.co",
@@ -177,8 +191,7 @@ describe("public/_headers", () => {
   });
 
   it("#5132 lets in no Cloudflare Web Analytics beacon: the privacy page promises no third-party trackers", () => {
-    // Cloudflare's automatic setup injects the beacon into every page of a proxied zone by default. The
-    // fix for its CSP error is that setting, off (docs/deploy-cloudflare.md section 3), never this policy.
+    // Cloudflare's beacon injection is turned off (docs/deploy-cloudflare.md 3), never allowed here.
     expect(readFileSync(join(HERE, "../routes/privacy.tsx"), "utf8")).toContain("third-party trackers");
     const policy = `${csp()} ${connectSources("https://jackioh.com", "https://fuzpvmjdejvbjcarypyi.supabase.co")}`;
     expect(policy).not.toMatch(/cloudflareinsights/u);
@@ -204,6 +217,29 @@ describe("public/_headers", () => {
 
   it("lets a browser keep voice lines and music a year (#4393): every audio fetch carries its manifest's hash (?v=)", () => {
     expect(blocks().find((block) => block.path === "/audio/*")?.headers).toEqual(IMMUTABLE);
+  });
+
+  it("#6059 lets a browser keep the brand marks and the cursors a day, and draw its copy for a week while it fetches the new one", () => {
+    // A day, not a year: these names carry no hash, so a changed file must reach a returning visitor.
+    const kept: Header[] = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    for (const folder of ["brand", "cursors"]) {
+      expect(blocks().find((block) => block.path === `/${folder}/*`)?.headers, folder).toEqual(kept);
+      // Only pictures live there: nothing that must be fresh on every load (`sw.js`, the manifest and
+      // `version.json` are at the root, under no rule but `/*` and the last block).
+      const files = readdirSync(join(PUBLIC, folder));
+      expect(files.length, folder).toBeGreaterThan(0);
+      for (const file of files) expect(file, folder).toMatch(/\.svg$/u);
+    }
+  });
+
+  it("#6059 leaves the service worker, the manifest and the favicon to Cloudflare's default: each is asked for again every time", () => {
+    const ruled = blocks()
+      .map((block) => block.path)
+      .filter((path) => path !== "/*");
+    for (const file of ["sw.js", "manifest.webmanifest", "favicon.svg", "robots.txt"]) {
+      expect(readdirSync(PUBLIC), file).toContain(file);
+      for (const path of ruled) expect(`/${file}`.startsWith(path.replace(/\*$/u, "")), `${path} holds /${file}`).toBe(false);
+    }
   });
 
   it("R4605000 sends /version.json with no-cache so a stale tab sees the next build", () => {

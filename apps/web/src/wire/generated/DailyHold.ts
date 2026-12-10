@@ -2,7 +2,7 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * One seat's hold on the move: since when, until when, and which move it holds.
+ * One seat's hold on the move: since when, until when, which move.
  */
 export type DailyHold = { player: PlayerId, 
 /**

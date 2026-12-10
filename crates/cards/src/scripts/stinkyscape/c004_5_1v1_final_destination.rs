@@ -1,15 +1,8 @@
 //! S #4.5 1v1 Final Destination (SPEC §8.10 row S 4.5, SPEC §7; §2.4, §3.2, §5.1, §6.3 Lock, Set
-//! health, Discard, R18, R33, R62, R688, R800, R1857002, R1870005): (4) Trap, Terminus, Token (printed
-//! Mythic), one of Olivian Expanse's picks.
-//!   Base:    "Reveals when your opponent's turn ends: Lock every lane but one, picked at random. Set
-//!            each hero's health to 1. Both players discard every Spell in their hand."
-//!   Radiant: "… Then fill your hand with Book of Buffs. They cost (0)."
-//!
-//! Engine: a face-down Trap in the end-of-turn trap window of its controller's opponent's turn (R62),
-//! never its controller's own (C #65 Ace in the Hole's `turnEnded` trigger, the other player's), going
-//! to the graveyard as it fires. One lane drawn uniformly from the match rng stays open and
-//! `lock_lane` Locks the other four whole, both sides' unit and backrow zones (C #71's; a Lock evicts
-//! nothing, R688).
+//! health, Discard, R18, R33, R62, R688, R800, R1857002, R1870005).
+//! A face-down Trap in the end-of-turn trap window of its controller's opponent's turn (R62; C #65's
+//! `turnEnded` trigger), to the graveyard as it fires. One lane drawn uniformly from the match rng stays
+//! open; `lock_lane` Locks the other four, both sides' unit and backrow zones (a Lock evicts nothing, R688).
 
 use jackioh_engine::effects::{add_to_hand, discard, lock_lane, set_health};
 use jackioh_engine::draw::discard_guarded;
@@ -17,13 +10,12 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-004-5";
 
-/// C+ #71 Book of Buff, the Radiant face's fill.
+/// C+ #71, the Radiant face's fill.
 const BOOK_OF_BUFF: &str = "classicplus-071";
 
-/// "Set each hero's health to 1."
 const HEALTH: i32 = 1;
 
-/// The Spells in `player`'s hand, in hand order.
+/// In hand order.
 fn spells_in_hand(state: &GameState, player: PlayerId) -> Vec<String> {
     zone_cards(state, player, OffFieldZone::Hand)
         .into_iter()
@@ -66,7 +58,7 @@ fn final_destination(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> 
     effects
 }
 
-/// "Reveals when your opponent's turn ends", in that turn's end-of-turn trap window (R62).
+/// The opponent's end-of-turn trap window (R62).
 fn fire(radiant: bool) -> TriggerDef {
     TriggerDef::new("final-destination", &[GameEventType::TurnEnded], move |ctx, _event| {
         final_destination(ctx, radiant)
@@ -89,24 +81,16 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #4.5 1v1 Final Destination — SPEC §8.10 row S 4.5, BUILD M12 row S 4.5 (R1870005).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
+    const VANILLA: &str = "core-008";
     const WELL: &str = "core-006"; // Mana Well: a Field Spell
     const GAMBIT: &str = "classic-052"; // Final Gambit: a Trap
     const BOOK_OF_BUFF: &str = "classicplus-071";
-    const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor: a Field Spell, a discard guard (R800)
+    const DISRUPTOR: &str = "meditative-001"; // Disruptive Disruptor: a discard guard (R800)
     const DECK: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
     fn board(seed: &str, active: &str, radiant: bool) -> Scenario {
@@ -132,7 +116,6 @@ mod tests {
         s
     }
 
-    // Differs from Scenario::count: it builds the board and ends p2's turn, counting nothing.
     fn fired(seed: &str, radiant: bool) -> Scenario {
         let mut s = board(seed, "p2", radiant);
         s.end_turn();
@@ -216,14 +199,7 @@ mod tests {
             mine.sort();
             assert_eq!(mine, vec![GAMBIT, WELL, VANILLA, VANILLA]);
             assert_eq!(hand_defs(&s, P2), vec![VANILLA, GAMBIT]);
-            let discards: Vec<(PlayerId, String)> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Discarded { owner, def_id, .. } => Some((*owner, def_id.clone())),
-                    _ => None,
-                })
-                .collect();
+            let discards: Vec<(PlayerId, String)> = collect_events!(s.events(), GameEvent::Discarded { owner, def_id, .. } => (*owner, def_id.clone()));
             assert_eq!(
                 discards,
                 vec![

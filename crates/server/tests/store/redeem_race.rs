@@ -17,8 +17,8 @@ use sqlx::postgres::PgPool;
 use super::contract::seed_cards;
 use crate::support::test_app::test_app;
 
-/// One transaction around one store call made outside `store.tx`: begin, the call, commit. Answers
-/// the call's value, or the first error's text; an error drops the transaction, rolling it back.
+/// One transaction around one store call made outside `store.tx`: begin, call, commit. Answers the
+/// call's value or the first error's text; an error drops the transaction, rolling it back.
 macro_rules! once {
     ($db:expr, $sub:expr, |$tx:ident| $call:expr) => {
         async {
@@ -31,11 +31,8 @@ macro_rules! once {
     };
 }
 
-// The two ends of the contract
-
-/// Every table the migrations create, children first. `cards` is seeded once and kept. Nothing
-/// writes the loadout tables (R254) but they are emptied all the same, so a hand-written row leaves
-/// nothing behind.
+/// Every table the migrations create, children first; `cards` is seeded once and kept. The loadout
+/// tables (R254) are emptied too, so a hand-written row leaves nothing behind.
 const TRUNCATE: &str = "truncate
   public.game_records, public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
@@ -46,8 +43,8 @@ const TRUNCATE: &str = "truncate
   public.code_attempts, public.invite_codes, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// `app.settings.redemption_enabled` — migration 0001 seeds it `true` and
-/// `app.redeem_invite_code` reads it before the lookup, answering `circuit_open` when it is false.
+/// `app.settings.redemption_enabled`: migration 0001 seeds it `true`; `app.redeem_invite_code`
+/// answers `circuit_open` when it is false.
 const REDEMPTION_ENABLED_SQL: &str =
     "update app.settings set value = to_jsonb($1::boolean) where key = 'redemption_enabled'";
 
@@ -56,14 +53,11 @@ fn database_url() -> Option<String> {
 }
 
 struct Harness {
-    /// Appears in the assertion messages, so a failure says which store broke.
     name: &'static str,
     db: Db,
-    /// The Postgres end's raw superuser connection, for the setup the store deliberately cannot do.
     admin: Option<PgPool>,
 }
 
-/// The same `Db` value again: both variants hold shared handles (a pool, an `Arc`).
 fn clone_db(db: &Db) -> Db {
     match db {
         Db::Pg(pool) => Db::Pg(pool.clone()),
@@ -71,38 +65,23 @@ fn clone_db(db: &Db) -> Db {
     }
 }
 
-/// The in-memory end: the fake the server's own tests run on. Each case builds a fresh one, which
-/// is the reset.
+/// The in-memory end: the fake the server's own tests run on, fresh per case (the reset).
 async fn memory_harness() -> Harness {
     let app = test_app().await;
-    Harness {
-        name: "fake store (in memory)",
-        db: clone_db(&app.db),
-        admin: None,
-    }
+    Harness { name: "fake store (in memory)", db: clone_db(&app.db), admin: None }
 }
 
-/// The Postgres end, emptied before the case.
 async fn postgres_harness(url: &str) -> Harness {
     let admin = PgPool::connect(url).await.expect("the admin connection");
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
-    // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption switch
-    // is put back by hand rather than left flipped for whatever test runs next.
-    sqlx::query(REDEMPTION_ENABLED_SQL)
-        .bind(true)
-        .execute(&admin)
-        .await
-        .expect("redemption on");
+    // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption switch is put
+    // back by hand.
+    sqlx::query(REDEMPTION_ENABLED_SQL).bind(true).execute(&admin).await.expect("redemption on");
     let pool = PgPool::connect(url).await.expect("the store's pool");
-    Harness {
-        name: "postgres store (src/db/pg.rs)",
-        db: Db::Pg(pool),
-        admin: Some(admin),
-    }
+    Harness { name: "postgres store (src/db/pg.rs)", db: Db::Pg(pool), admin: Some(admin) }
 }
 
-/// The fake always; Postgres as well when there is one.
 async fn harnesses() -> Vec<Harness> {
     let mut all = vec![memory_harness().await];
     if let Some(url) = database_url() {
@@ -112,9 +91,8 @@ async fn harnesses() -> Vec<Harness> {
 }
 
 impl Harness {
-    /// Provisions the managed-auth identity a profile needs and returns its user id (§9.4:
-    /// "managed auth provider"). In Postgres that is an `auth.users` row, which `profiles.id`
-    /// references.
+    /// Provisions the managed-auth identity a profile needs (§9.4: "managed auth provider"): in
+    /// Postgres an `auth.users` row, which `profiles.id` references.
     async fn new_user_id(&self, email: &str) -> String {
         let Some(admin) = &self.admin else { return uuid() };
         let rows =
@@ -123,12 +101,9 @@ impl Harness {
                 .fetch_all(admin)
                 .await
                 .expect("insert the auth user");
-        let id: uuid::Uuid = rows
-            .first()
-            .expect("auth.users insert returned no id")
-            .try_get("id")
-            .expect("id");
-        // Remove 0001 trigger profile row so contract directly tests `profiles.create`.
+        let id: uuid::Uuid =
+            rows.first().expect("auth.users insert returned no id").try_get("id").expect("id");
+        // Remove 0001's trigger profile row so the contract tests `profiles.create` directly.
         sqlx::query("delete from public.profiles where id = $1")
             .bind(id)
             .execute(admin)
@@ -147,8 +122,6 @@ impl Harness {
     }
 }
 
-// Helpers
-
 /// uuids, because the Postgres store types every id column as `uuid`.
 fn uuid() -> String {
     uuid::Uuid::new_v4().to_string()
@@ -158,7 +131,6 @@ fn must<T>(value: Option<T>, what: &str) -> T {
     value.unwrap_or_else(|| panic!("expected {what}"))
 }
 
-/// A row from its JSON; the store method's parameter names the type.
 fn de<T: DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value.clone()).unwrap_or_else(|error| panic!("{error}: {value}"))
 }
@@ -167,12 +139,11 @@ fn js<T: Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store row serializes")
 }
 
-/// The wall clock in epoch ms.
 fn now_ms() -> i64 {
     (time::OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000) as i64
 }
 
-/// Every future started before any is awaited (`join_all`); the answers in order.
+/// Every future started before any is awaited; the answers in order.
 async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     let mut futures: Vec<Pin<Box<F>>> = futures.into_iter().map(Box::pin).collect();
     let mut outputs: Vec<Option<F::Output>> = futures.iter().map(|_| None).collect();
@@ -189,31 +160,24 @@ async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
         if pending { Poll::Pending } else { Poll::Ready(()) }
     })
     .await;
-    outputs
-        .into_iter()
-        .map(|output| output.expect("every future finished"))
-        .collect()
+    outputs.into_iter().map(|output| output.expect("every future finished")).collect()
 }
 
-/// §9.4: pending until a code is redeemed, with a verified email (the harness default). Answers
-/// the profile's id.
+/// §9.4: pending until a code is redeemed, with a verified email (the harness default).
 async fn pending_profile(h: &Harness) -> String {
     let email = format!("{}@example.test", uuid());
     let user_id = h.new_user_id(&email).await;
-    let existing = once!(h.db, Some(user_id.as_str()), |tx| tx
-        .profiles_get_by_user_id(&user_id))
-    .expect("profiles.getByUserId");
+    let existing = once!(h.db, Some(user_id.as_str()), |tx| tx.profiles_get_by_user_id(&user_id))
+        .expect("profiles.getByUserId");
     if let Some(profile) = existing {
         return js(&profile)["id"].as_str().expect("a profile id").to_string();
     }
     let input = json!({ "userId": user_id, "email": email, "rating": 1000, "at": now_ms() });
-    let created = once!(h.db, Some(user_id.as_str()), |tx| tx
-        .profiles_create(&de(input.clone())))
-    .expect("profiles.create");
+    let created = once!(h.db, Some(user_id.as_str()), |tx| tx.profiles_create(&de(input.clone())))
+        .expect("profiles.create");
     js(&created)["id"].as_str().expect("a profile id").to_string()
 }
 
-/// A code with `max_uses` uses; answers its id and its hash.
 async fn mint(h: &Harness, max_uses: i64) -> (String, String) {
     let row = json!({
         "id": uuid(),
@@ -239,13 +203,9 @@ async fn uses_of(h: &Harness, code_hash: &str) -> i64 {
 async fn status_of(h: &Harness, profile_id: &str) -> String {
     let profile =
         once!(h.db, Some(profile_id), |tx| tx.profiles_get_by_id(profile_id)).expect("profiles.getById");
-    js(&must(profile, "the profile"))["status"]
-        .as_str()
-        .unwrap_or_default()
-        .to_string()
+    js(&must(profile, "the profile"))["status"].as_str().unwrap_or_default().to_string()
 }
 
-/// `Tx::redeem` in its own transaction: what it answers (`RedeemResult`), as its string.
 async fn redeem(h: &Harness, profile_id: &str, code_hash: &str, ip_hash: String) -> String {
     let input = json!({ "profileId": profile_id, "codeHash": code_hash, "ipHash": ip_hash });
     let result = once!(h.db, Some(profile_id), |tx| tx.redeem(&de(input.clone()))).expect("redeem");
@@ -266,7 +226,6 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
 mod b14_concurrent_redemptions {
     use super::*;
 
-    /// One pending profile redeems `codes` good codes at once.
     async fn one_profile_racing_its_own_codes(h: &Harness, codes: usize, ip: &str) {
         let profile = pending_profile(h).await;
         let mut minted = Vec::new();
@@ -331,7 +290,6 @@ mod b14_concurrent_redemptions {
                 statuses.push(status_of(&h, profile).await);
             }
             assert_eq!(sorted(statuses.clone()), vec!["active", "pending"], "{}", h.name);
-            // The winner is the one the store said won.
             let winner = results.iter().position(|result| result == "ok").expect("one ok");
             assert_eq!(statuses[winner], "active", "{}", h.name);
             h.close().await;
@@ -385,12 +343,7 @@ mod b14_concurrent_redemptions {
             .await;
 
             assert_eq!(count(&results, "ok"), 1, "{}: {results:?}", h.name);
-            assert_eq!(
-                count(&results, "invalid_code"),
-                profiles.len() - 1,
-                "{}: {results:?}",
-                h.name
-            );
+            assert_eq!(count(&results, "invalid_code"), profiles.len() - 1, "{}: {results:?}", h.name);
             assert_eq!(uses_of(&h, &code_hash).await, 1, "{}", h.name);
             let mut active = 0;
             for profile in &profiles {
@@ -431,13 +384,7 @@ mod b14_concurrent_redemptions {
 
             // The first to get through sees the limit (not more than it) and reaches the lookup; every
             // other one then sees one more than the limit.
-            assert_eq!(
-                count(&results, "invalid_code"),
-                1,
-                "{}: {}",
-                h.name,
-                results.join(",")
-            );
+            assert_eq!(count(&results, "invalid_code"), 1, "{}: {}", h.name, results.join(","));
             assert_eq!(
                 count(&results, "rate_limited_ip"),
                 burst.len() - 1,
@@ -455,12 +402,11 @@ mod b14_concurrent_redemptions {
             let profile = pending_profile(&h).await;
             let (_, code_hash) = mint(&h, 1).await;
 
-            // Another request's transaction (a loadout save, a result) is still running, and then fails.
+            // Another request's transaction (a loadout save, a result) is still running, then fails.
             let other = async {
                 let tx = h.db.begin(None).await.map_err(|error| error.to_string())?;
                 tokio::time::sleep(Duration::from_millis(20)).await;
-                // The other request's write failed: its transaction is dropped uncommitted, which
-                // rolls it back.
+                // The other request's write failed: its transaction is dropped uncommitted, rolled back.
                 drop(tx);
                 Err::<&str, String>("the other request's write failed".to_string())
             };
@@ -497,12 +443,7 @@ mod b14_concurrent_redemptions {
 
             let later = pending_profile(&h).await;
             let (_, fresh) = mint(&h, 1).await;
-            assert_eq!(
-                redeem(&h, &later, &fresh, "ip-later".to_string()).await,
-                "ok",
-                "{}",
-                h.name
-            );
+            assert_eq!(redeem(&h, &later, &fresh, "ip-later".to_string()).await, "ok", "{}", h.name);
             assert_eq!(status_of(&h, &later).await, "active", "{}", h.name);
             assert_eq!(uses_of(&h, &fresh).await, 1, "{}", h.name);
             h.close().await;

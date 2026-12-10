@@ -1,5 +1,5 @@
-//! Heal (§6.3): a unit loses damage, never past its max health; a hero simply gains health, with no
-//! cap (§3). R19 lets a heal name any unit or hero. The `healed` event comes from damage.rs.
+//! Heal (§6.3): a unit up to its max health, a hero uncapped (§3); any unit or hero (R19). `healed` is
+//! damage.rs's.
 
 use serde::{Deserialize, Serialize};
 
@@ -10,22 +10,20 @@ use crate::damage::{
 use crate::layers::unit_view;
 use crate::script::Effect;
 
-/// `heal`'s arguments: TS's three object shapes, told apart by the key each carries (`"amount" in
-/// args`, then `"toFull" in args`), which is what an untagged enum tried in this order does.
+/// `heal`'s arguments: TS's three shapes, told apart by key in this order (untagged).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged, rename_all_fields = "camelCase")]
 pub enum HealArgs {
-    /// "Heal X": up to X damage off a unit, or X health onto a hero with no cap (#5, #47, R19).
+    /// "Heal X": up to X off a unit, X onto a hero (#5, #47, R19).
     Amount { target: TargetSpec, amount: i32 },
-    /// "Heal to full": all of a unit's damage (#19 Midrange Menace). TS `toFull: true`.
+    /// "Heal to full" (#19): TS `toFull: true`.
     ToFull { target: TargetSpec, to_full: bool },
-    /// "Heal up to N": raise health to at least N, still bounded by a unit's max health (§6.3).
+    /// "Heal up to N", within a unit's max health (§6.3).
     UpTo { target: TargetSpec, up_to: i32 },
 }
 
 impl HealArgs {
-    /// The target every shape names.
     fn target(&self) -> &TargetSpec {
         match self {
             HealArgs::Amount { target, .. }
@@ -51,8 +49,7 @@ pub fn heal(args: HealArgs) -> Effect {
                 }
             },
             HealArgs::ToFull { .. } => {
-                // §3 gives a hero no maximum health, so a hero has no "full" to be healed to; no Core card
-                // asks for one. The hero form of this reading is `upTo` (§6.3's "Heal up to 30").
+                // §3: a hero has no max, so no "full"; use `upTo` (§6.3's "Heal up to 30").
                 if let DamageTarget::Unit { instance } = target {
                     heal_to_full(ctx, &instance);
                 }
@@ -62,9 +59,7 @@ pub fn heal(args: HealArgs) -> Effect {
                     heal_hero_up_to(ctx, player, *up_to);
                 }
                 DamageTarget::Unit { instance } => {
-                    // A unit reaches N only if its own damage is in the way; healing never raises max
-                    // health. B5 E8: the heal is what it would restore, which is what a conversion into
-                    // damage deals (R462).
+                    // Max health never rises. B5 E8: the heal is what it restores (R462).
                     // R1180003: a floor, so no healing multiplier reaches it.
                     let missing = *up_to - unit_view(ctx.state, &instance).health;
                     heal_unit_up_to_amount(ctx, &instance, instance.damage.min(missing));

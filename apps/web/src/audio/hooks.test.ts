@@ -6,7 +6,7 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setAudioEngineForTests } from "./engine.ts";
-import { fakeAudioEngine } from "./test/fakeAudio.ts";
+import { fakeAudioEngine, fakeScope } from "./test/fakeAudio.ts";
 import { usePickupSound } from "./usePickupSound.ts";
 import { useVoiceSpeaking } from "./useVoiceSpeaking.ts";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
@@ -23,31 +23,41 @@ function viewWithAttacker(instanceId: string, defId: string) {
 }
 
 describe("usePickupSound", () => {
-  it("R655 plays the attack hook for the viewer's own lifted unit, and nothing else", () => {
+  it("R655 R5633000 plays the attack hook through the board's scope for the viewer's own lifted unit, and nothing else", () => {
     const engine = fakeAudioEngine();
     setAudioEngineForTests(engine);
+    const scope = fakeScope();
     const view = viewWithAttacker("u9", "core-004");
-    const { result } = renderHook(() => usePickupSound(view));
+    const { result } = renderHook(() => usePickupSound(view, scope));
 
     result.current("u9");
-    expect(engine.playPickup).toHaveBeenCalledTimes(1);
-    expect(engine.playPickup).toHaveBeenCalledWith("core-004");
+    expect(scope.playPickup).toHaveBeenCalledTimes(1);
+    expect(scope.playPickup).toHaveBeenCalledWith("core-004");
+    expect(engine.playPickup, "never the unscoped engine").not.toHaveBeenCalled();
   });
 
-  it("drops an unknown id, and never throws when the engine does", () => {
-    const engine = fakeAudioEngine();
-    setAudioEngineForTests(engine);
+  it("drops an unknown id, and never throws when the scope does", () => {
+    const scope = fakeScope();
     const view = viewWithAttacker("u9", "core-004");
-    const { result } = renderHook(() => usePickupSound(view));
+    const { result } = renderHook(() => usePickupSound(view, scope));
 
     result.current("nope");
     result.current("e1");
-    expect(engine.playPickup).not.toHaveBeenCalled();
+    expect(scope.playPickup).not.toHaveBeenCalled();
 
-    engine.playPickup.mockImplementationOnce(() => {
+    scope.playPickup.mockImplementationOnce(() => {
       throw new Error("no audio");
     });
     expect(() => result.current("u9")).not.toThrow();
+  });
+
+  it("R5633000 a silent board (no scope) plays no pick-up", () => {
+    const engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    const { result } = renderHook(() => usePickupSound(viewWithAttacker("u9", "core-004"), null));
+
+    expect(() => result.current("u9")).not.toThrow();
+    expect(engine.playPickup).not.toHaveBeenCalled();
   });
 });
 

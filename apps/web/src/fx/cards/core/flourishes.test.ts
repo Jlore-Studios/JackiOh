@@ -22,10 +22,11 @@ import {
   FX_WISH_TRAUMA,
 } from "../../constants.ts";
 import { galleryEntry, RECIPE_FIXTURES } from "../../motifs/gallery.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { CARD_RECIPES, type CardRecipeKey } from "../bespoke.ts";
 import type { CardFxResult } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
+import { played, tid } from "../../../test/fxPlan.ts";
 
 const beats = (cues: readonly FxCue[]): string[] => cues.map((cue) => `${cue.kind}@${String(cue.delayMs)}`);
 
@@ -34,8 +35,6 @@ const FLOURISHES: readonly (readonly [string, CardRecipeKey])[] = [
   ["core-097", "perfectWish"],
   ["core-099", "fusionForge"],
 ];
-
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 
 /**
  * Plays `defId` as `player` and each of `events` under it, an entry each lasting D, as FxLayer does:
@@ -81,8 +80,6 @@ function fixtureCues(defId: string, key: CardRecipeKey, D = 400): FxCue[][] {
   const view = fullBoardView();
   return run(defId, RECIPE_FIXTURES[key](view, "ex", "p1"), D, "p1", view, key);
 }
-
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 
 describe("#2793 Core's bespoke flourishes", () => {
   it("R2784000 legendaryTide washes the caster's Deck and hand piles at its first transform, a sheen on each hand card the viewer reads", () => {

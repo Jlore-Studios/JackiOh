@@ -1,4 +1,6 @@
-# `e2e/` — the fifty-six specs: BUILD M8's seventeen, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the dev dashboard's `49`, the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56`, the inbox's `57` and the notification feed's `58`, plus twenty-two component specs
+# `e2e/` — the Cypress suite
+
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the dev dashboard's `49`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59` and the deployed-stack smoke's `99`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -6,9 +8,10 @@ a test server with fixture accounts for the networked ones, the Rust `jackioh-se
 everywhere in here:
 
 - every spec sets a seed;
-- there is no fixed `cy.wait(ms)` — `support/e2e.ts` throws if a spec calls one. Waits are
-  assertions: `data-animating` clearing (`cy.settled()`), an animation appearing
-  (`cy.expectAnimating`), a prompt (`cy.waitForPrompt`), or a testid;
+- there is no fixed `cy.wait(ms)` — `support/noFixedWait.ts`, which both the e2e and the component
+  supports load, throws if a spec calls one (#5403). Waits are assertions: `data-animating` clearing (`cy.settled()`), an animation appearing
+  (`cy.expectAnimating`), a prompt (`cy.waitForPrompt`), a testid, or the clock the code reads
+  (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
   spec's header comment.
 
@@ -64,14 +67,70 @@ with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE
 spec that quotes a changed card's id or catalog name, then each that quotes the id of a
 `fixtures/decks/*.json` deck holding one, lightest first by `WEIGHTS`, while their weights total at
 most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily run; 46 and
-47 never join.
+47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+(#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
+line), and `--smoke` plays them ahead of the card-reached ones, edits before names before deals,
+under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
+46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
+daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
+a branch. A pull request that adds or edits a `fixtures/decks/*.json` deck also plays every spec
+that quotes the deck's id, names it as `decks/<id>.json` or imports a `support/` helper that quotes it, whatever its `spec` field names (#5924, #6151): `changed-cards --json` carries
+the file names as `fixtures` (its text gains a `changed fixtures:` line), any content change
+counting, and `--smoke` ranks those specs with the edited ones, under the same budget and
+overweight rule, so spec 08, heavier than one shard's budget, stays daily-only.
+`scripts/spec-map.json` lists, for every e2e and component spec once, the paths whose change plays it on
+a pull request (#6013): a path ending in `/` is a folder and covers the files directly in it, any other
+path one file. A spec's list holds at least the folders of the `apps/web/src` files it imports and the
+`support/` files it imports (theirs followed), and may name more by hand; a new spec, or a new import,
+fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
+specs the map lists for a changed path ahead of the card-reached ones (edits and fixture decks, then
+mapped, then names, then deals) under the same budget, and `--component-changed` prints the component
+specs the change edits and then those the map lists, lightest first within `COMPONENT_CHANGED_BUDGET_S`
+(180 s), for `ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS`
+(one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
+against its first parent; with neither, as locally, the map adds nothing.
+A spec a pull request adds, e2e or component, also runs three times in `ci.yml`'s `e2e smoke (new
+specs, run k/3)`, each run on a fresh server, and must pass all three before it merges (#6014): `--new` and
+`--component-new` print the specs the diff adds (`JACKIOH_ADDED_PATHS`, or the same diff).
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.
 `node scripts/shard-specs.mjs --component <k> <K>` splits the component specs the same way, by measured
-time, for the super run's component jobs. All 78 in one job took 45 of its 60 minutes (#3744), so
-super.yml runs them in three shards.
+time, for the super run's component jobs. When #3744 measured them, all 78 component specs then in the tree took 45 of one job's 60 minutes in the daily super run, so
+super.yml runs them in shards, four since #6015 measured the last ten runs (`shards.component` in
+`scripts/super-limits.toml`).
 Electron is no longer run.
+
+Two commands keep the suite honest about time and chance (#6015), both run from `e2e/`:
+
+```
+node scripts/flake-hunt.mjs 54 --runs 50          # one spec fifty times, one Cypress process a run, and its pass rate
+node scripts/flake-hunt.mjs deckbuilder-layout.cy.tsx --stop-at-first   # a component spec, until its first failure
+node scripts/flake-hunt.mjs 54 --before-each 'sh scripts/restart-server.sh'   # a networked spec, on a fresh server each run
+node scripts/refresh-weights.mjs                  # WEIGHTS and COMPONENT_WEIGHTS from the last ten super runs on _staging
+node scripts/refresh-weights.mjs --write          # the same, written into scripts/shard-specs.mjs
+```
+
+`flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
+server for a networked spec, as above. A run passes only when Cypress exits 0 and no test needed its second attempt
+(the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
+Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as
+`cypress.log` beside its screenshots, and the command exits 1 when any run failed. A spec that failed a daily run
+by chance is fixed when fifty of fifty pass, and a new spec goes through it before it joins the suite. `--browser`
+takes a name or a binary's path (Chrome for Testing 154 is what CI pins). `--before-each` takes a shell command
+to run before every run, which a networked spec needs: CI boots a server per job, and a server kept through a
+hunt refuses a fixture account its eleventh lobby code of the hour (`CODE_TRIES_PER_ACCOUNT_PER_HOUR`, which no
+reseed clears), so spec 54 fails from then on with a 429. `scripts/restart-server.sh` is that command: it stops
+the release server it started last, starts it again with `E2E=1` and waits for `/healthz`, and fails when a
+server it did not start holds the port.
+
+`refresh-weights.mjs` reads the job logs of the last `--runs` (10) completed super runs on `--branch` (`_staging`)
+through `gh api`, takes each spec's Cypress "Duration" (the median of the runs it passed in) and prints both
+tables as `shard-specs.mjs` writes them, then what the component job's shards would take with those times, for
+super.yml's shard count and one more, against 25 minutes a shard, and each run's slowest shard on its own times.
+That is how a pull request says whether the component job needs another shard; the shard count itself is in
+`.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
+up to date with the runs it read.
 
 Chrome 155 kills its own network service now and then under Cypress 16, whose Chrome runs pause
 every request over the DevTools protocol (crbug.com/559770861, fixed in 156): every fetch in
@@ -232,6 +291,8 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | --- | --- |
 | 23 | SPEC §9.10 on `/practice`, against `build:e2e` with no server: the lesson path and its progress in `localStorage["jackioh.tutorial.v1"]` (R294), no Skip step (R314) and Exit, a lesson's seed, decks and handicap (R290, R291) compared with `apps/web/src/tutorial/lessons.ts` through `cy.task("tutorialLessons")`, and a 390x844 smoke. Rebuild the client after a lesson changes, or the task and the bundle disagree. |
 | 48 | SPEC §9.10's last lesson on `/practice`, against `build:e2e` with no server: lesson 5 opens once the four before it are won, its human deck and its handicap (no pool hold, R2205003) compared with `lessons.ts` through `cy.task("tutorialLessons")`, the coach's line through the UI to a win that ends the tutorial, a discovery shown and kept in the Field Guide (R2205000, R2205002), and the log folded in Node to the page's hash. Rebuild the client after a lesson changes. |
+| 56-board-notices-overlay | The hotseat route (`cy.seedGame`), no server: issue #3868 — showing, stacking or clearing board notices (the attack-reason, the action error, the draw offer) draws them in an overlay over the board and alters no board dimension, so the field, seats, hands and End turn keep their positions and sizes at 1280x800, 390x844 (phone portrait) and 844x390 (phone landscape). |
+| 59 (`59-assault.cy.ts`) | The Infinite Assault (issue #4585; `docs/infinite-assault.md` IA7 and IA10; SPEC §16) on `/assault`, against `build:e2e` with no server: the day's Assault deck, Start, level 1's briefing and fight, a win (the held `fightOver` applied once on the next load, R4733000), level 2's briefing, a reload that keeps the day's record and the open attempt on the device, then Abandon, which ends the attempt and leaves the record. Daily only: it is not in `scripts/shard-specs.mjs`'s `SMOKE`. |
 
 Spec 14 (`14-landing-and-sign-in.cy.ts`) never submits to the auth provider, because a `build:e2e`
 bundle has no `VITE_SUPABASE_URL`. So it runs against a static preview with nothing else started:
@@ -241,6 +302,16 @@ pnpm --dir apps/web build:e2e
 pnpm --dir apps/web exec vite preview --port 5173 --strictPort
 E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypress/e2e/14-landing-and-sign-in.cy.ts
 ```
+
+Spec 99 (`99-online-smoke.cy.ts`) is the deployed stack, in a real Chromium with two real accounts: Cloudflare serving the bundle, Supabase issuing a token to a real password, the server's container verifying it, and Postgres behind it. Every other spec drives a local client against fixtures (A6). It is skipped unless `online` is `"true"` and is never part of the M8 gate: the daily run lists it and it reports as skipped, since CI sets none of the variables. Every value comes from the environment, nothing is committed, and `onlineReset` needs `E2E_DATABASE_URL`:
+
+```
+E2E_BASE_URL=https://jackioh.com E2E_ONLINE=true E2E_SUPABASE_URL=… E2E_SUPABASE_KEY=… \
+  E2E_SERVER_URL=… E2E_TEST_PASSWORD=… E2E_DATABASE_URL=… \
+  pnpm exec cypress run --browser chrome --spec cypress/e2e/99-online-smoke.cy.ts
+```
+
+`E2E_PLAYER1` and `E2E_PLAYER2` name the two accounts.
 
 ## The frame probe (spec 50, issue #3605)
 

@@ -2,9 +2,8 @@
 import type { UncoveredNote } from "./UncoveredNote";
 
 /**
- * R174: `count` departures so far; `last` maps a card to the departure that was its latest.
- * `uncovered` (R212, §3.2) maps a card that has left the top of a Stack pile — died, bounced,
- * exiled, stolen, fused away — to the note of that removal (`stays::note_uncovered`), so the events
- * reporting its leaving, and every event before them, are not answered by the card it uncovered.
+ * R174: `count` departures; `last`, each card's latest. `uncovered` (R212, §3.2): cards that left a Stack
+ * pile's top, to removal notes (`stays::note_uncovered`), so the uncovered card answers no event up to its
+ * leaving.
  */
 export type FieldExits = { count: number, last: { [key in string]: number }, uncovered?: { [key in string]: UncoveredNote }, };

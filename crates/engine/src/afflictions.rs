@@ -1,20 +1,10 @@
-//! Burn and Toxic (SPEC §6.3, Stinkyscape+ E2; R3540000–R3540004): the two counters a Unit or a hero
-//! carries (`CardInstance.counters`, `PlayerState.hero_burn` and `hero_toxic`), and everything that
-//! touches them, so no caller can disagree about them:
-//!   - a gain (`afflict`): the verbs, the "Damage also Burns N / applies Toxic N" riders and the
-//!     conversion all add to the count already there (R3540000), reported as `counterChanged` with
-//!     `placed`;
-//!   - the ticks: at the end of every turn each Burn deals its count as unpierced damage and is then
-//!     removed (`tick_burn_at_turn_end`, R4154000), and at the start of its owner's turn each Toxic deals
-//!     its count as piercing damage and stays (`tick_at_turn_start`, R3540001);
-//!   - an immunity: a Unit whose text says "Immune to Toxic" takes no Toxic (R4154001);
-//!   - the riders and the conversion (`ride_damage` through `riders_of`, `converts_to`), which §4.4 reads
-//!     off the source's static flags (R3540002, R3540003, R4783001, R5229000);
-//!   - a Vanilla's clearing (`clear_afflictions`, R3540004), and the reads, re-exported by `query.rs`.
+//! Burn and Toxic (SPEC §6.3, Stinkyscape+ E2; R3540000–R3540004), on Units (`CardInstance.counters`) and
+//! heroes (`PlayerState.hero_burn`, `hero_toxic`): gains add up (`afflict`, R3540000); Burn ticks unpierced
+//! at each turn's end and goes (R4154000), Toxic ticks piercing at its owner's turn start and stays
+//! (R3540001); "Immune to Toxic" takes none (R4154001); §4.4 reads the riders and conversion off static flags
+//! (R3540002, R3540003, R4783001, R5229000); a Vanilla clears both (R3540004).
 //!
-//! Only a Unit acting in a unit zone, or standing in the backrow, or a hero carries them; R78's reset
-//! takes a Unit's off as it leaves the field. Neither is a keyword: the layers never see them, so a
-//! Nerf or a Buff cannot move them.
+//! R78's reset clears a Unit's as it leaves the field. Neither is a keyword: no layer moves them.
 
 use crate::damage::{DamageArgs, DamageFlags, DamageTarget, deal_damage};
 use crate::script::EngineSink;
@@ -22,9 +12,9 @@ use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{CounterKind, GameEvent, KeywordKind, PlayerId};
 use crate::zones::StandingAt;
 
-/// The declared number (R386) a card's "Damage also Burns N" reads its N from.
+/// The declared number (R386) for "Damage also Burns N".
 pub const BURNS_PARAM: &str = "burns";
-/// The declared number (R386) a card's "Damage also applies Toxic N" reads its N from.
+/// The declared number (R386) for "Damage also applies Toxic N".
 pub const TOXIC_PARAM: &str = "toxic";
 
 /// The two counters.
@@ -44,12 +34,12 @@ impl Affliction {
     }
 }
 
-/// The Burn a Unit carries now; an untouched one carries none.
+/// The Burn a Unit carries now (0 if none).
 pub fn burn_on(card: &CardInstance) -> i32 {
     card.counters.burn.unwrap_or(0).max(0)
 }
 
-/// The Toxic a Unit carries now; an untouched one carries none.
+/// The Toxic a Unit carries now (0 if none).
 pub fn toxic_on(card: &CardInstance) -> i32 {
     card.counters.toxic.unwrap_or(0).max(0)
 }
@@ -64,8 +54,7 @@ pub fn hero_toxic_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].hero_toxic.unwrap_or(0).max(0)
 }
 
-/// The count `target` carries now: a Unit is read live under its id (0 once it is gone), never as the
-/// instance its caller held.
+/// `target`'s count now, a Unit read live by id (0 once gone).
 fn counter_on(state: &GameState, target: &DamageTarget, kind: Affliction) -> i32 {
     match (target, kind) {
         (DamageTarget::Unit { instance }, Affliction::Burn) => {
@@ -79,7 +68,7 @@ fn counter_on(state: &GameState, target: &DamageTarget, kind: Affliction) -> i32
     }
 }
 
-/// Store `value` as `target`'s count, absent at 0 or less so a game without one hashes as before.
+/// Store `value`, absent at 0 or less so a game without one hashes as before.
 fn store(state: &mut GameState, target: &DamageTarget, kind: Affliction, value: i32) {
     let stored = (value > 0).then_some(value);
     match (target, kind) {
@@ -98,9 +87,7 @@ fn store(state: &mut GameState, target: &DamageTarget, kind: Affliction, value: 
     }
 }
 
-/// R3540000: set `target`'s count to `value` and report it, with no `placed`: a tick's drop and a
-/// Vanilla's clearing are no gain. A change to nothing reports nothing, and a Unit that is gone has no
-/// count to set.
+/// R3540000: set and report `target`'s count, without `placed` (no gain); no change reports nothing.
 pub(crate) fn set_counter(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Affliction, value: i32) {
     let value = value.max(0);
     if let DamageTarget::Unit { instance } = target
@@ -120,9 +107,8 @@ pub(crate) fn set_counter(sink: &mut EngineSink<'_>, target: &DamageTarget, kind
     });
 }
 
-/// R3540000: add `amount` to `target`'s `kind` count, reported once as `counterChanged` with `placed`.
-/// Returns what went on — 0, with nothing changed or reported, for an amount that is not positive, a
-/// finished game, or a Unit that is gone or acts neither in a unit zone nor standing in the backrow.
+/// R3540000: add `amount` to `target`'s count, reported with `placed`; returns what went on (0 if nothing
+/// could).
 pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Affliction, amount: i32) -> i32 {
     if amount <= 0 || sink.state.result.is_some() {
         return 0;
@@ -131,7 +117,7 @@ pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Afflictio
         let carries = find_instance(sink.state, &instance.id).is_some_and(|live| {
             crate::zones::acts_on_field(sink.state, live)
                 && crate::zones::in_units_row_or_standing(sink.state, live)
-                // R4154001: "Immune to Toxic" takes none, by a verb, a rider or a conversion alike.
+                // R4154001: "Immune to Toxic" takes none from any source.
                 && !(kind == Affliction::Toxic
                     && crate::scripts::flags_of(sink.state, live).immune_to_toxic == Some(true))
         });
@@ -150,7 +136,7 @@ pub fn afflict(sink: &mut EngineSink<'_>, target: &DamageTarget, kind: Afflictio
     amount
 }
 
-/// R3540004: a Vanilla takes Burn and then Toxic off its Unit, as it takes Frozen off.
+/// R3540004: a Vanilla clears Burn then Toxic, as it clears Frozen.
 pub(crate) fn clear_afflictions(sink: &mut EngineSink<'_>, card_id: &str) {
     let Some(live) = find_instance(sink.state, card_id).cloned() else {
         return;
@@ -160,8 +146,7 @@ pub(crate) fn clear_afflictions(sink: &mut EngineSink<'_>, card_id: &str) {
     set_counter(sink, &target, Affliction::Toxic, 0);
 }
 
-/// R3540003, §4.4 step 3a: what the damage `source` deals turns into, if it states a conversion. A source
-/// that states both burns.
+/// R3540003, §4.4 step 3a: what `source`'s damage converts to (Burn if both).
 pub fn converts_to(state: &GameState, source: &CardInstance) -> Option<Affliction> {
     let flags = crate::scripts::flags_of(state, source);
     if flags.damage_burns == Some(true) {
@@ -173,23 +158,21 @@ pub fn converts_to(state: &GameState, source: &CardInstance) -> Option<Afflictio
     }
 }
 
-/// R3540002, R4783001, §4.4 step 7: the riders a source's hits carry (`riders_of`), what `ride_damage`
-/// adds after a hit its target survived and what the AI reads ahead of one (R5229000).
+/// R3540002, R4783001, §4.4 step 7: a source's hit riders (R5229000).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Riders {
-    /// "Damage also Burns N": the N, its declared `burns` where it declares one (R386); 0 with none.
+    /// "Damage also Burns N"'s N (R386); 0 with none.
     pub burn: i32,
-    /// R4783001, "Damage dealt also Burns": each hit adds what it dealt to that Burn, in the same gain.
+    /// R4783001: each hit adds what it dealt to Burn.
     pub burn_dealt: bool,
-    /// "Damage also applies Toxic N": the N, its declared `toxic` where it declares one (R386); 0 with none.
+    /// "Damage also applies Toxic N"'s N (R386); 0 with none.
     pub toxic: i32,
-    /// R5239007, "Damage dealt also applies Toxic": each hit adds what it dealt to that Toxic, in the same gain.
+    /// R5239007: each hit adds what it dealt to Toxic.
     pub toxic_dealt: bool,
 }
 
 impl Riders {
-    /// The Burn and the Toxic one hit that dealt `dealt` at step 5 adds to a target that survived it: none
-    /// for a hit that dealt nothing, and never a negative count.
+    /// The Burn and Toxic a hit that dealt `dealt` adds to a survivor, never negative.
     pub fn after(self, dealt: i32) -> (i32, i32) {
         if dealt <= 0 {
             return (0, 0);
@@ -203,8 +186,7 @@ impl Riders {
     }
 }
 
-/// R3540002, R4783001, R386: the riders `source`'s hits carry, read off its static flags, the one read
-/// `ride_damage` applies and the AI prices (R5229000).
+/// R3540002, R4783001, R386: `source`'s riders, read off its static flags (R5229000).
 pub fn riders_of(state: &GameState, source: &CardInstance) -> Riders {
     let flags = crate::scripts::flags_of(state, source);
     Riders {
@@ -219,12 +201,8 @@ pub fn riders_of(state: &GameState, source: &CardInstance) -> Riders {
     }
 }
 
-/// R3540002, §4.4 step 7: the Burn and the Toxic a hit from `source` adds to its target after it landed,
-/// when the target survived it: a Unit still standing and not killed, a hero with life left. N is the
-/// source's declared number where it declares one (R386), the flag's otherwise; Burn goes on first.
-/// R4783001: "Damage dealt also Burns" adds `dealt`, what the hit dealt at step 5, to that Burn, one gain;
-/// R5239007: "Damage dealt also applies Toxic" adds it to the Toxic the same way. Both are `riders_of`'s
-/// `Riders::after(dealt)` (R5229000).
+/// R3540002, §4.4 step 7: add `source`'s riders to a target that survived its hit, Burn first, N as declared
+/// (R386); R4783001, R5239007: the "dealt" riders add `dealt` (R5229000).
 pub(crate) fn ride_damage(
     sink: &mut EngineSink<'_>,
     source: &CardInstance,
@@ -247,11 +225,9 @@ pub(crate) fn ride_damage(
     afflict(sink, target, Affliction::Toxic, toxic);
 }
 
-/// R3540001: the start of `player`'s turn, in the Brittle stage: their hero first, then their Units in
-/// R68's order, each takes its Toxic as a sourceless piercing §4.4 hit, so Armor never meets it while
-/// Divine Shield still does, and the count stays. Burn no longer ticks here (R4154000). The targets are
-/// read before the first hit, and no state check runs inside the tick (R59): the stage's settle collects
-/// what it killed.
+/// R3540001: at `player`'s turn start, hero then Units (R68's order) take their Toxic as a sourceless
+/// piercing §4.4 hit, and it stays (Burn: R4154000). No state check inside (R59): the stage's settle collects
+/// the dead.
 pub fn tick_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.result.is_some() {
         return;
@@ -276,11 +252,8 @@ pub fn tick_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
 }
 
-/// R4154000: the end of every turn, after its delayed effects and before cleanup: the player whose turn
-/// it is first, then their opponent, each their hero and then their Units in R68's order, takes its Burn
-/// as one sourceless unpierced §4.4 hit (so Armor and Divine Shield meet it), and the Burn is then
-/// removed whatever the hit did. The targets are read before the first hit and no state check runs
-/// inside the tick (R59): the settle after it collects what it killed.
+/// R4154000: at each turn's end, before cleanup, active player first, hero then Units (R68's order) take
+/// their Burn as a sourceless unpierced §4.4 hit, then lose it. No state check inside (R59).
 pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
     if sink.state.result.is_some() {
         return;
@@ -307,9 +280,8 @@ pub fn tick_burn_at_turn_end(sink: &mut EngineSink<'_>, active: PlayerId) {
     }
 }
 
-/// `player`'s hero and then each of their Units acting among the units in R68's order that carries a
-/// `kind` count, read once before a tick's first hit. A Dormant card's count waits until it awakens, as
-/// no damage reaches it (§6.1 Dormant, R1839000, R4454004).
+/// `player`'s hero and acting Units (R68's order) carrying `kind`, read before a tick; a Dormant card's waits
+/// (§6.1 Dormant, R1839000, R4454004).
 fn carrying(state: &GameState, player: PlayerId, kind: Affliction) -> Vec<DamageTarget> {
     let mut targets = vec![DamageTarget::Hero { player }];
     targets.extend(

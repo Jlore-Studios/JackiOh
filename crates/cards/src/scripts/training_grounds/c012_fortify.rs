@@ -1,8 +1,5 @@
-//! TG #12 Fortify (SPEC §8.11 row TG 12; §6.1 Armor X, Taunt, Divine Shield, R78, R90, R347): (1)
-//! Spell, Common, a card of the held Training Grounds set (R1420, R2194000).
-//!   Base:    "Give a Unit +{health} Health, +{armor} Armor and Taunt." — 5, 1 (3 until issue #3951).
-//!   Radiant: "… +{health} Health, +{armor} Armor, Taunt and Divine Shield." — 10, 2 (6 until issue #3951).
-//! Targets any Unit (R90; S #10.3); grants Armor n (§6.1, R78) and Taunt (R347 Indestructible ignores; S #15). Radiant grants Divine Shield.
+//! SPEC §8.11 TG #12 Fortify (R1420, R2194000; §6.1, R78, R90, R347).
+//! Targets any Unit (R90); grants Armor n (§6.1, R78) and Taunt (R347: Indestructible ignores). Radiant adds Divine Shield.
 
 use jackioh_engine::prelude::*;
 
@@ -40,8 +37,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until its help aim shipped, the target declared no aim, so a stolen or random cast aimed it at
-/// enemies (issue #4844); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays from before its help aim, when a stolen or random cast aimed at enemies;
+/// `KEPT_SCRIPTS` folds them under it.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
     let now = script();
@@ -51,26 +48,16 @@ pub fn script_before_help_aim() -> CardScripts {
     }
 }
 
-// TG #12 Fortify — SPEC §8.11 row TG 12, BUILD M13 row TG 12.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FORTIFY: &str = "traininggrounds-012";
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";
     const THEIRS: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const MOON: &str = "traininggrounds-007"; // Chosen by the Moon: Taunt, Armor 3 (once P3 builds it).
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const SHIELDED: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
@@ -207,8 +194,7 @@ mod tests {
 
         #[test]
         fn a_moon_s_printed_armor_takes_the_one_on_top() {
-            // Chosen by the Moon prints Armor 3 (§8.11 row TG 7); read off the catalog, so this holds
-            // whether or not P3 has written its script yet.
+            // Read off the catalog, so this holds whether or not P3 has written its script yet.
             let mut s = board(false, json!([MOON]), json!([]));
             let moon = s.unit_at(P1, 1);
             let printed = armor(&s, &moon);

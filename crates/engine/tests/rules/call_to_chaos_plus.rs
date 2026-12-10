@@ -1,6 +1,6 @@
-//! C+ #73 Call to Chaos (Classic+ Edition)'s table, rolled by Core #95's subsystem (R28, R87, R423, R436),
-//! against fixture pools: the ten entries, the Radiant's three in list order, the recursion counting casts
-//! of either edition and resolving into nothing at the cap, and fused deck cards through JSON (R179, R468).
+//! C+ #73's table via Core #95's subsystem (R28, R87, R423, R436) on fixture pools: ten entries, the
+//! Radiant's three in order, the recursion counting both editions' casts and fizzling at the cap, fused deck
+//! cards via JSON (R179, R468).
 
 use jackioh_engine::subsystems::call_to_chaos::{
     CHAOS_CHAIN_KEY, CallToChaosArgs, ChaosEffectDef, call_to_chaos, cast_random_call_to_chaos,
@@ -15,7 +15,7 @@ use crate::rules::fixtures::call_to_chaos_plus::{
     trap,
 };
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, json_of, live, matches_object, new_game, put, set_library, slot,
+    events_of_type, in_hand, json_of, live, matches_object, new_game, put_at, set_library, slot,
 };
 
 fn scripts(cry: Hook) -> CardScripts {
@@ -31,7 +31,7 @@ fn scripts(cry: Hook) -> CardScripts {
     }
 }
 
-/// A game with the cries of the two editions' cast copies.
+/// A game with both editions' cast-copy cries.
 fn game(seed: &str, plus_cry: Option<Hook>, core_cry: Option<Hook>) -> GameState {
     let mut state = new_game(seed, None);
     register_catalog(chaos_plus_catalog(registered_catalog().clone()));
@@ -61,7 +61,7 @@ fn plus_table() -> CallToChaosArgs {
     }
 }
 
-/// A C+ #73 mid-resolution, as `self` is while its Spell script runs (§10.5).
+/// A C+ #73 mid-resolution, as `self` in its script (§10.5).
 fn plus_card(state: &mut GameState, radiant: bool, chain: Option<i32>) -> CardInstance {
     let mut card = new_instance(&mut *state, &plus.id, P1, Zone::Resolving { player: P1 });
     if radiant {
@@ -81,11 +81,10 @@ fn entry(name: &str) -> Effect {
     (found.build)()
 }
 
-/// Runs `effect` for P1; a `self_` of `None` is a fresh C+ #73.
+/// Runs `effect` for P1; `self_` `None` is a fresh C+ #73.
 fn run(state: &mut GameState, effect: Effect, self_: Option<CardInstance>) -> Vec<GameEvent> {
     let self_ = self_.unwrap_or_else(|| plus_card(state, false, None));
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
         let options = HookOptions {
@@ -133,7 +132,7 @@ fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value
         .collect()
 }
 
-/// The index of `kind`, -1 when absent.
+/// `kind`'s index, -1 when absent.
 fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
     types
         .iter()
@@ -164,7 +163,7 @@ mod r423_c_plus_73s_table {
             labels_of(CHAOS_PLUS_EFFECTS),
             vec![
                 "Add 5 random Fruits to your hand, which cost (0)",
-                "Add 3 random Books to your hand, which cost (0)",
+                "Fill your hand with random Books, which cost (0)",
                 "Destroy all enemy permanents",
                 "Add 3 random Classic cards to your hand, which cost (0)",
                 "Buff every card in your hand and deck twice",
@@ -213,7 +212,7 @@ mod r423_c_plus_73s_table {
     }
 
     #[test]
-    fn r380_entry_2_3_non_token_books_of_any_set_which_cost_0() {
+    fn r380_r5700052_entry_2_fills_the_hand_with_non_token_books_of_any_set_which_cost_0() {
         let mut state = game("books", None, None);
         run(&mut state, entry("books"), None);
         assert_eq!(
@@ -224,7 +223,7 @@ mod r423_c_plus_73s_table {
                 .iter()
                 .map(|card| card.def_id.clone())
                 .collect::<Vec<String>>(),
-            (0..CHAOS_PLUS_BOOKS)
+            (0..jackioh_engine::config::HAND_CAP)
                 .map(|_| book.id.clone())
                 .collect::<Vec<String>>()
         );
@@ -247,10 +246,10 @@ mod r423_c_plus_73s_table {
     fn r46_r59_entry_3_every_enemy_permanent_is_destroyed_the_top_of_each_pile_face_down_cards_too_indestructible_ones_staying()
      {
         let mut state = game("destroy", None, None);
-        let unit = put(&mut state, "fx-2", slot(P2, Row::Units, 1), json!({}));
-        let face_down = put(&mut state, &trap.id, slot(P2, Row::Backrow, 1), json!({}));
-        let hard = put(&mut state, &hard_field.id, slot(P2, Row::Backrow, 2), json!({}));
-        let mine = put(&mut state, "fx-3", slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
+        let face_down = put_at(&mut state, &trap.id, slot(P2, Row::Backrow, 1));
+        let hard = put_at(&mut state, &hard_field.id, slot(P2, Row::Backrow, 2));
+        let mine = put_at(&mut state, "fx-3", slot(P1, Row::Units, 1));
         run(&mut state, entry("destroy"), None);
         assert!(live(&state, &face_down.id).face_up != Some(true));
         assert_eq!(
@@ -372,12 +371,12 @@ mod r423_c_plus_73s_table {
     fn r386_entry_7_three_separate_degrades_of_each_card_on_the_opponents_field_and_in_their_hand_none_of_yours()
      {
         let mut state = game("degrade", None, None);
-        let field = put(&mut state, &classic.id, slot(P2, Row::Units, 1), json!({}));
+        let field = put_at(&mut state, &classic.id, slot(P2, Row::Units, 1));
         let hand = in_hand(&mut state, &classic.id, P2, 1);
-        let mine = put(&mut state, &classic.id, slot(P1, Row::Units, 1), json!({}));
+        let mine = put_at(&mut state, &classic.id, slot(P1, Row::Units, 1));
         let deck = set_library(&mut state, P2, &[classic.id.as_str()]);
         let events = run(&mut state, entry("degrade"), None);
-        // Up to three each: a Degrade with nothing left it can change is no Degrade (B3.4 rule 1).
+        // Up to three each: a Degrade with nothing to change is none (B3.4 rule 1).
         let degraded: Vec<String> = field_of(&events, GameEventType::Degraded, "instanceId")
             .iter()
             .map(|id| id.as_str().unwrap_or_default().to_string())
@@ -402,7 +401,7 @@ mod r423_c_plus_73s_table {
     #[test]
     fn r64_entry_8_a_classic_golem_summoned_into_the_leftmost_free_zone() {
         let mut state = game("golem", None, None);
-        put(&mut state, "fx-1", slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let events = run(&mut state, entry("golem"), None);
         assert!(matches_object(
             &json_of(events_of_type(&events, GameEventType::Summoned)),
@@ -544,7 +543,7 @@ mod r423_c_plus_73s_table {
         let events = run(&mut state, call_to_chaos(plus_table()), Some(me.clone()));
         let roll = roll_chaos_effects(&mut Rng::new(&seed, 0), true, Some(CHAOS_PLUS_EFFECTS));
         let expected = labels_of(&roll);
-        // R4707000: each rolled entry's place in the table, and the table's size, for the game record.
+        // R4707000: each roll's table place and the table size.
         let indices: Vec<usize> = roll
             .iter()
             .filter_map(|rolled| {

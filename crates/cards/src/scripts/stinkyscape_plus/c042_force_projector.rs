@@ -1,26 +1,17 @@
-//! SPEC §8.12 S+ #42 Force Projector (R3550004, R3556004, R4292001; R1420):
-//! (3) Field Spell, Mindustrial, Rare, a card of the Stinkyscape+ set.
-//!   Base:    "Aura: The first {pool} damage allies would take per turn is nullified."
-//!   Radiant: "Aura: The first {pool} damage allies would take per turn is nullified." (issue #4292
-//!            took its Armor 2)
-//!
-//! The pool is the E6 per-turn damage pool (`StaticFlags.damagePool`, R3550004): the first N damage
-//! its side would take each turn is nullified after Armor, refilling at the start of its
-//! controller's turn, with a preview of what is left. The Radiant face's aura lends its controller's
-//! Units the Armor the face prints (R3556004), read off its own printed Armor — inert on the Field
-//! Spell itself. Since issue #4292 the face prints none, so the aura lends none and a hit soaks only
-//! the pool (R4292001); a shipped catalog that printed Armor 2 folds with the aura lending 2 (R767000).
+//! SPEC §8.12 S+ #42 Force Projector (R3550004, R3556004, R4292001; R1420, R767000).
+//! The E6 per-turn damage pool (`StaticFlags.damagePool`, R3550004): the first N damage its side
+//! takes each turn is nullified after Armor, refilling at its controller's turn start, with a preview.
+//! The Radiant aura lends its controller's Units the face's printed Armor (R3556004); it prints none
+//! now, so a hit soaks only the pool (R4292001); a shipped catalog printing Armor 2 folds with the
+//! aura lending 2 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-042";
 
-/// "The first 5 damage allies would take per turn".
 const POOL: i32 = 5;
-/// "The first 10 damage allies would take per turn".
 const RADIANT_POOL: i32 = 10;
 
-/// What the pool has left this turn, as the E6 fixture's (R3550004).
 fn pool_preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         if ctx.zone != ConditionZone::Field {
@@ -36,8 +27,7 @@ fn pool_preview() -> PreviewHook {
     })
 }
 
-/// R3556004: its printed Armor on its controller's Units, read off the face. The Radiant face prints
-/// none since issue #4292 (Armor 2 before), so the aura lends none (R4292001).
+/// R3556004: its printed Armor on its controller's Units; Radiant prints none (R4292001), so it lends none.
 fn armor_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let n = numbered_keywords_on(args.state, args.self_)
@@ -81,23 +71,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #42 Force Projector — SPEC §8.12 row S+ 42 (R3550004, R3556004, R4292001).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    /// A 3-attack Ranged Unit (Stinkyscape #68 Stratos).
     const RANGER: &str = "stinkyscape-068";
-    /// A durable body to be hit.
     const BODY: &str = "stand-in (1) 4/4 R12/12";
 
-    /// p1 holds the Projector; `"mana": 10` plays it from hand.
     fn projected(radiant: bool, seed: &str) -> Scenario {
         let mut s = weapon_board(
             seed,
@@ -120,6 +101,19 @@ mod tests {
         damage_pool_left(s.state(), s.card(ID))
     }
 
+    /// R3550004: the pool soaks only its own side's damage; a hit on the opponent's hero takes none of it.
+    #[test]
+    fn r3550004_the_opponents_side_is_not_soaked() {
+        crate::register_all();
+        for (radiant, pool) in [(false, POOL), (true, RADIANT_POOL)] {
+            let mut s = projected(radiant, &format!("s42-other-side-{radiant}"));
+            let body = s.unit_at(P1, 1).id;
+            s.attack(body.as_str(), "hero");
+            s.expect_health(P2, HERO_HEALTH - 4);
+            assert_eq!(pool_left(&s), Some(pool), "radiant {radiant}: the pool is untouched");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -138,7 +132,6 @@ mod tests {
             assert_eq!(pool_left(&s), Some(0));
             s.attack(ranger(&s, 3).as_str(), "hero");
             s.expect_health(P1, HERO_HEALTH - 4);
-            // It refills at the start of its controller's next turn.
             next_turn_of(&mut s, P1);
             next_turn_of(&mut s, P2);
             assert_eq!(pool_left(&s), Some(5));
@@ -174,7 +167,8 @@ mod tests {
                     _ => None,
                 })
                 .expect("the projector shows a preview");
-            assert!(!shown.is_empty(), "a preview while 2 of 5 are left");
+            // The ranger's 3 soaked: 2 of 5 are left.
+            assert_eq!(shown, vec![count_preview(&format!("up to {POOL} each turn"), POOL - 3)]);
         }
     }
 
@@ -188,9 +182,7 @@ mod tests {
             next_turn_of(&mut s, P2);
             let ranger = s.unit(P2, 1).expect("a ranger there").id;
             let body = s.unit(P1, 1).expect("a body there").id;
-            // The face prints no Armor since issue #4292, so its aura lends the Unit none (R4292001).
             assert_eq!(s.stats(body.as_str()).armor, 0);
-            // The pool soaks the whole 3-attack hit, and the Unit takes nothing.
             s.attack(ranger.as_str(), body.as_str());
             s.expect_stats(body.as_str(), json!({ "health": 4, "maxHealth": 4 }));
             assert_eq!(pool_left(&s), Some(7));

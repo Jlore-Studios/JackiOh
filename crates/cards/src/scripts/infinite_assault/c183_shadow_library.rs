@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #183 Shadow Library ((2) Field Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Start of turn: Add a copy of a random card your opponent played last turn to your hand."
-//!   Radiant: "Start of turn: Add two copies of a random card your opponent played last turn to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #183 Shadow Library (R4577000, R4592000, R4592002).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
@@ -31,16 +27,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #183 Shadow Library — SPEC §8.13 row 183.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const SPELL: &str = "core-016"; // Hit Job
+    const SPELL: &str = "core-016";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

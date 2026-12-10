@@ -13,6 +13,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sync"
 	"time"
@@ -41,44 +42,124 @@ var TestEnv = map[string]string{"GITHUB_RUN_ID": "777", "GITHUB_REPOSITORY": "jg
 	"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN"}
 
 func RawConfig() *pyjson.Object {
-	return loadObject(filepath.Join(Root, config.ConfigPath))
+	raw := loadObject(filepath.Join(Root, config.ConfigPath))
+	// The committed `hold_exempt` and `suggestions.survey_on` name the four Muse subscriptions; the tests'
+	// Muse is one (MachineMuse).
+	if raw.Has("hold_exempt") {
+		raw.Set("hold_exempt", oneMuse(raw.Get("hold_exempt")))
+	}
+	if suggestions, ok := raw.Get("suggestions").(*pyjson.Object); ok && suggestions.Has("survey_on") {
+		suggestions.Set("survey_on", oneMuse(suggestions.Get("survey_on")))
+	}
+	return raw
 }
 
+// oneMuse is a committed list of subscription ids with `muse-1` to `muse-4` as the tests' one `muse`.
+func oneMuse(ids any) any {
+	list, ok := ids.([]any)
+	if !ok {
+		return ids
+	}
+	mapped := []any{}
+	for _, id := range list {
+		if museSecret.MatchString(py.Str(id)) {
+			id = "muse"
+		}
+		if !slices.ContainsFunc(mapped, func(x any) bool { return x == id }) {
+			mapped = append(mapped, id)
+		}
+	}
+	return mapped
+}
+
+// museSecret is a committed Muse subscription on GitHub's runners (`muse-1` to `muse-4`, #5779).
+var museSecret = regexp.MustCompile(`\Amuse-\d+\z`)
+
+// MachineMuse is the tests' Muse: one subscription on the machine with four lanes, filling gpt's and
+// agy's lanes there (`fill_in`), as the committed one was until #5779 moved Muse to GitHub's runners
+// as `muse-1` to `muse-4`. The harness still runs machine logins and fill-ins, so the tests keep a
+// subscription that has both; the committed file's own tests (providers_test.go) hold what it says.
+var MachineMuse = pyjson.New(
+	"note", "The tests' Muse: on the machine, four lanes, filling gpt's and agy's (testsupport).",
+	"enabled", true, "cli", "muse", "family", "muse", "model", "muse-spark-1.3-contributor",
+	"effort", "xhigh", "tier", "medium", "login", "machine", "runs_on", "night-vm-muse", "lanes", 4,
+	"fill_in", pyjson.New("runs_on", "night-vm-muse-fill", "for", []any{"gpt", "agy"}),
+	"usage_since", "2026-10-11T00:00:00Z", "schedule", pyjson.New("mode", "always"),
+	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0),
+	"start_headroom", pyjson.New("seven_day", 0), "quiet_check", false)
+
+// RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
+// account with no caps, which the committed one is not while the owner caps it for a few days
+// (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline), and
+// with the tests' Muse on the machine (WithMachineMuse).
 func RawProviders() *pyjson.Object {
-	return loadObject(filepath.Join(Root, providers.ProvidersPath))
+	raw := WithMachineMuse(loadObject(filepath.Join(Root, providers.ProvidersPath)))
+	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
+		claude3.Set("limits", pyjson.New("mode", "none"))
+	}
+	return raw
 }
 
-// A weak subscription for the tests alone (#2129): no committed one is weak any more, and a weak
-// seat takes no work since `difficulty:easy` went (#2748). On the machine, any hour, no caps, six
-// lanes, last in the usage order, its builds checking themselves (`self_check`).
-var Weak = "lite"
+// WithMachineMuse is `raw` (providers.json's JSON) with its Muse subscriptions on GitHub's runners
+// (`muse-1` to `muse-4`) taken together as the tests' one Muse on the machine (MachineMuse), in the
+// first one's place in the usage order.
+func WithMachineMuse(raw *pyjson.Object) *pyjson.Object {
+	kept := pyjson.New()
+	pyjson.Obj(item(raw, "providers")).Items(func(id string, p any) bool {
+		if museSecret.MatchString(id) {
+			if !kept.Has("muse") {
+				kept.Set("muse", pyjson.DeepCopy(MachineMuse))
+			}
+		} else {
+			kept.Set(id, p)
+		}
+		return true
+	})
+	raw.Set("providers", kept)
+	priority := []any{}
+	for _, id := range pyjson.List(item(raw, "priority")) {
+		if museSecret.MatchString(py.Str(id)) {
+			id = "muse"
+		}
+		if !slices.ContainsFunc(priority, func(x any) bool { return x == id }) {
+			priority = append(priority, id)
+		}
+	}
+	raw.Set("priority", priority)
+	return raw
+}
 
-var WeakModel = "lite-1"
+// Lite is a subscription for the tests alone: on the machine, any hour, no caps, six lanes, last in the
+// usage order and in the medium tier's order.
+var Lite = "lite"
 
-var WeakProvider = pyjson.New(
-	"note", "The tests' weak subscription (tests/support.py).", "enabled", true, "cli", "codex",
-	"family", "lite", "model", WeakModel, "effort", "", "tier", "weak", "self_check", true,
-	"login", "machine", "runs_on", "night-vm-"+Weak, "lanes", 6,
+var LiteModel = "lite-1"
+
+var LiteProvider = pyjson.New(
+	"note", "The tests' own subscription.", "enabled", true, "cli", "codex",
+	"family", "lite", "model", LiteModel, "effort", "", "tier", "medium",
+	"login", "machine", "runs_on", "night-vm-"+Lite, "lanes", 6,
 	"schedule", pyjson.New("mode", "always"), "limits", pyjson.New("mode", "none"), "quiet_check", false)
 
-// WithWeak is `raw` (providers.json's JSON) with the tests' weak subscription, last in the usage
-// order, its model the weak tier's.
-func WithWeak(raw *pyjson.Object) *pyjson.Object {
-	pyjson.Obj(item(raw, "providers")).Set(Weak, pyjson.DeepCopy(WeakProvider))
-	raw.Set("priority", append(slices.Clone(pyjson.List(item(raw, "priority"))), Weak))
-	pyjson.Obj(raw.SetDefault("tiers", pyjson.New())).Set("weak", []any{pyjson.New("model", WeakModel)})
+// WithLite is `raw` (providers.json's JSON) with the tests' own subscription, last in the usage order and
+// in the medium tier's.
+func WithLite(raw *pyjson.Object) *pyjson.Object {
+	pyjson.Obj(item(raw, "providers")).Set(Lite, pyjson.DeepCopy(LiteProvider))
+	raw.Set("priority", append(slices.Clone(pyjson.List(item(raw, "priority"))), Lite))
+	tiers := pyjson.Obj(raw.SetDefault("tiers", pyjson.New()))
+	tiers.Set("medium", append(slices.Clone(pyjson.List(tiers.Get("medium"))), pyjson.New("model", LiteModel)))
 	return raw
 }
 
 // The machine subscriptions the tests switch on by default: no secret switches them on or off. The
-// weak one is named by the tests about it.
+// tests' own (`Lite`) is named by the tests about it.
 var Machine = []string{"gpt", "agy", "muse"}
 
 var AllMachine = allMachine()
 
 func allMachine() []string {
 	names := []string{}
-	pyjson.Obj(item(WithWeak(RawProviders()), "providers")).Items(func(name string, p any) bool {
+	pyjson.Obj(item(WithLite(RawProviders()), "providers")).Items(func(name string, p any) bool {
 		if pyjson.Equal(pyjson.Obj(p).Get("login"), "machine") {
 			names = append(names, name)
 		}
@@ -109,7 +190,7 @@ func (o Config) planLanes() *int {
 	return &o.PlanLanes
 }
 
-// TestPool is the committed subscriptions and the tests' weak one (`WEAK`), with the machine's
+// TestPool is the committed subscriptions and the tests' own one (`Lite`), with the machine's
 // switched off unless named in `machine`. A machine login has no secret to be missing, so it counts
 // as set up in every run; tests start with only the subscriptions whose secrets
 // `HARNESS_SECRETS_SET` names.
@@ -127,7 +208,7 @@ func TestPool(opts ...Config) *providers.Pool {
 }
 
 func testPool(machine []string, committedHours bool, planLanes *int) *providers.Pool {
-	raw := WithWeak(RawProviders())
+	raw := WithLite(RawProviders())
 	if planLanes != nil {
 		raw.Set("plan_lanes", *planLanes)
 	}

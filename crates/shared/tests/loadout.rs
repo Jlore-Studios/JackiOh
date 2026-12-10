@@ -1,7 +1,5 @@
-//! The loadout visibility rule (`src/loadout.rs`, SPEC §10.8; R1834003, R3013002), moved from the
-//! server's `loadout.rs` with the functions: which cards of a seat's deck a receiver may be sent the
-//! picks and stamps of, and when. These tests deal a real game from the shipped cards, so what they hold
-//! is what a match's views show.
+//! The loadout visibility rule (`src/loadout.rs`, SPEC §10.8; R1834003, R3013002): which cards of a seat's
+//! deck a receiver may be sent the picks and stamps of, and when. A real game is dealt from shipped cards.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,7 +16,7 @@ use serde_json::{Value, json};
 
 type Pairs = BTreeSet<(PlayerId, String)>;
 
-/// The deck `deal_random_deck` deals on `seed` (R258): All Random's, from every set.
+/// The deck `deal_random_deck` deals on `seed` (R258).
 fn deck(seed: &str) -> Vec<String> {
     jackioh_cards::register_all();
     build_ai_deck(
@@ -34,7 +32,6 @@ fn deck(seed: &str) -> Vec<String> {
     )
 }
 
-/// A game as a match begins it: both decks dealt, the opening hands drawn.
 fn begun() -> (GameState, (Vec<String>, Vec<String>)) {
     let decks = (deck("loadout-test:p1-deck"), deck("loadout-test:p2-deck"));
     let state = create_game(&CreateGameOptions {
@@ -64,7 +61,6 @@ fn stamp(card: &str, stamp: i64) -> CardStamp {
     }
 }
 
-/// A loadout whose seat-level half is the same everywhere, with `cards` and `stamps` of its own.
 fn loadout(cards: Vec<CardPicks>, stamps: Vec<CardStamp>) -> Loadout {
     Loadout {
         seat: SeatLoadout {
@@ -88,7 +84,6 @@ fn loadout(cards: Vec<CardPicks>, stamps: Vec<CardStamp>) -> Loadout {
 fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
     let (state, decks) = begun();
     let dealt = dealt_cards(&state);
-    // Every card of both decks was dealt, each to its own seat.
     assert_eq!(dealt.len(), decks.0.len() + decks.1.len());
     for (seat, deck) in [(PlayerId::P1, &decks.0), (PlayerId::P2, &decks.1)] {
         let mut of_seat: Vec<&str> = dealt
@@ -107,14 +102,11 @@ fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
     };
     assert!(!hand.is_empty());
     let shown = shown_defs(&view, &dealt);
-    // p1's hand shows, p2's hand and both libraries do not.
     let expected: Pairs = hand
         .iter()
         .map(|card| (PlayerId::P1, card.def_id.clone()))
         .collect();
     assert_eq!(shown, expected);
-    // A card that shows as something it was not dealt as (a transform), or that was not dealt
-    // at all, names nothing.
     let first = hand[0].def_id.clone();
     let mut changed = dealt.clone();
     for card in hand.iter().filter(|card| card.def_id == first) {
@@ -126,8 +118,7 @@ fn r1834003_shown_defs_follow_the_deal_and_skip_hidden() {
     assert!(shown_defs(&view, &BTreeMap::new()).is_empty());
 }
 
-/// R943: a card minted after the deal (a token, a copy) is no deck's, so it never names the deck of the
-/// card it copies.
+/// R943: a card minted after the deal (a token, a copy) is no deck's, so it never names its source's deck.
 #[test]
 fn r1834003_a_minted_card_is_dealt_from_no_deck() {
     let (mut state, decks) = begun();
@@ -192,9 +183,7 @@ fn r1834003_cards_due_sends_each_pair_once_and_only_entries() {
         ]
     );
     assert_eq!(sent.len(), 3);
-    // Nothing twice.
     assert!(cards_due(&shown, &loadouts, &mut sent).is_empty());
-    // The seat's picks for core-002 never travel for p1's core-002.
     let mut fresh = Pairs::new();
     let theirs_only: Pairs = [pair(PlayerId::P1, "core-002")].into_iter().collect();
     assert!(cards_due(&theirs_only, &loadouts, &mut fresh).is_empty());
@@ -202,7 +191,6 @@ fn r1834003_cards_due_sends_each_pair_once_and_only_entries() {
 
 #[test]
 fn r3013002_a_stamp_is_due_once_its_card_is_shown() {
-    // A stamp with no picks of its own travels alone, once, and only once its card is shown.
     let loadouts = (
         loadout(Vec::new(), vec![stamp("core-001", 2)]),
         loadout(Vec::new(), Vec::new()),
@@ -222,7 +210,6 @@ fn r3013002_a_stamp_is_due_once_its_card_is_shown() {
         }]
     );
     assert!(cards_due(&shown, &loadouts, &mut sent).is_empty());
-    // With picks too, the stamp rides in the same entry.
     let both = (
         loadout(
             vec![CardPicks {
@@ -252,14 +239,12 @@ fn r3013002_a_frame_without_stamps_is_unchanged() {
     };
     let json = serde_json::to_value(&cards).expect("a seat's cards serialize");
     assert!(json.get("stamps").is_none(), "{json}");
-    // A loadout frozen before #3013 reads back with none.
     let mut old = serde_json::to_value(&bare).expect("a loadout serializes");
     if let Some(fields) = old.as_object_mut() {
         fields.remove("stamps");
     }
     let read: Loadout = serde_json::from_value(old).expect("an older loadout reads");
     assert!(read.stamps.is_empty());
-    // One with a stamp carries it.
     let worn = loadout(Vec::new(), vec![stamp("core-001", 3)]);
     let json = serde_json::to_value(&worn).expect("a loadout serializes");
     assert_eq!(
@@ -268,7 +253,6 @@ fn r3013002_a_frame_without_stamps_is_unchanged() {
     );
 }
 
-/// A call as a host sends it and the answer as it reads it: both are JSON, nothing else crosses.
 fn call(request: Value) -> Value {
     let request: LoadoutCall = serde_json::from_value(request).expect("a LoadoutCall");
     serde_json::to_value(apply(&request)).expect("a LoadoutAnswer")
@@ -278,8 +262,8 @@ fn to_pairs(value: &Value) -> Pairs {
     serde_json::from_value(value.clone()).expect("a list of (seat, card) pairs")
 }
 
-/// The three decisions made through JSON calls, the way the browser and Roblox make them, are the ones the
-/// functions make: the host holds the deal and each receiver's `sent` set between calls.
+/// The three decisions made through JSON calls are the functions' own; the host holds the deal and each
+/// receiver's `sent` set between calls.
 #[test]
 fn r1834003_the_json_calls_answer_what_the_functions_answer() {
     let (state, _) = begun();
@@ -294,7 +278,6 @@ fn r1834003_the_json_calls_answer_what_the_functions_answer() {
     assert_eq!(shown, shown_defs(&view, &dealt));
     assert!(!shown.is_empty());
 
-    // The first card shown has picks of its own and a stamp; the host hands `sent` back on the next call.
     let (seat, card) = shown.iter().next().cloned().expect("a shown card");
     let own = CardPicks {
         card_id: card.clone(),
@@ -323,7 +306,6 @@ fn r1834003_the_json_calls_answer_what_the_functions_answer() {
     );
     assert_eq!(expected.len(), 1);
     assert_eq!(expected[0].cards, vec![own]);
-    // Handed back, the pairs are not sent twice; a call without `sent` starts afresh.
     let again = call(request(&first["due"]["sent"]));
     assert_eq!(again["due"]["cards"], json!([]));
     assert_eq!(to_pairs(&again["due"]["sent"]), expected_sent);

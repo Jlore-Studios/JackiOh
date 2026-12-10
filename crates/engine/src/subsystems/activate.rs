@@ -1,15 +1,11 @@
-//! Activate (docs/classic-sets.md B3.2, R384): a card's "Activate:", "Activate N:" and "Activate ♾️:"
-//! abilities, used by the `activate` action while the card acts on its controller's side of the field.
-//! B3.2's rules: uses per turn, N moved by Degrade and Upgrade, capped (1, 7, 9, R884000); the
-//! controller in their main phase, sickness and exertion aside (2, R2246000); uses per ability (3,
-//! R1751000, SPEC §6.2); an unpayable cost refuses (4); declared choices travel in the action (5, R81,
-//! R90; B5 E5's discards random at pay time, R450, Classic #89, R682); not a play, though what the
-//! effect plays counts (6, R70); `legal_actions` lists from the refusal (8, §10.2). Heroic Power
-//! (Core #98, R752) is abilities here; `activatePower` aliases `activate`.
+//! Activate abilities (docs/classic-sets.md B3.2, R384), used while the card acts on its controller's side.
+//! B3.2's rules: uses per turn, tuned, capped (1, 7, 9, R884000); main phase, sickness and exertion aside (2,
+//! R2246000); per ability (3, R1751000, SPEC §6.2); unpayable refuses (4); choices in the action (5, R81,
+//! R90; discards random, B5 E5, R450, Classic #89, R682); not a play (6, R70); listed from the refusal (8,
+//! §10.2). Heroic Power (Core #98, R752) is abilities; `activatePower` aliases `activate`.
 //!
-//! Resumable (§9.3, R113): a Tribute's Death hooks can ask, so the effect is then owed on `state.work`
-//! (`ACTIVATION_WORK`); its list runs under the hook `activation:<id>`, so a parked tail comes back to
-//! the same ability (`work::script_step_for`). A refusal is an `EngineError` (SURFACE §4.4.9).
+//! Resumable (§9.3, R113): a Tribute's Death hooks can ask, so the effect is owed on `state.work` under the
+//! hook `activation:<id>`. A refusal is an `EngineError` (SURFACE §4.4.9).
 
 use std::sync::Arc;
 
@@ -51,8 +47,7 @@ use crate::wire::{
 use crate::work::{paused, push_work};
 use crate::zones::{active_units_of, acts_on_field, slot_of};
 
-/// The `activate` action without the `playerId` and `nonce` the caller adds: `ActionBody::Activate`'s
-/// fields as a struct, whose JSON is the action's own (`"type": "activate"` included).
+/// The `activate` action less `playerId` and `nonce`; its JSON is the action's.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(into = "ActionBody", try_from = "ActionBody")]
 pub struct ActivateAction {
@@ -74,7 +69,7 @@ impl ActivateAction {
         }
     }
 
-    /// The `activate` an action body is, or `None` for any other action.
+    /// The `activate` an action body is, if any.
     pub fn from_body(body: &ActionBody) -> Option<ActivateAction> {
         match body {
             ActionBody::Activate {
@@ -109,11 +104,10 @@ impl TryFrom<ActionBody> for ActivateAction {
     }
 }
 
-/// B3.2 rule 9: the tuning key Degrade and Upgrade move an "Activate N" by (`tuning::tuned_count`).
+/// B3.2 rule 9: the tuning key of "Activate N".
 pub const ACTIVATE_TUNING_KEY: &str = "Activate";
 
-/// MD-D9: the mana price of the ability's cost — the declared number `mana_param` names, read off
-/// the card as it stands (so a Buffed price reaches it, B3.4), or `mana` as written. Never below 0.
+/// MD-D9: the cost's mana: `mana_param`'s number off the card as it stands (B3.4), else `mana`, at least 0.
 pub fn mana_price(state: &GameState, card: &CardInstance, cost: ActivationCost) -> i32 {
     if let Some(key) = cost.mana_param
         && param_decl_of(state, &card.def_id, key).is_some()
@@ -125,13 +119,12 @@ pub fn mana_price(state: &GameState, card: &CardInstance, cost: ActivationCost) 
 
 // The card and its abilities
 
-/// B3.2 rule 2, §3.2, R13, R446, R447: the card acts on the field (`zones::acts_on_field`) and, in the
-/// backrow, is face-up: a face-down card has no text anyone can use.
+/// B3.2 rule 2, §3.2, R13, R446, R447: on the field and, in the backrow, face-up.
 pub fn is_acting_on_field(state: &GameState, card: &CardInstance) -> bool {
     let Some(at) = slot_of(state, card) else {
         return false;
     };
-    // R1839002: a Dormant card acts for its awakening alone (`abilities_of` keeps that ability only).
+    // R1839002: a Dormant card acts only to awaken.
     if crate::slumber::acts_to_awaken(state, card) {
         return true;
     }
@@ -141,14 +134,12 @@ pub fn is_acting_on_field(state: &GameState, card: &CardInstance) -> bool {
     !(at.row == Row::Backrow && is_face_down(state, card))
 }
 
-/// R783006: a card set face-down by its Cloaked, acting in its zone — the one face-down card with an
-/// ability to use, its Reveal (`abilities_of`).
+/// R783006: a Cloaked-set card in its zone, its Reveal usable face-down.
 fn reveals_cloaked(state: &GameState, card: &CardInstance) -> bool {
     crate::alt_play::is_cloaked_set(card) && slot_of(state, card).is_some() && acts_on_field(state, card)
 }
 
-/// R783006: a Cloaked-set card's Reveal: no cost or choices, usable while the card can come out whole;
-/// its effect is the card's own reveal (`activate_ability`), so its list is empty.
+/// R783006: the Cloaked Reveal, free, usable while the card can come out whole; `activate_ability` reveals.
 fn cloaked_reveal_decl() -> ActivationDecl {
     ActivationDecl {
         id: crate::alt_play::CLOAKED_REVEAL.to_string(),
@@ -165,9 +156,9 @@ fn cloaked_reveal_decl() -> ActivationDecl {
     }
 }
 
-/// The abilities the card has now: its running face's (a Vanilla card has none, §6.3), ids unique for a
-/// fused card (R102), less any `ActivationDecl.has` refuses. A card set by its Cloaked has its Reveal
-/// alone (R783006), a Dormant card its `wakesBy` ability alone, or none (R1839002).
+/// The card's abilities: its face's (none if Vanilla, §6.3), ids unique if fused (R102), less what
+/// `ActivationDecl.has` refuses; a Cloaked-set card's Reveal alone (R783006), a Dormant card's `wakesBy` one
+/// or none (R1839002).
 pub fn abilities_of(state: &GameState, card: &CardInstance) -> Vec<ActivationDecl> {
     sourced_abilities_of(state, card)
         .into_iter()
@@ -175,8 +166,7 @@ pub fn abilities_of(state: &GameState, card: &CardInstance) -> Vec<ActivationDec
         .collect()
 }
 
-/// `abilities_of`, each with the fused ingredient whose text prints it (R3291000), `None` when it is the
-/// card's own text or the engine's (the Cloaked Reveal, the Starship launch).
+/// `abilities_of`, each with the fused ingredient printing it (R3291000).
 fn sourced_abilities_of(
     state: &GameState,
     card: &CardInstance,
@@ -184,8 +174,8 @@ fn sourced_abilities_of(
     if crate::alt_play::is_cloaked_set(card) {
         return vec![(cloaked_reveal_decl(), None)];
     }
-    // R1852003: a Dormant Starship has the engine's launch, and nothing its text declares.
-    // R3539000: a hull whose text names a `wakesBy` Activate offers that ability instead of the launch.
+    // R1852003: a Dormant Starship has only the engine's launch; R3539000: unless its text names a `wakesBy`
+    // Activate.
     if crate::starship::is_dormant_starship(card) && crate::slumber::wakes_by_of(state, card).is_none() {
         return crate::starship::launch_decl(state, card)
             .map(|decl| (decl, None))
@@ -201,7 +191,7 @@ fn sourced_abilities_of(
         None
     };
     let script = crate::scripts::script_of(state, card);
-    // `activation_decls` keeps the order and the count, so the i-th ability is the i-th source's.
+    // The i-th ability is the i-th source's.
     let sources = &script.activation_sources;
     activation_decls(&script)
         .into_iter()
@@ -220,7 +210,7 @@ fn sourced_abilities_of(
         .collect()
 }
 
-/// The ability an action names, or the refusal: none named picks the card's only one.
+/// None named picks the card's only one.
 fn find_ability(
     state: &GameState,
     card: &CardInstance,
@@ -252,7 +242,7 @@ fn declared_of(decl: &ActivationDecl) -> DeclaredChoices {
     }
 }
 
-/// B5 E5, R450: the discards the ability's declared targets cost (Classic #89).
+/// B5 E5, R450: the discards the declared targets cost (Classic #89).
 fn discards_owed(
     state: &GameState,
     player: PlayerId,
@@ -264,7 +254,7 @@ fn discards_owed(
     targeting_discards_required(state, player, card, targets, modes, Some(decl.targets.as_slice()))
 }
 
-/// R450: the hand cards the activation's own picks use, which cannot pay its targeting cost.
+/// R450: hand cards the activation picks, which cannot pay its targeting cost.
 fn hand_picks(targets: &[Selection]) -> Vec<String> {
     targets
         .iter()
@@ -277,14 +267,14 @@ fn hand_picks(targets: &[Selection]) -> Vec<String> {
 
 // Uses (B3.2 rules 1, 3, 7, 9)
 
-/// R384, SPEC §6.2: where an instance counts its uses — `{ turn, count }` for the turn it names.
+/// R384, SPEC §6.2: an instance's use count, `{ turn, count }`.
 pub const ACTIVATIONS_MEMORY_KEY: &str = "activations";
 
-/// R1841000, SPEC §6.2: where an instance keeps its extra turn cooldowns — `{ <ability>: { player,
-/// turn } }`, `turn` the user's `turns_started` at the use; R78's reset clears it with `memory`.
+/// R1841000, SPEC §6.2: extra turn cooldowns, `{ <ability>: { player, turn } }`, `turn` the user's
+/// `turns_started` at the use, cleared by R78's reset.
 pub const COOLDOWNS_MEMORY_KEY: &str = "cooldowns";
 
-/// `{ turn, count }`, as numbers came back through JSON.
+/// As numbers back through JSON.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct UsesRecord {
     turn: f64,
@@ -301,7 +291,7 @@ fn uses_record(card: &CardInstance) -> Option<UsesRecord> {
     Some(UsesRecord { turn, count })
 }
 
-/// How many times the card's abilities have been used this turn in total.
+/// Uses this turn, all abilities.
 pub fn uses_this_turn(state: &GameState, card: &CardInstance) -> i32 {
     match uses_record(card) {
         Some(record) if record.turn == f64::from(state.turn) => record.count as i32,
@@ -309,7 +299,7 @@ pub fn uses_this_turn(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
-/// R1751000: How many times a specific ability has been used this turn on the card.
+/// R1751000: one ability's uses this turn.
 pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &str) -> i32 {
     let Some(raw) = card.memory.get(ACTIVATIONS_MEMORY_KEY) else {
         return 0;
@@ -321,7 +311,7 @@ pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &
     if let Some(abilities) = raw.get("abilities").and_then(Value::as_object) {
         return abilities.get(ability).and_then(Value::as_f64).unwrap_or(0.0) as i32;
     }
-    // A record without "abilities" (an older engine's) counts for the card's only ability.
+    // A record without "abilities" (an older engine's) is the only ability's.
     let decls = abilities_of(state, card);
     if decls.len() == 1 && decls[0].id == ability {
         raw.get("count").and_then(Value::as_f64).unwrap_or(0.0) as i32
@@ -330,9 +320,8 @@ pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &
     }
 }
 
-/// B3.2 rules 1, 7, 9: how many uses the ability allows each turn. "Activate N" is N moved by Degrade
-/// and Upgrade (never below 1, R386's floor, and never above `ACTIVATE_UNLIMITED_CAP`, R884000);
-/// "Activate ♾️" is `ACTIVATE_UNLIMITED_CAP`, which no tuning moves.
+/// B3.2 rules 1, 7, 9: uses per turn: "Activate N" N tuned within 1 (R386) and `ACTIVATE_UNLIMITED_CAP`
+/// (R884000), "Activate ♾️" the cap.
 pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
     match decl.uses {
         ActivationUses::Unlimited => ACTIVATE_UNLIMITED_CAP,
@@ -342,9 +331,8 @@ pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
     }
 }
 
-/// R384, R1751000: one use of `ability` counted on the card this turn (`ACTIVATIONS_MEMORY_KEY`): the
-/// `activate` action's, and each of those R2521003's run of another card's ability spends
-/// (`effects::activations::run_activation` with `spend_use`).
+/// R384, R1751000: counts a use of `ability` this turn (the action's, or a spending run, R2521003,
+/// `spend_use`).
 pub fn mark_use(state: &mut GameState, card_id: &str, ability: &str) {
     let Some(card) = find_instance(state, card_id) else {
         return;
@@ -372,9 +360,8 @@ pub fn mark_use(state: &mut GameState, card_id: &str, ability: &str) {
 
 // Durability (R5236000 to R5236006)
 
-/// R5236000, R5236005: the card's Durability X, one counter: every entry `layers::card_keywords` keeps,
-/// summed (a fused card's one summed entry, R5359002, and each granted one, R5359004), printed as tuning
-/// leaves it or granted, never lent by an aura; `None` without the keyword.
+/// R5236000, R5236005: the card's Durability X, its `layers::card_keywords` entries summed (fused R5359002,
+/// granted R5359004), never lent by an aura.
 fn durability_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     crate::tuning::numbered_sum(
         &crate::layers::card_keywords(state, card),
@@ -382,18 +369,14 @@ fn durability_of(state: &GameState, card: &CardInstance) -> Option<i32> {
     )
 }
 
-/// R5236000: the Durability the card has left: its Durability X (a Buff's or a Nerf's steps included,
-/// R5236005) less what its uses on this stay spent (`CardInstance.durability_spent`, R5236004), never
-/// below 0; `None` without the keyword.
+/// R5236000: Durability X (Buffs and Nerfs too, R5236005) less what this stay spent (R5236004), at least 0.
 pub fn durability_left(state: &GameState, card: &CardInstance) -> Option<i32> {
     let n = durability_of(state, card)?;
     Some((n - card.durability_spent.unwrap_or(0)).max(DURABILITY_SPENT_OUT))
 }
 
-/// R5236000: one use's Durability spent on the card, once per real use: the `activate` action's (a
-/// countered one included, R5236003) and a `run_activation` with `spend_use`'s, never the engine's
-/// Cloaked Reveal or a Starship's launch. Reported as `counterChanged` with the Durability left. A card
-/// without the keyword, or with none left, spends nothing.
+/// R5236000: one Durability per real use (the action's, countered too, R5236003, or `spend_use`'s), not the
+/// engine's abilities; reported as `counterChanged`.
 pub fn spend_durability(sink: &mut EngineSink<'_>, card_id: &str) {
     let Some(card) = find_instance(sink.state, card_id) else {
         return;
@@ -416,15 +399,14 @@ pub fn spend_durability(sink: &mut EngineSink<'_>, card_id: &str) {
     });
 }
 
-/// R5236000: the engine's own abilities, which no Durability counts: a Cloaked card's Reveal (R783006)
-/// and a Dormant Starship's launch (R1852003).
+/// R5236000: the engine's abilities, which Durability ignores: the Cloaked Reveal (R783006), the launch
+/// (R1852003).
 fn is_engine_ability(card: &CardInstance, decl: &ActivationDecl) -> bool {
     decl.id == crate::alt_play::CLOAKED_REVEAL || crate::starship::is_launch(card, &decl.id)
 }
 
-/// R5236031: `keywords` with the card's Durability entries written as one, its
-/// count left (as a Brittle count in force shows, B3.3 rule 6), so the instance view says how many uses
-/// remain. Unchanged for a card without the keyword.
+/// R5236031: `keywords` with the Durability entries as one, showing the count left (as Brittle does, B3.3
+/// rule 6).
 pub fn with_durability_left(keywords: &[Keyword], card: &CardInstance) -> Vec<Keyword> {
     let Some(n) = crate::tuning::numbered_sum(keywords, KeywordKind::Durability) else {
         return keywords.to_vec();
@@ -446,13 +428,10 @@ pub fn with_durability_left(keywords: &[Keyword], card: &CardInstance) -> Vec<Ke
         .collect()
 }
 
-/// R5236002: the settled state check's Durability step. Every card on the field that is no Unit (a
-/// Field Spell, a face-up Trap or Field Trap) whose Durability is spent goes to its owner's graveyard by
-/// `send_to_graveyard`'s plain move (R3044000): no `destroyed`, no Death, and Indestructible does not
-/// hold it. A Unit at 0 stays, with no Activate it may use (R5236001). Nothing moves while a prompt is
-/// open, and a card a paused sequence on `state.work` names (an owed activation, R113, or the parked
-/// tail of its ability's list) waits until it has run, so the last activation resolves with the card on
-/// the field. True when a card left the field, so the check starts over.
+/// R5236002: the settled check's Durability step: a spent non-Unit goes to its owner's graveyard by a plain
+/// move (R3044000), no `destroyed` or Death, Indestructible or not; a Unit at 0 stays, Activates barred
+/// (R5236001). Not while a prompt is open or a paused sequence names it (an owed activation, R113, or its
+/// list's tail), so its last activation resolves on the field. True when one left.
 pub fn send_spent_out_to_graveyard(sink: &mut EngineSink<'_>) -> bool {
     if sink.state.pending.is_some() {
         return false;
@@ -486,14 +465,13 @@ pub fn send_spent_out_to_graveyard(sink: &mut EngineSink<'_>) -> bool {
     left_the_field
 }
 
-/// R1841000: the ability "has an extra turn cooldown".
+/// R1841000: "has an extra turn cooldown".
 fn has_cooldown(decl: &ActivationDecl) -> bool {
     cooldown_sits_out(decl) > 0
 }
 
-/// R3550003: how many of its user's turns the ability sits out after a use. A cooldown of N in the
-/// designer's count sits out N-1 of its user's turns; the extra-turn cooldown is 2 in that count,
-/// sitting out exactly one. Refresh leaves a cooldown alone (R3548003).
+/// R3550003: the user's turns it sits out after a use: a designer's cooldown N sits out N-1 (extra-turn is
+/// 2). Refresh leaves it (R3548003).
 fn cooldown_sits_out(decl: &ActivationDecl) -> i32 {
     if let Some(n) = decl.cost.and_then(|cost| cost.cooldown_turns) {
         (n - ACTIVATE_BASE_COOLDOWN).max(0)
@@ -507,7 +485,7 @@ fn cooldown_sits_out(decl: &ActivationDecl) -> i32 {
     }
 }
 
-/// R1841000: a use of an ability with an extra turn cooldown starts it, on its user's turn count.
+/// R1841000: on its user's turn count.
 fn start_cooldown(state: &mut GameState, card_id: &str, ability: &str, player: PlayerId) {
     let turns = state.players[player].turns_started;
     let Some(card) = find_instance_mut(state, card_id) else {
@@ -524,8 +502,7 @@ fn start_cooldown(state: &mut GameState, card_id: &str, ability: &str, player: P
         .insert(COOLDOWNS_MEMORY_KEY.to_string(), Value::Object(cooldowns));
 }
 
-/// R1841000: whether the ability sits out this turn — it is the turn of the player who last used it,
-/// one of the `sits_out` of theirs after the use (an extra turn counts as one).
+/// R1841000: it is its last user's turn, within `sits_out` of theirs after the use (an extra turn counts).
 fn cooling_down(state: &GameState, card: &CardInstance, ability: &str, sits_out: i32) -> bool {
     let Some(record) = card
         .memory
@@ -544,10 +521,8 @@ fn cooling_down(state: &GameState, card: &CardInstance, ability: &str, sits_out:
         && (1..=i64::from(sits_out)).contains(&(i64::from(state.players[by].turns_started) - turn))
 }
 
-/// R3550003: how many of its user's turns the ability still sits out, for the view. Read from the
-/// `cooldowns` record (`{player: by, turn: t0}`): `k` sits out, `e` of the user's turns have started
-/// since, and on the user's own turn the running one counts as served. `None` when it is not cooling
-/// down.
+/// R3550003: the user's turns the ability still sits out, for the view, the running one served on the user's
+/// own turn.
 pub fn cooldown_turns_left(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> Option<i32> {
     let sits_out = cooldown_sits_out(decl);
     if sits_out <= 0 {
@@ -570,8 +545,8 @@ pub fn cooldown_turns_left(state: &GameState, card: &CardInstance, decl: &Activa
     (left > 0).then_some(left as i32)
 }
 
-/// R757, R1751000: the record with one use of `ability` given back, or `None` when the card has none
-/// to give back this turn. The other abilities of a fusion keep their own uses.
+/// R757, R1751000: the record with one use of `ability` refunded, or `None`; a fusion's other abilities keep
+/// theirs.
 pub fn uses_record_after_refund(
     state: &GameState,
     card: &CardInstance,
@@ -601,9 +576,9 @@ pub fn uses_record_after_refund(
     }))
 }
 
-// The refusal, which is also the list (B3.2 rules 2, 4, 8)
+// Refusal and list (B3.2 rules 2, 4, 8)
 
-/// B3.2 rule 4: the units a Tribute cost may take — the controller's acting units, the card too.
+/// B3.2 rule 4: the units a Tribute cost may take, the card too.
 fn tribute_units_for(
     state: &GameState,
     player: PlayerId,
@@ -611,8 +586,8 @@ fn tribute_units_for(
     decl: &ActivationDecl,
 ) -> Vec<CardInstance> {
     let units: Vec<CardInstance> = active_units_of(state, player).into_iter().cloned().collect();
-    // "Tribute this" pays with the card itself, and a cost that excludes itself (R683, Classic #21)
-    // never lists it either; no Tribute cost may take an Untributable card (R1220).
+    // "Tribute this" pays with the card, a self-excluding cost (R683, Classic #21) never lists it, and no
+    // cost lists an Untributable card (R1220).
     let cost = decl.cost.unwrap_or_default();
     if cost.tribute_self == Some(true) || cost.tribute_excludes_self == Some(true) {
         return units
@@ -634,10 +609,10 @@ fn plural(count: i32, one: &str) -> String {
     }
 }
 
-/// R5236001: the refusal of an Activate whose card has no Durability left (FV2's words).
+/// R5236001: the refusal with no Durability left (FV2's words).
 pub const DURABILITY_REFUSAL: &str = "No Durability left";
 
-/// The turn, the uses, the text's own condition and the costs: why the ability cannot be used now.
+/// Turn, uses, its condition, costs.
 fn why_ability_unusable(
     state: &GameState,
     player: PlayerId,
@@ -657,7 +632,7 @@ fn why_ability_unusable(
         return Err("an ability is activated in the main phase".into());
     }
 
-    // R1876000: a card whose own Activate is refused (Stinkyscape #26 ZolarKeth's University).
+    // R1876000: an Activate barred on its own card (Stinkyscape #26 ZolarKeth's University).
     if card
         .memory
         .get(crate::effects::activations::OWN_ACTIVATE_REFUSED_KEY)
@@ -665,13 +640,11 @@ fn why_ability_unusable(
     {
         return Err("that card can't use its own Activate".into());
     }
-    // R2246000: a Frozen card uses no Activate until it thaws; an effect that runs its ability (S #26
-    // ZolarKeth's) still does, as R20 lets an effect's attack happen to a Frozen Unit.
+    // R2246000: a Frozen card uses no Activate, though an effect may run one (S #26 ZolarKeth's, R20).
     if card.frozen.is_some() {
         return Err(FROZEN_REFUSAL.into());
     }
-    // R5236001: a card whose Durability is spent uses none of its Activates; the engine's own abilities
-    // count none (R5236000).
+    // R5236001: spent Durability bars every Activate but the engine's (R5236000).
     if !is_engine_ability(card, decl)
         && durability_left(state, card).is_some_and(|left| left <= DURABILITY_SPENT_OUT)
     {
@@ -686,7 +659,7 @@ fn why_ability_unusable(
             EngineError::new(format!("that ability has been used {allowed} times this turn"))
         });
     }
-    // R1841000: an extra turn cooldown sits out its user's next turn.
+    // R1841000: the extra turn cooldown.
     if has_cooldown(decl) && cooling_down(state, card, &decl.id, cooldown_sits_out(decl)) {
         return Err("that ability is cooling down this turn".into());
     }
@@ -706,7 +679,7 @@ fn why_ability_unusable(
     let side = &state.players[player];
     let cost = decl.cost.unwrap_or_default();
     let mana = mana_price(state, card, cost);
-    // R1223, R3548004: an Activate's mana cost may be borrowed too, or paid on infinite mana.
+    // R1223, R3548004: borrowed, or paid on infinite mana.
     if !crate::credit::can_pay(state, player, mana) {
         return Err(EngineError::new(format!(
             "that ability costs {mana}, more than your mana"
@@ -719,7 +692,7 @@ fn why_ability_unusable(
             plural(discards, "card")
         )));
     }
-    // R1220: an Untributable card's own "Tribute this" can never be paid.
+    // R1220: an Untributable "Tribute this".
     if cost.tribute_self == Some(true) && crate::query::is_untributable(state, card) {
         return Err("that card can't be Tributed".into());
     }
@@ -733,8 +706,8 @@ fn why_ability_unusable(
     Ok(())
 }
 
-/// MD-D9: whether a seat that does not control the card may still activate the named ability —
-/// the card acts on the field, the ability exists, and its cost opens it to either player.
+/// MD-D9: a non-controller may activate the named ability if the card acts, the ability exists and its cost
+/// opens it to either player.
 fn opponent_may_activate(state: &GameState, card: &CardInstance, ability: Option<&str>) -> bool {
     if card.zone.z() != ZoneName::Field || !is_acting_on_field(state, card) {
         return false;
@@ -743,10 +716,8 @@ fn opponent_may_activate(state: &GameState, card: &CardInstance, ability: Option
         .is_ok_and(|decl| decl.cost.is_some_and(|cost| cost.either_player == Some(true)))
 }
 
-/// R384: why `player` cannot activate that ability of that card right now, or `Ok` when they can.
-/// `ability` names one of several (B3.2 rule 5); none named is the card's only one. `legal_actions`
-/// lists an `activate` only of an ability this answers `Ok` for, once per action `offered_actions`
-/// keeps (§10.2, R3061000).
+/// R384: why `player` cannot activate that ability (of several, B3.2 rule 5) now; `legal_actions` lists only
+/// what this accepts and `offered_actions` keeps (§10.2, R3061000).
 pub fn why_cannot_activate_ability(
     state: &GameState,
     player: PlayerId,
@@ -762,12 +733,11 @@ pub fn why_cannot_activate_ability(
     if card.zone.z() != ZoneName::Field {
         return Err("that card is not on the field".into());
     }
-    // R4524003: a carried Unit (R446) uses no Activate, a Dormant Starship's launch among them: the
-    // listing walks only each zone's own card, so the reducer takes no ability of one either.
+    // R4524003: a carried Unit (R446) uses no Activate, launch included: the listing walks zones' own cards.
     if crate::zones::is_carried(state, card) {
         return Err("a carried Unit uses no ability".into());
     }
-    // R783006: a card set by its Cloaked is face-down and still has its Reveal to use.
+    // R783006: a Cloaked-set card still has its Reveal.
     if !is_acting_on_field(state, card) && !reveals_cloaked(state, card) {
         return Err(if is_face_down(state, card) {
             "a face-down card has no ability to use".into()
@@ -779,7 +749,7 @@ pub fn why_cannot_activate_ability(
     why_ability_unusable(state, player, card, &decl)
 }
 
-/// B3.2 rule 4: the units an action tributes, checked: exactly the number the cost names, each once.
+/// B3.2 rule 4: the tributed units, exactly the cost's number, each once.
 fn refuse_tributes(
     state: &GameState,
     player: PlayerId,
@@ -821,8 +791,8 @@ fn refuse_tributes(
     }
 }
 
-/// §9.3 "reduce refuses illegal actions itself", for everything an `activate` carries: the card and
-/// the ability, the targets and modes it declares (R81, R90, as a play's), and the Tribute's units.
+/// §9.3 "reduce refuses illegal actions itself": the card, ability, targets and modes (R81, R90) and tributes
+/// an `activate` carries.
 pub fn why_activate_refused(
     state: &GameState,
     player: PlayerId,
@@ -843,7 +813,7 @@ pub fn why_activate_refused(
         &decl,
         action.tributes.as_deref().unwrap_or(&[]),
     )?;
-    // B5 E5, R450, R682: the discards are random at pay time, so the action carries none.
+    // B5 E5, R450, R682: discards are random at pay time, carried by no action.
     why_targeting_discards_unpayable(
         state,
         player,
@@ -852,7 +822,7 @@ pub fn why_activate_refused(
     )
 }
 
-/// Every `size`-unit set of `units`, in board order (§6.3's Tribute: the price, listed whole, R90).
+/// Every `size`-unit set of `units`, in board order (§6.3's Tribute, listed whole, R90).
 fn unit_sets(units: &[CardInstance], size: i32) -> Vec<Vec<String>> {
     if size <= 0 {
         return vec![Vec::new()];
@@ -880,9 +850,7 @@ fn unit_sets(units: &[CardInstance], size: i32) -> Vec<Vec<String>> {
     out
 }
 
-/// B3.2 rule 8, R384: every `activate` action this card's abilities offer `player` now — each usable
-/// ability crossed with the Tribute sets its cost may take and the target and mode combinations it
-/// declares, bounded as a play's are (`play_choices::play_choice_combinations`, R90).
+/// B3.2 rule 8, R384: every `activate` this card offers `player` now, bounded as a play's (R90).
 pub fn activate_actions_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ActivateAction> {
     let mut out: Vec<ActivateAction> = Vec::new();
     for decl in abilities_of(state, card) {
@@ -894,9 +862,8 @@ pub fn activate_actions_for(state: &GameState, player: PlayerId, card: &CardInst
     out
 }
 
-/// R384, R3061000: what one ability that passed `why_cannot_activate_ability` offers: each Tribute set its
-/// cost may take crossed with each choice combination it declares (R90), less those whose targets'
-/// discards the hand cannot pay (B5 E5, R450, R682). The listing and the view's `usable` both read it.
+/// R384, R3061000: one usable ability's Tribute sets crossed with its choice combinations (R90), less those
+/// whose discards the hand cannot pay (B5 E5, R450, R682); the listing and `usable` read it.
 fn offered_actions(
     state: &GameState,
     player: PlayerId,
@@ -911,7 +878,7 @@ fn offered_actions(
     let choices = play_choice_combinations(state, player, card, Some(&declared_of(decl)));
     for tributes in &tribute_sets {
         for choice in &choices {
-            // B5 E5, R450, R682: one action, offered only when the targets' discards can be paid.
+            // B5 E5, R450, R682: only when its discards can be paid.
             let targets: Vec<Selection> = choice.targets.clone().unwrap_or_default();
             let modes: Vec<String> = choice.modes.clone().unwrap_or_default();
             let owed = discards_owed(state, player, card, decl, &targets, &modes);
@@ -929,8 +896,7 @@ fn offered_actions(
                 targets: choice.targets.clone(),
                 modes: choice.modes.clone(),
             };
-            // R1200: while a Mayor acts the activation carries no declared targets — the
-            // reducer draws them — so collapsed choices list one action, not one per target set.
+            // R1200: under a Mayor the reducer draws targets: one action.
             if crate::random_targets::targets_random(state) {
                 pushed.targets = crate::play_choices::without_target_picks(
                     state,
@@ -950,10 +916,9 @@ fn offered_actions(
     out
 }
 
-/// R3061000: why an ability that passed `why_cannot_activate_ability` has no `activate` listed, in the
-/// reducer's words: `why_activate_refused` on each choice combination, carrying the first Tribute set,
-/// the first refusal said; with no combination (a required pick the board cannot answer, R703) on the
-/// ability sent with no picks and its modes' first options. `None` when the reducer accepts one.
+/// R3061000: why a usable ability lists no `activate`, in the reducer's words: the first
+/// `why_activate_refused` over its choice combinations with the first Tribute set, or, with none (R703), on
+/// the ability sent bare.
 fn why_no_action_listed(
     state: &GameState,
     player: PlayerId,
@@ -1000,8 +965,7 @@ fn why_no_action_listed(
 
 // Activating (B3.2 rules 3, 4, 6)
 
-/// R384, R78: a unit a Tribute cost took, as it stood before it died — Classic #21 Turtinator deals
-/// damage equal to its Attack "as it stood" (last-known information, as a Death hook reads, R89).
+/// R384, R78: a tributed unit as it stood before it died (Classic #21 Turtinator; R89).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1014,10 +978,10 @@ pub struct TributedUnit {
     pub max_health: i32,
 }
 
-/// Where an ability's effect list finds what its activation paid (`activation_paid`).
+/// Where an ability's list finds what its activation paid.
 pub const ACTIVATION_DATA_KEY: &str = "__activation";
 
-/// What an ability's effect list reads of the activation that runs it.
+/// What an ability's list reads of its activation.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -1026,7 +990,7 @@ pub struct ActivationPaid {
     pub tributed: Vec<TributedUnit>,
 }
 
-/// The units a JSON list holds, read back defensively.
+/// The units a JSON list holds, read defensively.
 fn tributed_from(raw: Option<&Value>) -> Vec<TributedUnit> {
     match raw {
         Some(list @ Value::Array(_)) => {
@@ -1036,8 +1000,7 @@ fn tributed_from(raw: Option<&Value>) -> Vec<TributedUnit> {
     }
 }
 
-/// R384: what the activation running this effect paid, carried in the run's data so a step a prompt
-/// re-enters reads it too. Empty outside an activation.
+/// R384: what the running activation paid, kept in the run's data for a re-entered step; empty outside one.
 pub fn activation_paid(ctx: &EffectContext<'_>) -> ActivationPaid {
     let Some(raw) = ctx.data.get(ACTIVATION_DATA_KEY) else {
         return ActivationPaid::default();
@@ -1055,7 +1018,7 @@ pub fn activation_paid(ctx: &EffectContext<'_>) -> ActivationPaid {
     }
 }
 
-/// One activation between its costs and its effect: all JSON, so a pause can owe it (R113).
+/// One activation between costs and effect, JSON so a pause can owe it (R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct ActivationRun {
@@ -1067,11 +1030,11 @@ struct ActivationRun {
     targets: Vec<Selection>,
     modes: Vec<String>,
     tributed: Vec<TributedUnit>,
-    /// R174: the field's departures when the choices were checked, so a target the costs took is gone.
+    /// R174: departures at the choices' check, so a target the costs took is gone.
     exits_from: u32,
 }
 
-/// R113: the `resume.hook` of an activation whose cost paused before its effect ran.
+/// R113: the `resume.hook` of an activation whose cost paused.
 pub const ACTIVATION_WORK: &str = "@activate";
 
 const RUN_DATA_KEY: &str = "run";
@@ -1088,10 +1051,8 @@ fn snapshot_of(state: &GameState, unit: &CardInstance) -> TributedUnit {
     }
 }
 
-/// B3.2 rule 4: the costs, in the order the ability names them — mana, then the discards its declared
-/// targets cost (B5 E5, R450), then a random discard, then the Tribute (the tributed units and "Tribute
-/// this" die together as one payment, §6.3, R101). A Tribute is a Sacrifice, so it is a death in full:
-/// Death hooks, Reborn, the destroyed counter (§4.5).
+/// B3.2 rule 4: costs in order: mana, targets' discards (B5 E5, R450), a random discard, the Tribute (one
+/// payment, §6.3, R101), a death in full (§4.5).
 fn pay_costs(
     sink: &mut EngineSink<'_>,
     run: &mut ActivationRun,
@@ -1104,22 +1065,22 @@ fn pay_costs(
     let mana = mana_price(sink.state, card, cost);
     if mana > 0 {
         let before = sink.state.players[run.player].mana.current;
-        // R1223: an Activate's mana cost may be borrowed past current mana; what is borrowed was spent too.
+        // R1223: borrowed mana is spent too.
         let borrowed = crate::credit::pay_mana(sink.state, run.player, mana);
         let event = mana_event(run.player, &sink.state.players[run.player]);
         sink.events.push(event);
-        // MD-D26: the mana actually taken, which answers `manaSpent` while something hears it.
+        // MD-D26: the mana taken, for `manaSpent` listeners.
         let taken = before - sink.state.players[run.player].mana.current + borrowed;
         push_mana_spent(sink, run.player, taken, ManaSpentFor::Activate);
     }
 
-    // B5 E5, R450, R682: random hand cards drawn at pay time, never one the activation picks.
+    // B5 E5, R450, R682: random at pay time, never one the activation picks.
     let owed = discards_owed(sink.state, run.player, card, decl, &run.targets, &run.modes);
     if owed > 0 {
         pay_targeting_discards(sink, run.player, owed, &hand_picks(&run.targets));
     }
 
-    // R800: a random discard paid as the price is no forced discard, so a discard guard never stops it.
+    // R800: a price, so no discard guard stops it.
     let random = cost.discard_random.unwrap_or(0).max(0);
     if random > 0 {
         discard_random_cards(sink, run.player, random);
@@ -1146,9 +1107,8 @@ fn pay_costs(
     }
 }
 
-/// The ability's effect, run as the card's own list (R113). The card is its `self` wherever it is now
-/// (one that tributed itself resolves from its graveyard), with the face it was activated with. R59:
-/// the state check follows the whole ability, once its list stops asking.
+/// The ability's effect, run as the card's list (R113), its `self` wherever it is (even the graveyard), on
+/// its activated face. R59: the state check follows the whole ability.
 fn run_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
     let paid = ActivationPaid {
         ability: run.ability.clone(),
@@ -1181,7 +1141,7 @@ fn run_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
     }
 }
 
-/// R113, R117: owe the effect of an activation whose cost paused, at the moment it paused.
+/// R113, R117: owe a paused activation's effect as it pauses.
 fn owe_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert(
@@ -1199,7 +1159,7 @@ fn owe_effect(sink: &mut EngineSink<'_>, run: &ActivationRun) {
     push_work(sink, resume, Some(run.player));
 }
 
-/// The run an owed item carries, read back defensively: it came through JSON (§10.1).
+/// The run an owed item carries, read defensively off JSON (§10.1).
 fn run_from(data: &IndexMap<String, Value>) -> Option<ActivationRun> {
     let raw = data.get(RUN_DATA_KEY)?;
     if !raw.is_object() && !raw.is_array() {
@@ -1238,11 +1198,10 @@ fn run_from(data: &IndexMap<String, Value>) -> Option<ActivationRun> {
     })
 }
 
-/// R113: the `"@activate"` work item — an activation whose cost paused — runs its effect now;
-/// `work.rs`'s dispatcher calls it (SURFACE §6.6).
+/// R113: runs a paused `"@activate"` item's effect; `work.rs` dispatches it (SURFACE §6.6).
 pub fn run_owed_activation(sink: &mut EngineSink<'_>, item: &WorkItem) {
     if let Some(run) = run_from(&item.resume.data) {
-        // R3550005: a counter answers the owed effect too — it never runs.
+        // R3550005: a counter answers the owed effect too.
         if crate::countering::counter_activation(sink, run.player) {
             return;
         }
@@ -1250,16 +1209,15 @@ pub fn run_owed_activation(sink: &mut EngineSink<'_>, item: &WorkItem) {
     }
 }
 
-/// The `activate` action (B3.2, R384): validate, count the use, announce it (`activated`), pay the
-/// costs, run the effect. The use is counted before anything can pause, so an ability that asks has
-/// spent its use and the answer cannot buy another (as R43's power does). Not a play (rule 6).
+/// The `activate` action (B3.2, R384): validate, count the use, announce, pay, run; the use counts before any
+/// pause, so an answer cannot buy another (as R43's power). Not a play (rule 6).
 pub fn activate_ability(
     sink: &mut EngineSink<'_>,
     player: PlayerId,
     action: &ActivateAction,
 ) -> Result<(), EngineError> {
-    // R1200: while a Mayor acts the action carries no declared targets, so draw each at random before
-    // anything is checked or paid; a card or ability not found is the validation's refusal to give.
+    // R1200: under a Mayor, draw targets before any check or payment; a missing card or ability is
+    // validation's to refuse.
     let mut owned = action.clone();
     if crate::random_targets::targets_random(sink.state)
         && let Some(card) = find_instance(sink.state, &owned.instance_id).cloned()
@@ -1287,7 +1245,7 @@ pub fn activate_ability(
     let decl = find_ability(sink.state, &card, action.ability.as_deref())?;
 
     let modes: Vec<String> = action.modes.clone().unwrap_or_default();
-    // R1850000: a copier's abilities are the copied text's, run under that definition.
+    // R1850000: a copier runs the copied text's abilities.
     let (text_def_id, text_radiant) = crate::subsystems::unit_text::text_def_of(&card);
     let mut run = ActivationRun {
         player,
@@ -1295,7 +1253,7 @@ pub fn activate_ability(
         def_id: text_def_id.to_string(),
         radiant: text_radiant,
         ability: decl.id.clone(),
-        // R221, R90: each declaration's picks are a set, taken in the order it offers them.
+        // R221, R90: each declaration's picks are a set, in its offered order.
         targets: in_declared_order(
             sink.state,
             player,
@@ -1309,8 +1267,7 @@ pub fn activate_ability(
         exits_from: exit_mark(sink.state),
     };
 
-    // R783006: a Cloaked card's Reveal is its reveal — the firing a timed reveal is — and spends no
-    // use of the abilities the card has once it is face-up.
+    // R783006: a Cloaked card's Reveal is its reveal, spending no face-up use.
     if crate::alt_play::is_cloaked_set(&card) {
         let activated = GameEvent::Activated {
             player,
@@ -1332,8 +1289,7 @@ pub fn activate_ability(
         def_id: card.def_id.clone(),
         ability: decl.id.clone(),
     });
-    // R5236000: the use spends 1 Durability before anything can pause or counter it (R5236003); a
-    // Starship's launch is the engine's and spends none.
+    // R5236000: before any pause or counter (R5236003); the launch spends none.
     if !crate::starship::is_launch(&card, &decl.id) {
         spend_durability(sink, &card.id);
     }
@@ -1350,17 +1306,16 @@ pub fn activate_ability(
         }
         return Ok(());
     }
-    // R3550005: a counter answers the `activate` action here — the Activate does nothing, its use
-    // and costs staying spent above. No trap window opens for Activates, which would retime shipped
-    // Wishing Well and Tommy Tempo.
+    // R3550005: a counter answers the action here, use and costs spent. Activates open no trap window, which
+    // would retime Wishing Well and Tommy Tempo.
     if crate::countering::counter_activation(sink, player) {
         if !paused(sink) {
             state_check(sink);
         }
         return Ok(());
     }
-    // R1852003, R1852006: a Dormant Starship's launch is the engine's, not its script's: paid for, it
-    // spends its price rules and awakens the Starship, which launches it; then the state check (R59).
+    // R1852003, R1852006: the launch is the engine's: paid, it spends its price rules and awakens the
+    // Starship; then the check (R59).
     if crate::starship::is_launch(&card, &decl.id) {
         crate::starship::pay_launch(sink, player, &card.id);
         if !paused(sink) {
@@ -1374,10 +1329,9 @@ pub fn activate_ability(
 
 // The view (§10.8)
 
-/// R384: the card's abilities as a client needs them, on the controller's own view of a card acting on
-/// the field and nowhere else; MD-D9: another viewer sees only those either player may use. `usable` is
-/// exactly whether `legal_actions` lists an `activate` of it (`offered_actions`), and `reason` is there
-/// exactly when it does not: the ability's own refusal, else `why_no_action_listed`'s (R3061000).
+/// R384: abilities on the controller's view of a card on the field; MD-D9: other viewers see those either
+/// player may use. `usable` is whether `legal_actions` lists it; `reason`, when not, the refusal, else
+/// `why_no_action_listed`'s (R3061000).
 pub fn activation_views_for(
     state: &GameState,
     viewer: PlayerId,
@@ -1422,7 +1376,7 @@ pub fn activation_views_for(
                     reason,
                     printed_on,
                     cooldown_turns_left: cooldown_turns_left(state, card, &decl),
-                    // R5236001: the card's Durability left, which every Activate of it shares.
+                    // R5236001: shared by its Activates.
                     durability_left: if is_engine_ability(card, &decl) {
                         None
                     } else {

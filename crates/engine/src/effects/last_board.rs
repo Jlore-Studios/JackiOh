@@ -1,9 +1,7 @@
-//! The verbs over a last board (docs/classic-sets.md B5 E30, SPEC §8.7 C+ #29, R417, R564): Discover
-//! a card of the caster's frozen board (`subsystems::last_boards`'), add the Discovered one, add random
-//! ones. Each card made is a NEW card the caster owns, on its entry's face, through `add_to_hand` (§2.4's
-//! hand cap burns it, R317; a unit-token card in hand is R11's); a fused entry is rebuilt into this
-//! match first (`rebuild_fused_def`, R179). An empty board opens no prompt and draws nothing (R129).
-//! The numbers live in `crate::config` (§6.3 Discover; C+ #29's `costOverride`, R65; CLAUDE.md rule 9).
+//! Last-board verbs (docs/classic-sets.md B5 E30, SPEC §8.7 C+ #29, R417, R564): Discover, add the Discovered
+//! card, add random ones, each a NEW card of the caster's via `add_to_hand` (§2.4, R317; tokens R11), a fused
+//! entry rebuilt (`rebuild_fused_def`, R179). An empty board does nothing (R129). Numbers: `crate::config`
+//! (§6.3 Discover; `costOverride`, R65; CLAUDE.md rule 9).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -22,7 +20,7 @@ use crate::wire::{PromptKind, Selection};
 use super::add_to_hand::add_to_hand;
 use super::choose::chosen_options;
 
-/// The caster's candidates, never the running card's own definitions (R387).
+/// Never the running card's own definitions (R387).
 fn candidates_for(ctx: &EffectContext<'_>) -> Vec<LastBoardEntry> {
     let own: Option<String> = match &ctx.self_ {
         Some(this) => Some(this.def_id.clone()),
@@ -35,7 +33,7 @@ fn candidates_for(ctx: &EffectContext<'_>) -> Vec<LastBoardEntry> {
     last_board_candidates(ctx.state, ctx.controller, &exclude)
 }
 
-/// One entry as a new card in the caster's hand, on its face, with the cost asked for.
+/// One entry as a new card in the caster's hand at the cost asked.
 fn add_entry(ctx: &mut EffectContext<'_>, entry: &LastBoardEntry, cost_override: Option<i32>) {
     let controller = ctx.controller;
     if rebuild_fused_def(&mut *ctx.state, &entry.def_id, controller).is_none() {
@@ -62,8 +60,8 @@ pub struct DiscoverFromLastBoardArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// C+ #29 base (R417): Discover among `count` different cards of the caster's last board (all of
-/// them when it holds fewer), shown to the chooser only (§10.8, R81); the answer re-enters `step`.
+/// C+ #29 base (R417): Discover among `count` cards of the last board, shown to the chooser only (§10.8,
+/// R81).
 pub fn discover_from_last_board(args: DiscoverFromLastBoardArgs) -> Effect {
     Effect::new("discoverFromLastBoard", move |ctx| {
         let pool = candidates_for(ctx);
@@ -118,7 +116,7 @@ pub struct AddFromLastBoardArgs {
     pub cost_override: Option<i32>,
 }
 
-/// C+ #29 base's resume (R417): the Discovered card into the caster's hand, on its entry's face.
+/// C+ #29 base's resume (R417): the Discovered card to hand.
 pub fn add_from_last_board(args: AddFromLastBoardArgs) -> Effect {
     Effect::new("addFromLastBoard", move |ctx| {
         let picked: Option<String> = chosen_options(ctx).into_iter().next();
@@ -141,8 +139,7 @@ pub struct AddRandomFromLastBoardArgs {
     pub cost_override: Option<i32>,
 }
 
-/// C+ #29 Radiant (R417): `count` different random cards of the caster's last board (all of them when
-/// it holds fewer) straight into the caster's hand.
+/// C+ #29 Radiant (R417): `count` random cards of the last board into hand.
 pub fn add_random_from_last_board(args: AddRandomFromLastBoardArgs) -> Effect {
     Effect::new("addRandomFromLastBoard", move |ctx| {
         let pool = candidates_for(ctx);

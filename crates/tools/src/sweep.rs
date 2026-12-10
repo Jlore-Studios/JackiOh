@@ -1,17 +1,17 @@
 //! `cargo jackioh sweep` (R186, R390; SURFACE §12): the run that decides the AI's shadow ban, in two
 //! passes. Pass 1: for every non-token card of every set and every tier in AI_SWEEP.tiers, `sweepCard`
 //! forces the card into AI decks on that tier's handicap against the greedy baseline
-//! (AI_SWEEP.seedsPerCard games each, at AI_GATE_BUDGET); `atRiskIds` reads the at-risk cards off it
-//! (plus today's SHADOW_BAN and SHADOW_WATCH). Pass 2: `sweepAtRisk` forces each at-risk card into
-//! AI_SWEEP.seedsPerCardAtRisk more games per tier, every at-risk card dealt more often as filler.
-//! Both passes play each card on its base face, then on its Radiant face (the forced card dealt Radiant
-//! through a deck mark, R2702000; #4466), each face its own line. `sweepVerdict` joins a card's tiers,
-//! faces and passes. The report ends with the SHADOW_BAN and SHADOW_WATCH
-//! entries, the ids it cleared (R1675000) and the header line for `crates/ai/src/shadow_ban.rs`, whose
-//! tables are never copied in by hand: `--write` rewrites its header block and both tables from the
-//! reports of record (this output, committed under `training/history/`, oldest first), and `--check`
-//! (and the `shadow_ban_rs_is_what_its_reports_of_record_dictate` test) fails with a line diff when the
-//! file is anything else. Both read a report's section for the file through one parser (`parse_block`).
+//! (AI_SWEEP.seedsPerCard games each, at AI_GATE_BUDGET); `atRiskIds` reads the at-risk cards off it (plus
+//! today's SHADOW_BAN and SHADOW_WATCH). Pass 2: `sweepAtRisk` forces each at-risk card into
+//! AI_SWEEP.seedsPerCardAtRisk more games per tier, every at-risk card dealt more often as filler. Both
+//! passes play each card on its base face, then its Radiant face (dealt Radiant through a deck mark,
+//! R2702000; #4466), each its own line. `sweepVerdict` joins a card's tiers, faces and passes. The report
+//! ends with the SHADOW_BAN and SHADOW_WATCH entries, the ids it cleared (R1675000) and the header line
+//! for `crates/ai/src/shadow_ban.rs`, whose tables are never copied in by hand: `--write` rewrites its
+//! header block and both tables from the reports of record (this output, committed under
+//! `training/history/`, oldest first), and `--check` (and the
+//! `shadow_ban_rs_is_what_its_reports_of_record_dictate` test) fails with a line diff when the file is
+//! anything else. Both read a report's section through one parser (`parse_block`).
 //!
 //! ```text
 //! cargo jackioh sweep                              both passes over every card, then the report
@@ -27,10 +27,13 @@
 //! cargo jackioh sweep --due [REV]                  the ids a sweep is due over since REV (R1678000)
 //! ```
 //!
+//! The report names each error or timeout flag's first failing game (its seed and first error) and each
+//! suspect's, for replay: triage only, read by no flag or ban.
+//!
 //! Pass 2 needs every slice's pass 1 first (the at-risk list is the whole sweep's); a slice writes each
-//! line as it lands, so one cut short keeps what it finished: rerun the rest.
-//! Tooling, so it may read the clock (`Instant`) and files; `crates/ai` stays pure and receives the
-//! clock as `now`, and R977000's re-timer, which times a slow decision again, as `retime` (`still_slow`).
+//! line as it lands, so one cut short keeps what it finished: rerun the rest. Tooling, so it may read the
+//! clock (`Instant`) and files; `crates/ai` stays pure and receives the clock as `now`, and R977000's
+//! re-timer, which times a slow decision again, as `retime` (`still_slow`).
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -43,9 +46,10 @@ use indexmap::IndexSet;
 use serde_json::Value;
 
 use jackioh_ai::{
-    AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH, SlowDecision, SweepFace, SweepFlag,
-    SweepOptions, SweepPass2, SweepResult, SweepStats, ai_generation, at_risk_ids, face_flags,
-    pass2_keep_out, pass2_stats, retimed_over_limit, sweep_at_risk, sweep_card, sweep_verdict,
+    AI_GATE_BUDGET, AI_SWEEP, SHADOW_BAN, SHADOW_UNBANNED, SHADOW_WATCH, SlowDecision, SweepFace,
+    SweepFirstFailure, SweepFlag, SweepOptions, SweepPass2, SweepResult, SweepStats, ThrownError,
+    ai_generation, at_risk_ids, face_flags, pass2_keep_out, pass2_stats, retimed_over_limit, sweep_at_risk,
+    sweep_card, sweep_flags, sweep_verdict,
 };
 use jackioh_engine::catalog::{CatalogQueryArgs, query};
 use jackioh_engine::testkit::preview_every_set;
@@ -60,23 +64,29 @@ use crate::patches::repo_root;
 /// The AI's generation (R1367000), from the repository root: a push that moves it is due a sweep.
 const GENERATION_PATH: &str = "crates/ai/generation.json";
 
-/// The mean evaluate change per play, and each card's seconds, printed to this many decimals.
+/// The mean evaluate change per play, and each card's seconds, are printed to this many decimals.
 const DECIMALS: usize = 1;
 
-/// Enough decimals to hold the exact expansion of any f64 whose value can be a rounding tie
-/// (`to_fixed`): a tie at a few decimals is a multiple of a power of two's reciprocal, whose
-/// expansion ends long before this.
+/// Enough decimals for the exact expansion of any f64 that can be a rounding tie (`to_fixed`).
 const EXACT_DIGITS: usize = 40;
 
 /// The file `--write` rewrites and `--check` holds (R186), from the repository root.
 const SHADOW_BAN_RS: &str = "crates/ai/src/shadow_ban.rs";
 
-/// The heading of a report's section for that file: `block_lines` prints it with `##`, the committed
-/// reports hold it with `###`.
+/// The heading of a report's section for that file: `block_lines` prints `##`, committed reports `###`.
 const BLOCK_HEADING: &str = "For crates/ai/src/shadow_ban.rs";
 
 /// R1675000: the label of the ids a report cleared; a report printed before the list has none.
 const CLEARED_LABEL: &str = "Cleared ids:";
+
+/// R1675000: the flags cell of a Pass 2 row for a card this report never judged: it has no verdict, for it was dealt only as filler.
+const NOT_JUDGED: &str = "not judged";
+
+/// R1675000: the line under the `## Pass 2` heading that says what `NOT_JUDGED` means.
+const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: this report did not sweep it, so it keeps the row an earlier report gave it (R1675000).";
+
+/// The report's section naming each error or timeout flag's first failing game.
+const FIRST_FAILURES_HEADING: &str = "## First failing games (the game and error behind each error or timeout flag: for replay, read by no flag or ban)";
 
 /// The line that opens `shadow_ban.rs`'s header block, the part of it `--write` owns.
 const HEADER_BEGIN: &str =
@@ -103,9 +113,9 @@ const TABLE_CLOSE: &str = "];";
 /// The line that closes a table of one row, whose tuple rustfmt opens on the table's own line.
 const LONE_ROW_CLOSE: &str = ")];";
 
-/// R732000, R1186000, R1885000, R2203000, R3114001: whether the shadow ban holds `set`'s cards,
-/// i.e. whether its row of the set table gives it a share (half of each Meditative set's and the
-/// Training Grounds set's non-token cards, a fifth of Stinkyscape's).
+/// R732000, R1186000, R1885000, R2203000, R3114001: whether the shadow ban holds `set`'s cards, i.e. its
+/// set-table row gives it a share (half of each Meditative set's and Training Grounds' non-token cards, a
+/// fifth of Stinkyscape's).
 fn ban_takes(set: SetName) -> bool {
     set_row(set).shadow_ban_share.is_some()
 }
@@ -149,8 +159,8 @@ pub struct Args {
     pub ids: Vec<String>,
 }
 
-/// `Number.prototype.toFixed(digits)`: `x` rounded to `digits` decimals, an exact tie going to the
-/// larger magnitude (JS picks "the larger n"), where Rust's `{:.N}` rounds an exact tie to even.
+/// `Number.prototype.toFixed(digits)`: `x` rounded to `digits` decimals, an exact tie going to the larger
+/// magnitude, where Rust's `{:.N}` rounds an exact tie to even.
 pub(crate) fn to_fixed(x: f64, digits: usize) -> String {
     if x.is_nan() {
         return "NaN".to_string();
@@ -170,7 +180,7 @@ pub(crate) fn to_fixed(x: f64, digits: usize) -> String {
     if !tie {
         return format!("{sign}{:.*}", digits, x.abs());
     }
-    // Round the kept digits up by one in their last place, carrying as far as it goes.
+    // Round the kept digits up by one, carrying as far as it goes.
     let mut kept: Vec<u8> = format!("{whole}{}", &frac[..digits]).into_bytes();
     let mut at = kept.len();
     loop {
@@ -198,6 +208,56 @@ fn name_of(def_id: &str) -> String {
     jackioh_cards::CATALOG
         .get(def_id)
         .map_or_else(|| def_id.to_string(), |def| def.name.clone())
+}
+
+/// A thrown error as the report prints it: its seat and message, the message on one line.
+fn error_text(error: &ThrownError) -> String {
+    format!(
+        "{}: {}",
+        error.seat.as_str(),
+        error.message.split_whitespace().collect::<Vec<_>>().join(" ")
+    )
+}
+
+/// `, first error <seat>: <message>`, or nothing when the game has none.
+fn first_error_note(error: Option<&ThrownError>) -> String {
+    error.map_or_else(String::new, |error| {
+        format!(", first error {}", error_text(error))
+    })
+}
+
+/// One entry of the first-failing-games section: the error or timeout flags `stats` raises and the game
+/// behind them, or nothing when it raises neither.
+fn failure_line(stats: &SweepStats, tier: &str, pass: u8, failure: &SweepFirstFailure) -> Option<String> {
+    let flags: Vec<SweepFlag> = sweep_flags(stats)
+        .into_iter()
+        .filter(|flag| matches!(flag, SweepFlag::Error | SweepFlag::Timeout))
+        .collect();
+    if flags.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "- {}: {} {} at {tier}, {} face, pass {pass}: first failing game {}{}",
+        flag_names(&flags),
+        stats.def_id,
+        name_of(&stats.def_id),
+        stats.face.as_str(),
+        failure.seed,
+        first_error_note(failure.error.as_ref())
+    ))
+}
+
+/// The section's entries: pass 1's lines in order, then pass 2's, each by the forced card's own entry.
+fn first_failure_lines(first: &[SweepResult], second: &[SweepPass2]) -> Vec<String> {
+    let pass1 = first.iter().filter_map(|result| {
+        let failure = result.first_failure.as_ref()?;
+        failure_line(&result.stats, result.tier.as_str(), 1, failure)
+    });
+    let pass2 = second.iter().filter_map(|result| {
+        let failure = result.first_failure.as_ref()?;
+        failure_line(result.cards.first()?, result.tier.as_str(), 2, failure)
+    });
+    pass1.chain(pass2).collect()
 }
 
 /// A sweep flag's name (`neverPlayed` …).
@@ -252,9 +312,8 @@ fn milliseconds_since(origin: Instant) -> impl Fn() -> f64 {
 
 /// R977000, R5248000: whether a decision the sweep's clock found slow is still slower than
 /// AI_SWEEP.decisionMs × AI_SWEEP.retimeMargin timed by the perf gate's method (`gate::time_decision`),
-/// which stops at the first run under AI_SWEEP.decisionMs. The yardstick's
-/// first run warms the caches and is no measurement, as in the perf gate (`warmed`). A yardstick
-/// that cannot run keeps the clock's verdict.
+/// which stops at the first run under AI_SWEEP.decisionMs. The yardstick's first run only warms the caches
+/// (`warmed`). A yardstick that cannot run keeps the clock's verdict.
 fn still_slow(slow: &SlowDecision<'_>, warmed: &Cell<bool>) -> bool {
     let limit = f64::from(AI_SWEEP.decision_ms);
     if !warmed.replace(true)
@@ -277,8 +336,8 @@ fn still_slow(slow: &SlowDecision<'_>, warmed: &Cell<bool>) -> bool {
     }
 }
 
-/// Issue #1675: a decision `still_slow` timed again, as the log shows it: its game, turn and seat,
-/// its legal actions, the seat's hand, each field's units then backrow, and the timing.
+/// Issue #1675: a decision `still_slow` timed again, as the log shows it: game, turn, seat, legal actions,
+/// hand, each field's units then backrow, and the timing.
 fn slow_line(slow: &SlowDecision<'_>, timing_json: &str, still: bool) -> String {
     let state = slow.state;
     let ids = |cards: Vec<&CardInstance>| {
@@ -337,6 +396,7 @@ fn pass1(ids: &[String], mut emit: impl FnMut(&SweepResult)) -> Vec<SweepResult>
                                 tier: Some(tier),
                                 banned: None,
                                 face: Some(face),
+                                first: None,
                             },
                         )
                     },
@@ -390,6 +450,7 @@ fn pass2(
                                 tier: Some(tier),
                                 banned: None,
                                 face: Some(face),
+                                first: None,
                             },
                         )
                     },
@@ -416,8 +477,8 @@ fn sorted_unique(ids: impl IntoIterator<Item = String>) -> Vec<String> {
     unique
 }
 
-/// The section of a report that is for `shadow_ban.rs`: the header line and the rows of both tables, as
-/// (id, reason) pairs in the order the report lists them, and the ids it cleared.
+/// The section of a report for `shadow_ban.rs`: the header line, both tables' (id, reason) rows in report
+/// order, and the cleared ids.
 #[derive(Debug, Clone, PartialEq)]
 struct Block {
     header: String,
@@ -461,7 +522,7 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
         .map(|tier| tier.as_str())
         .collect::<Vec<_>>()
         .join(" and ");
-    // #4466: a sweep that played Radiant faces says so; one of base faces alone reads as it always did.
+    // #4466: a sweep that played Radiant faces says so.
     let faces = if first.iter().any(|result| result.face == SweepFace::Radiant) {
         ", each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`)"
     } else {
@@ -540,6 +601,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
     if second.is_empty() {
         out.push("Pass 2 did not run.".to_string());
     } else {
+        out.push(PASS_2_NOTE.to_string());
+        out.push(String::new());
         out.extend(TABLE_HEAD.iter().map(|line| (*line).to_string()));
         let dealt = sorted_unique(
             second
@@ -552,8 +615,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
                 for face in SweepFace::ALL {
                     let total = pass2_stats(second, id, tier, face);
                     if total.games > 0 {
-                        // #4466: a banned card's row shows the flags of its own face, so a face that
-                        // raised none reads as cleared.
+                        // #4466: a banned card's row shows its own face's flags, so a face that raised
+                        // none reads as cleared; a card with no verdict was only filler: `not judged`.
                         let flags = match verdict {
                             Some(verdict) if verdict.reason.is_some() => {
                                 let raised = face_flags(id, &own_of(id), second, tier, face);
@@ -563,7 +626,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
                                     flag_names(&raised)
                                 }
                             }
-                            _ => "cleared".to_string(),
+                            Some(_) => "cleared".to_string(),
+                            None => NOT_JUDGED.to_string(),
                         };
                         out.push(row(&total, tier.as_str(), &flags));
                     }
@@ -584,20 +648,28 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
             .iter()
             .map(|s| {
                 format!(
-                    "- suspect: {} {}: {} error(s), {} timeout(s) in {} (forced {} {}); banned only if its own games repeat it",
+                    "- suspect: {} {}: {} error(s), {} timeout(s) in {} (forced {} {}){}; banned only if its own games repeat it",
                     s.def_id,
                     name_of(&s.def_id),
                     s.errors,
                     s.timeouts,
                     s.seed,
                     s.forced,
-                    name_of(&s.forced)
+                    name_of(&s.forced),
+                    first_error_note(s.first_error.as_ref())
                 )
             })
             .collect::<Vec<_>>()
             .join("\n")
     });
     out.push(String::new());
+    let failures = first_failure_lines(first, second);
+    if !failures.is_empty() {
+        out.push(FIRST_FAILURES_HEADING.to_string());
+        out.push(String::new());
+        out.extend(failures);
+        out.push(String::new());
+    }
     out.push("## Unswept (never affordable at any tier: no evidence either way)".to_string());
     out.push(String::new());
     out.push(if unswept.is_empty() {
@@ -630,8 +702,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
     format!("{}\n", out.join("\n"))
 }
 
-/// `JSON.stringify(text)`: a quoted string with JSON's escapes, which Rust's string literals read the
-/// same for every character a card id or a ban reason holds.
+/// `JSON.stringify(text)`: a quoted string with JSON's escapes, which Rust's literals read the same for
+/// every character a card id or ban reason holds.
 fn json_string(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
@@ -669,9 +741,8 @@ fn block_lines(block: &Block) -> Vec<String> {
 }
 
 /// Reads only the section `block_lines` writes, never the report's prose (V23): the first heading named
-/// `BLOCK_HEADING` at any depth (`##` as printed, `###` as committed), then, each after the last, the
-/// header line, the `SHADOW_BAN` rows, the `SHADOW_WATCH` rows and the cleared ids (none in a report
-/// printed before R1675000).
+/// `BLOCK_HEADING` at any depth, then the header line, the `SHADOW_BAN` rows, the `SHADOW_WATCH` rows and
+/// the cleared ids (none in a report printed before R1675000).
 fn parse_block(text: &str) -> Result<Block> {
     let lines: Vec<&str> = text.lines().collect();
     let heading = lines
@@ -702,8 +773,7 @@ fn parse_block(text: &str) -> Result<Block> {
     })
 }
 
-/// The lines inside the ```rust fence after the line `label`, and how many lines of `lines` that took,
-/// its closing fence last.
+/// The lines inside the ```rust fence after the line `label`, and how many lines that took.
 fn fenced<'a>(lines: &[&'a str], label: &str) -> Result<(Vec<&'a str>, usize)> {
     let at = lines
         .iter()
@@ -723,7 +793,7 @@ fn fenced<'a>(lines: &[&'a str], label: &str) -> Result<(Vec<&'a str>, usize)> {
     Ok((lines[open..close].to_vec(), close + 1))
 }
 
-/// The rows of the table `label` names in `lines`, and how many lines it took, its closing fence last.
+/// The rows of the table `label` names in `lines`, and how many lines it took.
 fn parse_table(lines: &[&str], label: &str) -> Result<(Vec<(String, String)>, usize)> {
     let (fence, used) = fenced(lines, label)?;
     let rows = fence
@@ -734,8 +804,8 @@ fn parse_table(lines: &[&str], label: &str) -> Result<(Vec<(String, String)>, us
     Ok((rows, used))
 }
 
-/// R1675000: the ids under `CLEARED_LABEL` in `lines`, one `    "<id>",` row each, JSON-escaped; none
-/// when a report printed before the list has no such line.
+/// R1675000: the ids under `CLEARED_LABEL` in `lines`, one `    "<id>",` row each, JSON-escaped; none when a
+/// report printed before the list has no such line.
 fn parse_cleared(lines: &[&str]) -> Result<Vec<String>> {
     if !lines.contains(&CLEARED_LABEL) {
         return Ok(Vec::new());
@@ -764,7 +834,7 @@ fn parse_row(line: &str) -> Result<(String, String)> {
 }
 
 /// What the reports of record dictate for `shadow_ban.rs`: each report's path and header line, oldest
-/// first, and the rows of both tables.
+/// first, and both tables' rows.
 #[derive(Debug, Clone, PartialEq)]
 struct Record {
     reports: Vec<(String, String)>,
@@ -772,15 +842,13 @@ struct Record {
     watch: Vec<(String, String)>,
 }
 
-/// The tables the reports of record (path and block, oldest first) dictate. A card takes the row of
-/// the latest report that lists it: a ban takes it off `SHADOW_WATCH` and a watch row off
-/// `SHADOW_BAN` (R600), and a card a later report cleared has no row in either (R1675000). Each sweep
-/// of record covered some cards alone, so each keeps the earlier reports' rows for the rest: the
-/// 2026-10-12 sweep the Meditative set (R732000), #1186's the Meditative+ set (R1186000), #1675's the
-/// 17 Meditative cards banned then (R1675000). `SHADOW_BAN` holds `ban_sets`' cards only, an older
-/// sweep's bans of the earlier sets left out (R732000), less `unbanned`, the unban lane's removals
-/// (R732001). Refuses an unsorted list, a report that both clears and lists a card (R1675000), a ban
-/// in the newest report outside `ban_sets`, a set banned past its ceiling (`shadow_ban_ceiling`) and an
+/// The tables the reports of record (path and block, oldest first) dictate. A card takes the row of the
+/// latest report that lists it: a ban takes it off `SHADOW_WATCH` and a watch row off `SHADOW_BAN` (R600),
+/// and a card a later report cleared has no row in either (R1675000). Each sweep of record covered some
+/// cards alone, so each keeps the earlier reports' rows for the rest (R732000, R1186000, R1675000).
+/// `SHADOW_BAN` holds `ban_sets`' cards only (R732000), less `unbanned`, the unban lane's removals
+/// (R732001). Refuses an unsorted list, a report that both clears and lists a card (R1675000), a ban in
+/// the newest report outside `ban_sets`, a set banned past its ceiling (`shadow_ban_ceiling`) and an
 /// `unbanned` id no report of record bans.
 fn compose(reports: &[(String, Block)], unbanned: &[&str]) -> Result<Record> {
     let Some((newest_path, newest)) = reports.last() else {
@@ -871,8 +939,7 @@ fn in_ban_sets(id: &str, path: &str) -> Result<()> {
     }
 }
 
-/// `ban_sets`' names as a sentence lists them: "Meditative, Meditative+, Stinkyscape and Training
-/// Grounds".
+/// `ban_sets`' names as a sentence: "Meditative, Meditative+, Stinkyscape and Training Grounds".
 fn ban_sets_named() -> String {
     let names: Vec<&str> = ban_sets().into_iter().map(SetName::as_str).collect();
     match names.split_last() {
@@ -882,8 +949,8 @@ fn ban_sets_named() -> String {
     }
 }
 
-/// R732000, R1186000, R1885000, R2203000, R3114001: `ban` holds no more of each of `ban_sets`' cards
-/// than its ceiling, its share of its non-token cards (`shadow_ban_ceiling`).
+/// R732000, R1186000, R1885000, R2203000, R3114001: `ban` holds no more of each of `ban_sets`' cards than
+/// its ceiling, its share of its non-token cards (`shadow_ban_ceiling`).
 fn within_ceilings(ban: &BTreeMap<String, String>) -> Result<()> {
     for set in ban_sets() {
         let cards = jackioh_cards::CATALOG
@@ -939,9 +1006,8 @@ fn table_span(lines: &[String], open: &str) -> Result<(usize, usize)> {
     Ok((from, to))
 }
 
-/// A table as rustfmt writes it: one row over four lines (every row is wider than rustfmt's one-line
-/// limit), an empty table on its opening line, and a table of one row as one tuple, opened on the
-/// table's line and closed on its last.
+/// A table as rustfmt writes it: one row over four lines, an empty table on its opening line, a table of
+/// one row as one tuple opened on the table's line and closed on its last.
 fn table_lines(open: &str, rows: &[(String, String)]) -> Vec<String> {
     match rows {
         [] => return vec![format!("{open}{TABLE_CLOSE}")],
@@ -966,8 +1032,7 @@ fn table_lines(open: &str, rows: &[(String, String)]) -> Vec<String> {
     out
 }
 
-/// `file` (`shadow_ban.rs`) with its header block and both tables as `record` dictates, every other line
-/// as it was.
+/// `file` (`shadow_ban.rs`) with its header block and both tables as `record` dictates, other lines as were.
 fn render(file: &str, record: &Record) -> Result<String> {
     let mut lines: Vec<String> = file.split('\n').map(str::to_string).collect();
     let (begin, end) = header_span(&lines)?;
@@ -1008,8 +1073,8 @@ fn check_file(file: &str, record: &Record) -> Result<()> {
     )
 }
 
-/// The lines that differ between `old` and `new` as `-old` and `+new` lines, in file order: the shared
-/// head and tail dropped, a longest common subsequence between them.
+/// The lines that differ between `old` and `new` as `-old` and `+new` lines, in file order: shared head and
+/// tail dropped, a longest common subsequence between.
 fn line_diff(old: &[&str], new: &[&str]) -> Vec<String> {
     let head = old.iter().zip(new).take_while(|(a, b)| a == b).count();
     let (old, new) = (&old[head..], &new[head..]);
@@ -1104,10 +1169,10 @@ fn run_check(reports: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// R1678000: the ids a sweep is due over. When the AI changed (`ai_changed`), every card `ban` holds
-/// and every card of `ban_sets` that `watch` holds: the cards a sweep may ban, or take off the ban,
-/// whose rows the AI that wrote them no longer plays. And every non-token card of each of
-/// `new_sets`, the sets that ship now and did not. Sorted, each once.
+/// R1678000: the ids a sweep is due over. When the AI changed (`ai_changed`), every card `ban` holds and
+/// every card of `ban_sets` that `watch` holds (the cards a sweep may ban or unban, whose rows the AI that
+/// wrote them no longer plays); and every non-token card of each of `new_sets`, the sets that ship now and
+/// did not. Sorted, each once.
 fn due_ids(
     ai_changed: bool,
     ban: &[(&str, &str)],
@@ -1148,8 +1213,8 @@ struct Due {
     ids: Vec<String>,
 }
 
-/// R1678000: `--due`'s answer from the base's `generation.json` and `catalog_types.rs` texts (`None`
-/// with no base, which counts the AI as changed), against this build's generation and shipped sets.
+/// R1678000: `--due`'s answer from the base's `generation.json` and `catalog_types.rs` texts (`None` with
+/// no base, which counts the AI as changed), against this build's generation and shipped sets.
 fn due_since(
     base: &str,
     base_texts: Option<(Option<&str>, &str)>,
@@ -1259,8 +1324,8 @@ pub fn run(args: Args) -> Result<()> {
         return run_due(base);
     }
 
-    // R1420: as `fuzz` does, every set is previewed, so a set that has not shipped yet is swept
-    // (its ids are in the pool) and its cards are dealt as filler, as they will be once it ships.
+    // R1420: as `fuzz` does, every set is previewed, so an unshipped set is swept and its cards dealt as
+    // filler as they will be once it ships.
     let _preview = preview_every_set();
     let pool: Vec<String> = query(&CatalogQueryArgs::default())
         .iter()
@@ -1468,7 +1533,7 @@ mod tests {
         .collect();
         let printed = report(&pass1_lines(&lines).unwrap(), &[], None, FIXTURE_DATE);
         assert!(printed.contains("| easy | radiant | error |"), "{printed}");
-        // Pass 2's table shows each face's own flags: the base face raised none.
+        // Pass 2's table shows each face's own flags.
         let second: Vec<SweepPass2> = [
             r#"{"forced":"core-011","tier":"easy","games":24,"cards":[{"defId":"core-011","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
             r#"{"forced":"core-011","tier":"easy","games":24,"cards":[{"defId":"core-011","face":"radiant","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9}],"suspects":[]}"#,
@@ -1529,6 +1594,57 @@ mod tests {
     }
 
     #[test]
+    fn r1675000_a_pass_2_row_of_a_card_dealt_only_as_filler_reads_not_judged() {
+        jackioh_cards::register_all();
+        let lines: Vec<Value> = [
+            r#"{"defId":"core-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":[],"unswept":false}"#,
+            r#"{"defId":"core-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"hard","flags":[],"unswept":false}"#,
+        ]
+        .iter()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+        let cards = r#"[{"defId":"core-011","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9},{"defId":"core-012","games":12,"drawnGames":9,"affordableTurns":30,"playableTurns":25,"plays":0,"errors":0,"timeouts":0,"evalDeltaSum":0,"evalDeltaCount":0}]"#;
+        let second: Vec<SweepPass2> = ["easy", "hard"]
+            .iter()
+            .map(|tier| {
+                serde_json::from_str(&format!(
+                    r#"{{"forced":"core-011","tier":"{tier}","games":24,"cards":{cards},"suspects":[]}}"#
+                ))
+                .unwrap()
+            })
+            .collect();
+        let printed = report(&pass1_lines(&lines).unwrap(), &second, None, FIXTURE_DATE);
+        let section: Vec<&str> = printed
+            .lines()
+            .skip_while(|line| !line.starts_with("## Pass 2"))
+            .take_while(|line| !line.starts_with("## Suspects"))
+            .collect();
+        let filler: Vec<&&str> = section
+            .iter()
+            .filter(|line| line.starts_with("| core-012 "))
+            .collect();
+        assert_eq!(filler.len(), 2, "{printed}");
+        for line in &filler {
+            assert!(line.contains(" | not judged | "), "{printed}");
+            assert!(!line.contains("cleared"), "{printed}");
+        }
+        let forced: Vec<&&str> = section
+            .iter()
+            .filter(|line| line.starts_with("| core-011 "))
+            .collect();
+        assert_eq!(forced.len(), 2, "{printed}");
+        assert!(forced[0].contains(" | easy | base | cleared | "), "{printed}");
+        assert!(forced[1].contains(" | hard | base | cleared | "), "{printed}");
+        assert!(section.contains(&PASS_2_NOTE), "{printed}");
+        assert_eq!(section[1], "", "{printed}");
+        assert_eq!(section[2], PASS_2_NOTE, "{printed}");
+        let block = parse_block(&printed).unwrap();
+        assert_eq!(block.cleared, ["core-011"]);
+        assert!(!block.cleared.iter().any(|id| id == "core-012"));
+        assert!(block.ban.is_empty() && block.watch.is_empty(), "{printed}");
+    }
+
+    #[test]
     fn r5248000_the_still_slow_verdict_is_the_margin() {
         assert!(!retimed_over_limit(2242.0));
         assert!(retimed_over_limit(3500.0));
@@ -1569,7 +1685,147 @@ mod tests {
         )
     }
 
-    /// What that report's `shadow_ban.rs` section holds, traced by hand through `sweep_verdict`.
+    const STATS_PREFIX: &str = r#""games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3"#;
+
+    /// A pass-2 line forced `core-011` at hard, three suspects all in one game; `first_errors` is each
+    /// one's `firstError` member (empty for none).
+    fn suspect_line(first_errors: [&str; 3]) -> String {
+        let suspects: Vec<String> = ["core-012", "core-013", "core-014"]
+            .iter()
+            .zip(first_errors)
+            .map(|(id, first_error)| {
+                format!(
+                    r#"{{"defId":"{id}","seed":"sweep2:hard:core-011:19","forced":"core-011","errors":1,"timeouts":0{first_error}}}"#
+                )
+            })
+            .collect();
+        format!(
+            r#"{{"forced":"core-011","tier":"hard","games":24,"cards":[{{"defId":"core-011",{STATS_PREFIX},"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3}}],"suspects":[{}]}}"#,
+            suspects.join(",")
+        )
+    }
+
+    #[test]
+    fn a_suspect_line_names_the_games_first_error_and_a_game_without_one_reads_as_before() {
+        jackioh_cards::register_all();
+        let boom = r#","firstError":{"seat":"p1","message":"controller ai threw: boom\nsecond line"}"#;
+        let line: Value = serde_json::from_str(&suspect_line([boom, boom, ""])).unwrap();
+        let printed = report(&[], &pass2_lines(&[line]).unwrap(), None, FIXTURE_DATE);
+        let suspects: Vec<&str> = printed
+            .lines()
+            .filter(|line| line.starts_with("- suspect:"))
+            .collect();
+        assert_eq!(suspects.len(), 3, "{printed}");
+        for line in &suspects[..2] {
+            assert!(
+                line.contains(" in sweep2:hard:core-011:19 (forced core-011 "),
+                "{line}"
+            );
+            assert!(
+                line.ends_with(
+                    ", first error p1: controller ai threw: boom second line; banned only if its own games repeat it"
+                ),
+                "{line}"
+            );
+        }
+        assert!(
+            suspects[2].ends_with("); banned only if its own games repeat it"),
+            "{}",
+            suspects[2]
+        );
+        assert!(!suspects[2].contains("first error"), "{}", suspects[2]);
+    }
+
+    /// A pass-1 error line, a pass-1 timeout-only line and a pass-2 error line, each naming its first
+    /// failing game (`with_text`) or none.
+    fn failing_lines(with_text: bool) -> (Vec<SweepResult>, Vec<SweepPass2>) {
+        let failure = |value: &str| {
+            if with_text {
+                value.to_string()
+            } else {
+                String::new()
+            }
+        };
+        let lines: Vec<Value> = [
+            format!(
+                r#"{{"defId":"core-011","face":"radiant",{STATS_PREFIX},"errors":1,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":["error"],"unswept":false{}}}"#,
+                failure(
+                    r#","firstFailure":{"seed":"sweep:easy:core-011:radiant:3","error":{"seat":"p2","message":"controller ai threw: boom"}}"#
+                )
+            ),
+            format!(
+                r#"{{"defId":"core-012",{STATS_PREFIX},"errors":0,"timeouts":2,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"hard","flags":["timeout"],"unswept":false{}}}"#,
+                failure(r#","firstFailure":{"seed":"sweep:hard:core-012:2"}"#)
+            ),
+            suspect_line(["", "", ""]),
+        ]
+        .iter()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+        let mut second = pass2_lines(&lines).unwrap();
+        if with_text {
+            second[0].first_failure = Some(SweepFirstFailure {
+                seed: "sweep2:hard:core-011:19".to_string(),
+                error: Some(ThrownError {
+                    seat: PlayerId::P1,
+                    message: "search panic: oops".to_string(),
+                }),
+            });
+        }
+        (pass1_lines(&lines).unwrap(), second)
+    }
+
+    #[test]
+    fn the_report_names_the_first_failing_game_behind_each_error_or_timeout_flag() {
+        jackioh_cards::register_all();
+        let (first, second) = failing_lines(true);
+        let printed = report(&first, &second, None, FIXTURE_DATE);
+        let lines: Vec<&str> = printed
+            .lines()
+            .skip_while(|line| *line != FIRST_FAILURES_HEADING)
+            .skip(2)
+            .take_while(|line| line.starts_with("- "))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                format!(
+                    "- error: core-011 {} at easy, radiant face, pass 1: first failing game sweep:easy:core-011:radiant:3, first error p2: controller ai threw: boom",
+                    name_of("core-011")
+                ),
+                format!(
+                    "- timeout: core-012 {} at hard, base face, pass 1: first failing game sweep:hard:core-012:2",
+                    name_of("core-012")
+                ),
+                format!(
+                    "- error: core-011 {} at hard, base face, pass 2: first failing game sweep2:hard:core-011:19, first error p1: search panic: oops",
+                    name_of("core-011")
+                ),
+            ],
+            "{printed}"
+        );
+        let at = |needle: &str| {
+            printed
+                .find(needle)
+                .unwrap_or_else(|| panic!("no {needle}: {printed}"))
+        };
+        assert!(at("## Suspects") < at(FIRST_FAILURES_HEADING));
+        assert!(at(FIRST_FAILURES_HEADING) < at("## Unswept"));
+    }
+
+    #[test]
+    fn a_report_with_no_failure_text_prints_no_section_and_the_text_changes_no_ban() {
+        jackioh_cards::register_all();
+        assert!(!fixture_report(FIXTURE_DATE).contains(FIRST_FAILURES_HEADING));
+        let (first, second) = failing_lines(true);
+        let (bare_first, bare_second) = failing_lines(false);
+        let with_text = report(&first, &second, None, FIXTURE_DATE);
+        let without = report(&bare_first, &bare_second, None, FIXTURE_DATE);
+        assert!(!without.contains(FIRST_FAILURES_HEADING), "{without}");
+        assert_eq!(parse_block(&with_text).unwrap(), parse_block(&without).unwrap());
+    }
+
+    /// That report's `shadow_ban.rs` section, traced by hand through `sweep_verdict`.
     fn fixture_block() -> Block {
         let budget = serde_json::to_string(&AI_GATE_BUDGET).unwrap();
         Block {
@@ -1600,7 +1856,7 @@ mod tests {
         }
     }
 
-    /// A `shadow_ban.rs` with the header block and both tables the writer owns, and a row of its own.
+    /// A `shadow_ban.rs` with the header block and both tables, and a row of its own.
     fn fixture_file() -> String {
         format!(
             "//! The fixture's module doc.\n\n{HEADER_BEGIN}\n{HEADER_END}\n\n/// The ban.\n{BAN_OPEN}];\n\n/// The watch.\n{WATCH_OPEN}\n    (\n        \"core-002\",\n        \"{WATCH_CORE_002}\",\n    ),\n];\n"
@@ -1693,7 +1949,7 @@ mod tests {
     #[test]
     fn a_table_of_one_row_is_written_as_rustfmt_writes_it() {
         jackioh_cards::register_all();
-        // #1675's sweep left `SHADOW_BAN` one row, which rustfmt writes as one tuple.
+        // #1675's sweep left `SHADOW_BAN` one row, written as one tuple.
         let lone = compose_one(
             block_of(&["meditative-011".to_string()], &["meditative-022"]),
             &[],
@@ -1709,7 +1965,7 @@ mod tests {
         }
         assert_eq!(render(&written, &lone).unwrap(), written);
         check_file(&written, &lone).unwrap();
-        // Rewritten with two rows or none, each table takes its other shapes again.
+        // With two rows or none, each table takes its other shapes again.
         let record = fixture_record();
         assert_eq!(render(&written, &record).unwrap(), fixture_written());
         let empty = compose_one(block_of(&[], &[]), &[]).unwrap();
@@ -1782,8 +2038,7 @@ mod tests {
         let error = compose_one(block_of(&meditative_ids(1, 52), &[]), &[]).unwrap_err();
         assert!(error.to_string().contains("more than its ceiling"), "{error}");
         assert!(compose_one(block_of(&meditative_ids(1, 51), &[]), &[]).is_ok());
-        // Only the newest report's bans are held to it: an older sweep of the earlier sets banned
-        // them, and they are left out of the table.
+        // Only the newest report's bans are held to it: an older sweep banned the earlier sets.
         let older = block_of(&["core-001".to_string()], &[]);
         let newest = block_of(&meditative_ids(1, 3), &[]);
         let both = [("a.md".to_string(), older), ("b.md".to_string(), newest)];
@@ -1815,7 +2070,7 @@ mod tests {
         let mut half = ids[..most].to_vec();
         half.sort();
         assert!(compose_one(block_of(&half, &[]), &[]).is_ok());
-        // Each set is held to its own half: half of Meditative+ and half of Meditative together.
+        // Each set is held to its own half.
         let both = [
             ("a.md".to_string(), block_of(&meditative_ids(1, 51), &[])),
             ("b.md".to_string(), block_of(&half, &[])),
@@ -1839,7 +2094,7 @@ mod tests {
             record.watch.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(),
             ["meditative-012", "meditative-022"]
         );
-        // The unban lane's removals are checked against every report's bans, not the newest's alone.
+        // The unban lane's removals are checked against every report's bans.
         let error = compose(&reports, &["meditative-014"]).unwrap_err();
         assert!(error.to_string().contains("no report of record bans"), "{error}");
     }
@@ -1867,7 +2122,7 @@ mod tests {
         let mut most = ids[..ceiling].to_vec();
         most.sort();
         assert_eq!(compose_one(block_of(&most, &[]), &[]).unwrap().ban.len(), ceiling);
-        // A Stinkyscape sweep keeps the earlier sets' bans beside its own, each set to its own ceiling.
+        // A Stinkyscape sweep keeps the earlier sets' bans, each set to its own ceiling.
         let both = [
             ("a.md".to_string(), block_of(&meditative_ids(1, 51), &[])),
             ("b.md".to_string(), block_of(&most, &[])),
@@ -1875,8 +2130,8 @@ mod tests {
         assert_eq!(compose(&both, &[]).unwrap().ban.len(), 51 + ceiling);
     }
 
-    // R3114001: the shadow ban takes the sets whose row of the set table gives them a share, and
-    // holds each to that share of its non-token cards; a refusal names the sets and the ruling.
+    // R3114001: the shadow ban takes the sets whose set-table row gives them a share, and holds each to
+    // that share of its non-token cards; a refusal names the sets and the ruling.
     #[test]
     fn r3114001_the_ban_sets_are_the_rows_with_a_share_and_each_is_held_to_it() {
         jackioh_cards::register_all();
@@ -1888,12 +2143,14 @@ mod tests {
                 SetName::Stinkyscape,
                 SetName::TrainingGrounds,
                 SetName::StinkyscapePlus,
-                SetName::FelinorsVsHumans
+                SetName::FelinorsVsHumans,
+                // R5680000: held, its row's share set from the day it lands.
+                SetName::StinkyscapePlusPlus
             ]
         );
         assert_eq!(
             ban_sets_named(),
-            "Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+ and Felinors vs Humans"
+            "Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans and Stinkyscape++"
         );
         let ids = stinkyscape_ids();
         let fifth = ids.len() / 5;
@@ -1907,7 +2164,7 @@ mod tests {
             .to_string();
         assert!(
             error.contains(
-                "holds Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+ and Felinors vs Humans cards only"
+                "holds Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans and Stinkyscape++ cards only"
             ),
             "{error}"
         );
@@ -1983,9 +2240,9 @@ mod tests {
             "{written}"
         );
         assert_eq!(render(&written, &record).unwrap(), written);
-        // And a table that had rows grows back from the one line.
+        // A table that had rows grows back from the one line.
         assert_eq!(render(&written, &fixture_record()).unwrap(), fixture_written());
-        // The report prints an empty table as an empty fence, which reads back empty.
+        // An empty table prints as an empty fence, which reads back empty.
         let printed = block_lines(&Block {
             ban: Vec::new(),
             ..fixture_block()
@@ -2216,8 +2473,8 @@ mod tests {
             due_ids(true, SHADOW_BAN, SHADOW_WATCH, &[SetName::MeditativePlus])
         );
 
-        // The same generation, the same sets: nothing is due (the sweep's own pull request changes
-        // `shadowBan` in generation.json, never `generation`, so it starts no sweep of its own).
+        // The same generation and sets: nothing is due (the sweep's own pull request changes `shadowBan`,
+        // never `generation`).
         let same = due_since(
             "abc",
             Some((

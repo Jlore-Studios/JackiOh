@@ -29,7 +29,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/spotcheck"
 )
 
-var TierWords = map[string]string{"weak": "any model", "medium": "a medium or strong model", "strong": "a strong model"}
+var TierWords = map[string]string{"medium": "a medium or strong model", "strong": "a strong model"}
 
 var DifficultyMark = map[string]string{"medium": "🟡", "hard": "🔴", "unrated": "⚪"}
 
@@ -396,8 +396,12 @@ func Explain(ctx *hctx.Context, s *pyjson.Object, live *pyjson.Object, issues []
 		}
 		if row.Starts == nil {
 			row.Waiting = halted
+			record := s.Obj("items").Obj(strconv.Itoa(c.Number))
 			if held := holds[c.Number]; held != nil {
 				row.Waiting = "⏸️ " + plan.HoldLine(ctx, held)
+			} else if c.Kind == "build" && !c.Forced && queue.FileWaiting(record, ctx.Now()) {
+				// Work ahead of it edits the same files, so it is not built yet (#6085, `plan.WaitBehind`).
+				row.Waiting = "⏸️ " + plan.BehindLine(ctx, queue.FileWaitOf(record))
 			} else if halted == "" {
 				row.Waiting = WaitsFor(ctx, s, c, step, tier, after, now)
 			}

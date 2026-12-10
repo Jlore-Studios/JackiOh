@@ -3,12 +3,11 @@ import type { PlayerId } from "./PlayerId";
 import type { SpawnZone } from "./SpawnZone";
 
 /**
- * R923000: one practice-sandbox tool (issue #923). Legal only in a game created as a sandbox
- * (`CreateGameOptions.sandbox`), never offered by `legalActions`, so no policy takes one, and refused
- * by the server's match actor.
+ * R923000: one practice-sandbox tool, only in a sandbox game (`CreateGameOptions.sandbox`); never offered by
+ * `legalActions`, refused by the server's match actor.
  */
 export type SandboxOp = { "kind": "spawn", player: PlayerId, defId: string, 
 /**
- * The Radiant form. Only ever `Some(true)`.
+ * Only `Some(true)`.
  */
 radiant?: true, to: SpawnZone, } | { "kind": "setHero", player: PlayerId, health?: number, armor?: number, } | { "kind": "setMana", player: PlayerId, current?: number, max?: number, } | { "kind": "draw", player: PlayerId, count: number, } | { "kind": "destroy", instanceId: string, } | { "kind": "remove", instanceId: string, };

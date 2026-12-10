@@ -434,6 +434,15 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: true,
     onField: true,
   },
+  // R5865000: the Vainglorious set's Crit, drawn on the field, where its hits roll.
+  Crit: {
+    layer: "glyph",
+    priority: 48,
+    shape: "a crosshair over a four-point burst, with its chance",
+    motion: { keyframes: "kw-crit-flash", when: "always" },
+    numbered: true,
+    onField: true,
+  },
 };
 
 /** One treatment a unit gets. */

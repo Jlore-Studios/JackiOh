@@ -1,23 +1,17 @@
 // #3219: the buttons' four roles (buttons.css), each drawn the same on every screen, and no other
 // sheet restating one's skin.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { readSheet } from "./test/setup.ts";
+import { rulePairs } from "./test/cssSheet.ts";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
-
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
 
 const SHEETS = cssFiles(SRC).map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
@@ -92,26 +86,6 @@ const oneOff = (compound: string): boolean =>
 /** A compound that draws a button: the element, a class named for one, or a one-off. */
 const buttonish = (compound: string): boolean =>
   /(?<![\w.#-])button(?![\w-])/.test(compound) || /\.(?:[\w-]*[-_])?(?:button|btn)(?:[-_][\w-]*)?(?![\w-])/.test(compound) || oneOff(compound);
-
-/**
- * Each innermost rule of `sheet` as written (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on
- * a long brace-free run).
- */
-function rulePairs(sheet: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = sheet.split("}");
-  if (!sheet.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 /** Each innermost rule of `sheet`: its selectors' subjects and its body. */
 function rules(sheet: string): [string[], string][] {

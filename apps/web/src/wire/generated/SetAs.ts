@@ -2,20 +2,17 @@
 import type { RevealAt } from "./RevealAt";
 
 /**
- * R783004, R1040, R1044: what a card played face-down as a Trap carries until it has revealed — how
- * it reveals (`cloaked`, by its Reveal; the three timings are from before patch v0.3.7), the turn it
- * was set in, the Echo stamped as it was set (none since then, R1045), and that a set Spell's own text
- * resolves now (`revealing`): once it has turned face-up as it reveals, or (R3806000) still face-down
- * as it is set under Meditative #99 Paranoia.
+ * R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
+ * since v0.3.7, R1045), and `revealing`, its Spell text resolving now (face-up, or under Meditative #99,
+ * R3806000).
  */
 export type SetAs = { reveal: RevealAt, setTurn: number, 
 /**
- * R1045: the Echo stamped as the card was set, once. Nothing stamps one since patch v0.3.7:
- * Radiant Paranoia's Echo is read as the Spell reveals (`alt_play::reveal_echo_bonus`).
+ * R1045: the Echo stamped as it was set; none since v0.3.7, as Radiant Paranoia's is read on reveal
+ * (`alt_play::reveal_echo_bonus`).
  */
 echo?: number, 
 /**
- * R1044: a set Spell's Spell text is resolving now, as it reveals or (R3806000) as it is set under
- * Paranoia. Only ever `Some(true)`.
+ * R1044: its Spell text is resolving, on reveal or as set under Paranoia (R3806000); only `Some(true)`.
  */
 revealing?: true, };

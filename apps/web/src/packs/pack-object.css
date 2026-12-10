@@ -3,8 +3,10 @@
    pointer, a slight tilt toward it, a press and a tear. Every @keyframes moves only transform and
    opacity (PackObject.test.tsx holds this sheet and packs.css to that); the pointer moves the sheen and
    the tilt by transform from `--pack-px` and `--pack-py` (0 to 1 across the face, 0.5 at rest), and the
-   tear takes its duration from `--pack-tear-ms`, the tilt its reach from `--pack-tilt-deg`, both set
-   from packs.ts. `data-motion="reduce"` holds the tilt, the sheen and the tear still. */
+   tear follows `--tear-progress`, takes its duration, spring and waiting shiver from the named pack
+   variables (each carrying its own unit, so the sheet names no raw time), and the tilt its reach
+   from `--pack-tilt-deg`, all set from packs.ts.
+   `data-motion="reduce"` holds the tilt, the sheen and the tear still. */
 
 .pack-object {
   --pack-px: 0.5;
@@ -29,6 +31,11 @@
 
 .pack-object[data-size="scene"] {
   width: min(40vw, 12rem);
+}
+
+/* The storefront hero's (#5818): larger than the shelf, under the hero's own name size. */
+.pack-object[data-size="hero"] {
+  width: min(70vw, 15rem);
 }
 
 /* ---------------------------------------------------------------------------- colors per pack --- */
@@ -108,6 +115,16 @@
   --pack-accent: var(--pal-gold-300);
   --pack-crimp-a: var(--pal-ember-500);
   --pack-crimp-b: var(--pal-copper-400);
+}
+
+/* Stinkyscape++ (#5677): Stinkyscape's deep-space disc turned the other way, its green planet's two pluses
+   for the accent and the planet's gold ring on the crimp. */
+.pack-object[data-pack="Stinkyscape++"] {
+  --pack-foil-a: var(--pal-slate-900);
+  --pack-foil-b: var(--pal-jade-900);
+  --pack-accent: var(--pal-jade-400);
+  --pack-crimp-a: var(--pal-gold-300);
+  --pack-crimp-b: var(--pal-jade-700);
 }
 
 .pack-object[data-pack="global"] {
@@ -221,6 +238,10 @@
   font-size: 0.8rem;
 }
 
+.pack-object[data-size="hero"] .pack-object__name {
+  font-size: var(--type-2xl);
+}
+
 /* The crimped seals: foil pinched in ridges, the top one the strip that tears off. */
 .pack-object__seal {
   position: absolute;
@@ -235,13 +256,44 @@
 .pack-object__seal--top {
   top: 0;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  transform-origin: 0 100%;
+  transform-origin: 100% 100%;
+  transform: translateY(calc(var(--tear-progress, 0) * -160%)) rotate(calc(var(--tear-progress, 0) * -12deg))
+    scaleX(calc(1 - var(--tear-progress, 0)));
+  opacity: calc(1 - var(--tear-progress, 0));
+  transition-property: transform, opacity;
+  transition-duration: var(--pack-tear-spring-ms);
+  transition-timing-function: var(--ease-out);
 }
 
 .pack-object__seal--bottom {
   bottom: 0;
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   box-shadow: inset 0 0.2rem 0.25rem color-mix(in srgb, var(--pal-black) 35%, transparent);
+}
+
+/* R5572000: the torn seam's light, in the pack's best rarity once the server has answered
+   (`--tear-glow`, unset before it, so the seam stays dark). It brightens with the tear and sits
+   where the top crimp lifted away; Mythic's static prismatic layering breathes by opacity alone. */
+.pack-object__tearlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: block;
+  height: 11%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--tear-glow, transparent);
+  opacity: calc(var(--tear-progress, 0) * 0.95);
+  pointer-events: none;
+}
+
+.pack-object[data-best="Mythic"] .pack-object__tearlight {
+  animation: pack-tearglow-breathe var(--pack-tearglow-ms) var(--ease-in-out) infinite alternate;
+}
+
+/* Reduced motion keeps the tint's light as a still, at full, with no breathe. */
+.pack-object[data-motion="reduce"] .pack-object__tearlight {
+  opacity: 1;
 }
 
 /* The sheen is a soft highlight twice the face's size, clipped to it; the pointer slides it by
@@ -277,34 +329,40 @@
 /* ------------------------------------------------------------------------- tearing and open --- */
 
 .pack-object[data-state="tearing"] .pack-object__wrap {
-  animation: pack-object-swell calc(var(--pack-tear-ms) * 1ms) ease-in-out both;
+  animation: pack-object-swell var(--pack-tear-ms) ease-in-out both;
+}
+
+.pack-object[data-state="tracking"] .pack-object__seal--top {
+  transition: none;
 }
 
 .pack-object[data-state="tearing"] .pack-object__seal--top {
-  animation: pack-object-tear calc(var(--pack-tear-ms) * 1ms) ease-in both;
+  transition-duration: var(--pack-tear-ms);
+  transition-timing-function: ease-in;
 }
 
 .pack-object[data-state="tearing"] .pack-object__flash {
-  animation: pack-object-flash calc(var(--pack-tear-ms) * 1ms) ease-out both;
+  animation: pack-object-flash var(--pack-tear-ms) ease-out both;
 }
 
-/* Open: the strip is gone and stays gone. */
+.pack-object[data-state="waiting"] .pack-object__seal--top,
 .pack-object[data-state="open"] .pack-object__seal--top {
-  transform: translateY(-160%) rotate(-12deg);
-  opacity: 0;
+  transition: none;
+}
+
+.pack-object[data-state="waiting"] .pack-object__wrap {
+  animation: pack-object-shiver var(--pack-shiver-ms) linear infinite alternate;
 }
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
-@keyframes pack-object-tear {
+@keyframes pack-object-shiver {
   from {
-    transform: translateY(0) rotate(0);
-    opacity: 1;
+    transform: translateX(calc(var(--pack-shiver-px) * -1px));
   }
 
   to {
-    transform: translateY(-160%) rotate(-12deg);
-    opacity: 0;
+    transform: translateX(calc(var(--pack-shiver-px) * 1px));
   }
 }
 
@@ -319,6 +377,16 @@
 
   to {
     transform: scale(1);
+  }
+}
+
+@keyframes pack-tearglow-breathe {
+  from {
+    opacity: calc(var(--tear-progress, 0) * 0.55);
+  }
+
+  to {
+    opacity: calc(var(--tear-progress, 0) * 0.95);
   }
 }
 

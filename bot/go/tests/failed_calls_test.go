@@ -52,7 +52,9 @@ func TestFailedCalls_ACallThatFailsInSecondsBacksTheSubscriptionOffAndSparesTheI
 	assertNotEqual(t, planned.Get("provider"), provider)
 }
 
-func TestFailedCalls_ThreeInARowAskAPerson(t *testing.T) {
+// Since #5779 the first run that could not work asks a person, and the next ones in the streak ask
+// nothing more.
+func TestFailedCalls_ABrokenSubscriptionAsksAPersonOnce(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": ""}, At: ts.Day, Machine: []string{"muse"}})
 	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
 	for range 3 {
@@ -60,7 +62,7 @@ func TestFailedCalls_ThreeInARowAskAPerson(t *testing.T) {
 	}
 	issues := []*pyjson.Object{}
 	for _, thread := range h.gh.Threads.Values() {
-		if strings.Contains(failedCallsPyStr(thread.Get("title")), "could not work 3 times in a row") {
+		if strings.HasPrefix(failedCallsPyStr(thread.Get("title")), "Night bot: `muse` could not work") {
 			issues = append(issues, thread)
 		}
 	}

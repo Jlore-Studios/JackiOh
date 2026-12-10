@@ -1,18 +1,17 @@
 // The Worker in front of the site and its game server (wrangler.jsonc, apps/edge/README.md).
-//
-// Static files never reach this code but one: wrangler.jsonc's `run_worker_first` sends only `/api/*`,
-// `/ws/*` and the engine's brotli-compressed module here. The first two go to one container running
-// crates/server's image, through the `Server` Durable Object, which starts it on the first request and
-// stops it once nothing has reached it for `SLEEP_AFTER`. An open WebSocket counts as a request in
-// flight, so a live match keeps it awake. #3183: the module is the stored file, served with its
-// `Content-Encoding` (routing.ts `precompressedModule`). #3618: a server that cannot start, or that the
-// daily `/readyz` cannot reach, cannot tell people itself, so the Worker raises the alert (alerts.ts), at
-// most once an hour, from `ctx.waitUntil`.
+// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. A routed request
+// (R6003000) goes to one container via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER`
+// idle. #3183: the module is served with its stored `Content-Encoding`.
+// #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
+// Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`.
 
 import { Container } from "@cloudflare/containers";
+import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { ALERT_WINDOW_MS, canTell, tell } from "./alerts.ts";
+import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
 import {
+  AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
   DAILY_SWEEP_PATH,
@@ -21,67 +20,87 @@ import {
   SERVER_PORT,
   containerEnv,
   edgeCachedRead,
+  endBody,
   forServer,
   isEdgeCachedRead,
+  isLoadingCheck,
   isModulePath,
+  isRoutedRequest,
   isServerPath,
+  loadingCheck,
   nextDueOf,
+  notFound,
   precompressedModule,
   settingsFingerprint,
+  wakesOf,
   withSecurityHeaders,
+  withWake,
+  type AwakeReport,
   type ServerSettings,
+  type Wake,
 } from "./routing.ts";
 
-/** How long the server runs with no request before it is stopped; the next request starts it again. */
+/** Idle time before the server is stopped; the next request restarts it. */
 const SLEEP_AFTER = "5m";
 
 /**
- * How long a request waits for a sleeping server to listen. The library's own wait is 20 s, which a
- * wake with work to do outran, and its first caller got a 500 while the boot went on. It stays under
- * the client's `API_REQUEST_TIMEOUT_SECONDS`, so the client hears this answer, not its own timeout.
+ * How long a request waits for a sleeping server to listen. The library's 20 s was outrun by a busy wake
+ * (a 500 mid-boot). Under the client's `API_REQUEST_TIMEOUT_SECONDS`, so the client hears this answer.
  */
 export const START_WAIT_MS = 60_000;
 
-/**
- * #3618: the key in the object's storage that holds when the Worker last told people the server was
- * unreachable (epoch ms). Prefixed, so it cannot meet the container library's own keys.
- */
+/** #3618: storage key for when people were last told the server was unreachable (epoch ms); prefixed to avoid the library's keys. */
 export const TOLD_AT_KEY = "jackioh:server.unreachable:toldAt";
 
-/**
- * #4118: the key in the object's storage that holds the fingerprint (routing.ts `settingsFingerprint`) of the
- * settings the container was last started with. Prefixed, like `TOLD_AT_KEY`; the value is never logged or sent.
- */
+/** #4118: storage key for the `settingsFingerprint` the container last started with; never logged or sent. */
 export const SETTINGS_FINGERPRINT_KEY = "jackioh:server.settings:fingerprint";
 
 /**
- * R4691000: the key in the object's storage that holds when a daily sweep next has something due, as the
- * server said going to sleep: `{ at: <epoch ms> | null }`, null for nothing until a request. Deleted
- * whenever the container starts, so only the answer of a server that went to sleep is ever kept.
+ * R4691000: storage key for when a daily sweep is next due, as the server said going to sleep:
+ * `{ at: <epoch ms> | null }`. Deleted on every start, so only a sleeping server's answer is kept.
  */
 export const DAILY_NEXT_DUE_KEY = "jackioh:daily.sweep:nextDueAt";
 
-/** R4691000: how long the `/daily-next` ask may take as the server goes to sleep; past it, nothing is kept. */
+/** R4691000: timeout for the `/daily-next` ask at sleep; past it, nothing is kept. */
 export const DAILY_NEXT_TIMEOUT_MS = 5_000;
+
+/** #6022: the kept wakes. */
+export const WAKES_KEY = "jackioh:server.wakes";
+
+/** #6022: the library's private idle deadline and in-flight count (0.3.7); null if renamed. */
+interface LibraryClock {
+  sleepAfterMs?: unknown;
+  inflightRequests?: unknown;
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * #6076: one call the object makes to its own container for itself: a `request` through its own `fetch` (the
+ * image check and the start wait first), or a `path` straight to the container, bounded by `timeoutMs`.
+ */
+type Ask = { request: Request } | { path: string; timeoutMs: number };
 
 /** The one instance every request reaches: the server holds every live match in memory. */
 const INSTANCE = "main";
 
-/** A success status, as `Response.ok` reads one: the sweep's status comes back over RPC as a number. */
+/** `Response.ok`'s range: the sweep's status comes back over RPC as a number. */
 const HTTP_OK_FIRST = 200;
 const HTTP_OK_LAST = 299;
 
-/** How long a server on an older image gets to drain (its `SHUTDOWN_DRAIN_SECONDS`, 20) before it is killed. */
+/** Drain time for a server on an older image (its `SHUTDOWN_DRAIN_SECONDS` is 20) before it is killed. */
 const RETIRE_WAIT_MS = 30_000;
 const RETIRE_POLL_MS = 500;
-/** The least time between two image checks that failed: a request inside it skips the check. */
+/** Least time between two failed image checks. */
 export const IMAGE_CHECK_RETRY_MS = 10_000;
-/** How long the `/healthz` fetch of the image check may take before it counts as failed. */
+/** Timeout for the image check's `/healthz` fetch. */
 export const IMAGE_CHECK_TIMEOUT_MS = 5_000;
 
 export interface Env extends ServerSettings {
   SERVER: DurableObjectNamespace<Server>;
-  /** The web build's files (wrangler.jsonc `assets.binding`): the module this Worker serves is one. */
+  /** The web build's files (wrangler.jsonc `assets.binding`). */
   ASSETS: Fetcher;
 }
 
@@ -90,24 +109,24 @@ export class Server extends Container<Env> {
   override sleepAfter = SLEEP_AFTER;
   override envVars = containerEnv(this.env);
 
-  /** True once a check has settled: a deploy restarts this object, so the first request after one checks the running image. */
+  /** A deploy restarts this object, so the first request after one checks the running image. */
   private imageVerified = false;
-  /** The check in flight, shared by the requests that arrive while it runs. */
   private imageCheck: Promise<void> | undefined;
-  /**
-   * When the last check began (`Date.now()`): a failed one is not retried before `IMAGE_CHECK_RETRY_MS` has
-   * passed. Before the first, -Infinity, which no retry interval reaches.
-   */
+  /** When the last check began; -Infinity before the first. */
   private imageCheckedAt = Number.NEGATIVE_INFINITY;
-  /** #3618: when the Worker last told people (`TOLD_AT_KEY`'s value once loaded); -Infinity before the first notice. */
+  /** #6022: memory only. */
+  private lastRequestAt: number | null = null;
+  /** #3618: `TOLD_AT_KEY`'s value once loaded. */
   private toldAt = Number.NEGATIVE_INFINITY;
-  /** The read of `TOLD_AT_KEY` that sets `toldAt`, made once per object. */
   private toldAtLoad: Promise<void> | undefined;
+  /** #6002: what is open with the container, by cause. */
+  private readonly activity = new Activity();
+  /** #6002: a test hands in a fake pair. */
+  protected sockets: SocketRuntime = CLOUDFLARE_SOCKETS;
 
   /**
-   * R4691000: a start forgets when a sweep is next due, since what this run's requests store is the
-   * server's to say as it goes to sleep (`onActivityExpired`). A server stopped any other way (a deploy's
-   * retire, a crash) leaves no time, and the hourly cron wakes it as before.
+   * R4691000: a start forgets the next due time; only the server says it, going to sleep. A server stopped
+   * any other way (retire, crash) leaves none, and the hourly cron wakes it.
    */
   override async onStart(): Promise<void> {
     try {
@@ -115,30 +134,64 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_unforgotten", error);
     }
+    await this.rememberWake("start");
   }
 
-  /**
-   * R4691000: as the server goes to sleep, asks it when a daily sweep next has something due and keeps the
-   * answer, then stops it as the library does. An answer that does not come, or says nothing readable,
-   * keeps nothing.
-   */
+  /** #6022: every stop joins the wakes. */
+  override async onStop(): Promise<void> {
+    await this.rememberWake("stop");
+  }
+
+  /** #6022: never rejects. */
+  private async rememberWake(kind: Wake["kind"]): Promise<void> {
+    try {
+      const wakes = await this.ctx.storage.get(WAKES_KEY);
+      await this.ctx.storage.put(WAKES_KEY, withWake(wakes, { kind, at: Date.now() }));
+    } catch (error) {
+      console.warn("server.wake_unwritten", error);
+    }
+  }
+
+  /** #6022: from this object alone, never the container (the `Admin` entrypoint's RPC). */
+  async awake(): Promise<AwakeReport> {
+    const running = this.ctx.container?.running ?? false;
+    let wakes: Wake[] = [];
+    try {
+      wakes = wakesOf(await this.ctx.storage.get(WAKES_KEY));
+    } catch (error) {
+      console.warn("server.wakes_unreadable", error);
+    }
+    const clock = this as unknown as LibraryClock;
+    const inFlight = running ? finiteOrNull(clock.inflightRequests) : null;
+    const lastStart = wakes.find((wake) => wake.kind === "start");
+    return {
+      running,
+      startedAt: running ? (lastStart?.at ?? null) : null,
+      lastRequestAt: this.lastRequestAt,
+      sleepsAt: running && inFlight === 0 ? finiteOrNull(clock.sleepAfterMs) : null,
+      inFlight,
+      deployedCommit: this.env.DEPLOYED_COMMIT ?? null,
+      wakes,
+    };
+  }
+
+  /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
   override async onActivityExpired(): Promise<void> {
+    this.activity.expired();
     if (this.ctx.container?.running) await this.rememberNextDue();
     await super.onActivityExpired();
   }
 
   private async rememberNextDue(): Promise<void> {
     try {
-      const answer = await this.containerFetch(
-        `http://container${DAILY_NEXT_PATH}`,
-        { signal: AbortSignal.timeout(DAILY_NEXT_TIMEOUT_MS) },
-        SERVER_PORT,
+      const said = await this.ask({ path: DAILY_NEXT_PATH, timeoutMs: DAILY_NEXT_TIMEOUT_MS }, async (answer) =>
+        answer.ok ? { body: (await answer.json()) as unknown } : answer.status,
       );
-      if (!answer.ok) {
-        console.warn("server.daily_next_failed", answer.status);
+      if (typeof said === "number") {
+        console.warn("server.daily_next_failed", said);
         return;
       }
-      const at = nextDueOf(await answer.json());
+      const at = nextDueOf(said.body);
       if (at === undefined) {
         console.warn("server.daily_next_unreadable");
         return;
@@ -150,10 +203,60 @@ export class Server extends Container<Env> {
   }
 
   /**
-   * R4691000: the hourly cron's daily sweep. A sleeping server whose last word was a time still to come (or
-   * nothing due at all) is left asleep: no sweep has anything to do before then. A running server, or a
-   * sleeping one that left no time, is swept as before. Resolves the sweep's status, or null when the server
-   * was left asleep. Public, since the cron calls it over Durable Object RPC.
+   * #6076: the one way the object asks its own container something for itself, not for a client. The library
+   * counts a request in flight, which holds the idle timer, until its answer's body has been piped through
+   * to a reader, so the body is always ended here: read by `take`, else cancelled. `take` returns what the
+   * caller keeps. index.test.ts fails on a `containerFetch(` or a `this.fetch(` anywhere else.
+   */
+  private async ask<T>(to: Ask, take: (answer: Response) => T | Promise<T>): Promise<T> {
+    const answer =
+      "request" in to
+        ? await this.fetch(to.request)
+        : await this.containerFetch(
+            `http://container${to.path}`,
+            { signal: AbortSignal.timeout(to.timeoutMs) },
+            SERVER_PORT,
+          );
+    try {
+      return await take(answer);
+    } finally {
+      await endBody(answer);
+    }
+  }
+
+  /** #6002: counts every container request open by cause until it ends (activity.ts `track`). */
+  override async containerFetch(
+    requestOrUrl: Request | string | URL,
+    portOrInit?: number | RequestInit,
+    portParam?: number,
+  ): Promise<Response> {
+    const url = requestOrUrl instanceof Request ? requestOrUrl.url : String(requestOrUrl);
+    const signal =
+      requestOrUrl instanceof Request
+        ? requestOrUrl.signal
+        : typeof portOrInit === "object"
+          ? (portOrInit.signal ?? null)
+          : null;
+    const id = this.activity.begin(activityCause(new URL(url).pathname));
+    let answer: Response;
+    try {
+      answer = await super.containerFetch(requestOrUrl, portOrInit, portParam);
+    } catch (error) {
+      this.activity.end(id);
+      throw error;
+    }
+    return track(this.activity, id, signal, answer, this.sockets);
+  }
+
+  /** #6002: each renewal names its cause. */
+  override renewActivityTimeout(): void {
+    super.renewActivityTimeout();
+    this.activity.renewed();
+  }
+
+  /**
+   * R4691000: the hourly cron's daily sweep. A sleeping server with nothing due yet is left asleep (null);
+   * otherwise resolves the sweep's status. Public: the cron calls it over Durable Object RPC.
    */
   async sweepDaily(): Promise<number | null> {
     if (!this.ctx.container?.running) {
@@ -163,11 +266,11 @@ export class Server extends Container<Env> {
         return null;
       }
     }
-    const swept = await this.fetch(new Request(`http://container${DAILY_SWEEP_PATH}`, { method: "POST" }));
-    return swept.status;
+    const sweep = new Request(`http://container${DAILY_SWEEP_PATH}`, { method: "POST" });
+    return this.ask({ request: sweep }, (swept) => swept.status);
   }
 
-  /** R4691000: the kept time (`DAILY_NEXT_DUE_KEY`), or undefined when none is kept or it cannot be read. */
+  /** R4691000: undefined when none is kept or it cannot be read. */
   private async keptNextDue(): Promise<number | null | undefined> {
     try {
       const kept = await this.ctx.storage.get<{ at: number | null }>(DAILY_NEXT_DUE_KEY);
@@ -178,13 +281,26 @@ export class Server extends Container<Env> {
     }
   }
 
+  /**
+   * #6005, R6005000: the answer only if the container runs; never wakes it. #6076: read to its end here, so
+   * the library's count is back whatever the Worker keeps of it.
+   */
+  async fetchIfAwake(request: Request): Promise<Response | undefined> {
+    if (!this.ctx.container?.running) return undefined;
+    return this.ask({ request }, async (answer) => {
+      const bytes = await answer.arrayBuffer();
+      return new Response(bytes.byteLength === 0 ? null : bytes, answer);
+    });
+  }
+
   override async fetch(request: Request): Promise<Response> {
+    this.lastRequestAt = Date.now();
     await this.ensureImageChecked();
     await this.awaitStart(request.signal);
     return super.fetch(request);
   }
 
-  /** Checks the running image until a check settles; a request inside the retry interval of a failed one goes on unchecked. */
+  /** A request inside the retry interval of a failed check goes on unchecked. */
   private async ensureImageChecked(): Promise<void> {
     if (this.imageVerified) return;
     if (this.imageCheck === undefined) {
@@ -200,10 +316,8 @@ export class Server extends Container<Env> {
   }
 
   /**
-   * Starts a sleeping server and waits up to `START_WAIT_MS` for it to listen. A server that never
-   * does is left to `super.fetch`, which tries once more and turns the failure into its own answer.
-   * #3618: the failure is also told to people, from `ctx.waitUntil` so the request never waits for it,
-   * unless the client hung up (its abort ends this wait, and no fault of the server's).
+   * A server that never listens is left to `super.fetch`, which retries and answers the failure. #3618:
+   * people are told from `ctx.waitUntil`, unless the client hung up (no fault of the server's).
    */
   private async awaitStart(signal: AbortSignal): Promise<void> {
     if (this.ctx.container?.running && (await this.getState()).status === "healthy") return;
@@ -221,10 +335,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /**
-   * #3618: tells people the server cannot be started or reached, unless it did within `ALERT_WINDOW_MS`
-   * (alerts.ts). Public, since the daily cron calls it over Durable Object RPC; never rejects.
-   */
+  /** #3618: at most once per `ALERT_WINDOW_MS`. Public for the cron's RPC; never rejects. */
   async tellUnreachable(fields: Record<string, string>): Promise<void> {
     try {
       if (!canTell(this.env)) return;
@@ -237,12 +348,11 @@ export class Server extends Container<Env> {
   }
 
   /**
-   * Whether a notice may go at `now`, which it then counts as told, in memory and in storage (so a new
-   * object after a restart knows). The in-memory claim comes before the storage write's await: requests
-   * that wait on one failing boot fail together, and two of them must not both read the old time.
+   * Stored too, so a restarted object knows. The in-memory claim precedes the write's await: requests on
+   * one failing boot fail together, and two must not both read the old time.
    */
   private async claimNotice(now: number): Promise<boolean> {
-    // A storage that fails is no reason to tell nobody: an unread time is taken as never told, an unwritten one costs a repeat.
+    // A failing storage is no reason to tell nobody: unread counts as never told; unwritten costs a repeat.
     this.toldAtLoad ??= this.ctx.storage.get<number>(TOLD_AT_KEY).then(
       (at) => {
         this.toldAt = at ?? Number.NEGATIVE_INFINITY;
@@ -263,42 +373,31 @@ export class Server extends Container<Env> {
   }
 
   /**
-   * A container keeps the image it was started with when a new version deploys, so a server still
-   * running from before the deploy is stopped (SIGTERM: it drains, and every live match rebuilds
-   * from its seed and log when its sockets return, SPEC §9.5) and the next request starts the new
-   * one. The running server names its commit in `/healthz`'s `x-deployed-commit`.
-   * #4118: it keeps the settings it started with too, so a server on the deployed commit is stopped the
-   * same way when the Worker's settings are not those (a redeploy after a secret change names the same
-   * commit): the fingerprint of the settings the container was last started with is in the object's
-   * storage (`SETTINGS_FINGERPRINT_KEY`), and an absent one counts as changed. The fingerprint is stored
-   * when the check settles with no server running, or once a retire has (the next start takes the
-   * Worker's settings). Resolves true when the check is settled (no server running, its commit and
-   * settings current, or it retired) and false when a later request should ask again (the server did
-   * not answer within `IMAGE_CHECK_TIMEOUT_MS`, the stored fingerprint could not be read, or stopping
-   * the server failed); it never rejects.
+   * A container keeps its image across a deploy, so a server older than the deploy (`/healthz`'s
+   * `x-deployed-commit`) is stopped (SIGTERM: it drains, and live matches rebuild from seed and log,
+   * SPEC §9.5). #4118: likewise when its settings fingerprint (`SETTINGS_FINGERPRINT_KEY`; absent counts
+   * as changed) differs, since a redeploy after a secret change names the same commit. Resolves true once
+   * settled, false when a later request should ask again; never rejects.
    */
   private async retireOlderImage(): Promise<boolean> {
     if (!this.ctx.container?.running) {
-      // Nothing to stop: the server the request starts next takes these settings, so remember them.
+      // The next start takes these settings.
       await this.rememberSettings();
       return true;
     }
     let running: string | null;
     try {
-      const health = await this.containerFetch(
-        `http://container${HEALTH_PATH}`,
-        { signal: AbortSignal.timeout(IMAGE_CHECK_TIMEOUT_MS) },
-        SERVER_PORT,
+      const health = await this.ask({ path: HEALTH_PATH, timeoutMs: IMAGE_CHECK_TIMEOUT_MS }, (answer) =>
+        answer.ok ? { commit: answer.headers.get("x-deployed-commit") } : answer.status,
       );
-      // `containerFetch` turns a failed or aborted fetch into a 500 (or 503, 429) answer rather than rejecting, and
-      // such an answer names no commit: it is a failed check, not a server on an older image.
-      if (!health.ok) {
-        console.warn("server.image_check_failed", health.status);
+      // `containerFetch` answers a failed fetch with a 500/503/429 instead of rejecting: a failed check, not an old image.
+      if (typeof health === "number") {
+        console.warn("server.image_check_failed", health);
         return false;
       }
-      running = health.headers.get("x-deployed-commit");
+      running = health.commit;
     } catch (error) {
-      // A server that cannot answer is left to the request that follows, which reports it; a later one asks again.
+      // Left to the request that follows, which reports it.
       console.warn("server.image_check_failed", error);
       return false;
     }
@@ -307,11 +406,11 @@ export class Server extends Container<Env> {
         const started = await this.ctx.storage.get<string>(SETTINGS_FINGERPRINT_KEY);
         if (started === (await settingsFingerprint(this.env))) return true;
       } catch (error) {
-        // A storage fault is no reason to restart a live site; a later request asks again.
+        // A storage fault is no reason to restart a live site.
         console.warn("server.settings_unreadable", error);
         return false;
       }
-      // Names no setting and carries no digest: the logs are not for secrets.
+      // No setting name or digest: the logs are not for secrets.
       console.warn("server.settings_changed");
     }
     try {
@@ -322,7 +421,6 @@ export class Server extends Container<Env> {
       }
       if (this.ctx.container.running) await this.destroy();
     } catch (error) {
-      // The request goes on to start (or reach) a server; a later one tries the retire again.
       console.warn("server.retire_failed", error);
       return false;
     }
@@ -330,10 +428,7 @@ export class Server extends Container<Env> {
     return true;
   }
 
-  /**
-   * #4118: keeps the fingerprint of the settings the next start takes. A write that fails is logged and
-   * costs at most one more restart at a later deploy; it never rejects.
-   */
+  /** #4118: a failed write costs at most one more restart later; never rejects. */
   private async rememberSettings(): Promise<void> {
     try {
       await this.ctx.storage.put(SETTINGS_FINGERPRINT_KEY, await settingsFingerprint(this.env));
@@ -347,37 +442,63 @@ function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
 
+/** #4297: with the static headers. */
+function ownAnswer(body: string, status: number): Response {
+  const headers = new Headers();
+  withSecurityHeaders(headers);
+  return new Response(body, { status, headers });
+}
+
+/** #6022: `AWAKE_PATH` only `viaAdmin`. */
+async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // #6022: no server route, so before the gate.
+  if (pathname === AWAKE_PATH) {
+    if (!viaAdmin) return notFound();
+    if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
+    const answer = Response.json(await server(env).awake());
+    answer.headers.set("Cache-Control", "no-store");
+    return answer;
+  }
+  if (!isServerPath(pathname)) return notFound();
+  // #6003, R6003000: an unrouted path starts no container. Its 404 is in the invocation's own log line.
+  if (!isRoutedRequest(request.method, pathname)) return notFound();
+  // R6165000: wakes nothing.
+  if (isLoadingCheck(request)) return loadingCheck(() => server(env).fetchIfAwake(forServer(request)));
+  // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.
+  if (isEdgeCachedRead(request)) {
+    return edgeCachedRead(
+      request,
+      caches.default,
+      () => server(env).fetch(forServer(request)),
+      (promise) => {
+        ctx.waitUntil(promise);
+      },
+      { commit: env.DEPLOYED_COMMIT, loadIfAwake: () => server(env).fetchIfAwake(forServer(request)) },
+    );
+  }
+  return server(env).fetch(forServer(request));
+}
+
+/** #6022: only the dashboard's binding reaches a named entrypoint; it adds `AWAKE_PATH`. */
+export class Admin extends WorkerEntrypoint<Env> {
+  override fetch(request: Request): Promise<Response> {
+    return handle(request, this.env, this.ctx, true);
+  }
+}
+
 export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
-    if (!isServerPath(pathname)) {
-      // #4297: the Worker's own 404 is no file Cloudflare serves, so it carries the static headers itself.
-      const headers = new Headers();
-      withSecurityHeaders(headers);
-      return new Response("Not found", { status: 404, headers });
-    }
-    // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache when it holds it.
-    if (isEdgeCachedRead(request)) {
-      return edgeCachedRead(
-        request,
-        caches.default,
-        () => server(env).fetch(forServer(request)),
-        (promise) => {
-          ctx.waitUntil(promise);
-        },
-      );
-    }
-    return server(env).fetch(forServer(request));
+  fetch(request, env, ctx): Promise<Response> {
+    return handle(request, env, ctx, false);
   },
 
   /**
-   * wrangler.jsonc's daily cron: wakes the server so its hourly loops run and Supabase sees the project in use.
-   * #3618: a `/readyz` that fails is told to people, from `ctx.waitUntil`, before the run fails.
+   * The daily cron wakes the server so its loops run and Supabase sees the project in use. #3618: a failed
+   * `/readyz` is told to people before the run fails.
    */
   async scheduled(controller, env, ctx): Promise<void> {
-    // #3727: the hourly cron runs the daily games' sweep; the daily one wakes the server as before.
-    // R4691000: a sleeping server with nothing due yet is left asleep (`Server.sweepDaily`).
+    // #3727: the hourly cron runs the daily games' sweep. R4691000: may leave a sleeping server asleep.
     if (controller.cron === DAILY_SWEEP_CRON) {
       const status = await server(env).sweepDaily();
       if (status !== null && (status < HTTP_OK_FIRST || status > HTTP_OK_LAST)) {
@@ -390,11 +511,13 @@ export default {
     try {
       const ready = await stub.fetch(new Request(`http://container${READY_PATH}`));
       if (!ready.ok) failure = `the server's ${READY_PATH} answered ${ready.status}`;
+      // #6076: only the status is read, so the body is ended and no request stays counted in flight.
+      await endBody(ready);
     } catch (error) {
       failure = `the server's ${READY_PATH} failed: ${error instanceof Error ? error.message : String(error)}`;
     }
     if (failure !== undefined) {
-      // A start that failed inside that fetch told already (`awaitStart`); the object's window holds this repeat.
+      // A failed start already told (`awaitStart`); the object's window holds this repeat.
       ctx.waitUntil(stub.tellUnreachable({ cause: "readyz", message: failure }));
       throw new Error(failure);
     }

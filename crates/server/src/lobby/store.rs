@@ -1,13 +1,7 @@
 //! The private lobbies' store (SPEC §9.5, §13.9; migrations 0090 and 0091; R3730000 to R3730004,
-//! R3731000; issues #3730, #3731):
-//! `public.lobbies` over Postgres (`pg` below) or the in-memory fake (`fake` below, whose rows are
-//! `FakeTables::lobbies`).
-//!
-//! Same shape as `duos::store`: each store method is a `Tx` method `lobbies_<verb>` dispatching to
-//! this file's `pg::<name>` or `fake::<name>`, in the caller's transaction. Every change is
-//! `lobbies_update`'s compare-and-set on `rev`, so a write that read an older lobby loses rather
-//! than undo a newer one (R3730002: a Start never seats a guest who left). Timestamps are epoch
-//! milliseconds.
+//! R3731000): `public.lobbies` over Postgres (`pg`) or the fake (`FakeTables::lobbies`), shaped as
+//! `duos::store`. Every change is `lobbies_update`'s compare-and-set on `rev`, so a write that read an
+//! older lobby loses rather than undo a newer one (R3730002: a Start never seats a guest who left).
 
 use serde::{Deserialize, Serialize};
 
@@ -16,10 +10,9 @@ use jackioh_engine::config::Difficulty;
 use crate::api::decks::{FrozenChoice, ModeChoiceInput};
 use crate::db::store::{QueueMode, StoreResult, Tx};
 
-/// R3730003: what the host sets, everyone sees, and what a lobby plays: a 1v1 game in one of the
-/// room modes (§9.5, R264), a co-op game against the AI team at a difficulty (§13.7, §13.9), or
-/// (R3731000) a 2v2 between two teams of two people, which has nothing to set. The format is fixed
-/// when the lobby is made; the mode or the difficulty may change.
+/// R3730003: what the host sets and a lobby plays: a 1v1 game in a room mode (§9.5, R264), a co-op game
+/// against the AI team at a difficulty (§13.7, §13.9), or (R3731000) a 2v2, which has nothing to set. The
+/// format is fixed at creation; the mode or difficulty may change.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(tag = "format", rename_all = "camelCase")]
 pub enum LobbySettings {
@@ -34,7 +27,6 @@ pub enum LobbySettings {
 }
 
 impl LobbySettings {
-    /// The format's word (`settings.format`), which the cap counts by (R3730004).
     pub fn format(&self) -> &'static str {
         match self {
             LobbySettings::Duel { .. } => FORMAT_DUEL,
@@ -44,7 +36,6 @@ impl LobbySettings {
     }
 }
 
-/// The three formats' words.
 pub const FORMAT_DUEL: &str = "duel";
 pub const FORMAT_COOP: &str = "coop";
 pub const FORMAT_TWO_V_TWO: &str = "2v2";
@@ -57,8 +48,6 @@ pub struct LobbyPick {
     pub frozen: FrozenChoice,
 }
 
-/// R3731000: one of a 2v2's other team's seats (`guest2`, `guest3`): who sits in it, their pick and
-/// their Ready.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LobbyMember {
@@ -67,11 +56,9 @@ pub struct LobbyMember {
     pub ready: bool,
 }
 
-/// One row of `public.lobbies` (R3730000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Lobby {
-    /// The code (`ROOM_CODE_LENGTH`, normalized), which no 1v1 or co-op room holds when it is made.
     pub code: String,
     pub host: String,
     pub guest: Option<String>,
@@ -80,7 +67,7 @@ pub struct Lobby {
     pub guest_pick: Option<LobbyPick>,
     pub host_ready: bool,
     pub guest_ready: bool,
-    /// R3731000: a 2v2's other team, `guest2` and `guest3` (migration 0091); empty in any other format.
+    /// R3731000: a 2v2's other team (migration 0091); empty in other formats.
     #[serde(default)]
     pub others: [LobbyMember; 2],
     /// Every write's count: `lobbies_update` writes only over the revision it read.
@@ -88,15 +75,13 @@ pub struct Lobby {
     /// §9.4: the catalog the lobby was made under; a Start under another is `update_required`.
     pub catalog_version: String,
     pub created_at: i64,
-    /// R3730004: the last change plus the format's TTL.
     pub expires_at: i64,
-    /// R3730002: what the Start began, the series for Conquest (whose first game has its own id).
+    /// R3730002: what the Start began, the series for Conquest.
     pub match_id: Option<String>,
     pub series_id: Option<String>,
     pub started_at: Option<i64>,
 }
 
-/// Dispatches to `pg` or `fake`.
 macro_rules! lobby_dispatch {
     ($self:ident, $name:ident ( $($arg:expr),* $(,)? )) => {
         match $self {
@@ -107,23 +92,20 @@ macro_rules! lobby_dispatch {
 }
 
 impl Tx<'_> {
-    /// R3730000: a new lobby. False when a lobby already holds the code (the caller mints another).
     pub async fn lobbies_create(&mut self, lobby: &Lobby) -> StoreResult<bool> {
         lobby_dispatch!(self, create(lobby))
     }
 
-    /// The lobby under `code` (normalized), started or not, expired or not.
     pub async fn lobbies_get(&mut self, code: &str) -> StoreResult<Option<Lobby>> {
         lobby_dispatch!(self, get(code))
     }
 
-    /// Writes `next`'s every column but its code, host and creation over the row whose revision is
-    /// still `expected_rev`. False when the row is gone or another write landed first.
+    /// Writes `next` over the row whose revision is still `expected_rev`; false when it is gone or another
+    /// write landed first.
     pub async fn lobbies_update(&mut self, next: &Lobby, expected_rev: i64) -> StoreResult<bool> {
         lobby_dispatch!(self, update(next, expected_rev))
     }
 
-    /// R3730004: deletes the lobby (the host left). False when there was none.
     pub async fn lobbies_delete(&mut self, code: &str) -> StoreResult<bool> {
         lobby_dispatch!(self, delete(code))
     }
@@ -139,33 +121,28 @@ impl Tx<'_> {
         lobby_dispatch!(self, count_open_by_host(host, format, at))
     }
 
-    /// R3730004: the unexpired lobbies `profile_id` hosts or sits in, newest first, the code
-    /// breaking a tie.
     pub async fn lobbies_of_member(&mut self, profile_id: &str, at: i64) -> StoreResult<Vec<Lobby>> {
         lobby_dispatch!(self, of_member(profile_id, at))
     }
 
-    /// R3732001: the unstarted, unexpired lobbies of `hosts` with an empty seat, newest first,
-    /// the code breaking a tie: a friend's row reads whether it holds one (`GET /api/friends`), by one
-    /// read for every friend.
+    /// R3732001: the unstarted, unexpired lobbies of `hosts` with an empty seat: one read for every
+    /// friend's row (`GET /api/friends`).
     pub async fn lobbies_open_of_hosts(&mut self, hosts: &[String], at: i64) -> StoreResult<Vec<Lobby>> {
         lobby_dispatch!(self, open_of_hosts(hosts, at))
     }
 
-    /// R3730004: deletes every lobby expired at `before`.
     pub async fn lobbies_reap(&mut self, before: i64) -> StoreResult<u64> {
         lobby_dispatch!(self, reap(before))
     }
 }
 
 impl Lobby {
-    /// Whether the lobby is open at `now`: not started and not expired (the fake's reads, and the
-    /// invite's unread test R4233000 names; the Postgres store says the same in SQL).
+    /// Whether the lobby is open at `now`: not started, not expired (the fake's reads, and R4233000's unread
+    /// test).
     pub fn open_at(&self, now: i64) -> bool {
         self.started_at.is_none() && self.expires_at > now
     }
 
-    /// Whether `profile_id` hosts or sits in any seat, a 2v2's other team's included.
     pub fn seats(&self, profile_id: &str) -> bool {
         self.host == profile_id
             || self.guest.as_deref() == Some(profile_id)
@@ -176,8 +153,6 @@ impl Lobby {
     }
 }
 
-/// Migrations 0090 and 0091: a deleted profile takes the lobbies it hosts or sits in (`on delete
-/// cascade`).
 pub fn remove_lobby_rows(lobbies: &mut Vec<Lobby>, profile_id: &str) {
     lobbies.retain(|lobby| !lobby.seats(profile_id));
 }
@@ -409,7 +384,6 @@ mod fake {
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
 
-    /// Fault-injection and race hooks for fake calls (`db::fake`).
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut Vec<Lobby>, StoreError> {
         crate::db::fake::call(f, method)?;
         Ok(&mut f.tables().lobbies)
@@ -420,7 +394,6 @@ mod fake {
         if lobbies.iter().any(|held| held.code == lobby.code) {
             return Ok(false);
         }
-        // What the insert writes; the rest is the columns' defaults.
         lobbies.push(Lobby {
             guest: None,
             host_pick: None,
@@ -453,7 +426,6 @@ mod fake {
         if next.guest.as_deref() == Some(row.host.as_str()) {
             return Err(StoreError::from("lobbies_guest_not_host_check"));
         }
-        // And migration 0091's: no one sits in two of a lobby's seats.
         let mut members: Vec<&str> = std::iter::once(row.host.as_str())
             .chain(next.guest.as_deref())
             .chain(next.others.iter().filter_map(|member| member.profile.as_deref()))
@@ -510,8 +482,8 @@ mod fake {
             .iter()
             .filter(|lobby| {
                 hosts.contains(&lobby.host)
-                    // R3731000: a 2v2's other team (`others`) is empty in every other format, so
-                    // only its format may read it; a seated 1v1 or co-op lobby stays unlisted.
+                    // R3731000: a 2v2's other team (`others`) is empty in other formats, so only its
+                    // format may read it.
                     && (lobby.guest.is_none()
                         || (lobby.settings.format() == FORMAT_TWO_V_TWO
                             && lobby.others.iter().any(|member| member.profile.is_none())))

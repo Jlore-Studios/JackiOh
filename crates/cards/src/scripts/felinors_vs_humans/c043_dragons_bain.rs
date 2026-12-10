@@ -1,18 +1,12 @@
-//! SPEC §8.14 FvH #43 Dragon's Bane ((2) Unit, Epic, 3/5 → 6/10), a card of the held Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "End of turn: Deal {damage} damage to a random enemy." (damage 5)
-//!   Radiant: "Pierce\nEnd of turn: Deal {damage} damage to a random enemy, twice." (damage 5)
-//!
-//! Engine: at the end of its controller's turn (R62), `damage_random_enemies` of count 1 and the declared
-//! `damage`: the enemy hero or a standing enemy Unit (R60, R1860004). The Radiant face runs it twice, each
-//! hit its own pick, so one enemy may take both and a destroyed one is not picked again. The Radiant face's
-//! Pierce is catalog data, read off the source for every hit it deals (R346). Built by S01 (#5251).
+//! SPEC §8.14 FvH #43 Dragon's Bane (R5235000).
+//! End of its controller's turn (R62): `damage_random_enemies` of count 1, the enemy hero or a standing enemy
+//! Unit (R60, R1860004). Radiant: twice, each hit its own pick, so one enemy may take both and a destroyed
+//! one is not picked again; its Pierce is read off the source for every hit (R346).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-043";
 
-/// "Deal {damage} damage to a random enemy", `hits` times, each its own pick.
 fn dragons_bain(hits: usize) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
@@ -32,19 +26,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #43 Dragon's Bane — SPEC §8.14 row 43 (R62, R60, R346).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
-
-    /// Dragon's Bane (`radiant` its face) stands on p1's side, the enemy side empty, the enemy hero with
-    /// `armor`.
+    /// Dragon's Bane on p1's side, the enemy side empty, the enemy hero with `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
@@ -52,8 +40,42 @@ mod tests {
         }))
     }
 
+    /// Seeds the random enemy is drawn under.
+    const SEEDS: usize = 16;
+    /// An enemy Unit the 5 damage destroys.
+    const FRAIL: &str = "stand-in (1) 1/5";
+
+    /// The hits of Dragon's Bane's end of turn under `seed`, p2's side holding one `FRAIL`: (the
+    /// Unit's id, the hits).
+    fn hits_on_a_unit_and_hero(seed: &str, radiant: bool) -> (String, Vec<(String, i32)>) {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [FRAIL], "library": filler(4) },
+        }));
+        let unit = s.unit_at(P2, 1).id;
+        s.end_turn();
+        (unit, crate::hits(s.events()))
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r60_a_standing_enemy_unit_may_take_the_hit_as_well_as_the_hero() {
+            let mut on_the_unit = 0;
+            for n in 0..SEEDS {
+                let (unit, hits) = hits_on_a_unit_and_hero(&format!("fvh-043-base-{n}"), false);
+                assert_eq!(hits.len(), 1, "one hit: {hits:?}");
+                assert!(
+                    hits[0] == (unit.clone(), 5) || hits[0] == ("hero-p2".to_string(), 5),
+                    "{hits:?}"
+                );
+                on_the_unit += usize::from(hits[0].0 == unit);
+            }
+            assert!(on_the_unit > 0, "some seed picks the enemy Unit");
+            assert!(on_the_unit < SEEDS, "and some the enemy hero");
+        }
 
         #[test]
         fn r62_at_its_controllers_end_of_turn_it_hits_the_only_enemy_for_5() {
@@ -94,6 +116,24 @@ mod tests {
             let mut s = standing(true, 5);
             s.end_turn();
             s.expect_health(P2, HERO_HEALTH - 10);
+        }
+
+        #[test]
+        fn r1860004_each_hit_is_its_own_pick_and_a_destroyed_unit_is_not_picked_again() {
+            let mut unit_first = 0;
+            for n in 0..SEEDS {
+                let (unit, hits) = hits_on_a_unit_and_hero(&format!("fvh-043-radiant-{n}"), true);
+                assert_eq!(hits.len(), 2, "two hits: {hits:?}");
+                if hits[0].0 == unit {
+                    unit_first += 1;
+                    assert_eq!(
+                        hits[1],
+                        ("hero-p2".to_string(), 5),
+                        "the destroyed Unit is passed by"
+                    );
+                }
+            }
+            assert!(unit_first > 0, "some seed picks the enemy Unit first");
         }
     }
 }

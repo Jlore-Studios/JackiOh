@@ -263,6 +263,16 @@ describe("pickDropSpot", () => {
     expect(pickDropSpot([elsewhere], new Set())).toEqual({ at: "outside" });
   });
 
+  it("R5705000 lands on the viewer's own Deck only when the plan offers it, never on the opponent's", () => {
+    const board = element("div", { "data-testid": "board" });
+    const deck = element("span", { "data-testid": "library-you" }, board);
+    const count = element("span", { "data-testid": "library-count-you" }, deck);
+    const theirs = element("span", { "data-testid": "library-opponent" }, board);
+    expect(pickDropSpot([count, deck], new Set(["library-you"]))).toEqual({ at: "deck" });
+    expect(pickDropSpot([count, deck], new Set(["zone-you-units-1"]))).toEqual({ at: "board" });
+    expect(pickDropSpot([theirs], new Set(["library-you"]))).toEqual({ at: "board" });
+  });
+
   it("calls a drop on the player's own hand outside, and on the board a board drop", () => {
     const board = element("div", { "data-testid": "board" });
     const hand = element("div", { "data-testid": "hand-you" }, board);

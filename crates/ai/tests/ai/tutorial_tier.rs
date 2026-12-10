@@ -1,6 +1,5 @@
-//! R290: tutorial opponent is easier than Easy by play (SPEC §9.9, R180).
-//! Uses AI_TUTORIAL handicap against greedy baseline (R1705005, #1113, B31).
-//! Random policy (§10.7) not asserted here.
+//! R290: the tutorial opponent is easier than Easy by play (SPEC §9.9, R180): AI_TUTORIAL against the greedy
+//! baseline (R1705005, #1113, B31); the random policy (§10.7) is not asserted here.
 
 use std::io::Write as _;
 use std::sync::OnceLock;
@@ -8,42 +7,43 @@ use std::sync::OnceLock;
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-/// Config numbers (CLAUDE.md rule 9). Thresholds accommodate re-deals (R244, SPEC §9.9, R290).
-/// Re-frozen across #775 and #817 (R817000), on tutorial-tier-4 after #4173's beam (R4132000, issue
-/// #4270), and on tutorial-tier-5 after #4897's card balance re-dealt tutorial-tier-4's games to 2 of 13
-/// (issue #4604).
+/// Config numbers (CLAUDE.md rule 9). Thresholds accommodate re-deals (R244, SPEC §9.9, R290) and were
+/// re-frozen on tutorial-tier-7 (#5344; earlier #775, R817000, R4132000, #4604).
 struct TutorialTier {
-    /// The frozen seed series; no gate or tuning run plays it.
     series: &'static str,
-    /// Games 1..tutorialGames against the AI at AI_TUTORIAL.
     tutorial_games: i32,
-    /// Greedy's wins against AI_TUTORIAL the run needs: about half of its 13. Measured: 8 of these 13
-    /// (tutorial-tier-4 to -8's 65 games after #4897 gave 32 and 100 games of a fresh series 53;
-    /// tutorial-tier-4's then gave 2).
-    /// Before: 9 (tutorial-tier-3's seeds 1–100 gave 49 of 100 after R4132000's beam, 57 before; a
-    /// re-dealt run of 13 reaches 6 about 68 times in 100 at 49% and 86 at 57%, and an AI as strong as
-    /// Easy, 35 of 100, lets it about once in 4).
-    greedy_wins_vs_tutorial: i32,
-    /// Games 1..easyGames are played at Easy too, for the comparison on the same seeds. An Easy game
-    /// costs the AI more than twice the search of a tutorial one (4 crystals give it more to try), so
-    /// this is kept smaller than tutorialGames.
+    /// Greedy's win rate against AI_TUTORIAL, as R5761000 measured it; `greedy_wins_needed` reads it.
+    greedy_rate_vs_tutorial: f64,
+    /// Games 1..easyGames are played at Easy too, on the same seeds; an Easy game costs the AI over twice a
+    /// tutorial game's search, so this is smaller than tutorialGames.
     easy_games: i32,
-    /// How many more of seeds 1..easyGames greedy wins against AI_TUTORIAL than against Easy. Measured:
-    /// 5 against 2 on tutorial-tier-5's seeds 1–8, 5 against 1 on tutorial-tier-4's before #4897 (57
-    /// against 35 on tutorial-tier-3's seeds 1–100 before R4132000, where a re-dealt run of 8 keeps
-    /// AI_TUTORIAL ahead about 74 times in 100).
+    /// How many more of seeds 1..easyGames greedy wins against AI_TUTORIAL than against Easy (3 against 1
+    /// measured on seeds 1–8, #5344).
     greedy_margin_over_easy: i32,
 }
 
 const TUTORIAL_TIER: TutorialTier = TutorialTier {
-    series: "tutorial-tier-5",
+    series: "tutorial-tier-7",
     tutorial_games: 13,
-    greedy_wins_vs_tutorial: 6,
+    greedy_rate_vs_tutorial: 0.49,
     easy_games: 8,
     greedy_margin_over_easy: 1,
 };
 
-/// `TUTORIAL_HUMAN` without its floor (R2201000): a lesson's deck size and a human's resources.
+/// R5761000: the most wins a greedy at `greedy_rate_vs_tutorial` reaches in `1 - AI_GATE.false_alarm` of
+/// runs, as §9.9's `gate_needed_with_rate` counts them.
+fn greedy_wins_needed() -> i32 {
+    let games = TUTORIAL_TIER.tutorial_games;
+    let mut needed = 0;
+    while needed < games
+        && binomial_tail(games, TUTORIAL_TIER.greedy_rate_vs_tutorial, needed + 1)
+            >= 1.0 - AI_GATE.false_alarm
+    {
+        needed += 1;
+    }
+    needed
+}
+
 const UNFLOORED_TUTORIAL_HUMAN: Handicap = Handicap {
     hero_floor: None,
     ..TUTORIAL_HUMAN
@@ -64,9 +64,7 @@ impl Tier {
     }
 }
 
-/// `AI_TUTORIAL` without its bar (R2533000) and copies (R2533001): the tier's resources. The frozen run
-/// deals both seats from every set, which a lesson's opponent never holds, so the bar would only
-/// re-deal it, and its decks are distinct.
+/// `AI_TUTORIAL` without its bar (R2533000) and copies (R2533001): the tier's resources.
 const UNBARRED_AI_TUTORIAL: Handicap = Handicap {
     tutorial_cards_only: None,
     deck_copies: None,
@@ -81,8 +79,7 @@ fn tier_handicap(tier: Tier) -> Handicap {
 }
 
 /// The greedy seat's handicap: a lesson's human seat against AI_TUTORIAL (R1705005), a human's at Easy.
-/// R2201000: without the lesson's floor, so the run measures the tier by play, as it always did: a
-/// floored seat cannot lose, and every game it would have lost would read as a win or a draw.
+/// R2201000: without the lesson's floor, so the run measures the tier by play: a floored seat cannot lose.
 fn human_handicap_of(tier: Tier) -> Handicap {
     match tier {
         Tier::Tutorial => UNFLOORED_TUTORIAL_HUMAN,
@@ -97,12 +94,10 @@ fn tier_games(tier: Tier) -> i32 {
     }
 }
 
-/// Game n (1-based): the greedy seat, standing in for the human, sits p1 when n is odd.
 fn human_seat_of(n: i32) -> PlayerId {
     if n % 2 == 1 { PlayerId::P1 } else { PlayerId::P2 }
 }
 
-/// The deck a config deals `seat`.
 fn deck_at(config: &MatchConfig, seat: PlayerId) -> &Vec<String> {
     match seat {
         PlayerId::P1 => &config.decks.0,
@@ -110,7 +105,6 @@ fn deck_at(config: &MatchConfig, seat: PlayerId) -> &Vec<String> {
     }
 }
 
-/// Game n of the greedy baseline against the AI at `tier`.
 fn tier_game(tier: Tier, n: i32) -> MatchConfig {
     jackioh_cards::register_all();
     let seed = format!("{}:greedy:{n}", TUTORIAL_TIER.series);
@@ -118,8 +112,8 @@ fn tier_game(tier: Tier, n: i32) -> MatchConfig {
     let ai_seat = human_seat.opponent();
     let ai_handicap = tier_handicap(tier);
 
-    // Issue #1113: both seats deal from the frozen fixture pool, so a shadow-ban change
-    // re-deals none of these games. The greedy seat is a fixture stand-in, not a shipped deal.
+    // #1113: both seats deal from the frozen fixture pool, so a shadow-ban change re-deals none of these
+    // games.
     let fixture_banned: Vec<String> = FIXTURE_BANNED_IDS.iter().map(|id| id.to_string()).collect();
     let deck_for = |seat: PlayerId, handicap: &Handicap| -> Vec<String> {
         build_ai_deck(
@@ -136,8 +130,8 @@ fn tier_game(tier: Tier, n: i32) -> MatchConfig {
     let human_deck = deck_for(human_seat, &human_handicap);
     let ai_deck = deck_for(ai_seat, &ai_handicap);
 
-    // At Easy the greedy seat plays with no handicap (R180) and the AI seat stores none either; against
-    // AI_TUTORIAL it plays a lesson's human seat, under TUTORIAL_HUMAN (R1705005).
+    // At Easy the greedy seat has no handicap (R180); against AI_TUTORIAL it plays under TUTORIAL_HUMAN
+    // (R1705005).
     let mut handicaps: PerPlayerOpt<Handicap> = PerPlayerOpt::default();
     *handicaps.slot(ai_seat) = Some(ai_handicap);
     if human_handicap != HUMAN_HANDICAP {
@@ -183,7 +177,6 @@ struct TierGame {
 static TUTORIAL_PLAYED: OnceLock<Vec<TierGame>> = OnceLock::new();
 static EASY_PLAYED: OnceLock<Vec<TierGame>> = OnceLock::new();
 
-/// Plays games 1..TIER_GAMES[tier] at `tier`, each folded back from its log.
 fn play_tier(tier: Tier) -> Vec<TierGame> {
     let mut games = Vec::new();
     for n in 1..=tier_games(tier) {
@@ -211,7 +204,6 @@ fn play_tier(tier: Tier) -> Vec<TierGame> {
     games
 }
 
-/// Plays games 1..TIER_GAMES[tier] at `tier`, once per test binary.
 fn run(tier: Tier) -> &'static [TierGame] {
     let cache = match tier {
         Tier::Tutorial => &TUTORIAL_PLAYED,
@@ -220,7 +212,6 @@ fn run(tier: Tier) -> &'static [TierGame] {
     cache.get_or_init(|| play_tier(tier))
 }
 
-/// Greedy's wins among games 1..upTo (all of them when `up_to` is `None`).
 fn wins_of(games: &[TierGame], up_to: Option<i32>) -> i32 {
     let up_to = up_to.unwrap_or(games.len() as i32);
     games
@@ -284,7 +275,6 @@ mod r290_the_tutorial_tier_by_play {
             }
             assert_eq!(human_handicap_of(Tier::Tutorial), UNFLOORED_TUTORIAL_HUMAN);
             assert_eq!(human_handicap_of(Tier::Easy), HUMAN_HANDICAP);
-            // The greedy seat's deck is the one its seed deals at each tier's size; the AI seat's differs.
             for (config, size) in [(&tutorial, EARLIER_DECK_SIZE), (&easy, DECK_SIZE)] {
                 assert_eq!(
                     *deck_at(config, human_seat),
@@ -332,30 +322,37 @@ mod r290_the_tutorial_tier_by_play {
         }
     }
 
-    /// R290 the greedy baseline at a human's resources beats the AI at AI_TUTORIAL in at least 6 of 13 games
+    /// R5761000: greedy needs 3 of 13; 4 would fail a greedy as strong as measured more than §9.9 allows.
     #[test]
-    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_… and the engine's R290 tests hold the rule per pull request"]
+    fn r5761000_the_run_needs_the_wins_a_greedy_as_strong_as_measured_reaches_in_19_runs_of_20() {
+        let games = TUTORIAL_TIER.tutorial_games;
+        let rate = TUTORIAL_TIER.greedy_rate_vs_tutorial;
+        let needed = greedy_wins_needed();
+        assert_eq!(needed, 3);
+        assert!(binomial_tail(games, rate, needed) >= 1.0 - AI_GATE.false_alarm);
+        assert!(binomial_tail(games, rate, needed + 1) < 1.0 - AI_GATE.false_alarm);
+    }
+
+    /// R290, R5761000 the greedy baseline at a human's resources beats the AI at AI_TUTORIAL in the wins
+    /// the gate rule asks
+    #[test]
+    #[ignore = "daily: the tier's 21 games; r290_tier_game_seats_…, r5761000_the_run_needs_… and the engine's R290 tests hold the rule per pull request"]
     #[expect(
         clippy::disallowed_methods,
         reason = "std::io::stdout: the daily result line goes past the test harness's capture, as the gates' do"
     )]
-    fn r290_the_greedy_baseline_at_a_humans_resources_beats_the_ai_at_ai_tutorial_in_at_least_6_of_13_games()
-    {
+    fn r290_r5761000_the_greedy_baseline_at_a_humans_resources_beats_the_ai_at_ai_tutorial_in_the_wins_the_gate_rule_asks()
+     {
         let games = run(Tier::Tutorial);
         assert_eq!(games.len() as i32, TUTORIAL_TIER.tutorial_games);
         let wins = wins_of(games, None);
-        // Written to stdout past the test harness's capture, as the gates write theirs.
+        let needed = greedy_wins_needed();
         let _ = writeln!(
             std::io::stdout(),
-            "[R290 tutorial tier] greedy won {wins} of {} against AI_TUTORIAL; {} needed",
+            "[R290 tutorial tier] greedy won {wins} of {} against AI_TUTORIAL; {needed} needed",
             games.len(),
-            TUTORIAL_TIER.greedy_wins_vs_tutorial
         );
-        assert!(
-            wins >= TUTORIAL_TIER.greedy_wins_vs_tutorial,
-            "not won: {}",
-            not_won(games)
-        );
+        assert!(wins >= needed, "not won: {}", not_won(games));
     }
 
     /// R290 on seeds 1–8 the same greedy wins more games against AI_TUTORIAL than against Easy, by at least 1
@@ -404,8 +401,8 @@ mod r290_the_tutorial_tier_by_play {
     }
 }
 
-/// R2201000: a lesson's game, the AI under AI_TUTORIAL against a human seat under the floored
-/// TUTORIAL_HUMAN who only keeps its hand and ends its turns, dealt as `tier_game` deals game `n`.
+/// R2201000: a lesson's game, the AI under AI_TUTORIAL against a human under the floored TUTORIAL_HUMAN who
+/// only keeps its hand and ends its turns, dealt as `tier_game` deals game `n`.
 fn passive_lesson(n: i32) -> (GameState, i32) {
     let config = tier_game(Tier::Tutorial, n);
     let human = human_seat_of(n);
@@ -464,9 +461,8 @@ fn passive_lesson(n: i32) -> (GameState, i32) {
 mod r2201000_a_lesson_cannot_be_lost {
     use super::*;
 
-    /// The tutorial's games end in the human's win when the human does nothing at all: the AI's 12-card
-    /// deck runs out, and fatigue takes its 20 health before the turn cap. Part 12's "never a draw"
-    /// stands on this (R2201000).
+    /// The tutorial's games end in the human's win when the human does nothing: the AI's 12-card deck runs
+    /// out and fatigue takes its 20 health first. Part 12's "never a draw" stands on this (R2201000).
     #[test]
     fn r2201000_a_floored_human_who_only_ends_turns_beats_the_ai_at_ai_tutorial_by_its_fatigue_before_the_turn_cap()
      {

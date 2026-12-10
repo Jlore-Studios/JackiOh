@@ -1,6 +1,6 @@
-//! Fixture cards for copying the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; R399,
-//! R545–R547), on cards of their shape since the engine never imports the cards crate. Ids are `ct-*`,
-//! indices from 5900, registered on top of the shared fixture catalog by `with_copied_text`.
+//! Fixtures for copying the last Spell's text (docs/classic-sets.md B5 E14; Classic #57 Echo; R399,
+//! R545–R547), shaped as their cards (the engine never imports the cards crate). Ids `ct-*` from 5900,
+//! registered by `with_copied_text`.
 
 use std::sync::LazyLock;
 
@@ -45,37 +45,37 @@ fn any_target() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))]
 }
 
-/// The copier, the Spells it copies and the cards around them.
+/// The copier and the Spells and cards around it.
 pub struct CtDefs {
-    /// Classic #57 Echo's shape: has the last Spell's text; its Radiant face adds Echo 1.
+    /// Classic #57 Echo's shape: has the last Spell's text; Radiant adds Echo 1.
     pub echo: CardDef,
-    /// A Spell that deals {damage} (2, Radiant 4) to a declared unit or hero.
+    /// Deals {damage} (2, Radiant 4) to a declared unit or hero.
     pub bolt: CardDef,
-    /// A Spell with no choices: 1 damage to the enemy hero (Radiant 3).
+    /// No choices: 1 to the enemy hero (Radiant 3).
     pub ping: CardDef,
-    /// A Spell whose script asks for an enemy unit, then deals {damage} (3, Radiant 6) to it.
+    /// Asks for an enemy unit, then deals {damage} (3, Radiant 6) to it.
     pub asker: CardDef,
-    /// An X-cost Spell: X damage to the enemy hero.
+    /// X damage to the enemy hero.
     pub x_bolt: CardDef,
-    /// "Choose one": 2 damage to the enemy hero, or heal your hero 2.
+    /// "Choose one": 2 to the enemy hero, or heal your hero 2.
     pub modal: CardDef,
-    /// A Spell with Echo 1: 1 damage to the enemy hero, twice.
+    /// Echo 1: 1 to the enemy hero, twice.
     pub echo_spell: CardDef,
-    /// Cast on draw: 1 damage to the enemy hero.
+    /// Cast on draw: 1 to the enemy hero.
     pub draw_cast: CardDef,
     /// A Field Spell: never a Spell for the record.
     pub field: CardDef,
-    /// A Spell whose script casts a ping, then deals 5 to the enemy hero: a newer Spell mid-resolution.
+    /// Casts a ping, then deals 5 to the enemy hero: a newer Spell mid-resolution.
     pub caster: CardDef,
-    /// A Spell with a preview and a yellow glow, both reading its declared number.
+    /// Its preview and yellow glow both read its declared number.
     pub glow: CardDef,
-    /// A Trap that counters any play of the opponent's.
+    /// A Trap countering any opponent's play.
     pub counter: CardDef,
-    /// An embiggen Spell: 1 damage to the enemy hero at its base price, 5 at its embiggen price.
+    /// Embiggen: 1 to the enemy hero at base price, 5 embiggened.
     pub bigger: CardDef,
-    /// A plain Unit to target.
+    /// A Unit to target.
     pub dummy: CardDef,
-    /// R3048000: Echo's shape naming a Spell to have while none has been played yet (`ping`).
+    /// R3048000: Echo's shape, with `ping` until a Spell is played.
     pub echo_fallback: CardDef,
 }
 
@@ -144,7 +144,7 @@ fn echo_base() -> Script {
     }
 }
 
-/// R3048000: a copier that has `ct-ping`'s text while no Spell has been played.
+/// R3048000: a copier with `ct-ping`'s text until a Spell is played.
 fn echo_fallback() -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -317,7 +317,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
 
 pub static CT_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| CT.values());
 
-/// Register this file's defs and scripts on top of whatever is registered now.
+/// Registers this file's defs and scripts over the current ones.
 pub fn register_copied_text() {
     let mut defs: CardDefs = registered_catalog().clone();
     for card in CT_DEFS.iter() {
@@ -329,7 +329,7 @@ pub fn register_copied_text() {
     register_scripts(merged);
 }
 
-/// `register_copied_text` for a game just made (its catalog is registered by then).
+/// `register_copied_text` for a just-made game.
 pub fn with_copied_text(state: GameState) -> GameState {
     register_copied_text();
     state

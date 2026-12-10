@@ -1,66 +1,54 @@
 //! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423,
-//! R436, R5262000), a card of the held Felinors vs Humans set (R5235000). (4) Spell, Call to Chaos, Legendary.
-//!   Base:    "One random effect: summon {felinors} random Felinors with Death or Reborn; summon {humans}
-//!            random Humans with an Aura; give enemy Units on the field, in their hand and in their deck
-//!            Fragile; cast {plagiarized} random Plagiarized cards; fill your board with random Radiant
-//!            Felinors and your opponent's with random Humans; fill your board with random Radiant Humans
-//!            and your opponent's with random Felinors; make enemy Units and Field Spells in their hand, deck
-//!            and graveyard GIGA; summon a Radiant Call to Chaos Vending Machine; summon a Felinor Golem and a
-//!            Human Golem; cast a random Call to Chaos."
-//!   Radiant: "Three different random effects, resolved in the order listed: …" (the same ten).
-//!
+//! R436, R5262000, R5235000, R3570005, R3869001, R5700060).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_FVH_EFFECTS`,
-//! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement both players read (R436), the chain cap
-//! counting every edition's casts (R28) and the Radiant's order (R423) are shared by every edition. The
-//! face is passed explicitly, as S+ #142's file does. R5262000 reads the ten entries: the pools are the
-//! non-token cards of every set, held ones included; entry 3 reaches enemy Units only, entry 7 enemy Units
-//! and Field Spells off the field; entry 10 never draws this card (as R3570005). It carries the Call to
-//! Chaos tag, as every edition does, so the `call-to-chaos` pool draws it (R3869001). Its Golems are
-//! FvH #100.1 and #100.2.
+//! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement (R436), the chain cap counting every
+//! edition's casts (R28) and the Radiant's order (R423) are shared. The face is passed explicitly, as S+
+//! #142's file does. R5262000 reads the ten entries: the pools are the non-token cards of every set, held
+//! ones included; entry 3 reaches enemy Units only; entry 10 never draws this card (as R3570005). It carries
+//! the Call to Chaos tag, so the `call-to-chaos` pool draws it (R3869001). Its Golems are FvH #100.1 and
+//! #100.2. R6216003: entry 7 makes enemy Units on the field and in hand GIGA, the field ones growing.
+//! `script_before_6216` and `script_before_5700` roll the tables before #6216 and #5700 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-100";
 
-pub fn script() -> CardScripts {
-    // §8.14: "One random effect".
-    let base = Script {
-        cry: Some(hook(|_ctx| {
+/// R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_FVH_EFFECTS),
+                radiant: Some(radiant),
+                table: Some(table),
             })]
         })),
+        chaos_table: Some(table),
         ..Script::default()
     };
-
-    // §8.14, R423: three different random effects of the ten, resolved in the order the list writes them.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_FVH_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
-// FvH #100 Call to Chaos (Felinors vs. Humans Edition) — SPEC §8.14 row 100, R5262000.
+pub fn script() -> CardScripts {
+    rolling(subsystems::CHAOS_FVH_EFFECTS)
+}
+
+pub fn script_before_6216() -> CardScripts {
+    rolling(subsystems::CHAOS_FVH_EFFECTS_BEFORE_6216)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_FVH_EFFECTS_BEFORE_5700)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{card_def, filler, js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human Unit
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
+    const VANILLA: &str = "core-008";
     /// A sturdy Unit with no tag.
     const BODY: &str = "stand-in (1) 2/9";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
@@ -69,11 +57,8 @@ mod tests {
     const HUMAN_GOLEM: &str = "felinorsvshumans-100-2";
 
     const SEED: &str = "chaos-fvh";
-    /// How many cursors the sweeps of the table walk.
     const SWEEP: u32 = 800;
-    /// How many games the pool sweeps play.
     const GAMES: u32 = 8;
-    /// The printed count of entries 1, 2 and 4.
     const PRINTED_COUNT: i32 = 5;
 
     fn rolled_names(seed: &str, cursor: u32, radiant: bool) -> Vec<&'static str> {
@@ -98,7 +83,7 @@ mod tests {
             .unwrap_or_else(|| panic!("no entry {name}"))
     }
 
-    /// p1 holds this card and a spare Vanilla (which keeps §2.5's auto-end away), with 10 mana.
+    /// p1 holds this card and a spare Vanilla (keeping §2.5's auto-end away), with 10 mana.
     fn side(radiant: bool) -> Value {
         json!({
             "hand": [{ "def": ID, "radiant": radiant }, VANILLA],
@@ -118,7 +103,6 @@ mod tests {
         s
     }
 
-    /// The base face, rolling `entry`.
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {
         chaos_in(SEED, cursor_in(SEED, entry), p1, p2)
     }
@@ -137,23 +121,15 @@ mod tests {
         jackioh_engine::layers::unit_has(s.state(), card, kind)
     }
 
-    /// Whether a card was given `kind` (`granted_keywords`, as S+ #100 Plesiosize's tests read it off the field).
+    /// Whether a card was given `kind` (`granted_keywords`).
     fn granted(card: &CardInstance, kind: KeywordKind) -> bool {
         card.granted_keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// The definitions summoned since setup, in order.
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
-    /// The definitions played since setup but this card, in order.
     fn played_after(s: &Scenario) -> Vec<String> {
         s.events_of("cardPlayed")
             .iter()
@@ -339,7 +315,26 @@ mod tests {
             }
         }
 
-        /// The unit-row summons onto `player`'s side since setup: each one's lane, definition and instance.
+        /// R5262000, R656: the entry casts five, each choice made at random, so no prompt is left open; a
+        /// cast card's own text may cast more.
+        #[test]
+        fn r5262000_r656_entry_plagiarized_casts_5_plagiarized_cards_asking_nothing() {
+            crate::register_all();
+            for n in 0..GAMES {
+                let s = chaos_seeded(&format!("{SEED}-plagiarized-{n}"), "plagiarized");
+                let cast = played_after(&s)
+                    .iter()
+                    .filter(|def_id| card_def(def_id).tags.contains(&Tag::Plagiarized))
+                    .count();
+                assert!(
+                    cast >= PRINTED_COUNT as usize,
+                    "game {n}: {cast} Plagiarized casts"
+                );
+                assert!(s.state().pending.is_none(), "game {n}: every choice is random");
+            }
+        }
+
+        /// The unit-row summons onto `player`'s side since setup: lane, definition and instance.
         fn summons_onto(s: &Scenario, player: PlayerId) -> Vec<(i32, String, String)> {
             s.events()
                 .iter()
@@ -362,11 +357,10 @@ mod tests {
         }
 
         /// R1080, R5262000: every unit zone of each side is filled as the entry resolves, read off the
-        /// summons, since a summoned card's own Aura may clear a side once it stands (an exiling Aura).
-        /// R3546000: a GIGA covers the zone beside its own, and one drawn for the last zone fits nowhere
-        /// there, so its summon fails and that zone alone may stay open.
+        /// summons, since a summoned card's own Aura may clear a side. R3546000: a GIGA covers the zone beside
+        /// its own, so one drawn for the last zone fails and that zone alone may stay open.
         fn fills(entry: &str, own: Tag, theirs: Tag) {
-            // Whether each side's last zone took a summon in some game: the GIGA case is rare, never the rule.
+            // Whether each side's last zone took a summon in some game (the GIGA case is rare).
             let mut last_filled = [false; 2];
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-{entry}-{n}"), entry);
@@ -414,51 +408,239 @@ mod tests {
         }
 
         #[test]
-        fn r5262000_r3546002_entry_giga_makes_enemy_units_and_field_spells_off_the_field_giga() {
+        fn r6216003_entry_giga_makes_enemy_units_on_the_field_and_in_hand_giga_the_field_ones_growing() {
             let s = chaos(
                 "giga",
                 side(false),
                 json!({
                     "hand": [VANILLA, FIELD_SPELL, STOCKPILE],
-                    "field": [BODY],
-                    "library": [VANILLA, STOCKPILE, STOCKPILE],
+                    "field": [{ "def": BODY, "lane": 2 }, { "def": VANILLA, "lane": 3 }],
+                    "library": [VANILLA, VANILLA],
                     "graveyard": [VANILLA],
                 }),
             );
-            let mut reached: Vec<CardInstance> = s
+            let giga = |s: &Scenario, card: &CardInstance| {
+                card_keywords(s.state(), card)
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Giga)
+            };
+            let body = s.unit_at(P2, 2);
+            assert!(body.giga == Some(true), "it grows where it stands (R5359000)");
+            let bounced: Vec<CardInstance> = s
                 .hand(P2)
                 .into_iter()
-                .filter(|card| card.def_id == VANILLA || card.def_id == FIELD_SPELL)
+                .filter(|card| card.def_id == VANILLA)
                 .collect();
-            reached.extend(
-                s.pile(P2, "library")
-                    .into_iter()
-                    .filter(|card| card.def_id == VANILLA),
+            assert_eq!(
+                bounced.len(),
+                2,
+                "the Vanilla it covers is still Bounced (R5359001)"
             );
-            reached.extend(
-                s.pile(P2, "graveyard")
-                    .into_iter()
-                    .filter(|card| card.def_id == VANILLA),
+            let held: Vec<String> = s
+                .hand(P2)
+                .into_iter()
+                .filter(|card| giga(&s, card))
+                .map(|card| card.def_id)
+                .collect();
+            // The Bounced Vanilla left the field, so it is back in hand a fresh card, without the GIGA it gained there.
+            assert_eq!(
+                held,
+                vec![VANILLA.to_string()],
+                "in hand, Units only, and the Vanilla held there from the start"
             );
-            assert_eq!(reached.len(), 4);
-            for card in nonempty(reached, "an enemy Unit or Field Spell card") {
+            let mut elsewhere = s.pile(P2, "library");
+            elsewhere.extend(s.pile(P2, "graveyard"));
+            for card in nonempty(elsewhere, "an enemy card in deck or graveyard") {
                 assert!(
-                    granted(&card, KeywordKind::Giga),
+                    !giga(&s, &card),
+                    "no deck or graveyard card: {} {:?}",
+                    card.def_id,
+                    card.zone
+                );
+            }
+            assert!(
+                s.hand(P1).iter().all(|card| !giga(&s, card)),
+                "the caster's are not"
+            );
+            assert!(
+                !s.state().players[P2]
+                    .mods
+                    .iter()
+                    .any(|held| held.kind == ModifierKind::GigaUnitsAndFieldSpells),
+                "nothing lasts"
+            );
+        }
+
+        #[test]
+        fn r767000_r5700060_the_script_kept_before_issue_6216_makes_every_enemy_unit_and_field_spell_giga_for_the_rest_of_the_game()
+         {
+            crate::under_kept(ID, script_before_6216(), r5700060_lasting_giga);
+        }
+
+        /// R5700060: entry 7 as it stood before #6216, a lasting GIGA.
+        fn r5700060_lasting_giga() {
+            let mut s = chaos(
+                "giga",
+                side(false),
+                json!({
+                    "hand": [VANILLA, FIELD_SPELL, STOCKPILE],
+                    "field": [{ "def": BODY, "lane": 2 }, { "def": VANILLA, "lane": 3 }],
+                    "library": [VANILLA, VANILLA],
+                    "graveyard": [VANILLA],
+                }),
+            );
+            let giga = |s: &Scenario, card: &CardInstance| {
+                card_keywords(s.state(), card)
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Giga)
+            };
+            let body = s.unit_at(P2, 2);
+            assert!(body.giga == Some(true), "it grows where it stands (R5359000)");
+            let bounced = s
+                .hand(P2)
+                .into_iter()
+                .filter(|card| card.def_id == VANILLA)
+                .count();
+            assert_eq!(bounced, 2, "the Vanilla it covers is Bounced (R5359001)");
+            let mut held: Vec<CardInstance> = s.hand(P2);
+            held.extend(s.pile(P2, "library"));
+            held.extend(s.pile(P2, "graveyard"));
+            for card in nonempty(held, "an enemy card off the field") {
+                assert_eq!(
+                    giga(&s, &card),
+                    card.def_id != STOCKPILE,
                     "{} {:?}",
                     card.def_id,
                     card.zone
                 );
             }
             assert!(
-                !granted(&s.unit_at(P2, 1), KeywordKind::Giga),
-                "the field's are not"
+                s.hand(P1).iter().all(|card| !giga(&s, card)),
+                "the caster's are not"
             );
-            let spell = s
+            let badge = &s.view(P2).you.modifiers;
+            assert!(
+                js(badge)
+                    .to_string()
+                    .contains("Your Units and Field Spells are GIGA")
+            );
+            s.end_turn();
+            let drawn = s
                 .hand(P2)
                 .into_iter()
-                .find(|card| card.def_id == STOCKPILE)
-                .expect("their Spell");
-            assert!(!granted(&spell, KeywordKind::Giga), "a Spell is neither");
+                .filter(|card| card.def_id == VANILLA)
+                .count();
+            assert_eq!(drawn, bounced + 1);
+            s.play(VANILLA, json!({ "zone": 4 }));
+            let played: Vec<&CardInstance> = s
+                .state()
+                .players
+                .p2
+                .units
+                .iter()
+                .flatten()
+                .flatten()
+                .filter(|card| card.def_id == VANILLA)
+                .collect();
+            assert!(
+                !played.is_empty() && played.iter().all(|card| card.giga == Some(true)),
+                "a later one enters GIGA"
+            );
+        }
+
+        #[test]
+        fn r5700061_entry_giga_grows_no_top_it_cannot_reach_nor_one_that_would_bounce_such_a_unit() {
+            const IMMUNE: &str = "stand-in (1) 2/3 Immune to Spells";
+            let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [
+                    { "def": IMMUNE, "lane": 1 },
+                    { "def": BODY, "lane": 2 },
+                    { "def": VANILLA, "lane": 3 },
+                ] }),
+            );
+            let immune = s.unit_at(P2, 1);
+            assert!(
+                immune.def_id == IMMUNE && immune.giga != Some(true),
+                "an immune top stays its size"
+            );
+            assert!(
+                s.unit_at(P2, 2).giga == Some(true),
+                "a top clear of it still grows (R5700060)"
+            );
+            assert!(
+                s.hand(P2).iter().any(|card| card.def_id == VANILLA),
+                "and Bounces what it covers"
+            );
+            let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [{ "def": BODY, "lane": 2 }, { "def": IMMUNE, "lane": 3 }] }),
+            );
+            assert!(
+                s.unit_at(P2, 2).giga != Some(true),
+                "its growth would Bounce the immune Unit"
+            );
+            assert_eq!(s.unit_at(P2, 3).def_id, IMMUNE, "which stays where it stands");
+            assert!(s.hand(P2).iter().all(|card| card.def_id != IMMUNE));
+        }
+
+        #[test]
+        fn r767000_r5700060_the_kept_script_grants_giga_off_the_field_and_a_vending_machine_of_durability_3()
+        {
+            crate::under_kept(ID, script_before_5700(), || {
+                let s = chaos(
+                    "giga",
+                    side(false),
+                    json!({
+                        "hand": [VANILLA, FIELD_SPELL, STOCKPILE],
+                        "field": [BODY],
+                        "library": [VANILLA, STOCKPILE, STOCKPILE],
+                        "graveyard": [VANILLA],
+                    }),
+                );
+                let mut reached: Vec<CardInstance> = s
+                    .hand(P2)
+                    .into_iter()
+                    .filter(|card| card.def_id == VANILLA || card.def_id == FIELD_SPELL)
+                    .collect();
+                reached.extend(
+                    s.pile(P2, "library")
+                        .into_iter()
+                        .filter(|card| card.def_id == VANILLA),
+                );
+                reached.extend(
+                    s.pile(P2, "graveyard")
+                        .into_iter()
+                        .filter(|card| card.def_id == VANILLA),
+                );
+                assert_eq!(reached.len(), 4);
+                for card in nonempty(reached, "an enemy Unit or Field Spell card") {
+                    assert!(
+                        granted(&card, KeywordKind::Giga),
+                        "{} {:?}",
+                        card.def_id,
+                        card.zone
+                    );
+                }
+                assert!(
+                    !granted(&s.unit_at(P2, 1), KeywordKind::Giga),
+                    "the field's are not"
+                );
+                let spell = s
+                    .hand(P2)
+                    .into_iter()
+                    .find(|card| card.def_id == STOCKPILE)
+                    .expect("their Spell");
+                assert!(!granted(&spell, KeywordKind::Giga), "a Spell is neither");
+                let s = chaos("vendingMachine", side(false), json!({ "hand": [VANILLA] }));
+                let machine = s.backrow(P1, 1).expect("the Vending Machine");
+                assert_eq!(
+                    subsystems::activate::durability_left(s.state(), &machine),
+                    Some(3)
+                );
+            });
         }
 
         #[test]
@@ -477,6 +659,12 @@ mod tests {
             assert!(s.card(machine.as_str()).radiant);
             assert_eq!(s.card(machine.as_str()).controller, P1);
             s.expect_in_zone(machine.as_str(), "field");
+            let machine = s.card(machine.as_str()).clone();
+            assert_eq!(
+                subsystems::activate::durability_left(s.state(), &machine),
+                Some(2),
+                "R5700060"
+            );
         }
 
         #[test]
@@ -535,6 +723,12 @@ mod tests {
                 assert!(has(&s, &card, KeywordKind::Fragile), "{}", card.def_id);
             }
             assert!(summoned(&s).iter().any(|id| id == VENDING_MACHINE));
+            let machine = s.backrow(P1, 1).expect("the Vending Machine");
+            assert_eq!(
+                subsystems::activate::durability_left(s.state(), &machine),
+                Some(2),
+                "R5700060"
+            );
             assert_eq!(s.unit_at(P1, 1).def_id, FELINOR_GOLEM);
             assert_eq!(s.unit_at(P1, 2).def_id, HUMAN_GOLEM);
             let order: Vec<&str> = subsystems::CHAOS_FVH_EFFECTS
@@ -552,9 +746,7 @@ mod tests {
             }
         }
 
-        /// The most actions one play's prompts may take before the test gives up on it.
         const ANSWER_BOUND: usize = 200;
-        /// How many seeded Radiant plays the loop sweep makes.
         const LOOP_GAMES: u32 = 20;
 
         #[test]

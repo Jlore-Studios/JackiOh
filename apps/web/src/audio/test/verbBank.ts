@@ -1,9 +1,7 @@
-// #5190: the spell verbs' effects in card-audio.json5 (its head comment holds the table), as data for
-// the tests. The card parts (#5187) name these effects from their cards; voice-lines.test.ts keeps its own
-// UNUSED_VERB_EFFECTS list of those not yet named, checked against this table. Test support only: the client
-// reads the bank.
+// #5190: the spell verbs' effects in card-audio.json5, as test data. Card parts (#5187) name them;
+// voice-lines.test.ts's UNUSED_VERB_EFFECTS is checked against this table. The client reads the bank.
 
-import type { SfxElement } from "../types.ts";
+import type { HookEffect, SfxElement } from "../types.ts";
 
 export type VerbRow = { windUp: string; release: string; tail: string };
 
@@ -51,3 +49,14 @@ export const VERB_ROWS: Record<string, VerbRow> = {
 export const VERB_BANK_EFFECTS: ReadonlySet<string> = new Set(
   Object.values(VERB_ROWS).flatMap((row) => [row.windUp, row.release, row.tail]),
 );
+
+/**
+ * R3399004, R5193000: the signature a Classic+ signature's play or cast names: its effect, or the one name
+ * of a list that no verb row uses; null for none, or for a list with two or none of its own.
+ */
+export function signatureOf(effect: HookEffect | undefined): string | null {
+  if (effect === undefined) return null;
+  if (typeof effect === "string") return effect;
+  const own = effect.filter((name) => !VERB_BANK_EFFECTS.has(name));
+  return own.length === 1 ? (own[0] ?? null) : null;
+}

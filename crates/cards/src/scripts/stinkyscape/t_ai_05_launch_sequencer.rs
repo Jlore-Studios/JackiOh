@@ -1,19 +1,14 @@
-//! S T-AI-5 Launch Sequencer (SPEC §7, §8.10 row T-AI-5; §2.4, R482, R1852006, R1881003): (1) Spell, AI,
-//! Token (no printed rarity), an AI generated token of the Stinkyscape set, built by S21.
-//!   Base:    "Your Starship launch costs (1). Draw 1."
-//!   Radiant: "Your Starship launch costs (0). Draw 2."
-//! Engine: `starship_launch_costs` (R1852006): its caster's next launch by the Activate costs (1) in place
-//!   of `STARSHIP_LAUNCH_COST` (4), a public badge the launch spends; with no Starship yet, the price waits for the next launch
-//!   (R1881003). Then a draw (§2.4). Radiant: (0), and draw 2. Declares no numbers (R482).
+//! S T-AI-5 Launch Sequencer (SPEC §7, §8.10 row T-AI-5; §2.4, R482, R1852006, R1881003).
+//! `starship_launch_costs` (R1852006): its caster's next launch by the Activate costs (1) instead of
+//! `STARSHIP_LAUNCH_COST`, a public badge the launch spends; with no Starship yet the price waits (R1881003).
+//! Then a draw (§2.4). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-05";
 
-/// R1852006's "(1)" and "(0)": what the next launch costs, base and Radiant.
 const LAUNCH_COST: i32 = 1;
 const RADIANT_LAUNCH_COST: i32 = 0;
-/// "Draw 1", "Draw 2".
 const DRAWS: i32 = 1;
 const RADIANT_DRAWS: i32 = 2;
 
@@ -36,18 +31,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-5 Launch Sequencer — SPEC §8.10 row T-AI-5, BUILD M12 row S T-AI-5 (R1881003).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SEQUENCER: &str = "stinkyscape-t-ai-05";
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -75,8 +63,6 @@ mod tests {
         assert_eq!(s.hand(P1).len(), 3, "the filler and two draws");
     }
 
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce
-    const HIT_JOB: &str = "core-016"; // Hit Job: "Destroy a Unit."
     const COMMANDER: &str = "stinkyscape-137"; // Starfleet Commander: Cry: launches your Dormant Starship free.
 
     #[test]

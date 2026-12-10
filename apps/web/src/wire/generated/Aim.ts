@@ -2,7 +2,7 @@
 import type { AimEnd } from "./AimEnd";
 
 /**
- * One aim: where it starts and what it is over now. `target` is null while the aim is over
- * nothing it may land on, so the opponent sees what is being aimed with and not yet at what.
+ * One aim: where it starts and what it is over now. `target` is null while over nothing it may land on,
+ * so the opponent sees what is aimed with, not yet at what.
  */
 export type Aim = { source: AimEnd, target: AimEnd | null, };

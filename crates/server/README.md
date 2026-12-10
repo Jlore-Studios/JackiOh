@@ -146,7 +146,7 @@ placeholders (`app::load_server_env`).
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
 | `CATALOG_VERSION` | no | the server always serves the version compiled into the binary (`cargo jackioh catalog-version`); a different value only logs a warning, so a stale host value never stops a deploy (R105, R388, #488) |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` |
-| `SUPABASE_JWT_SECRET` | no | the HS256 fallback; discouraged |
+| `SUPABASE_JWT_SECRET` | no | ≥ 32 characters; the HS256 secret the project signs sign-in tokens with, preferred over the key set's public keys because HMAC holds if every elliptic curve and RSA is broken (#5714, #5724). Whoever holds it can sign in as anyone: a Worker secret only |
 | `PORT` | no | default 8787 |
 | `PUBLIC_ORIGINS` | no | allowed browser origins, for CORS and the WebSocket `Origin` check (R162) |
 | `NODE_ENV` | no | `development`, `test` or `production`; `E2E` with `production` is refused |
@@ -174,7 +174,7 @@ placeholders (`app::load_server_env`).
 Every response is JSON; errors are `{ "error": { "code", "message", "details"? } }` with the codes
 of `ApiErrorCode` (`api/http.rs`). Each route declares its auth level in `app.rs`'s `ROUTES`: `None`
 (open), `User` (a verified token and a profile of any status: the code screen) or `Active` (also
-`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404; a body over
+`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404, and so is a path whose parameter decodes to text holding a NUL (U+0000), which names no route (R5160000); a body over
 `API_MAX_BODY_BYTES` (131,072 bytes, the account statistics cap, R1142000) or not a JSON object is 400. Every route counts against §9.8's per-account rate limit,
 `API_REQUESTS_PER_MINUTE` a minute (R109), keyed on the caller's profile or, for a request that names
 none, its address hash (R157); a refusal is 429 `rate_limited` with its wait (R192) and is logged as
@@ -203,7 +203,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `POST` | `/api/codes/redeem` | user | §9.4's six-step redemption; first 403 `consent_owed` for an account owing the age check or the terms, costing no attempt (R757000, R757001). The activation grants the starter cards (R111) and pays the newest set's track its first level (R1310000) |
 | `GET` | `/api/codes/status` | user | whether redemption is paused, and the caller's attempts left (R192) |
 | `GET` | `/api/collection` | active | the cards owned (a card cleared to 0 is not sent); there is no write route but the dev tools' |
-| `GET`, `POST` | `/api/packs`, `/api/packs/buy`, `/api/packs/open` | active | the caller's pity counters and their thresholds, one roll's odds of a slot, of the floored slot and of a duplicate's cosmetic, the fallback included (R1339000), and of a duplicate's global roll, `odds.globalCosmetic` (its `chance` and its `tiers` floored at Epic, R1661001), and `odds.levelSkip`, the chance a duplicate's out-of-order pull is taken where one is open (R3015003), and the unopened packs held; buy `{ pack }` (a shipped set's name or `global`) for `PACK_PRICE_JLORE`, 409 when the wallet cannot cover it; open one, 409 when none of that kind is held: its slots (a duplicate's out-of-order pull with `below`, the levels it grants beneath it, R3015003), the pity counters after it, the packs left and `bars`, each token bar's points `before` and `after`, `size` and `pays` with the cosmetic cycle's steps it paid (`cosmeticPaid`, R1305000, R1305001), the size of each step the cosmetic bar crossed (`cosmeticSizes`, the cosmetic bar's `size` the step it rests on, R2728000) and the points each slot added to each bar (`slotPoints`, every slot's its rolled rarity's, R1953000, R1999000) (R1301001–R1301003, R1339000–R1339002, R1661001) |
+| `GET`, `POST` | `/api/packs`, `/api/packs/buy`, `/api/packs/open` | active | the caller's pity counters and their thresholds, one roll's odds of a slot, of the floored slot and of a duplicate's cosmetic, the fallback included (R1339000), and of a duplicate's global roll, `odds.globalCosmetic` (its `chance` and its `tiers` floored at Epic, R1661001), and `odds.levelSkip`, the chance a duplicate's out-of-order pull is taken where one is open (R3015003), and the unopened packs held; buy `{ pack, count? }` (a shipped set's name or `global`; `count` 1 to `PACKS_BUY_MAX`, 1 when left out, else 400) in one spend: one Jlore row debiting `count` × `PACK_PRICE_JLORE` and one inventory row per pack, 409 when the wallet cannot cover the whole spend, which then writes nothing (R5817000); open one, 409 when none of that kind is held: its slots (a duplicate's out-of-order pull with `below`, the levels it grants beneath it, R3015003), the pity counters after it, the packs left and `bars`, each token bar's points `before` and `after`, `size` and `pays` with the cosmetic cycle's steps it paid (`cosmeticPaid`, R1305000, R1305001), the size of each step the cosmetic bar crossed (`cosmeticSizes`, the cosmetic bar's `size` the step it rests on, R2728000) and the points each slot added to each bar (`slotPoints`, every slot's its rolled rarity's, R1953000, R1999000) (R1301001–R1301003, R1339000–R1339002, R1661001) |
 | `POST` | `/api/packs/open-all` | active | Open all: `{ pack, count }`, `count` packs of one kind (1 to `PACKS_OPEN_ALL_MAX`, else 400) in one spend, with an optional `Idempotency-Key` kept under its own route, in the account's turn: under the account's economy lock the records are read once and each pack rolls from a fresh server seed on what the one before it left, as that many opens would, then every grant is written in one statement per holding (inventory, collection quantities and rows, cosmetics, counters), each opening's own ledger rows with its log as `ref`; answers `{ openings }`, each what `POST /api/packs/open` answers, in order. Fewer held than asked is 409 `conflict` and writes nothing; so is any call while the economy is off (R3212000) |
 | `GET` | `/api/tokens` | active | both token bars' points and sizes, the cosmetic bar's the size of the step it stands at, the cosmetic cycle's next step and the tokens held, a Legendary token among them (§14.5; R1305000, R1305001, R1305004, R2728000) |
 | `POST` | `/api/tokens/redeem-card` | active | `{ cardId }`: a card token unlocks one chosen unowned card of a set that ships, 409 for a choice it cannot pay for, answering the tokens after it (R1305002) |
@@ -250,7 +250,8 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | `GET`, `POST` | `/api/matches/:matchId/rematch` | active | rematch offers (R672), which swap the finished match's seats: its P2 takes P1 (R1989000); 409 `update_required` for a match played on another catalog version (R1638000); an offer past `REMATCH_OFFER_TTL_MS` of the match's end lapses silently, recording nothing (R2685000); the made game's id is answered only once both seats are flagged in it, and the create outlives its request (R5296000) |
 | `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
 | `GET`, `PUT` | `/api/tutorial`, `/api/settings` | active | the account's tutorial progress (R320) and settings (R633, R634), merged; friends may always watch, so the settings carry no watching switch (R2615000); a `cosmetics` group's six picks must each be of its kind, or the write is 400 `bad_request` (R1834001); a pick the account does not own is left out of the write, keeping the stored one (R4403000) |
-| `GET` | `/api/stats/cards`, `/api/stats/cards/:id`, `/api/stats/players` | none | public card and player statistics, a player's with their `profileId` and `username` (R654, R1436); each card over its own window, through the engine's `windowed_card_stats` (R1367000); every window and history is cut from one snapshot of every patch's totals, kept `CARD_STATS_CACHE_TTL_SECONDS` (six hours, R5274000) and loaded once, while a browser may reuse an answer `CARD_STATS_MAX_AGE_SECONDS` (five minutes), and a patch the server does not ship reads only its own totals and is never kept (R3067000); the snapshot is kept from when its load finished, and once figures are held a read past their time answers with them while one refresh runs beside it (R5245000); anyone's `?mode=all` read of the cards, while the server holds none of its figures (after a boot), answers the answer the last load kept in `stats_answers` under this catalog version at once, and starts one refresh beside it when the totals' generation moved or the build changed since (R5364000); anyone but a dev account reads the newest patches alone, a patch past them 403 `patch_dev_only` and the patch list and the drill-down's history cut to them, and a dev account's answer, told by its token, is `private, no-store` (R4677000); both card routes take `face=all\|normal\|radiant`, All when missing, reading one face against its own field and band, and the drill-down answers the card's Normal and Radiant figures and their gap at its `patch=`, past the caller's patches 403 `patch_dev_only` (R4673000, R4673001); the drill-down answers `variants`, the card's choices by kind (`mode`, `x`, `embiggen`), each row's share, adjusted rate, range and tier read against a field of every card's choices on that face and patch (R4676000); and `outputs`, each card it made or offered, read against its other outputs, with `offered` and `pickRate` for a pick (R4679000); and `rolled`, each outcome its plays rolled by kind (`effect`, `coin`, `die`), its `expected` share beside its `share`, read against its other outcomes (R4707001) |
+| `POST` | `/api/runs/finished` | active | R6027000: a finished Dungeon run or Infinite Assault attempt, `{ mode, floor, won, catalog }` (`mode` is `dungeon` or `assault`; `floor` 0 to `RUN_MAP_ROWS` for a Dungeon run, 1 to `ASSAULT_LEVELS` for an attempt); 204 once the day's `run_daily` row holds one more. No account, deck, seed or time is kept. A floor out of range or a malformed body is 400, a catalog version not the server's is 409 `update_required`. The client sends it only while its social socket is live, so the counts are a floor |
+| `GET` | `/api/stats/cards`, `/api/stats/cards/:id`, `/api/stats/players` | none | public card and player statistics, a player's with their `profileId` and `username` (R654, R1436); each card over its own window, through the engine's `windowed_card_stats` (R1367000); every window and history is cut from one snapshot of every patch's totals, kept `CARD_STATS_CACHE_TTL_SECONDS` (six hours, R5274000) and loaded once, while a browser may reuse an answer `CARD_STATS_MAX_AGE_SECONDS` (five minutes), and a patch the server does not ship reads only its own totals and is never kept (R3067000); the snapshot is kept from when its load finished, and once figures are held a read past their time answers with them while one refresh runs beside it (R5245000); anyone's `?mode=all` read of the cards, while the server holds none of its figures (after a boot), answers the answer the last load kept in `stats_answers` under this catalog version at once, and starts one refresh beside it when the totals' generation moved or the build changed since (R5364000); anyone but a dev account reads the newest patches alone, a patch past them 403 `patch_dev_only` and the patch list and the drill-down's history cut to them, and a dev account's answer, told by its token, is `private, no-store` (R4677000); `/api/stats/cards`'s `cost=x` lists the X-cost cards, which no number lists (R5694000), and each card and Created row carries `traits`, its text's (`card_traits`) and the Extended stats sections the drill-down would show it on that face and patch, Choices, Outputs with a relevant row and Outcomes (R5694001); both card routes take `face=all\|normal\|radiant`, All when missing, reading one face against its own field and band, and the drill-down answers the card's Normal and Radiant figures and their gap at its `patch=`, past the caller's patches 403 `patch_dev_only` (R4673000, R4673001); the drill-down answers `variants`, the card's choices by kind (`mode`, `x`, `embiggen`), each row's share, adjusted rate, range and tier read against the card's other choices of its kind, in a field of every card's choices on that face and patch (R4676000, R5695000); and `outputs`, each card it made or offered, read against its other outputs, with `offered` and `pickRate` for a pick (R4679000) and `relevant`, whether Relevant only shows it (R5697000); and `rolled`, each outcome its plays rolled by kind (`effect`, `coin`, `die`), its `expected` share beside its `share`, read against its other outcomes (R4707001), with `relevant` (the card's own, not an edition its Recursion cast) and a Call to Chaos entry's `group` and `unique` number (R5698000) |
 | `GET` | `/api/stats/loading` | none | what the card statistics' kept snapshot's load is doing, for `/stats`' progress bar: `loading`, its `step` of `steps`, `elapsedMs`, and `expectedMs`, how long the last load took (null before one has finished since the server started), and `loadedAgoMs`, how long ago the kept snapshot finished loading (null before the first load since the server started; R5481000); it never waits on a load, the load runs on a task of its own so a read that gives up leaves it to finish, and no cache keeps it (`Cache-Control: no-store`, R5186000) |
 | `GET` | `/api/stats/play-rates` | none | each card's play rate, the share of the human seats of every live game that played it, for cards `PLAY_RATES_MIN_GAMES` seats held; kept `PLAY_RATES_REFRESH_SECONDS` (R1583000); each load keeps its answer in `stats_answers`, which a server holding no play rates answers at once, refreshing beside it when the totals moved (R5364000) |
 | `GET` | `/api/stats/games` | none | the patch's game figures (the first seat's wins with their interval, the endings, the turns, R1256000's counts) over the window every card shares, under R654's gate, split by both seats' pilots, through the engine's `windowed_game_figures`; kept and cached as the cards', and a patch past the caller's 403 `patch_dev_only` as there (R1994000, R4677000); anyone's `?mode=all` read is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
@@ -553,7 +554,7 @@ Each signed-in tab holds one socket at `/ws/social` (`social::live`, R3214000), 
 what changed instead of the tab polling `GET /api/social` every `SOCIAL_POLL_MS` and an open conversation every
 `CHAT_POLL_MS`; the tab polls only while it is down, and older tabs poll as before. It signs in as `/ws/match`
 does (the subprotocol, R1379000; one request against the account's budget, 4429 past it, R2478000; §9.4's gate,
-4403), with every refusal one `error forbidden` frame and a close. It is sent seven frames, each only what its own
+4403), with every refusal one `error forbidden` frame and a close. It is sent eight frames, each only what its own
 account may read:
 
 - `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread}`: exactly what that account's `GET
@@ -570,6 +571,8 @@ account may read:
   feed keeps a `lobbyInvite` row of it too;
 - `lobbyInviteGone {code}`: a lobby whose invite the account holds closed or started (R5476000), so the tab
   drops the invite's toast, bell and inbox row;
+- `notificationGone {kind, subject}`: a `friendRequest` or `dailyChallenge` its sender canceled (R5535000), or a `replayShared` its sharer took back (R5604000), so
+  the tab drops a held toast of that kind and subject; a `social` frame follows it;
 - `notification {notification}`: a row of its notification feed, as `GET /api/notifications` lists it, as it is
   written (R4039000), with a `social` frame after it.
 
@@ -582,8 +585,10 @@ blocker, and to the blocked with a `social` to both only when the block ended a 
 challenge between them, so a blocked stranger is told nothing) and an unblock (`friends` to the blocker); a feed
 row written (`notification` and `social` to its recipient) and a read of the feed marked (`social` to the reader);
 a lobby closed or its game started (`lobbyInviteGone` and a new-count `social` to every invited friend who is
-not a member, R5476000). An account with no social socket costs no read; a read that fails is logged as
-`social.live.read_failed` and dropped.
+not a member, R5476000); a friend request or a daily challenge its sender canceled (`notificationGone` and then
+a new-count `social` to its recipient, R5535000), and a replay share its sharer took back (the same two frames,
+R5604000). An account with no social socket costs no read; a read that
+fails is logged as `social.live.read_failed` and dropped.
 
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered
@@ -620,7 +625,10 @@ totals each record is folded into as it is written (migration 0041: `record_tota
 counting a record file is read with, so a report is what the records gave. A card's tallies are
 `card_tallies`' integer columns (migration 0106, R5366000), which a fold adds its counts to in one upsert and
 reads none of back; `card_totals` keeps the drill-down's turn and co-played counts, which a fold still reads,
-adds to and writes back. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
+adds to and writes back. Once a version falls before the run the snapshot keeps as filed, the retention loop
+rolls its card rows up (`Tx::stats_totals_roll_up`, migration 0107, R5368000): each into one `card_rollups` row
+per play version, filed under its first version, and into a `card_thin_tallies` row of its breakdowns, and then
+deletes them. `Tx::stats_totals_load` reads `card_tallies` as one stream, each row's columns
 straight into its `CardStats` as it arrives (and, with `drills`, `card_totals`' counts of the same key beside
 them), and the parts most cards leave empty (their swing tallies, choices and faces' drills) are the engine's `Sparse`,
 one pointer while empty: every patch's totals, which the public routes keep (`kept_snapshot`), came to
@@ -635,7 +643,8 @@ rates keep one total per card and key. Only the play versions' table and the Hal
 older totals, so only they make the read that goes over every version's rows, and only when asked
 (R5174000). The snapshot every other figure reads, the win-rate snapshot each match starts with among them,
 names its patches (`CardRows::patches`) and reads their rows alone, through the primary key, since the
-gather lane files a version's worth of rows into both databases for every version main ships. `stats-import` writes and
+gather lane files a version's worth of rows into both databases for every version main ships. Each read of the
+totals builds its `where` from the filters it was given, a statement per shape (`StatsFilters`, R5369000). `stats-import` writes and
 folds `STATS_FOLD_BATCH_RECORDS` (500) records to a transaction. A record written before migration
 0041 is not folded until the retention loop folds it at boot or `stats-fold` does (R1044000). Once
 folded, a record's detail is emptied `GAME_RECORD_RAW_RETENTION_DAYS` (7) after it was written by the
@@ -687,7 +696,16 @@ it is cut from, answers the row kept under its catalog version at once (`Tx::sta
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
 again. With no row it waits for a load, as before. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
-(`Tx::stats_answers_clear`). The bot pool's refresh at boot (R3049002) still loads the snapshot once.
+(`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
+`win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
+(`api::stats::kept_win_rates`) and never loads the snapshot, so a boot reads no card total for it. With no row
+for the catalog it deals leaning on nothing, looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals
+those bots again once a load has kept one (R6004000). A match start reads the same row
+(`api::stats::match_win_rates`): the queue's sweep, a room join, a series game and `registry::prepare_match`
+take the game's snapshot (R3049000) from it and never from the snapshot of the statistics, so no match start
+loads a card total or waits on a load; with no row for the catalog the game starts on the empty table
+(R6004001). So nothing but a statistics read (`/stats`, a deploy's `check-stats`) and Fetch live loads the
+snapshot.
 
 `stats-cards` takes `--source=live|dev|all` (live unless told otherwise), `--mode=bo1|bo3|random`,
 `--patch=<version>`, `--pilot=human|ai|unified`, `--card=<id>` and `--json`. With no `--pilot` it
@@ -770,7 +788,7 @@ fold refuses an action the log holds, the match goes on as before (a rebuild kee
 folded to, a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
 alert `bug.found` and, with `CREATE_ISSUES_TOKEN` set, files one GitHub issue for the night bot
 per failure signature (`bug_reports::Signature`: where it was found, the build, the catalog and
-the first refused action's type), titled `Patch v0.3.Y: match <first id> … (<signature>)` and
+the first refused action's type), titled `Patch: match <first id> … (<signature>)` and
 labeled `BUG_REPORT_LABELS` (`patch`, `bot:build`, `difficulty:hard`, `priority:high`). A later
 match with the signature is added to that issue's body, once per match per process, up to
 `BUG_REPORT_LISTED_MATCHES`; a process opens at most `BUG_REPORTS_PER_WINDOW` issues in
@@ -789,9 +807,10 @@ a collaborator (bot/README.md, Who may do what), so the token is made on such an
 fine-grained personal access token for this repository with Issues read and write, set on each
 Worker as the secret `CREATE_ISSUES_TOKEN` (`wrangler secret put`, apps/edge/README.md). At boot
 the server asks GitHub to open an issue with no title, which GitHub refuses as unprocessable when the token may open issues and as forbidden when it
-may not, so nothing is filed; `GET /api/catalog` then reports the answer in `x-bug-reports` (`off`,
-`checking`, `ready`, `refused` or `unreachable`), which the live check after a deploy prints once
-it is live, and a refusal is logged as the alert `bug.reports.refused` with GitHub's message.
+may not, so nothing is filed. A success is logged as `bug.reports.ready` and a refusal as the alert
+`bug.reports.refused` with GitHub's message; an unreachable GitHub is logged as
+`bug.reports.unreachable`. Nothing else reports the token's health: `GET /api/catalog` sends only
+`x-deployed-commit`, so a public answer never says whether the token works.
 
 To read a reported match, export it (Supabase's SQL editor; the log holds both hands, so it stays
 out of the issue):
@@ -865,7 +884,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
 `matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `challenges.sweeper`, `daily.sweeper` and the retention
-purge's eleven, `game_records.fold`, `game_records.refile`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
+purge's twelve, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `chat.purge`, `duos.logs.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
 email's `message` field holds the error. A reaper pass in which any match would not reap counts as failed,
@@ -948,13 +967,17 @@ nobody), `friendRequest`, `friendAccepted` (an accept and a mutual request), `lo
 row replaces its recipient's unread row of the same kind, actor and subject (`Tx::notifications_add`), each
 account keeps its newest `NOTIFICATIONS_KEEP`, and the sweep deletes rows older than `NOTIFICATIONS_KEEP_DAYS`
 (`notifications_purge`). R4233000 (issue #4233): a row counts as seen once its owner opens or answers what it is
-about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read inside the
-read's own transaction (`daily::games::game_json`, `expired_json`); accepting or declining a daily challenge or a
+about. Reading a daily board (or acting there) marks that game's `dailyMove`/`dailyEnded` rows read, and the
+accepted `dailyAnswered` row whose payload `matchId` is the game (R5638000), inside the
+read's own transaction (`Tx::notifications_mark_game`, in `daily::games::game_json` and `expired_json`); accepting or declining a daily challenge or a
 friend request, entering a lobby and a friend's read of a shared replay each mark that subject's row read after
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
 written already read (`Notice::read`) but still listed. `Tx::notifications_unread` leaves out a `lobbyInvite`
-whose lobby is gone, started or expired, the same test the page reads by, in one statement. Migration 0093 adds
+whose lobby is gone, started or expired, the same test the page reads by, (R5535000) a `friendRequest` whose
+request is gone and a `dailyChallenge` no longer open or lapsed, and (R5604000) a `replayShared` whose share is
+no longer held — no `replay_shares` row with the row's subject as `match_id`, its actor as `sharer` and its owner
+as `friend` — all in one statement; those rows stay listed, unread. Migration 0093 adds
 `public.notifications`, the server's alone (RLS on, no policy, no grant), and `tests/sql/57_notifications.sql`
 checks it.
 A push goes to each of the account's subscriptions (`daily::webpush`: RFC 8291's aes128gcm and RFC 8292's
@@ -967,6 +990,13 @@ server sends neither. A block or an unfriending cancels the open daily challenge
 and is refused (409 `conflict`) while one still runs, since 0012's `matches_seats_filled_unless_over_check`
 would refuse it in Postgres, and the in-memory store refuses it alike (R3727008). Once a game is over the delete
 goes through and the game stays for the other player, the gone seat read as `""` (R4621000).
+
+**What a push may carry** (R5725000, issue #5725). The P-256 in `daily/webpush.rs` is fixed by RFC 8291
+(the browser's `p256dh` key and the ECDH) and RFC 8292 (ES256 for VAPID, the only signature the push
+services accept); no Ed25519 or post-quantum Web Push exists, so it is never migrated. Whoever records the
+link to a push service could read every push once P-256 falls, so a push carries only `title`, `body` and
+`url` (`daily::notify::push_payload`), never a game's seed, state, hand or deck; `tests/api/daily.rs` pins
+it.
 
 ## Ladder bots (§9.5, §9.12, R1453, R1454, R1451, R1452, R639000, R641000, R747000)
 
@@ -1137,9 +1167,9 @@ prior: a bot's live Glicko-2 rating (R610) is the calibration that goes on.
 | 1 (the reference) | 1200 | 0 | | |
 
 This table is R747000's measurement, held at 1200, of the miss as it was then, a uniform random move.
-Since generation 13 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
-with the skill miss since R2214000 they are 1517, 1576, 1666, 1716 and 1832 (`docs/bot-calibration.md`,
-Results). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
+Since generation 14 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
+with the skill miss since R2214000 they are 1486, 1539, 1627, 1721 and 1832 (`docs/bot-calibration.md`,
+Results, generation 14). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
 reference to within 21 Elo, and the anchor moved by the promotions of generations 10 to 13.
 
 The games are `cargo jackioh arena` between this build's AI at each skill and the reference, and
@@ -1534,7 +1564,7 @@ levels and ledger rows over one account, the Legacy card and the re-apply.
 
 Migration 0085 adds `win_rates` to `matches` (R3049000) and rewrites no row: the win-rate snapshot a match
 started with, as the game kept it (`{ patch, source, cards: [{ id, wins, games }] }`), which `registry::start`
-takes off the cached card stats (`api::stats::win_rate_snapshot`) and every fold of the match is handed (a
+takes off the row the card statistics' last load kept (`api::stats::match_win_rates`, R6004001) and every fold of the match is handed (a
 rebuild, the reaper, a replay, telemetry, a game record's summary). NULL on a match handed none and on every
 match from before it, which folds against its version's frozen table (R1266000). `matches_win_rates_check`
 holds it to a jsonb object. `tests/sql/50_match_win_rates.sql` checks the column, the shapes refused and the
@@ -1581,7 +1611,8 @@ R3727008). Both stores read an emptied seat back as `""` (`remove_daily_rows` em
 Migration 0101 only adds five indexes (#4712), for three reads that read rows they threw away, and the reaper
 gets a read of its own. `replays_list_with_modes` (`GET /api/replays`, `GET /api/friends/recent`) finds its page
 first, one arm per seat, each walking `matches_p1_over_ended_idx` or `matches_p2_over_ended_idx` (a seat, then
-the list's `order by`, partial on `status = 'over'`) in order and stopping after `limit + offset` rows, and joins
+the list's `order by`, partial on `status = 'over'`) in order, keeping the rows strictly below the page's
+keyset cursor (`ended_at`, then `id`) and stopping after `limit` rows, and joins
 only the page; it answers `ReplayListRow`, the seats, catalog version, ranked flag, portraits, result, log length
 and mode the two routes read, never a deck, board, loadout or win-rate snapshot (a change to that `order by`
 needs a migration that rebuilds both indexes). `results_record_for` (`GET /api/auth/me`) sums one count per seat,
@@ -1628,6 +1659,21 @@ replaced. The column's bytes stay in `card_totals`' files until a `vacuum full p
 call. RLS is on with no policy and no grant, as the totals; `tests/sql/60_card_tallies.sql` holds the upsert's
 additions, the slot check and a re-apply.
 
+Migration 0107 adds the rolled-up card totals (R5368000), and rolls nothing up itself. `card_rollups` is keyed as
+`card_tallies`, its `patch` a play version's first version, with `card_tallies`' 53 tally columns in their order
+and `card_totals`' `turns` and `co`; `card_thin_tallies` is keyed as `card_tallies` with the 42 breakdown columns
+alone. The retention loop's `stats.roll_up` step (`api::stats::roll_up_totals`) rolls up every shipped version
+before the run `snapshot_filing` keeps, oldest first and `STATS_ROLL_UP_VERSIONS_PER_PASS` a pass, each under
+the fold's advisory locks of that version in a transaction of its own: the tallies are added in SQL as a fold
+adds them, the drills read back and added by `CardTotal::add` (co-played cards cut to `CO_PLAYED_KEPT`), then
+the version's `card_tallies` and `card_totals` rows are deleted. A load reads beside `card_tallies`, in one
+statement, `card_rollups` when it reads every patch and files or merges the play versions
+(`CardRows::reads_rollups`), and `card_thin_tallies`, under each rolled version's own patch, for any other read:
+one that names its patches, or keeps every total under its own patch (the admin scripts'). A binary from before 0107 reads neither: while it serves, during a deploy, its versions table
+misses the versions already rolled up. A retcon after 0107 renames both tables' patches and every rolled row's
+co-played record ids (`crates/tools/src/retcon.rs`). `tests/sql/61_card_rollups.sql` holds the upserts'
+additions, the checks and a re-apply.
+
 ## Tests
 
 ```
@@ -1648,7 +1694,7 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
-`rust (test server …)` groups split the suite by test name (.github/ci/rust-test.toml says how), so only
+server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with
 `tower`'s `oneshot`;
@@ -1665,6 +1711,7 @@ transaction restores every table when it fails, claims are single-shot). `tests/
 runs every case against `Db::Fake` always and against `Db::Pg` when `DATABASE_URL` is set, which is
 what `tests/db/run.sh` sets, so a change to the store goes there. RLS and triggers are a property of
 real Postgres, so only the three Docker suites check them (CI's `db` job).
+`tests/store/stats_plans.rs` seeds the statistics' tables and holds each read's generic plan to its key (R5369000).
 
 `actor::perf` (#3429) plays random-policy matches at once through the actor on the in-memory store, on
 a runtime of `SERVER_PERF_WORKER_THREADS` workers. Daily, `perf_server_holds_its_budgets` holds the

@@ -21,7 +21,9 @@
 // voiceHash = sha1(JSON.stringify({ v: 1, say, rate, pbas, pmod, text })).hex.slice(0, 16), keys in
 // exactly that order, over the fields of the voice the hook names, for a voice rendered by macOS
 // `say`; and sha1(JSON.stringify({ v: 1, backend: "sapi", voice, rate, semitones, filter, text }))
-// for one rendered by Windows SAPI and ffmpeg (R501). Both are recomputed here from the formula,
+// for one rendered by Windows SAPI and ffmpeg (R501); and sha1(JSON.stringify({ v: 1, backend: "kokoro",
+// model, blend, accent, speed, semitones, filter, text })) for one rendered by Kokoro-82M, its text as
+// spoken, scripts/kokoro-spoken.json5's forms applied (R5526000). Each is recomputed here from the formula,
 // never imported, so the script and this test cannot share a mistake. So is the join of a line's
 // words, which are voice-text.json's (#2498), to the hook in card-audio.json5 that names its voice.
 // The edits below parse a temp copy with JSON5 and write it back as JSON, which is JSON5 too.
@@ -184,7 +186,8 @@ const EXPECTED_KEYS: readonly string[] = [...voicedKeys(AUDIO).filter(voicedNow)
 const EXPECTED_FILES: readonly string[] = EXPECTED_KEYS.map((key) => `${key}.m4a`);
 /** Core's own count (44 units with three lines each, 67 spells and traps) plus whatever the other sets bring. */
 const EXPECTED_FILE_COUNT = EXPECTED_KEYS.length;
-const CORE_FILE_COUNT = 199;
+/** Core's 199 required lines (44 units with three each, 67 spells and traps) and the 109 #5191 gave its hooks. */
+const CORE_FILE_COUNT = 308;
 
 const MANIFEST = readJson(MANIFEST_PATH);
 const MANIFEST_FILES: Json = isRecord(MANIFEST.files) ? MANIFEST.files : {};
@@ -212,6 +215,28 @@ function sapiHash(input: { voice: unknown; rate: unknown; semitones: unknown; fi
     .slice(0, 16);
 }
 
+/** R5526000: the weights every Kokoro line renders with, by their Hugging Face commit (gen-voice.mjs KOKORO_MODEL). */
+const KOKORO_MODEL = "hexgrad/Kokoro-82M@f3ff3571791e39611d31c381e3a41a3af07b4987";
+/** R5526000: the sound words a Kokoro line speaks as phonemes (scripts/kokoro-spoken.json5). */
+const SPOKEN = JSON5.parse<Record<string, string>>(readFileSync(join(WEB, "scripts/kokoro-spoken.json5"), "utf8"));
+
+/** R5526000: a line's text as Kokoro speaks it, each listed word, in any case, as misaki's `[word](/phonemes/)`. */
+function spokenText(text: string): string {
+  return text.replace(/[A-Za-z]+/g, (word) => {
+    const phonemes = SPOKEN[word.toLowerCase()];
+    return phonemes === undefined ? word : `[${word}](/${phonemes}/)`;
+  });
+}
+
+/** R5526000: a Kokoro voice's hash, over its own fields, the weights' commit and the text as spoken. */
+function kokoroHash(voice: Json, text: string): string {
+  const { blend, accent, speed, semitones, filter } = voice;
+  return createHash("sha1")
+    .update(JSON.stringify({ v: 1, backend: "kokoro", model: KOKORO_MODEL, blend, accent, speed, semitones, filter, text: spokenText(text) }))
+    .digest("hex")
+    .slice(0, 16);
+}
+
 /** The hash `key` must carry, from a card-audio table (the committed one unless given): its voice's fields and its text. */
 function expectedHash(key: string, table: Json = AUDIO): string | null {
   const { defId, line } = splitKey(key);
@@ -231,6 +256,7 @@ function expectedHash(key: string, table: Json = AUDIO): string | null {
     if (voice.backend === "sapi") {
       return sapiHash({ voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text });
     }
+    if (voice.backend === "kokoro") return kokoroHash(voice, text);
     return voiceHash({
       say: voice.say,
       rate: entry.rate ?? voice.rate,
@@ -256,6 +282,7 @@ function expectedHash(key: string, table: Json = AUDIO): string | null {
   if (voice.backend === "sapi") {
     return sapiHash({ voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text });
   }
+  if (voice.backend === "kokoro") return kokoroHash(voice, text);
   return voiceHash({ say: voice.say, rate: voice.rate, pbas: voice.pbas, pmod: voice.pmod, text });
 }
 
@@ -317,7 +344,7 @@ function runCheck(extraArgs: readonly string[] = []): CheckRun {
 }
 
 /** A problem line starts with the key it is about (Surface: "each starting with the key"). */
-const KEY_AT_START = /^((?:core|classic|classicplus|meditative|meditativeplus|stinkyscape|stinkyscapeplus|traininggrounds|felinorsvshumans|boss)-[a-z0-9]+(?:-[a-z0-9]+)*-(?:(?:play|attack|death|cast|startOfTurn|endOfTurn|whenever|activate|hurt|hit)[0-9]*|trigger[0-9]+))(?![a-z0-9])/;
+const KEY_AT_START = /^((?:core|classic|classicplus|meditative|meditativeplus|stinkyscape|stinkyscapeplus|stinkyscapeplusplus|traininggrounds|felinorsvshumans|boss)-[a-z0-9]+(?:-[a-z0-9]+)*-(?:(?:play|attack|death|cast|startOfTurn|endOfTurn|whenever|activate|hurt|hit|onPlayHook|whenAttacks|afterAttacked|afterAttack|allyAttacked|allyAttack|startOfGame|entersHand|delayed)[0-9]*|trigger[0-9]+))(?![a-z0-9])/;
 
 function reportedKeys(run: CheckRun): string[] {
   const keys = new Set<string>();
@@ -387,7 +414,7 @@ function expectReported(root: string, keys: readonly string[]): void {
 }
 
 describe("the committed voice files (B35)", () => {
-  it("B35 R1448 expects a play, an attack and a death line per unit and one cast line per spell and trap, Core's 199 among them", () => {
+  it("B35 R1448 expects a play, an attack and a death line per unit and one cast line per spell and trap, Core's 308 among them", () => {
     expect(new Set(EXPECTED_KEYS).size, "no key twice").toBe(EXPECTED_FILE_COUNT);
     const voiced = new Set(EXPECTED_KEYS);
     expect(REQUIRED_KEYS.filter((key) => !voiced.has(key)), "lines SPEC §10.11 requires that no hook voices").toEqual([]);
@@ -438,6 +465,20 @@ describe("the committed voice files (B35)", () => {
       else if (seconds * 1000 > VOICE_FILE_MAX_MS) wrong.push(`${key}: ${seconds.toFixed(2)} s`);
     }
     expect(wrong, `files longer than ${VOICE_FILE_MAX_MS} ms`).toEqual([]);
+  });
+
+  it("R5526000 records each file's length in whole milliseconds as its MP4 header gives it", () => {
+    const wrong: string[] = [];
+    for (const key of EXPECTED_KEYS) {
+      const entry = MANIFEST_FILES[key];
+      const path = voicePath(key);
+      const seconds = existsSync(path) ? movieSeconds(readFileSync(path)) : null;
+      const ms = isRecord(entry) ? entry.ms : undefined;
+      if (seconds === null || ms !== Math.round(seconds * 1000)) {
+        wrong.push(`${key}: manifest ms ${JSON.stringify(ms)}, header ${seconds === null ? "none" : String(Math.round(seconds * 1000))}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("B35 has a version 1 manifest with an entry for every expected key", () => {
@@ -640,7 +681,7 @@ describe("gen-voice.mjs --check (B37)", () => {
   );
 
   it(
-    "B37 exits 1 naming every key that speaks in a voice whose rate changed",
+    "B37 exits 1 naming every key that speaks in a voice whose pace changed",
     () => {
       const root = copyWebTree();
       const committedCards = cardsOf(AUDIO);
@@ -650,7 +691,9 @@ describe("gen-voice.mjs --check (B37)", () => {
       // Every line in that voice goes stale, whichever card speaks it.
       const stale = EXPECTED_KEYS.filter((key) => {
         const { defId, line } = splitKey(key);
-        const assignment = committedCards[defId]?.[line];
+        // A pool's `cast2` and a trigger's `trigger1` speak in their hook's voice (R5188000), as
+        // core-096's pool does in this one.
+        const assignment = committedCards[defId]?.[/^[A-Za-z]+/.exec(line)?.[0] ?? line];
         return isRecord(assignment) && assignment.voice === voice;
       });
       expect(stale, "the voice speaks at least core-008's two lines").toEqual(
@@ -658,9 +701,11 @@ describe("gen-voice.mjs --check (B37)", () => {
       );
       editAudio(root, (table) => {
         const target = voicesOf(table)[String(voice)];
-        const rate = isRecord(target) ? target.rate : undefined;
-        if (!isRecord(target) || typeof rate !== "number") throw new Error("voice has no rate");
-        target.rate = rate >= 350 ? rate - 10 : rate + 10;
+        // R5526000: a Kokoro voice's pace is its speed; a `say` or SAPI one's its rate.
+        const field = isRecord(target) && target.backend === "kokoro" ? "speed" : "rate";
+        const pace = isRecord(target) ? target[field] : undefined;
+        if (!isRecord(target) || typeof pace !== "number") throw new Error(`voice has no ${field}`);
+        target[field] = field === "speed" ? (pace >= 1.9 ? pace - 0.05 : pace + 0.05) : pace >= 350 ? pace - 10 : pace + 10;
       });
       expectReported(root, stale);
     },
@@ -680,8 +725,9 @@ describe("gen-voice.mjs --check (B37)", () => {
     copyFileSync(voicePath("core-005-cast", voiceDir), voicePath("classicplus-999-cast", voiceDir));
     const bytes = statSync(voicePath("classicplus-999-cast", voiceDir)).size;
     const hash = sapiHash({ voice: voice.voice, rate: voice.rate, semitones: voice.semitones, filter: voice.filter, text });
+    const seconds = movieSeconds(readFileSync(voicePath("classicplus-999-cast", voiceDir)));
     editManifest(root, (files) => {
-      files["classicplus-999-cast"] = { hash, bytes };
+      files["classicplus-999-cast"] = { hash, bytes, ms: seconds === null ? null : Math.round(seconds * 1000) };
     });
     const catalog = join(root, "catalog.json");
     writeJson(catalog, { ...CATALOG, "classicplus-999": { type: "Spell" } });
@@ -797,10 +843,10 @@ describe("gen-voice.mjs --check (B37)", () => {
         if (!isRecord(play) || !isRecord(death)) throw new Error("no core-004 play and death lines");
         const voices = voicesOf(table);
         const base = voices[String(play.voice)];
-        const rate = isRecord(base) ? base.rate : undefined;
-        if (!isRecord(base) || typeof rate !== "number") throw new Error("core-004's voice has no rate");
-        // The way the three old overrides became voices: a copy of the card's voice, at another rate.
-        voices["core-004-own"] = { ...base, rate: rate >= 350 ? rate - 5 : rate + 5 };
+        const speed = isRecord(base) ? base.speed : undefined;
+        if (!isRecord(base) || typeof speed !== "number") throw new Error("core-004's voice has no speed");
+        // The way the three old overrides became voices: a copy of the card's voice, at another pace.
+        voices["core-004-own"] = { ...base, speed: speed >= 1.9 ? speed - 0.05 : speed + 0.05 };
         play.voice = "core-004-own";
         death.voice = "core-004-own";
       });

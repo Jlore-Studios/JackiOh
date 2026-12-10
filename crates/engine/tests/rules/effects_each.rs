@@ -1,14 +1,13 @@
-//! `forEachCard`: one effect for each card of a set a clause reads off the board (R113, R66).
-//! A list a prompt split is continued by building it again and skipping what already ran, which is
-//! exact only for a list whose shape does not hang on the board. A clause over a board set reads it
-//! once, as the list reaches it, and a pause inside it resumes over that same set (`EffectPart.memo`).
-//! #94 Genn's Greed and #30 radiant use it.
+//! `forEachCard`: one effect per card of a board set (R113, R66). A prompt-split list resumes by rebuild
+//! and skip, exact only for a list not shaped by the board; a clause over a board set reads it once and
+//! a pause inside resumes over that set (`EffectPart.memo`). #94 Genn's Greed and #30 radiant use it.
 
 use std::sync::OnceLock;
 
 use jackioh_engine::effects::{ForEachCardArgs, choose_mode, draw_from_library, for_each_card};
 use std::sync::Arc;
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
@@ -32,11 +31,11 @@ fn drawer() -> CardDef {
     }))
 }
 
-/// Which card the question follows, set once the library's ids are known: unset for "never".
+/// The card the question follows, set once the library's ids are known; unset for "never".
 type AsksAfter = Arc<OnceLock<String>>;
 
-/// "Draw every card in your library", the first draw followed by a question: by the answer the first
-/// card has left the library, so a list rebuilt from the board would, resumed by index, skip a card.
+/// "Draw every card in your library", the first draw then a question: the first card has left by the
+/// answer, so a board-rebuilt list resumed by index would skip one.
 fn script(asks_after: AsksAfter) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -83,15 +82,15 @@ fn board(seed: &str, asks_after: AsksAfter) -> (GameState, Vec<CardInstance>) {
         },
     );
     register_scripts(registry);
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
-    // A copy: the library array itself empties as the cards are drawn.
+    // A copy: the library empties as cards are drawn.
     let library = set_library(
         &mut state,
-        PlayerId::P1,
+        P1,
         &[plain.id.clone(), plain.id.clone(), plain.id.clone()],
     );
-    state.players[PlayerId::P1].hand = vec![];
+    state.players[P1].hand = vec![];
     (state, library)
 }
 
@@ -101,18 +100,13 @@ mod for_each_card_r113_r66 {
     #[test]
     fn r113_applies_its_effect_to_every_card_of_the_set_in_the_set_s_order() {
         let (mut state, library) = board("each-plain", Arc::new(OnceLock::new()));
-        let card = new_instance(
-            &mut state,
-            DRAWER,
-            PlayerId::P1,
-            Zone::Resolving { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut state, DRAWER, P1, Zone::Resolving { player: P1 });
         let mut sink = Bench::new(&state);
         run_hook_resumable(&mut sink.sink(&mut state), &card, "cry", Default::default());
 
         assert!(state.pending.is_none());
-        assert_eq!(ids(&state.players[PlayerId::P1].hand), ids(&library));
-        assert_eq!(state.players[PlayerId::P1].library, Vec::<CardInstance>::new());
+        assert_eq!(ids(&state.players[P1].hand), ids(&library));
+        assert_eq!(state.players[P1].library, Vec::<CardInstance>::new());
     }
 
     #[test]
@@ -122,21 +116,16 @@ mod for_each_card_r113_r66 {
         let (mut state, library) = board("each-paused", asks.clone());
         let first = library[0].id.clone();
         asks.set(first.clone()).expect("set once");
-        let card = new_instance(
-            &mut state,
-            DRAWER,
-            PlayerId::P1,
-            Zone::Resolving { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut state, DRAWER, P1, Zone::Resolving { player: P1 });
         let mut sink = Bench::new(&state);
         run_hook_resumable(&mut sink.sink(&mut state), &card, "cry", Default::default());
 
         let Some(pending) = state.pending.clone() else {
             panic!("expected the question");
         };
-        assert_eq!(ids(&state.players[PlayerId::P1].hand), vec![first.clone()]);
+        assert_eq!(ids(&state.players[P1].hand), vec![first.clone()]);
 
-        // The continuation is data, so it survives the round trip a stored game makes (§9.3).
+        // The continuation is data, surviving a stored game's round trip (§9.3).
         let mut stored: GameState =
             serde_json::from_value(serde_json::to_value(&state).expect("the state serializes"))
                 .expect("and parses");
@@ -144,7 +133,7 @@ mod for_each_card_r113_r66 {
         let refused = answer_prompt(
             &mut answered.sink(&mut stored),
             &AnswerInput {
-                player_id: PlayerId::P1,
+                player_id: P1,
                 choice_id: pending.id.clone(),
                 selection: vec![Selection::Mode {
                     option: "ok".to_string(),
@@ -153,9 +142,9 @@ mod for_each_card_r113_r66 {
         );
         assert!(refused.is_ok());
 
-        // Both cards still owed are drawn: the clause resumed over the three it read, not the two left.
+        // Both owed cards are drawn: the clause resumed over the three it read, not the two left.
         assert!(stored.pending.is_none());
-        assert_eq!(ids(&stored.players[PlayerId::P1].hand), ids(&library));
-        assert_eq!(stored.players[PlayerId::P1].library, Vec::<CardInstance>::new());
+        assert_eq!(ids(&stored.players[P1].hand), ids(&library));
+        assert_eq!(stored.players[P1].library, Vec::<CardInstance>::new());
     }
 }

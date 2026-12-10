@@ -1,9 +1,6 @@
-//! Degrade and Upgrade (docs/classic-sets.md B3.4, R386), and Classic+ #41 KY's Constant's "change a
-//! number to 3": the verbs that write a card's `tuning`. Players read Degrade as Nerf and Upgrade as
-//! Buff (R1320); the engine keeps the old names.
-//!
-//! One application is one change, drawn from the menu rows that can change the card now (B3.4 rule 3),
-//! scaled by the card's tune multiplier (R1160, ME-TUNEMULT, Meditative #84 Volatility):
+//! Degrade and Upgrade (B3.4, R386; players say Nerf and Buff, R1320) and Classic+ #41 KY's Constant's set
+//! number: the verbs that write `tuning`. One application is one change from the rows that can change the
+//! card now (B3.4 rule 3), times its multiplier (R1160, ME-TUNEMULT, Meditative #84):
 //!
 //! ```text
 //!   | Row     | Degrade                          | Upgrade                         | Can apply to
@@ -15,20 +12,16 @@
 //!   | plague  | remove a Plague Counter          | place one                       | a `usesPlague` card on the field
 //! ```
 //!
-//! Every row draws only a change that is live where the card is (R3888000): `tune_live.rs` holds the
-//! one table, by zone, of when each change acts, so a spent cost (R1748000), a paid Tribute
-//! (R2261000), a Cry that has run, a Rush on a Unit past its entry turn or a Cloaked off a hand is
-//! never drawn, and a hidden Nerf reads the being-played column (R1845001). An Upgrade's keyword is
-//! from R21's pool for a Unit, Indestructible or Immutable for a Field Spell (R2436000), Pierce or
-//! Lifesteal for a damaging Spell (R1748001), Flashback for any card (R2657005), and Cloaked for a
-//! Unit, Spell or Field Spell (R2727000); it may take Crater off (R2727001).
+//! Only changes live where the card is (R3888000, `tune_live.rs`): no spent cost (R1748000) or paid Tribute
+//! (R2261000); a hidden Nerf reads the being-played column (R1845001). Upgrade keywords: R21 (Unit), R2436000
+//! (Field Spell), R1748001 (damaging Spell), R2657005 (Flashback), R2727000 (Cloaked); it may remove Crater
+//! (R2727001).
 //!
-//! R442: the row is drawn first, uniformly, then the item within it; one choice draws nothing (R129),
-//! and a card no row can change, an Immutable one first (rule 2), is left alone with no draw.
+//! R442: row, then item, uniformly; one choice draws nothing (R129), nor does an unchangeable card (Immutable
+//! first, rule 2).
 //!
-//! Events: `degraded` / `upgraded`, naming whoever may not read the card (`hiddenFrom`, R177). Every
-//! application is cued, an unchanged card as `none` (R440), so the cues count applications, never changes.
-//! Only `discover_number` opens a prompt, last in its effect, so a pause never splits an application (R113).
+//! Events: `degraded` / `upgraded` with `hiddenFrom` (R177), one per application, `none` if unchanged (R440).
+//! Only `discover_number` prompts, last, so no pause splits an application (R113).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -82,8 +75,7 @@ impl TuneDirection {
     }
 }
 
-/// R1160: how many times as effective one Buff or Nerf application is on this card — that direction's
-/// field of the running face's `tune_multiplier`, none on a Vanilla card, floored at plain.
+/// R1160: the face's `tune_multiplier` for that direction; none on Vanilla, at least plain.
 pub fn tune_multiplier_of(state: &GameState, card: &CardInstance, direction: TuneDirection) -> i32 {
     let flags = crate::scripts::flags_of(state, card);
     let named = match direction {
@@ -93,12 +85,8 @@ pub fn tune_multiplier_of(state: &GameState, card: &CardInstance, direction: Tun
     named.unwrap_or(TUNE_MULTIPLIER_NONE).max(TUNE_MULTIPLIER_NONE)
 }
 
-/// Which cards a Degrade or Upgrade reaches: one named card — a pick the play or a prompt carried
-/// (`target`, R81: Classic+ #71 Book of Buff's card, which may be in its caster's hand), `{ of:
-/// "self" }` (#69 Buff Billy), or an id a script captured (`instanceId`) — or every card of a `scope`
-/// (#8 Withering Storm's Radiant: "every card in your opponent's deck"), or `random` different cards
-/// of it (R60: #8's "4 random cards", #70 Chaos Machine's, T-AI-10 Fine-Tuning's). `times` is how many
-/// applications each card takes ("5 times" is five draws, B3.4 rule 1), default 1.
+/// Which cards it reaches: one named (`target`, R81; `{ of: "self" }`; `instanceId`), a `scope`, or `random`
+/// of it (R60); `times` per card (B3.4 rule 1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -117,34 +105,32 @@ pub struct TuneArgs {
 
 // The menu (B3.4 rule 3)
 
-/// One applicable row: `apply` makes the change (drawing within the row as it must) and reports it.
+/// One applicable row and its change.
 struct MenuRow {
     row: TuneRow,
     apply: MenuApply,
 }
 
-/// What a row does when it is drawn, with everything it read as the menu was built.
+/// A drawn row's change, as read at build time.
 enum MenuApply {
     /// `costMod` moves by `delta`.
     Cost { delta: i32 },
-    /// A split drawn as it applies, floored by the stats the card had (`attack`, `health`).
-    /// R1160: `total` is the split's size (`TUNE_STAT_TOTAL` times the multiplier).
+    /// A split floored by `attack` and `health`; R1160: `total` is scaled.
     Stats { attack: i32, health: i32, total: i32 },
-    /// A keyword row: `count` keywords drawn, each removed (`remove`, `own` naming the keyword the event
-    /// shows) or added (`add`). A Degrade removes what it may and adds a harmful one (R2657005's Crater in
-    /// a hand); an Upgrade adds what it may and removes a harmful one (R2657005's Can't attack and Can't
-    /// Defend). The first draw is over both lists, `remove` first; any later one (R1160) keeps to its way.
+    /// A keyword row: `count` keywords removed (`own` for the event) or added; a Degrade may add a harmful
+    /// one (R2657005's Crater), an Upgrade remove one (R2657005). The first draw spans both, `remove`
+    /// first; later ones (R1160) keep its way.
     Keyword {
         own: Vec<Keyword>,
         remove: Vec<KeywordKind>,
         add: Vec<Keyword>,
         count: i32,
     },
-    /// One of the X row's items drawn and written.
+    /// One X item drawn and written.
     X { items: Vec<XItem> },
-    /// One declared number drawn and stepped: `(key, steps, delta)` per item.
+    /// One declared number stepped: `(key, steps, delta)`.
     Number { items: Vec<(String, i32, i32)> },
-    /// R1748002: `amount` Plague Counters placed on the card (an Upgrade) or removed (a Degrade).
+    /// R1748002: `amount` Plague Counters placed (Upgrade) or removed (Degrade).
     Plague { amount: i32 },
 }
 
@@ -166,8 +152,7 @@ pub enum TuneRow {
     Plague,
 }
 
-/// The keywords the card has now — all five layers in the unit row or standing in a backrow zone
-/// (§10.4, R1081000), layers 1 to 4 elsewhere.
+/// Keywords now: five layers in the unit row or backrow-standing (§10.4, R1081000), else four.
 fn keywords_now(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     if crate::zones::in_units_row_or_standing(state, card) {
         unit_view(state, card).keywords
@@ -187,10 +172,8 @@ fn pick_one<'a, T>(ctx: &mut EffectContext<'_>, items: &'a [T]) -> &'a T {
     }
 }
 
-/// B3.4 rule 3, cost: `costMod` one step toward (4) or toward (0); never an X-cost card (R65), and
-/// only where the price is still to pay (R3888000): never on a card being played or on the field,
-/// which has paid it (R1748000, R1845001), nor in a graveyard or an exile pile, where the card is its
-/// printed card, its price included (R766, R3596001). R1160: `times` steps, clamped.
+/// B3.4 rule 3, cost: one step toward (4) or (0); never X-cost (R65); only while unpaid (R3888000, R1748000,
+/// R1845001) and not in a graveyard or exile (R766, R3596001). R1160: `times` steps.
 fn cost_row(
     state: &GameState,
     card: &CardInstance,
@@ -217,9 +200,8 @@ fn cost_row(
     })
 }
 
-/// B3.4 rule 3, stats: a split of `TUNE_STAT_TOTAL`, k to attack and the rest to health. A Degrade's
-/// floors (attack 0, current health 1) lose what they refuse, so it applies only while above one. On
-/// the field the change moves max health, damage staying (B3.4 rule 6). Stats last (R3888000).
+/// B3.4 rule 3, stats: a split, k to attack. A Degrade's floors (attack 0, health 1) eat what they refuse, so
+/// it needs room. On the field max health moves, damage stays (B3.4 rule 6). Lasting (R3888000).
 fn stats_row(
     state: &GameState,
     card: &CardInstance,
@@ -249,16 +231,10 @@ fn stats_row(
 
 const HARMFUL: &[KeywordKind] = TUNE_HARMFUL_KEYWORDS;
 
-/// B3.4 rule 3, keyword. A Degrade removes one keyword the card has of its own, printed or granted, never
-/// one an aura or its position lends it, and never a harmful one (Can't attack, Brittle, Untributable,
-/// Can't Defend, Crater): every entry of the kind goes. Or, R2657005, it adds Crater to a Unit, Field
-/// Spell, Trap or Field Trap that lacks it (`TUNE_NERF_HAND_KEYWORDS`). An Upgrade adds one R21
-/// keyword a Unit lacks, R1748001 one a Spell or Field Spell lacks (`non_unit_candidates`), R2657005
-/// Flashback to any card (`TUNE_BUFF_ANY_KEYWORDS`), and last, R2727000, Cloaked to a Unit, Spell or Field
-/// Spell (`buff_hand_candidates`); or it removes a Can't attack or Can't Defend the card has of its own
-/// (`TUNE_BUFF_REMOVES`), or Crater (`TUNE_BUFF_HAND_REMOVES`, R2727001). R3888000: each keyword, added
-/// or removed, only where the table calls it live (`tune_live::keyword_acts`). A Vanilla card's text is
-/// gone, so nothing is added to one; a card set face-down is read as the card it is (R783005).
+/// B3.4 rule 3, keyword. A Degrade removes one of the card's own keywords (not aura-lent, never harmful),
+/// every entry of it, or adds Crater (R2657005). An Upgrade adds R21's (Unit), R1748001's (non-Unit),
+/// R2657005's Flashback, then R2727000's Cloaked; or removes its own Can't attack, Can't Defend or Crater
+/// (R2727001). Only where live (R3888000); nothing added to Vanilla; face-down reads as itself (R783005).
 fn keyword_row(
     state: &GameState,
     card: &CardInstance,
@@ -286,8 +262,7 @@ fn keyword_row(
         } else {
             let held = keywords_now(state, card);
             let mut add: Vec<Keyword> = if priced_type_of(state, card) == CardType::Unit {
-                // R21, R781004: a keyword it lacks from the combat keyword pool, never Taunt beside
-                // Indestructible.
+                // R21, R781004: from the combat pool, never Taunt beside Indestructible.
                 candidates_beside(&held)
             } else {
                 non_unit_candidates(state, card, &held)
@@ -320,7 +295,7 @@ fn keyword_row(
     })
 }
 
-/// The keywords of `kinds` that `held` lacks, in `kinds`' order, each as its keyword.
+/// `kinds` that `held` lacks, in order.
 fn lacking(held: &[Keyword], kinds: &[KeywordKind]) -> Vec<Keyword> {
     kinds
         .iter()
@@ -329,10 +304,8 @@ fn lacking(held: &[Keyword], kinds: &[KeywordKind]) -> Vec<Keyword> {
         .collect()
 }
 
-/// R2657005: the harmful keywords a Nerf may add — Crater, to a Unit, a Field Spell, a Trap or a Field
-/// Trap that lacks it (`TUNE_NERF_HAND_KEYWORDS`), where it is live (R3888000, `keyword_row`); R5236011:
-/// then Fragile, to a Unit that lacks it (`TUNE_NERF_UNIT_KEYWORDS`). Never Can't attack or Can't
-/// Defend, and nothing to a Vanilla card, whose text is gone. A Nerf adds Unlucky on the X row (R5236021).
+/// R2657005: a Nerf's harmful additions: Crater where live (R3888000), then R5236011's Fragile on a Unit.
+/// Never Can't attack or Can't Defend, nothing on Vanilla; Unlucky is the X row's (R5236021).
 fn nerf_candidates(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     if card.vanilla {
         return Vec::new();
@@ -352,9 +325,8 @@ fn nerf_candidates(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     add
 }
 
-/// R2727000: the keywords a Buff may add to a Unit, a Spell or a Field Spell that lacks them of its own
-/// (`TUNE_BUFF_HAND_KEYWORDS`): Cloaked, which acts only from a hand (R2577000), so only in a deck or a
-/// hand (R3888000, `keyword_row`). Never to a Trap or a Field Trap, which no Cloaked sets (R783004).
+/// R2727000: Cloaked, if lacking, on a Unit, Spell or Field Spell, never a Trap (R783004); hand-only
+/// (R2577000), so live in a deck or hand (R3888000).
 fn buff_hand_candidates(state: &GameState, card: &CardInstance, held: &[Keyword]) -> Vec<Keyword> {
     if !matches!(
         priced_type_of(state, card),
@@ -365,8 +337,7 @@ fn buff_hand_candidates(state: &GameState, card: &CardInstance, held: &[Keyword]
     lacking(held, TUNE_BUFF_HAND_KEYWORDS)
 }
 
-/// R1748001: the keywords a Buff may add to a card that is no Unit, in this order: a Field Spell's
-/// (R2436000), then a damaging Spell's or Field Spell's, each only while it lacks it.
+/// R1748001: a non-Unit's Buff keywords: a Field Spell's (R2436000), then a damaging Spell's, if lacking.
 fn non_unit_candidates(state: &GameState, card: &CardInstance, held: &[Keyword]) -> Vec<Keyword> {
     let card_type = priced_type_of(state, card);
     let mut kinds: Vec<KeywordKind> = Vec::new();
@@ -424,9 +395,8 @@ pub struct LoseKeywordArgs {
     pub kind: KeywordKind,
 }
 
-/// R3567004 (S+ #4 Profe Yates's Wolf's Maw): the target loses one keyword — a printed one
-/// through a `remove_keywords` tuning, which every zone keeps (R78), a granted or added one
-/// outright — as a Nerf's removal. An Immutable card keeps it (R23).
+/// R3567004 (S+ #4 Wolf's Maw): lose one keyword as a Nerf removes it: printed via a `remove_keywords` tuning
+/// (every zone, R78), granted outright. Immutable keeps it (R23).
 pub fn lose_keyword(args: LoseKeywordArgs) -> Effect {
     Effect::new("loseKeyword", move |ctx| {
         let Some(card) = instance_of(ctx, &args.target) else {
@@ -439,7 +409,7 @@ pub fn lose_keyword(args: LoseKeywordArgs) -> Effect {
     })
 }
 
-/// One number the X row may move: its key, its value now and after one step, and the write.
+/// One X-row number and its write.
 struct XItem {
     key: String,
     before: i32,
@@ -451,7 +421,7 @@ struct XItem {
 enum XWrite {
     /// One more X step on `key` in `tuning.x`.
     Step { key: String, delta: i32 },
-    /// A Brittle count in force set to `count` (the rest of the counter as it was).
+    /// A Brittle count in force set to `count`.
     Brittle { brittle: BrittleCounter, count: i32 },
 }
 
@@ -474,7 +444,7 @@ fn write_x(state: &mut GameState, card_id: &str, write: &XWrite) {
     }
 }
 
-/// The card with one more X step on `key` in its tuning, to read the value the step would give.
+/// With one more X step on `key`, to read.
 fn with_x_step(card: &CardInstance, key: &str, delta: i32) -> CardInstance {
     let mut tuning = card.tuning.clone().unwrap_or_default();
     tuning.x = Some(add_step(
@@ -488,11 +458,10 @@ fn with_x_step(card: &CardInstance, key: &str, delta: i32) -> CardInstance {
     }
 }
 
-/// B3.4 rule 3, X: one numbered keyword or an X-cost card's X, one step (`TUNE_X_STEP`) worse or
-/// better — more is better for all but Tribute, never below 1 (`TUNED_FLOOR`). A Brittle count in force
-/// moves itself (B3.3 rule 5). An X-cost card with no X chosen yet always moves. R3888000: each only
-/// where it is live — an X until it resolves (SPEC §8.7 row 69: Classic+ #69 Buff Billy), a Tribute
-/// until it is paid (R2261000, R1845001), an Echo until the card is played.
+/// B3.4 rule 3, X: a numbered keyword or X, one `TUNE_X_STEP` (more is better but for Tribute), floored at
+/// `TUNED_FLOOR`. A Brittle count in force moves itself (B3.3 rule 5); an unchosen X always moves. Live only
+/// (R3888000): X until resolved (SPEC §8.7 row 69), Tribute until paid (R2261000, R1845001), Echo until
+/// played.
 fn x_items(
     state: &GameState,
     card: &CardInstance,
@@ -520,8 +489,7 @@ fn x_items(
                 write: step(X_KEY, better),
             }),
             Some(x) => {
-                // R5148000: an X-cost card's X counts at most `MANA_CEILING`, so a step past it moves
-                // nothing.
+                // R5148000: X caps at `MANA_CEILING`.
                 let before = x_of(card).min(MANA_CEILING);
                 let after = tuned_count(&with_x_step(card, X_KEY, better), X_KEY, x).min(MANA_CEILING);
                 if after != before {
@@ -566,7 +534,7 @@ fn x_items(
                 });
             }
             Some(printed) => {
-                // R5236021: Unlucky steps from 0, so a Nerf adds Unlucky 1 and a Buff takes the last off.
+                // R5236021: Unlucky steps from 0.
                 let stepped = with_x_step(card, &key, delta);
                 let after = if entry.key == NumberedKey::Unlucky {
                     unlucky_of(&stepped, printed)
@@ -605,8 +573,7 @@ fn x_row(
     })
 }
 
-/// B3.4 rule 3, number: one declared number one step worse or better (`params::steppable_params`),
-/// live in `zone` (R3888000). R1160: `times` steps at once (`steppable_params_in`).
+/// B3.4 rule 3, number: one declared number stepped, live in `zone` (R3888000); R1160: `times` steps.
 fn number_row(
     state: &GameState,
     card: &CardInstance,
@@ -627,10 +594,8 @@ fn number_row(
     })
 }
 
-/// R1748002: on the field, a card that uses its own Plague Counters takes `TUNE_PLAGUE_STEP` more from
-/// an Upgrade, and gives one up to a Degrade while it carries any; never a Vanilla card. R3888000: live
-/// on the field face-up or Dormant only, so never on a face-down card, whose text sleeps (R1487000).
-/// R1160: `times` counters at once.
+/// R1748002: a field card using its Plague Counters gains `TUNE_PLAGUE_STEP` (Upgrade) or loses one if any
+/// (Degrade); never Vanilla. Face-up or Dormant only (R3888000, R1487000). R1160: `times` at once.
 fn plague_row(
     state: &GameState,
     card: &CardInstance,
@@ -656,7 +621,7 @@ fn plague_row(
     })
 }
 
-/// A drawn row's change, written onto the card (`card_id`) and reported.
+/// Write and report a drawn row's change.
 fn apply_row(
     ctx: &mut EffectContext<'_>,
     card_id: &str,
@@ -701,8 +666,7 @@ fn apply_row(
             add,
             count,
         } => {
-            // R1160: one draw per pick, distinct kinds, today's write each time; the first pick is over
-            // both ways (R2657005), the rest keep to its way.
+            // R1160: distinct kinds; the first spans both ways (R2657005).
             let mut left: Vec<(bool, Keyword)> = remove
                 .iter()
                 .map(|kind| {
@@ -730,7 +694,7 @@ fn apply_row(
                         let mut gained = tuning.add_keywords.clone().unwrap_or_default();
                         gained.push(keyword.clone());
                         tuning.add_keywords = Some(gained);
-                        // §10.4: a keyword the card gains anew is up, as a granted one is (`buff::grant_to`).
+                        // §10.4: gained anew, it is up (`buff::grant_to`).
                         if keyword.kind() == KeywordKind::DivineShield {
                             card.divine_shield_spent = None;
                         }
@@ -765,7 +729,7 @@ fn apply_row(
             if let Some(card) = find_instance_mut(ctx.state, card_id) {
                 step_param(card, &key, steps);
             }
-            // R3778000: an Aura that follows the number draws what a higher one asks.
+            // R3778000: a following Aura draws what the number asks.
             crate::effects::buff::follow_combat_keywords(ctx, card_id);
             TuningChange::Number { key, delta }
         }
@@ -773,8 +737,7 @@ fn apply_row(
             let Some(live) = find_instance(ctx.state, card_id).cloned() else {
                 return TuningChange::Plague { delta: 0 };
             };
-            // R471: a Buff's counters are a placement, which "whenever Plague Counters are placed on
-            // this" answers; a Nerf's come off as a removal.
+            // R471: a Buff places counters; a Nerf removes them.
             let delta = match direction {
                 TuneDirection::Upgrade => crate::plague::place_plague_on(ctx, &live, *amount),
                 TuneDirection::Degrade => 0 - crate::plague::remove_plague(ctx, &live, *amount),
@@ -784,9 +747,8 @@ fn apply_row(
     }
 }
 
-/// B3.4 rules 1–3: the rows that can change the card now, read in `zone` (R3888000), in the menu's
-/// order, plague last. R1160: `times` scales each row's change. R3047003: no cost row without
-/// `with_cost`, as a Marketplace lot's Nerfs land.
+/// B3.4 rules 1–3: the rows that can change the card in `zone` (R3888000), plague last; R1160 scales;
+/// R3047003: no cost row without `with_cost`.
 fn menu_of(
     state: &GameState,
     card: &CardInstance,
@@ -795,7 +757,7 @@ fn menu_of(
     with_cost: bool,
     zone: TuneZone,
 ) -> Vec<MenuRow> {
-    // Rule 2: an Immutable card is never changed, and nothing is drawn for it.
+    // Rule 2: Immutable draws nothing.
     if crate::layers::immutable_by(state, card, &keywords_now(state, card)) {
         return Vec::new();
     }
@@ -816,8 +778,7 @@ fn menu_of(
     .collect()
 }
 
-/// B3.4 rule 3: the rows that can change the card now, in the menu's order — a pure read, for a
-/// `conditionMet` or a `targetChecks` predicate (a Degrade with nothing to change) and for the tests.
+/// B3.4 rule 3: the applicable rows now, in order (a pure read for predicates and tests).
 pub fn applicable_changes(state: &GameState, card: &CardInstance, direction: TuneDirection) -> Vec<TuneRow> {
     let Some(zone) = tune_zone_of(state, card) else {
         return Vec::new();
@@ -828,8 +789,7 @@ pub fn applicable_changes(state: &GameState, card: &CardInstance, direction: Tun
         .collect()
 }
 
-/// One item a menu row offers (`menu_offers`): a keyword added or removed, an X row's key, or a
-/// declared number's.
+/// One menu item (`menu_offers`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TuneItem {
     Add(KeywordKind),
@@ -838,17 +798,15 @@ pub enum TuneItem {
     Number(String),
 }
 
-/// One change a menu offers: its row, and the item within it (`None` for the cost, stats and plague
-/// rows, which have one each).
+/// One menu change: row and item (`None` for one-item rows).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TuneOffer {
     pub row: TuneRow,
     pub item: Option<TuneItem>,
 }
 
-/// R3888000: every change the menu offers the card now, one per item, in the menu's order — read as a
-/// hidden Nerf lands (§10.5 step 3, the being-played column) when `as_played`. A pure read, for the
-/// tests and the catalog sweep.
+/// R3888000: every change offered now, per item, in order; `as_played` reads the being-played column (§10.5
+/// step 3). Pure, for tests and the catalog sweep.
 pub fn menu_offers(
     state: &GameState,
     card: &CardInstance,
@@ -898,35 +856,31 @@ pub fn menu_offers(
 
 // One application, and the cards a verb reaches
 
-/// B3.4 rule 1: one Degrade or Upgrade of one card — a row drawn among those that can change it, then
-/// the change. `matches` is false for a card of a hidden pile the scope's filters left out, which is
-/// cued and never changed (R440). The card is read again by its id, so a second application of it
-/// draws from the menu the first one left.
+/// B3.4 rule 1: one application: a row, then the change. `matches` false cues without changing (R440). The
+/// card is reread by id, so repeats draw from the latest.
 pub fn tune_once(ctx: &mut EffectContext<'_>, card: &CardInstance, direction: TuneDirection, matches: bool) {
     tune_once_with(ctx, card, direction, matches, Landing::Plain);
 }
 
-/// How one application reads the card's menu (`tune_once_with`).
+/// How one application reads the menu (`tune_once_with`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Landing {
     /// Every row live where the card is (R3888000).
     Plain,
-    /// Every row but the cost's: a Marketplace lot's Nerf (R3047003).
+    /// No cost row (R3047003).
     SparingCost,
-    /// The being-played column, as a hidden Nerf lands at §10.5 step 3 (R1845001, R3888000).
+    /// Being played (§10.5 step 3; R1845001, R3888000).
     AsPlayed,
 }
 
-/// R3047003: one Nerf as a Marketplace lot's lands on the card bought — `tune_once`'s, drawn from every
-/// row but the cost's, so the card keeps costing (0) (R3047001), and reported as every Nerf is (R177,
-/// R440).
+/// R3047003: a Marketplace lot's Nerf, no cost row so it keeps costing (0) (R3047001); reported as any Nerf
+/// (R177, R440).
 pub(crate) fn degrade_sparing_cost(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     tune_once_with(ctx, card, TuneDirection::Degrade, true, Landing::SparingCost);
 }
 
-/// R1845001, R3888000: one Nerf as a hidden Nerf lands, at §10.5 step 3 — `tune_once`'s, drawn from
-/// the being-played column, so neither the price nor the Tribute just paid is touched and the Cry still
-/// to come is, and reported as every Nerf is (R177, R440).
+/// R1845001, R3888000: a hidden Nerf at §10.5 step 3 (being-played column: paid price and Tribute spared);
+/// reported as any Nerf (R177, R440).
 pub(crate) fn degrade_as_played(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     tune_once_with(ctx, card, TuneDirection::Degrade, true, Landing::AsPlayed);
 }
@@ -939,7 +893,7 @@ fn tune_once_with(
     landing: Landing,
 ) {
     let card = crate::zones::live_or(ctx.state, card);
-    // R177: who could not read the card where it changed, judged before the change moves anything.
+    // R177: judged before the change moves anything.
     let hidden_from = unreadable_by(ctx.state, &card);
     let times = tune_multiplier_of(ctx.state, &card, direction);
     let zone = if landing == Landing::AsPlayed {
@@ -988,35 +942,34 @@ fn tune_once_with(
     });
 }
 
-/// The one card a verb names, by id or by spec, in whatever zone it is (B3.4 rule 2).
+/// The card a verb names, in any zone (B3.4 rule 2).
 pub(crate) fn named_card(
     ctx: &EffectContext<'_>,
     target: Option<&TargetSpec>,
     instance_id: Option<&str>,
 ) -> Option<CardInstance> {
-    // R174: a card named by id is aimed at the stay it had when the run began (`instance_on_its_stay`).
+    // R174: by id, on its stay.
     if let Some(instance_id) = instance_id {
         return instance_on_its_stay(ctx, instance_id);
     }
     let target = target?;
     match resolve_target(ctx, target)? {
-        // A card that has ceased to exist (R11, R86) is in no pile to change.
+        // Ceased (R11, R86): in no pile.
         DamageTarget::Unit { instance } if instance.zone.z() != ZoneName::Gone => Some(instance),
         _ => None,
     }
 }
 
-/// One card a verb reaches, and whether it may change (`reached_cards`).
+/// A reached card and whether it may change.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReachedCard {
     pub card: CardInstance,
     pub matches: bool,
 }
 
-/// The cards a verb over `args` reaches, each with whether it may change: the one named card, or every
-/// card of a scope, or `random` different ones (R60) drawn uniformly over it with every card of a hidden
-/// pile in it whatever the filters say (R440), so the odds hang on the piles' sizes and public cards
-/// alone. The picks keep the scope's order (R242); a pick of all there are draws nothing (R129).
+/// The reached cards: the named one, a scope, or `random` ones (R60) drawn uniformly with hidden-pile cards
+/// counted regardless of filters (R440), so odds rest on pile sizes and public cards. Scope order (R242);
+/// picking all draws nothing (R129).
 pub fn reached_cards(
     ctx: &mut EffectContext<'_>,
     args: &TuneArgs,
@@ -1027,7 +980,7 @@ pub fn reached_cards(
             .map(|card| vec![ReachedCard { card, matches: true }])
             .unwrap_or_default();
     };
-    // MD-B1, R940: a Degrade is harmful, passing an immune card in a tribal scope by; a Buff reaches it.
+    // MD-B1, R940: a Degrade is harmful.
     let aim = match direction {
         TuneDirection::Degrade => Some(crate::wire::TargetAim::Harm),
         TuneDirection::Upgrade => None,
@@ -1077,24 +1030,20 @@ fn tune_effect(kind: &'static str, direction: TuneDirection, args: TuneArgs) -> 
     })
 }
 
-/// B3.4, R386: Degrade (Nerf, R1320) — `times` applications to each card reached, each one change
-/// drawn from the menu. Classic+ #8 Withering Storm, #72 Book of Nerf, #70 Chaos Machine, #73.
+/// B3.4, R386: Degrade (Nerf, R1320), `times` per card.
 pub fn degrade(args: TuneArgs) -> Effect {
     tune_effect("degrade", TuneDirection::Degrade, args)
 }
 
-/// B3.4, R386: Upgrade (Buff, R1320) — Degrade's mirror (B9 #7). Classic+ #69 Buff Billy, #71 Book of
-/// Buff, #70, #73, T-AI-10 Fine-Tuning.
+/// B3.4, R386: Upgrade (Buff, R1320), Degrade's mirror (B9 #7).
 pub fn upgrade(args: TuneArgs) -> Effect {
     tune_effect("upgrade", TuneDirection::Upgrade, args)
 }
 
 // KY's Constant: a number set outright (Classic+ #41)
 
-/// Classic+ #41: set one number on a card to `value`, as `tuning` (B3.4 rule 4) so it stays with the
-/// card: attack and health by the delta that makes them read `value` now (current health on the field),
-/// a numbered keyword or declared number by `tuning.set`, spending its earlier steps (a Brittle count
-/// in force is set itself).
+/// Classic+ #41: set a number to `value` as `tuning` (B3.4 rule 4): stats by the delta reaching it now,
+/// others by `tuning.set` (a Brittle count in force set itself).
 fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, value: i32) {
     let Some(card) = find_instance(ctx.state, card_id).cloned() else {
         return;
@@ -1136,17 +1085,16 @@ fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, 
             if let Some(live) = find_instance_mut(ctx.state, card_id) {
                 set_param(live, key, value);
             }
-            // R3778000: an Aura that follows the number draws what a higher one asks.
+            // R3778000: a following Aura draws what the number asks.
             crate::effects::buff::follow_combat_keywords(ctx, card_id);
         }
-        // R2657006: the count left (R2179001), never below 1, so the card stays Temporary.
+        // R2657006: the count left (R2179001), at least 1.
         NumberRef::Temporary => {
             if let Some(live) = find_instance_mut(ctx.state, card_id) {
                 live.temporary = Some(value.max(TUNED_FLOOR));
             }
         }
-        // R2657006: the Plague Counters set outright, a set and no placement (R471), reported as any
-        // change of the count is.
+        // R2657006: set, not placed (R471).
         NumberRef::Plague => {
             let count = value.max(0);
             if let Some(live) = find_instance_mut(ctx.state, card_id) {
@@ -1187,8 +1135,7 @@ fn write_number(ctx: &mut EffectContext<'_>, card_id: &str, number: &NumberRef, 
     }
 }
 
-/// `setNumber`'s `which`: `NumberRef | string | "random"` — a reference, its id as a prompt option
-/// carries it (`number_ref_id`), or `"random"`.
+/// `setNumber`'s `which`: a reference, its option id (`number_ref_id`) or `"random"`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -1210,11 +1157,9 @@ pub struct SetNumberArgs {
     pub value: i32,
 }
 
-/// Classic+ #41 KY's Constant: change a number on a card to `value`. `which` names the number, or is
-/// `"random"`: a uniform pick (R60) among the card's numbers not `value` already, drawing nothing when
-/// there is none (R129). A number the card lacks, and an Immutable card (B3.4 rule 2), are left alone.
-/// `numberChanged` reports what it came to (bounds may hold it off `value`), hidden as a Degrade's is
-/// (R177): the base face picks at random on a card in its caster's hand.
+/// Classic+ #41 KY's Constant: set a number to `value`; `"random"` picks uniformly (R60) among those not yet
+/// `value` (R129). Missing numbers and Immutable cards (B3.4 rule 2) are left alone; `numberChanged` is
+/// hidden as a Degrade's (R177).
 pub fn set_number(args: SetNumberArgs) -> Effect {
     Effect::new("setNumber", move |ctx| {
         let Some(card) = named_card(ctx, args.target.as_ref(), args.instance_id.as_deref()) else {
@@ -1224,8 +1169,7 @@ pub fn set_number(args: SetNumberArgs) -> Effect {
         let Some(number) = ref_for(ctx, &card, &args.which, value) else {
             return;
         };
-        // R3800002: a card in a graveyard or an exile pile costs its printed cost (R766), so a cost set on one an
-        // earlier effect of the same resolution moved there changes nothing and reports nothing.
+        // R3800002: graveyard and exile costs are printed (R766), so a cost set there does nothing.
         if number == NumberRef::Cost && matches!(card.zone.z(), ZoneName::Graveyard | ZoneName::Exile) {
             return;
         }
@@ -1247,7 +1191,7 @@ pub fn set_number(args: SetNumberArgs) -> Effect {
     })
 }
 
-/// The number `which` names on the card, or `None` when the card has no such number to change.
+/// The number `which` names, if the card has it.
 fn ref_for(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,
@@ -1276,7 +1220,7 @@ fn ref_for(
     }
 }
 
-/// The key under which `discover_number` hands its card's id to the step its answer re-enters.
+/// The data key of `discover_number`'s card id.
 pub const NUMBER_CARD_KEY: &str = "numberOf";
 
 /// `discoverNumber`'s argument.
@@ -1295,11 +1239,9 @@ pub struct DiscoverNumberArgs {
     pub prompt: Option<String>,
 }
 
-/// Classic+ #41 KY's Constant's Radiant: "Discover a number on it" — up to `count` different numbers
-/// on the card not `value` already, drawn uniformly (R60; all, with no draw, when no more, R129), in a
-/// `discover` prompt to the caster alone (R81). The answer re-enters `step` with the card's id under
-/// `NUMBER_CARD_KEY`, read by `chosen_tuning_number` (not E18's `number` reader: this names a number on a
-/// card). No number to offer: nothing opens, and the list goes on.
+/// Classic+ #41's Radiant: Discover up to `count` numbers not yet `value` (R60, R129), to the caster (R81);
+/// the answer re-enters `step` with the card id under `NUMBER_CARD_KEY` (not E18's `number` reader). None:
+/// nothing opens.
 pub fn discover_number(args: DiscoverNumberArgs) -> Effect {
     Effect::new("discoverNumber", move |ctx| {
         let Some(card) = named_card(ctx, args.target.as_ref(), args.instance_id.as_deref()) else {
@@ -1359,7 +1301,7 @@ pub fn discover_number(args: DiscoverNumberArgs) -> Effect {
     })
 }
 
-/// The number a `discover_number` answer picked and the card it is on (`chosen_tuning_number`).
+/// A `discover_number` answer: number and card.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ChosenTuningNumber {
@@ -1367,7 +1309,7 @@ pub struct ChosenTuningNumber {
     pub which: NumberRef,
 }
 
-/// The number a `discover_number` answer picked and the card it is on, for the step it re-enters.
+/// The `discover_number` answer for the re-entered step.
 pub fn chosen_tuning_number(ctx: &EffectContext<'_>) -> Option<ChosenTuningNumber> {
     let pick = ctx.targets.first();
     let instance_id = ctx.data.get(NUMBER_CARD_KEY).and_then(Value::as_str);
@@ -1386,21 +1328,17 @@ pub fn chosen_tuning_number(ctx: &EffectContext<'_>) -> Option<ChosenTuningNumbe
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct GainKeywordForGoodArgs {
-    /// The keyword the card keeps: Lucky 1 for Stinkyscape #154 Dice of Doom.
+    /// The kept keyword (Stinkyscape #154's Lucky 1).
     pub keyword: Keyword,
-    /// R4154202 (Classic #37 Last Hurrah's Radiant "Give 4 random cards in your hand Flashback"): the
-    /// card that keeps it, by id, wherever it is now; absent, the card running the script.
+    /// R4154202 (Classic #37's Radiant): the keeper by id, wherever; absent, the running card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
 }
 
-/// R1870007 (Stinkyscape #154 Dice of Doom): the card running the script, or the card `instance_id`
-/// names (R4154202), keeps `keyword` in every zone, in its `tuning` as an Upgrade's is (R386), so neither
-/// leaving the field (R78) nor a graveyard (R215) takes it. A numbered Armor or Lucky stacks
-/// (`tuning::tuned_keywords`); another kind is not had twice. The `keywordGranted` it reports names a
-/// card in a hidden zone to no one else (`view_for`, R177). An Immutable card other than the running one
-/// keeps it off and nothing is reported (R5226000, R5113000); the running card's own text still gives it
-/// (R23).
+/// R1870007 (Stinkyscape #154 Dice of Doom): the running card or `instance_id`'s (R4154202) keeps `keyword`
+/// in `tuning` (R386) in every zone (R78, R215). Numbered Armor or Lucky stacks; other kinds don't double.
+/// `keywordGranted` hides hidden-zone cards (R177). Another Immutable card keeps it off silently (R5226000,
+/// R5113000); the running card's own text gives it (R23).
 pub fn gain_keyword_for_good(args: GainKeywordForGoodArgs) -> Effect {
     Effect::new("gainKeywordForGood", move |ctx| {
         let card_id = match &args.instance_id {
@@ -1413,7 +1351,7 @@ pub fn gain_keyword_for_good(args: GainKeywordForGoodArgs) -> Effect {
         let Some(target) = find_instance(ctx.state, &card_id).cloned() else {
             return;
         };
-        // R5226000: another card's keyword for good passes an Immutable card by (R5113000); its own lands (R23).
+        // R5226000, R5113000: another Immutable card; its own lands (R23).
         if crate::restrictions::immutable_keeps_off(ctx, &target) {
             return;
         }

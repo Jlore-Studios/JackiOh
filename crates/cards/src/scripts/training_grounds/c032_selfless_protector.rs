@@ -1,17 +1,13 @@
-//! TG #32 Selfless Protector (SPEC §8.11 row 32): (1) Unit, Human, Epic, 2/1 → 4/2, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base:    "Death: Give your Units Divine Shield."
-//!   Radiant: "Cry: Give your Units Divine Shield. / Death: Give your Units Divine Shield."
-//! Engine: C+ #12.5 Anti-Waffle Shell's Cry: Divine Shield (§10.4) to each Unit its controller has on the
-//!   field then (`active_units_of`: pile tops, R13; standing Units, R1081000). The Death runs after the
-//!   state check took this card off (R78, R89), so it reaches neither itself nor a Unit dying in that
-//!   check; the Radiant Cry shields itself too (Hearthstone's "your minions"). A spent shield is up again.
+//! SPEC §8.11 TG #32 Selfless Protector (R1420, R2194000; §10.4, R13, R78, R89, R1081000).
+//! C+ #12.5's Cry: Divine Shield (§10.4) to each Unit its controller has on the field then
+//! (`active_units_of`: pile tops, R13; standing Units, R1081000). The Death runs after the state check took
+//! this card off (R78, R89), so it reaches neither itself nor a Unit dying in that check; the Radiant Cry
+//! shields itself too. A spent shield is up again.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-032";
 
-/// "Give your Units Divine Shield."
 fn shield_your_units(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     active_units_of(ctx.state, ctx.controller)
         .iter()
@@ -37,19 +33,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #32 Selfless Protector — SPEC §8.11 row 32, BUILD M13 row TG 32 (R13).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
+    const VANILLA: &str = "core-008";
     const WARDED: &str = "stand-in (1) 4/4 Immune to Spells";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke: Destroy all Units.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
 
     fn board(radiant: bool, mine: Value, hand: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant, "lane": 1 })];
@@ -106,14 +97,7 @@ mod tests {
             // Immune to Spells, it stood through the Spell; an Indestructible one would stand too but is
             // Immutable, which keeps the Protector's grant off it (R4353000, R5113000).
             assert!(shielded(&s, &warded), "the immune one stood through the check");
-            let granted: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::KeywordGranted { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let granted: Vec<String> = collect_events!(s.last_events(), GameEvent::KeywordGranted { instance_id, .. } => instance_id.clone());
             assert!(!granted.contains(&dying), "{granted:?}");
         }
 

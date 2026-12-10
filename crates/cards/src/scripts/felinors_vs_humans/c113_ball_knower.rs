@@ -1,27 +1,16 @@
-//! SPEC §8.14 FvH #113 Ball Knower ((1) Unit, Human, Epic, 1/1 → 2/2), a card of the Felinors vs Humans
-//! set (R5235000).
-//!   Base:    "Cry: Discover a Unit, one of them from the past. If you pick that one, this gains
-//!            +{buff}/+{buff}." (3)
-//!   Radiant: "Cry: Discover a Radiant Unit, one of them from the past. If you pick that one, this gains
-//!            +{buff}/+{buff}." (6)
-//!
-//! Cry (R1): `discover_from_catalog` of the non-token Units of the sets that ship with `past_options` 1
-//! (R5239008): one of the three options is a past Unit version (R3538002), the offer keyed by place so the
-//! other seat is not told which, each shown as its card and never labelled. The resume reads the pick with
-//! `discovered_card` and `add_to_hand`s it, Radiant on the Radiant face (a past id adds as R3538004's do);
-//! the pick always reaches the hand (the designer's note for the AI), and a past pick also `buff`s this
-//! +`buff`/+`buff` (R5261004). With no past Unit in the catalog the three options are current ones. Built
-//! by S11 (#5261).
+//! SPEC §8.14 FvH #113 Ball Knower (R5235000, R5239008, R5261004, §10.6).
+//! Cry (R1): `discover_from_catalog` of the non-token Units with `past_options` 1: one of the three options
+//! is a past Unit version (R3538002), the offer keyed by place so the other seat is not told which. The
+//! resume reads the pick with `discovered_card` and `add_to_hand`s it, Radiant on the Radiant face (R3538004);
+//! a past pick also `buff`s this. With no past Unit in the catalog the options are current ones.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-113";
 
-/// The resume step the Discover's answer re-enters (§10.6).
 const PICKED: &str = "ball-knower-pick";
 
-/// "One of them from the past" (R5239008).
 const PAST_OPTIONS: i32 = 1;
 
 fn knower(radiant: bool) -> Script {
@@ -44,11 +33,15 @@ fn knower(radiant: bool) -> Script {
         }),
     );
     Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(move |_ctx| {
             vec![discover_from_catalog(json_as(json!({
                 "step": PICKED,
                 "query": { "type": "Unit" },
-                "prompt": "Discover a Unit, one of them from the past",
+                "prompt": if radiant {
+                    "Discover a Radiant Unit, one of them from the past"
+                } else {
+                    "Discover a Unit, one of them from the past"
+                },
                 "pastOptions": PAST_OPTIONS,
             })))]
         })),
@@ -68,11 +61,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
 
@@ -86,7 +75,6 @@ mod tests {
         s
     }
 
-    /// The cards behind the open offer's places, in order (R5239008's resume data).
     fn offer_cards(s: &Scenario) -> Vec<String> {
         let pending = must(s.state().pending.clone(), "an open Discover");
         assert_eq!(pending.kind, PromptKind::Discover);
@@ -98,7 +86,6 @@ mod tests {
             .collect()
     }
 
-    /// The place of the offer whose card is (or is not) a past version.
     fn place_of(s: &Scenario, past: bool) -> (String, String) {
         let cards = offer_cards(s);
         let at = must(
@@ -112,21 +99,32 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != KEEPER).collect()
     }
 
+    /// R5239008: three Units, exactly one a past version, every option keyed by its place.
+    fn offers_three_units_one_from_the_past(radiant: bool) {
+        let s = played(radiant, &format!("ball-knower-offer-{radiant}"));
+        let cards = offer_cards(&s);
+        assert_eq!(cards.len(), DISCOVER_OPTIONS as usize);
+        assert_eq!(
+            cards.iter().filter(|id| split_past_id(id).is_some()).count(),
+            PAST_OPTIONS as usize
+        );
+        for id in nonempty(cards, "the offered cards") {
+            assert_eq!(def_of(Some(s.state()), &id).type_, CardType::Unit, "{id}");
+        }
+        for mode in nonempty(s.prompt_modes(), "the options") {
+            assert!(
+                mode.starts_with(OFFER_OPTION_PREFIX),
+                "{mode} names its place, never its card"
+            );
+        }
+    }
+
     mod base {
         use super::*;
 
         #[test]
         fn r5239008_it_offers_three_units_exactly_one_from_the_past_keyed_by_place() {
-            let s = played(false, "ball-knower-offer");
-            let cards = offer_cards(&s);
-            assert_eq!(cards.len(), DISCOVER_OPTIONS as usize);
-            assert_eq!(cards.iter().filter(|id| split_past_id(id).is_some()).count(), PAST_OPTIONS as usize);
-            for id in nonempty(cards, "the offered cards") {
-                assert_eq!(def_of(Some(s.state()), &id).type_, CardType::Unit, "{id}");
-            }
-            for mode in nonempty(s.prompt_modes(), "the options") {
-                assert!(mode.starts_with(OFFER_OPTION_PREFIX), "{mode} names its place, never its card");
-            }
+            offers_three_units_one_from_the_past(false);
         }
 
         #[test]
@@ -150,10 +148,23 @@ mod tests {
             let knower = s.unit_at(P1, 1);
             s.expect_stats(&knower, json!({ "attack": 1, "health": 1 }));
         }
+
+        #[test]
+        fn the_discover_prompt_names_a_unit_one_of_them_from_the_past() {
+            let s = played(false, "ball-knower-prompt");
+            let pending = must(s.state().pending.clone(), "an open Discover");
+            assert_eq!(pending.kind, PromptKind::Discover);
+            assert_eq!(pending.prompt, "Discover a Unit, one of them from the past");
+        }
     }
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5239008_it_offers_three_units_exactly_one_from_the_past_keyed_by_place() {
+            offers_three_units_one_from_the_past(true);
+        }
 
         #[test]
         fn r5261004_picking_the_past_one_adds_it_radiant_and_this_gains_6_6() {
@@ -177,6 +188,17 @@ mod tests {
             assert!(got[0].radiant);
             let knower = s.unit_at(P1, 1);
             s.expect_stats(&knower, json!({ "attack": 2, "health": 2 }));
+        }
+
+        #[test]
+        fn the_discover_prompt_names_a_radiant_unit_one_of_them_from_the_past() {
+            let s = played(true, "ball-knower-radiant-prompt");
+            let pending = must(s.state().pending.clone(), "an open Discover");
+            assert_eq!(pending.kind, PromptKind::Discover);
+            assert_eq!(
+                pending.prompt,
+                "Discover a Radiant Unit, one of them from the past"
+            );
         }
     }
 }

@@ -4,7 +4,7 @@ import type { DuosActionBody } from "./DuosActionBody";
 import type { DuosView } from "./DuosView";
 
 /**
- * What a seat is sent. The host encodes it for its own transport; a seat's `View` holds `view_for` of that
+ * What a seat is sent; the host encodes it for its transport. A seat's `View` holds `view_for` of that
  * seat and nothing else (B23, CLAUDE.md rule 7).
  */
 export type DuosSeatMessage = { "message": "view", view: DuosView, legal: Array<DuosActionBody>, 

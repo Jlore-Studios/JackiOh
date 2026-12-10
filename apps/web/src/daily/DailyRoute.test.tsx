@@ -2,6 +2,7 @@
 // DAILY_URGENT_HOURS), the tab's "Your move (n)", a new game from the queue, a friend's challenge
 // accepted, the notification settings, a read again when the social read's dailyWaiting changes, and (R3840000)
 // a game that ended on the opponent's move shown as ended on the slow read and when the tab shows again.
+// R5659000: an accepted Decline or Accept tells the toast's listeners the challenge was answered; a refused one does not.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,12 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DailyGameSummary, DailyInvite, DailyList, DailySettings } from "../net/daily.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
-import { at, must, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
-import { reloadSocial } from "../together/socialPoll.ts";
+import { at, must, refusal, signIn, stubServer, type Call, type Reply } from "../test/stubServer.ts";
+import { onNotificationGonePush, reloadSocial } from "../together/socialPoll.ts";
 import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyRoute from "./DailyRoute.tsx";
 import { dailyKindTestid, dailyModeTestid, dailyTestid } from "./testids.ts";
+import { flush } from "../test/flush.ts";
 
 const SLOW = { timeout: 5_000 } as const;
 
@@ -125,12 +127,6 @@ afterEach(() => {
 
 function sectionNames(): (string | null)[] {
   return screen.getAllByTestId(dailyTestid.section).map((section) => section.getAttribute("data-section"));
-}
-
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
 }
 
 function rowOf(matchId: string): HTMLElement {
@@ -420,5 +416,65 @@ describe("R4621000 a finished game whose opponent deleted their account", () => 
 
     expect(rowOf("gone")).toHaveAttribute("data-over", "true");
     expect(rowOf("gone")).toHaveTextContent("a deleted account");
+  });
+});
+
+describe("R5659000 an answer on the Daily screen takes its toast away", () => {
+  let heard: [string, string][] = [];
+  let stopHearing: () => void = () => undefined;
+  beforeEach(() => {
+    heard = [];
+    stopHearing = onNotificationGonePush((kind, subject) => {
+      heard.push([kind, subject]);
+    });
+  });
+  afterEach(() => {
+    stopHearing();
+  });
+
+  it("R5659000 Decline and Accept each say the challenge was answered, and Accept opens the board", async () => {
+    serve({ list: list(), dailyWaiting: 2 }, (call) => {
+      if (call.method === "POST" && call.path === "/api/daily/challenges/ch-in/accept") return { status: 201, body: { matchId: "m-acc" } };
+      if (call.method === "POST" && call.path === "/api/daily/challenges/ch-in/decline") return { status: 204 };
+      return undefined;
+    });
+    render(<DailyRoute />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.decline, undefined, SLOW));
+    await waitFor(() => {
+      expect(heard).toEqual([["dailyChallenge", "ch-in"]]);
+    }, SLOW);
+
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.accept)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.accept));
+    const dialog = await screen.findByTestId(dailyTestid.acceptDialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily/m-acc");
+    }, SLOW);
+    expect(heard).toEqual([
+      ["dailyChallenge", "ch-in"],
+      ["dailyChallenge", "ch-in"],
+    ]);
+  });
+
+  it("R5659000 a refused Decline or Accept says nothing was answered", async () => {
+    serve({ list: list(), dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && /^\/api\/daily\/challenges\/ch-in\/(accept|decline)$/.test(call.path) ? refusal(409, "gone", "That challenge is no longer open.") : undefined,
+    );
+    render(<DailyRoute />);
+    fireEvent.click(await screen.findByTestId(dailyTestid.decline, undefined, SLOW));
+    expect(await screen.findByTestId(dailyTestid.error, undefined, SLOW)).toHaveTextContent("That challenge is no longer open.");
+
+    await waitFor(() => {
+      expect(screen.getByTestId(dailyTestid.accept)).toBeEnabled();
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.accept));
+    const dialog = await screen.findByTestId(dailyTestid.acceptDialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.acceptSend));
+    expect(await screen.findByTestId(dailyTestid.dialogError, undefined, SLOW)).toHaveTextContent("That challenge is no longer open.");
+    expect(window.location.pathname).toBe("/daily");
+    expect(heard).toEqual([]);
   });
 });

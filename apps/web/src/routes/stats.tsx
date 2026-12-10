@@ -30,7 +30,8 @@
 // `extended`: a Segmented of the sections the card has, Choices (each choice's share, tier and Adjusted) and Radiant
 // vs normal (each face's figures and the gap). R4679000, R4679001: and between them Outputs, each card the card made
 // or offered with its share, tier and Adjusted against its siblings and a pick's offers and pick rate, a row opening
-// that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do.
+// that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
+// after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice), each outcome against its siblings.
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
@@ -39,15 +40,15 @@ import { CardDefsProvider } from "../cards/index.ts";
 import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
-import { faceModel } from "../cards/model.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
 import { useCardSettings } from "../cards/settings.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { useFaceModel } from "../game/faces.ts";
+import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,
@@ -60,7 +61,9 @@ import {
   type CardDrillDownResponse,
   type CardFaces,
   type PublicOutputRow,
+  type ChaosGroup,
   type PublicRolledGroup,
+  type PublicRolledRow,
   type PublicVariantGroup,
   type PublicVariantRow,
   type CardStatsOptions,
@@ -110,8 +113,10 @@ import { TableScroll } from "../stats/TableScroll.tsx";
 import { statsTestid } from "../stats/testids.ts";
 import { TierChip, adjustedText, decisivenessText, tierRank } from "../stats/TierChip.tsx";
 import { cardTierFit } from "../stats/tierFit.ts";
+import { COST_X, TRAITS, TRAIT_LABELS, costBadge, matchesTraits, traitsOf } from "../stats/traits.ts";
 import { useVersionSnapshots } from "../stats/versionDefs.ts";
 import { VersionDrillDown, type VersionRead } from "../stats/VersionDrillDown.tsx";
+import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import { CardTextButton, CardTextFaces, cardTextTestid, useCardText, type CardText } from "./cardText.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
@@ -138,11 +143,11 @@ function shownName(id: string, name: string): string {
 
 /** Whether a card answers the search box: the server's name, the name as the reader reads it, or the id holds the text. */
 function matchesSearch(card: { id: string; name: string }, search: string): boolean {
-  const q = search.trim().toLowerCase();
+  const q = foldForSearch(search).trim();
   return (
-    card.name.toLowerCase().includes(q) ||
-    shownName(card.id, card.name).toLowerCase().includes(q) ||
-    card.id.toLowerCase().includes(q)
+    foldForSearch(card.name).includes(q) ||
+    foldForSearch(shownName(card.id, card.name)).includes(q) ||
+    foldForSearch(card.id).includes(q)
   );
 }
 
@@ -345,7 +350,7 @@ function askedFace(face: StatsFace): StatsFace | undefined {
   return face === DEFAULT_FACE ? undefined : face;
 }
 
-/** The Cards tab's read for these filters; an empty filter asks for nothing, as `fetchCardStats` always did. */
+/** The Cards tab's read for these filters; an empty filter asks for nothing, as the Cards tab always did. */
 function cardStatsOptionsOf(
   patch: string,
   set: string,
@@ -358,7 +363,7 @@ function cardStatsOptionsOf(
     patch: patch ? patch : undefined,
     set: set ? set : undefined,
     rarity: rarity ? rarity : undefined,
-    cost: cost ? Number(cost) : undefined,
+    cost: cost === COST_X ? COST_X : cost ? Number(cost) : undefined,
     mode: mode ? mode : undefined,
     face: askedFace(face),
   };
@@ -381,9 +386,11 @@ function gapPercent(share: number): string {
   });
 }
 
-/** R4676001, R4679001: the Extended stats panel's sections, in its Segmented's order. */
-type ExtendedSection = "choices" | "outputs" | "faces";
-const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "faces"];
+/** R4676001, R4679001, R5692000: the Extended stats panel's sections, in its Segmented's order. */
+type ExtendedSection = "choices" | "outputs" | "outcomes" | "faces";
+const EXTENDED_SECTIONS: readonly ExtendedSection[] = ["choices", "outputs", "outcomes", "faces"];
+/** R5697000: the rows an Extended stats table shows, Relevant only or All; one choice for its tabs, kept as `show=all`. */
+type ExtendedRows = "relevant" | "all";
 
 /** R4676001, R4679001: a section's segment, its name and its test id. */
 function sectionOption(section: ExtendedSection): { label: string; testId: string } {
@@ -392,6 +399,8 @@ function sectionOption(section: ExtendedSection): { label: string; testId: strin
       return { label: t("Choices"), testId: statsTestid.extendedChoicesTab };
     case "outputs":
       return { label: t("Outputs"), testId: statsTestid.extendedOutputsTab };
+    case "outcomes":
+      return { label: t("Outcomes"), testId: statsTestid.extendedOutcomesTab };
     case "faces":
       return { label: t("Radiant vs normal"), testId: statsTestid.extendedFacesTab };
   }
@@ -437,7 +446,8 @@ function choiceLabel(row: PublicVariantRow, def: CardDef | undefined, radiant: b
 
 /**
  * R4676000: the panel's Choices: one table per kind of choice the card has, its rows by share as the server sends
- * them, each with the deck table's tier chip, Adjusted and, with the ranges shown, its 95% range.
+ * them, each with the deck table's tier chip, Adjusted and, with the ranges shown, its 95% range. R5695000: a line
+ * above them says what a choice is read against, its siblings, since the card's own tier is read otherwise.
  */
 function ChoicesTables({
   variants,
@@ -452,6 +462,9 @@ function ChoicesTables({
 }): ReactElement {
   return (
     <section className="stats-drilldown-section" data-testid={statsTestid.extendedChoices}>
+      <p className="stats-extended-gap" data-testid={statsTestid.extendedChoicesNote}>
+        {t("Each choice is read against the card's other choices of its kind: 50% is even with them. The card's own tier says how strong it is.")}
+      </p>
       {variants.map((group) => (
         <table key={group.kind} className="stats-table stats-extended-table" data-kind={group.kind} data-testid={statsTestid.extendedKind}>
           <caption>{kindTitle(group.kind)}</caption>
@@ -488,26 +501,65 @@ function ChoicesTables({
   );
 }
 
+/** R5697000: Relevant only or All, above an Extended stats tab's table. */
+function ExtendedRowsSwitch({ value, onChange }: { value: ExtendedRows; onChange: (rows: ExtendedRows) => void }): ReactElement {
+  return (
+    <Segmented
+      label={t("Rows shown")}
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "relevant", label: t("Relevant only"), testId: statsTestid.extendedRelevantOnly, className: "stats-view-btn" },
+        { value: "all", label: t("All"), testId: statsTestid.extendedAllRows, className: "stats-view-btn" },
+      ]}
+    />
+  );
+}
+
+/** R5697000: under a table on Relevant only, how many rows it hid, with a link that selects All; nothing when it hid none. */
+function HiddenRowsNote({ text, onShowAll }: { text: string; onShowAll: () => void }): ReactElement {
+  return (
+    <p className="stats-extended-gap" data-testid={statsTestid.extendedHiddenRows}>
+      {text}{" "}
+      <button type="button" className="link-button" data-testid={statsTestid.extendedShowAll} onClick={onShowAll}>
+        {t("Show all")}
+      </button>
+    </p>
+  );
+}
+
 /**
- * R4679001: the panel's Outputs: one row per card the card made or offered, in the server's order, best adjusted
- * first, each with the deck table's Card cell, its name, share, games, tier chip and Adjusted (its 95% range with the
- * ranges shown), and a Discover-like card's Offered and Pick rate. A row opens that card's own drill-down.
+ * R4679001, R5697000: the panel's Outputs: one row per card the card made or offered, in the server's order, best
+ * adjusted first, each with the deck table's Card cell, its name, share, games, tier chip and Adjusted (its 95% range
+ * with the ranges shown), and a Discover-like card's Offered and Pick rate. A row opens that card's own drill-down.
+ * Relevant only shows the rows the server calls `relevant` (an older server's rows, which carry no flag, all are).
  */
 function OutputsTable({
   outputs,
+  rows,
+  onRows,
   showRanges,
   onOpen,
 }: {
   outputs: PublicOutputRow[];
+  rows: ExtendedRows;
+  onRows: (rows: ExtendedRows) => void;
   showRanges: boolean;
   onOpen: (id: string) => void;
 }): ReactElement {
   const titleId = useId();
-  const picks = outputs.some((row) => row.offered !== undefined);
+  const shown = rows === "all" ? outputs : outputs.filter((row) => row.relevant !== false);
+  const hidden = outputs.length - shown.length;
+  const picks = shown.some((row) => row.offered !== undefined);
   return (
     <section className="stats-drilldown-section" data-testid={statsTestid.extendedOutputs}>
+      {outputs.length > 0 && <ExtendedRowsSwitch value={rows} onChange={onRows} />}
       {outputs.length === 0 ? (
         <p className="stats-empty-sub">{t("No outputs recorded yet.")}</p>
+      ) : shown.length === 0 ? (
+        <p className="stats-empty-sub" data-testid={statsTestid.extendedNoneRelevant}>
+          {t("No output has enough games yet.")}
+        </p>
       ) : (
         <TableScroll labeledBy={titleId}>
           <table className="stats-table stats-extended-table">
@@ -527,7 +579,7 @@ function OutputsTable({
               </tr>
             </thead>
             <tbody>
-              {outputs.map((row) => (
+              {shown.map((row) => (
                 <tr
                   key={row.key}
                   className="stats-tr"
@@ -570,6 +622,16 @@ function OutputsTable({
           </table>
         </TableScroll>
       )}
+      {hidden > 0 && (
+        <HiddenRowsNote
+          text={
+            hidden === 1
+              ? t("1 output hidden: not enough games")
+              : t("{count} outputs hidden: not enough games", { count: formatNumber(hidden) })
+          }
+          onShowAll={() => onRows("all")}
+        />
+      )}
     </section>
   );
 }
@@ -596,11 +658,21 @@ function rolledShareText(share: number): string {
 }
 
 /**
- * R4707002: one kind of the card's rolled outcomes under its Outputs, in the server's order, best adjusted first: each
+ * R4707002, R5692000: one kind of the card's rolled outcomes on its Outcomes segment, in the server's order, best adjusted first: each
  * outcome in the server's words, its expected share beside the share it was rolled, its games, the deck table's tier
  * chip and Adjusted (its 95% range with the ranges shown). A row opens nothing.
  */
-function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRanges: boolean }): ReactElement {
+function RolledTable({
+  group,
+  rows,
+  named,
+  showRanges,
+}: {
+  group: PublicRolledGroup;
+  rows: PublicRolledRow[];
+  named: boolean;
+  showRanges: boolean;
+}): ReactElement {
   const titleId = useId();
   return (
     <section className="stats-drilldown-section" data-kind={group.kind} data-testid={statsTestid.extendedRolled}>
@@ -618,9 +690,9 @@ function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRang
             </tr>
           </thead>
           <tbody>
-            {group.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRolledRow}>
-                <th scope="row">{row.label}</th>
+                <th scope="row">{named ? chaosEntryName(row) : row.label}</th>
                 <td>{rolledShareText(row.expected)}</td>
                 <td>{rolledShareText(row.share)}</td>
                 <td>{formatNumber(row.games)}</td>
@@ -639,6 +711,75 @@ function RolledTable({ group, showRanges }: { group: PublicRolledGroup; showRang
         </table>
       </TableScroll>
     </section>
+  );
+}
+
+/** R5698000: the order Relevant only lists a Call to Chaos's own entries in, so every edition lines up row for row. */
+const CHAOS_GROUP_ORDER: readonly ChaosGroup[] = ["golem", "more", "other", "unique"];
+
+/**
+ * R5698000, R6215000: a Call to Chaos entry's name under Relevant only: its group and its words, a Unique one's with its
+ * number ("Other Call to Chaos — Cast a random Call to Chaos", "Unique 2 — Heal your hero 30").
+ */
+function chaosEntryName(row: PublicRolledRow): string {
+  switch (row.group) {
+    case "golem":
+      return t("{group} — {words}", { group: t("Golem"), words: row.label });
+    case "more":
+      return t("{group} — {words}", { group: t("More Call to Chaos"), words: row.label });
+    case "other":
+      return t("{group} — {words}", { group: t("Other Call to Chaos"), words: row.label });
+    case "unique":
+      return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: row.label });
+    case undefined:
+      return row.label;
+  }
+}
+
+/** R5698000: a kind's rows under Relevant only: the card's own, a Call to Chaos's by group and number, the rest as sent. */
+function relevantRolledRows(rows: PublicRolledRow[]): PublicRolledRow[] {
+  const rank = (row: PublicRolledRow): number =>
+    row.group === undefined ? CHAOS_GROUP_ORDER.length : CHAOS_GROUP_ORDER.indexOf(row.group);
+  return rows.filter((row) => row.relevant !== false).sort((a, b) => rank(a) - rank(b) || (a.unique ?? 0) - (b.unique ?? 0));
+}
+
+/**
+ * R5692000, R5698000: the panel's Outcomes: Relevant only or All above its tables, a table for each kind the card
+ * rolled, and under them how many rows Relevant only hid: the outcomes of the editions a Call to Chaos's recast cast.
+ */
+function OutcomesTables({
+  groups,
+  rows,
+  onRows,
+  showRanges,
+}: {
+  groups: PublicRolledGroup[];
+  rows: ExtendedRows;
+  onRows: (rows: ExtendedRows) => void;
+  showRanges: boolean;
+}): ReactElement {
+  const named = rows === "relevant";
+  const tables = groups
+    .map((group) => ({ group, kept: named ? relevantRolledRows(group.rows) : group.rows }))
+    .filter(({ kept }) => kept.length > 0);
+  const hidden = groups.reduce((sum, group) => sum + group.rows.length, 0) - tables.reduce((sum, { kept }) => sum + kept.length, 0);
+  return (
+    <>
+      <ExtendedRowsSwitch value={rows} onChange={onRows} />
+      {tables.map(({ group, kept }) => (
+        <RolledTable key={group.kind} group={group} rows={kept} named={named} showRanges={showRanges} />
+      ))}
+      {hidden > 0 && (
+        <HiddenRowsNote
+          text={
+            hidden === 1
+              ? t("1 outcome from another edition hidden")
+              : t("{count} outcomes from other editions hidden", { count: formatNumber(hidden) })
+          }
+          onShowAll={() => onRows("all")}
+        />
+      )}
+    </>
   );
 }
 
@@ -750,6 +891,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [rarityFilter, setRarityFilter] = useState<string>(initialParams.get("rarity") ?? "");
   const [costFilter, setCostFilter] = useState<string>(initialParams.get("cost") ?? "");
   const [keywordFilter, setKeywordFilter] = useState<string>(initialParams.get("keyword") ?? "");
+  const [traitFilter, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
   const [view, setView] = useState<ViewKey>(initialParams.get("view") === "grid" ? "grid" : "table");
   const [cardDrillDownId, setCardDrillDownId] = useState<string | null>(initialParams.get("card"));
   // R4680001: with a card, the play version its drill-down opens on, by the version it began at.
@@ -763,6 +905,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [extended, setExtended] = useState<ExtendedSection | null>(() => (initialParams.get("card") ? extendedOf(initialParams) : null));
   // R2895000: the 95% ranges under Win rate and Adjusted, off by default.
   const [showRanges, setShowRanges] = useState(initialParams.get("ranges") === "1");
+  // R5697000: the Extended stats tables' Relevant only or All, kept as `show=all` the way the ranges are.
+  const [extendedRows, setExtendedRows] = useState<ExtendedRows>(initialParams.get("show") === "all" ? "all" : "relevant");
   const [mode, setMode] = useState<StatsMode>(() => modeOf(initialParams));
   // R4673001: the face the Cards and Tokens tabs read, one state for both, as the view and the ranges are.
   const [face, setFace] = useState<StatsFace>(() => faceOf(initialParams));
@@ -776,17 +920,26 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
   // R2125000: a revisit starts on the table these filters last read and reads it again behind it, kept under the
   // account that read it (R4677000).
-  const [cardStatsKept] = useState(() =>
-    cachedRead<PublicStatsCardsResponse>(
-      statsToken(),
-      cardStatsPath(cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face)),
-    ),
-  );
-  const [cardStatsLoading, setCardStatsLoading] = useState(cardStatsKept === undefined);
-  const [cardStatsError, setCardStatsError] = useState(false);
-  const [cardStatsData, setCardStatsData] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  const cardStatsOptions = useMemo(
+    () => cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face),
+    [patch, setFilter, rarityFilter, costFilter, mode, face],
+  );
+  const cardStatsKey = `${cardStatsPath(cardStatsOptions)}:${String(cardStatsAttempt)}`;
+  // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
+  const cardStatsKept = useMemo(
+    () => cachedRead<PublicStatsCardsResponse>(statsToken(), cardStatsPath(cardStatsOptions)),
+    [cardStatsOptions],
+  );
+  // The last table read, and the request whose read settled (failed or not): until then a request with no kept
+  // table is loading, and one with a kept table shows it while the read goes on behind it.
+  const [cardStatsRead, setCardStatsRead] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
+  const [cardStatsSettled, setCardStatsSettled] = useState<{ key: string; failed: boolean } | null>(null);
+  const cardStatsAnswered = cardStatsSettled?.key === cardStatsKey;
+  const cardStatsLoading = !cardStatsAnswered && cardStatsKept === undefined;
+  const cardStatsError = cardStatsAnswered && cardStatsSettled.failed;
+  const cardStatsData = cardStatsAnswered ? cardStatsRead : (cardStatsKept ?? cardStatsRead);
   // R5219000: the read's wait as the progress bar drew it, kept while the bar is mounted again (the Cards tab
   // left and opened again) and cleared once the read stops waiting.
   const cardLoadCarry = useRef<LoadCarry | null>(null);
@@ -794,18 +947,29 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [patchSearchOpen, setPatchSearchOpen] = useState(false);
   const [patchRefused, setPatchRefused] = useState(false);
 
-  const [playersLoading, setPlayersLoading] = useState(false);
-  const [playersError, setPlayersError] = useState(false);
-  const [playersList, setPlayersList] = useState<PublicPlayerSummary[]>([]);
   const [playerSearch, setPlayerSearch] = useState("");
   // The search last asked for (the box's text, a pause after its last change) and its page.
   const [playerQuery, setPlayerQuery] = useState("");
   const [playerPage, setPlayerPage] = useState(1);
-  const [playersHasMore, setPlayersHasMore] = useState(false);
+  // The players' answer, kept with the request it answers (the search, the page and Retry's attempt), as the
+  // Hall of Fame's is, so a new request reads as loading until its own answer lands.
+  const [playersAttempt, setPlayersAttempt] = useState(0);
+  const [players, setPlayers] = useState<{
+    key: string;
+    list: PublicPlayerSummary[];
+    hasMore: boolean;
+    error: boolean;
+  } | null>(null);
+  const playersKey = `${playerQuery}:${String(playerPage)}:${String(playersAttempt)}`;
+  const playersLoading = players?.key !== playersKey;
+  const playersError = !playersLoading && players.error;
+  const playersList = playersLoading ? [] : players.list;
+  const playersHasMore = !playersLoading && players.hasMore;
 
-  const [drillDownLoading, setDrillDownLoading] = useState(false);
-  const [drillDownData, setDrillDownData] = useState<CardDrillDownResponse | null>(null);
-  const [drillDownError, setDrillDownError] = useState(false);
+  // The details' answer, kept with the request it answers, as the Hall of Fame's is (`drillDownKey`).
+  const [drillDown, setDrillDown] = useState<{ key: string; data: CardDrillDownResponse | null; error: boolean } | null>(
+    null,
+  );
   // Bumped by the details' Retry, as `cardStatsAttempt` is by the table's.
   const [drillDownAttempt, setDrillDownAttempt] = useState(0);
   // The drill-down's "Show Radiant": the Radiant face beside the normal one, kept from card to card.
@@ -817,14 +981,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R1966000: every set's cards, unfiltered, and the previous patch's for the change.
   const [setsData, setSetsData] = useState<PublicStatsCardsResponse | null>(null);
   const [setsPrevious, setSetsPrevious] = useState<PublicStatsCardsResponse | null>(null);
-  const [setsError, setSetsError] = useState(false);
+  /** The request (patch, match type, face and Retry's attempt) whose read failed, so a new one reads afresh. */
+  const [setsFailed, setSetsFailed] = useState<string | null>(null);
   // Bumped by the Sets tab's Retry, as `cardStatsAttempt` is by the table's.
   const [setsAttempt, setSetsAttempt] = useState(0);
+  const setsKey = `${patch}:${mode}:${face}:${String(setsAttempt)}`;
+  const setsError = setsFailed === setsKey;
 
   // R4678001: every play version's figures on the match type, which Running reads; Retry bumps the attempt.
-  const [versionsData, setVersionsData] = useState<PublicStatsVersionsResponse | null>(null);
-  const [versionsError, setVersionsError] = useState(false);
+  // Kept with the request it answers (the match type and the retry), as the Hall of Fame's is.
+  const [versions, setVersions] = useState<{ key: string; data: PublicStatsVersionsResponse | null; error: boolean } | null>(
+    null,
+  );
   const [versionsAttempt, setVersionsAttempt] = useState(0);
+  const versionsKey = `${mode}:${String(versionsAttempt)}`;
+  const versionsData = versions?.key === versionsKey ? versions.data : null;
+  const versionsError = versions?.key === versionsKey && versions.error;
   // R4681001: the Hall of Fame's four lists on the match type, which the Hall of Fame view reads; Retry bumps the attempt.
   // R4681001: the Hall of Fame's answer, kept with the request it answers (the match type and the retry),
   // so a new request reads as loading until its own answer lands, with no reset inside the effect.
@@ -851,6 +1023,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (rarityFilter) params.set("rarity", rarityFilter);
     if (costFilter) params.set("cost", costFilter);
     if (keywordFilter) params.set("keyword", keywordFilter);
+    if (traitFilter.length > 0) params.set("traits", traitFilter.join(","));
     if (view !== "table") params.set("view", view);
     if (cardDrillDownId) params.set("card", cardDrillDownId);
     if (cardDrillDownId && drillDownVersion) params.set("version", drillDownVersion);
@@ -860,6 +1033,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (mode !== DEFAULT_MODE) params.set("mode", mode);
     if (face !== DEFAULT_FACE) params.set("face", face);
     if (showRanges) params.set("ranges", "1");
+    if (extendedRows === "all") params.set("show", "all");
 
     const query = params.toString();
     const target = query ? `${paths.stats}?${query}` : paths.stats;
@@ -874,6 +1048,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     rarityFilter,
     costFilter,
     keywordFilter,
+    traitFilter,
     view,
     cardDrillDownId,
     drillDownVersion,
@@ -883,33 +1058,26 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     mode,
     face,
     showRanges,
+    extendedRows,
   ]);
 
   useEffect(() => {
     updateUrl();
   }, [updateUrl]);
 
-  const fetchCardStats = useCallback(
+  useEffect(
     () => {
-      const options = cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face);
+      const key = cardStatsKey;
+      const kept = cardStatsKept;
       const token = statsToken();
-      // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
-      const kept = cachedRead<PublicStatsCardsResponse>(token, cardStatsPath(options));
-      if (kept === undefined) {
-        setCardStatsLoading(true);
-      } else {
-        setCardStatsData(kept);
-        setCardStatsLoading(false);
-        cardLoadCarry.current = null;
-      }
-      setCardStatsError(false);
+      if (kept !== undefined) cardLoadCarry.current = null;
       const controller = new AbortController();
 
-      getCardStats({ ...options, token, signal: controller.signal })
+      getCardStats({ ...cardStatsOptions, token, signal: controller.signal })
         .then((res) => {
           if (controller.signal.aborted) return;
-          setCardStatsData(res);
-          setCardStatsLoading(false);
+          setCardStatsRead(res);
+          setCardStatsSettled({ key, failed: false });
           cardLoadCarry.current = null;
         })
         .catch((cause: unknown) => {
@@ -930,42 +1098,16 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               setCardStatsAttempt((n) => n + 1);
               return;
             }
-            setCardStatsError(true);
-            setCardStatsLoading(false);
+            setCardStatsSettled({ key, failed: true });
             cardLoadCarry.current = null;
           });
         });
 
       return () => controller.abort();
     },
-    [patch, setFilter, rarityFilter, costFilter, mode, face],
+    [cardStatsOptions, cardStatsKey, cardStatsKept],
   );
 
-  useEffect(() => {
-    return fetchCardStats();
-  }, [fetchCardStats, cardStatsAttempt]);
-
-  // The response carries no total, so a full page of the server's `limit` rows may have another after it.
-  const fetchPlayers = useCallback((query: string, page: number) => {
-    setPlayersLoading(true);
-    setPlayersError(false);
-    const controller = new AbortController();
-
-    getPublicPlayers({ search: query, page: page > 1 ? page : undefined, signal: controller.signal })
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setPlayersList(res.players);
-        setPlayersHasMore(res.players.length >= res.limit);
-        setPlayersLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setPlayersError(true);
-        setPlayersLoading(false);
-      });
-
-    return () => controller.abort();
-  }, []);
 
   // One request per pause in the typing, not one per keystroke.
   useEffect(() => {
@@ -977,11 +1119,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return () => window.clearTimeout(timer);
   }, [playerSearch, playerQuery]);
 
+  // The response carries no total, so a full page of the server's `limit` rows may have another after it.
   useEffect(() => {
-    if (tab === "players") {
-      return fetchPlayers(playerQuery, playerPage);
-    }
-  }, [tab, playerQuery, playerPage, fetchPlayers]);
+    if (tab !== "players") return;
+    const key = playersKey;
+    const controller = new AbortController();
+    getPublicPlayers({ search: playerQuery, page: playerPage > 1 ? playerPage : undefined, signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setPlayers({ key, list: res.players, hasMore: res.players.length >= res.limit, error: false });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setPlayers({ key, list: [], hasMore: false, error: true });
+      });
+    return () => controller.abort();
+  }, [tab, playerQuery, playerPage, playersKey]);
 
   // R1973002: the newest patch is asked for with no `?patch=`, so the address stays the plain one.
   const patchList = cardStatsData?.patches ?? [];
@@ -995,6 +1148,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3324000: the newest patch, short of games, shows no figures: its Cards and Sets tabs say it is collecting.
   const collecting = isCollecting(patchList, shownPatch);
   const shownPatchName = shownPatch >= 0 ? patchName(patchList[shownPatch]!) : (cardStatsData?.patch ?? "");
+  // R5974000: the patch tabs scroll on a phone, so the tab of the patch shown is brought into the row's view.
+  const patchBar = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    patchBar.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [shownPatch]);
   // R3447000: the patch the figures were collected on: while they are the previous window's (R1367000), the patch
   // before (the version before, from a server without the list); else the patch shown.
   const collectedPatchName =
@@ -1010,7 +1168,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   useEffect(() => {
     // R3324000: a patch still collecting its data has no sets to read.
     if (tab !== "sets" || collecting) return;
-    setSetsError(false);
+    const key = setsKey;
     const controller = new AbortController();
     const token = statsToken();
     getCardStats({
@@ -1023,6 +1181,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (controller.signal.aborted) return;
         setSetsData(res);
+        setSetsFailed(null);
         setSetsPrevious(null);
         // R1973002: the patch before, not the version before, which may be a micro of the same patch.
         const before = previousPatchOf(res);
@@ -1050,11 +1209,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
           if (again) setSetsAttempt((n) => n + 1);
-          else setSetsError(true);
+          else setSetsFailed(key);
         });
       });
     return () => controller.abort();
-  }, [tab, patch, mode, face, setsAttempt, collecting]);
+  }, [tab, patch, mode, face, setsKey, collecting]);
 
   // R4678001: Running reads every play version's figures on the page's match type once the Experimental tab is
   // open; a pooled view is no patch query, so it is open to everyone (R4677000) and sends no token. R4680001: so does
@@ -1064,12 +1223,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const wantVersions = (experimental && !majorRunning) || versionOpen;
   useEffect(() => {
     if (!wantVersions) return;
-    setVersionsData(null);
-    setVersionsError(false);
+    const key = versionsKey;
     const controller = new AbortController();
     getStatsVersions({ mode, signal: controller.signal })
       .then((res) => {
-        if (!controller.signal.aborted) setVersionsData(res);
+        if (!controller.signal.aborted) setVersions({ key, data: res, error: false });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1077,11 +1235,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
           if (again) setVersionsAttempt((n) => n + 1);
-          else setVersionsError(true);
+          else setVersions({ key, data: null, error: true });
         });
       });
     return () => controller.abort();
-  }, [wantVersions, mode, versionsAttempt]);
+  }, [wantVersions, mode, versionsKey]);
 
   // R5040000: Major patch running asks the route for the newest major's line on the page's match type; the server
   // cuts each span, so the client reads no version.
@@ -1132,14 +1290,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R4678001: from the Experimental tab, which shows neither, on All and the newest patch.
   const detailsFace = experimental ? DEFAULT_FACE : face;
   const detailsPatch = experimental ? "" : patch;
+  // R4680001: a play version's drill-down reads no patch's details.
+  const detailsWanted = Boolean(cardDrillDownId) && drillDownVersion === null;
+  const drillDownKey = `${cardDrillDownId ?? ""}:${mode}:${detailsFace}:${detailsPatch}:${String(drillDownAttempt)}`;
+  const drillDownLoading = detailsWanted && drillDown?.key !== drillDownKey;
+  const drillDownData = detailsWanted && drillDown?.key === drillDownKey ? drillDown.data : null;
+  const drillDownError = detailsWanted && drillDown?.key === drillDownKey && drillDown.error;
   useEffect(() => {
-    // R4680001: a play version's drill-down reads no patch's details.
-    if (!cardDrillDownId || drillDownVersion !== null) {
-      setDrillDownData(null);
-      return;
-    }
-    setDrillDownLoading(true);
-    setDrillDownError(false);
+    if (!cardDrillDownId || drillDownVersion !== null) return;
+    const key = drillDownKey;
     const controller = new AbortController();
     getCardDrillDown(cardDrillDownId, {
       mode: mode ? mode : undefined,
@@ -1150,8 +1309,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     })
       .then((data) => {
         if (controller.signal.aborted) return;
-        setDrillDownData(data);
-        setDrillDownLoading(false);
+        setDrillDown({ key, data, error: false });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1162,13 +1320,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             setDrillDownAttempt((n) => n + 1);
             return;
           }
-          setDrillDownError(true);
-          setDrillDownLoading(false);
+          setDrillDown({ key, data: null, error: true });
         });
       });
 
     return () => controller.abort();
-  }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownAttempt]);
+  }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownKey]);
 
   // The drill-down is a modal like the client's others (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B25), drawn through
   // Dialog.tsx (R3221000), whose keys close it and keep Tab inside, and Back too (R2127000). The control
@@ -1266,8 +1423,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (keywordFilter) {
       list = list.filter((c) => keywordKinds(c.id).includes(keywordFilter as KeywordKind));
     }
-    return list;
-  }, [cardStatsData, search, keywordFilter]);
+    // R5694002: the traits that are on, any one of them, ANDed with the filters above.
+    return list.filter((c) => matchesTraits(c, traitFilter));
+  }, [cardStatsData, search, keywordFilter, traitFilter]);
 
   const sortCards = useCallback(
     (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
@@ -1345,7 +1503,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3324002: the tokens among them in a section of their own, and every other in its own, so no card is in both.
   const createdCards = (cardStatsData?.created ?? []).filter(
     (card) =>
-      matchesSearch(card, search) && (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)),
+      matchesSearch(card, search) &&
+      (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
+      matchesTraits(card, traitFilter),
   );
   const tokenCards = createdCards.filter((card) => catalog()[card.id]?.token === true);
   const otherCreatedCards = createdCards.filter((card) => catalog()[card.id]?.token !== true);
@@ -1438,12 +1598,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownDef = cardDrillDownId ? catalog()[cardDrillDownId] : undefined;
   // #4511: built once per card, so a keystroke elsewhere on the page never rebuilds the open drill-down's faces.
   const drillDownFace = useMemo(
-    () => (drillDownDef ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: false }) : null),
+    () => (drillDownDef ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: false }, locale) : null),
     [drillDownDef, locale],
   );
   const drillDownRadiantFace = useMemo(
     () =>
-      drillDownDef && drillDownRadiant ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: true }) : null,
+      drillDownDef && drillDownRadiant ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: true }, locale) : null,
     [drillDownDef, drillDownRadiant, locale],
   );
   // R4673001: the open card's face line, never the card before's while its details load or after they fail;
@@ -1451,8 +1611,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownFaces = drillDownLoading || drillDownError ? undefined : drillDownData?.faces;
   const drillDownTokens = drillDownDef ? tokensOf(drillDownDef) : [];
   // R4676001: the panel's sections the open card has, Choices only when it offers a choice, R4679001 Outputs only when
-  // it made or offered a card, R4707002 rolled an outcome, or its text names a token; the one shown is the one asked
-  // for, or the first the card has.
+  // it made or offered a card or its text names a token, R5692000 Outcomes only when it rolled an outcome; the one
+  // shown is the one asked for, or the first the card has.
   const drillDownVariants = drillDownLoading || drillDownError ? [] : (drillDownData?.variants ?? []);
   const drillDownOutputs = drillDownLoading || drillDownError ? [] : (drillDownData?.outputs ?? []);
   const drillDownRolled = drillDownLoading || drillDownError ? [] : (drillDownData?.rolled ?? []);
@@ -1460,8 +1620,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     switch (section) {
       case "choices":
         return drillDownVariants.length > 0;
+      // R5692000: Outputs for what the card made or offered, or a token its text names; Outcomes for what it rolled.
       case "outputs":
-        return drillDownOutputs.length > 0 || drillDownRolled.length > 0 || drillDownTokens.length > 0;
+        return drillDownOutputs.length > 0 || drillDownTokens.length > 0;
+      case "outcomes":
+        return drillDownRolled.length > 0;
       case "faces":
         return drillDownFaces !== undefined;
     }
@@ -1527,6 +1690,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           <option value="4">4</option>
           <option value="5">5</option>
           <option value="6">6+</option>
+          {/* R5694000: the X-cost cards, which 0 no longer lists */}
+          <option value={COST_X}>X</option>
         </select>
 
         <select
@@ -1556,6 +1721,33 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             </option>
           ))}
         </select>
+      </div>
+
+      {/* R5694002: the Traits filter, each trait on or off on its own (the Columns row's buttons); a card matches any that is on */}
+      <div className="stats-view-toggle" role="group" aria-labelledby="stats-traits-label" data-testid={statsTestid.traitsRow}>
+        <span className="stats-sort-label" id="stats-traits-label">
+          {t("Traits")}
+        </span>
+        <div className="segmented">
+          {TRAITS.map((trait) => {
+            const on = traitFilter.includes(trait);
+            return (
+              <button
+                key={trait}
+                type="button"
+                className={`segmented__item stats-view-btn ${on ? "segmented__item--selected" : ""}`}
+                data-testid={statsTestid.traitToggle}
+                data-trait={trait}
+                aria-pressed={on}
+                onClick={() =>
+                  setTraitFilter((was) => TRAITS.filter((known) => (known === trait ? !was.includes(known) : was.includes(known))))
+                }
+              >
+                {t(TRAIT_LABELS[trait])}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -1752,7 +1944,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
         {/* R1973002, R3324000, R4674000: a tab for each offered patch; the arrows follow the tabs: left steps newer, right steps older */}
         {patchList.length > 0 && !experimental && (
-          <nav className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
+          <nav ref={patchBar} className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
             <button
               type="button"
               className="stats-patch-step"
@@ -2080,7 +2272,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           {visibleCols.thumbnail && (
                             <td className="stats-td stats-td--thumb">
                               <span className="stats-card-thumb-badge" data-rarity={card.rarity}>
-                                {card.cost}
+                                {costBadge(card)}
                               </span>
                             </td>
                           )}
@@ -2400,7 +2592,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             ) : playersError ? (
               <div className="stats-error">
                 <p>{t("The player stats didn't load.")}</p>
-                <button type="button" className="stats-retry-btn" onClick={() => fetchPlayers(playerQuery, playerPage)}>
+                <button type="button" className="stats-retry-btn" onClick={() => setPlayersAttempt((n) => n + 1)}>
                   {t("Retry")}
                 </button>
               </div>
@@ -2828,12 +3020,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           showRanges={showRanges}
                         />
                       )}
-                      {/* R4707002: a card that rolled but made nothing shows its rolled tables alone. */}
-                      {extendedShown === "outputs" && (drillDownOutputs.length > 0 || drillDownRolled.length === 0) && (
-                        <OutputsTable outputs={drillDownOutputs} showRanges={showRanges} onOpen={openOutput} />
+                      {extendedShown === "outputs" && (
+                        <OutputsTable
+                          outputs={drillDownOutputs}
+                          rows={extendedRows}
+                          onRows={setExtendedRows}
+                          showRanges={showRanges}
+                          onOpen={openOutput}
+                        />
                       )}
-                      {extendedShown === "outputs" &&
-                        drillDownRolled.map((group) => <RolledTable key={group.kind} group={group} showRanges={showRanges} />)}
+                      {/* R5692000: what the card rolled has a segment of its own, after Outputs. */}
+                      {extendedShown === "outcomes" && (
+                        <OutcomesTables groups={drillDownRolled} rows={extendedRows} onRows={setExtendedRows} showRanges={showRanges} />
+                      )}
                       {extendedShown === "faces" && drillDownFaces && <FacesTable faces={drillDownFaces} showRanges={showRanges} />}
                       {extendedShown === undefined && <p className="stats-empty-sub">{t("Details unavailable.")}</p>}
                     </div>

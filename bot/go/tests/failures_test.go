@@ -73,20 +73,15 @@ func failuresCycle(n int, opts ...failuresCycleOpts) *pyjson.Object {
 	return entry
 }
 
-// #314: a failed review or self-check call shows its error in the round-by-round table.
-func TestFailures_TheReviewersAndTheSelfChecksErrorsArePrinted(t *testing.T) {
+// #314: a failed review call shows its error in the round-by-round table.
+func TestFailures_TheReviewersErrorIsPrinted(t *testing.T) {
 	failed := pyjson.New("verdict", "unreadable", "readable", false, "findings", []any{},
 		"error", "Your daily allowance is spent")
 	rounds := []*pyjson.Object{
 		failuresCycle(1, failuresCycleOpts{Review: "none"}).Set("review", failed),
-		failuresCycle(2, failuresCycleOpts{Review: "none"}).Set("self_check", []any{
-			pyjson.New("n", 1, "review", pyjson.New("verdict", "unreadable", "readable", false,
-				"findings", []any{}, "error", "model unavailable"),
-				"flagged", 1)}),
 	}
 	text := failures.Why(rounds, 10, "")
 	assertIn(t, "**review unreadable**: Your daily allowance is spent", text)
-	assertIn(t, "**self-check call failed**: model unavailable", text)
 }
 
 func TestFailures_EveryRoundUsedSaysWhyRoundByRound(t *testing.T) {

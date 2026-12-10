@@ -1,13 +1,12 @@
-//! `jackioh_run`: the dungeon run (`docs/dungeon-run.md`), a seeded map of fights and tiles strung
-//! around plain games, the way the engine's `duos` wraps two of them. No card and no rule of a game
-//! knows about a run. `README.md` is this crate's contract.
-//!
-//! Every rule here is the plan's (its DR sections), every number a constant in `config.rs`, and the
-//! mode has no spec section yet. The content is data the caller passes in (`RunContent`).
+//! `jackioh_run`: the dungeon run, a seeded map of fights and tiles strung around plain games, as the
+//! engine's `duos` wraps two; no card or game rule knows about a run. `README.md` is this crate's
+//! contract. The rules are spec §15 and, for the Infinite Assault (`assault`), §16, each tagged with its
+//! plan section (`DR…`, `IA…`); every number is in `config.rs`. The caller passes the content in
+//! (`RunContent`).
 //!
 //! Like the engine's `reduce`, `run_reduce` takes no rng: it rebuilds it from `(seed, rng_cursor)` and
-//! writes the cursor back, so a run file (`RunFile`: its setup, the unlocks it started from and its
-//! log) folds to the same state anywhere. That is how a Campaign run is checked before it pays (DR1).
+//! writes the cursor back, so a run file (`RunFile`) folds to the same state anywhere, which is how a
+//! Campaign run is checked before it pays (DR1).
 
 pub mod assault;
 pub mod config;
@@ -50,12 +49,10 @@ use crate::config::{
     RUN_REMOVE_PRICE, RUN_ROUTE_FIGHTS_MAX, RUN_ROUTE_FIGHTS_MIN, RUN_ROUTE_TILES_MIN, RUN_SCORE_CARD_DRAWN,
     RUN_SCORE_CURSE_POINT_PERCENT, RUN_SCORE_DAMAGE, RUN_SCORE_FIGHT, RUN_SCORE_FINAL_BOSS_PERCENT,
     RUN_SCORE_HEALING, RUN_SCORE_MINI_BOSS_PERCENT, RUN_SCORE_PER_EMBER, RUN_SCORE_ROW, RUN_SEED_LENGTH,
-    RUN_SHOP_ARTIFACTS, RUN_SHOP_CARDS, RUN_SHRINE_OFFERS, RUN_SLOT_LADDER, RUN_STARTER_ARTIFACT_POINTS,
-    RUN_STARTER_ARTIFACTS_MAX, RUN_STARTER_SIZE, RUN_TICKETS, RUN_TIER_POINTS, RUN_TILE_WEIGHTS,
-    RUN_WIN_MAX_HP,
+    RUN_SHOP_ARTIFACTS, RUN_SHOP_CARDS, RUN_SHRINE_OFFERS, RUN_SLOT_COUNT, RUN_SLOT_LADDER,
+    RUN_STARTER_ARTIFACT_POINTS, RUN_STARTER_ARTIFACTS_MAX, RUN_STARTER_SIZE, RUN_TICKETS, RUN_TIER_POINTS,
+    RUN_TILE_WEIGHTS, RUN_WIN_MAX_HP,
 };
-
-// Content: data the caller passes in
 
 /// What a run deals from: the designer's lists, or `run_placeholder_content` until they land.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -66,13 +63,10 @@ use crate::config::{
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RunContent {
-    /// Every card a run may meet: packs, shops, events and enemy decks deal from it, and a card of a
-    /// single-player set (a boss card) only through its boss's deck.
+    /// Every card a run may meet; a boss card (single-player set) only through its boss's deck.
     pub pool: Vec<RunPoolCard>,
-    /// The cards any starting deck may hold; the unlocks' extracted cards join them (DR3).
     pub starter_access: Vec<String>,
     pub enemies: Vec<RunEnemyDef>,
-    /// Artifacts, enemy artifacts and blessings.
     pub passives: Vec<RunPassiveDef>,
     pub events: Vec<RunEventDef>,
     pub curses: Vec<RunCurseDef>,
@@ -105,22 +99,20 @@ pub struct RunPoolCard {
 pub struct RunEnemyDef {
     pub id: String,
     pub name: String,
-    /// `fight`, `elite`, `miniBoss` or `boss`.
     pub tier: RunNodeKind,
-    /// Its own cards (a boss's boss cards); the pool deals the rest of `RUN_ENEMY_DECK_SIZE`.
     #[serde(default)]
     pub deck: Vec<String>,
     /// The artifacts it carries into the fight, a boss's own (DR5); none changes the fight (R3586001).
     #[serde(default)]
     pub artifacts: Vec<String>,
-    /// A boss's drop (DR6). The final boss's is its own Unobtainable artifact. A mini-boss without
-    /// one drops a random artifact of `RUN_MINI_BOSS_DROP_TIER` or better, chosen by the seed.
+    /// A boss's drop (DR6): the final boss's is its own Unobtainable artifact; a mini-boss without one drops
+    /// a seeded random artifact of `RUN_MINI_BOSS_DROP_TIER` or better.
     #[serde(default)]
     pub drop: Option<String>,
 }
 
-/// DR3, DR5: what a passive is. A Combat artifact works inside a fight, an Economic one on the map;
-/// an Enemy one is carried only by enemies; a blessing is a shrine's.
+/// DR3, DR5: what a passive is: Combat works in a fight, Economic on the map, Enemy is carried only by
+/// enemies, a blessing is a shrine's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -135,7 +127,6 @@ pub enum RunPassiveKind {
     Blessing,
 }
 
-/// DR3: an artifact's strength, and so its points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -163,24 +154,20 @@ pub struct RunPassiveDef {
     pub name: String,
     pub kind: RunPassiveKind,
     pub text: String,
-    /// A player's artifact's tier; none for an enemy's artifact or a blessing.
     #[serde(default)]
     pub tier: Option<RunTier>,
-    /// What it does on the map. A Combat or Enemy artifact has none: a Combat artifact acts through its
-    /// `fight_effect`, and an Enemy one changes nothing (R3586001).
+    /// What it does on the map. A Combat or Enemy artifact has none: a Combat one acts through its
+    /// `fight_effect`, an Enemy one changes nothing (R3586001).
     #[serde(default)]
     pub effect: Option<RunEffect>,
-    /// R2922001: what a Combat artifact does in a fight, once per level; no other kind's is read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fight_effect: Option<RunFightEffect>,
-    /// Any starting deck may take it; extracted artifacts join these.
     #[serde(default)]
     pub starter: bool,
     /// DR5: only its boss gives it, nothing else deals it, and it cannot be extracted.
     #[serde(default)]
     pub unobtainable: bool,
-    /// A blessing's god.
     #[serde(default)]
     pub god: Option<String>,
 }
@@ -198,15 +185,12 @@ pub enum RunEffect {
     KeepMore {
         n: i32,
     },
-    /// A pack may be kept empty, for Coins.
     Skip {
         coins: i32,
     },
-    /// Packs show more cards.
     PackSize {
         n: i32,
     },
-    /// Shop Coin prices fall by this percent.
     ShopDiscount {
         percent: i32,
     },
@@ -221,7 +205,7 @@ pub enum RunEffect {
     },
 }
 
-/// R2922001: what a curse or a Combat artifact does to a fight, as a change to one seat's handicap.
+/// R2922001: what a curse or Combat artifact does to a fight, as a change to one seat's handicap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -255,8 +239,8 @@ pub struct RunEventDef {
     pub options: Vec<RunEventOption>,
 }
 
-/// An event's choice and what it changes. A cost the run cannot pay, or max HP it cannot spare
-/// ([[R3584001]]), refuses it.
+/// An event's choice and what it changes. One the run cannot pay, or whose max HP it cannot spare
+/// ([[R3584001]]), is refused.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -266,23 +250,20 @@ pub struct RunEventDef {
 #[serde(rename_all = "camelCase")]
 pub struct RunEventOption {
     pub text: String,
-    /// What it adds to the run's max HP, for the rest of the run; HP follows the max.
     #[serde(default)]
     pub max_hp: i32,
     #[serde(default)]
     pub coins: i32,
     #[serde(default)]
     pub tickets: i32,
-    /// Adds a random pool card to the deck.
     #[serde(default)]
     pub card: bool,
-    /// Gives a random artifact.
     #[serde(default)]
     pub artifact: bool,
 }
 
-/// DR8: a curse tier, taken at the start. Its points raise the score. Its `fight_effect` strengthens
-/// every fight's enemy (R2922001).
+/// DR8: a curse tier, taken at the start; its points raise the score, its `fight_effect` strengthens every
+/// enemy (R2922001).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -295,19 +276,16 @@ pub struct RunCurseDef {
     pub name: String,
     pub text: String,
     pub points: i32,
-    /// R2922001: what it does to every fight's enemy, once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub fight_effect: Option<RunFightEffect>,
 }
 
-/// Pseudo cards and temporary bosses, artifacts, blessings, events and curses, until the designer's
-/// lists replace them. Parsed on each call: a pure crate keeps no statics.
+/// Pseudo cards, bosses, artifacts, blessings, events and curses until the designer's lists land. Parsed
+/// per call: a pure crate keeps no statics.
 pub fn run_placeholder_content() -> RunContent {
     serde_json::from_str(include_str!("placeholder.json")).expect("placeholder.json is valid content")
 }
-
-// The run's state
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -341,14 +319,11 @@ impl RunNodeKind {
         )
     }
 
-    /// A mini-boss or a boss: the fights `cargo jackioh run-sim` (#3165) tallies a run's health
-    /// against.
     pub fn is_boss(self) -> bool {
         matches!(self, RunNodeKind::MiniBoss | RunNodeKind::Boss)
     }
 }
 
-/// A number for each kind of fight (`config.rs`'s tables).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunByFight {
     pub fight: i32,
@@ -371,9 +346,9 @@ impl RunByFight {
     }
 }
 
-/// What carries between runs (DR3): the starting deck's level, the cards and artifacts extracted, and
-/// in the Campaign the account's collection, since an extracted card enters a starting deck only if
-/// the account owns it. The caller keeps it: the device in the Sandbox, the account in the Campaign.
+/// What carries between runs (DR3): the starting deck's level, the cards and artifacts extracted and, in
+/// the Campaign, the account's collection (an extracted card enters a deck only if owned). The caller
+/// keeps it: the device in the Sandbox, the account in the Campaign.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -382,11 +357,10 @@ impl RunByFight {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RunUnlocks {
-    /// From 1: the row of `RUN_SLOT_LADDER` the starting deck's slots are.
     pub level: usize,
     pub cards: Vec<String>,
     pub artifacts: Vec<String>,
-    /// The account's cards, in the Campaign; none in the Sandbox, which asks for no ownership.
+    /// The account's cards in the Campaign; none in the Sandbox (no ownership asked).
     #[serde(default)]
     pub owned: Option<Vec<String>>,
 }
@@ -412,16 +386,13 @@ impl Default for RunUnlocks {
 pub struct RunSetup {
     /// `RUN_SEED_LENGTH` capital letters (`run_seed`, `run_daily_seed`).
     pub seed: String,
-    /// `RUN_STARTER_SIZE` distinct cards that fit the level's slots.
     pub starter: Vec<String>,
-    /// At most `RUN_STARTER_ARTIFACTS_MAX`, worth at most `RUN_STARTER_ARTIFACT_POINTS`.
     #[serde(default)]
     pub artifacts: Vec<String>,
     #[serde(default)]
     pub curses: Vec<String>,
 }
 
-/// A whole run as one file: what it started from and every choice made. `run_fold` replays it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -446,10 +417,8 @@ pub struct RunNode {
     pub kind: RunNodeKind,
     #[serde(default)]
     pub enemy: Option<RunEnemy>,
-    /// An Event node's event.
     #[serde(default)]
     pub event: Option<String>,
-    /// A boss's preseeded drop, shown on the map (DR6).
     #[serde(default)]
     pub artifact: Option<String>,
     /// R3583000: its column of the map's grid, for drawing; `Go`'s `col` is its index in its row.
@@ -458,7 +427,6 @@ pub struct RunNode {
     pub next: Vec<usize>,
 }
 
-/// An enemy as the map dealt it: what the fight's setup needs (`run_fight_setup`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -469,9 +437,9 @@ pub struct RunNode {
 pub struct RunEnemy {
     pub id: String,
     pub name: String,
-    /// R3586000: its tier, from 1, set by its row: the row of `RUN_TIERS` (of `RUN_ELITE_TIERS` for
-    /// an elite) its fight plays (R3586001). A fight kept before tiers (R3476000) holds none and reads
-    /// 0, which no table holds; it resumes on its own kept setup.
+    /// R3586000: its tier from 1, set by its row: the `RUN_TIERS` row (`RUN_ELITE_TIERS` for an elite) its
+    /// fight plays (R3586001). A fight kept before tiers (R3476000) reads 0, which no table holds, and
+    /// resumes on its own kept setup.
     #[serde(default)]
     pub tier: usize,
     pub deck: Vec<String>,
@@ -487,10 +455,7 @@ pub struct RunEnemy {
 #[serde(rename_all = "camelCase")]
 pub struct RunCard {
     pub id: String,
-    /// Made Radiant at a campfire or a shop. A fight deals it Radiant (`run_fight_setup`'s marks).
     pub radiant: bool,
-    /// Buffs from campfires and shops, the Buff keyword's, which a fight applies at its setup
-    /// (`run_fight_setup`'s marks).
     pub buffs: i32,
 }
 
@@ -552,12 +517,10 @@ pub enum RunShopGood {
 #[serde(rename_all = "camelCase")]
 pub struct RunShopItem {
     pub good: RunShopGood,
-    /// In Coins, before a discount.
     pub price: i32,
     pub sold: bool,
 }
 
-/// What the run waits on.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -566,28 +529,21 @@ pub struct RunShopItem {
 )]
 #[serde(tag = "phase", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RunPhase {
-    /// Choose a node the one stood on leads to (`Go`, `run_next_cols`).
     Map,
-    /// The node's fight is being played (`FightOver`).
     Fight,
-    /// Take or leave the artifact first (`TakeArtifact`), then open one pack (`OpenPack`).
     Reward {
         artifact: Option<String>,
         packs: Vec<RunPackKind>,
     },
-    /// Keep exactly `keep` of `cards` (`Keep`), or none with a Skip passive.
     Pack {
         cards: Vec<String>,
         keep: usize,
     },
-    /// After a mini-boss: extract one card of the deck, or none (`Extract`).
     ExtractCard,
-    /// After the final boss: extract one artifact held, never an Unobtainable one, or none.
     ExtractArtifact,
     Shop {
         stock: Vec<RunShopItem>,
     },
-    /// `GainMaxHp`, `MakeRadiant`, `Buff` or `RemoveCards`, free.
     Campfire,
     Event {
         id: String,
@@ -610,7 +566,6 @@ pub enum RunAction {
     Go {
         col: usize,
     },
-    /// The fight's result as the game ended: the hero's health and what the score reads.
     FightOver {
         won: bool,
         hp: i32,
@@ -638,11 +593,9 @@ pub enum RunAction {
     Buy {
         index: usize,
     },
-    /// A shop's removal, for Coins.
     RemoveCard {
         index: usize,
     },
-    /// A campfire's two removals.
     RemoveCards {
         indices: Vec<usize>,
     },
@@ -655,23 +608,20 @@ pub enum RunAction {
     LevelArtifact {
         index: usize,
     },
-    /// A campfire's rest: `RUN_CAMPFIRE_MAX_HP` more max HP, for the rest of the run.
-    /// Spelled `heal` in logs kept before #3644, which reads as it.
+    /// A campfire's rest: `RUN_CAMPFIRE_MAX_HP` more max HP for the rest of the run. Spelled `heal` in logs
+    /// kept before #3644, which reads as it.
     #[serde(alias = "heal")]
     GainMaxHp,
-    /// An event's option.
     Choose {
         index: usize,
     },
     Bless {
         index: Option<usize>,
     },
-    /// Leave a shop.
     Leave,
     Abandon,
 }
 
-/// Everything a leaderboard or a stats page reads from one run (DR9).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -681,7 +631,6 @@ pub enum RunAction {
 #[serde(rename_all = "camelCase")]
 pub struct RunStats {
     pub nodes_visited: i32,
-    /// Every fight won, of every kind.
     pub fights_won: i32,
     pub elites_won: i32,
     pub ghosts_won: i32,
@@ -720,15 +669,14 @@ pub struct RunStats {
 pub struct RunState {
     pub seed: String,
     pub rng_cursor: u32,
-    /// Rows of nodes, the first the bottom; `Go` steps onto a node the one stood on leads to, or any of
+    /// Rows of nodes, the first the bottom; `Go` steps onto a node the one stood on leads to, or any node of
     /// the first row before the first step (R3583000).
     pub map: Vec<Vec<RunNode>>,
-    /// The row stood on; none before the first step.
     pub row: Option<usize>,
     pub col: usize,
     pub hp: i32,
-    /// The run's own permanent max-HP changes: each won fight's `RUN_WIN_MAX_HP`, each campfire's
-    /// `RUN_CAMPFIRE_MAX_HP` and each event option's `max_hp`, so `run_fold` replays them.
+    /// The run's permanent max-HP changes (each win's `RUN_WIN_MAX_HP`, campfire's `RUN_CAMPFIRE_MAX_HP`,
+    /// event option's `max_hp`), so `run_fold` replays them.
     #[serde(default)]
     pub max_hp_bonus: i32,
     pub deck: Vec<RunCard>,
@@ -737,19 +685,15 @@ pub struct RunState {
     pub curses: Vec<String>,
     pub coins: i32,
     pub tickets: i32,
-    /// What this run extracted, for the caller to add to the unlocks.
     pub extracted_cards: Vec<String>,
     pub extracted_artifacts: Vec<String>,
     pub phase: RunPhase,
     pub stats: RunStats,
 }
 
-// Seeds
-
 const SEED_LETTERS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/// DR2: a seed of `RUN_SEED_LENGTH` capital letters drawn from any text, such as a number the client
-/// rolled at random.
+/// DR2: a seed of `RUN_SEED_LENGTH` capital letters drawn from any text, such as a client-rolled number.
 pub fn run_seed(source: &str) -> String {
     let mut rng = Rng::new(source, 0);
     (0..RUN_SEED_LENGTH)
@@ -757,8 +701,8 @@ pub fn run_seed(source: &str) -> String {
         .collect()
 }
 
-/// DR2: the daily run's seed: the date's (as the client writes it, `2026-11-01`) and the day's run
-/// number, so everyone's nth run of a day shares one seed.
+/// DR2: the daily run's seed from the date (as the client writes it, `2026-11-01`) and the day's run number,
+/// so everyone's nth run of a day shares one seed.
 pub fn run_daily_seed(date: &str, run: u32) -> String {
     run_seed(&format!("daily:{date}:{run}"))
 }
@@ -767,10 +711,7 @@ fn seed_is_valid(seed: &str) -> bool {
     seed.len() == RUN_SEED_LENGTH && seed.bytes().all(|b| SEED_LETTERS.contains(&b))
 }
 
-// The starting deck
-
-/// The slots' names, from the lowest: `RUN_SLOT_LADDER`'s columns.
-const SLOT_NAMES: [&str; 6] = ["Common", "Rare", "Epic", "Legendary", "Mythic", "Anything"];
+const SLOT_NAMES: [&str; RUN_SLOT_COUNT] = ["Common", "Rare", "Epic", "Legendary", "Mythic", "Anything"];
 
 fn card_def<'a>(content: &'a RunContent, id: &str) -> Option<&'a RunPoolCard> {
     content.pool.iter().find(|c| c.id == id)
@@ -784,7 +725,6 @@ fn is_boss_card(card: &RunPoolCard) -> bool {
     SINGLE_PLAYER_SETS.contains(&card.set)
 }
 
-/// The lowest slot a card fits (`SLOT_NAMES`): its rarity's, or Anything for a boss card.
 fn slot_needed(card: &RunPoolCard) -> usize {
     if is_boss_card(card) {
         return SLOT_NAMES.len() - 1;
@@ -798,21 +738,44 @@ fn slot_needed(card: &RunPoolCard) -> usize {
     }
 }
 
+/// R5737000: how the deck fills the level's slots (`SLOT_NAMES`' counts), as `run_check_setup` judges
+/// them. Each card, lowest need first, takes the lowest open slot that takes it; a card no open slot
+/// takes is counted on its own need's row, so a row holds more than the level's count exactly when the
+/// deck is refused for its slots. An id outside the pool fills nothing; a level past the ladder has no
+/// slots.
+pub fn run_slot_fill(starter: &[String], level: usize, content: &RunContent) -> [usize; RUN_SLOT_COUNT] {
+    let mut open = level
+        .checked_sub(1)
+        .and_then(|i| RUN_SLOT_LADDER.get(i))
+        .copied()
+        .unwrap_or_default();
+    let mut needs: Vec<usize> = starter
+        .iter()
+        .filter_map(|id| card_def(content, id).map(slot_needed))
+        .collect();
+    needs.sort_unstable();
+    let mut fill = [0; RUN_SLOT_COUNT];
+    for need in needs {
+        let slot = (need..RUN_SLOT_COUNT).find(|k| open[*k] > 0).unwrap_or(need);
+        open[slot] = open[slot].saturating_sub(1);
+        fill[slot] += 1;
+    }
+    fill
+}
+
 fn by<K: PartialEq + Copy>(rows: &[(K, i32)], key: K) -> i32 {
     rows.iter().find(|(k, _)| *k == key).map_or(0, |(_, n)| *n)
 }
 
-/// DR3: an artifact's points, by its tier.
 pub fn run_artifact_points(content: &RunContent, id: &str) -> i32 {
     passive_def(content, id)
         .and_then(|p| p.tier)
         .map_or(0, |t| by(&RUN_TIER_POINTS, t))
 }
 
-/// DR3: the starting deck is `RUN_STARTER_SIZE` distinct cards, each a starting card or one extracted
-/// (and in the Campaign owned, a boss card excepted), that fit the level's slots; and at most
-/// `RUN_STARTER_ARTIFACTS_MAX` artifacts worth at most `RUN_STARTER_ARTIFACT_POINTS`, each a starting
-/// one or one extracted.
+/// DR3: the starting deck is `RUN_STARTER_SIZE` distinct cards, each starting or extracted (owned, in the
+/// Campaign; a boss card excepted), fitting the level's slots; plus at most `RUN_STARTER_ARTIFACTS_MAX`
+/// starting or extracted artifacts worth at most `RUN_STARTER_ARTIFACT_POINTS`.
 pub fn run_check_setup(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) -> Result<(), String> {
     if !seed_is_valid(&setup.seed) {
         return Err(format!(
@@ -919,7 +882,6 @@ fn check_content(content: &RunContent) -> Result<(), String> {
     Ok(())
 }
 
-/// A run at its start: the setup checked, the map dealt from the seed.
 pub fn run_create(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) -> Result<RunState, String> {
     run_check_setup(setup, unlocks, content)?;
     check_content(content)?;
@@ -965,8 +927,6 @@ pub fn run_create(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) 
     Ok(state)
 }
 
-// The map
-
 fn weighted<T: Copy>(rows: &[(T, i32)], rng: &mut Rng) -> T {
     let total: i32 = rows.iter().map(|(_, w)| w).sum();
     let mut roll = rng.int(total);
@@ -979,12 +939,10 @@ fn weighted<T: Copy>(rows: &[(T, i32)], rng: &mut Rng) -> T {
     rows[rows.len() - 1].0
 }
 
-/// The pool's cards an enemy deck, a shop, an event or a pack other than a boss's may deal: no boss card.
 fn open_pool(content: &RunContent) -> impl Iterator<Item = &RunPoolCard> {
     content.pool.iter().filter(|c| !is_boss_card(c))
 }
 
-/// `own` first, then cards of the open pool dealt to fill `RUN_ENEMY_DECK_SIZE`.
 fn deal_deck(content: &RunContent, own: &[String], rng: &mut Rng) -> Vec<String> {
     let rest: Vec<String> = open_pool(content)
         .filter(|c| !own.contains(&c.id))
@@ -997,8 +955,7 @@ fn deal_deck(content: &RunContent, own: &[String], rng: &mut Rng) -> Vec<String>
         .collect()
 }
 
-/// An artifact any roll may deal: a player's (Combat or Economic), not Unobtainable, not held, of
-/// `least` or better.
+/// An artifact any roll may deal: a player's, not Unobtainable, not held, of `least` or better.
 fn random_artifact(
     content: &RunContent,
     held: &[&str],
@@ -1016,7 +973,7 @@ fn random_artifact(
 }
 
 /// §15.7's roll for a won fight's artifact: one at `RUN_ARTIFACT_PERCENT` of `kind`, of `least` or
-/// better, never one held.
+/// better, not held.
 fn roll_reward_artifact(
     state: &RunState,
     content: &RunContent,
@@ -1031,10 +988,8 @@ fn roll_reward_artifact(
     }
 }
 
-/// A fight node of `kind` at `tier` (R3586000): its enemy, its deck dealt, and a boss's drop.
 fn fight_node(content: &RunContent, kind: RunNodeKind, tier: usize, held: &[&str], rng: &mut Rng) -> RunNode {
     if kind == RunNodeKind::Ghost {
-        // DR5: a ghost is a player's deck from a death near here; until snapshots exist, a random one.
         let enemy = RunEnemy {
             id: "ghost".into(),
             name: "Ghost".into(),
@@ -1091,21 +1046,18 @@ fn tile_node(content: &RunContent, kind: RunNodeKind, rng: &mut Rng) -> RunNode 
     }
 }
 
-/// R3583000: a node of the map laid out before it is dealt: its grid column, the next row's nodes it
-/// leads to, and whether it is a fight (R3583001).
 struct Spot {
     column: usize,
     next: Vec<usize>,
     fight: bool,
 }
 
-/// Whether row `row` of the map is a boss's: the last of each act.
 fn is_boss_row(row: usize) -> bool {
     (row + 1).is_multiple_of(RUN_ACT_ROWS + 1)
 }
 
 /// R3586000: the tier of a fight on map row `row`, from 1: act `a`'s rows spread evenly over its
-/// `RUN_ACT_TIERS` tiers from `a × (RUN_ACT_TIERS + 1) + 1`, and its boss's row one tier above.
+/// `RUN_ACT_TIERS` tiers from `a × (RUN_ACT_TIERS + 1) + 1`, its boss's row one above.
 fn row_tier(row: usize) -> usize {
     let (act, at) = (row / (RUN_ACT_ROWS + 1), row % (RUN_ACT_ROWS + 1));
     let first = act * (RUN_ACT_TIERS + 1) + 1;
@@ -1116,15 +1068,13 @@ fn row_tier(row: usize) -> usize {
     }
 }
 
-/// Whether two edges between the same two rows cross, each as its column below and its column above.
 fn crosses((a, b): (usize, usize), (c, d): (usize, usize)) -> bool {
     (a < c && b > d) || (a > c && b < d)
 }
 
-/// R3583000: one act's rows before its boss, from `RUN_MAP_PATHS` seeded walks up the grid, each from
-/// a column of its own. Each step goes to the column left, the same or right, never across an edge an
-/// earlier walk took (going straight up crosses none). Every node a walk visits is kept with every edge
-/// it takes, and the act's last row leads to its boss.
+/// R3583000: one act's rows before its boss, from `RUN_MAP_PATHS` seeded walks up the grid, each from its
+/// own column; a step goes left, straight or right, never across an earlier walk's edge. Every visited
+/// node and taken edge is kept; the last row leads to the boss.
 fn act_spots(rng: &mut Rng) -> Vec<Vec<Spot>> {
     let columns: Vec<usize> = (0..RUN_MAP_COLUMNS).collect();
     let mut walks: Vec<Vec<usize>> = Vec::new();
@@ -1142,7 +1092,6 @@ fn act_spots(rng: &mut Rng) -> Vec<Vec<Spot>> {
         }
         walks.push(walk);
     }
-    // The columns some walk visits on a row, ascending: the row's nodes in order.
     let at = |row: usize| -> Vec<usize> {
         let mut cols: Vec<usize> = walks.iter().map(|w| w[row]).collect();
         cols.sort_unstable();
@@ -1160,7 +1109,6 @@ fn act_spots(rng: &mut Rng) -> Vec<Vec<Spot>> {
                 .into_iter()
                 .map(|column| {
                     let mut next: Vec<usize> = if row + 1 == RUN_ACT_ROWS {
-                        // The act's boss, its row's one node.
                         vec![0]
                     } else {
                         walks
@@ -1182,8 +1130,8 @@ fn act_spots(rng: &mut Rng) -> Vec<Vec<Spot>> {
         .collect()
 }
 
-/// R3583000: the whole map's spots, act by act: the act's rows, then its boss's row of one node on the
-/// middle column, which leads to every node of the next act's first row (to none after the last act).
+/// R3583000: the whole map's spots, act by act: its rows, then its boss's one middle-column node, which
+/// leads to every node of the next act's first row (none after the last).
 fn lay_out(rng: &mut Rng) -> Vec<Vec<Spot>> {
     let acts: Vec<Vec<Vec<Spot>>> = (0..RUN_ACTS).map(|_| act_spots(rng)).collect();
     let firsts: Vec<usize> = acts.iter().map(|act| act.first().map_or(0, Vec::len)).collect();
@@ -1199,8 +1147,6 @@ fn lay_out(rng: &mut Rng) -> Vec<Vec<Spot>> {
     rows
 }
 
-/// R3583001: the fewest and the most fights on any route through `rows`, from any node of the first
-/// row to any of the last, by dynamic programming over the rows.
 fn route_fights(rows: &[Vec<Spot>]) -> (i32, i32) {
     let mut counts: Vec<(i32, i32)> = rows
         .first()
@@ -1232,14 +1178,13 @@ fn route_fights(rows: &[Vec<Spot>]) -> (i32, i32) {
     (fewest, most)
 }
 
-/// R3583001: which nodes are fights, so every route from a start to the final boss holds
-/// `RUN_ROUTE_FIGHTS_MIN` to `RUN_ROUTE_FIGHTS_MAX` fights and `RUN_ROUTE_TILES_MIN` tiles. Every route
-/// holds every row once, so its tiles are the rows less its fights. The bosses and the first row are
-/// fights; every other node is one at the chance that puts a route at the bounds' middle. Then, while a
-/// route breaks a bound, a whole row is made fights (too few) or tiles (too many): a row of the other
-/// kind alone while the spread between the fewest and the most fits the bounds, which moves every route
-/// by one and so never overshoots, else a row of both kinds, which leaves one fewer such row. It ends,
-/// on the run's own `Rng`, with no deal again.
+/// R3583001: which nodes are fights, so every route to the final boss holds `RUN_ROUTE_FIGHTS_MIN` to
+/// `RUN_ROUTE_FIGHTS_MAX` fights and `RUN_ROUTE_TILES_MIN` tiles (every route holds every row once, so
+/// tiles are rows less fights). Bosses and the first row are fights; every other node is one at the
+/// chance that puts a route at the bounds' middle. Then, while a route breaks a bound, a whole row turns
+/// fights (too few) or tiles (too many): a row of the other kind alone while the fewest-to-most spread
+/// fits the bounds (moves every route by one, never overshoots), else a row of both kinds. It ends on
+/// the run's own `Rng`, with no deal again.
 fn place_fights(rows: &mut [Vec<Spot>], rng: &mut Rng) {
     let len = i32::try_from(rows.len()).unwrap_or(i32::MAX);
     let most_allowed = RUN_ROUTE_FIGHTS_MAX.min(len - RUN_ROUTE_TILES_MIN);
@@ -1248,7 +1193,6 @@ fn place_fights(rows: &mut [Vec<Spot>], rng: &mut Rng) {
     }
     let free: Vec<usize> = (1..rows.len()).filter(|r| !is_boss_row(*r)).collect();
     let free_len = i32::try_from(free.len()).unwrap_or(i32::MAX);
-    // The free rows' share of the bounds' middle, beside the rows that are always fights.
     let middle = (RUN_ROUTE_FIGHTS_MIN + most_allowed) / 2 - (len - free_len);
     for &r in &free {
         for spot in &mut rows[r] {
@@ -1280,8 +1224,8 @@ fn place_fights(rows: &mut [Vec<Spot>], rng: &mut Rng) {
     }
 }
 
-/// §15.5: a fight node is an Elite at `RUN_ELITE_PERCENT`, else a Ghost at `RUN_GHOST_PERCENT`, else
-/// a Fight. The second roll is drawn only when the first is no Elite.
+/// §15.5: a fight node is an Elite at `RUN_ELITE_PERCENT`, else a Ghost at `RUN_GHOST_PERCENT`, else a
+/// Fight; the second roll is drawn only when the first is no Elite.
 fn fight_kind(rng: &mut Rng) -> RunNodeKind {
     if rng.int(PERCENT) < RUN_ELITE_PERCENT {
         RunNodeKind::Elite
@@ -1292,11 +1236,10 @@ fn fight_kind(rng: &mut Rng) -> RunNodeKind {
     }
 }
 
-/// DR4, R3583000: the whole map, dealt at the start: `RUN_ACTS` acts of `RUN_ACT_ROWS` rows from
-/// seeded walks, each act ending at its boss's row of one node, the fights placed so every route holds
-/// the bounds (R3583001), then each node's kind and what it holds: a fight's an Elite at
-/// `RUN_ELITE_PERCENT`, else a Ghost at `RUN_GHOST_PERCENT`, else a Fight, each enemy at its row's
-/// tier (R3586000, which draws nothing), and a tile's by `RUN_TILE_WEIGHTS`.
+/// DR4, R3583000: the whole map, dealt at the start: `RUN_ACTS` acts of `RUN_ACT_ROWS` rows from seeded
+/// walks, each ending at its boss's one-node row, the fights placed so every route holds the bounds
+/// (R3583001), then each node's kind (`fight_kind`) and contents: each enemy at its row's tier (R3586000,
+/// no draw), a tile's by `RUN_TILE_WEIGHTS`.
 fn deal_map(content: &RunContent, held: &[&str], rng: &mut Rng) -> Vec<Vec<RunNode>> {
     let mut spots = lay_out(rng);
     place_fights(&mut spots, rng);
@@ -1328,15 +1271,12 @@ fn deal_map(content: &RunContent, held: &[&str], rng: &mut Rng) -> Vec<Vec<RunNo
     rows
 }
 
-// Reads
-
-/// The node stood on.
 pub fn run_node(state: &RunState) -> Option<&RunNode> {
     state.row.map(|r| &state.map[r][state.col])
 }
 
-/// R3583000: the next row's nodes `Go` may step onto, by index: every node of the first row before the
-/// first step, then those the node stood on leads to.
+/// R3583000: the next row's nodes `Go` may step onto, by index: all of the first row before the first step,
+/// then those the node stood on leads to.
 pub fn run_next_cols(state: &RunState) -> Vec<usize> {
     match run_node(state) {
         Some(node) => node.next.clone(),
@@ -1344,7 +1284,6 @@ pub fn run_next_cols(state: &RunState) -> Vec<usize> {
     }
 }
 
-/// The enemy of the fight being played, for the game's setup (`run_fight_setup`).
 pub fn run_enemy(state: &RunState) -> Option<&RunEnemy> {
     match state.phase {
         RunPhase::Fight => run_node(state).and_then(|n| n.enemy.as_ref()),
@@ -1352,7 +1291,6 @@ pub fn run_enemy(state: &RunState) -> Option<&RunEnemy> {
     }
 }
 
-/// The sum of one effect over the artifacts held (times their level) and the blessings.
 fn passive_total(state: &RunState, content: &RunContent, read: impl Fn(RunEffect) -> Option<i32>) -> i32 {
     let artifacts = state.artifacts.iter().map(|a| (a.id.as_str(), a.level));
     let blessings = state.blessings.iter().map(|b| (b.as_str(), 1));
@@ -1367,8 +1305,6 @@ fn passive_total(state: &RunState, content: &RunContent, read: impl Fn(RunEffect
         .sum()
 }
 
-/// `RUN_MAX_HP`, plus the run's own permanent changes (`max_hp_bonus`: wins, campfires, events),
-/// plus the max-HP effects held.
 pub fn run_max_hp(state: &RunState, content: &RunContent) -> i32 {
     RUN_MAX_HP
         + state.max_hp_bonus
@@ -1378,7 +1314,6 @@ pub fn run_max_hp(state: &RunState, content: &RunContent) -> i32 {
         })
 }
 
-/// DR8: the run's curse points.
 pub fn run_curse_points(state: &RunState, content: &RunContent) -> i32 {
     state
         .curses
@@ -1388,8 +1323,8 @@ pub fn run_curse_points(state: &RunState, content: &RunContent) -> i32 {
         .sum()
 }
 
-/// DR9: the score's five sums before its percents, each times its weight: the rows reached, the fights
-/// won by kind, and what the fights' reports dealt, healed and drew.
+/// DR9: the score's five sums before its percents, each times its weight: rows reached, fights won by kind,
+/// and what the reports dealt, healed and drew.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RunScoreTerms {
     pub rows: i64,
@@ -1400,13 +1335,11 @@ pub struct RunScoreTerms {
 }
 
 impl RunScoreTerms {
-    /// DR9: the five sums added up, the score the percents then scale.
     pub fn sum(&self) -> i64 {
         self.rows + self.wins + self.damage + self.healing + self.drawn
     }
 }
 
-/// DR9: the run's score terms so far, before the percents (`run_score`'s sums).
 pub fn run_score_terms(state: &RunState) -> RunScoreTerms {
     let s = &state.stats;
     let won = |kind: RunNodeKind, n: i32| i64::from(RUN_SCORE_FIGHT.of(kind)) * i64::from(n);
@@ -1425,10 +1358,8 @@ pub fn run_score_terms(state: &RunState) -> RunScoreTerms {
     }
 }
 
-/// DR9: the score so far. Rows reached, fights won by kind and what the fights' reports dealt, healed
-/// and drew (`run_score_terms`); times `RUN_SCORE_MINI_BOSS_PERCENT` for each mini-boss beaten and
-/// `RUN_SCORE_FINAL_BOSS_PERCENT` for the final boss; plus `RUN_SCORE_CURSE_POINT_PERCENT` for each
-/// curse point.
+/// DR9: the score so far: `run_score_terms`, times `RUN_SCORE_MINI_BOSS_PERCENT` per mini-boss and
+/// `RUN_SCORE_FINAL_BOSS_PERCENT` for the final boss, plus `RUN_SCORE_CURSE_POINT_PERCENT` per curse point.
 pub fn run_score(state: &RunState, content: &RunContent) -> i64 {
     let s = &state.stats;
     let mut score = run_score_terms(state).sum();
@@ -1442,13 +1373,10 @@ pub fn run_score(state: &RunState, content: &RunContent) -> i64 {
     score * (whole + RUN_SCORE_CURSE_POINT_PERCENT * i64::from(run_curse_points(state, content))) / whole
 }
 
-/// DR9: the Embers a score pays.
 pub fn run_embers(score: i64) -> i64 {
     score / RUN_SCORE_PER_EMBER
 }
 
-/// DR3, DR9: the Embers that raise the starting deck from `level` to the next; `None` at the ladder's
-/// top or for a level that is none.
 pub fn run_level_cost(level: usize) -> Option<i64> {
     level
         .checked_sub(1)
@@ -1456,8 +1384,6 @@ pub fn run_level_cost(level: usize) -> Option<i64> {
         .copied()
 }
 
-/// The run's numbers the screens show, so the client states none (CLAUDE.md rule 9): `config.rs`'s
-/// own values.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -1466,25 +1392,16 @@ pub fn run_level_cost(level: usize) -> Option<i64> {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RunConstants {
-    /// `RUN_SLOT_LADDER`: each level's slots, from level 1.
     pub slot_ladder: Vec<[usize; 6]>,
-    /// `RUN_STARTER_SIZE`.
     pub starter_size: usize,
-    /// `RUN_STARTER_ARTIFACTS_MAX`.
     pub starter_artifacts_max: usize,
-    /// `RUN_STARTER_ARTIFACT_POINTS`.
     pub starter_artifact_points: i32,
-    /// `RUN_TIER_POINTS`: an artifact's points by its tier.
     pub tier_points: Vec<(RunTier, i32)>,
-    /// `RUN_CAMPFIRE_MAX_HP`: the max HP a campfire's rest adds.
     pub campfire_max_hp: i32,
-    /// `RUN_CAMPFIRE_REMOVE`: the cards a campfire removes.
     pub campfire_remove: usize,
-    /// `RUN_PRESET_DECKS`: the named starting decks the start screen offers.
     pub presets: Vec<RunPresetDeck>,
 }
 
-/// DR3: a named starting deck the start screen offers (`RUN_PRESET_DECKS`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -1499,7 +1416,6 @@ pub struct RunPresetDeck {
     pub cards: Vec<String>,
 }
 
-/// The named starting decks the start screen offers (`RUN_PRESET_DECKS`).
 pub fn run_preset_decks() -> Vec<RunPresetDeck> {
     RUN_PRESET_DECKS
         .iter()
@@ -1512,7 +1428,6 @@ pub fn run_preset_decks() -> Vec<RunPresetDeck> {
         .collect()
 }
 
-/// `RunConstants` from `config.rs`.
 pub fn run_constants() -> RunConstants {
     RunConstants {
         slot_ladder: RUN_SLOT_LADDER.to_vec(),
@@ -1526,8 +1441,8 @@ pub fn run_constants() -> RunConstants {
     }
 }
 
-/// What a shop's services cost this run, so the client states none of them (CLAUDE.md rule 9).
-/// Each price is the one `apply` spends: the Coin ones go through the same `discounted`.
+/// What a shop's services cost this run, so the client states none (CLAUDE.md rule 9); each is the price
+/// `apply` spends, the Coin ones through the same `discounted`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -1536,21 +1451,16 @@ pub fn run_constants() -> RunConstants {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct RunShopPrices {
-    /// `RUN_REMOVE_PRICE` in Coins, after the shop discount the relics held give.
     pub remove_coins: i32,
-    /// `RUN_RADIANT_TICKETS`: what making a card Radiant costs in Tickets.
     pub radiant_tickets: i32,
-    /// `RUN_BUFF_TICKETS`: what buffing a card costs in Tickets.
     pub buff_tickets: i32,
-    /// The Tickets each held relic's next level costs, in `state.artifacts`' order
-    /// (`RUN_LEVEL_TICKETS` times its level); `None` for one at `RUN_ARTIFACT_LEVEL_MAX`.
+    /// Tickets for each held relic's next level in `state.artifacts`' order (`RUN_LEVEL_TICKETS` times its
+    /// level); `None` at `RUN_ARTIFACT_LEVEL_MAX`.
     pub level_tickets: Vec<Option<i32>>,
-    /// The Coins each item in the shop's stock costs, after the discount, in stock order; empty
-    /// outside a shop.
+    /// Coins per shop item after the discount, in stock order; empty outside a shop.
     pub stock_coins: Vec<i32>,
 }
 
-/// `RunShopPrices` for the run as it stands: only reads `state` and `content`.
 pub fn run_shop_prices(state: &RunState, content: &RunContent) -> RunShopPrices {
     RunShopPrices {
         remove_coins: discounted(state, content, RUN_REMOVE_PRICE),
@@ -1571,9 +1481,6 @@ pub fn run_shop_prices(state: &RunState, content: &RunContent) -> RunShopPrices 
     }
 }
 
-// The reducer
-
-/// The run after one action, or why the action is refused (the state unchanged).
 pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) -> Result<RunState, String> {
     let mut next = state.clone();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -1582,7 +1489,6 @@ pub fn run_reduce(state: &RunState, content: &RunContent, action: &RunAction) ->
     Ok(next)
 }
 
-/// A run file replayed from its start; the error names the first refused step.
 pub fn run_fold(file: &RunFile, content: &RunContent) -> Result<RunState, String> {
     let mut state = run_create(&file.setup, &file.unlocks, content)?;
     for (step, action) in file.log.iter().enumerate() {
@@ -1599,7 +1505,7 @@ fn in_deck(state: &RunState, id: &str) -> bool {
     state.deck.iter().any(|d| d.id == id)
 }
 
-/// R2701000: the cards the deck may still gain before it holds `RUN_DECK_MAX`.
+/// R2701000: the cards the deck may still gain before `RUN_DECK_MAX`.
 fn deck_room(state: &RunState) -> usize {
     RUN_DECK_MAX.saturating_sub(state.deck.len())
 }
@@ -1637,8 +1543,8 @@ fn discounted(state: &RunState, content: &RunContent, price: i32) -> i32 {
     price * (PERCENT - off).max(0) / PERCENT
 }
 
-/// Runs `change`, then moves HP by what it changed the max by: a higher max heals that much, and HP
-/// never stays above a lower one.
+/// Runs `change`, then moves HP by the max's change: a higher max heals that much; HP never exceeds a
+/// lower max.
 fn with_max_hp(state: &mut RunState, content: &RunContent, change: impl FnOnce(&mut RunState)) {
     let before = run_max_hp(state, content);
     change(state);
@@ -1667,7 +1573,6 @@ fn buff(state: &mut RunState, index: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// Each value once, in first-seen order.
 fn distinct<T: PartialEq + Clone>(items: impl Iterator<Item = T>) -> Vec<T> {
     let mut out: Vec<T> = Vec::new();
     for item in items {
@@ -1678,7 +1583,6 @@ fn distinct<T: PartialEq + Clone>(items: impl Iterator<Item = T>) -> Vec<T> {
     out
 }
 
-/// DR6: the beaten enemy's pack, a random one, a set's and a type's, tag's or rarity's.
 fn roll_packs(content: &RunContent, rng: &mut Rng) -> Vec<RunPackKind> {
     let sets = distinct(open_pool(content).map(|c| c.set));
     let types = distinct(open_pool(content).map(|c| c.card_type));
@@ -1811,7 +1715,6 @@ fn enter(state: &mut RunState, content: &RunContent, rng: &mut Rng) {
     };
 }
 
-/// What a won fight's `FightOver` reports, for the stats.
 struct FightReport {
     hp: i32,
     damage_dealt: i32,
@@ -1820,8 +1723,8 @@ struct FightReport {
     turns: i32,
 }
 
-/// A won fight of any kind: `RUN_WIN_MAX_HP` more max HP for the rest of the run, then HP
-/// refilled to the new max, whatever the hero's final health was ([[R3584000]]).
+/// A won fight: `RUN_WIN_MAX_HP` more max HP for the rest of the run, then HP refilled to the new max
+/// ([[R3584000]]).
 fn fight_won(state: &mut RunState, content: &RunContent, report: &FightReport, rng: &mut Rng) {
     let node = run_node(state).expect("a fight stands on a node").clone();
     let kind = node.kind;
@@ -1841,7 +1744,6 @@ fn fight_won(state: &mut RunState, content: &RunContent, report: &FightReport, r
         RunNodeKind::Boss => s.bosses_won += 1,
         _ => {}
     }
-    // The rise heals by the rise, as `with_max_hp` does, and the refill is not healing.
     state.max_hp_bonus += RUN_WIN_MAX_HP;
     state.hp = run_max_hp(state, content);
     let coins = RUN_COINS.of(kind)
@@ -1855,8 +1757,8 @@ fn fight_won(state: &mut RunState, content: &RunContent, report: &FightReport, r
             _ => None,
         });
     earn(state, coins, tickets);
-    // R3286000: a drop already held, or none, is replaced by a roll; a mini-boss's is of
-    // `RUN_MINI_BOSS_DROP_TIER` or better, as its own dealt drop is (§15.6).
+    // R3286000: a drop held or none is replaced by a roll; a mini-boss's is of `RUN_MINI_BOSS_DROP_TIER`
+    // or better, as its dealt drop is (§15.6).
     let least = (kind == RunNodeKind::MiniBoss).then_some(RUN_MINI_BOSS_DROP_TIER);
     let artifact = match node.artifact {
         Some(id) if !held_ids(state).contains(&id.as_str()) => Some(id),
@@ -1868,7 +1770,6 @@ fn fight_won(state: &mut RunState, content: &RunContent, report: &FightReport, r
     };
 }
 
-/// After a fight's rewards: a boss's extraction, else the map.
 fn after_rewards(state: &mut RunState) {
     state.phase = match run_node(state).map(|n| n.kind) {
         Some(RunNodeKind::MiniBoss) => RunPhase::ExtractCard,
@@ -2076,7 +1977,6 @@ fn apply(
         }
         (RunPhase::Shop { .. }, RunAction::Leave) => state.phase = RunPhase::Map,
         (RunPhase::Campfire, RunAction::GainMaxHp) => {
-            // A rise is not healing: no `stats.healed`.
             with_max_hp(state, content, |s| s.max_hp_bonus += RUN_CAMPFIRE_MAX_HP);
             state.phase = RunPhase::Map;
         }
@@ -2110,7 +2010,6 @@ fn apply(
                 .find(|e| e.id == id)
                 .ok_or("no such event")?;
             let option = def.options.get(*index).ok_or("no such option")?;
-            // R3584001: the option trades max HP, and is refused when it would leave max HP below 1.
             if run_max_hp(state, content) + option.max_hp < 1 {
                 return Err("not enough max HP".into());
             }

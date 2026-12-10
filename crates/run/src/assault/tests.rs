@@ -1,20 +1,22 @@
-//! The Assault's rules on synthetic content: the deal, the escalation and the attempt
-//! ([[R4579000]], [[R4579001]], [[R4579002]]).
+//! The Assault's rules on synthetic content: the deal, escalation and attempt ([[R4579000]], [[R4579001]],
+//! [[R4579002]]).
 
 use super::*;
 use crate::assault::content::content_file;
-use crate::assault::day::MONTH_DAYS;
+use crate::assault::day::{MONTH_DAYS, card_step_first, upgrade_draw};
 use crate::config::{
-    ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE,
-    ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_UPGRADES,
+    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
+    ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
+    ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
+    ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
 use jackioh_engine::catalog::{deckable, registered_catalog};
-use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
+use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
+use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PrintedRarity, Rarity};
 
 /// The file's doctrines and IA11's counts per group (neutral `[10, 8, 4, 2, 0]`, each doctrine
-/// `[9, 7, 5, 2, 1]`) as cards named `ia-<group>-<rarity>-<n>`, with twelve Commanders of
-/// IA12.10's ranks and doctrines, two `commander` cards each.
+/// `[9, 7, 5, 2, 1]`) as cards `ia-<group>-<rarity>-<n>`, plus twelve Commanders (IA12.10), two cards each.
 fn set_content() -> AssaultContent {
     let file = content_file();
     let slots = [
@@ -90,7 +92,6 @@ fn set_content() -> AssaultContent {
     }
 }
 
-/// Every date of 2027, from `MONTH_DAYS` (2027 is no leap year, so 365 days).
 fn year() -> Vec<String> {
     let mut days = Vec::new();
     for (month, &length) in MONTH_DAYS.iter().enumerate() {
@@ -102,7 +103,6 @@ fn year() -> Vec<String> {
     days
 }
 
-/// The stacks of one kind a level holds, 0 when it holds none.
 fn held(level: &AssaultLevel, kind: AssaultUpgradeKind) -> i32 {
     level
         .upgrades
@@ -111,7 +111,6 @@ fn held(level: &AssaultLevel, kind: AssaultUpgradeKind) -> i32 {
         .map_or(0, |upgrade| upgrade.stacks)
 }
 
-/// The per-stack amount of one kind.
 fn per(kind: AssaultUpgradeKind) -> i32 {
     ASSAULT_UPGRADES
         .iter()
@@ -175,8 +174,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
             assert_eq!(level.level, index as u8 + 1, "{date}");
         }
         for level in &day.levels {
-            // Commanders sit exactly on 5, 10, 15 and 20, of ranks 1 to 4, and hold their own
-            // cards; a normal level names no Commander.
             match level.level {
                 5 | 10 | 15 | 20 => {
                     let rank = level.level / 5;
@@ -195,7 +192,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
                 }
                 _ => assert!(level.commander.is_none(), "{date} level {}", level.level),
             }
-            // No card twice, only content cards, and no other Commander's card.
             let mut seen = Vec::new();
             for id in &level.deck {
                 assert!(!seen.contains(&id), "{date} level {}: {id} twice", level.level);
@@ -219,7 +215,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
                     );
                 }
             }
-            // The deck's length is its handicap's size and the sum of its slots.
             assert_eq!(
                 level.deck.len() as i32,
                 level.handicap.deck_size,
@@ -232,7 +227,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
                 "{date} level {}",
                 level.level
             );
-            // No card outside the Commander's is rarer than the ceiling.
             let ceiling = ceiling_at(level.level);
             for id in &level.deck {
                 let card = content.cards.iter().find(|card| &card.id == id).unwrap();
@@ -242,7 +236,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
                 let slot = slot_of(card.rarity).expect("{id} is no token");
                 assert!(slot <= ceiling, "{date} level {}: {id}", level.level);
             }
-            // The marks number stacks times per stack.
             let radiant = level.marks.iter().filter(|mark| mark.radiant).count() as i32;
             assert_eq!(
                 radiant,
@@ -260,7 +253,6 @@ fn a_year_of_days_deals_twenty_levels_of_the_right_shape() {
                 level.level
             );
         }
-        // No two consecutive Some doctrines are equal, and no two levels' sorted decks are.
         for pair in day.levels.windows(2) {
             if let (Some(before), Some(after)) = (&pair[0].doctrine, &pair[1].doctrine) {
                 assert_ne!(
@@ -294,7 +286,6 @@ fn r4597002_each_normal_level_adds_one_escalation_and_a_commander_a_card_step_an
             if level.level == 1 {
                 assert!(level.escalations.is_empty(), "{date}");
             } else if commander_rank(level.level).is_some() {
-                // A card step, then `ASSAULT_COMMANDER_UPGRADES` upgrades (R4597002).
                 assert_eq!(
                     level.escalations.len(),
                     1 + ASSAULT_COMMANDER_UPGRADES,
@@ -317,11 +308,9 @@ fn r4597002_each_normal_level_adds_one_escalation_and_a_commander_a_card_step_an
             } else {
                 assert_eq!(level.escalations.len(), 1, "{date} level {}", level.level);
             }
-            // Each level's upgrades are the previous level's plus this level's.
             if index > 0 {
                 let before = &day.levels[index - 1];
                 for (kind, _, _, _, _) in ASSAULT_UPGRADES {
-                    // A Commander's two upgrades may be one kind twice (R4597002).
                     let added = level
                         .escalations
                         .iter()
@@ -350,7 +339,6 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
         for pair in day.levels.windows(2) {
             let (before, after) = (&pair[0], &pair[1]);
             let tag = format!("{date}: levels {} and {}", before.level, after.level);
-            // No handicap field other than health and fewer opening cards falls.
             assert!(
                 after.handicap.extra_opening_cards >= before.handicap.extra_opening_cards,
                 "{tag}"
@@ -366,29 +354,23 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
                 after.handicap.hero_armor.unwrap_or(0) >= before.handicap.hero_armor.unwrap_or(0),
                 "{tag}"
             );
-            // Fewer opening cards never rise.
             assert!(
                 after.handicap.fewer_opening_cards.unwrap_or(0)
                     <= before.handicap.fewer_opening_cards.unwrap_or(0),
                 "{tag}"
             );
-            // Health minus its base never falls.
             assert!(
                 health_above(after) - health_base(after) >= health_above(before) - health_base(before),
                 "{tag}"
             );
-            // No upgrade's stacks fall.
             for (kind, _, _, _, _) in ASSAULT_UPGRADES {
                 assert!(held(after, kind) >= held(before, kind), "{tag} {kind:?}");
             }
-            // The count of slots at or above each rarity never falls.
             for rarity in 0..5 {
                 let at = |level: &AssaultLevel| level.rarities[rarity..].iter().sum::<i32>();
                 assert!(at(after) >= at(before), "{tag} rarity {rarity}");
             }
         }
-        // Health rises from each normal level to the next normal level, and from each Commander
-        // level to the next.
         let normals: Vec<&AssaultLevel> = day
             .levels
             .iter()
@@ -420,20 +402,27 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
     }
 }
 
-/// R4597002: the re-tune's numbers, written out: a Commander level's health base is 65, 90, 115 and
-/// 140 at levels 5, 10, 15 and 20, and it takes two upgrades after its card step.
+/// R4597002: the re-tune, written out: a Commander level's health base starts from 40, and it takes two
+/// upgrades after its card step. Its five a level is R5156001's six since #5156.
 #[test]
 fn r4597002_the_commanders_health_and_upgrades_are_the_retunes() {
+    assert_eq!(ASSAULT_COMMANDER_HEALTH.0, 40);
+    assert_eq!(ASSAULT_COMMANDER_UPGRADES, 2);
+}
+
+/// R5156001: the re-tune's numbers, written out: a Commander level's health base is 40 and six a level,
+/// 70, 100, 130 and 160 at levels 5, 10, 15 and 20.
+#[test]
+fn r5156001_a_commanders_health_is_forty_and_six_a_level() {
     let bases: Vec<i32> = ASSAULT_COMMANDER_LEVELS
         .iter()
         .map(|level| ASSAULT_COMMANDER_HEALTH.0 + ASSAULT_COMMANDER_HEALTH.1 * i32::from(*level))
         .collect();
-    assert_eq!(bases, vec![65, 90, 115, 140]);
-    assert_eq!(ASSAULT_COMMANDER_UPGRADES, 2);
+    assert_eq!(bases, vec![70, 100, 130, 160]);
 }
 
-/// A level's health base: a Commander's is a peak, the next level goes back to the normal base
-/// and keeps every Redundancy stack ([[R4579000]]).
+/// A level's health base: a Commander's is a peak, the next level returns to the normal base and keeps
+/// every Redundancy stack ([[R4579000]]).
 fn health_base(level: &AssaultLevel) -> i32 {
     let (base, each) = if commander_rank(level.level).is_some() {
         ASSAULT_COMMANDER_HEALTH
@@ -445,7 +434,6 @@ fn health_base(level: &AssaultLevel) -> i32 {
 
 #[test]
 fn r4579001_a_slot_falls_back_to_the_neutral_cards_any_doctrine_then_a_rarity_lower() {
-    // A content whose Epic and rarer cards are all neutral deals every level in full.
     let mut content = set_content();
     for card in content.cards.iter_mut() {
         if matches!(card.rarity, Rarity::Epic | Rarity::Legendary | Rarity::Mythic) && !card.commander {
@@ -456,7 +444,6 @@ fn r4579001_a_slot_falls_back_to_the_neutral_cards_any_doctrine_then_a_rarity_lo
         let day = assault_day(&date, &content).unwrap();
         assert_eq!(day.levels.len(), ASSAULT_LEVELS as usize, "{date}");
     }
-    // So does a content of Commons alone.
     let commanders = set_content().commanders;
     let mut commons = AssaultContent {
         cards: Vec::new(),
@@ -490,7 +477,6 @@ fn r4579001_a_slot_falls_back_to_the_neutral_cards_any_doctrine_then_a_rarity_lo
         let day = assault_day(&date, &commons).unwrap();
         assert_eq!(day.levels.len(), ASSAULT_LEVELS as usize, "{date}");
     }
-    // A content with too few cards is refused, and so is one with no rank-2 Commander.
     let mut few = set_content();
     few.cards
         .retain(|card| card.commander || card.rarity == Rarity::Common);
@@ -519,7 +505,229 @@ fn r4579001_a_slot_falls_back_to_the_neutral_cards_any_doctrine_then_a_rarity_lo
     );
 }
 
-/// The first 25 `deckable` cards of the real catalog: the attempt tests' human deck.
+/// R4579000: every level's handicap is the base row (deck size and health included) plus its held stacks
+/// (each kind's stacks times its per-stack amount) and nothing else. Level 1 holds nothing; no kind holds
+/// more than its most stacks or any before its first level.
+#[test]
+fn r4579000_each_levels_handicap_is_the_base_row_plus_its_held_stacks() {
+    let content = set_content();
+    let amount = |level: &AssaultLevel, kind: AssaultUpgradeKind| held(level, kind) * per(kind);
+    let mut ever_held = [false; ASSAULT_UPGRADES.len()];
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        assert!(
+            day.levels[0].upgrades.is_empty(),
+            "{date}: level 1 is the base row alone"
+        );
+        for level in &day.levels {
+            let tag = format!("{date} level {}", level.level);
+            let armor = amount(level, AssaultUpgradeKind::HeroArmor);
+            let expected = Handicap {
+                extra_opening_cards: ASSAULT_BASE_HANDICAP.extra_opening_cards
+                    + amount(level, AssaultUpgradeKind::OpeningCards),
+                deck_size: ASSAULT_DECK_SIZE + amount(level, AssaultUpgradeKind::DeckSize),
+                mana_bonus: ASSAULT_BASE_HANDICAP.mana_bonus + amount(level, AssaultUpgradeKind::ManaBonus),
+                mana_cap: ASSAULT_BASE_HANDICAP.mana_cap + amount(level, AssaultUpgradeKind::ManaCap),
+                extra_draws_per_turn: ASSAULT_BASE_HANDICAP.extra_draws_per_turn
+                    + amount(level, AssaultUpgradeKind::ExtraDraw),
+                hero_armor: (armor > 0).then_some(armor),
+                hero_health: Some(health_base(level) + amount(level, AssaultUpgradeKind::HeroHealth)),
+                fewer_opening_cards: (level.level <= ASSAULT_FEWER_OPENING_LEVELS)
+                    .then_some(ASSAULT_FEWER_OPENING),
+                ..ASSAULT_BASE_HANDICAP
+            };
+            assert_eq!(level.handicap, expected, "{tag}");
+            for (at, (kind, _, most, from, _)) in ASSAULT_UPGRADES.into_iter().enumerate() {
+                let stacks = held(level, kind);
+                assert!(stacks <= most, "{tag}: {kind:?} holds {stacks}, at most {most}");
+                if level.level < from {
+                    assert_eq!(stacks, 0, "{tag}: no {kind:?} before level {from}");
+                }
+                ever_held[at] |= stacks > 0;
+            }
+        }
+    }
+    assert_eq!(ever_held, [true; ASSAULT_UPGRADES.len()]);
+}
+
+/// R4579001: `ASSAULT_DOCTRINE_SHARE` percent of a deck's slots read its doctrine's cards first. On level 1
+/// the deck holds at least the lesser of the share and the doctrine's Commons. A normal level's enemy is
+/// one of its doctrine's names.
+#[test]
+fn r4579001_a_normal_level_deals_its_doctrines_share_and_names_one_of_its_enemies() {
+    let content = set_content();
+    let share = ASSAULT_START_SLOTS.iter().sum::<i32>() * ASSAULT_DOCTRINE_SHARE / PERCENT;
+    let rare = slot_of(Rarity::Rare).expect("Rare prints a slot");
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        let first = &day.levels[0];
+        let doctrine = first.doctrine.as_deref().expect("level 1 draws a doctrine");
+        let of_doctrine = |card: &AssaultCard| card.doctrine.as_deref() == Some(doctrine) && !card.commander;
+        let held_at = |rarity: Rarity| {
+            content
+                .cards
+                .iter()
+                .filter(|card| of_doctrine(card) && card.rarity == rarity)
+                .count() as i32
+        };
+        assert!(
+            held_at(Rarity::Rare) >= ASSAULT_START_SLOTS[rare],
+            "{doctrine} holds a card for each of level 1's Rare slots"
+        );
+        let least = share.min(held_at(Rarity::Common));
+        let dealt = first
+            .deck
+            .iter()
+            .filter(|id| {
+                content
+                    .cards
+                    .iter()
+                    .any(|card| &card.id == *id && of_doctrine(card))
+            })
+            .count() as i32;
+        assert!(
+            dealt >= least,
+            "{date}: level 1 deals {dealt} of {doctrine}'s cards, at least {least}"
+        );
+        for level in &day.levels {
+            if commander_rank(level.level).is_some() {
+                continue;
+            }
+            let id = level
+                .doctrine
+                .as_deref()
+                .expect("a normal level draws a doctrine");
+            let row = content
+                .doctrines
+                .iter()
+                .find(|row| row.id == id)
+                .expect("a drawn doctrine is one of the file's");
+            assert!(
+                row.enemies.contains(&level.enemy),
+                "{date} level {}: {} is one of {id}'s enemies",
+                level.level,
+                level.enemy
+            );
+        }
+    }
+}
+
+/// R4579000: a normal level's card step promotes `ASSAULT_CARD_STEP` slots one rarity each: the deck keeps
+/// its size and its slots' rarities, summed, rise by the step.
+#[test]
+fn r4579000_a_card_step_promotes_card_step_slots_one_rarity_each() {
+    let content = set_content();
+    let weight = |level: &AssaultLevel| {
+        level
+            .rarities
+            .iter()
+            .enumerate()
+            .map(|(rarity, count)| rarity as i32 * count)
+            .sum::<i32>()
+    };
+    let mut steps = 0;
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        for pair in day.levels.windows(2) {
+            let (before, after) = (&pair[0], &pair[1]);
+            if commander_rank(after.level).is_some() || after.escalations != [AssaultEscalation::Cards] {
+                continue;
+            }
+            steps += 1;
+            let tag = format!("{date}: levels {} and {}", before.level, after.level);
+            assert_eq!(
+                after.rarities.iter().sum::<i32>(),
+                before.rarities.iter().sum::<i32>(),
+                "{tag}: a card step keeps the deck's size"
+            );
+            assert_eq!(weight(after) - weight(before), ASSAULT_CARD_STEP, "{tag}");
+        }
+    }
+    assert!(steps > 0, "a year deals normal levels' card steps");
+}
+
+/// R4579000: a normal level tries the card step first on a roll under `ASSAULT_CARD_STEP_PERCENT`; a roll
+/// of the percent itself tries the upgrade first.
+#[test]
+fn r4579000_a_normal_level_tries_the_card_step_first_on_a_roll_under_its_percent() {
+    const CURSORS: u32 = 4096;
+    let mut at_percent = false;
+    for cursor in 0..CURSORS {
+        let roll = Rng::new("card-step", cursor).int(PERCENT);
+        at_percent |= roll == ASSAULT_CARD_STEP_PERCENT;
+        let mut rng = Rng::new("card-step", cursor);
+        assert_eq!(
+            card_step_first(&mut rng),
+            roll < ASSAULT_CARD_STEP_PERCENT,
+            "cursor {cursor}: roll {roll}"
+        );
+        assert_eq!(rng.cursor(), cursor + 1, "one roll is drawn");
+    }
+    assert!(at_percent, "some roll is the percent itself");
+}
+
+/// R4579000: an upgrade is drawn only among kinds below their most stacks, none when all are full; Bigger
+/// Dataset grows the rarity holding the most slots, the lower on a tie.
+#[test]
+fn r4579000_no_upgrade_passes_its_most_and_bigger_dataset_breaks_a_tie_low() {
+    assert!(
+        ASSAULT_UPGRADES
+            .iter()
+            .all(|(_, _, _, from, _)| *from <= ASSAULT_LEVELS),
+        "every kind may come at the top level"
+    );
+    let full = ASSAULT_UPGRADES.map(|(_, _, most, _, _)| most);
+    let deck_size = ASSAULT_UPGRADES
+        .iter()
+        .position(|(kind, _, _, _, _)| *kind == AssaultUpgradeKind::DeckSize)
+        .expect("Bigger Dataset is in ASSAULT_UPGRADES");
+    let start = [10, 10, 5, 0, 0];
+    let mut rng = Rng::new("upgrade-draw", 0);
+    let (mut slots, mut stacks) = (start, full);
+    assert_eq!(
+        upgrade_draw(&mut slots, &mut stacks, ASSAULT_LEVELS, &mut rng),
+        None
+    );
+    assert_eq!((slots, stacks), (start, full), "no upgrade changes nothing");
+    stacks[deck_size] = 0;
+    assert_eq!(
+        upgrade_draw(&mut slots, &mut stacks, ASSAULT_LEVELS, &mut rng),
+        Some(AssaultUpgradeKind::DeckSize)
+    );
+    let mut grown = start;
+    grown[slot_of(Rarity::Common).expect("Common prints a slot")] += per(AssaultUpgradeKind::DeckSize);
+    assert_eq!(slots, grown, "the lower of the tied rarities grows");
+    let mut taken = full;
+    taken[deck_size] = 1;
+    assert_eq!(stacks, taken, "one stack of Bigger Dataset");
+}
+
+/// R4579001: each printed rarity takes its own slot, Common's first, Mythic's last; a token takes none.
+#[test]
+fn r4579001_each_printed_rarity_takes_its_own_slot_and_a_token_none() {
+    let printed = [
+        Rarity::Common,
+        Rarity::Rare,
+        Rarity::Epic,
+        Rarity::Legendary,
+        Rarity::Mythic,
+    ];
+    for (slot, rarity) in printed.into_iter().enumerate() {
+        assert_eq!(slot_of(rarity), Some(slot), "{rarity:?}");
+    }
+    assert_eq!(slot_of(Rarity::Token), None);
+}
+
+/// A Commander's cards join its level's deck from the content ([[R4579001]]); a content lacking them deals
+/// no day, the refusal naming the card.
+#[test]
+fn a_commander_whose_cards_the_content_lacks_deals_no_day() {
+    let mut content = set_content();
+    content.cards.retain(|card| !card.commander);
+    let error = assault_day("2027-03-04", &content).expect_err("a Commander's cards are the content's");
+    assert!(error.starts_with("commander ia-cmd-"), "{error}");
+}
+
 fn human_deck() -> Vec<String> {
     jackioh_cards::register_all();
     registered_catalog()
@@ -557,31 +765,25 @@ fn r4579002_a_start_at_a_checkpoint_the_record_lacks_or_a_wrong_attempt_number_i
     let content = set_content();
     let date = "2027-05-06";
     let day = day_for(&content, date);
-    // A fresh record starts level 1's first attempt.
     let state = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
     assert_eq!(state.level, 1);
     assert_eq!(state.phase, AssaultPhase::Briefing);
-    // A wrong attempt number is refused.
     assert!(
         assault_create(&setup_for(date, 2, 1), &record_for(date, 0), &day).is_err(),
         "attempt 2 follows no attempt"
     );
-    // A checkpoint the record lacks is refused.
     assert!(
         assault_create(&setup_for(date, 1, 6), &record_for(date, 0), &day).is_err(),
         "level 6 is no checkpoint reached today"
     );
-    // A checkpoint the record holds starts.
     let mut record = record_for(date, 0);
     record.checkpoints = vec![6];
     let state = assault_create(&setup_for(date, 1, 6), &record, &day).unwrap();
     assert_eq!(state.level, 6);
-    // A level that is no checkpoint is refused even beside one held.
     assert!(
         assault_create(&setup_for(date, 1, 7), &record, &day).is_err(),
         "level 7 is no checkpoint"
     );
-    // Another day's setup and record are refused.
     assert!(
         assault_create(&setup_for("2027-05-07", 1, 1), &record_for(date, 0), &day).is_err(),
         "another day's setup"
@@ -598,16 +800,13 @@ fn a_step_in_the_wrong_phase_is_refused_with_the_state_unchanged() {
     let date = "2027-05-06";
     let day = day_for(&content, date);
     let state = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
-    // A result while briefing is refused.
     let before = state.clone();
     assert!(assault_reduce(&state, &day, &AssaultAction::FightOver { won: true, turns: 3 }).is_err());
     assert_eq!(state, before, "a refusal changes nothing");
-    // A second fight while fighting is refused.
     let fighting = assault_reduce(&state, &day, &AssaultAction::Fight).unwrap();
     let before = fighting.clone();
     assert!(assault_reduce(&fighting, &day, &AssaultAction::Fight).is_err());
     assert_eq!(fighting, before, "a refusal changes nothing");
-    // Abandoning ends the attempt, and every step after is refused.
     let left = assault_reduce(&fighting, &day, &AssaultAction::Abandon).unwrap();
     assert_eq!(left.phase, AssaultPhase::Abandoned);
     for action in [
@@ -621,7 +820,6 @@ fn a_step_in_the_wrong_phase_is_refused_with_the_state_unchanged() {
             "{action:?}"
         );
     }
-    // Another day's state is refused.
     let other = day_for(&content, "2027-05-07");
     assert!(assault_reduce(&state, &other, &AssaultAction::Fight).is_err());
 }
@@ -633,7 +831,6 @@ fn every_step_of_an_ended_attempt_is_refused() {
     let day = day_for(&content, date);
     let start = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
     let fighting = assault_reduce(&start, &day, &AssaultAction::Fight).unwrap();
-    // A loss ends the attempt lost.
     let lost = assault_reduce(
         &fighting,
         &day,
@@ -660,7 +857,6 @@ fn a_win_moves_on_a_loss_ends_and_level_twenty_repels() {
     let date = "2027-05-06";
     let day = day_for(&content, date);
     let start = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
-    // A win moves to the next level's briefing and counts its turns.
     let fighting = assault_reduce(&start, &day, &AssaultAction::Fight).unwrap();
     assert_eq!(fighting.phase, AssaultPhase::Fight);
     let won = assault_reduce(&fighting, &day, &AssaultAction::FightOver { won: true, turns: 5 }).unwrap();
@@ -668,7 +864,6 @@ fn a_win_moves_on_a_loss_ends_and_level_twenty_repels() {
     assert_eq!(won.phase, AssaultPhase::Briefing);
     assert_eq!(won.beaten, vec![1]);
     assert_eq!(won.turns, 5);
-    // A negative turn count is refused.
     assert!(
         assault_reduce(
             &assault_reduce(&won, &day, &AssaultAction::Fight).unwrap(),
@@ -677,7 +872,6 @@ fn a_win_moves_on_a_loss_ends_and_level_twenty_repels() {
         )
         .is_err()
     );
-    // Beating level 20 repels the Assault.
     let mut record = record_for(date, 0);
     record.checkpoints = vec![16];
     let mut state = assault_create(&setup_for(date, 1, 16), &record, &day).unwrap();
@@ -691,13 +885,35 @@ fn a_win_moves_on_a_loss_ends_and_level_twenty_repels() {
     assert_eq!(state.turns, 10);
 }
 
+/// A fight of no turns is a result like any other; only a negative count is refused ([[R4579002]]).
+#[test]
+fn a_fight_of_no_turns_counts_and_only_a_negative_count_is_refused() {
+    let content = set_content();
+    let date = "2027-05-06";
+    let day = day_for(&content, date);
+    let start = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
+    let fighting = assault_reduce(&start, &day, &AssaultAction::Fight).unwrap();
+    let won = assault_reduce(&fighting, &day, &AssaultAction::FightOver { won: true, turns: 0 }).unwrap();
+    assert_eq!(
+        (won.level, won.phase, won.beaten, won.turns),
+        (2, AssaultPhase::Briefing, vec![1], 0)
+    );
+    assert_eq!(
+        assault_reduce(
+            &fighting,
+            &day,
+            &AssaultAction::FightOver { won: true, turns: -1 }
+        ),
+        Err("a fight lasts no fewer than 0 turns, not -1".to_string())
+    );
+}
+
 #[test]
 fn the_record_takes_attempts_best_checkpoints_and_the_first_repel_idempotently() {
     let content = set_content();
     let date = "2027-05-06";
     let day = day_for(&content, date);
     let record = record_for(date, 0);
-    // A beaten Commander is its next level's checkpoint.
     let mut state = assault_create(&setup_for(date, 1, 1), &record, &day).unwrap();
     for _ in 1..=5 {
         state = assault_reduce(&state, &day, &AssaultAction::Fight).unwrap();
@@ -709,9 +925,7 @@ fn the_record_takes_attempts_best_checkpoints_and_the_first_repel_idempotently()
     assert_eq!(folded.best, 5);
     assert_eq!(folded.checkpoints, vec![6]);
     assert_eq!(folded.repelled_on, None);
-    // Folding the same state twice reads the same record.
     assert_eq!(assault_record(&folded, &state), folded);
-    // A later attempt keeps the larger number and the best level, and the first repel.
     let mut running = assault_create(&setup_for(date, 2, 1), &folded, &day).unwrap();
     for _ in 1..=3 {
         running = assault_reduce(&running, &day, &AssaultAction::Fight).unwrap();
@@ -721,7 +935,6 @@ fn the_record_takes_attempts_best_checkpoints_and_the_first_repel_idempotently()
     assert_eq!(next.attempts, 2);
     assert_eq!(next.best, 5);
     assert_eq!(next.checkpoints, vec![6]);
-    // The smaller repelling attempt wins. Level 16 needs its checkpoint.
     let mut held = next.clone();
     held.checkpoints = vec![6, 16];
     let mut repelled = assault_create(&setup_for(date, 3, 16), &held, &day).unwrap();
@@ -745,7 +958,6 @@ fn the_record_takes_attempts_best_checkpoints_and_the_first_repel_idempotently()
         Some(2),
         "the first repel stands"
     );
-    // Another day's state leaves the record alone.
     let other = day_for(&content, "2027-05-07");
     let foreign = assault_create(
         &setup_for("2027-05-07", 1, 1),
@@ -778,7 +990,6 @@ fn an_attempt_file_folds_back_to_its_state_and_names_a_refused_step() {
         state = assault_reduce(&state, &day, action).unwrap();
     }
     assert_eq!(assault_fold(&file, &day), Ok(state));
-    // A file whose second step is refused names it.
     let refused = AssaultFile {
         version: "test".into(),
         setup,
@@ -815,10 +1026,8 @@ fn the_fight_setup_answers_only_in_a_fight_with_its_seed_decks_and_handicaps() {
     assert_eq!(answered.enemy_deck, day.levels[0].deck);
     assert_eq!(answered.enemy_handicap, day.levels[0].handicap);
     assert_eq!(answered.enemy_marks, day.levels[0].marks);
-    // R4595000: these synthetic cards are of no set, so the setup names none.
     assert!(answered.enemy_sets.is_empty());
     assert_eq!(answered.level, day.levels[0]);
-    // Another day answers nothing, nor does a level it does not hold.
     let other = day_for(&content, "2027-05-07");
     assert!(assault_fight_setup(&fighting, &other).is_none());
     let nowhere = AssaultState {
@@ -844,8 +1053,8 @@ fn the_constants_are_the_configs() {
     assert!(PrintedRarity::ALL.len() == 5, "five slots");
 }
 
-/// R4595000: a fight whose enemy deck is the set's own cards names the set for the enemy, and one
-/// of the shipped stand-ins dealt while the set is held names none, so its game samples every set
+/// R4595000: a fight whose enemy deck is the set's own cards names the set for the enemy; one of the
+/// shipped stand-ins dealt while the set is held names none, so its game samples every set.
 #[test]
 fn r4595000_the_fight_setup_names_the_assault_set_only_for_a_deck_of_its_cards() {
     jackioh_cards::register_all();
@@ -864,12 +1073,9 @@ fn r4595000_the_fight_setup_names_the_assault_set_only_for_a_deck_of_its_cards()
     assert!(sets_for(ids("core")).is_empty());
 }
 
-// #5005: the Assault's attempt as docs/implicit-states.md §16 maps it.
-
-/// #5005, H9 (`docs/implicit-states.md` §16): a loss ends the attempt `Lost` on the level it lost,
-/// which stays unbeaten, so a Commander lost to reaches no checkpoint; the losing fight's turns join
-/// the attempt's; the record counts the attempt and the levels beaten before the loss; the file folds
-/// back to the same state; and every step after is refused ([[R4579002]]).
+/// #5005, H9 (`docs/implicit-states.md` §16): a loss ends the attempt `Lost` on the level lost, which stays
+/// unbeaten (a Commander lost to reaches no checkpoint); its turns join the attempt's; the record counts
+/// the attempt and the levels beaten before; the file folds back; later steps are refused ([[R4579002]]).
 #[test]
 fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_counted() {
     let content = set_content();
@@ -877,7 +1083,6 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
     let day = day_for(&content, date);
     let setup = setup_for(date, 1, 1);
     let record = record_for(date, 0);
-    // Every level below the first Commander won in 2 turns, then the Commander lost in 7.
     let commander = ASSAULT_COMMANDER_LEVELS[0];
     let mut actions = Vec::new();
     for _ in 1..commander {
@@ -902,8 +1107,6 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
         2 * i32::from(commander - 1) + 7,
         "the losing fight's turns are counted"
     );
-    // The record counts the attempt and the levels beaten before the loss. The Commander lost to
-    // reaches no checkpoint, so the next attempt starts at level 1 and not past it.
     let folded = assault_record(&record, &state);
     assert_eq!(folded.attempts, 1);
     assert_eq!(folded.best, commander - 1);
@@ -920,7 +1123,6 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
     );
     let restart = assault_create(&setup_for(date, 2, 1), &folded, &day).unwrap();
     assert_eq!(restart.level, 1);
-    // The file folds back to the same state.
     let file = AssaultFile {
         version: "test".into(),
         setup,
@@ -928,7 +1130,6 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
         actions,
     };
     assert_eq!(assault_fold(&file, &day), Ok(state.clone()));
-    // Every step of the lost attempt is refused.
     for action in [
         AssaultAction::Fight,
         AssaultAction::FightOver { won: true, turns: 1 },
@@ -942,11 +1143,10 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
     }
 }
 
-/// #5005, H11 (`docs/implicit-states.md` §16): abandoning from a briefing ends the attempt
-/// `Abandoned` where it stands, only the phase moving: its level, the levels it beat and its turns are
-/// kept; the record keeps what it reached, a checkpoint among them, so the next attempt may start
-/// there; an attempt abandoned on its first briefing is still counted; the file folds back to it; and
-/// every step after is refused ([[R4579002]]).
+/// #5005, H11 (`docs/implicit-states.md` §16): abandoning from a briefing ends the attempt `Abandoned`
+/// where it stands, only the phase moving: level, levels beaten and turns kept; the record keeps what it
+/// reached, a checkpoint included, so the next attempt may start there; an abandon on the first briefing
+/// still counts; the file folds back; later steps are refused ([[R4579002]]).
 #[test]
 fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
     let content = set_content();
@@ -954,7 +1154,6 @@ fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
     let day = day_for(&content, date);
     let setup = setup_for(date, 1, 1);
     let record = record_for(date, 0);
-    // Every level to the first Commander won in 3 turns: the attempt briefs the level after it.
     let commander = ASSAULT_COMMANDER_LEVELS[0];
     let checkpoint = commander + 1;
     assert!(
@@ -972,14 +1171,12 @@ fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
     }
     assert_eq!(briefing.phase, AssaultPhase::Briefing);
     assert_eq!(briefing.level, checkpoint);
-    // Abandon: only the phase moves.
     let left = assault_reduce(&briefing, &day, &AssaultAction::Abandon).unwrap();
     assert_eq!(left.phase, AssaultPhase::Abandoned);
     assert_eq!(left.setup, briefing.setup);
     assert_eq!(left.level, checkpoint, "it ends where it stood");
     assert_eq!(left.beaten, (1..=commander).collect::<Vec<u8>>());
     assert_eq!(left.turns, 3 * i32::from(commander));
-    // The record keeps what the attempt reached, and abandoning adds nothing to it.
     let folded = assault_record(&record, &left);
     assert_eq!(
         folded,
@@ -990,10 +1187,8 @@ fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
     assert_eq!(folded.best, commander);
     assert_eq!(folded.checkpoints, vec![checkpoint]);
     assert_eq!(folded.repelled_on, None);
-    // The next attempt may start at the checkpoint reached.
     let next = assault_create(&setup_for(date, 2, checkpoint), &folded, &day).unwrap();
     assert_eq!((next.level, next.phase), (checkpoint, AssaultPhase::Briefing));
-    // The file folds back to the abandoned state.
     actions.push(AssaultAction::Abandon);
     let file = AssaultFile {
         version: "test".into(),
@@ -1002,7 +1197,6 @@ fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
         actions,
     };
     assert_eq!(assault_fold(&file, &day), Ok(left.clone()));
-    // Every step of the abandoned attempt is refused.
     for action in [
         AssaultAction::Fight,
         AssaultAction::FightOver { won: true, turns: 1 },
@@ -1014,7 +1208,6 @@ fn abandoning_from_a_briefing_ends_the_attempt_where_it_stands() {
             "{action:?}"
         );
     }
-    // An attempt abandoned on its first briefing beat nothing, and is still counted.
     let first = assault_create(&setup_for(date, 1, 1), &record, &day).unwrap();
     let gone = assault_reduce(&first, &day, &AssaultAction::Abandon).unwrap();
     assert_eq!(

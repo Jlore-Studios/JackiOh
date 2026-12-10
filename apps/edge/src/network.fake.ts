@@ -1,15 +1,11 @@
-// A stand-in for GitHub's and Resend's APIs, for the Worker's alert tests (#3618): `vi.stubGlobal("fetch",
-// network.fetch)` answers the search, an issue's creation, a comment and an email, and records each call.
-// Not Worker code, so Stryker leaves it out (stryker.config.mjs).
+// Fake GitHub and Resend for the alert tests (#3618); records each call. Stryker leaves it out.
 
 import { ALERT_EMAIL_API_URL, ALERT_REPO, GITHUB_API_URL } from "./alerts.ts";
 
-/** One request the Worker made. */
 export interface Call {
   method: string;
   url: URL;
   headers: Record<string, string>;
-  /** The JSON body, or undefined for a request with none. */
   body: Record<string, unknown> | undefined;
 }
 
@@ -21,13 +17,12 @@ export interface OpenIssue {
 
 export class FakeNetwork {
   readonly calls: Call[] = [];
-  /** What the search answers: the open issues, whatever the query. */
+  /** The open issues, whatever the query. */
   openIssues: OpenIssue[] = [];
-  /** The status each route answers; 200 (201 for a creation) unless a test sets another. */
+  /** 200 (201 for a creation) unless set. */
   status = { search: 200, create: 201, comment: 201, email: 200 };
   private opened = 0;
 
-  /** The URL a created issue gets, by how many this network has created. */
   static issueUrl(number: number): string {
     return `https://github.com/${ALERT_REPO}/issues/${number}`;
   }

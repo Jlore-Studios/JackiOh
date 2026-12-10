@@ -1,4 +1,5 @@
-// Detail shows both faces, meta (lines of code last, E36), glossary and caller actions (B29); it is
+// Detail shows both faces, meta (lines of code last, E36), a shorthand card's long description (R5693000),
+// glossary and caller actions (B29); it is
 // the sole inspect slot, closed by its ✕ (R3221000), scrim or Escape (B25). Card-text refs are controls and Radiant
 // differences are gold (R279, R277). Flavour then History follow the glossary (R660, R388).
 
@@ -12,7 +13,9 @@ import { textTier } from "../fit.ts";
 import { isGlitch } from "../glitch.ts";
 import { showsFullArt, useFullArt, useOwnCopy } from "../fullArt.ts";
 import { faceModel, type FaceModel } from "../model.ts";
+import { complexityWords } from "./complexityWords.ts";
 import { locWords } from "./locWords.ts";
+import type { Complexity } from "../../wire/generated/Complexity.ts";
 import { RulesText } from "../RulesText.tsx";
 import { RefsInteractive } from "../refContext.tsx";
 import { FullScreenButton } from "../FullScreenArt.tsx";
@@ -29,9 +32,11 @@ import { DialogClose } from "../../game/Dialog.tsx";
 import { closeInspect, registerDetail, useModalOverlay } from "./store.ts";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
+  INSPECT_LONG,
   INSPECT_SCRIM,
 } from "./testids.ts";
 import "./inspect.css";
@@ -50,7 +55,7 @@ export type CardDetailProps = {
 };
 
 /** A Radiant face with a type of its own (B2.7, Classic+ #22) says so: "Trap (Radiant: Field Trap)". */
-export function detailMetaLine(def: CardDef): string {
+export function detailMetaLine(def: CardDef, complexity?: Complexity | null): string {
   const terms = readerTerms();
   const typeWord = (type: CardType): string => terms?.types[type] ?? type;
   const radiantType = def.radiant.type;
@@ -60,7 +65,11 @@ export function detailMetaLine(def: CardDef): string {
       : typeWord(def.type);
   const parts = [`#${def.index}`, t(def.set), terms?.rarities[def.rarity] ?? def.rarity, type];
   if (def.tags.length > 0) parts.push(def.tags.map((tag) => terms?.tags[tag] ?? tag).join(t(", ")));
-  if (def.loc !== undefined) parts.push(locWords(def.loc));
+  // R5558000: the level beside the lines of code, live from the face model; an uncounted card shows neither.
+  if (def.loc !== undefined) {
+    parts.push(locWords(def.loc));
+    if (complexity !== undefined && complexity !== null) parts.push(complexityWords(complexity));
+  }
   return parts.join(" · ");
 }
 
@@ -107,6 +116,37 @@ function DetailRules({ base, radiant }: { base: FaceModel; radiant: FaceModel })
   );
 }
 
+/** R5693000: a card's long description, its rules in whole sentences, under its faces on every screen; its
+ * Radiant face's on a line of its own only where it differs. A card without one renders nothing. */
+function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }): ReactElement | null {
+  const baseLine = base.long;
+  const radiantLine = radiant.long !== undefined && radiant.long.full !== baseLine?.full ? radiant.long : undefined;
+  if (baseLine === undefined && radiantLine === undefined) return null;
+  return (
+    <section className="inspect-long" data-testid={INSPECT_LONG} aria-labelledby={`${INSPECT_LONG}-title`}>
+      <h3 className="inspect-long-title" id={`${INSPECT_LONG}-title`}>
+        {t("The rules in full")}
+      </h3>
+      {baseLine === undefined ? null : (
+        <p className="inspect-long-line">
+          <span className="inspect-rules-label">{t("Base")}</span>
+          <span className="inspect-long-text">
+            <RulesText rich={baseLine} />
+          </span>
+        </p>
+      )}
+      {radiantLine === undefined ? null : (
+        <p className="inspect-long-line inspect-long-line--radiant">
+          <span className="inspect-rules-label">{t("Radiant")}</span>
+          <span className="inspect-long-text">
+            <RulesText rich={radiantLine} />
+          </span>
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function CardDetail({
   def,
   onClose,
@@ -134,6 +174,8 @@ export function CardDetail({
   }, [def.id]);
 
   const base = faceModel({ defId: def.id, def, radiant: false, chinese: easter });
+  // R5558000: the level beside the lines of code carries the LocLine tooltip; an uncounted card shows neither.
+  const showComplexity = def.loc !== undefined && base.complexity !== undefined && base.complexity !== null;
   const radiant = faceModel({ defId: def.id, def, radiant: true, chinese: easter });
   const glossary = mergeGlossary(base.glossary, radiant.glossary);
 
@@ -173,10 +215,21 @@ export function CardDetail({
                 them on a wide, short one such as a 1280x720 desktop (inspect.css). */}
             <div className="inspect-detail-info">
               <p className="inspect-meta" data-loc={def.loc}>
-                {detailMetaLine(def)}
+                {showComplexity ? (
+                  <>
+                    {detailMetaLine(def, null)}
+                    {" · "}
+                    <span data-testid={INSPECT_COMPLEXITY} title={t("From the card's current script")}>
+                      {complexityWords(base.complexity as Complexity)}
+                    </span>
+                  </>
+                ) : (
+                  detailMetaLine(def, base.complexity)
+                )}
               </p>
               <FullScreenButton card={base} worn={own} />
               <DetailRules base={base} radiant={radiant} />
+              <DetailLong base={base} radiant={radiant} />
               <Glossary entries={glossary} />
               <Flavour defId={def.id} easter={easter} />
               {showStats ? <CardStatsBlock key={`stats-${def.id}`} cardId={def.id} /> : null}

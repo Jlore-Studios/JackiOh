@@ -1,25 +1,22 @@
-//! R1367000: the card patch history (`patches/patches.json`, compiled in) as a card's stats window
-//! reads it: each shipped version in the file's order, with its tier and the card families that play
-//! differently in it (`jackioh_engine::wire::stats::window`).
+//! R1367000: the card patch history (`patches/patches.json`) as a card's stats window reads it: each
+//! shipped version in the file's order, with its tier and the card families that play differently.
 //!
-//! `patches ship` records both (`tier`, `plays`) from #1366 on. A version shipped before that recorded
-//! neither, and is read from its `changes`: a family plays differently when a line adds or removes
-//! one of its cards, or changes a field of one that is not wording (`WORDING_FIELDS`). With no tier,
-//! the first version of each release line (`PRE_TIER_MAJORS`) is a major, a version in which
-//! `PATCH_MIN_CARDS` families or more play is a patch, and any other a micro. #1371's retcon writes
-//! every old entry's real tier, so this reading only has to be sensible.
+//! `patches ship` records `tier` and `plays` from #1366 on. An older version is read from its
+//! `changes`: a family plays differently when a line adds or removes one of its cards or changes a
+//! field that is not wording (`WORDING_FIELDS`). With no tier, the first version of each release line
+//! (`PRE_TIER_MAJORS`) is a major, one where `PATCH_MIN_CARDS` families or more play is a patch, any
+//! other a micro. #1371's retcon writes every old entry's real tier.
 //!
 //! R2529000: a patch that a system the owner names alone made one (`system: true`) moves no card but
-//! the families it plays, so a window reads it as a micro over them. Its version keeps its tier
-//! everywhere else.
+//! the families it plays, so a window reads it as a micro over them.
 //!
-//! R4675000: the same history read as each card's play versions (`play_versions`), the runs of shipped
-//! versions over which it plays the same, which no major or patch ends: only a change line that moves a
-//! field that plays, or a claim in a version's own `plays`.
+//! R4675000: the same history read as each card's play versions (`play_versions`): runs of shipped
+//! versions with the same play, which no major or patch ends, only a change line that moves a field
+//! that plays or a claim in a version's own `plays`.
 //!
-//! R5035000: each play version's iteration, counted over its card's whole shipped history: `v1` its
-//! first, a new number where a line on the card moves a field its face shows (`FACE_FIELDS`), and the
-//! next letters (R3631000's, b to z, then aa) where only its play changed.
+//! R5035000: each play version's iteration over its card's whole history: `v1` first, a new number
+//! where a line moves a field its face shows (`FACE_FIELDS`), else the next letters (R3631000's, b to
+//! z, then aa).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::PATCH_MIN_CARDS;
@@ -30,7 +27,6 @@ use serde::Deserialize;
 
 use crate::versions::next_letters;
 
-/// R1365000: the catalog fields a player reads and no game does. Every other field plays.
 pub const WORDING_FIELDS: &[&str] = &[
     "name",
     "base.text",
@@ -41,15 +37,11 @@ pub const WORDING_FIELDS: &[&str] = &[
     "flavor",
 ];
 
-/// R1367000: first version of each release line shipped before tiers were recorded.
 pub const PRE_TIER_MAJORS: &[&str] = &["v0.1.0", "v0.2.0", "v0.2.5f", "v0.4.0"];
 
-/// R4675000: the fields beyond `WORDING_FIELDS` that start no play version: `loc`, a card's line count,
-/// which other cards read but which never moves its own play.
 pub const PLAY_VERSION_QUIET_FIELDS: &[&str] = &["loc"];
 
-/// R5035000: the catalog fields a card's face shows. A play version whose first version has a change
-/// line on the card moving one of them takes a new iteration number; any other its number's next letters.
+/// R5035000: the catalog fields a card's face shows.
 pub const FACE_FIELDS: &[&str] = &[
     "name",
     "cost",
@@ -67,7 +59,6 @@ pub const FACE_FIELDS: &[&str] = &[
     "radiant.xStats",
 ];
 
-/// The fields of a `patches.json` entry the window reads.
 #[derive(Deserialize)]
 struct Entry {
     version: String,
@@ -80,7 +71,6 @@ struct Entry {
     plays: Option<Vec<String>>,
     #[serde(default)]
     system: bool,
-    /// R3944000: the micros a major or a patch rolls up.
     #[serde(default)]
     includes: Vec<String>,
     /// R4681001: the player-facing notes, whose `balance` lines the Hall of Fame reads.
@@ -90,7 +80,6 @@ struct Entry {
     changes: Vec<Change>,
 }
 
-/// R4681001: a `patches.json` entry's player-facing notes; the Hall of Fame reads `balance` alone.
 #[derive(Deserialize, Default)]
 struct PlayerNotes {
     #[serde(default)]
@@ -103,12 +92,10 @@ struct Change {
     kind: String,
     #[serde(default)]
     fields: Vec<String>,
-    /// The card's name in the version: its new name when the line renames it.
     #[serde(default)]
     name: Option<String>,
 }
 
-/// The families an entry's `changes` play differently, sorted.
 fn plays_of(changes: &[Change]) -> Vec<String> {
     let mut families: Vec<String> = changes
         .iter()
@@ -148,19 +135,15 @@ fn step_of(entry: Entry) -> PatchStep {
     }
 }
 
-/// R1367000: a `patches.json` list as a card's window reads it, in the list's order.
 pub fn patch_history_of(patches_json: &str) -> Result<Vec<PatchStep>, serde_json::Error> {
     let entries: Vec<Entry> = serde_json::from_str(patches_json)?;
     Ok(entries.into_iter().map(step_of).collect())
 }
 
-/// R1367000: the shipped patch history this build compiles in, oldest first.
 pub fn patch_history() -> Vec<PatchStep> {
     patch_history_of(include_str!("../patches/patches.json")).expect("patches.json reads as a patch history")
 }
 
-/// R4675000: whether a change line moves how its card plays: it adds the card, or changes a field
-/// that is neither wording (`WORDING_FIELDS`) nor quiet (`PLAY_VERSION_QUIET_FIELDS`).
 fn starts_a_play_version(change: &Change) -> bool {
     change.kind == "added"
         || (change.kind == "changed"
@@ -170,8 +153,6 @@ fn starts_a_play_version(change: &Change) -> bool {
             }))
 }
 
-/// R5035000: whether a change line moves a field its card's face shows (`FACE_FIELDS`). A line that adds
-/// the card is none: its first play version is `v1` whatever it shows.
 fn changes_the_face(change: &Change) -> bool {
     change.kind == "changed"
         && change
@@ -180,7 +161,6 @@ fn changes_the_face(change: &Change) -> bool {
             .any(|field| FACE_FIELDS.contains(&field.as_str()))
 }
 
-/// R4675000: whether a change line moves only quiet fields (`loc` alone).
 fn quiet(change: &Change) -> bool {
     change.kind == "changed"
         && !change.fields.is_empty()
@@ -190,12 +170,10 @@ fn quiet(change: &Change) -> bool {
             .all(|field| PLAY_VERSION_QUIET_FIELDS.contains(&field.as_str()))
 }
 
-/// R4675000: the families and ids an entry's own `plays` claim. A cut (a patch with `includes`, R3944000)
-/// restates its micros' plays, which they claimed when they shipped, so it claims none; a major's
-/// `includes` names the micros it rolls up, but its `plays` are its own. An entry with no `plays` is read
-/// from its `changes`, as its window reads it. A claim whose every change line there moves `loc` alone
-/// is none: #1371's retcon read the plays of the versions before #1366 from their `changes`, counting a
-/// `loc` change as play (R1365000).
+/// R4675000: the families and ids an entry's own `plays` claim. A cut (a patch with `includes`,
+/// R3944000) claims none, restating its micros' plays; a major's `plays` are its own. An entry with
+/// no `plays` is read from its `changes`; a claim whose every change line moves `loc` alone is none
+/// (#1371's retcon counted a `loc` change as play, R1365000).
 fn own_claims(entry: &Entry) -> IndexSet<String> {
     if entry.tier == Some(PatchTier::Patch) && !entry.includes.is_empty() {
         return IndexSet::new();
@@ -214,15 +192,14 @@ fn own_claims(entry: &Entry) -> IndexSet<String> {
         .collect()
 }
 
-/// R4675000: every card's play versions over a `patches.json` list, by id in the order the cards were
-/// added, each card's oldest first. A card's first play version starts where a line adds it, and a new
-/// one where a line moves a field that plays (`starts_a_play_version`) or the version's own `plays`
-/// claim it (`own_claims`): its family (`card_family`), or its id for a set's own token, which the
-/// classifier reads as a family of its own (R1365000). A tier ends none: a rule every game meets claims
-/// no family, so it starts none. The newest version of each card the last entry still holds is live.
-/// R5035000: each is numbered over the whole list: its card's first `v1` (`FIRST_ITERATION`), then a new
-/// number where the version it starts at has a line on the card that moves its face (`changes_the_face`),
-/// the letters starting over, and else its number's next letters (`next_letters`): v1, v1b, v1c, v2, v2b.
+/// R4675000: every card's play versions over a `patches.json` list, by id in the order the cards
+/// were added, oldest first. A card's first play version starts where a line adds it, a new one
+/// where a line moves a field that plays (`starts_a_play_version`) or the version's own `plays`
+/// claim it (`own_claims`): its family (`card_family`), or its id for a set's own token (R1365000).
+/// A tier ends none. The newest version of each card the last entry still holds is live.
+/// R5035000: each is numbered over the whole list: `v1` (`FIRST_ITERATION`), a new number where its
+/// first version has a line moving the card's face (`changes_the_face`), else the next letters
+/// (`next_letters`): v1, v1b, v1c, v2, v2b.
 pub fn play_versions_of(patches_json: &str) -> Result<IndexMap<String, Vec<PlayVersion>>, serde_json::Error> {
     let entries: Vec<Entry> = serde_json::from_str(patches_json)?;
     let mut present: IndexSet<String> = IndexSet::new();
@@ -264,8 +241,7 @@ pub fn play_versions_of(patches_json: &str) -> Result<IndexMap<String, Vec<PlayV
                     open.name = name;
                 }
                 previous => {
-                    // R5035000: v1 first; a new number where a line on the card moves its face, else the
-                    // next letters.
+                    // R5035000: v1 first; a new number where a line moves its face, else letters.
                     let (iteration, iteration_letters) = match previous {
                         None => (FIRST_ITERATION, String::new()),
                         Some(previous) if faces.contains(id.as_str()) => {
@@ -294,12 +270,10 @@ pub fn play_versions_of(patches_json: &str) -> Result<IndexMap<String, Vec<PlayV
     Ok(out)
 }
 
-/// R4675000: the play versions of the shipped history this build compiles in, by card id.
 pub fn play_versions() -> IndexMap<String, Vec<PlayVersion>> {
     play_versions_of(include_str!("../patches/patches.json")).expect("patches.json reads as play versions")
 }
 
-/// R4681001: each shipped version's ship date, in `patches.json`'s order.
 pub fn patch_ship_dates() -> IndexMap<String, String> {
     let entries: Vec<Entry> = serde_json::from_str(include_str!("../patches/patches.json"))
         .expect("patches.json reads for ship dates");
@@ -309,7 +283,6 @@ pub fn patch_ship_dates() -> IndexMap<String, String> {
         .collect()
 }
 
-/// R4681001: the player-facing balance lines of `version`, oldest first; none where it ships none.
 pub fn patch_balance_lines(version: &str) -> Vec<String> {
     let entries: Vec<Entry> = serde_json::from_str(include_str!("../patches/patches.json"))
         .expect("patches.json reads for balance lines");
@@ -320,9 +293,8 @@ pub fn patch_balance_lines(version: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// R4681000: every named card's change lines, and its summed `fields` lengths, in shipped versions
-/// strictly after its first version's first (`after_firsts`), in one pass over the compiled history.
-/// A card whose first version is missing from the history counts nothing.
+/// R4681000: every named card's change lines and summed `fields` lengths in versions after its first
+/// version's first (`after_firsts`), in one pass; a card missing from the history counts nothing.
 pub fn change_totals_since(after_firsts: &IndexMap<String, String>) -> IndexMap<String, (usize, usize)> {
     let entries: Vec<Entry> = serde_json::from_str(include_str!("../patches/patches.json"))
         .expect("patches.json reads for change totals");
@@ -348,8 +320,6 @@ pub fn change_totals_since(after_firsts: &IndexMap<String, String>) -> IndexMap<
     out
 }
 
-/// R4681000: one card's change lines, and its summed `fields` lengths, in shipped versions strictly
-/// after `after_first` in file order: the changes between its first version and today.
 pub fn card_change_totals(card: &str, after_first: &str) -> (usize, usize) {
     let mut after_firsts = IndexMap::new();
     after_firsts.insert(card.to_string(), after_first.to_string());
@@ -358,10 +328,8 @@ pub fn card_change_totals(card: &str, after_first: &str) -> (usize, usize) {
         .unwrap_or((0, 0))
 }
 
-/// R4675000: the play versions of every card a deck can hold, in catalog order: the catalog's cards that
-/// are no token, of a set that ships (R1420), each card's oldest first. A card `catalog.json` holds before
-/// the shipped history does, one a branch adds or of a set a branch releases, has none until
-/// `patches ship` writes it into `patches.json` (docs/ADDING_CARDS.md).
+/// R4675000: the play versions of every deck-holdable card (R1420), in catalog order, oldest first;
+/// a card not yet written into the shipped history has none (docs/ADDING_CARDS.md).
 pub fn deck_play_versions() -> Vec<PlayVersion> {
     let mut by_card = play_versions();
     crate::CATALOG
@@ -404,14 +372,12 @@ mod tests {
         );
         let history = patch_history_of(&json).expect("reads");
         assert_eq!(history[0], step("v0.1.0", PatchTier::Major, &["core-001"]));
-        // Wording alone plays nothing; a token's `loc` plays as its card's family.
         assert_eq!(
             history[1],
             step("v0.1.0b", PatchTier::Micro, &["core-003", "core-004"])
         );
         assert_eq!(history[2].tier, PatchTier::Patch);
         assert_eq!(history[2].plays.len(), PATCH_MIN_CARDS);
-        // A recorded tier and play set stand as recorded.
         assert_eq!(history[3], step("v0.1.1b", PatchTier::Patch, &["core-009"]));
     }
 
@@ -426,7 +392,6 @@ mod tests {
         }
     }
 
-    /// Each card's play versions over `json`, as the versions each spans.
     fn spans(json: &str) -> IndexMap<String, Vec<Vec<String>>> {
         play_versions_of(json)
             .expect("reads")
@@ -473,7 +438,6 @@ mod tests {
             card.iter().map(|version| version.id.as_str()).collect::<Vec<_>>(),
             ["core-001~v1", "core-001~v2", "core-001~v4"]
         );
-        // A play version is named as its card was at its last version.
         assert_eq!(
             card.iter()
                 .map(|version| version.name.as_str())
@@ -541,7 +505,6 @@ mod tests {
         );
         assert!(late[0].live);
         assert_eq!(versions["core-001"][0].versions, ["v1", "v2", "v3"]);
-        // A card a version removes ends at the version before it, and is no longer live.
         assert_eq!(versions["core-003"][0].versions, ["v1", "v2"]);
         assert!(!versions["core-003"][0].live);
     }
@@ -562,10 +525,7 @@ mod tests {
         }
     }
 
-    /// R4675000: the deck cards the shipped history holds, in `catalog`'s order: its cards that are no
-    /// token, of a set that ships, and that `newest`, the newest shipped catalog, holds. A card a branch
-    /// adds, or one of a set a branch releases, reaches `catalog.json` in its pull request and the history
-    /// only at `patches ship`.
+    /// The deck cards the shipped history holds, in `catalog`'s order, that `newest` holds.
     fn held_deck_cards<'a>(catalog: &'a CardDefs, newest: &CardDefs) -> Vec<&'a str> {
         catalog
             .values()
@@ -574,9 +534,7 @@ mod tests {
             .collect()
     }
 
-    /// R4675000: `versions` hold exactly the deck cards of `catalog` that `newest` holds, in catalog order,
-    /// each over the shipped versions from where it was added to the newest without a gap, its newest
-    /// play version alone live.
+    /// `versions` hold exactly those, each over the shipped versions from its add without a gap.
     fn assert_every_held_card_contiguous(versions: &[PlayVersion], catalog: &CardDefs, newest: &CardDefs) {
         let shipped = crate::shipped_versions();
         let mut ids: IndexSet<&str> = IndexSet::new();
@@ -616,8 +574,6 @@ mod tests {
     #[test]
     fn r4675000_a_deck_card_the_shipped_history_lacks_yet_has_no_play_versions() {
         let newest = crate::catalog_defs_at(crate::CATALOG_VERSION).expect("the newest is carried");
-        // A branch adds a Core card: `catalog.json` holds it in the pull request, `patches.json` only after
-        // `patches ship`.
         let mut branch = crate::CATALOG.clone();
         let mut added = crate::card_def("core-001");
         added.id = "core-999".to_string();
@@ -630,12 +586,9 @@ mod tests {
         let held = held_deck_cards(&branch, newest);
         assert!(!held.contains(&"core-999"));
         assert!(held.contains(&"core-001"));
-        // The branch's deck cards are the shipped ones and its own: the new card has none, and every card
-        // the history holds still has contiguous versions.
         assert_every_held_card_contiguous(&deck_play_versions(), &branch, newest);
     }
 
-    /// Each card's play versions over `json`, as their iterations' labels.
     fn labels(json: &str) -> IndexMap<String, Vec<String>> {
         play_versions_of(json)
             .expect("reads")
@@ -668,7 +621,6 @@ mod tests {
             { "id": "core-001", "kind": "changed", "fields": ["radiant.text"] }
           ] }
         ]"#;
-        // A claim alone and a `params` line start play versions; the wording of v4 starts none.
         assert_eq!(
             spans(json)["core-001"],
             runs(&[&["v1"], &["v2"], &["v3", "v4"], &["v5"], &["v6"], &["v7"]])
@@ -733,7 +685,6 @@ mod tests {
             let labels: IndexSet<String> = versions.iter().map(|version| version.iteration_label()).collect();
             assert_eq!(labels.len(), versions.len(), "{card}: {labels:?}");
         }
-        // The history holds both kinds: a face changed, and a play alone.
         assert!(versions.iter().any(|version| version.iteration > FIRST_ITERATION));
         assert!(
             versions

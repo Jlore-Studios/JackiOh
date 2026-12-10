@@ -9,7 +9,7 @@ export type MarketOfferView = {
  */
 offer: number, defId: string, 
 /**
- * A Radiant lot. Only ever `Some(true)`.
+ * A Radiant lot; never `false`.
  */
 radiant?: true, 
 /**
@@ -21,23 +21,21 @@ price: number,
  */
 left: number, 
 /**
- * A lot an effect added for the rest of the game, the viewer's alone (R1853005). Only ever
- * `Some(true)`.
+ * A lot an effect added for the rest of the game, the viewer's alone (R1853005); never `false`.
  */
 fixed?: true, 
 /**
- * R3047002: the Buffs the lot carries, each landed on the card bought and each raising its price
- * by `MARKETPLACE_BUFF_PRICE_PERCENT`. Absent on no Buff.
+ * R3047002: the Buffs the lot carries onto the card bought, each raising its price by
+ * `MARKETPLACE_BUFF_PRICE_PERCENT`.
  */
 buffs?: number, 
 /**
- * R3047002: the Nerfs the lot carries, each landed on the card bought and each lowering its price
- * to `MARKETPLACE_NERF_PRICE_PERCENT`. Absent on no Nerf; never on a lot with a Buff.
+ * R3047002: the Nerfs the lot carries, each lowering its price to `MARKETPLACE_NERF_PRICE_PERCENT`;
+ * never with a Buff.
  */
 nerfs?: number, 
 /**
- * Why the viewer may not buy it now (`marketplace::why_market_buy_refused`), only while they may
- * act (their turn, the main phase, no prompt open) and only on a lot `legal_actions` lists no
- * `marketBuy` of.
+ * Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
+ * it.
  */
 reason?: string, };

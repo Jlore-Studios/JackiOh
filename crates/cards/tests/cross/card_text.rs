@@ -1,5 +1,5 @@
-//! R366: words and shape of printed card text (issue #27, #40, #1175, R432, R1175000, B3.4 rule 5;
-//! CLAUDE.md rule 7). Hand-written matchers over catalog text (pure crate, SURFACE §3).
+//! R366: words and shape of printed card text (R432, R1175000; CLAUDE.md rule 7). Hand-written matchers over
+//! catalog text (pure crate, SURFACE §3).
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::{CATALOG, catalog_json, chinese_json, chinese_terms_json};
@@ -22,14 +22,12 @@ fn faces_of(cards: &[&'static CardDef]) -> Vec<Face> {
         .iter()
         .copied()
         .flat_map(|card| {
-            [FaceKind::Base, FaceKind::Radiant]
-                .into_iter()
-                .map(move |face| Face {
-                    card,
-                    face,
-                    text: fill_params(card, face, None),
-                    keywords: card.face(face).keywords.clone(),
-                })
+            [FaceKind::Base, FaceKind::Radiant].into_iter().map(move |face| Face {
+                card,
+                face,
+                text: fill_params(card, face, None),
+                keywords: card.face(face).keywords.clone(),
+            })
         })
         .collect()
 }
@@ -48,11 +46,9 @@ fn keyword_label(keyword: &Keyword) -> String {
     }
 }
 
-/// The labels that start a line of their own (R366; Activate is B3.2's, Quest Classic #90's). An
-/// embiggen card's Embiggened version is labeled with its Embiggen premium, one label per premium a card
-/// prints (R1175000, R5109001). The Stinkyscape set prints five more: S #79 Orca's Embiggened label and
-/// "Activate 3:" to "Activate 6:" (R1857003). "Cry & Death:" (TG #38 Tutorial Master, issue #3139) labels
-/// the one line both hooks run: its "Death:" is the tail of it, not a second label mid-line.
+/// The labels that start a line of their own (R366; Activate is B3.2's, Quest Classic #90's): the Embiggen
+/// premium labels (R1175000, R5109001), S #79 Orca's and "Activate 3:" to "Activate 6:" (R1857003). "Cry &
+/// Death:" labels one line both hooks run: its "Death:" is no second label.
 pub(super) const LABELS: &[&str] = &[
     "Cry:",
     "Death:",
@@ -74,9 +70,8 @@ pub(super) const LABELS: &[&str] = &[
     "Quest:",
 ];
 
-/// R746 (issue #354): Bounce is a permanent's return from the field (R692). These faces return a card
-/// to hand from anywhere else (a Spell after it resolves or at the end of the turn, a card from the
-/// graveyard or exile) and say "Return … to hand", Core #37 Gravedigger's base face among them (#911).
+/// R746: Bounce is a permanent's return from the field (R692); these faces return a card to hand from
+/// elsewhere and say "Return … to hand".
 const RETURNS_OFF_THE_FIELD: &[&str] = &[
     "core-023 base",
     "core-023 radiant",
@@ -109,8 +104,6 @@ const RETURNS_OFF_THE_FIELD: &[&str] = &[
     "infiniteassault-101 radiant",
 ];
 
-/// Whether `label`, found at `index` of `line`, is the tail of a longer label that opens the line ("Cry &
-/// Death:" holds "Death:" at 6), which is no second label.
 fn tails_the_lines_label(line: &str, index: usize, label: &str) -> bool {
     LABELS.iter().any(|longer| {
         *longer != label
@@ -131,11 +124,7 @@ fn boundary(text: &[u8], at: usize) -> bool {
 }
 
 fn folded(text: &str, insensitive: bool) -> String {
-    if insensitive {
-        text.to_ascii_lowercase()
-    } else {
-        text.to_string()
-    }
+    if insensitive { text.to_ascii_lowercase() } else { text.to_string() }
 }
 
 fn every_start(text: &str, needle: &str) -> Vec<usize> {
@@ -153,18 +142,14 @@ fn has_words(text: &str, phrase: &str, insensitive: bool) -> bool {
     let hay = folded(text, insensitive);
     let needle = folded(phrase, insensitive);
     let bytes = hay.as_bytes();
-    every_start(&hay, &needle)
-        .into_iter()
-        .any(|at| boundary(bytes, at) && boundary(bytes, at + needle.len()))
+    every_start(&hay, &needle).into_iter().any(|at| boundary(bytes, at) && boundary(bytes, at + needle.len()))
 }
 
 fn has_word_start(text: &str, phrase: &str, insensitive: bool) -> bool {
     let hay = folded(text, insensitive);
     let needle = folded(phrase, insensitive);
     let bytes = hay.as_bytes();
-    every_start(&hay, &needle)
-        .into_iter()
-        .any(|at| boundary(bytes, at))
+    every_start(&hay, &needle).into_iter().any(|at| boundary(bytes, at))
 }
 
 fn has_text(text: &str, phrase: &str) -> bool {
@@ -242,12 +227,9 @@ fn word_dash_cost(text: &str) -> bool {
 
 fn paid_then_digit(text: &str) -> bool {
     let hay = text.to_ascii_lowercase();
-    every_start(&hay, "(paid ").into_iter().any(|at| {
-        hay[at + "(paid ".len()..]
-            .bytes()
-            .next()
-            .is_some_and(|b| b.is_ascii_digit())
-    })
+    every_start(&hay, "(paid ")
+        .into_iter()
+        .any(|at| hay[at + "(paid ".len()..].bytes().next().is_some_and(|b| b.is_ascii_digit()))
 }
 
 fn return_word_end(bytes: &[u8], at: usize) -> Option<usize> {
@@ -263,9 +245,7 @@ fn return_word_end(bytes: &[u8], at: usize) -> Option<usize> {
 }
 
 fn segment_end(bytes: &[u8], from: usize, stop: impl Fn(u8) -> bool) -> usize {
-    (from..bytes.len())
-        .find(|at| stop(bytes[*at]))
-        .unwrap_or(bytes.len())
+    (from..bytes.len()).find(|at| stop(bytes[*at])).unwrap_or(bytes.len())
 }
 
 fn return_to_hand_in_a_sentence(text: &str) -> bool {
@@ -321,15 +301,12 @@ fn returns_then_to(text: &str, tails: &[&str]) -> bool {
         };
         let stop = segment_end(bytes, start, |b| b == b'.');
         let segment = &hay[..stop];
-        every_start(segment, "to ")
-            .into_iter()
-            .filter(|to| *to >= start && boundary(bytes, *to))
-            .any(|to| {
-                tails.iter().any(|tail| {
-                    let end = to + "to ".len() + tail.len();
-                    segment[to + "to ".len()..].starts_with(tail) && end <= stop && boundary(bytes, end)
-                })
+        every_start(segment, "to ").into_iter().filter(|to| *to >= start && boundary(bytes, *to)).any(|to| {
+            tails.iter().any(|tail| {
+                let end = to + "to ".len() + tail.len();
+                segment[to + "to ".len()..].starts_with(tail) && end <= stop && boundary(bytes, end)
             })
+        })
     })
 }
 
@@ -340,11 +317,7 @@ fn says_bounce_or_bounced(text: &str) -> bool {
             return false;
         }
         let end = at + "Bounce".len();
-        if bytes.get(end) == Some(&b'd') {
-            boundary(bytes, end + 1)
-        } else {
-            boundary(bytes, end)
-        }
+        if bytes.get(end) == Some(&b'd') { boundary(bytes, end + 1) } else { boundary(bytes, end) }
     })
 }
 
@@ -361,10 +334,9 @@ fn your_turn_trigger(text: &str) -> bool {
     .any(|phrase| has_words(text, phrase, true))
 }
 
-/// R4747000: the one fixed display order of a card's keyword line (§6.1), as display names in
-/// `KEYWORD_LINE_ORDER`'s sequence. The canonical order is `KEYWORD_LINE_ORDER` in
-/// `jackioh-shared`'s config; this pure crate may not depend on it (CLAUDE.md rule 4), so the
-/// sequence is restated here, and `jackioh-shared`'s completeness test guards the constant.
+/// R4747000: the fixed display order of a card's keyword line (§6.1), in `KEYWORD_LINE_ORDER`'s sequence; that
+/// lives in `jackioh-shared`, which this pure crate may not depend on (CLAUDE.md rule 4), so it is restated
+/// here and `jackioh-shared`'s completeness test guards it.
 const EXPECTED_ORDER: &[&str] = &[
     "Tradable",
     "Flashback",
@@ -403,6 +375,7 @@ const EXPECTED_ORDER: &[&str] = &[
     "Ranged",
     "First Strike",
     "Pierce",
+    "Crit",
     "Trample",
     "Cleave",
     "Poisonous",
@@ -414,10 +387,8 @@ const EXPECTED_ORDER: &[&str] = &[
     "Reborn",
 ];
 
-/// R4747000: `item`'s place on the keyword line: a Tribute count first, an Echo count next, then
-/// its kind's place in `EXPECTED_ORDER`, looked up through the face's own labels (a numbered item
-/// ranks by its kind: "Armor 3" ranks as Armor, "Spell Damage +1" as Spell Damage). `is_count`
-/// says whether the item is a Tribute or an Echo count, and which tier it takes.
+/// R4747000: `item`'s place on the keyword line: a Tribute count, an Echo count, then its kind's place in
+/// `EXPECTED_ORDER` (a numbered item ranks by kind: "Armor 3" as Armor).
 fn keyword_line_rank(
     item: &str,
     keywords: &[Keyword],
@@ -438,8 +409,6 @@ fn keyword_line_rank(
     }
 }
 
-/// R4747000: whether the keyword line's items already stand in the fixed order (non-decreasing
-/// ranks, so repeats of a numbered keyword stay together where they stand).
 fn keyword_line_ordered(rank: impl Fn(&str) -> (u8, usize), lead: &[&str]) -> bool {
     let ranks: Vec<(u8, usize)> = lead.iter().map(|item| rank(item)).collect();
     let mut sorted = ranks.clone();
@@ -447,33 +416,27 @@ fn keyword_line_ordered(rank: impl Fn(&str) -> (u8, usize), lead: &[&str]) -> bo
     ranks == sorted
 }
 
-/// `/^(Tribute \d+|Echo (\d+|X))$/`: a computed Echo X (R802) prints "Echo X".
 fn is_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("Echo ") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("Tribute ")
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    item.strip_prefix("Tribute ").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn ends_with_a_full_stop(line: &str) -> bool {
     line.ends_with('.') || line.ends_with(".\"") || line.ends_with(".\u{201d}")
 }
 
-/// R1445: whether the text before a label ends on an opening double quote (`“`, or a `"` that opens
-/// a quote: an odd one), so the label opens a quoted ability the card grants.
+/// R1445: whether the text before a label ends on an opening double quote, so it opens a quoted granted ability.
 fn opens_a_quote(before: &str) -> bool {
     before.ends_with('\u{201c}') || (before.ends_with('"') && before.matches('"').count() % 2 == 1)
 }
 
-/// Every R366 check a face fails, by name; empty when it passes them all. A face printed in Chinese
-/// is read by Chinese punctuation instead (R1302).
 fn failures(face: &Face) -> Vec<String> {
     let text = face.text.as_str();
     let keywords = &face.keywords;
-    // R988: a face printed in English that names the element glyphs (Meditative #40) is R366's
-    // English shape. A face is printed in Chinese when it is punctuated in Chinese — R1302 ends
-    // every other line with 。, so a Chinese face always is — not when it merely names a glyph.
+    // R988: a face in English that names the element glyphs (Meditative #40) is R366's English shape; a face is
+    // Chinese when punctuated so (R1302), not when it merely names a glyph.
     if text.chars().any(is_cjk_punctuation) {
         return cjk_failures(text, keywords);
     }
@@ -509,16 +472,15 @@ fn failures(face: &Face) -> Vec<String> {
                 .to_string(),
         );
     }
-    // R1175000: "Paid (N):" was R366's label for the Embiggened version until issue #1175.
+    // R1175000: "Paid (N):" is retired.
     if has_word_start(text, "Paid (", false) {
         out.push(
             "writes an embiggen card's Embiggened version as \"Paid (N):\", not \"Embiggened (+N):\""
                 .to_string(),
         );
     }
-    // Vocabulary table (patch v0.2.1, issue #45; balance patch 1 retires "Return … to hand" for
-    // Bounce, R692): a face that returns a permanent from the field says Bounce; only the faces that
-    // return a card from anywhere else keep "Return … to hand" (R746).
+    // Vocabulary (R692): a face returning a permanent from the field says Bounce; only faces returning a card
+    // from elsewhere keep "Return … to hand" (R746).
     if return_to_hand_in_a_sentence(text)
         && !RETURNS_OFF_THE_FIELD.contains(&format!("{} {}", face.card.id, face.face).as_str())
     {
@@ -553,18 +515,13 @@ fn failures(face: &Face) -> Vec<String> {
     if return_to_your_hand(text) {
         out.push("writes \"to your hand\", not \"to hand\"".to_string());
     }
-    let lines: Vec<&str> = if text.is_empty() {
-        Vec::new()
-    } else {
-        text.split('\n').collect()
-    };
-    // The keyword list: the first line, when every item on it is a printed keyword or a Tribute cost,
-    // which the list carries too (#55, #66). A face with keywords must lead with them.
+    let lines: Vec<&str> = if text.is_empty() { Vec::new() } else { text.split('\n').collect() };
+    // The keyword list: the first line, when every item is a printed keyword or Tribute cost; a face with
+    // keywords leads with them.
     let labels: Vec<String> = keywords.iter().map(keyword_label).collect();
     let list_item = |item: &str| labels.iter().any(|label| label == item) || is_tribute_or_echo_count(item);
     let lead: Vec<&str> = lines.first().copied().unwrap_or("").split(", ").collect();
     let has_list = !lines.is_empty() && lead.iter().copied().all(list_item);
-    // R4747000: a face with a keyword list prints it in the one fixed order (§6.1).
     if has_list
         && !keyword_line_ordered(
             |item| {
@@ -607,18 +564,15 @@ fn failures(face: &Face) -> Vec<String> {
     out
 }
 
-// R1302 (MD-B13, ME-CN): a face printed in Chinese (Meditative #32's Radiant face, and every face of
-// the Chinese table, `chinese.rs`) is R366's shape in Chinese punctuation: the keyword list is joined
-// with "，" on a line of its own with no full stop, a labeled ability ("战吼：") starts a sentence of
-// its own, every other line ends with "。", and a cost stays "(N)".
+// R1302 (MD-B13, ME-CN): a Chinese face (Meditative #32's Radiant face, every face of `chinese.rs`'s table) is
+// R366's shape in Chinese punctuation: keyword list joined with "，" on its own line, no full stop; a labeled
+// ability ("战吼：") starts its own sentence; every other line ends "。"; a cost stays "(N)".
 
-/// R988: a character that punctuates a Chinese face: CJK punctuation (U+3000–U+303F) and the
-/// full-width forms (U+FF00–U+FFEF: "，", "：").
+/// R988: a Chinese-face punctuation character (U+3000–U+303F, U+FF00–U+FFEF).
 pub(super) fn is_cjk_punctuation(c: char) -> bool {
     matches!(c, '\u{3000}'..='\u{303f}' | '\u{ff00}'..='\u{ffef}')
 }
 
-/// `chinese-terms.json` (R1303), the frame's words in Chinese.
 pub(super) fn chinese_terms() -> Value {
     serde_json::from_str(chinese_terms_json()).expect("crates/cards/chinese-terms.json is JSON")
 }
@@ -635,22 +589,19 @@ pub(super) fn chinese_keyword_label(keyword: &Keyword, terms: &Value) -> String 
     }
 }
 
-/// `/^(献祭\d+|回响(\d+|X))$/`: a Tribute or Echo count in the keyword list, as
-/// `is_tribute_or_echo_count` (a computed Echo X, R802, prints "回响X").
+/// `/^(献祭\d+|回响(\d+|X))$/`: as `is_tribute_or_echo_count` (Echo X, R802, prints "回响X").
 fn is_chinese_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("回响") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("献祭")
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    item.strip_prefix("献祭").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn ends_with_a_chinese_full_stop(line: &str) -> bool {
     line.ends_with('。') || line.ends_with("。”") || line.ends_with("。」")
 }
 
-/// Every R1302 check a Chinese face fails, by name; empty when it passes them all. `keywords` are the
-/// face's printed keywords, which the first line must list.
+/// Every R1302 check a Chinese face fails, by name; `keywords` are those its first line must list.
 pub(super) fn cjk_failures(text: &str, keywords: &[Keyword]) -> Vec<String> {
     let terms = chinese_terms();
     let ability_labels: Vec<&str> = LABELS
@@ -662,21 +613,12 @@ pub(super) fn cjk_failures(text: &str, keywords: &[Keyword]) -> Vec<String> {
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
-    let lines: Vec<&str> = if text.is_empty() {
-        Vec::new()
-    } else {
-        text.split('\n').collect()
-    };
-    let labels: Vec<String> = keywords
-        .iter()
-        .map(|keyword| chinese_keyword_label(keyword, &terms))
-        .collect();
+    let lines: Vec<&str> = if text.is_empty() { Vec::new() } else { text.split('\n').collect() };
+    let labels: Vec<String> = keywords.iter().map(|keyword| chinese_keyword_label(keyword, &terms)).collect();
     let list_item =
         |item: &str| labels.iter().any(|label| label == item) || is_chinese_tribute_or_echo_count(item);
     let lead: Vec<&str> = lines.first().copied().unwrap_or("").split('，').collect();
     let has_list = !lines.is_empty() && lead.iter().copied().all(list_item);
-    // R4747000: a Chinese face with a keyword list prints it in the one fixed order (§6.1), as its
-    // English face does.
     if has_list
         && !keyword_line_ordered(
             |item| {
@@ -843,11 +785,7 @@ fn face_text(catalog: &Catalog, id: &str, face: &str) -> String {
 /// (R646) is the current catalog until then, its snapshot after.
 fn after_patch(version: &str) -> (bool, Catalog) {
     let shipped = shipped_versions().iter().any(|shipped| shipped == version);
-    let after = if shipped {
-        read_snapshot(version)
-    } else {
-        current_catalog()
-    };
+    let after = if shipped { read_snapshot(version) } else { current_catalog() };
     (shipped, after)
 }
 
@@ -873,11 +811,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
      {
         let wrong: Vec<String> = swept()
             .iter()
-            .filter(|face| {
-                failures(face)
-                    .iter()
-                    .any(|why| why.contains("cost") || why.contains("embiggen"))
-            })
+            .filter(|face| failures(face).iter().any(|why| why.contains("cost") || why.contains("embiggen")))
             .map(described)
             .collect();
         assert_eq!(wrong, Vec::<String>::new());
@@ -919,32 +853,18 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             check("Cry: Summon a Unit. It gains \u{201c}Death: Draw 1.\u{201d}"),
             Vec::<String>::new()
         );
-        assert!(
-            check("Cry: Summon a Unit. Death: Draw 1.")
-                .iter()
-                .any(|why| why == inside)
-        );
-        assert!(
-            check("Cry: Say \"hi.\"Death: Draw 1.")
-                .iter()
-                .any(|why| why == inside)
-        );
-        assert!(
-            check("Cry: Summon a Unit. It gains 'Death: Draw 1.'")
-                .iter()
-                .any(|why| why == inside)
-        );
-        // The faces that quote a label are the two that grant a Death (R1107), Meditative+ #9's
-        // Embiggened Cry (#2179), Stinkyscape #26 ZolarKeth's granted Activate (#2657) and Stinkyscape+ #93's
-        // granted line (#3573), and the held Felinors vs Humans set's #21 Scandalous Top Hat's granted Death
-        // and #79 Post Human Aesthetist's granted end of turn (R5235000), on both faces.
+        assert!(check("Cry: Summon a Unit. Death: Draw 1.").iter().any(|why| why == inside));
+        assert!(check("Cry: Say \"hi.\"Death: Draw 1.").iter().any(|why| why == inside));
+        assert!(check("Cry: Summon a Unit. It gains 'Death: Draw 1.'").iter().any(|why| why == inside));
+        // Faces that quote a label: the two granting a Death (R1107), Meditative+ #9's Embiggened Cry, S #26
+        // ZolarKeth's granted Activate, S+ #93's granted line, and FvH #21's granted Death and #79's granted
+        // end of turn (R5235000), on both faces.
         let quoting: Vec<String> = swept()
             .iter()
             .filter(|face| {
                 face.text.split('\n').any(|line| {
                     LABELS.iter().any(|label| {
-                        line.match_indices(label)
-                            .any(|(index, _)| index > 0 && opens_a_quote(&line[..index]))
+                        line.match_indices(label).any(|(index, _)| index > 0 && opens_a_quote(&line[..index]))
                     })
                 })
             })
@@ -978,10 +898,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
         let stale: Vec<String> = faces
             .iter()
             .filter(|f| {
-                returns_then_to(
-                    &f.text,
-                    &["its owner's hand", "their owner's hand", "your hand", "hand"],
-                ) && !RETURNS_OFF_THE_FIELD.contains(&format!("{} {}", f.card.id, f.face).as_str())
+                returns_then_to(&f.text, &["its owner's hand", "their owner's hand", "your hand", "hand"])
+                    && !RETURNS_OFF_THE_FIELD.contains(&format!("{} {}", f.card.id, f.face).as_str())
             })
             .map(described)
             .collect();
@@ -1123,10 +1041,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             ("classicplus-050", &["params", "loc"]),
             ("classicplus-070", &["loc"]),
         ];
-        let expected: IndexMap<String, Vec<String>> = expected_fields
-            .iter()
-            .map(|(id, fields)| ((*id).to_string(), strings(fields)))
-            .collect();
+        let expected: IndexMap<String, Vec<String>> =
+            expected_fields.iter().map(|(id, fields)| ((*id).to_string(), strings(fields))).collect();
         assert_eq!(non_text_changed, expected);
         assert_eq!(
             differing_cards,
@@ -1217,17 +1133,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                         Some(&json!([{ "kind": "Animated" }])),
                         "{id} {face} gains Animated"
                     );
-                    assert!(
-                        is_number(face_field(current_card, face, "attack")),
-                        "{id} {face} gains attack"
-                    );
-                    assert!(
-                        is_number(face_field(current_card, face, "health")),
-                        "{id} {face} gains health"
-                    );
-                    let prior_text = face_field(prior_card, face, "text")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default();
+                    assert!(is_number(face_field(current_card, face, "attack")), "{id} {face} gains attack");
+                    assert!(is_number(face_field(current_card, face, "health")), "{id} {face} gains health");
+                    let prior_text =
+                        face_field(prior_card, face, "text").and_then(Value::as_str).unwrap_or_default();
                     assert_eq!(
                         face_field(current_card, face, "text").and_then(Value::as_str),
                         Some(format!("Animated\n{prior_text}").as_str()),
@@ -1235,30 +1144,20 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                     );
                 }
                 assert_eq!(
-                    restore_face_fields(
-                        current_card,
-                        prior_card,
-                        &["attack", "health", "keywords", "text"]
-                    ),
+                    restore_face_fields(current_card, prior_card, &["attack", "health", "keywords", "text"]),
                     *prior_card,
                     "only Animated fields differ on {id}"
                 );
             } else if id == "classicplus-033" {
-                // Ivory Tower (issue #113): the Stack aura is gone, replaced by the fusion text; it gains no stats.
+                // Ivory Tower: the Stack aura is replaced by the fusion text; no stats.
                 for face in ["base", "radiant"] {
                     assert_eq!(
                         face_field(current_card, face, "keywords"),
                         Some(&json!([])),
                         "{id} {face} gains no keywords"
                     );
-                    assert!(
-                        face_field(current_card, face, "attack").is_none(),
-                        "{id} {face} gains no stats"
-                    );
-                    assert!(
-                        face_field(current_card, face, "health").is_none(),
-                        "{id} {face} gains no stats"
-                    );
+                    assert!(face_field(current_card, face, "attack").is_none(), "{id} {face} gains no stats");
+                    assert!(face_field(current_card, face, "health").is_none(), "{id} {face} gains no stats");
                 }
                 assert_eq!(
                     face_field(current_card, "base", "text").and_then(Value::as_str),
@@ -1289,17 +1188,11 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
     fn r366_patch_v0_2_4_aims_solarius_prime_and_appropriations_keywords_deft_duelist_and_moves_two_locs_between_v0_2_3_and_v0_2_4()
      {
         let before = read_snapshot("v0.2.2");
-        // Pending until `patches ship` promotes it (R646): the current catalog until then, its snapshot after.
         let (_, after) = after_patch("v0.2.2b");
-        let five: IndexSet<&str> = [
-            "classic-003",
-            "classicplus-010",
-            "classicplus-038-1",
-            "classicplus-040",
-            "core-045",
-        ]
-        .into_iter()
-        .collect();
+        let five: IndexSet<&str> =
+            ["classic-003", "classicplus-010", "classicplus-038-1", "classicplus-040", "core-045"]
+                .into_iter()
+                .collect();
         let mut changed: Vec<String> = Vec::new();
         for (id, current_card) in &after {
             let prior_card = before.get(id);
@@ -1309,16 +1202,9 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 changed.push(id.clone());
             }
         }
-        // Another pending fragment's cards legitimately differ beside these five (R646), so the diff is
-        // read on this patch's claims.
-        let claimed: Vec<String> = changed
-            .into_iter()
-            .filter(|id| five.contains(id.as_str()))
-            .collect();
-        assert_eq!(
-            sorted(claimed),
-            sorted(five.iter().map(|id| (*id).to_string()).collect())
-        );
+        // Another pending fragment's cards differ too (R646), so the diff is read on this patch's claims.
+        let claimed: Vec<String> = changed.into_iter().filter(|id| five.contains(id.as_str())).collect();
+        assert_eq!(sorted(claimed), sorted(five.iter().map(|id| (*id).to_string()).collect()));
         // Deft Duelist prints the Deft keyword on both faces (R49).
         assert_eq!(face_text(&after, "core-045", "base"), "Charge, Deft");
         assert_eq!(face_text(&after, "core-045", "radiant"), "Charge, Armor 1, Deft");
@@ -1343,9 +1229,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
 
     #[test]
     fn r366_patch_v0_2_10_issue_88_changes_exactly_the_balance_patch_cards_against_the_patch_before_it() {
-        // v0.2.10 (made as v0.2.15, renumbered by R743) ships after v0.2.9: its baseline is the newest
-        // shipped snapshot while it is pending and the patch before it once `patches ship` has
-        // promoted it, and the patch is the current catalog until then, its snapshot after.
+        // v0.2.10 (made as v0.2.15, renumbered by R743) ships after v0.2.9: its baseline is the newest shipped
+        // snapshot while pending, the patch before it once shipped.
         let versions = shipped_versions();
         let at = versions.iter().position(|version| version == "v0.2.5");
         let baseline = match at {
@@ -1353,13 +1238,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             Some(at) => versions[at - 1].clone(),
         };
         let before = read_snapshot(&baseline);
-        let after = if at.is_none() {
-            current_catalog()
-        } else {
-            read_snapshot("v0.2.5")
-        };
-        // The top-level fields each balance card may move (balance patch 1, issue #88); every other
-        // field restores the baseline card, so no card smuggles an unlisted change.
+        let after = if at.is_none() { current_catalog() } else { read_snapshot("v0.2.5") };
+        // The top-level fields each balance card may move; every other field restores the baseline.
         let allowed_fields: &[(&str, &[&str])] = &[
             ("core-017", &["base", "radiant"]),
             ("core-021", &["loc"]),
@@ -1443,16 +1323,12 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             }
             assert_eq!(restored, *prior_card, "only {} differ on {id}", fields.join(", "));
         }
-        assert_eq!(
-            sorted(changed),
-            sorted(allowed.keys().map(|id| (*id).to_string()).collect())
-        );
+        assert_eq!(sorted(changed), sorted(allowed.keys().map(|id| (*id).to_string()).collect()));
     }
 
     #[test]
     fn r366_patch_v0_2_5_removes_animated_from_the_eighteen_v0_2_3_field_spells_between_v0_2_3_and_v0_2_5() {
         let before = read_snapshot("v0.2.2");
-        // Pending until `patches ship` promotes it (R646): the current catalog until then, its snapshot after.
         let (_, after) = after_patch("v0.2.3");
         let unanimated: IndexSet<&str> = ANIMATED_IN_V0_2_3.iter().copied().collect();
         let mut changed: Vec<String> = Vec::new();
@@ -1468,14 +1344,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             }
 
             for face in ["base", "radiant"] {
-                assert!(
-                    face_field(current_card, face, "attack").is_none(),
-                    "{id} {face} loses its stats"
-                );
-                assert!(
-                    face_field(current_card, face, "health").is_none(),
-                    "{id} {face} loses its stats"
-                );
+                assert!(face_field(current_card, face, "attack").is_none(), "{id} {face} loses its stats");
+                assert!(face_field(current_card, face, "health").is_none(), "{id} {face} loses its stats");
                 assert_eq!(
                     face_field(current_card, face, "keywords"),
                     Some(&json!([])),
@@ -1486,17 +1356,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                     Some(&json!([{ "kind": "Animated" }])),
                     "{id} {face} printed Animated"
                 );
-                assert!(
-                    is_number(face_field(prior_card, face, "attack")),
-                    "{id} {face} printed attack"
-                );
-                assert!(
-                    is_number(face_field(prior_card, face, "health")),
-                    "{id} {face} printed health"
-                );
-                let current_text = face_field(current_card, face, "text")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
+                assert!(is_number(face_field(prior_card, face, "attack")), "{id} {face} printed attack");
+                assert!(is_number(face_field(prior_card, face, "health")), "{id} {face} printed health");
+                let current_text =
+                    face_field(current_card, face, "text").and_then(Value::as_str).unwrap_or_default();
                 assert_eq!(
                     face_field(prior_card, face, "text").and_then(Value::as_str),
                     Some(format!("Animated\n{current_text}").as_str()),
@@ -1504,21 +1367,13 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 );
             }
             assert_eq!(
-                restore_face_fields(
-                    current_card,
-                    prior_card,
-                    &["attack", "health", "keywords", "text"]
-                ),
+                restore_face_fields(current_card, prior_card, &["attack", "health", "keywords", "text"]),
                 *prior_card,
                 "only Animated fields differ on {id}"
             );
         }
-        // Another pending fragment's cards legitimately differ beside these eighteen (R646), so the
-        // diff is read on this patch's claims.
-        let claimed: Vec<String> = changed
-            .into_iter()
-            .filter(|id| unanimated.contains(id.as_str()))
-            .collect();
+        let claimed: Vec<String> =
+            changed.into_iter().filter(|id| unanimated.contains(id.as_str())).collect();
         assert_eq!(sorted(claimed), sorted(strings(ANIMATED_IN_V0_2_3)));
     }
 
@@ -1526,12 +1381,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
     fn r366_patch_v0_2_7_takes_craft_a_card_s_radiant_draw_off_and_moves_plague_chalice_s_loc_between_v0_2_6_and_v0_2_7()
      {
         let before = read_snapshot("v0.2.3b");
-        // Pending until `patches ship` promotes it (R646): the current catalog until then, its snapshot after.
         let (shipped, after) = after_patch("v0.2.3c");
-        // The current catalog also carries every other pending patch's claims (R646), which are theirs
-        // to prove. Those claims live in `patches/pending/`, a directory this test cannot list (a pure
-        // crate's tests read no files, SURFACE §3); `cargo jackioh patches check` proves them. v0.2.7
-        // has shipped, so its snapshot is read and no other claim is in it.
+        // The current catalog also carries other pending patches' claims (R646), theirs to prove: a pure crate's
+        // test cannot list `patches/pending/` (SURFACE §3); `cargo jackioh patches check` proves them. v0.2.7
+        // has shipped, so its snapshot holds none.
         assert!(
             shipped,
             "v0.2.3c is pending: its baseline needs the other pending fragments' claims, which `cargo jackioh patches check` reads"
@@ -1594,35 +1447,20 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
         };
         let has = |found: Vec<String>, why: &str| found.iter().any(|reason| reason == why);
         let turn = "writes turn trigger as (Start|End) of your turn, not (Start|End) of turn:";
-        assert!(has(
-            check("Return a target Unit to hand."),
-            "says \"Return … to hand\", not Bounce"
-        ));
+        assert!(has(check("Return a target Unit to hand."), "says \"Return … to hand\", not Bounce"));
         assert_eq!(check("Bounce a target Unit."), Vec::<String>::new());
-        assert!(has(
-            check("Destroy a backrow zone."),
-            "says backrow zone, not backrow"
-        ));
+        assert!(has(check("Destroy a backrow zone."), "says backrow zone, not backrow"));
         assert!(has(check("Start of your turn: Draw 1."), turn));
         assert!(has(check("End of your turn: Deal 1 damage."), turn));
         assert!(has(check("At the start of your turn, Draw 1."), turn));
         assert!(has(check("At the end of your turn, Draw 1."), turn));
-        assert!(has(
-            check("At the start and end of your turn, this attacks."),
-            turn
-        ));
+        assert!(has(check("At the start and end of your turn, this attacks."), turn));
         assert!(has(
             check("Discover a Spell that costs (1)."),
             "writes \"that costs (N)\", not \"(N) Cost\""
         ));
-        assert!(has(
-            check("Start of Game: Draw 1."),
-            "writes \"Start of Game\", not \"Start of game\""
-        ));
-        assert!(has(
-            check("Once per Turn: Gain 1 mana."),
-            "writes \"Once per Turn\", not \"Once per turn\""
-        ));
+        assert!(has(check("Start of Game: Draw 1."), "writes \"Start of Game\", not \"Start of game\""));
+        assert!(has(check("Once per Turn: Gain 1 mana."), "writes \"Once per Turn\", not \"Once per turn\""));
         assert!(has(
             check("Cannot be in Defense Position."),
             "writes \"Cannot be in Defense Position\", not \"Can't be in Defense Position\""
@@ -1635,42 +1473,25 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             check("Set a hero's health to 13."),
             "writes \"Set a hero's health\", not \"Set health\""
         ));
-        assert!(has(
-            check("Cast on draw: End your turn."),
-            "writes \"End your turn\", not \"End the turn\""
-        ));
+        assert!(has(check("Cast on draw: End your turn."), "writes \"End your turn\", not \"End the turn\""));
         assert!(has(
             check("End of turn: Return this to your hand."),
             "writes \"to your hand\", not \"to hand\""
         ));
-        assert!(!has(
-            check("End of turn: Return this to hand."),
-            "writes \"to your hand\", not \"to hand\""
-        ));
-        assert!(!has(
-            check("Add a card to your hand."),
-            "writes \"to your hand\", not \"to hand\""
-        ));
-        assert_eq!(
-            check("Cry: Add 2 random Units to your hand. They cost (1)."),
-            Vec::<String>::new()
-        );
+        assert!(!has(check("End of turn: Return this to hand."), "writes \"to your hand\", not \"to hand\""));
+        assert!(!has(check("Add a card to your hand."), "writes \"to your hand\", not \"to hand\""));
+        assert_eq!(check("Cry: Add 2 random Units to your hand. They cost (1)."), Vec::<String>::new());
     }
 }
 
-// R1175000 (issue #1175): a card with two prices is an embiggen card. Played at the cheaper price it is
-// its normal version; at the dearer one, its Embiggened cost, it is its Embiggened version, and its
-// text labels that version "Embiggened (N): …" where R366 wrote "Paid (N): …"; since #5109 N is its
-// premium, "Embiggened (+N): …" (R5109001).
+// R1175000: a card with two prices is an embiggen card: its Embiggened version (played at the dearer price)
+// is labeled "Embiggened (+N): …", N its premium (R5109001).
 
 mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
     use super::*;
 
     fn out_of_order(face: &Face) -> Vec<String> {
-        failures(face)
-            .into_iter()
-            .filter(|why| why.contains("out of order"))
-            .collect()
+        failures(face).into_iter().filter(|why| why.contains("out of order")).collect()
     }
 
     #[test]
@@ -1686,24 +1507,14 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
         assert_eq!(
             out_of_order(&face(
                 "Taunt, Divine Shield, Reborn, Can't Defend",
-                vec![
-                    Keyword::Taunt,
-                    Keyword::DivineShield,
-                    Keyword::Reborn,
-                    Keyword::CantDefend,
-                ],
+                vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Reborn, Keyword::CantDefend,],
             )),
             vec!["prints its keyword line out of order: \"Taunt, Divine Shield, Reborn, Can't Defend\""]
         );
         assert_eq!(
             out_of_order(&face(
                 "Can't Defend, Taunt, Divine Shield, Reborn",
-                vec![
-                    Keyword::Taunt,
-                    Keyword::DivineShield,
-                    Keyword::Reborn,
-                    Keyword::CantDefend,
-                ],
+                vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Reborn, Keyword::CantDefend,],
             )),
             Vec::<String>::new()
         );
@@ -1722,7 +1533,6 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
             ))
             .is_empty()
         );
-        // A face with no keyword list is not an order failure.
         assert!(out_of_order(&face("Cry: Draw 1 card.", vec![Keyword::Rush])).is_empty());
     }
 
@@ -1747,9 +1557,7 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
             for why in out_of_order(&face) {
                 wrong.push(format!("{} {} {why}: {}", face.card.id, face.face, face.text));
             }
-            let chinese = table[face.card.id.as_str()][face.face.as_str()]
-                .as_str()
-                .unwrap_or_default();
+            let chinese = table[face.card.id.as_str()][face.face.as_str()].as_str().unwrap_or_default();
             for why in cjk_failures(chinese, &face.keywords) {
                 if why.contains("out of order") {
                     wrong.push(format!("{} {} {why}: {chinese}", face.card.id, face.face));
@@ -1766,9 +1574,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
 
     /// R5109001: the label names the Embiggen premium, B − A (R5109000), never the price.
     fn embiggened_label(card: &CardDef) -> Option<String> {
-        card.cost
-            .embiggen_premium()
-            .map(|premium| format!("Embiggened (+{premium}):"))
+        card.cost.embiggen_premium().map(|premium| format!("Embiggened (+{premium}):"))
     }
 
     /// `chinese.json`'s text of one face (R1303).
@@ -1788,15 +1594,8 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 continue;
             };
             cards.insert(face.card.id.as_str());
-            if !face
-                .text
-                .split('\n')
-                .any(|line| line.starts_with(&format!("{label} ")))
-            {
-                wrong.push(format!(
-                    "does not start a line with {label}: {}",
-                    described(&face)
-                ));
+            if !face.text.split('\n').any(|line| line.starts_with(&format!("{label} "))) {
+                wrong.push(format!("does not start a line with {label}: {}", described(&face)));
             }
             if !LABELS.contains(&label.as_str()) {
                 wrong.push(format!("LABELS has no {label}"));
@@ -1811,19 +1610,12 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
             }
         }
         assert_eq!(wrong, Vec::<String>::new());
-        // The eight embiggen cards of issue #1175, Meditative+ #3, #4, #5, #19 and #23 (#1179, #1181),
-        // and Core #83, Classic #35 and Meditative+ #9 (#2179). Every face above is held to the label, a
-        // held set's too; the list pinned is the shipped sets' (R1857000: the Stinkyscape set's #79,
-        // #127, #128, #129 and #154 joined at its release, #1884; the Stinkyscape+ set's #24, #64 to #67,
-        // #138 and #139 at its release, #3573, and #96 since issue #4353, R4353023; the Felinors vs Humans
-        // set's #16 at its release, #5222).
+        // The embiggen cards: Meditative+ #3, #4, #5, #19, #23, #9, Core #83, Classic #35, plus the shipped
+        // sets' (R1857000): S #79, #127–#129, #154; S+ #24, #64–#67, #96 (R4353023), #138, #139; FvH #16; S++ #12
+        // (R5677000). Every face above is held to the label, a held set's too.
         let shipped: Vec<String> = cards
             .into_iter()
-            .filter(|id| {
-                CATALOG
-                    .get(*id)
-                    .is_some_and(|card| jackioh_engine::set_ships(card.set))
-            })
+            .filter(|id| CATALOG.get(*id).is_some_and(|card| jackioh_engine::set_ships(card.set)))
             .map(str::to_string)
             .collect();
         assert_eq!(
@@ -1859,6 +1651,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "stinkyscapeplus-096",
                 "stinkyscapeplus-138",
                 "stinkyscapeplus-139",
+                "stinkyscapeplusplus-012",
             ])
         );
     }
@@ -1891,18 +1684,14 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "writes an embiggen card's Embiggened version as \"Paid (N):\", not \"Embiggened (+N):\""
             ])
         );
-        assert_eq!(
-            check("Aura: Draw 1.\nEmbiggened (+2): Draw 2 instead."),
-            Vec::<String>::new()
-        );
+        assert_eq!(check("Aura: Draw 1.\nEmbiggened (+2): Draw 2 instead."), Vec::<String>::new());
         assert_eq!(
             check("Aura: Draw 1. Embiggened (+2): Draw 2 instead."),
             strings(&["does not start \"Embiggened (+2):\" on a line of its own"])
         );
     }
 
-    /// R5109001: every embiggen card's Embiggened line names its premium, at least (1) since its
-    /// Embiggened version is dearer, and never its Embiggened price, in English and in Chinese.
+    /// R5109001: every Embiggened line names its premium (at least (1)), never its price, in English and Chinese.
     #[test]
     fn r5109001_every_embiggen_cards_label_is_its_premium_of_at_least_1_never_its_price() {
         let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
@@ -1920,10 +1709,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
             };
             let price_label = format!("Embiggened ({embiggen}):");
             if !face.text.contains(&label) || face.text.contains(&price_label) {
-                wrong.push(format!(
-                    "does not print {label} in place of {price_label}: {}",
-                    described(&face)
-                ));
+                wrong.push(format!("does not print {label} in place of {price_label}: {}", described(&face)));
             }
             let chinese = chinese_face(&table, &face.card.id, face.face);
             if chinese.contains(&format!("加码({embiggen})：")) {
@@ -1937,10 +1723,8 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
     }
 }
 
-/// R1857003: the Stinkyscape set prints five labels no other set's card did, "Activate 3:" to
-/// "Activate 6:" (an Activate of that many uses a turn, R1751000) and S #79 Orca's "Embiggened (5):",
-/// since #5109 its premium's "Embiggened (+1):" (R5109001), which other sets print too.
-/// Each starts a line as R366's labels do, in English and in Chinese.
+/// R1857003: the Stinkyscape set's five labels: "Activate 3:" to "Activate 6:" (R1751000) and S #79 Orca's
+/// "Embiggened (+1):" (R5109001), each starting a line as R366's do, in English and Chinese.
 mod r1857003_five_labels_the_stinkyscape_set_prints {
     use super::*;
 
@@ -1967,10 +1751,7 @@ mod r1857003_five_labels_the_stinkyscape_set_prints {
         for (label, chinese) in STINKYSCAPE_LABELS {
             assert!(LABELS.contains(label), "LABELS has no {label}");
             assert_eq!(terms["labels"][*label].as_str(), Some(*chinese), "{label}");
-            assert_eq!(
-                check(&format!("Aura: Draw 1.\n{label} Draw 2.")),
-                Vec::<String>::new()
-            );
+            assert_eq!(check(&format!("Aura: Draw 1.\n{label} Draw 2.")), Vec::<String>::new());
             assert_eq!(
                 check(&format!("Aura: Draw 1. {label} Draw 2.")),
                 vec![format!("does not start \"{label}\" on a line of its own")],
@@ -1998,11 +1779,8 @@ mod patch_v0_2_9_wording_issue_44 {
 
     #[test]
     fn r740_no_printed_face_says_plague_token_every_counter_a_player_reads_is_a_plague_counter() {
-        let wrong: Vec<String> = swept()
-            .iter()
-            .filter(|face| has_text(&face.text, "Plague Token"))
-            .map(described)
-            .collect();
+        let wrong: Vec<String> =
+            swept().iter().filter(|face| has_text(&face.text, "Plague Token")).map(described).collect();
         assert_eq!(wrong, Vec::<String>::new());
     }
 
@@ -2011,15 +1789,9 @@ mod patch_v0_2_9_wording_issue_44 {
         let wrong: Vec<String> = swept()
             .iter()
             .filter(|face| {
-                [
-                    "activate when",
-                    "activates when",
-                    "this activates",
-                    "has activated",
-                    "Traps activates",
-                ]
-                .iter()
-                .any(|phrase| has_text(&face.text, phrase))
+                ["activate when", "activates when", "this activates", "has activated", "Traps activates"]
+                    .iter()
+                    .any(|phrase| has_text(&face.text, phrase))
             })
             .map(described)
             .collect();
@@ -2028,9 +1800,8 @@ mod patch_v0_2_9_wording_issue_44 {
 
     #[test]
     fn r751_no_printed_face_names_a_target_it_picks() {
-        // Issue #355 swept Core as issue #88 swept Classic and Classic+: "Deal 3 damage.", "Destroy a
-        // Unit.", "Steal an enemy permanent." "Heal a target N" stays, as Book of Heal's did, and so does
-        // "target" the verb (R394), which no pattern here reads.
+        // Core was swept as Classic and Classic+ were: "Deal 3 damage.", "Destroy a Unit.", "Steal an enemy
+        // permanent." "Heal a target N" stays, and so does "target" the verb (R394), which no pattern reads.
         let wrong: Vec<String> = swept()
             .iter()
             .filter(|face| {
@@ -2057,34 +1828,20 @@ mod r1302_a_face_printed_in_chinese {
     use super::*;
 
     fn face(id: &str, text: &str, keywords: Vec<Keyword>) -> Face {
-        Face {
-            card: &CATALOG[id],
-            face: FaceKind::Base,
-            text: text.to_string(),
-            keywords,
-        }
+        Face { card: &CATALOG[id], face: FaceKind::Base, text: text.to_string(), keywords }
     }
 
     #[test]
     fn r1302_a_face_printed_in_chinese_is_read_by_chinese_punctuation() {
-        // Meditative #32's Radiant face (docs/meditative-set.md, #32), the first printed in Chinese.
+        // Meditative #32's Radiant face, the first printed in Chinese.
         let printed = "随机一项效果：准备好学中文；将你手牌中的每张牌变形为同一张随机的光辉中国牌，它们的法力值消耗为(0)；召唤{units}个随机的光辉中国单位。";
         assert_eq!(failures(&face("core-005", printed, vec![])), Vec::<String>::new());
         let lead = "嘲讽，护甲7\n亡语：抽一张牌。";
         let keywords = vec![Keyword::Taunt, Keyword::Armor { n: 7 }];
-        assert_eq!(
-            failures(&face("core-005", lead, keywords.clone())),
-            Vec::<String>::new()
-        );
-        assert_eq!(
-            cjk_failures("战吼和回合开始时：召唤一个单位。", &[]),
-            Vec::<String>::new()
-        );
+        assert_eq!(failures(&face("core-005", lead, keywords.clone())), Vec::<String>::new());
+        assert_eq!(cjk_failures("战吼和回合开始时：召唤一个单位。", &[]), Vec::<String>::new());
         // R802's computed Echo X leads its list as an Echo count does (Meditative #5).
-        assert_eq!(
-            cjk_failures("回响X，吸血\n造成1点伤害。", &[Keyword::Lifesteal]),
-            Vec::<String>::new()
-        );
+        assert_eq!(cjk_failures("回响X，吸血\n造成1点伤害。", &[Keyword::Lifesteal]), Vec::<String>::new());
         for wrong in [
             "抽两张牌.",
             "抽一张牌。战吼：抽一张牌。",
@@ -2093,42 +1850,24 @@ mod r1302_a_face_printed_in_chinese {
             "抽一张牌，然后,弃一张牌。",
             "嘲讽，护甲7。\n亡语：抽一张牌。",
         ] {
-            assert_ne!(
-                failures(&face("core-005", wrong, keywords.clone())),
-                Vec::<String>::new(),
-                "{wrong}"
-            );
+            assert_ne!(failures(&face("core-005", wrong, keywords.clone())), Vec::<String>::new(), "{wrong}");
         }
+        assert!(cjk_failures("亡语：抽一张牌。", &keywords).iter().any(|why| why.contains("嘲讽")));
         assert!(
-            cjk_failures("亡语：抽一张牌。", &keywords)
-                .iter()
-                .any(|why| why.contains("嘲讽"))
-        );
-        // English stays English: a face with no Chinese character is read by R366's checks.
-        assert!(
-            failures(&face("core-005", "Draw a card", vec![]))
-                .iter()
-                .any(|why| why.contains("full stop"))
+            failures(&face("core-005", "Draw a card", vec![])).iter().any(|why| why.contains("full stop"))
         );
     }
 
     #[test]
     fn r988_an_english_face_that_names_the_element_glyphs_is_read_as_english() {
-        // Meditative #40 names the five glyphs but is punctuated in English (R366): no Chinese
-        // punctuation, so both printed faces read as English and pass.
-        let faces: Vec<Face> = faces_of(&entries())
-            .into_iter()
-            .filter(|face| face.card.id == "meditative-040")
-            .collect();
+        // Meditative #40 names the five glyphs but is punctuated in English (R366): both faces read as English.
+        let faces: Vec<Face> =
+            faces_of(&entries()).into_iter().filter(|face| face.card.id == "meditative-040").collect();
         assert_eq!(faces.len(), 2);
         for face in &faces {
             assert_eq!(failures(face), Vec::<String>::new(), "{}", face.text);
         }
-        assert!(
-            failures(&face("core-005", "抽一张牌,水。", vec![]))
-                .iter()
-                .any(|why| why.contains("ASCII"))
-        );
+        assert!(failures(&face("core-005", "抽一张牌,水。", vec![])).iter().any(|why| why.contains("ASCII")));
     }
 }
 
@@ -2166,10 +1905,7 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
         assert!(!return_to_your_hand("Returns this to your hand."));
         assert!(returns_then_to("Returns it\nto hand.", &["hand"]));
         assert!(!returns_then_to("Return it. To hand.", &["hand"]));
-        assert!(returns_then_to(
-            "Return it to their owner's hand.",
-            &["their owner's hand", "hand"]
-        ));
+        assert!(returns_then_to("Return it to their owner's hand.", &["their owner's hand", "hand"]));
         assert!(says_bounce_or_bounced("Bounced units"));
         assert!(!says_bounce_or_bounced("Bouncer"));
     }
@@ -2182,17 +1918,13 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
         assert!(ends_with_a_full_stop("He said \"go.\""));
         assert!(ends_with_a_full_stop("He said \u{201c}go.\u{201d}"));
         assert!(!ends_with_a_full_stop("Draw 1"));
-        assert!(your_turn_trigger(
-            "At the start and end of your turn, this attacks."
-        ));
+        assert!(your_turn_trigger("At the start and end of your turn, this attacks."));
         assert!(!your_turn_trigger("Start of turn: draw."));
     }
 }
 
-/// R1320 (patch v0.3.4, issue #543): players read Nerf for the engine's Degrade and Buff for its
-/// Upgrade (`degrade`, `upgrade`, `tune_once` and the events `degraded` and `upgraded` keep their
-/// names, as R373 kept `library`). Every entry of every set is read, the sets that have not shipped
-/// included, so a Meditative card that lands later is held to it too: it says Nerf and Buff.
+/// R1320: players read Nerf for Degrade and Buff for Upgrade (`degrade`, `upgrade`, `tune_once` and the events
+/// keep their names, as R373 kept `library`). Every entry of every set is read, unshipped ones too.
 mod r1320_players_read_nerf_and_buff_issue_543 {
     use super::*;
 
@@ -2246,9 +1978,7 @@ mod r1320_players_read_nerf_and_buff_issue_543 {
     #[test]
     fn r1320_the_renamed_faces_print_nerf_and_buff_as_whole_words() {
         for (id, face, words) in RENAMED {
-            let card = CATALOG
-                .get(*id)
-                .unwrap_or_else(|| panic!("the catalog has no {id}"));
+            let card = CATALOG.get(*id).unwrap_or_else(|| panic!("the catalog has no {id}"));
             let text = fill_params(card, *face, None);
             for word in *words {
                 assert!(has_words(&text, word, false), "{id} {face}: {word} in {text}");
@@ -2263,61 +1993,35 @@ mod r1320_players_read_nerf_and_buff_issue_543 {
         assert!(says_degrade_or_upgrade("It was upgraded."));
         assert!(!says_degrade_or_upgrade("Nerf a permanent 5 times."));
         assert!(!says_degrade_or_upgrade("Cry: Buff this X times."));
-        // Core #93 Combo-Index's grades are no tuning words.
         assert!(!says_degrade_or_upgrade("go up a grade and trigger every step"));
     }
 }
 
-/// R3941000 (issue #3941): the printed-text conventions of §5.4 that a sweep can hold every English face to,
-/// beyond R366's shape. A term prints as its label, its first letter aside, since R910000 bolds only the
-/// label's own spelling: never "Can't defend" for Can't Defend or "Can't be Attacked" for Can't be attacked.
-/// A line opens with a capital. A lasting turn effect is "For the rest of the game." over a "Start of turn:"
-/// line, never "at the start of its owner's turn". A cost an effect sets on a card it adds is a sentence of
-/// its own ("It costs (0)."), never ", it costs (0)" spliced on, outside a Call to Chaos list, whose clauses
-/// are its rolls' labels (R436). A hand or deck trigger opens "While this is in your hand", "… deck" or "…
-/// hand or deck" (§6.2). A stat a card gains is "+N Attack" or "+N Health". And three retired wordings print
-/// nowhere: "When awoken" (When this awakens), "One of the following random effects" (One random effect) and
-/// "Evolve: When …" (Evolves when).
+/// R3941000: the printed-text conventions of §5.4 a sweep can hold every English face to, beyond R366's
+/// shape: terms print as their label (R910000 bolds only the label's spelling), lines open with a capital,
+/// lasting turn effects and set costs ("It costs (0)."; a Call to Chaos list's clauses are its rolls' labels,
+/// R436), hand and deck triggers (§6.2), "+N Attack", and three retired wordings (`RETIRED`).
 mod r3941000_printed_text_conventions_issue_3941 {
     use super::*;
 
-    /// The words a face prints as terms beyond the keyword kinds' own labels: the §6.2 timing words a line
-    /// opens with, and the glossary's Can't be attacked, which no keyword kind carries.
-    const TERMS: &[&str] = &[
-        "End of turn",
-        "Start of turn",
-        "When this awakens",
-        "Cast on draw",
-        "Can't be attacked",
-    ];
+    /// The §6.2 timing words, beyond the keyword kinds' labels.
+    const TERMS: &[&str] = &["End of turn", "Start of turn", "When this awakens", "Cast on draw"];
 
-    /// Wordings a face may not print, each with what it says instead.
     const RETIRED: &[(&str, &str)] = &[
-        (
-            "its owner's turn",
-            "\"For the rest of the game.\" and a \"Start of turn:\" line, or \"your turn\"",
-        ),
+        ("its owner's turn", "\"For the rest of the game.\" and a \"Start of turn:\" line, or \"your turn\""),
         ("When awoken", "When this awakens"),
         ("One of the following random effects", "One random effect"),
     ];
 
-    /// A cost spliced onto the card it is set on. A Call to Chaos list (a line its clauses split with ";")
-    /// keeps each clause as its edition prints it, since `chaosRolled` names the clause the roll took (R436).
+    /// A cost spliced onto the card it is set on; a Call to Chaos list keeps each clause as printed (R436).
     const SPLICED_COSTS: &[&str] = &["to your hand, it cost", "to your hand, they cost"];
 
-    /// The hand and deck trigger openings §6.2 retires for "While this is in your …".
     const HAND_AND_DECK_OPENINGS: &[&str] = &["While in your ", "In your hand", "In your deck"];
 
     fn terms() -> Vec<&'static str> {
-        jackioh_engine::KEYWORD_KINDS
-            .iter()
-            .map(|kind| kind.as_str())
-            .chain(TERMS.iter().copied())
-            .collect()
+        jackioh_engine::KEYWORD_KINDS.iter().map(|kind| kind.as_str()).chain(TERMS.iter().copied()).collect()
     }
 
-    /// Each place `term` stands in `text`, matched without case, whose letters after its first differ from
-    /// the term's.
     fn miscased(text: &str, term: &str) -> Vec<String> {
         let hay = text.to_ascii_lowercase();
         let needle = term.to_ascii_lowercase();
@@ -2331,7 +2035,6 @@ mod r3941000_printed_text_conventions_issue_3941 {
             .collect()
     }
 
-    /// "+N attack" or "+N health": a stat gained, written without its capital.
     fn lowercase_stat(text: &str) -> bool {
         let bytes = text.as_bytes();
         every_start(text, "+").into_iter().any(|at| {
@@ -2341,7 +2044,6 @@ mod r3941000_printed_text_conventions_issue_3941 {
         })
     }
 
-    /// Every R3941000 check an English face fails, by name; a Chinese face is R1302's.
     pub(super) fn conventions_failures(text: &str) -> Vec<String> {
         if text.chars().any(is_cjk_punctuation) {
             return Vec::new();
@@ -2351,11 +2053,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
             if line.bytes().next().is_some_and(|b| b.is_ascii_lowercase()) {
                 out.push(format!("opens the line \"{line}\" without a capital"));
             }
-            if line.contains(':')
-                && HAND_AND_DECK_OPENINGS
-                    .iter()
-                    .any(|opening| line.starts_with(*opening))
-            {
+            if line.contains(':') && HAND_AND_DECK_OPENINGS.iter().any(|opening| line.starts_with(*opening)) {
                 out.push(format!(
                     "opens a hand or deck trigger as \"{line}\", not \"While this is in your …\""
                 ));
@@ -2402,14 +2100,12 @@ mod r3941000_printed_text_conventions_issue_3941 {
         assert_eq!(wrong, Vec::<String>::new());
     }
 
-    /// Each check catches the wording it retires, as the catalog printed it before issue #3941, and passes
-    /// the wording that replaced it.
     #[test]
     fn r3941000_the_checks_catch_each_retired_wording_and_pass_its_replacement() {
         let caught = [
             "end of its owner's turn: add a Phase Fabric to your hand, it costs (0).",
             "Third Shawarma eaten gain Can't defend and Brittle 2.",
-            "Give a Unit Immutable, Immune to Spells, and Can't be Attacked.",
+            "Give a Unit Immutable, Immune to spells and Evasive.",
             "When awoken: Gain infinite mana.",
             "One of the following random effects: add a card to your hand, they cost (0).",
             "Evolve: When your opponent plays a Unit.",
@@ -2423,7 +2119,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
         let passed = [
             "End of turn: Add a Phase Fabric to your hand. It costs (0).",
             "Third Shawarma: It gains Can't Defend and Brittle 2.",
-            "Give a Unit Immutable, Immune to Spells and Can't be attacked.",
+            "Give a Unit Immutable, Immune to Spells and Evasive.",
             "When this awakens: Gain infinite mana.",
             "One random effect: Add 2 random cards to your hand, which cost (0); draw a card.",
             "Evolves when your opponent plays a Unit.",
@@ -2440,12 +2136,9 @@ mod r3941000_printed_text_conventions_issue_3941 {
 }
 
 /// R5038000: a face whose script answers from where the card waits prints that trigger as §6.2 writes it,
-/// "While this is in your <zone>: …", naming exactly the zones the script answers from. R3941000's sweep
-/// retires the openings it knew; this one reads the script, so a trigger worded any other way fails too (S+ #89
-/// Animosity's "When your exile has 5 cards, cast this, wherever in your deck it is." and Core #89 Corpse Eater's
-/// "While this is in your hand, it gains …" did). Three printings name their moment without the zone: §6.2's
-/// Float term ("Float reduces cost.", a hand trigger on its owner's Float), a discard ("When you discard this",
-/// a graveyard trigger on the discard) and a Spell's turn hook, read from the hand, the one place a Spell waits.
+/// "While this is in your <zone>: …", naming exactly the zones the script answers from; R3941000's sweep
+/// knows only the retired openings (S+ #89 Animosity and Core #89 Corpse Eater failed this). Float, a discard
+/// and a Spell's turn hook name their moment without the zone.
 mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
     use super::*;
     use jackioh_engine::CardType;
@@ -2459,10 +2152,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
     /// The zones `script` answers from, in the order a face names them.
     fn zones_answered(script: &Script) -> Vec<&'static str> {
         let mut zones = Vec::new();
-        let from_hand = script
-            .replacements
-            .iter()
-            .any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
+        let from_hand =
+            script.replacements.iter().any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
         if !script.hand_triggers.is_empty() || from_hand {
             zones.push("hand");
         }
@@ -2475,7 +2166,6 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         zones
     }
 
-    /// The zones each "While this is in your <zone>: …" line of `text` names.
     fn zones_printed(text: &str) -> Vec<String> {
         text.split('\n')
             .filter_map(|line| line.strip_prefix(OPENING)?.split_once(':'))
@@ -2500,11 +2190,7 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
 
     #[test]
     fn r5038000_the_other_printings_are_only_the_float_term_a_discard_and_a_spell_s_turn_hook() {
-        assert!(named_another_way(
-            "Float reduces cost.\nSteal an enemy card.",
-            CardType::Unit,
-            &["hand"]
-        ));
+        assert!(named_another_way("Float reduces cost.\nSteal an enemy card.", CardType::Unit, &["hand"]));
         assert!(named_another_way(
             "Deal 4 damage.\nEnd of turn: Become a random other Book.",
             CardType::Spell,
@@ -2516,11 +2202,7 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
             &["graveyard"]
         ));
         // A Unit waits on the field too, so its "End of turn:" is a field hook, never its hand's.
-        assert!(!named_another_way(
-            "End of turn: Return this to hand.",
-            CardType::Unit,
-            &["hand"]
-        ));
+        assert!(!named_another_way("End of turn: Return this to hand.", CardType::Unit, &["hand"]));
         assert!(!named_another_way(
             "When your exile has 5 cards, cast this, wherever in your deck it is.",
             CardType::Spell,

@@ -6,14 +6,13 @@ import type { Season } from "./Season";
 import type { SeasonStanding } from "./SeasonStanding";
 
 /**
- * Everything [`decide`] reads: `standings` is every season row of `ladder` in `season` with its rating (the
- * store's `ranked_standings`), `winner_side` the index of the side that won (none for a draw), `strict` the
- * server's `DEV_STRICT` (R3074001), `ai_generation` this build's (R1560000) and `now_ms` the game's end,
- * epoch milliseconds.
+ * Everything [`decide`] reads: `standings` (every season row of `ladder` in `season`, with rating),
+ * `winner_side` (none for a draw), `strict` the server's `DEV_STRICT` (R3074001), `ai_generation`
+ * (R1560000) and `now_ms` the game's end, epoch ms.
  */
 export type RateGameInput = { standings: Array<SeasonStanding>, sides: [RateSide, RateSide], winnerSide?: number, reason: RatedReason, 
 /**
- * R672: a double-or-nothing rematch's stake; only `STAKE_DOUBLE` changes anything.
+ * R672: a double-or-nothing rematch's stake; only `STAKE_DOUBLE` matters.
  */
 stake?: number, season: Season, 
 /**

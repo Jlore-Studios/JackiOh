@@ -135,17 +135,12 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
     };
   }, [shown]);
 
-  useEffect(() => {
-    if (!awaitingComplete) return;
-    if (deck.cards.length < DECK_SIZE) {
-      setAwaitingComplete(false);
-      return;
-    }
-    if (saved) {
-      setAwaitingComplete(false);
-      setStatus({ say: () => t(DECK_COMPLETE_SAVED) });
-    }
-  }, [awaitingComplete, saved, deck.cards.length]);
+  if (awaitingComplete && deck.cards.length < DECK_SIZE) {
+    setAwaitingComplete(false);
+  } else if (awaitingComplete && saved) {
+    setAwaitingComplete(false);
+    setStatus({ say: () => t(DECK_COMPLETE_SAVED) });
+  }
 
   const compared = useMemo(() => comparedDecks(compare, deck.id, decks, trios), [compare, deck.id, decks, trios]);
   const holders = useMemo(() => holdersOf(compared, limits.nameLength), [compared, limits.nameLength]);
@@ -162,7 +157,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
   const winRates = useCardWinRates(sort.key);
 
   const pool = useMemo(
-    () => visiblePool(catalog, collection, filter, sort, winRates.rates ?? undefined),
+    () => visiblePool(catalog, collection, filter, sort, winRates.rates ?? undefined, locale),
     [catalog, collection, filter, sort, winRates.rates, locale],
   );
   const verdict = useMemo(

@@ -1,52 +1,59 @@
-//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/README.md §6) that no crate's own tests held,
-//! read off the repository itself, and the later ones beside them:
+//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/SURFACE.md §0) that no crate's own
+//! tests held, read off the repository itself, and the later ones beside them:
 //!
 //!  - V2: the pure crates (engine, cards, ai, run, shared) link nothing but serde, serde_json, indexmap
-//!    and each other (none of them `jackioh-shared`), ts-rs only behind the optional `ts` features (CLAUDE.md
-//!    rule 4); the five `clippy.toml`s are identical and every entry fires on `tests/fixtures/purity.rs`;
-//!  - V23: no code under `apps/`, `crates/` or `e2e/` reads a Markdown file's prose (part 28's grep) but the
-//!    two structural readers named below; V28: no source under `packages/`, `apps/server/` or `ladder/`
-//!    (part 37);
-//!  - CI scope (#751): `scripts/ci-scope.sh`'s `rust_<group>` lines follow `cargo metadata`'s crate graph: a
-//!    change runs every `rust-test` group that tests its crate or one built on it, and no other; so does a
-//!    file included from outside its crate's directory, and so does a file read at run time from outside
-//!    its crate's directory (`repo_root().join(…)`, `repo().join(…)`,
-//!    `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` and `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
-//!    each a string literal or a same-file const with chained `.join(…)` literals appended);
-//!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no other
-//!    module of the crate (`crate::` or `super::`): `scripts/ci-scope.sh` leaves e2e off for the tools' other
-//!    sources because e2e runs only `replay` and `catalog-version`;
-//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`, naming what holds its rule
-//!    per pull request, so an ignore moves a test to super.yml's daily run and never switches one off;
-//!  - Config (BUILD §2, #1640): every `pub const` of the engine's `config.rs` is named, outside comments, by
-//!    a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or another constant;
-//!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface: every
-//!    row's words are the CLI's, and the whole CLI is in some row;
-//!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command table
-//!    exist and exercise that command;
-//!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no file
-//!    under the trees it covers defines its own (docs/ADDING_CARDS.md §2); no card script's test calls
-//!    `register_all();` on the line above a `scenario(`, as `crate::scenario` registers the cards (#2930);
-//!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS` does not
-//!    list: a preview of a set that ships opens nothing, so the patch that ships it takes its previews out.
-//!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables of
-//!    constants together have one row per `pub const` of `crates/run/src/config.rs`, and `spec/README.md`
-//!    maps both notes (#4584).
-//!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` notes a value and drops it with
-//!    a bare `let _ = <identifier>;`.
-//!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its one
-//!    integration-test entry point, since that crate disables Cargo's automatic test discovery.
-//!  - Statics (#3063): the pure crates' sources declare no `thread_local!`, `static mut` or static holding a
-//!    `Cell`, `RefCell`, `UnsafeCell` or `Atomic*` but the ones CLAUDE.md rule 4 names (`RULE_4_STATICS`).
-//!  - TS (#4426): `crates/wasm/core/Cargo.toml`'s `[dev-dependencies]` name `jackioh-run` and `jackioh-shared`
-//!    with the `ts` feature, so the `tools, wasm` CI group writes their generated types and ci.yml's V20 step
-//!    holds them to the Rust.
-//!  - No network (R4159000): `crates/ai` compiles no trained weights, no learned evaluation and no policy
-//!    prior, and the WebAssembly modules export no `learned_parity`.
-//!  - Comments (#5312): each crate's and app's comment density, as `cargo jackioh comments report` counts it,
-//!    is at or under its ceiling in `crates/tools/comment-density.json`, which only goes down.
-//!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree, so every card data file
-//!    `format_json.rs` lays out is a record per line, and fails naming each file of a two-space copy.
+//!    and each other (none of them `jackioh-shared`), ts-rs only behind the optional `ts` features
+//!    (CLAUDE.md rule 4); the five `clippy.toml`s are identical and every entry fires on
+//!    `tests/fixtures/purity.rs`;
+//!  - V23: no code under `apps/`, `crates/` or `e2e/` reads a Markdown file's prose (part 28's grep)
+//!    but the two structural readers named below; V28: no source under `packages/`, `apps/server/` or
+//!    `ladder/` (part 37);
+//!  - CI scope (#751): `scripts/ci-scope.sh`'s `rust_<group>` lines follow `cargo metadata`'s crate
+//!    graph: a change runs every `rust-test` group that tests its crate or one built on it, and no
+//!    other; so does a file included, or read at run time (a literal joined to a root or the crate's
+//!    manifest directory, #5723), from outside its crate's directory;
+//!  - CI scope, e2e (#4219): `crates/tools/src/replay.rs`, outside its `#[cfg(test)]` items, names no
+//!    other module of the crate, since e2e runs only `replay` and `catalog-version`;
+//!  - Daily: every `#[ignore]` under `crates/` reads `#[ignore = "daily: <why>"]`;
+//!  - Config (BUILD §2, #1640): every `pub const` of the engine's `config.rs` is named, outside
+//!    comments, by a source file under `crates/*/src`, a `build.rs`, `tests/export_config.rs` or
+//!    another constant;
+//!  - README (#1720): `crates/tools/README.md`'s command table is the built `jackioh`'s clap surface;
+//!  - README e2e specs (#4287): any end-to-end spec numbers cited in crates/tools/README.md's command
+//!    table exist and exercise that command;
+//!  - Helpers (#1777, #1826): each family of shared test helpers is defined once, in its home, and no
+//!    file under the trees it covers defines its own (docs/ADDING_CARDS.md §2); no card script's test
+//!    calls `register_all();` on the line above a `scenario(` (#2930);
+//!  - Preview (R1420, #2257): every `preview_sets(&[…])` under `crates/` names a set `SHIPPED_SETS`
+//!    does not list;
+//!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
+//!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
+//!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
+//!    of constants together have one row per `pub const` of `crates/run/src/config.rs`, and
+//!    `spec/README.md` maps both notes (#4584);
+//!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` drops a noted value
+//!    with a bare `let _ = <identifier>;`;
+//!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its
+//!    one integration-test entry point;
+//!  - Statics (#3063): the pure crates declare no `thread_local!`, `static mut` or static holding a
+//!    `Cell`, `RefCell`, `UnsafeCell` or `Atomic*` but the ones CLAUDE.md rule 4 names
+//!    (`RULE_4_STATICS`);
+//!  - TS (#4426): `crates/wasm/core/Cargo.toml`'s `[dev-dependencies]` name `jackioh-run` and
+//!    `jackioh-shared` with the `ts` feature, so ci.yml's V20 step holds their generated types;
+//!  - No network (R4159000): `crates/ai` compiles no trained weights, learned evaluation or policy
+//!    prior, and the WebAssembly modules export no `learned_parity`;
+//!  - Comments (#5312): each crate's and app's comment density, as `cargo jackioh comments report`
+//!    counts it, is at or under its ceiling in `crates/tools/comment-density.json`;
+//!  - Layout (R5289000): `cargo jackioh format-json --check` passes on the tree;
+//!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or
+//!    `fuse_generated(` names `simplest`, set or set off (CLAUDE.md rule 15);
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says
+//!    in its header that its random picks repeat while its code calls a draw R3563000 makes unique;
+//!  - Core comments (#5880): a Core script cites the §8 note holding the card it names, and no card script
+//!    names a token's only maker (§7's row lists them).
+//!  - Row citations (#6149): every script of a set in `ROW_AUDITED_SETS` pairs with one row of its
+//!    note, cites in its header each ruling the row's Engine cell links, and names no test for its
+//!    build issue's item (`fn b5_…`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -54,16 +61,13 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use jackioh_engine::wire::SHIPPED_SETS;
+use jackioh_engine::wire::{SHIPPED_SETS, SetName};
 use serde_json::Value;
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Every dependency a build of this manifest links, with its entry's text: the keys of
-/// `[dependencies]`, `[build-dependencies]` and any `[target.….dependencies]` (and the name of a
-/// `[dependencies.<name>]` table). `[dev-dependencies]` link into tests only, so they are left out.
 fn linked_dependencies(manifest: &str) -> Vec<(String, String)> {
     let linked = |section: &str| section == "dependencies" || section == "build-dependencies";
     let mut out: Vec<(String, String)> = Vec::new();
@@ -104,7 +108,6 @@ fn v2_the_pure_crates_link_only_serde_serde_json_indexmap_and_each_other() {
         "jackioh-cards",
         "jackioh-ai",
         "jackioh-run",
-        // Not `jackioh-shared`: it takes the others, and none of them takes it (CLAUDE.md rule 4).
     ];
     for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
         let path = repo().join("crates").join(crate_dir).join("Cargo.toml");
@@ -144,7 +147,6 @@ fn v2_the_reader_sees_through_tables_and_inline_tables() {
     assert_eq!(names, ["serde", "rand", "regex", "libc"]);
 }
 
-/// One use of every path the pure crates' `clippy.toml` bans (its header says why nothing compiles it).
 const PURITY_FIXTURE: &str = include_str!("fixtures/purity.rs");
 
 fn banned_paths(toml: &str) -> Vec<String> {
@@ -154,8 +156,6 @@ fn banned_paths(toml: &str) -> Vec<String> {
         .collect()
 }
 
-/// The crates among `files` (each a crate and its `clippy.toml`) whose file is not byte for byte the
-/// first one's.
 fn diverging(files: &[(&str, String)]) -> Vec<String> {
     let Some((_, first)) = files.first() else {
         return Vec::new();
@@ -246,17 +246,17 @@ fn v2_every_entry_of_the_pure_crates_clippy_toml_fires() {
 
 /// The readers part 28 left standing, and those since: each reads structure, never prose.
 const STRUCTURAL_READERS: &[&str] = &[
-    // The audit's table of Radiant faces, one row per card (R275).
+    // The audit's table of Radiant faces (R275).
     "crates/cards/tests/cross/radiant_standard.rs",
-    // SPEC §7's table of tokens, its Token and Index cells, one row per token (R1177001).
+    // SPEC §7's table of tokens (R1177001).
     "crates/cards/tests/cross/catalog.rs",
-    // SPEC §8's card tables, each row's Stats cell and the `A/B` its Radiant effect cell opens with,
-    // one row per card (#3804).
+    // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).
     "crates/cards/tests/cross/radiant_stats.rs",
-    // This file names the patterns it looks for, and reads `crates/tools/README.md`'s command
-    // table (#1720) and `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables of
-    // constants (B33), the first cell of each row only, and the lines of `spec/README.md`'s map that
-    // link §15 and §16.
+    // Names the patterns it looks for, and reads `crates/tools/README.md`'s command table (#1720),
+    // the tables of `spec/15-dungeon-run.md` and `spec/16-infinite-assault.md` (B33), the first ten
+    // lines of each set brief under `docs/` for the two phrases a shipped set's banner may not hold
+    // (#6054), and the `[[R…]]` links in the last cell of each row of the notes `ROW_AUDITED_SETS`
+    // names (#6149).
     "crates/tools/tests/acceptance.rs",
 ];
 
@@ -285,8 +285,6 @@ fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Where `text` reads a `.md` file the way part 28's grep finds it: a reader call whose argument,
-/// up to the first `)`, names `.md`.
 fn markdown_reads(text: &str) -> Vec<usize> {
     let mut lines = Vec::new();
     for reader in READERS {
@@ -344,6 +342,283 @@ fn v23_the_scan_finds_each_reader() {
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
 }
 
+/// The comment tag of a skill #6043 removed. Its meaning lived only in that skill's Markdown, so the six
+/// comments that carried it now say their ceiling in plain words, and no source names the tag again
+/// (CLAUDE.md rule 15: a word no check holds is copied, not understood). Spelled in two parts so this
+/// file is not the one place it is left.
+const RETIRED_COMMENT_TAG: &str = concat!("maxi", "-tail");
+
+/// The lines of `text` that name the retired tag, in any letter case.
+fn retired_tag_lines(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| line.to_lowercase().contains(RETIRED_COMMENT_TAG))
+        .map(|(at, _)| at + 1)
+        .collect()
+}
+
+#[test]
+fn no_source_carries_the_removed_skills_comment_tag() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in ["apps", "crates", "e2e"] {
+        sources(&root.join(dir), &mut files);
+    }
+    let mut tagged: Vec<String> = Vec::new();
+    for file in &files {
+        let relative = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let Ok(text) = fs::read_to_string(file) else {
+            continue;
+        };
+        for line in retired_tag_lines(&text) {
+            tagged.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(
+        tagged.is_empty(),
+        "a comment carries the tag of the skill #6043 removed; say what the shortcut does not cover in plain words: {tagged:?}"
+    );
+}
+
+#[test]
+fn the_removed_tag_scan_finds_each_tagged_line() {
+    let shouted = RETIRED_COMMENT_TAG.to_uppercase();
+    let tagged = format!("fn a() {{}}\n// {RETIRED_COMMENT_TAG}: one page\n//! {shouted}: a counter\n");
+    assert_eq!(retired_tag_lines(&tagged), [2, 3]);
+    assert!(retired_tag_lines("// One page, GitHub's largest, is read.\n").is_empty());
+}
+
+/// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
+const UNIQUE_DRAW_VERBS: &[&str] = &[
+    "add_random_from_catalog(",
+    "summon_random(",
+    "fill_board_random(",
+    "cast_random(",
+    "shuffle_random_from_catalog(",
+    "replace_hand_with_random(",
+    "transform_random(",
+    "swap_book(",
+    "fuse_random_into(",
+    "fuse_generated(",
+    "gain_resources(",
+];
+
+/// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
+const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
+
+/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
+/// its headers are fixed.
+const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
+    "core",
+    "classic",
+    "classic_plus",
+    "meditative",
+    "meditative_plus",
+    "training_grounds",
+];
+
+/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
+const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
+
+/// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
+/// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
+fn says_repeats_but_draws_unique(text: &str) -> bool {
+    let header = text
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    REPEATING_PICKS.iter().any(|phrase| header.contains(phrase))
+        && UNIQUE_DRAW_VERBS.iter().any(|verb| text.contains(verb))
+}
+
+#[test]
+fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
+    let root = repo();
+    let mut stale = Vec::new();
+    for set in UNIQUE_DRAW_AUDITED_SETS {
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        files.sort();
+        assert!(
+            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
+            "only {} scripts in {set}",
+            files.len()
+        );
+        for file in files {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            if says_repeats_but_draws_unique(&text) {
+                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
+            }
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "R3563000 (#5876, #5879, #5880): these headers say the picks repeat, but their draws are unique until the pool runs out: {stale:?}"
+    );
+}
+
+#[test]
+fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
+    let stale =
+        "//! C #70 (R60).\n//! picks, repeats allowed (R60).\n\nfn f() { add_random_from_catalog(args) }\n";
+    assert!(says_repeats_but_draws_unique(stale));
+    assert!(!says_repeats_but_draws_unique(
+        &stale.replace("repeats allowed", "no repeat")
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! three questions, repeats allowed.\nfn f() { choose_mode(x) }\n"
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! C #1.\n// repeats allowed\nfn f() { cast_random(x) }\n"
+    ));
+    assert!(says_repeats_but_draws_unique(
+        "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
+    ));
+}
+
+/// The script folders the row scan holds to their §8 note (#6149); a set joins once its pass lands.
+const ROW_AUDITED_SETS: &[(&str, &str)] = &[(
+    "stinkyscape_plus_plus",
+    "spec/08-catalog/8.15-stinkyscape-plus-plus.md",
+)];
+
+/// A §8 note's card rows: the script file prefix each names (`c001_`, `t_water.`) and the R-ids its last
+/// cell, the Engine cell, links (`[[R64]]`).
+fn row_rulings(note: &str) -> Vec<(String, Vec<String>)> {
+    note.lines()
+        .filter_map(|line| {
+            let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+            let key = *cells.get(1)?;
+            let prefix = match key.parse::<u32>() {
+                Ok(number) => format!("c{number:03}_"),
+                Err(_) => format!("t_{}.", key.strip_prefix("T-")?.replace('-', "_")),
+            };
+            let engine = cells.get(cells.len().checked_sub(2)?)?;
+            let ids = engine
+                .split("[[R")
+                .skip(1)
+                .filter_map(|rest| rest.split_once("]]").map(|(id, _)| format!("R{id}")))
+                .collect();
+            Some((prefix, ids))
+        })
+        .collect()
+}
+
+/// Whether `header` names `id` whole: `R64` in "(R64)", never in "R640" or "SR64".
+fn cites(header: &str, id: &str) -> bool {
+    header.match_indices(id).any(|(at, _)| {
+        let before = header[..at].chars().next_back();
+        let after = header[at + id.len()..].chars().next();
+        !before.is_some_and(char::is_alphanumeric) && !after.is_some_and(|next| next.is_ascii_digit())
+    })
+}
+
+/// What a row-audited set's scripts lack against `note` (the `//!` bullet's list).
+fn row_audit_gaps(note: &str, scripts: &[(String, String)]) -> Vec<String> {
+    let rows = row_rulings(note);
+    let mut gaps = Vec::new();
+    for (prefix, ids) in &rows {
+        let Some((name, text)) = scripts.iter().find(|(name, _)| name.starts_with(prefix.as_str())) else {
+            gaps.push(format!("row {prefix}: no script"));
+            continue;
+        };
+        let header = text
+            .lines()
+            .take_while(|line| line.starts_with("//!"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        for id in ids.iter().filter(|id| !cites(&header, id)) {
+            gaps.push(format!("{name}: its header cites no {id}"));
+        }
+    }
+    for (name, text) in scripts {
+        if !rows.iter().any(|(prefix, _)| name.starts_with(prefix.as_str())) {
+            gaps.push(format!("{name}: no row"));
+        }
+        for (index, line) in text.lines().enumerate() {
+            let item = line
+                .trim_start()
+                .strip_prefix("fn b")
+                .and_then(|rest| rest.split_once('_'));
+            if item
+                .is_some_and(|(digits, _)| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()))
+            {
+                gaps.push(format!("{name}:{}: a test named for a build item", index + 1));
+            }
+        }
+    }
+    gaps
+}
+
+#[test]
+fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item() {
+    let root = repo();
+    for (set, note) in ROW_AUDITED_SETS {
+        let note_text = fs::read_to_string(root.join(note)).unwrap_or_else(|error| panic!("{note}: {error}"));
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut scripts: Vec<(String, String)> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().to_string())
+            .filter(|name| name.ends_with(".rs") && name != "mod.rs")
+            .map(|name| {
+                let text = fs::read_to_string(dir.join(&name)).unwrap_or_default();
+                (name, text)
+            })
+            .collect();
+        scripts.sort();
+        assert!(!scripts.is_empty(), "no scripts in {set}");
+        let gaps = row_audit_gaps(&note_text, &scripts);
+        assert!(
+            gaps.is_empty(),
+            "#6149: {set}'s scripts against {note}'s rows:\n{}",
+            gaps.join("\n")
+        );
+    }
+}
+
+#[test]
+fn the_row_scan_finds_a_missing_ruling_a_build_item_name_and_an_unpaired_row() {
+    let note = "| # | Name | Engine |\n| --- | --- | --- |\n| 1 | A | Activate ([[R384]]) into a zone ([[R64]]). |\n| T-water | W | Bounce ([[R692]]). |\n";
+    let script = |header: &str| format!("{header}\n\nfn r64_lands() {{}}\n");
+    let c001 = script("//! SPEC §8.15 S++ #1 A (R384, R64).");
+    let water = script("//! SPEC §8.15 S++ T-water Water (R692).");
+    let scripts = |c001: &str, water_name: &str| {
+        vec![
+            ("c001_a.rs".to_string(), c001.to_string()),
+            (water_name.to_string(), water.clone()),
+        ]
+    };
+    assert!(row_audit_gaps(note, &scripts(&c001, "t_water.rs")).is_empty());
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001.replace("R64)", "R640)"), "t_water.rs")),
+        vec!["c001_a.rs: its header cites no R64".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(
+            note,
+            &scripts(&format!("{c001}\n    fn b5_lands() {{}}\n"), "t_water.rs")
+        ),
+        vec!["c001_a.rs:5: a test named for a build item".to_string()]
+    );
+    assert_eq!(
+        row_audit_gaps(note, &scripts(&c001, "t_ice.rs")),
+        vec![
+            "row t_water.: no script".to_string(),
+            "t_ice.rs: no row".to_string()
+        ]
+    );
+}
+
 #[test]
 fn v28_no_typescript_is_left_where_the_rust_replaced_it() {
     let root = repo();
@@ -357,9 +632,8 @@ fn v28_no_typescript_is_left_where_the_rust_replaced_it() {
     );
 }
 
-/// ci.yml's `rust-test` groups (.github/ci/rust-test.toml) by their `scripts/ci-scope.sh` line, in
-/// its order, each with the packages its `cargo test` names. The empty list is the last group's
-/// `--workspace --exclude …`: every package no other group names.
+/// ci.yml's `rust-test` groups (.github/ci/rust-test.toml) by their `scripts/ci-scope.sh` line, each
+/// with its packages. The empty list is the last group's: every other package.
 const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_engine_rules", &["jackioh-engine"]),
     ("rust_engine", &["jackioh-engine"]),
@@ -373,7 +647,6 @@ const RUST_GROUPS: &[(&str, &[&str])] = &[
 
 static SCRATCH: AtomicUsize = AtomicUsize::new(0);
 
-/// A throwaway directory, removed when dropped, so a failed assertion leaves nothing behind.
 struct Scratch(PathBuf);
 
 impl Drop for Scratch {
@@ -382,7 +655,6 @@ impl Drop for Scratch {
     }
 }
 
-/// `git <args>` in `dir`, which must succeed.
 fn git_in(dir: &Path, args: &[&str]) {
     let out = Command::new("git")
         .args([
@@ -404,8 +676,6 @@ fn git_in(dir: &Path, args: &[&str]) {
     );
 }
 
-/// `scripts/ci-scope.sh`'s lines for a pull request that adds `files` (each a path and its
-/// content), in a throwaway repository as `apps/web/src/net/ci-scope.test.ts` runs it.
 fn scope_lines(files: &[(&str, &str)]) -> Vec<(String, bool)> {
     let scratch = Scratch(std::env::temp_dir().join(format!(
         "jackioh-ci-scope-{}-{}",
@@ -450,8 +720,6 @@ fn scope_lines(files: &[(&str, &str)]) -> Vec<(String, bool)> {
         .collect()
 }
 
-/// A workspace crate: its package name, its directory relative to the workspace root, and the
-/// workspace crates it depends on by path, of any kind.
 #[derive(Clone)]
 struct Package {
     name: String,
@@ -505,8 +773,6 @@ fn metadata() -> Value {
     serde_json::from_slice(&out.stdout).expect("cargo metadata's JSON")
 }
 
-/// The packages a group's tests name: its list, or for the empty list every package no other group
-/// names.
 fn tested_by(group: &[&str], packages: &[Package]) -> Vec<String> {
     if !group.is_empty() {
         return group.iter().map(|name| name.to_string()).collect();
@@ -522,7 +788,6 @@ fn tested_by(group: &[&str], packages: &[Package]) -> Vec<String> {
         .collect()
 }
 
-/// The packages a group's tests compile: the ones it tests and every one they reach by path.
 fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
     let mut reached = tested_by(group, packages);
     let mut next = 0;
@@ -540,8 +805,6 @@ fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
     reached
 }
 
-/// Where the script's Rust groups for a change in each crate differ from the groups whose tests
-/// compile that crate.
 fn rust_group_mismatches(packages: &[Package]) -> Vec<String> {
     let closures: Vec<Vec<String>> = RUST_GROUPS
         .iter()
@@ -612,8 +875,6 @@ fn ci_scope_check_finds_a_crate_or_a_path_dependency_the_map_lacks() {
         "{mismatches:#?}"
     );
 
-    // The server building on the tools would make a change there run the server's group, which the
-    // map's `crates/tools/*` line does not.
     let mut with_dependency = packages;
     for package in &mut with_dependency {
         if package.name == "jackioh-server" {
@@ -668,7 +929,10 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards_lib",
             "rust_cards",
             "rust_server",
-            "rust_tools_wasm"
+            "rust_tools_wasm",
+            // On for every diff past the skip list (#6039).
+            "jackioh_build",
+            "jackioh_checks"
         ]
     );
     for name in ["e2e", "web", "db_deploy", "rust_ai_slow", "clippy"] {
@@ -686,10 +950,9 @@ fn ci_scope_leaves_a_patches_ship_plus_an_unrelated_file_at_its_old_scope() {
     }
 }
 
-/// The file paths `text` includes: the literal after `include_str!(` or `include_bytes!(`, which is
-/// relative to the file (`false`), or after `env!("CARGO_MANIFEST_DIR"),` in a `concat!`, which is
-/// relative to the crate (`true`), each with its line. A marker followed by anything but a string
-/// literal (a `concat!`, an `env!("OUT_DIR")`) names no path of its own.
+/// The file paths `text` includes: the literal after `include_str!(` or `include_bytes!(`, relative
+/// to the file (`false`), or after `env!("CARGO_MANIFEST_DIR"),` in a `concat!`, relative to the
+/// crate (`true`), each with its line. Any other argument names no path of its own.
 fn outside_includes(text: &str) -> Vec<(usize, String, bool)> {
     let markers = [
         ("include_str!(", false),
@@ -720,9 +983,6 @@ fn outside_includes(text: &str) -> Vec<(usize, String, bool)> {
     out
 }
 
-/// The string constants `text` defines: each `const NAME … = "…";` line's name and literal, a
-/// `pub` and its `(…)` group aside. A value built any other way (`concat!`, a number) names no
-/// path of its own.
 fn file_string_consts(text: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for line in text.lines() {
@@ -766,10 +1026,12 @@ fn file_string_consts(text: &str) -> BTreeMap<String, String> {
 /// The repository paths `text` reads at run time: the argument of `repo_root().join(…)` or
 /// `repo().join(…)`, relative to the repository root (`false`), or of
 /// `Path::new(env!("CARGO_MANIFEST_DIR")).join(…)` or `PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(…)`,
-/// relative to the crate (`true`), each with its line. The argument is a string literal or a
-/// same-file const, each chained `.join("…")` after it a literal appended. A variable argument
-/// (`join(&path)`), a receiver (`repo_root.join(…)`) or an unknown name reads no path of its own.
-fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
+/// relative to the crate (`true`), each with its line: a string literal or a same-file const, with
+/// chained `.join("…")` literals appended. A variable, or a const on any other receiver, reads no
+/// path. A literal joined to any other receiver (a root passed in, #5723) reads from the repository
+/// root (`false`) when it holds a directory and names a file under `root`, on a line no marker above
+/// reads.
+fn outside_runtime_reads(text: &str, root: &Path) -> Vec<(usize, String, bool)> {
     let consts = file_string_consts(text);
     let markers = [
         ("repo_root().join(", false),
@@ -830,10 +1092,32 @@ fn outside_runtime_reads(text: &str) -> Vec<(usize, String, bool)> {
             out.push((text[..marker_at].matches('\n').count() + 1, joined, from_crate));
         }
     }
+    let mut from = 0;
+    while let Some(found) = text[from..].find(".join(\"") {
+        let join_at = from + found;
+        let start = join_at + ".join(\"".len();
+        from = start;
+        let Some(end) = text[start..].find('"') else {
+            continue;
+        };
+        let literal = &text[start..start + end];
+        if !literal.contains('/') || !text[start + end + 1..].trim_start().starts_with(')') {
+            continue;
+        }
+        let line = text[..join_at].matches('\n').count() + 1;
+        if out.iter().any(|(read, _, _)| *read == line) {
+            continue;
+        }
+        let Some(path) = fold(Path::new(literal)) else {
+            continue;
+        };
+        if !path.is_empty() && root.join(&path).is_file() {
+            out.push((line, literal.to_string(), false));
+        }
+    }
     out
 }
 
-/// `path` with its `.` and `..` folded away, lexically; `None` when it climbs out of the root.
 fn fold(path: &Path) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
     for component in path.components() {
@@ -872,7 +1156,6 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
     let mut found: Vec<String> = Vec::new();
     let mut missed: Vec<String> = Vec::new();
     for package in &packages {
-        // The lines whose groups test this crate; one no group names is the last group's.
         let testing: Vec<&str> = RUST_GROUPS
             .iter()
             .filter(|(_, group)| tested_by(group, &packages).contains(&package.name))
@@ -885,8 +1168,6 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
             if relative == "crates/tools/tests/acceptance.rs" {
                 continue;
             }
-            // A file nested in another package (crates/wasm/core in crates/wasm) reads as
-            // the innermost one: its `CARGO_MANIFEST_DIR` is the nested crate's.
             if packages.iter().any(|other| {
                 other.dir.len() > package.dir.len() && relative.starts_with(&format!("{}/", other.dir))
             }) {
@@ -901,9 +1182,6 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                     return;
                 };
                 if path.is_empty() {
-                    // A read of the repository root itself (the `repo()` helper's
-                    // `join("../..")`): no scope row can name it, and the files it really
-                    // reads go through a variable the scan does not see.
                     return;
                 }
                 if path.starts_with(&format!("{}/", package.dir)) {
@@ -914,9 +1192,8 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                     .current_dir(&root)
                     .status()
                     .expect("git runs");
-                // 0 is ignored, 1 is not. Anything else is git's error: no repository, as in
-                // cargo-mutants' copy of the tree (scripts/mutants.sh's `tools` area), which
-                // leaves out every gitignored file, so there a path the tree lacks is one.
+                // 0 is ignored, 1 is not; anything else is git's error (no repository, as in
+                // cargo-mutants' copy of the tree).
                 let ignored = match ignored.code() {
                     Some(0) => true,
                     Some(1) => false,
@@ -952,10 +1229,7 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                 };
                 check(line, &literal, &base);
             }
-            // A run-time read names its path from the repository root (`repo_root()`,
-            // `repo()`) or from the crate (`CARGO_MANIFEST_DIR`), never from the file that
-            // reads it, so it resolves on its own base rather than the include's.
-            for (line, literal, from_crate) in outside_runtime_reads(&text) {
+            for (line, literal, from_crate) in outside_runtime_reads(&text, &root) {
                 let base = if from_crate {
                     PathBuf::from(&package.dir)
                 } else {
@@ -995,9 +1269,9 @@ fn ci_scope_include_scan_finds_each_literal_path() {
 
 #[test]
 fn ci_scope_runtime_scan_finds_each_repo_read() {
-    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\n";
+    let text = "const REL: &str = \"crates/server/migrations\";\nlet a = repo_root().join(REL).join(\"0068_v0_5_retcon.sql\");\nlet b = repo_root().join(\"crates/cards/catalog.json\");\nlet c = Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../Cargo.lock\");\nlet d = PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");\nlet e = repo().join(REL);\nlet f = root.join(REL);\nlet g = repo_root.join(REL);\nlet h = repo_root().join(&path);\nlet i = root.join(\"scripts/comments-go.go\");\nlet j = dir.join(\"README.md\");\nlet k = dir.join(\"src/lib.rs\");\n";
     assert_eq!(
-        outside_runtime_reads(text),
+        outside_runtime_reads(text, &repo()),
         [
             (
                 2,
@@ -1008,12 +1282,13 @@ fn ci_scope_runtime_scan_finds_each_repo_read() {
             (6, "crates/server/migrations".to_string(), false),
             (4, "../../Cargo.lock".to_string(), true),
             (5, "migrations".to_string(), true),
+            (10, "scripts/comments-go.go".to_string(), false),
         ]
     );
 }
 
 /// `line` with the inside of each single-line string literal cut out, so a brace in a format string
-/// is no block's. A literal over several lines, a raw string and a `'"'` are not followed.
+/// is no block's.
 fn without_string_contents(line: &str) -> String {
     let mut out = String::new();
     let mut in_string = false;
@@ -1034,16 +1309,12 @@ fn without_string_contents(line: &str) -> String {
     out
 }
 
-/// What a crate's source names to reach another of its modules.
 const OTHER_MODULES: [&str; 2] = ["crate::", "super::"];
 
 /// The 1-based lines of `text` that name `OTHER_MODULES`, comments aside, outside its `#[cfg(test)]`
-/// items: the code a shipped `jackioh replay` runs. A `#[cfg(test)]` item is the lines after the
-/// attribute alone on its line, up to the `;` that ends it or the `}` that closes its first block.
-/// An out-of-line `mod x;` is not seen.
+/// items: the code a shipped `jackioh replay` runs.
 fn module_paths_outside_tests(text: &str) -> Vec<usize> {
     let mut found = Vec::new();
-    // Inside a `#[cfg(test)]` item: the braces still open, and whether a block has opened.
     let mut test_item: Option<(i32, bool)> = None;
     for (index, line) in without_line_comments(text).lines().enumerate() {
         let code = without_string_contents(line);
@@ -1119,7 +1390,6 @@ pub fn after() {
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
 }
 
-/// The 1-based lines of `text` that ignore a test without saying it runs daily.
 fn ignored_without_a_daily_reason(text: &str) -> Vec<usize> {
     text.lines()
         .enumerate()
@@ -1158,10 +1428,8 @@ fn daily_the_scan_finds_each_bare_ignore() {
     assert_eq!(ignored_without_a_daily_reason(text), [2, 4]);
 }
 
-/// #5461: the 1-based lines of `text` that ask `kept_row` (`crates/cards/src/history.rs`) for the build's
-/// own version, `CATALOG_VERSION` or `catalog_version()` among its arguments. A `KEPT_SCRIPTS` row keyed by
-/// a pending fragment covers that version only until `patches ship` ships the fragment (R4779000), so
-/// such an assertion holds on the branch and fails the promotion that ships it.
+/// #5461: the 1-based lines of `text` that ask `kept_row` for the build's own version. A
+/// `KEPT_SCRIPTS` row keyed by a pending fragment covers it only until `patches ship` (R4779000).
 fn kept_rows_at_the_build_version(text: &str) -> Vec<usize> {
     const CALL: &str = "kept_row(";
     text.match_indices(CALL)
@@ -1201,9 +1469,6 @@ fn kept_rows_the_scan_finds_each_ask_at_the_build_version() {
     assert_eq!(kept_rows_at_the_build_version(text), [3, 4]);
 }
 
-/// `text` with each line's `//` comment cut off (`///` and `//!` among them), so a name only a
-/// comment gives is no read. A `//` inside a string literal cuts its line too, which can only hide a
-/// read and fail the check, never pass it.
 fn without_line_comments(text: &str) -> String {
     text.lines()
         .map(|line| line.split("//").next().unwrap_or(""))
@@ -1211,7 +1476,6 @@ fn without_line_comments(text: &str) -> String {
         .join("\n")
 }
 
-/// How many times `code` names `name` whole, not as part of a longer identifier.
 fn token_count(code: &str, name: &str) -> usize {
     let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
     code.match_indices(name)
@@ -1222,12 +1486,10 @@ fn token_count(code: &str, name: &str) -> usize {
         .count()
 }
 
-/// The engine's `config.rs` above its `#[cfg(test)]` module: a test there plays no rule.
 fn config_code(config: &str) -> &str {
     config.split("\n#[cfg(test)]").next().unwrap_or(config)
 }
 
-/// The names of the `pub const`s `config` defines at its top level, a `pub const fn` aside.
 fn config_constants(config: &str) -> Vec<String> {
     config_code(config)
         .lines()
@@ -1241,8 +1503,7 @@ fn config_constants(config: &str) -> Vec<String> {
         .collect()
 }
 
-/// #1640: the constants of `config` that no code reads: no reader names one outside a comment, and
-/// `config` names it nowhere but its own definition (a constant built from another reads that one).
+/// #1640: the constants of `config` that no code reads (a constant built from another reads it).
 fn unread_constants(config: &str, readers: &[String]) -> Vec<String> {
     let own = without_line_comments(config_code(config));
     let readers: Vec<String> = readers.iter().map(|text| without_line_comments(text)).collect();
@@ -1335,33 +1596,27 @@ mod tests {
 /// One family of test helpers defined once, in its home, which every test under its trees takes
 /// rather than copying (#1777, #1826, #1997, #2023, #2160, #2930, #3913).
 struct SharedHelpers {
-    /// The file that defines them, from the repository's root.
     home: &'static str,
-    /// The helpers' names, each defined once in `home`.
     names: &'static [&'static str],
-    /// The statics' names, each declared once in `home` (the rules tests' nonce counter, #1997).
+    /// The statics' names (#1997).
     statics: &'static [&'static str],
-    /// The field lists of the structs defined once in `home`: no file under `dirs` but `home` may
-    /// define a struct whose named fields are exactly one of them, in any order (the rules tests' sink
-    /// bench, #2024).
+    /// The field lists of the structs defined once in `home`; no file under `dirs` but `home` may define a
+    /// struct whose named fields are exactly one of them, in any order (#2024).
     structs: &'static [&'static [&'static str]],
-    /// The trees, from the repository's root, where no file but `home` may define one.
     dirs: &'static [&'static str],
-    /// Fewer Rust files than this under `dirs` means the scan lost them.
     more_than: usize,
 }
 
 /// The test trees that read the engine testkit, where none of `unit_at`, `must` and a one-pick
-/// builder (an instance or a hero, bare or as `targets`) may be copied.
+/// builder may be copied.
 const KIT_READERS: &[&str] = &["crates/engine/tests", "crates/cards", "crates/ai/tests"];
 
-/// The trees where a card test reads an open prompt's Mode options through `Scenario::prompt_modes` (or
-/// `prompt_modes_of` for a prompt it holds), not by matching `Selection::Mode` itself (#3796). The
-/// engine's and the AI's own tests keep their copies.
+/// The trees where a card test reads a prompt's Mode options through `Scenario::prompt_modes`, not by
+/// matching `Selection::Mode` itself (#3796).
 const MODE_READERS: &[&str] = &["crates/cards"];
 
 /// The trees where a test reads one card's offered plays, targets, activations and attacks through the
-/// testkit (#3913); `crates/cards/src` outside the scripts is not test code (`patch_history.rs` has a `plays_of`).
+/// testkit (#3913).
 const PLAY_READERS: &[&str] = &[
     "crates/cards/src/scripts",
     "crates/cards/tests",
@@ -1369,17 +1624,14 @@ const PLAY_READERS: &[&str] = &[
     "crates/ai/tests",
 ];
 
-/// PLAY_READERS but the rules tests, whose own `instance_ids` read events (#3913).
 const PICK_READERS: &[&str] = &[
     "crates/cards/src/scripts",
     "crates/cards/tests",
     "crates/ai/tests",
 ];
 
-/// The card scripts, each a card's script with its tests (CLAUDE.md rule 6).
 const CARD_SCRIPTS: &str = "crates/cards/src/scripts";
 
-/// Fewer Rust files than this under CARD_SCRIPTS means a scan lost them.
 const CARD_SCRIPT_FILES: usize = 700;
 
 const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
@@ -1411,6 +1663,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "ids",
             "input",
             "by",
+            "put_at",
         ],
         statics: &["NONCE"],
         structs: &[&["events", "rng"]],
@@ -1482,14 +1735,11 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
     },
 ];
 
-/// The engine testkit's one-pick builders and `targets`, the only home of one (#1826, #3827).
+/// The engine testkit's one-pick builders and `targets`, their only home (#1826, #3827).
 const PICK_HOME: &str = "crates/engine/src/testkit/pick.rs";
 
-/// The one-pick builders PICK_HOME defines: `id` and `hero`.
 const PICK_HOME_BUILDERS: usize = 2;
 
-/// How a one-pick builder's body starts, and what closes it: an instance or a hero pick, bare or
-/// as a play's `targets`, or `targets` around a testkit builder (#1826, #3827).
 const PICK_FORMS: &[(&str, &str)] = &[
     (r#"json!([{ "pick": "instance", "instanceId":"#, "}])"),
     (r#"json!([{ "pick": "hero", "player":"#, "}])"),
@@ -1501,12 +1751,8 @@ const PICK_FORMS: &[(&str, &str)] = &[
     (r#"json!({ "targets": pick::"#, " })"),
 ];
 
-/// The test trees where no file may look a card up in a state under a name of its own: the
-/// harness's `live` and `live_mut` do it (#3827).
 const LOOKUP_READERS: &[&str] = &["crates/engine/tests/rules"];
 
-/// The 1-based lines of `text` that define one of `names` (`fn both(`, `pub fn spread<`, at any
-/// indent), a `//` comment aside.
 fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
     text.lines()
         .enumerate()
@@ -1527,9 +1773,8 @@ fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
 
 /// The 1-based lines of `text` that read a prompt option's Mode string by hand: an arm
 /// `Selection::Mode { option } => option.clone(),` (or `Some(option.clone())`, `Some(option)`,
-/// `option`) with nothing after it on the line but its comma and, in a one-line `match`, the `_ =>` arm
-/// that skips the rest; a `//` comment aside. An arm that does more than hand the option back is not a
-/// copy of `prompt_modes`. The same read from a prompt as JSON, `option["selection"]["option"]`, counts too.
+/// `option`) with nothing after it but its comma and a one-line `match`'s `_ =>` arm; a `//` comment
+/// aside. The same read from a prompt as JSON, `option["selection"]["option"]`, counts too.
 fn mode_extraction_lines(text: &str) -> Vec<usize> {
     const ARM: &str = "Selection::Mode { option } =>";
     const JSON_READ: &str = r#"["selection"]["option"]"#;
@@ -1548,8 +1793,6 @@ fn mode_extraction_lines(text: &str) -> Vec<usize> {
         .collect()
 }
 
-/// The 1-based lines of `text` that declare a static named one of `statics` (`static NONCE: AtomicU32 = …`,
-/// `pub static NONCE`, one inside a `thread_local!`), a `//` comment aside.
 fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
     text.lines()
         .enumerate()
@@ -1566,9 +1809,6 @@ fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
         .collect()
 }
 
-/// The 1-based lines of `text` that open a struct whose named fields are exactly one of `field_sets`,
-/// in any order (`struct Sink {` with `events` and `rng` on the lines below it, `pub struct Bench<'a>
-/// { pub rng: Rng, pub events: Vec<GameEvent> }`), a `//` comment aside.
 fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
     let code: Vec<&str> = text
         .lines()
@@ -1606,9 +1846,8 @@ fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
         .collect()
 }
 
-/// The 1-based header lines of `text`'s one-pick builders: a function whose signature returns a
-/// `Value` and whose body, `//` comments aside, holds one of PICK_FORMS on one line, closed by its end
-/// with no second key (`"zone"`, `"ability"`, a second pick) after its start.
+/// The 1-based header lines of `text`'s one-pick builders: a function returning a `Value` whose body
+/// holds one of PICK_FORMS on one line with no second key after its start.
 fn pick_builder_definitions(text: &str) -> Vec<usize> {
     let code: Vec<&str> = text
         .lines()
@@ -1648,8 +1887,6 @@ fn pick_builder_definitions(text: &str) -> Vec<usize> {
     found
 }
 
-/// `ty` as a reference: whether it is `mut`, and the type it refers to (`&'a mut GameState` is
-/// `(true, "GameState")`); `None` when it is no reference.
 fn reference_to(ty: &str) -> Option<(bool, &str)> {
     let rest = ty.trim().strip_prefix('&')?.trim_start();
     let rest = if rest.starts_with('\'') {
@@ -1663,12 +1900,10 @@ fn reference_to(ty: &str) -> Option<(bool, &str)> {
     })
 }
 
-/// Whether `signature` (a function's header, joined onto one line) and `body` look a card up in a
-/// state: two parameters, a `&GameState` and a `&str`, and a `&CardInstance` back, the state and the
-/// card both `mut` or neither, whatever the names and lifetimes. It also matches an owned
-/// `CardInstance` back from a `&GameState` when the body calls `find_instance`: a copy of `live`. A
-/// reader of one pile is left alone on purpose, since its panic is the test's check of where the
-/// card lies (#5501).
+/// Whether `signature` and `body` look a card up in a state: a `&GameState` and a `&str` in, a
+/// `&CardInstance` back, the state and the card both `mut` or neither; also an owned `CardInstance`
+/// back when the body calls `find_instance`. A reader of one pile is left alone on purpose: its panic
+/// is the test's check of where the card lies (#5501).
 fn is_state_lookup(signature: &str, body: &str) -> bool {
     let Some((params, returns)) = signature.split_once("->") else {
         return false;
@@ -1695,9 +1930,8 @@ fn is_state_lookup(signature: &str, body: &str) -> bool {
     reference_to(&id) == Some((false, "str")) && (by_reference || by_value)
 }
 
-/// The 1-based header lines of `text`'s state lookups (`is_state_lookup`), `//` comments aside: a
-/// copy of the harness's `live` or `live_mut` under any name. A function's body is read down to the
-/// first closing line at its header's indentation.
+/// The 1-based header lines of `text`'s state lookups (`is_state_lookup`): a copy of the harness's
+/// `live` or `live_mut` under any name.
 fn state_lookup_definitions(text: &str) -> Vec<usize> {
     let code: Vec<&str> = text
         .lines()
@@ -1731,10 +1965,9 @@ fn state_lookup_definitions(text: &str) -> Vec<usize> {
         .collect()
 }
 
-/// Every copy of a shared test helper under `root`, as `<path from root>:<line>`: a definition of
-/// one of a SHARED_TEST_HELPERS row's names, a declaration of one of its statics or a struct of one
-/// of its field lists under its trees outside its home, a one-pick builder under KIT_READERS, a state
-/// lookup under LOOKUP_READERS and a hand-written Mode extraction under MODE_READERS.
+/// Every copy of a shared test helper under `root`, as `<path from root>:<line>`: a definition, a
+/// static or a struct of a SHARED_TEST_HELPERS row outside its home, a one-pick builder under
+/// KIT_READERS, a state lookup under LOOKUP_READERS and a Mode extraction under MODE_READERS.
 fn shared_helper_copies(root: &Path) -> Vec<String> {
     let at =
         |file: &Path, line: usize| format!("{}:{line}", file.strip_prefix(root).unwrap_or(file).display());
@@ -2065,8 +2298,8 @@ fn helpers_the_check_refuses_a_copy_in_each_covered_directory() {
     assert_eq!(copies, expected);
 }
 
-/// The 1-based lines of `text` that call `register_all();` on the line above one that calls a
-/// `scenario(`, a `//` comment aside: `crate::scenario` registers the shipped cards itself (#2930).
+/// The 1-based lines of `text` that call `register_all();` on the line above a `scenario(` call:
+/// `crate::scenario` registers the shipped cards itself (#2930).
 fn registers_before_scenario(text: &str) -> Vec<usize> {
     let code: Vec<&str> = text
         .lines()
@@ -2075,6 +2308,28 @@ fn registers_before_scenario(text: &str) -> Vec<usize> {
     code.windows(2)
         .enumerate()
         .filter(|(_, pair)| pair[0].contains("register_all();") && pair[1].contains("scenario("))
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
+/// The lines a card test writes in place of `use crate::testing::*;` (#5322): the prelude holds the
+/// testkit, `crate::scenario`, both seats and the shared fillers.
+const CARD_PRELUDE_COPIES: &[&str] = &[
+    "use jackioh_engine::testkit::*;",
+    "use crate::scenario;",
+    "use crate::{filler, scenario};",
+    "const P1: PlayerId = PlayerId::P1;",
+    "const P2: PlayerId = PlayerId::P2;",
+    "use jackioh_engine::testkit::PlayerId::{P1, P2};",
+    "use jackioh_engine::testkit::PlayerId::P1;",
+    "const VANILLA: &str = \"stand-in (1) 4/4 R12/12\";",
+];
+
+/// The 1-based lines of `text` that copy a line of `crate::testing` (CARD_PRELUDE_COPIES).
+fn card_prelude_copies(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| CARD_PRELUDE_COPIES.contains(&line.trim()))
         .map(|(index, _)| index + 1)
         .collect()
 }
@@ -2090,6 +2345,7 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
         files.len()
     );
     let mut found = Vec::new();
+    let mut prelude_copies = Vec::new();
     for file in &files {
         let text = fs::read_to_string(file).unwrap_or_default();
         let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
@@ -2098,10 +2354,19 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
                 .into_iter()
                 .map(|line| format!("{path}:{line}")),
         );
+        prelude_copies.extend(
+            card_prelude_copies(&text)
+                .into_iter()
+                .map(|line| format!("{path}:{line}")),
+        );
     }
     assert!(
         found.is_empty(),
         "a card test registers the catalog on the line above a `scenario(` (#2930): `use crate::scenario;` registers it, so drop the `register_all();`: {found:?}"
+    );
+    assert!(
+        prelude_copies.is_empty(),
+        "a card test imports or declares what `use crate::testing::*;` already brings (#5322); use the prelude: {prelude_copies:?}"
     );
 }
 
@@ -2109,14 +2374,16 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
 fn helpers_the_scan_finds_each_register_above_a_scenario() {
     let text = "crate::register_all();\nlet mut s = scenario(json!({}));\ncrate::register_all();\n\nlet s = scenario(json!({}));\nregister_all();\nlet s = void_scenario(json!({}));\n// crate::register_all();\nlet s = scenario(json!({}));\ncrate::register_all();\nlet n = 1; // scenario(\n";
     assert_eq!(registers_before_scenario(text), [1, 6]);
+    let copies = "mod tests {\n    use crate::testing::*;\n    use crate::scenario;\n    const P1: PlayerId = PlayerId::P1;\n    const FILLER: &str = \"stand-in (0) Spell\";\n        use jackioh_engine::testkit::*;\n}\n";
+    assert_eq!(card_prelude_copies(copies), [3, 4, 6]);
 }
 
-/// The trees where no test may note a value and drop it with a bare `let _ = <name>;` (#3914), each with
-/// the fewest Rust files a scan of it should find.
+/// The trees where no test may drop a noted value with a bare `let _ = <name>;` (#3914), each with the
+/// fewest Rust files a scan of it should find.
 const DISCARD_READERS: &[(&str, usize)] = &[(CARD_SCRIPTS, CARD_SCRIPT_FILES), ("crates/engine/tests", 300)];
 
-/// The 1-based lines of `text` that are a bare `let _ = <identifier>;`, a `//` comment aside: a value a
-/// test noted and never compared. A call, a field, a reference or a typed `let _: T = …;` is no bare one.
+/// The 1-based lines of `text` that are a bare `let _ = <identifier>;`; a call, a field, a reference
+/// or a typed `let _: T = …;` is none.
 fn bare_discards(text: &str) -> Vec<usize> {
     text.lines()
         .enumerate()
@@ -2138,7 +2405,6 @@ fn bare_discards(text: &str) -> Vec<usize> {
         .collect()
 }
 
-/// `<path from root>:<line>` of each bare discard under DISCARD_READERS' trees of the repository at `root`.
 fn bare_discard_sites(root: &Path) -> Vec<String> {
     let mut sites = Vec::new();
     for (dir, _) in DISCARD_READERS {
@@ -2204,7 +2470,310 @@ fn discards_the_check_refuses_a_planted_let_in_each_covered_tree() {
     assert_eq!(found, expected);
 }
 
-/// The Rust files directly under `crates/shared/tests` that `shared.rs` does not declare (#4610).
+const RANDOM_FUSE_CALLS: [&str; 2] = ["fuse_random_into(", "fuse_generated("];
+
+/// R5560000: whether a card script's code calls a random fuse and never names `simplest`, the flag
+/// that keeps a pool to its simplest cards.
+fn fuses_without_simplest(source: &str) -> bool {
+    let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
+    code.iter()
+        .any(|line| RANDOM_FUSE_CALLS.iter().any(|call| line.contains(call)))
+        && !code.iter().any(|line| line.contains("simplest"))
+}
+
+/// R5560000: each card script under `root`'s CARD_SCRIPTS that calls a random fuse without naming
+/// `simplest`.
+fn random_fuses_without_simplest(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let mut found: Vec<String> = files
+        .iter()
+        .filter(|file| fuses_without_simplest(&fs::read_to_string(file).unwrap_or_default()))
+        .map(|file| file.strip_prefix(root).unwrap_or(file).display().to_string())
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn r5560000_every_card_script_that_calls_a_random_fuse_names_simplest() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let found = random_fuses_without_simplest(&root);
+    assert!(
+        found.is_empty(),
+        "a card script calls a random fuse without naming `simplest` (R5560000): set it true to draw the pool's simplest cards, or false with a comment saying why, as M+ #2 NA Tech does: {found:?}"
+    );
+}
+
+#[test]
+fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
+    let call = "pub fn script() -> CardScripts {\n    let fused = fuse_generated(json_as(json!({ \"count\": 2 })));\n    CardScripts::default()\n}\n";
+    assert!(fuses_without_simplest(call));
+    assert!(
+        fuses_without_simplest(&format!("// \"simplest\": true\n{call}")),
+        "a comment names nothing"
+    );
+    let set = call.replace("\"count\": 2", "\"count\": 2, \"simplest\": true");
+    assert!(!fuses_without_simplest(&set));
+    let tested = "pub fn script() -> CardScripts {\n    CardScripts::default()\n}\n#[cfg(test)]\nmod tests {\n    fn t() {\n        let fused = fuse_random_into(json_as(json!({})));\n    }\n}\n";
+    assert!(
+        !fuses_without_simplest(tested),
+        "a call in its tests is no script's"
+    );
+    let na_tech = fs::read_to_string(repo().join(CARD_SCRIPTS).join("meditative_plus/c002_na_tech.rs"))
+        .expect("NA Tech's script");
+    assert!(na_tech.contains("fuse_generated("));
+    assert!(!fuses_without_simplest(&na_tech), "NA Tech sets it off");
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-random-fuses-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let planted = root.join(CARD_SCRIPTS).join("planted");
+    fs::create_dir_all(&planted).expect("the planted directory");
+    fs::write(planted.join("c000.rs"), call).expect("the planted script");
+    fs::write(planted.join("c001.rs"), &set).expect("a script that names it");
+    assert_eq!(
+        random_fuses_without_simplest(root),
+        [format!("{CARD_SCRIPTS}/planted/c000.rs")]
+    );
+}
+
+/// The Core cards' scripts, one card or token a file (`cNNN_slug.rs`, `cNNN_k_slug.rs`, `t_slug.rs`).
+const CORE_SCRIPTS: &str = "crates/cards/src/scripts/core";
+
+/// The card numbers each Core note of §8 holds, read off its file name (`8.3-core-51-80.md` holds #51 to
+/// #80), never its prose (V23).
+fn core_notes(root: &Path) -> Vec<(char, u32, u32)> {
+    let mut notes = Vec::new();
+    for entry in fs::read_dir(root.join("spec/08-catalog"))
+        .expect("spec/08-catalog")
+        .flatten()
+    {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(rest) = name.strip_prefix("8.") else {
+            continue;
+        };
+        let mut parts = rest.trim_end_matches(".md").split('-');
+        let (Some(note), Some("core"), Some(first), Some(last)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let (Ok(first), Ok(last), Some(digit)) = (first.parse(), last.parse(), note.chars().next()) else {
+            continue;
+        };
+        if note.len() == 1 {
+            notes.push((digit, first, last));
+        }
+    }
+    notes.sort_unstable();
+    notes
+}
+
+/// The leading number of `text` and what follows it.
+fn leading_number(text: &str) -> Option<u32> {
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
+/// Each `§8.N` (a Core note) in a Core script that cites a note other than the one holding the card it
+/// names (#5880): the card is the `row K` or `#K` right after it, else the last `#K` before it on its line
+/// that is a Core card, else the file's own card.
+fn misplaced_core_sections(file: &str, text: &str, notes: &[(char, u32, u32)]) -> Vec<String> {
+    let note_of = |card: u32| {
+        notes
+            .iter()
+            .find(|(_, first, last)| (*first..=*last).contains(&card))
+            .map(|n| n.0)
+    };
+    let own = file.strip_prefix('c').and_then(leading_number);
+    let mut found = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let mut from = 0;
+        while let Some(at) = line[from..].find("§8.") {
+            let start = from + at;
+            let after = &line[start + "§8.".len()..];
+            from = start + "§8.".len();
+            let mut chars = after.chars();
+            let (Some(cited), next) = (chars.next(), chars.next()) else {
+                continue;
+            };
+            if !cited.is_ascii_digit()
+                || next.is_some_and(|c| c.is_ascii_digit())
+                || is_other_set(notes, cited)
+            {
+                continue;
+            }
+            let rest = after[1..].trim_start();
+            let named = rest
+                .strip_prefix("row ")
+                .or_else(|| rest.strip_prefix('#'))
+                .and_then(leading_number)
+                .or_else(|| {
+                    line[..start]
+                        .split('#')
+                        .skip(1)
+                        .filter_map(leading_number)
+                        .filter(|card| note_of(*card).is_some())
+                        .last()
+                })
+                .or(own);
+            if let Some(card) = named
+                && let Some(holder) = note_of(card)
+                && holder != cited
+            {
+                found.push(format!(
+                    "{file}:{}: §8.{cited} for #{card}, which §8.{holder} holds",
+                    index + 1
+                ));
+            }
+        }
+    }
+    found
+}
+
+/// Whether `digit` names no Core note (`§8.6` and on are other sets').
+fn is_other_set(notes: &[(char, u32, u32)], digit: char) -> bool {
+    !notes.iter().any(|(note, _, _)| *note == digit)
+}
+
+fn core_script_texts(root: &Path) -> Vec<(String, String)> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CORE_SCRIPTS), &mut files);
+    files.sort();
+    files
+        .iter()
+        .map(|path| {
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            (name, fs::read_to_string(path).expect("a Core script"))
+        })
+        .collect()
+}
+
+/// Fewer Core scripts than this means the scan lost them: 100 cards and their tokens.
+const CORE_SCRIPT_FILES: usize = 100;
+
+#[test]
+fn every_core_script_cites_the_section_note_that_holds_the_card_it_names() {
+    let root = repo();
+    let notes = core_notes(&root);
+    assert_eq!(notes.len(), 5, "the Core notes of spec/08-catalog: {notes:?}");
+    let scripts = core_script_texts(&root);
+    assert!(
+        scripts.len() > CORE_SCRIPT_FILES,
+        "only {} Core scripts",
+        scripts.len()
+    );
+    let found: Vec<String> = scripts
+        .iter()
+        .flat_map(|(file, text)| misplaced_core_sections(file, text, &notes))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a Core script cites the wrong note of §8 (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_section_scan_reads_the_card_after_before_and_of_the_file() {
+    let notes = [('1', 1, 20), ('2', 21, 50), ('4', 81, 95), ('5', 96, 100)];
+    let header = "//! #88 Twisting Nether (SPEC §8.5, §8, R13).\n";
+    assert_eq!(
+        misplaced_core_sections("c088_twisting_nether.rs", header, &notes),
+        ["c088_twisting_nether.rs:1: §8.5 for #88, which §8.4 holds"]
+    );
+    assert!(
+        misplaced_core_sections("c088_twisting_nether.rs", &header.replace("§8.5", "§8.4"), &notes)
+            .is_empty()
+    );
+    let cross =
+        "// a radiant #19 is Taunt (§8.2), and #34 (§8.2 row 34), issue #4154 (§8.4 row 88), §8.10 row 5\n";
+    assert_eq!(
+        misplaced_core_sections("c099_craft_a_card.rs", cross, &notes),
+        ["c099_craft_a_card.rs:1: §8.2 for #19, which §8.1 holds"]
+    );
+    assert_eq!(
+        misplaced_core_sections(
+            "c057_conjure_ky.rs",
+            "(§8.1 #57, #1187)",
+            &[('3', 51, 80), ('1', 1, 20)]
+        ),
+        ["c057_conjure_ky.rs:1: §8.1 for #57, which §8.3 holds"]
+    );
+}
+
+/// Whether a script's line claims a token has one maker or none (#5880): §7's row lists every card that
+/// makes it, and each such claim this replaced was wrong.
+fn claims_a_sole_maker(line: &str) -> bool {
+    let line = line.trim_end();
+    line.contains("No card generates")
+        || line.contains("only generator")
+        || (line.contains("enerated by") && line.ends_with(" only."))
+}
+
+#[test]
+fn no_card_script_claims_a_token_has_one_maker_or_none() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} card scripts",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for path in &files {
+        let text = fs::read_to_string(path).expect("a card script");
+        for (index, _) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| claims_a_sole_maker(line))
+        {
+            found.push(format!(
+                "{}:{}",
+                path.strip_prefix(&root).unwrap_or(path).display(),
+                index + 1
+            ));
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "a script names a token's only maker; §7's row lists them (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_maker_scan_flags_each_claim_and_passes_a_pointer_to_section_7() {
+    for claim in [
+        "//! T-sheep Sheep Token (SPEC §7). Generated by #41 Sheepish only.",
+        "//! No card generates it: §2.1 deals one to the seat going second.",
+        "/// §7: the Sheep Token, whose only generator is this card.",
+    ] {
+        assert!(claims_a_sole_maker(claim), "{claim}");
+    }
+    for clean in [
+        "//! T-sheep Sheep Token (SPEC §7). §7's row names the cards that make it.",
+        "//! Generated by #41 Sheepish, among others.",
+        "// only one copy is generated.",
+    ] {
+        assert!(!claims_a_sole_maker(clean), "{clean}");
+    }
+}
+
 fn undeclared_shared_tests(root: &Path) -> Vec<String> {
     let tests = root.join("crates/shared/tests");
     let mut files = Vec::new();
@@ -2305,33 +2874,24 @@ fn shared_tests_the_check_refuses_a_planted_undeclared_file() {
     assert!(undeclared_shared_tests(root).is_empty());
 }
 
-/// The built `jackioh`, whose clap surface the README's command table is held to (#1720).
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
 
-/// Commands that parse their own arguments: clap sees one trailing list (`patches`' `ARGS`), so the
-/// words and flags a row gives after the command's name are its parser's to check, not clap's
-/// (`patches.rs`'s `main` reads `check`, `ship`, `log`, `retcon` and the fragment's flags).
+/// Commands that parse their own arguments: clap sees one trailing list, so the words and flags a
+/// row gives after the command's name are its parser's to check.
 const HAND_PARSED: &[&str] = &["patches"];
 
-/// A long flag of one command, as its `-h` page prints it.
 struct CliFlag {
     name: String,
-    /// Whether it takes a value (`--out <DIR>`, `--write [<REPORT>...]`).
     takes_value: bool,
-    /// Its `[possible values: …]`, empty when clap lists none.
     values: Vec<String>,
 }
 
-/// One command as its `-h` page prints it: its subcommands (clap's own `help` aside) and its long
-/// flags (`--help` and `--version` aside).
 #[derive(Default)]
 struct CliCommand {
     subcommands: Vec<String>,
     flags: Vec<CliFlag>,
 }
 
-/// One `jackioh … -h` page read: the entries of its `Commands:` and `Options:` sections, each one
-/// line (clap wraps nothing without its `wrap_help` feature, which the workspace leaves off).
 fn cli_command(help: &str) -> CliCommand {
     let mut command = CliCommand::default();
     let mut section = "";
@@ -2373,8 +2933,6 @@ fn cli_command(help: &str) -> CliCommand {
     command
 }
 
-/// Every command of the built `jackioh` by its path of words (the binary itself is the empty
-/// path), read off `jackioh <path> -h` and each subcommand's page in turn.
 fn cli_tree() -> BTreeMap<Vec<String>, CliCommand> {
     let mut tree = BTreeMap::new();
     let mut next: Vec<Vec<String>> = vec![Vec::new()];
@@ -2399,8 +2957,6 @@ fn cli_tree() -> BTreeMap<Vec<String>, CliCommand> {
     tree
 }
 
-/// The usage forms of `readme`'s command table: each code span of a row's first cell, in order,
-/// the table's escaped `\|` read as `|`.
 fn table_usages(readme: &str) -> Vec<String> {
     readme
         .lines()
@@ -2424,7 +2980,6 @@ fn table_usages(readme: &str) -> Vec<String> {
         .collect()
 }
 
-/// A command's name as the table would spell it: lowercase letters, digits and `-`.
 fn is_command_word(token: &str) -> bool {
     token.starts_with(|c: char| c.is_ascii_lowercase())
         && token
@@ -2434,8 +2989,8 @@ fn is_command_word(token: &str) -> bool {
 
 /// Where the table and the CLI disagree (#1720). Each usage is read as clap reads a command line: a
 /// subcommand word descends, a `--flag` must be the reached command's, and the word after a valued
-/// flag must be one of its possible values (each of `a|b`) when clap lists them; any other word is a
-/// placeholder. Then every command, flag and possible value of the CLI must be named by some usage.
+/// flag must be one of its possible values when clap lists them. Every command, flag and possible
+/// value of the CLI must be named by some usage.
 fn table_drift(usages: &[String], tree: &BTreeMap<Vec<String>, CliCommand>) -> Vec<String> {
     let shown = |path: &[String]| {
         if path.is_empty() {
@@ -2527,8 +3082,7 @@ fn table_drift(usages: &[String], tree: &BTreeMap<Vec<String>, CliCommand>) -> V
     problems
 }
 
-/// Strip single-line (`// ...`) and block (`/* ... */`) comments from TypeScript source,
-/// preserving string literals (`"..."`, `'...'`, `` `...` ``) and newline structure so comments
+/// Strip comments from TypeScript source, keeping string literals and newline structure, so comments
 /// mentioning commands do not count as coverage (#4287).
 fn strip_ts_comments(src: &str) -> String {
     let mut out = String::with_capacity(src.len());
@@ -2618,9 +3172,8 @@ fn strip_ts_comments(src: &str) -> String {
     out
 }
 
-/// Parse end-to-end spec numbers cited in a table row's description cell (#4287).
-/// Looks for "e2e spec " or "e2e specs " followed by spec numbers and an action verb
-/// (`check`, `checks`, `verify`, `verifies`, `exercise`, `exercises`, `fold`, `folds`, `test`, `tests`).
+/// Parse end-to-end spec numbers cited in a table row's description cell (#4287): "e2e spec(s) "
+/// followed by spec numbers and an action verb.
 fn parse_e2e_spec_citations(does: &str) -> Vec<String> {
     let mut citations = Vec::new();
     let mut remaining = does;
@@ -2669,7 +3222,6 @@ fn parse_e2e_spec_citations(does: &str) -> Vec<String> {
     citations
 }
 
-/// Whether the comment-stripped TypeScript code invokes the tool or its Cypress task (#4287).
 fn spec_invokes_command(code: &str, cmd: &str) -> bool {
     let check_helper = format!("{cmd}Check");
     let hash_task = format!("{cmd}Hash");
@@ -2688,7 +3240,6 @@ fn spec_invokes_command(code: &str, cmd: &str) -> bool {
         || code.contains(&jackioh_call)
 }
 
-/// Split a Markdown table row into its cells, respecting escaped `\|` pipes.
 fn split_table_row(row: &str) -> Vec<&str> {
     let trimmed = row.trim();
     if !trimmed.starts_with('|') {
@@ -2722,8 +3273,6 @@ fn split_table_row(row: &str) -> Vec<&str> {
     cells
 }
 
-/// The e2e spec files in `e2e_dir` whose names start with `number-` (#4287): the number as
-/// written, or zero-padded to two digits.
 fn e2e_spec_files(e2e_dir: &Path, number: &str) -> Vec<PathBuf> {
     let mut matching_files: Vec<PathBuf> = Vec::new();
     if let Ok(entries) = fs::read_dir(e2e_dir) {
@@ -2746,8 +3295,6 @@ fn e2e_spec_files(e2e_dir: &Path, number: &str) -> Vec<PathBuf> {
     matching_files
 }
 
-/// Find problems where a table row in `crates/tools/README.md` cites an e2e spec that does not exist
-/// or does not invoke the command (#4287).
 fn table_e2e_citation_problems(readme: &str, e2e_dir: &Path) -> Vec<String> {
     let mut problems = Vec::new();
     let rows: Vec<&str> = readme
@@ -2804,10 +3351,8 @@ fn table_e2e_citation_problems(readme: &str, e2e_dir: &Path) -> Vec<String> {
     problems
 }
 
-/// Find cited e2e spec numbers whose files `scripts/ci-scope.sh` leaves `rust_tools_wasm` off
-/// for (#4449): renaming a cited spec, or deleting its command call, must still run
-/// `rust (test tools, wasm)`, whose README check reads it. Numbers with no files are the
-/// existing check's to report, so this one skips them.
+/// Cited e2e spec numbers whose files `scripts/ci-scope.sh` leaves `rust_tools_wasm` off for (#4449):
+/// renaming a cited spec, or deleting its command call, must still run `rust (test tools, wasm)`.
 fn cited_specs_missing_tools_scope(readme: &str, e2e_dir: &Path) -> Vec<String> {
     let mut problems = Vec::new();
     let rows: Vec<&str> = readme
@@ -2902,7 +3447,6 @@ fn readme_cited_e2e_specs_scope_the_tools_group() {
         "a cited e2e spec's file leaves rust_tools_wasm off in scripts/ci-scope.sh (#4449): {problems:#?}"
     );
 
-    // The specs the README cites today stay scoped.
     let cited = "\
 | Command | Module | Does |
 | --- | --- | --- |
@@ -2911,7 +3455,6 @@ fn readme_cited_e2e_specs_scope_the_tools_group() {
     let problems = cited_specs_missing_tools_scope(cited, &e2e_dir);
     assert!(problems.is_empty(), "unexpected problems: {problems:#?}");
 
-    // Spec 02 exists (02-prompts.cy.ts) but stays unmapped, so citing it fails.
     let unmapped = "\
 | Command | Module | Does |
 | --- | --- | --- |
@@ -2942,7 +3485,6 @@ fn readme_e2e_spec_hold_catches_missing_and_unused_specs() {
         Vec::<String>::new()
     );
 
-    // 1. Missing spec: deleted spec 40
     let missing_spec_readme = "\
 | Command | Module | Does |
 | --- | --- | --- |
@@ -2954,7 +3496,6 @@ fn readme_e2e_spec_hold_catches_missing_and_unused_specs() {
         ["row `replay` cites e2e spec 40, but no spec file matching `40-*` exists in e2e/cypress/e2e"]
     );
 
-    // 2. Unused spec: spec 02 exists (02-prompts.cy.ts) but does not invoke replay
     let unused_spec_readme = "\
 | Command | Module | Does |
 | --- | --- | --- |
@@ -2966,14 +3507,12 @@ fn readme_e2e_spec_hold_catches_missing_and_unused_specs() {
         ["row `replay` cites e2e spec 02, but `02-prompts.cy.ts` does not invoke the command or its task"]
     );
 
-    // 3. Comment-only mention should not count as invocation
     let comment_only_code = "/* cy.replayCheck(\"01\"); */\n// jackioh replay\nconst x = 1;";
     let stripped = strip_ts_comments(comment_only_code);
     assert!(!spec_invokes_command(&stripped, "replay"));
     let actual_code = "cy.replayCheck(\"01\");";
     assert!(spec_invokes_command(&strip_ts_comments(actual_code), "replay"));
 
-    // 4. Genuine invocation passes
     let valid_readme = "\
 | Command | Module | Does |
 | --- | --- | --- |
@@ -3054,8 +3593,7 @@ fn readme_the_drift_check_finds_each_disagreement() {
     );
 }
 
-/// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists,
-/// read by their `SetName` variants: such a preview opens nothing (R1420).
+/// The 1-based lines of `text` where a `preview_sets(&[…])` names only sets `SHIPPED_SETS` lists (R1420).
 fn previews_of_shipped_sets_only(text: &str) -> Vec<usize> {
     const CALL: &str = "preview_sets(&[";
     let shipped: Vec<String> = SHIPPED_SETS.iter().map(|set| format!("{set:?}")).collect();
@@ -3086,7 +3624,6 @@ fn preview_no_test_previews_only_sets_that_ship() {
     let mut stale = Vec::new();
     for file in files {
         let relative = fold(file.strip_prefix(&root).unwrap_or(&file)).unwrap_or_default();
-        // This file plants previews of shipped sets, to show the scan finds them.
         if relative == "crates/tools/tests/acceptance.rs" {
             continue;
         }
@@ -3103,13 +3640,92 @@ fn preview_no_test_previews_only_sets_that_ship() {
     );
 }
 
+/// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
+/// not name yet, whose brief is still its plan.
+const SET_BRIEFS: &[(&str, &[SetName])] = &[
+    ("classic-sets.md", &[SetName::Classic, SetName::ClassicPlus]),
+    ("meditative-set.md", &[SetName::Meditative]),
+    ("meditative-plus-set.md", &[SetName::MeditativePlus]),
+    ("stinkyscape-set.md", &[SetName::Stinkyscape]),
+    ("training-grounds-set.md", &[SetName::TrainingGrounds]),
+    ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
+    ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
+    ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
+    ("vainglorious-set.md", &[]),
+];
+
+/// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
+const BRIEF_SUFFIXES: [&str; 2] = ["-set.md", "-sets.md"];
+
+/// #6054: what the banner of a brief says while its set is a plan, and may not say once the set ships.
+const PLAN_BANNERS: [&str; 2] = ["proposal", "plan of record"];
+
+/// #6054: the lines from a brief's top its title, date and banner are in.
+const BRIEF_BANNER_LINES: usize = 10;
+
+/// The phrases of `PLAN_BANNERS` in `text`'s first `BRIEF_BANNER_LINES` lines, in any case.
+fn plan_banners(text: &str) -> Vec<&'static str> {
+    let top: Vec<&str> = text.lines().take(BRIEF_BANNER_LINES).collect();
+    let top = top.join("\n").to_lowercase();
+    PLAN_BANNERS
+        .into_iter()
+        .filter(|phrase| top.contains(phrase))
+        .collect()
+}
+
+#[test]
+fn briefs_a_shipped_sets_brief_does_not_read_as_a_plan() {
+    let docs = repo().join("docs");
+    let mut on_disk: Vec<String> = fs::read_dir(&docs)
+        .unwrap_or_else(|error| panic!("{}: {error}", docs.display()))
+        .flatten()
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| BRIEF_SUFFIXES.iter().any(|suffix| name.ends_with(suffix)))
+        .collect();
+    on_disk.sort();
+    let mut listed: Vec<String> = SET_BRIEFS.iter().map(|(name, _)| (*name).to_string()).collect();
+    listed.sort();
+    assert_eq!(
+        on_disk, listed,
+        "docs/'s set briefs and `SET_BRIEFS` (add the brief and its sets)"
+    );
+    let mut stale = Vec::new();
+    for (name, sets) in SET_BRIEFS {
+        if sets.is_empty() || !sets.iter().all(|set| SHIPPED_SETS.contains(set)) {
+            continue;
+        }
+        let text = fs::read_to_string(docs.join(name)).unwrap_or_else(|error| panic!("docs/{name}: {error}"));
+        for phrase in plan_banners(&text) {
+            stale.push(format!("docs/{name}: \"{phrase}\""));
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "a brief whose set shipped says in its first {BRIEF_BANNER_LINES} lines that it is a plan; its banner says the set shipped, in which version, and that spec/ is the source of its rules (#6054): {stale:?}"
+    );
+}
+
+#[test]
+fn briefs_the_scan_finds_each_old_banner_and_passes_the_shipped_one() {
+    let proposal = "# Classic and Classic+\n\n2026-09-30\n\n> **Status: a proposal, not the spec.** SPEC.md is still the only source of rules.\n";
+    assert_eq!(plan_banners(proposal), ["proposal"]);
+    let plan = "# Meditative\n\n2026-10-08\n\n> **Status: the brief, and the Plan of Record.** SPEC is still the only source of rules.\n";
+    assert_eq!(plan_banners(plan), ["plan of record"]);
+    let title = "# Stinkyscape++: the plan of record\n\n> A proposal.\n";
+    assert_eq!(plan_banners(title), ["proposal", "plan of record"]);
+    let shipped = "# Meditative\n\n2026-10-08\n\n> **Meditative shipped in v0.3.0.** `spec/` is the source of its rules.\n";
+    assert_eq!(plan_banners(shipped), Vec::<&str>::new());
+    // Past the banner the brief is the build's record, which may quote what it was.
+    let below = format!("{}the plan of record\n", "line\n".repeat(BRIEF_BANNER_LINES));
+    assert_eq!(plan_banners(&below), Vec::<&str>::new());
+}
+
 #[test]
 fn preview_the_scan_finds_each_preview_of_shipped_sets_only() {
     let text = "let _a = preview_sets(&[SetName::Core]);\nlet _b = preview_sets(&[SetName::Boss]);\nlet _c = preview_sets(&[\n    SetName::Meditative,\n    jackioh_engine::SetName::Stinkyscape,\n]);\nlet _d = preview_sets(&[SetName::MeditativePlus, SetName::Boss]);\nlet _e = preview_every_set();\n";
     assert_eq!(previews_of_shipped_sets_only(text), [1, 3]);
 }
 
-/// The constants a run's spec section's table names (§15's, §16's), the first cell of each row, in order.
 fn spec_table_constants(section: &str) -> Vec<String> {
     section
         .lines()
@@ -3120,9 +3736,8 @@ fn spec_table_constants(section: &str) -> Vec<String> {
 }
 
 // §8 is one note a subsection (`spec/08-catalog/`), and the cards' radiant_stats.rs reads them with
-// `include_str!`, a list a pure crate's test cannot build from the folder (CLAUDE.md rule 4). A note
-// added without joining that list would leave its rows' Radiant stats unchecked, so this holds the
-// list to the folder.
+// `include_str!`, a list a pure crate's test cannot build from the folder (CLAUDE.md rule 4): this
+// holds the list to the folder.
 #[test]
 fn every_catalog_note_is_read_by_the_radiant_stats_test() {
     let root = repo();
@@ -3146,8 +3761,7 @@ fn every_catalog_note_is_read_by_the_radiant_stats_test() {
 }
 
 // B33 (DR14, #2709): the dungeon run's and the Infinite Assault's spec sections (§15, §16, #4584)
-// together hold one row per `pub const` of the run's `config.rs` and no other, and the spec's map
-// links both notes.
+// hold one row per `pub const` of the run's `config.rs`, and the spec's map links both.
 #[test]
 fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let root = repo();
@@ -3183,23 +3797,18 @@ fn dungeon_the_table_scan_reads_each_rows_first_cell() {
     assert_eq!(spec_table_constants(section), ["RUN_A", "RUN_B"]);
 }
 
-/// CLAUDE.md rule 4's list of statics, as (file from the repository's root, name): the only `thread_local!`
-/// statics, `static mut`s and statics holding a `Cell`, `RefCell`, `UnsafeCell` or `Atomic*` the pure crates
-/// may declare. The catalog's and the script registry's `OnceLock`s and `LazyLock`s hold none of those and
-/// need no entry. The entries are the engine's two thread-locals, each set for one call and put back after
-/// it: the shipped catalog a replay folds under (R767000) and whether the step in flight holds its game's
-/// random pools (R2201001). Change rule 4 and this list in one pull request (#3063).
+/// CLAUDE.md rule 4's list of statics, as (file from the repository's root, name): the only
+/// `thread_local!` statics, `static mut`s and statics holding a `Cell`, `RefCell`, `UnsafeCell` or
+/// `Atomic*` the pure crates may declare: the engine's two thread-locals, each set for one call and
+/// put back after it (R767000, R2201001). Change rule 4 and this list in one pull request (#3063).
 const RULE_4_STATICS: &[(&str, &str)] = &[
     ("crates/engine/src/catalog.rs", "FOLDING"),
     ("crates/engine/src/catalog.rs", "POOL_HOLD"),
 ];
 
-/// The types that make a static's type interior-mutable, besides any `Atomic*`.
 const INTERIOR_TYPES: &[&str] = &["Cell", "RefCell", "UnsafeCell"];
 
-/// Where the item at the start of `code` ends: its `;`, or the `}` that closes its first `{`, outside any
-/// `(…)` or `[…]`. Braces inside a string or char literal are not told apart, so a literal with an
-/// unbalanced one can end the item early or late.
+/// Where the item at the start of `code` ends: its `;`, or the `}` that closes its first `{`.
 fn item_end(code: &str) -> usize {
     let mut brackets = 0_i32;
     let mut braces = 0_i32;
@@ -3221,9 +3830,8 @@ fn item_end(code: &str) -> usize {
     code.len()
 }
 
-/// `code` without each item that follows an exact `#[cfg(test)]` (a `mod tests { … }`, a `use`, a helper
-/// `fn`), the lines kept as blanks so a line number still counts from the top. `#[cfg(any(test, …))]`
-/// compiles outside tests, so it stays.
+/// `code` without each item that follows an exact `#[cfg(test)]`, the lines kept as blanks so a line
+/// number still counts. `#[cfg(any(test, …))]` compiles outside tests, so it stays.
 fn without_test_items(code: &str) -> String {
     const ATTRIBUTE: &str = "#[cfg(test)]";
     let mut kept = String::new();
@@ -3243,9 +3851,8 @@ fn is_identifier(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// The (1-based line, name) of each `static` in `code` (comments already cut) that rule 4 lists: one inside
-/// a `thread_local!`, a `static mut`, or one whose type, up to its `=`, names an INTERIOR_TYPES type or an
-/// `Atomic*`. A `'static` lifetime and `static_flags` are not declarations.
+/// The (1-based line, name) of each `static` in `code` that rule 4 lists: one inside a `thread_local!`,
+/// a `static mut`, or one whose type names an INTERIOR_TYPES type or an `Atomic*`.
 fn interior_statics(code: &str) -> Vec<(usize, String)> {
     let thread_locals: Vec<(usize, usize)> = code
         .match_indices("thread_local!")
@@ -3302,10 +3909,8 @@ fn interior_statics(code: &str) -> Vec<(usize, String)> {
         .collect()
 }
 
-/// What is wrong with the statics under `root`'s `crates/{engine,cards,ai,run,shared}/src`, against `allowed`:
-/// each one it does not list as `<file>:<line>: `<name>``, and each entry that names a static no longer
-/// declared. `src/testkit/` and the out-of-line test modules (`tests.rs`, `*_tests.rs`, which
-/// `crates/run/src/lib.rs` declares under `#[cfg(test)]`) are not read.
+/// What is wrong with the statics under `root`'s `crates/{engine,cards,ai,run,shared}/src`, against
+/// `allowed`: each one it does not list, and each entry that names a static no longer declared.
 fn static_problems(root: &Path, allowed: &[(&str, &str)]) -> Vec<String> {
     let mut found: Vec<(String, String)> = Vec::new();
     let mut problems = Vec::new();
@@ -3349,7 +3954,6 @@ fn static_problems(root: &Path, allowed: &[(&str, &str)]) -> Vec<String> {
     problems
 }
 
-/// The failure message when `static_problems` finds any, else `None`.
 fn static_failure(root: &Path, allowed: &[(&str, &str)]) -> Option<String> {
     let problems = static_problems(root, allowed);
     (!problems.is_empty()).then(|| {
@@ -3485,10 +4089,32 @@ fn statics_the_check_refuses_an_unlisted_static_in_each_pure_crate() {
     assert_eq!(problems, with_list);
 }
 
-/// The names that only the retired learned evaluation and policy prior used (R4159000): the weights files,
-/// the build script's generated code, the feature layout a network read, the two switches and the parity
-/// export.
-const RETIRED_NETWORK_NAMES: [&str; 6] = [
+/// A retired thing its ruling's proving test holds gone: files that must not exist, words a file must not
+/// hold, words no source under a directory names (past a floor of files proving the scan found it), and
+/// words a file must keep.
+struct Gone {
+    /// The ruling's proving test.
+    test: &'static str,
+    /// What is back if the row fails, with its ruling.
+    what: &'static str,
+    absent: &'static [&'static str],
+    not_in: &'static [(&'static str, &'static [&'static str])],
+    unnamed: &'static [(&'static str, usize, &'static [&'static str])],
+    kept: &'static [(&'static str, &'static str)],
+}
+
+/// A row's fields left empty.
+const NOTHING: Gone = Gone {
+    test: "",
+    what: "",
+    absent: &[],
+    not_in: &[],
+    unnamed: &[],
+    kept: &[],
+};
+
+/// What only the retired network and prior used (R4159000).
+const RETIRED_NETWORK_NAMES: &[&str] = &[
     "weights.json",
     "OUT_DIR",
     "FEATURES_READ_SINCE",
@@ -3497,220 +4123,336 @@ const RETIRED_NETWORK_NAMES: [&str; 6] = [
     "learned_parity",
 ];
 
-/// R4702000: the commands only the retired training lanes ran are gone (#4702). The promotion gate,
-/// `promote`, and CI's replay of it (R732001, R1012000, R1679000) go first.
+/// The unban lane's deck shaping and its refit's names (R4702001).
+const DEALT_SHAPING_NAMES: &[&str] = &[
+    concat!("DEALT", "_Q"),
+    concat!("shaped", "_weight"),
+    concat!("UNBANNED", "_PREFER"),
+    concat!("DEAL_SHAPE", "_"),
+    concat!("pub shape", ": bool"),
+    concat!("Fit", "Dealt"),
+    concat!("fit", "-dealt"),
+    concat!("dealt", "_fit"),
+];
+
+/// What `row` finds back in the tree under `root`, one line each.
+fn gone_problems(root: &Path, row: &Gone) -> Vec<String> {
+    let read =
+        |rel: &str| fs::read_to_string(root.join(rel)).unwrap_or_else(|error| panic!("{rel}: {error}"));
+    let mut problems: Vec<String> = Vec::new();
+    for rel in row.absent {
+        if root.join(rel).exists() {
+            problems.push(format!("{rel} is back"));
+        }
+    }
+    for (rel, words) in row.not_in {
+        let text = read(rel);
+        problems.extend(
+            words
+                .iter()
+                .filter(|w| text.contains(*w))
+                .map(|w| format!("{rel}: `{w}`")),
+        );
+    }
+    for (dir, floor, words) in row.unnamed {
+        let mut files = Vec::new();
+        sources(&root.join(dir), &mut files);
+        assert!(
+            files.len() > *floor,
+            "{dir}: only {} source files found",
+            files.len()
+        );
+        for file in &files {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            let shown = file.strip_prefix(root).unwrap_or(file).display().to_string();
+            problems.extend(
+                words
+                    .iter()
+                    .filter(|w| text.contains(*w))
+                    .map(|w| format!("{shown}: `{w}`")),
+            );
+        }
+    }
+    for (rel, word) in row.kept {
+        if !read(rel).contains(word) {
+            problems.push(format!("{rel} lost `{word}`, which stays"));
+        }
+    }
+    problems
+}
+
+/// Every retired thing an "is gone" ruling holds gone, keyed by its proving test (one wrapper each below).
+const GONE: &[Gone] = &[
+    // R4702000: a training lane's promotion gate, `promote`, and CI's replay of it.
+    Gone {
+        test: "r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate",
+        what: "a training lane's promotion gate (R4702000)",
+        absent: &["crates/tools/src/promote.rs"],
+        not_in: &[
+            ("crates/tools/src/main.rs", &["mod promote", "Promote("]),
+            (".github/workflows/ci.yml", &["training-gate", "jackioh promote"]),
+        ],
+        ..NOTHING
+    },
+    // R4702000: no `positions` or `stats from-selfplay`. `selfplay` stays: `classify` plays it (R1365000).
+    Gone {
+        test: "r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command",
+        what: "the `positions` command (R4702000)",
+        absent: &[
+            "crates/tools/src/positions.rs",
+            "crates/tools/src/selfplay_records.rs",
+        ],
+        not_in: &[(
+            "crates/tools/src/main.rs",
+            &["mod positions", "Positions(", "mod selfplay_records"],
+        )],
+        kept: &[("crates/tools/src/main.rs", "mod selfplay;")],
+        ..NOTHING
+    },
+    // R4702000: no feature extraction: the learned evaluation it fed is retired (R4159000).
+    Gone {
+        test: "r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features",
+        what: "the AI's feature extraction (R4702000)",
+        absent: &["crates/ai/src/features.rs"],
+        not_in: &[("crates/ai/src/lib.rs", &["mod features"])],
+        ..NOTHING
+    },
+    // R4702001: the unban lane's deck shaping and `stats fit-dealt`, which fitted its table.
+    Gone {
+        test: "r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone",
+        what: "the unban lane's deck shaping (R4702001)",
+        absent: &[concat!("crates/tools/src/dealt", "_fit.rs")],
+        unnamed: &[
+            ("crates/ai/src", 15, DEALT_SHAPING_NAMES),
+            ("crates/tools/src", 30, DEALT_SHAPING_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702003: the evaluation's two weight-0 terms and the read only they used.
+    Gone {
+        test: "r4702003_the_evaluations_zero_weight_terms_are_gone",
+        what: "a zero-weight term of the evaluation (R4702003)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[
+                concat!("enemy_face_down", "_per_cost"),
+                concat!("fatigue", "_draw:"),
+                concat!("fn shown", "_cost("),
+            ],
+        )],
+        ..NOTHING
+    },
+    // R4608000: the lone-win rule ships with no switch.
+    Gone {
+        test: "r4608000_the_lone_win_switch_is_gone",
+        what: "the lone-win switch (R4608000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R4515000: the reply's spread order of visible tries ships with no switch.
+    Gone {
+        test: "r4515000_the_spread_switch_is_gone",
+        what: "the spread switch (R4515000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("spread", "_activations"), concat!("spread", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R5027000: the reply's open lethal ships on with no switch.
+    Gone {
+        test: "r5027000_the_open_lethal_switch_is_gone",
+        what: "the open-lethal switch (R5027000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("open", "_lethal"), concat!("simulate_reply", "_with")],
+        )],
+        ..NOTHING
+    },
+    // R4159000: `crates/ai` has no build script, `learned` or `policy` module or weights file, and no source
+    // of the AI or the WebAssembly crates names what only they used.
+    Gone {
+        test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
+        what: "the retired network (R4159000)",
+        absent: &[
+            "crates/ai/build.rs",
+            "crates/ai/src/learned.rs",
+            "crates/ai/src/learned",
+            "crates/ai/src/policy.rs",
+            "crates/ai/src/policy",
+        ],
+        not_in: &[
+            ("crates/ai/Cargo.toml", &["[build-dependencies]", "build ="]),
+            ("crates/ai/src/lib.rs", &["mod learned", "mod policy"]),
+        ],
+        unnamed: &[
+            ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702002, R1085: the engine's verbs, reads and tables nothing reached, Keenus's old verb among them.
+    Gone {
+        test: "r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone",
+        what: "an item nothing reaches in the engine (R4702002)",
+        unnamed: &[(
+            "crates/engine/src",
+            100,
+            &[
+                "fn convert_healing(",
+                "fn lock_own_zone(",
+                "fn grant_keywords_random_unit(",
+                "fn swap_health(",
+                "fn swap_board(",
+                "fn steal_all(",
+                "fn shuffle_copies_of_self(",
+                "fn consume_modifier(",
+                "fn drop_delayed(",
+                "fn peek_work(",
+                "fn is_owed(",
+                "fn unpark_work(",
+                "fn enchantments_of_kind(",
+                "fn trigger_holders_for_event(",
+                "fn grade_name_of(",
+                "fn chaos_effect_by_name(",
+                "fn card_drills_of(",
+                "fn hand_leftmost(",
+                "fn hand_rightmost(",
+                "fn hand_neighbor(",
+                "fn is_rightmost_in_hand(",
+                "fn clone_state(",
+                "fn ky_test_script(",
+                "fn papaya_begin(",
+                "fn papaya_answered(",
+                "fn into_owned(",
+                concat!("const ", "PORTRAITS:"),
+                concat!("struct ", "PortraitEntry"),
+                concat!("type ", "VoiceEmoteId"),
+                concat!("const ", "PARAM_PLACEHOLDER"),
+            ],
+        )],
+        ..NOTHING
+    },
+];
+
+/// The ruling's proving test: its row of `GONE` finds nothing back.
+fn stays_gone(test: &str) {
+    let row = GONE
+        .iter()
+        .find(|row| row.test == test)
+        .unwrap_or_else(|| panic!("no GONE row {test}"));
+    let problems = gone_problems(&repo(), row);
+    assert!(problems.is_empty(), "{} is back: {problems:?}", row.what);
+}
+
 #[test]
 fn r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate() {
-    let root = repo();
-    assert!(
-        !root.join("crates/tools/src/promote.rs").exists(),
-        "crates/tools/src/promote.rs is back"
-    );
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    assert!(
-        !main.contains("mod promote") && !main.contains("Promote("),
-        "crates/tools/src/main.rs mounts `promote` again"
-    );
-    let ci = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect(".github/workflows/ci.yml");
-    assert!(
-        !ci.contains("training-gate") && !ci.contains("jackioh promote"),
-        "ci.yml replays a training lane's promotion again"
-    );
+    stays_gone("r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate");
 }
 
-/// R4702000: no `positions` command folds self-play logs into training rows (R1006003, R1006004,
-/// R1006006, R1171000, R3112002, R4070000), and no `stats from-selfplay` files them. `selfplay` stays:
-/// `classify` plays it on two builds (R1365000).
 #[test]
 fn r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command() {
-    let root = repo();
-    for gone in [
-        "crates/tools/src/positions.rs",
-        "crates/tools/src/selfplay_records.rs",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    for mounted in ["mod positions", "Positions(", "mod selfplay_records"] {
-        assert!(!main.contains(mounted), "crates/tools/src/main.rs: `{mounted}`");
-    }
-    assert!(
-        main.contains("mod selfplay;"),
-        "`selfplay` is gone, and `classify` plays it"
-    );
+    stays_gone("r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command");
 }
 
-/// R4702000: the AI extracts no features: the learned evaluation they fed is retired (R4159000), and
-/// `positions` was their last reader (R1006000, R1012004, R3112000).
 #[test]
 fn r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features() {
-    let root = repo();
-    assert!(
-        !root.join("crates/ai/src/features.rs").exists(),
-        "crates/ai/src/features.rs is back"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    assert!(
-        !lib.contains("mod features"),
-        "crates/ai/src/lib.rs: `mod features`"
-    );
+    stays_gone("r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features");
 }
 
-/// The sources of the AI (`crates/ai/src`) that name one of `names`, each as "path: `name`".
-fn ai_sources_naming(names: &[&str]) -> Vec<String> {
-    sources_naming("crates/ai/src", 15, names)
-}
-
-/// The sources under `dir`, more than `floor` of them, that name one of `names`, each as "path: `name`".
-fn sources_naming(dir: &str, floor: usize, names: &[&str]) -> Vec<String> {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join(dir), &mut files);
-    assert!(
-        files.len() > floor,
-        "{dir}: only {} source files found",
-        files.len()
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in names {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    found
-}
-
-/// R4702001: the retired unban lane's deck shaping is gone with the command that fitted its table: no
-/// source of the AI or of the tools names the table, its weight, its option or `stats fit-dealt`.
 #[test]
 fn r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone() {
-    let names = [
-        concat!("DEALT", "_Q"),
-        concat!("shaped", "_weight"),
-        concat!("UNBANNED", "_PREFER"),
-        concat!("DEAL_SHAPE", "_"),
-        concat!("pub shape", ": bool"),
-        concat!("Fit", "Dealt"),
-        concat!("fit", "-dealt"),
-        concat!("dealt", "_fit"),
-    ];
-    let mut found = ai_sources_naming(&names);
-    found.extend(sources_naming("crates/tools/src", 30, &names));
-    assert!(
-        found.is_empty(),
-        "the unban lane's deck shaping is back (R4702001): {found:?}"
-    );
-    assert!(
-        !repo().join(concat!("crates/tools/src/dealt", "_fit.rs")).exists(),
-        "crates/tools/src: the refit's file is back (R4702001)"
-    );
+    stays_gone("r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone");
 }
 
-/// R4702003: the evaluation's two terms that shipped at weight 0 are gone: no source of the AI names
-/// either weight or the read only they used.
 #[test]
 fn r4702003_the_evaluations_zero_weight_terms_are_gone() {
-    let found = ai_sources_naming(&[
-        concat!("enemy_face_down", "_per_cost"),
-        concat!("fatigue", "_draw:"),
-        concat!("fn shown", "_cost("),
-    ]);
-    assert!(
-        found.is_empty(),
-        "a zero-weight term of the evaluation is back (R4702003): {found:?}"
-    );
+    stays_gone("r4702003_the_evaluations_zero_weight_terms_are_gone");
 }
 
-/// R4608000: the lone-win rule ships with no switch (#5027): no source of the AI names one.
 #[test]
 fn r4608000_the_lone_win_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the lone-win switch is back (R4608000): {found:?}"
-    );
+    stays_gone("r4608000_the_lone_win_switch_is_gone");
 }
 
-/// R4515000: the spread order of the reply's visible tries ships with no switch (#5027).
 #[test]
 fn r4515000_the_spread_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("spread", "_activations"), concat!("spread", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the spread switch is back (R4515000): {found:?}"
-    );
+    stays_gone("r4515000_the_spread_switch_is_gone");
 }
 
-/// R5027000: the reply's open lethal ships on with no switch (#5027): no source of the AI names one.
 #[test]
 fn r5027000_the_open_lethal_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("open", "_lethal"), concat!("simulate_reply", "_with")]);
-    assert!(
-        found.is_empty(),
-        "the open-lethal switch is back (R5027000): {found:?}"
-    );
+    stays_gone("r5027000_the_open_lethal_switch_is_gone");
 }
 
-/// R4159000, R1010000, R1010001, R1011000, R1171001, R3112001: the AI compiles no network and no prior.
-/// `crates/ai` has no build script, no `learned` or `policy` module and no weights file, and no source of
-/// the AI or of the three WebAssembly crates names what only they used.
 #[test]
 fn r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior() {
-    let root = repo();
-    for gone in [
-        "crates/ai/build.rs",
-        "crates/ai/src/learned.rs",
-        "crates/ai/src/learned",
-        "crates/ai/src/policy.rs",
-        "crates/ai/src/policy",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let manifest = fs::read_to_string(root.join("crates/ai/Cargo.toml")).expect("crates/ai/Cargo.toml");
-    assert!(
-        !manifest.contains("[build-dependencies]") && !manifest.contains("build ="),
-        "crates/ai builds a script again"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    for module in ["mod learned", "mod policy"] {
-        assert!(!lib.contains(module), "crates/ai/src/lib.rs: `{module}`");
-    }
-    let mut files = Vec::new();
-    for dir in [
-        "crates/ai/src",
-        "crates/wasm/src",
-        "crates/wasm/c/src",
-        "crates/wasm/core/src",
-    ] {
-        sources(&root.join(dir), &mut files);
-    }
-    assert!(files.len() > 20, "only {} source files found", files.len());
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in RETIRED_NETWORK_NAMES {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    assert!(
-        found.is_empty(),
-        "the retired network is named again (R4159000): {found:?}"
+    stays_gone(
+        "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
     );
 }
 
-/// The crates among `jackioh-run` and `jackioh-shared` that the manifest's `[dev-dependencies]` do not
-/// name, on one line, with the `ts` feature (#4426).
+#[test]
+fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
+    stays_gone("r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone");
+}
+
+/// Every `GONE` row has its wrapper above and finds a planted copy of what it holds gone: a row whose scan
+/// broke would pass empty.
+#[test]
+fn every_gone_row_has_its_test_and_finds_what_is_back() {
+    let this = fs::read_to_string(repo().join("crates/tools/tests/acceptance.rs")).expect("acceptance.rs");
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-gone-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.clone();
+    let plant = |rel: &str, text: &str| {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().expect("a parent")).expect("a dir");
+        let old = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(&path, old + text + "\n").expect("planted");
+    };
+    let squeezed = this.split_whitespace().collect::<String>().replace(",)", ")");
+    for row in GONE {
+        let test = row.test;
+        let wrapper = format!("#[test]fn{test}(){{stays_gone(\"{test}\");}}");
+        assert!(
+            squeezed.contains(&wrapper),
+            "GONE row {test} has no test of its own"
+        );
+        let _ = fs::remove_dir_all(&root);
+        for rel in row.absent {
+            plant(rel, "");
+        }
+        for (rel, words) in row.not_in {
+            plant(rel, words[0]);
+        }
+        for (dir, floor, words) in row.unnamed {
+            for i in 0..=*floor {
+                plant(&format!("{dir}/filler{i}.rs"), "");
+            }
+            plant(&format!("{dir}/planted.rs"), words[0]);
+        }
+        for (rel, _) in row.kept {
+            plant(rel, "");
+        }
+        let problems = gone_problems(&root, row);
+        let planted = row.absent.len() + row.not_in.len() + row.unnamed.len() + row.kept.len();
+        assert_eq!(problems.len(), planted, "{test}: {problems:?}");
+    }
+}
+
 fn dev_dependencies_missing_ts(manifest: &str) -> Vec<&'static str> {
     let mut in_dev = false;
     let mut entries: Vec<&str> = Vec::new();
@@ -3735,8 +4477,6 @@ fn dev_dependencies_missing_ts(manifest: &str) -> Vec<&'static str> {
         .collect()
 }
 
-/// #4426: nothing but these dev-dependencies turns the run's and the shared logic's `ts` features on, so the
-/// `tools, wasm` group's test build is what writes their types for ci.yml's V20 step to hold.
 #[test]
 fn ts_the_generated_types_are_written_by_the_ci_test_build() {
     let path = repo().join("crates/wasm/core/Cargo.toml");
@@ -3749,8 +4489,6 @@ fn ts_the_generated_types_are_written_by_the_ci_test_build() {
     );
 }
 
-/// Whether the manifest's `[dev-dependencies]` turn `jackioh-wasm-core`'s `duos` feature on (#4542):
-/// without it no test build compiles the real Duos bodies.
 fn dev_dependency_missing_duos(manifest: &str) -> bool {
     let mut in_dev = false;
     for raw in manifest.lines() {
@@ -3770,8 +4508,7 @@ fn dev_dependency_missing_duos(manifest: &str) -> bool {
     true
 }
 
-/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on, so every
-/// test build compiles the real Duos bodies while the shipped modules keep their stubs.
+/// #4542: the C crate's dev-dependency turns `jackioh-wasm-core`'s `duos` feature on.
 #[test]
 fn duos_the_c_test_build_compiles_the_duos_bodies() {
     let path = repo().join("crates/wasm/c/Cargo.toml");
@@ -3829,73 +4566,6 @@ fn ts_the_dev_dependency_scan_finds_a_dropped_feature() {
     );
 }
 
-/// R4702002, R1085: the engine's verbs, reads and tables that no card, rule or other crate reached are
-/// gone, Keenus's old verb among them: no source of the engine defines one.
-#[test]
-fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join("crates/engine/src"), &mut files);
-    assert!(files.len() > 100, "only {} source files found", files.len());
-    let functions = [
-        "convert_healing",
-        "lock_own_zone",
-        "grant_keywords_random_unit",
-        "swap_health",
-        "swap_board",
-        "steal_all",
-        "shuffle_copies_of_self",
-        "consume_modifier",
-        "drop_delayed",
-        "peek_work",
-        "is_owed",
-        "unpark_work",
-        "enchantments_of_kind",
-        "trigger_holders_for_event",
-        "grade_name_of",
-        "chaos_effect_by_name",
-        "card_drills_of",
-        "hand_leftmost",
-        "hand_rightmost",
-        "hand_neighbor",
-        "is_rightmost_in_hand",
-        "clone_state",
-        "ky_test_script",
-        "papaya_begin",
-        "papaya_answered",
-        "into_owned",
-    ];
-    let mut gone: Vec<String> = functions.iter().map(|name| format!("fn {name}(")).collect();
-    gone.extend(
-        [
-            concat!("const ", "PORTRAITS:"),
-            concat!("struct ", "PortraitEntry"),
-            concat!("type ", "VoiceEmoteId"),
-            concat!("const ", "PARAM_PLACEHOLDER"),
-        ]
-        .map(String::from),
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in &gone {
-            if text.contains(name.as_str()) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    assert!(
-        found.is_empty(),
-        "an item nothing reaches is back in the engine (R4702002): {found:?}"
-    );
-}
-
-/// R5289000: a file of each kind `format_json.rs`'s `LAYOUTS` lays out a record per line, relative to
-/// the repository: each single file, and from each folder its first table by name (`versions.json`,
-/// a map of strings, reads the same in the two-space form).
 const RECORD_PER_LINE_FILES: &[&str] = &[
     "crates/cards/catalog.json",
     "crates/cards/chinese.json",
@@ -3907,7 +4577,6 @@ const RECORD_PER_LINE_FILES: &[&str] = &[
     "apps/web/src/audio/voice-manifest.json",
 ];
 
-/// R5289000: the folders of `LAYOUTS`, each `*.json` inside laid out a record per line.
 const RECORD_PER_LINE_FOLDERS: &[&str] = &[
     "crates/cards/patches/deltas",
     "crates/cards/patches/records",
@@ -3978,8 +4647,7 @@ fn r5289000_format_json_check_passes_on_the_tree_and_fails_on_a_two_space_copy()
 }
 
 /// Where the comment densities `report` counts break the ceilings: a unit above its ceiling, a unit
-/// with none and a ceiling of a unit that is gone. `report` holds `(comment bytes, total bytes)` and
-/// `ceilings` parts per million (rounded up, as `comments report --lower-ceilings` writes them).
+/// with none and a ceiling of a unit that is gone.
 fn density_excesses(report: &BTreeMap<String, (u64, u64)>, ceilings: &BTreeMap<String, u64>) -> Vec<String> {
     let mut out = Vec::new();
     for (unit, (comment, total)) in report {
@@ -4048,16 +4716,244 @@ fn comments_the_ratchet_fails_when_a_density_rises() {
     let above = density_excesses(&report((101, 1000)), &ceilings);
     assert_eq!(above.len(), 1, "{above:?}");
     assert!(above[0].contains("crates/a"), "{above:?}");
-    // A unit with no ceiling and a ceiling with no unit each fail.
     let both = BTreeMap::from([
         ("crates/a".to_string(), (1, 1000)),
         ("crates/b".to_string(), (0, 5)),
     ]);
     assert_eq!(density_excesses(&both, &ceilings).len(), 1);
     assert_eq!(density_excesses(&BTreeMap::new(), &ceilings).len(), 1);
-    // An empty unit holds at any ceiling, and no counts overflow.
     let empty = BTreeMap::from([("crates/a".to_string(), (0, 0))]);
     assert!(density_excesses(&empty, &ceilings).is_empty());
     let huge = BTreeMap::from([("crates/a".to_string(), (u64::MAX / 10, u64::MAX))]);
     assert!(density_excesses(&huge, &BTreeMap::from([("crates/a".to_string(), 100_000)])).is_empty());
+}
+
+const PASSWORD_SCAN_ROOT: &str = "crates/server/src";
+const PASSWORD_MACROS: &[&str] = &[
+    "info!",
+    "warn!",
+    "error!",
+    "debug!",
+    "trace!",
+    "event!",
+    "format!",
+    "panic!",
+    "println!",
+    "eprintln!",
+    "print!",
+    "eprint!",
+    "write!",
+    "writeln!",
+    "unreachable!",
+    "assert!",
+    "assert_eq!",
+    "anyhow!",
+    "bail!",
+];
+const PASSWORD_CALLS: &[&str] = &[".expect(", ".bind("];
+const PASSWORD: &str = "password";
+
+/// The text inside the bracket at byte `open` up to its match, string and char literals skipped.
+fn call_args(code: &str, open: usize) -> &str {
+    let bytes = code.as_bytes();
+    let (mut depth, mut i, mut in_string) = (0usize, open, false);
+    while i < bytes.len() {
+        match (in_string, bytes[i]) {
+            (true, b'\\') => i += 1,
+            (true, b'"') | (false, b'"') => in_string = !in_string,
+            (false, b'\'') if bytes.get(i + 2) == Some(&b'\'') => i += 2,
+            (false, b'\'') if bytes.get(i + 1) == Some(&b'\\') => i += 3,
+            (false, b'(' | b'[' | b'{') => depth += 1,
+            (false, b')' | b']' | b'}') => {
+                depth -= 1;
+                if depth == 0 {
+                    return &code[open + 1..i];
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    &code[(open + 1).min(code.len())..]
+}
+
+/// Whether `args` names `password` as code or as an inline `{password…}` format argument.
+fn names_password(args: &str) -> bool {
+    let chars: Vec<char> = args.chars().collect();
+    let (mut i, mut in_string) = (0, false);
+    while i < chars.len() {
+        let c = chars[i];
+        if in_string && c == '\\' {
+            i += 2;
+            continue;
+        }
+        if c == '"' {
+            in_string = !in_string;
+        } else if in_string && c == '{' {
+            if chars.get(i + 1) == Some(&'{') {
+                i += 2;
+                continue;
+            }
+            let name: String = chars[i + 1..].iter().take_while(|c| is_identifier(**c)).collect();
+            if name.eq_ignore_ascii_case(PASSWORD) {
+                return true;
+            }
+        } else if !in_string && is_identifier(c) && (i == 0 || !is_identifier(chars[i - 1])) {
+            let name: String = chars[i..].iter().take_while(|c| is_identifier(**c)).collect();
+            if name.eq_ignore_ascii_case(PASSWORD) {
+                return true;
+            }
+            i += name.chars().count();
+            continue;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The 1-based lines of each braced struct deriving `Debug` with a `password` field.
+fn derive_debug_structs_with_password(code: &str) -> Vec<usize> {
+    let lines: Vec<&str> = code.lines().collect();
+    let mut found = Vec::new();
+    let mut offset = 0;
+    for (index, line) in lines.iter().enumerate() {
+        let start = offset;
+        offset += line.len() + 1;
+        let trimmed = line.trim_start();
+        let item = trimmed
+            .strip_prefix("pub(crate) ")
+            .or_else(|| trimmed.strip_prefix("pub "))
+            .unwrap_or(trimmed);
+        if !item.starts_with("struct ") {
+            continue;
+        }
+        let derives_debug = lines[..index]
+            .iter()
+            .rev()
+            .take_while(|above| above.trim_start().starts_with("#["))
+            .any(|above| above.contains("derive(") && token_count(above, "Debug") > 0);
+        let rest = &code[start..];
+        let Some(open) = rest.find(['{', '(', ';']) else {
+            continue;
+        };
+        if derives_debug && rest[open..].starts_with('{') && names_password(call_args(rest, open)) {
+            found.push(index + 1);
+        }
+    }
+    found
+}
+
+/// The 1-based lines in `code` (comments and tests already cut) where a password may be copied (R5715000).
+fn password_leaks(code: &str) -> Vec<usize> {
+    let line_of = |at: usize| code[..at].matches('\n').count() + 1;
+    let mut found = derive_debug_structs_with_password(code);
+    let names = PASSWORD_MACROS.iter().chain(PASSWORD_CALLS);
+    for name in names {
+        for (at, _) in code.match_indices(name) {
+            if name.starts_with('.') || !code[..at].chars().next_back().is_some_and(is_identifier) {
+                let after = at + name.len() - usize::from(name.ends_with('('));
+                let Some(open) = code[after..]
+                    .find(|c: char| !c.is_whitespace())
+                    .map(|skip| after + skip)
+                else {
+                    continue;
+                };
+                if matches!(code.as_bytes()[open], b'(' | b'[' | b'{')
+                    && names_password(call_args(code, open))
+                {
+                    found.push(line_of(at));
+                }
+            }
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    found
+}
+
+/// `path:line` of every possible password copy in the server's source outside its tests.
+fn password_leak_sites(root: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(PASSWORD_SCAN_ROOT), &mut files);
+    let mut sites = Vec::new();
+    for file in files {
+        let text = fs::read_to_string(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+        let shown = file
+            .strip_prefix(root)
+            .unwrap_or(&file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        for line in password_leaks(&without_test_items(&without_line_comments(&text))) {
+            sites.push(format!("{shown}:{line}"));
+        }
+    }
+    sites.sort();
+    sites
+}
+
+#[test]
+fn r5715000_no_password_reaches_a_log_a_message_a_bind_or_a_debug_print() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join(PASSWORD_SCAN_ROOT), &mut files);
+    assert!(files.len() > 50, "the scan found only {} files", files.len());
+    let sites = password_leak_sites(&repo());
+    assert!(
+        sites.is_empty(),
+        "R5715000 (#5715): name no password in a log or message macro, an `.expect` or a `.bind`, and hand-write \
+         `Debug` (printing `<redacted>`) for a struct that holds one: {sites:#?}"
+    );
+}
+
+#[test]
+fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
+    for leak in [
+        "tracing::warn!(event = \"x\", password = %password);",
+        "tracing::info!(\"grant for {password}\");",
+        "tracing::error!(\"{password:?}\")",
+        "format!(\"{}\", Password)",
+        "panic!(\"bad {}\", self.password)",
+        "x.expect(&password)",
+        "sqlx::query(\"select ( from\").bind(&password)",
+        "warn!(\"a ) \\\" {}\", password)",
+        "#[derive(Clone, Debug)]\nstruct A {\n    password: String,\n}",
+        "#[derive(Debug)]\n#[serde(x)]\npub struct A {\n    password: String,\n}",
+    ] {
+        assert!(!password_leaks(leak).is_empty(), "missed: {leak}");
+    }
+    for clean in [
+        "tracing::warn!(event = \"auth.username_signin_rejected\");",
+        "format!(\"wrong password\")",
+        "format!(\"{{password}}\")",
+        ".bind(password_hash)",
+        "#[derive(Clone)]\nstruct A {\n    password: String,\n}",
+        "#[derive(Debug)]\nstruct A {\n    hash: String,\n}",
+        "#[derive(Debug)]\nstruct A(String);\nstruct B {\n    password: String,\n}",
+        "const AUTH_PASSWORD_MIN_LENGTH: usize = 12;",
+        "eprintln!(\"{}\", password_grant)",
+    ] {
+        assert!(password_leaks(clean).is_empty(), "flagged: {clean}");
+    }
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-passwords-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let server = root.join(PASSWORD_SCAN_ROOT);
+    fs::create_dir_all(&server).expect("the planted directory");
+    fs::write(
+        server.join("planted.rs"),
+        "// info!(password)\nfn grant(password: &str) {\n    tracing::info!(%password, \"grant\");\n}\n#[cfg(test)]\nmod tests {\n    fn t(password: &str) {\n        panic!(\"{password}\");\n    }\n}\n",
+    )
+    .expect("the planted file");
+    fs::write(
+        server.join("clean.rs"),
+        "fn grant(password: &str) -> usize {\n    password.len()\n}\n",
+    )
+    .expect("a clean file");
+    assert_eq!(
+        password_leak_sites(root),
+        [format!("{PASSWORD_SCAN_ROOT}/planted.rs:3")]
+    );
 }

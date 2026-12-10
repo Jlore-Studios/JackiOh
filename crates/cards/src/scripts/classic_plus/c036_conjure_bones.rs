@@ -1,8 +1,6 @@
-//! C+ #36 Conjure Bones (SPEC §8.7 row 36): (2) embiggen (4) Spell, Rare.
-//!   Base:    "Shuffle {count} Bone Storms into your deck. Embiggened (+2): {paidCount} instead."
-//!   Radiant: the same, the Bone Storms Radiant.
-//! The embiggen price is a play-time choice that lands on the instance (R81, `ctx.embiggened`);
-//! `shuffleInto` puts each fresh token at a random position and R80's cap turns the rest away.
+//! C+ #36 Conjure Bones (SPEC §8.7 row 36).
+//! The embiggen price is a play-time choice on the instance (R81, `ctx.embiggened`); `shuffleInto` puts
+//! each fresh token at a random position and R80's cap turns the rest away.
 
 use jackioh_engine::effects::shuffle_into;
 use jackioh_engine::prelude::*;
@@ -32,26 +30,19 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #36 Conjure Bones — SPEC §8.7 row 36, BUILD M9 Classic+ row C+ 36, R311, R97.
+// C+ #36 Conjure Bones (SPEC §8.7 row 36, R311, R97).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BONES: &str = "classicplus-036";
     const BONE_STORM: &str = "classicplus-036-1";
-    const FILLER: &str = "core-005"; // Stockpile: inert in a library.
-
-    use crate::scenario;
 
     fn bones_in(s: &Scenario, player: PlayerId) -> usize {
         s.pile(player, "library").into_iter().filter(|card| card.def_id == BONE_STORM).count()
     }
 
-    // Differs from Scenario::events_of: the events as JSON (`Vec<Value>`), not typed `GameEvent`s.
+    // Unlike Scenario::events_of: the events as JSON.
     fn events_of(s: &Scenario, kind: &str) -> Vec<Value> {
         s.events()
             .iter()

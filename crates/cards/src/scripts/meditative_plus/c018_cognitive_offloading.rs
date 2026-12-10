@@ -1,14 +1,8 @@
-//! M+ #18 Cognitive Offloading (SPEC §8.9 row 18; R58, R635, R1183002, R1183003): (1) Spell, Epic.
-//!
-//! Base:    "Cast on draw: Gain {mana} mana and draw {draw|card|cards}. The AI plays the rest of
-//!          your turn."
-//! Radiant: the same words; mana 3 and draw 2.
-//! Engine: Cast on draw (§2.4, `StaticFlags.cast_on_draw`; never dealt at setup, R635; the draw
-//! repeats once it is cast, R58): temporary mana (`gain_mana`, §2.3), a draw, then the autopilot
-//! (`autopilot`, R1183002): on its caster's own turn the engine plays the rest of that turn by the
-//! §10.7 scorer (`subsystems::autopilot`, R1183003), at most `AUTOPILOT_MAX_ACTIONS` actions, and
-//! ends it; drawn on the opponent's turn it gains and draws, and nothing more. Played from the hand
-//! (R58's cap, a copy) it does the same. Tunes: mana 1 ↑ (Radiant 3); draw 1 ↑ (Radiant 2).
+//! Meditative+ #18 Cognitive Offloading (SPEC §8.9 row 18, R58, R635, R1183002, R1183003).
+//! Cast on draw (§2.4, `StaticFlags.cast_on_draw`; never dealt at setup, R635; the draw repeats once cast,
+//! R58): temporary mana (`gain_mana`, §2.3), a draw, then `autopilot` (R1183002): on its caster's own turn
+//! the engine plays the rest of it by the §10.7 scorer (`subsystems::autopilot`, R1183003), at most
+//! `AUTOPILOT_MAX_ACTIONS` actions, and ends it; on the opponent's turn it only gains and draws.
 
 use jackioh_engine::prelude::*;
 
@@ -32,30 +26,21 @@ fn offloading() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces run the one script: only the declared mana and draw differ (1 and 1, Radiant 3 and 2).
     CardScripts {
         base: offloading(),
         radiant: offloading(),
     }
 }
 
-// M+ #18 Cognitive Offloading — SPEC §8.9 row 18, BUILD M11 row M+ 18 (R58, R635).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VOID: &str = "core-100";
     const TIMMY: &str = "core-011";
     const VANILLA: &str = "core-008";
     const PICKLE: &str = "classic-008";
-    const FILLER: &str = "core-005";
 
     fn on_top(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         scenario(json!({
@@ -76,11 +61,11 @@ mod tests {
             .any(|event| matches!(event, GameEvent::AutopilotEngaged { player: who, .. } if *who == player))
     }
 
-    mod mp18_cognitive_offloading {
+    mod base {
         use super::*;
 
         #[test]
-        fn drawn_on_your_turn_it_gains_1_mana_and_draws_1_and_the_draw_repeats() {
+        fn r635_drawn_on_your_turn_it_gains_1_mana_and_draws_1_and_the_draw_repeats() {
             let mut s = on_top("offload-mana", false, json!([]), json!([]));
             s.end_turn();
             let side = &s.state().players.p1;
@@ -96,8 +81,7 @@ mod tests {
         fn r1183002_then_the_engine_plays_the_rest_of_your_turn_and_ends_it() {
             let mut s = on_top("offload-turn", false, json!([TIMMY]), json!([VANILLA]));
             s.end_turn();
-            // Vanilla at the empty board's hero; Timmy's Rush
-            // reaches no hero the turn it lands (§6.1).
+            // Vanilla at the empty board's hero; Timmy's Rush reaches no hero the turn it lands (§6.1).
             assert!(
                 (1..=5).any(|lane| s.unit(P1, lane).is_some_and(|unit| unit.def_id == TIMMY)),
                 "Tempo Timmy was played"
@@ -133,9 +117,8 @@ mod tests {
         fn r1183002_the_seats_own_actions_are_refused_while_the_opponent_answers() {
             let mut s = on_top("offload-pickle", false, json!([PICKLE]), json!([]));
             s.end_turn();
-            // The autopilot cast Pickle on p1's turn: R1279000 defers p2's choice, so no
-            // prompt paused the AI turn — it finished the turn, and the choice opens on
-            // p2's turn instead.
+            // The autopilot cast Pickle on p1's turn: R1279000 defers p2's choice, so no prompt paused the
+            // AI turn; the choice opens on p2's turn.
             assert_eq!(s.state().active, P2);
             assert_eq!(s.state().players.p1.autopilot, None);
             let pending = s.state().pending.clone().expect("Pickle's choice is open");
@@ -273,14 +256,34 @@ mod tests {
             assert_eq!(side.hand.len(), 3, "two drawn and the turn's repeated draw");
         }
 
+    }
+
+    mod radiant {
+        use super::*;
+
         #[test]
-        fn the_radiant_face_gains_3_mana_and_draws_2() {
+        fn r1183002_the_radiant_face_gains_3_mana_and_draws_2() {
             let mut s = on_top("offload-radiant", true, json!([]), json!([]));
             s.end_turn();
             let side = &s.state().players.p1;
             assert_eq!(side.turn_log.unspent_at_end, Some(side.mana.max + 3));
             assert_eq!(def_ids(&side.hand), vec![VOID.to_string(); 3]);
             assert!(engaged(&s, P1));
+        }
+
+        #[test]
+        fn r1183002_radiant_then_the_engine_plays_the_rest_of_your_turn_and_ends_it() {
+            let mut s = on_top("offload-radiant-turn", true, json!([TIMMY]), json!([VANILLA]));
+            s.end_turn();
+            // Vanilla at the empty board's hero; Timmy's Rush reaches no hero the turn it lands (§6.1).
+            assert!(
+                (1..=5).any(|lane| s.unit(P1, lane).is_some_and(|unit| unit.def_id == TIMMY)),
+                "Tempo Timmy was played"
+            );
+            let swing = crate::card_def(VANILLA).base.attack.unwrap_or(0);
+            s.expect_health("p2", HERO_HEALTH - swing);
+            assert_eq!(s.state().active, P2, "the turn was ended");
+            assert_eq!(s.state().players.p1.autopilot, None, "the status ended with it");
         }
     }
 }

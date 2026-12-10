@@ -1,12 +1,7 @@
-//! M #92 Unan (SPEC §8.8 row 92): (3) Unit, Rare, 3/13 with Armor 2 → 6/26 with Armor 4 (Armor 3 →
-//! Armor 6 until issue #3837).
-//!
-//! Base:    "Armor 2\nAura: Lethal damage your hero or your other Units would take is redirected to this."
-//! Radiant: "Armor 4\nAura: Lethal damage your hero or your other Units would take is redirected to this."
-//! Engine: `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }`
-//! (ME-LETHALGUARD, R1204): §4.4 step 4a opens for Units too, so a fatal hit on a friendly ally
-//! goes to Unan through Unan's own Armor, each Unan catching a given hit once. Armor is catalog
-//! data; there is nothing else to run.
+//! M #92 Unan (SPEC §8.8 row 92, §4.4, R1204).
+//! `ReplacementDef { id: "92-lethal-guard", on: LethalHit, instead: redirect SelfCard }` (R1204): §4.4
+//! step 4a opens for Units too, so a fatal hit on a friendly ally goes to Unan through its own Armor,
+//! each Unan catching a given hit once.
 
 use jackioh_engine::prelude::*;
 
@@ -32,32 +27,24 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M #92 Unan — SPEC §8.8 row 92, BUILD M10 row M 92. The guard is proved in
-// `crates/engine/tests/rules/mb22.rs` (R1204); these tests prove the card's own faces carry it.
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const UNAN: &str = "meditative-092";
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
     const HEAVY: &str = "stand-in (4) 14/14 R42/42";
-    const FILLER: &str = "core-005";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
     const BASTION: &str = "classic-041"; // State of the Game: Indestructible
     const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: your hero loses 5 health
     const POISONOUS: &str = "classicplus-006"; // Wrong-House Attacker: Rush, Lifesteal, Poisonous
-    const SCARAB: &str = "core-007"; // Jewelosco Scarab
+    const SCARAB: &str = "core-007";
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: deal 1 damage to all Units
 
     fn redirects(s: &Scenario) -> usize {
@@ -122,7 +109,6 @@ mod tests {
             fn r1204_the_hero_is_guarded() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [UNAN] },
-                    // The Radiant face, which leaves the turn going.
                     "p2": { "hand": [{ "def": VITAL_KILL, "radiant": true }, FILLER], "field": [HEAVY] },
                 }));
                 s.end_turn();
@@ -252,14 +238,7 @@ mod tests {
                 s.expect_in_zone(&scarab, "field");
                 assert_eq!(s.card(scarab.as_str()).damage, 0, "the Scarab's hit went to Unan");
                 assert_eq!(s.card(VANILLA).damage, 1, "the 4/4 took its own");
-                let caught: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Redirected { from_id, .. } => Some(from_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let caught: Vec<String> = collect_events!(s.events(), GameEvent::Redirected { from_id, .. } => from_id.clone());
                 assert_eq!(caught, vec![scarab]);
             }
         }

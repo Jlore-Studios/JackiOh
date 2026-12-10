@@ -187,8 +187,21 @@ func fillInRaw(fill *pyjson.Object) *pyjson.Object {
 	return raw
 }
 
-func TestFillIn_TheCommittedFillIn(t *testing.T) {
-	pool := providers.Load(testsupport.Root)
+// No committed subscription fills in since #5779: Muse moved to GitHub's runners (`muse-1` to
+// `muse-4`), and a fill-in is the machine's alone. The tests' Muse (testsupport.MachineMuse) keeps
+// the shape the committed one had, which the harness still runs.
+func TestFillIn_TheCommittedSubscriptionsFillNoLanes(t *testing.T) {
+	committed := providers.Load(testsupport.Root)
+	for _, id := range []string{"gpt", "agy", "lite"} {
+		assertTrue(t, committed.FillerOf(id) == nil, id)
+	}
+	for _, p := range committed.Ordered() {
+		assertTrue(t, p.FillIn == nil, p.ID)
+	}
+}
+
+func TestFillIn_TheTestsMuseFillsGptsAndAgysLanes(t *testing.T) {
+	pool := providers.Parse(testsupport.RawProviders())
 	muse := pool.Get("muse")
 	assertEqual(t, []any{muse.RunsOn, muse.Lanes, *muse.FillIn},
 		[]any{"night-vm-muse", 4, providers.FillIn{RunsOn: fillInFill, Of: []string{"gpt", "agy"}}})

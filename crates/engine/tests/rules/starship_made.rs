@@ -1,9 +1,8 @@
-//! R3539000–R3539004 (issue #3539): the Starships a card makes, a launch price per Starship, a
-//! random launch, a whole-board exile and a Starship yard. Proved on `fixtures/starship_made.rs`.
+//! R3539000–R3539004 (issue #3539): card-made Starships, per-Starship launch prices, a random launch, a
+//! whole-board exile and a Starship yard, on `fixtures/starship_made.rs`.
 //!
-//! A hull on the field is always put there by `put`, a real arrival: a card the setup writes
-//! straight into a zone never starts its Dormant slumber or its Starship memory, so a 0/0 hull
-//! would die in the setup check as any 0/0 Unit does.
+//! Hulls arrive by `put`, a real arrival: one written straight into a zone starts no Dormant slumber or
+//! memory, so a 0/0 hull dies in the setup check like any 0/0 Unit.
 
 use jackioh_engine::effects::summon_starships;
 use jackioh_engine::subsystems::activate::abilities_of;
@@ -11,18 +10,17 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{put, sink_for, slot};
+use crate::rules::fixtures::harness::{put, put_at, sink_for, slot};
 use crate::rules::fixtures::starship::*;
 use crate::rules::fixtures::starship_made::*;
 
-/// p1's or p2's turn, its main phase, with the given hands and other field cards; both libraries
-/// hold plain cards to draw. Neither turn ends by itself, so a played spell leaves its caster in
-/// main phase.
+/// p1's or p2's main phase, the given hands and field cards, plain draws; no turn auto-ends, so a cast leaves
+/// its caster in main.
 fn board(active: &str, p1_hand: Value, p1_field: Value, p2_hand: Value, p2_field: Value) -> Scenario {
     board_with_backrow(active, p1_hand, p1_field, json!([]), p2_hand, p2_field)
 }
 
-/// `board`, with p1's backrow set as given.
+/// `board`, p1's backrow as given.
 fn board_with_backrow(
     active: &str,
     p1_hand: Value,
@@ -45,15 +43,9 @@ fn board_with_backrow(
     s
 }
 
-/// A hull arriving onto p1's lane, Dormant with its memory, as a play or summon would bring it.
+/// A hull arriving in p1's lane, Dormant with memory, as a play or summon brings it.
 fn moor(s: &mut Scenario, def_id: &str, lane: i32) -> String {
-    put(
-        s.state_mut(),
-        def_id,
-        slot(P1, Row::Units, lane),
-        Default::default(),
-    )
-    .id
+    put_at(s.state_mut(), def_id, slot(P1, Row::Units, lane)).id
 }
 
 /// `moor`, on the card's Radiant face.
@@ -86,7 +78,7 @@ fn piece_defs(card: &CardInstance) -> Vec<String> {
         .collect()
 }
 
-/// Applies one effect as `controller`'s, with no card behind it.
+/// One effect as `controller`'s, no card behind it.
 fn apply(s: &mut Scenario, effect: Effect, controller: PlayerId) {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
@@ -186,10 +178,9 @@ fn r3539001_made_starships_stand_backrow_middle_first_holding_their_pieces() {
     }
 }
 
-/// R1852000, R1852005, issue #3800 (fuzz seed 5912, S+ #155 The Far Vagabond then a Classic+ #35
-/// Rollback): a made Starship's fusions name each piece's definition to both seats, the public memory of
-/// a face-up fusion, after the Starship has gone back to its owner's hand and while a card of a piece's
-/// definition waits in that owner's library. The piece's own card was never in any pile.
+/// R1852000, R1852005, issue #3800 (fuzz seed 5912, S+ #155 The Far Vagabond then Classic+ #35 Rollback):
+/// back in hand, a made Starship's fusions still name each piece's definition to both seats (a face-up
+/// fusion's public memory), a card of it waiting in the library. The piece's own card was never in a pile.
 #[test]
 fn r1852000_a_made_starships_fusions_name_their_pieces_once_it_is_back_in_a_hand() {
     register_starship_made_fixtures();
@@ -241,7 +232,7 @@ fn r3539001_made_starships_never_repeat_until_every_blueprint_is_out() {
         P1,
     );
     assert_ne!(s.state().rng_cursor, cursor, "the picks draw");
-    // The summons land in backrow lanes 3, 2 and 4, in that order.
+    // Summons land in backrow lanes 3, 2, 4, in order.
     let holding = |s: &Scenario, lane: i32| -> Vec<String> {
         let id = s
             .backrow(P1, lane)
@@ -344,11 +335,11 @@ fn r3539002_launch_random_starship_launches_only_a_named_hull() {
     let mut s = board("p1", json!([voyage.id]), json!([]), json!([]), json!([]));
     let sealed_id = moor(&mut s, &sealed.id, 1);
     let hull_id = moor(&mut s, &hull.id, 2);
-    // A launched hull with no pieces would die at 0/0, awake and judged like any Unit (R3539003
-    // judges only Dormant cards): fuse a piece into the named hull first.
+    // A launched pieceless hull dies at 0/0, awake and judged as any Unit (R3539003 judges only Dormant
+    // cards): fuse a piece into it first.
     {
         let mut sink = sink_for(s.state_mut());
-        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false);
+        fuse_fresh_piece_into(&mut sink, &sealed_id, &cell_a.id, false, false);
     }
     s.play(voyage.id.as_str(), json!({}));
     assert!(
@@ -452,4 +443,62 @@ fn r3539004_the_yards_activate_is_refused_while_it_holds_no_piece() {
         |s| s.activate(id.as_str(), json!({ "ability": "yard" })),
         "that ability can't be activated now",
     );
+}
+
+/// R5344000 (FvH #24 drawing S #177 first): a summon's Starship takes every blueprint piece though the first
+/// made it Immutable; R23 refuses a later dead piece's Fuse.
+#[test]
+fn r5344000_a_made_starship_takes_a_second_piece_after_an_immutable_first() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    apply(
+        &mut s,
+        summon_starships(json_as(json!({
+            "blueprints": [{ "defId": sealed.id, "pieces": [cell_immutable.id, cell_a.id] }],
+            "count": 1,
+        }))),
+        P1,
+    );
+    let ship = ship_of(&s, P1);
+    assert_eq!(
+        piece_defs(&ship),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "both pieces, in order"
+    );
+    assert!(
+        is_immutable(s.state(), &ship),
+        "the Immutable piece made the hull Immutable"
+    );
+    {
+        let mut sink = sink_for(s.state_mut());
+        fuse_fresh_piece(&mut sink, P1, &cell_b.id);
+    }
+    assert_eq!(
+        piece_defs(s.card(&ship.id)),
+        vec![cell_immutable.id.clone(), cell_a.id.clone()],
+        "a dead piece's later Fuse is refused (R23)"
+    );
+}
+
+/// R5344000: a launch makes its hull too, so it holds every shipyard piece, an Immutable first included. The
+/// memory is set by hand: a shipyard with the Immutable first refuses later draws (R23).
+#[test]
+fn r5344000_a_launch_takes_back_every_piece_an_immutable_one_first_included() {
+    let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+    let id = moor(&mut s, &yard.id, 1);
+    let held = vec![cell_immutable.id.clone(), cell_a.id.clone()];
+    s.card_mut(id.as_str())
+        .starship
+        .get_or_insert_with(StarshipMemory::default)
+        .pieces = held
+        .iter()
+        .map(|def_id| StarshipPieceRecord {
+            def_id: def_id.clone(),
+            radiant: None,
+        })
+        .collect();
+    s.activate(id.as_str(), json!({ "ability": "yard" }));
+    let launched = launched_starship_of(s.state(), P1)
+        .cloned()
+        .expect("a fresh Starship launched");
+    assert_eq!(piece_defs(&launched), held, "every piece, oldest first");
 }

@@ -1643,7 +1643,7 @@ describe("R2725004 no version or augment wears Radiant's gold", () => {
     const along = (dark: string, light: string, level: number): string =>
       [1, 3, 5].map((at) => hex(((1 - level) * parseInt(dark.slice(at, at + 2), 16) + level * parseInt(light.slice(at, at + 2), 16)) / 255)).join("");
     // Their frames, rings and banners in cards.css: the palette's, no gold.
-    const partFour = rules(cardsCss).filter((rule) => /\[data-showcase=|\[data-version="version-out-of-frame"\]/.test(rule.selector));
+    const partFour = rules(cardsCss).filter((rule) => /\[data-set-look=|\[data-version="version-out-of-frame"\]/.test(rule.selector));
     expect(partFour.length).toBeGreaterThan(15);
     for (const rule of partFour) for (const color of colorsOf(rule.body)) expect(inRadiantGold(color), `${rule.selector}: #${color}`).toBe(false);
     // The filters' own colours, every family on both faces (Stinkyscape's and Training Grounds' tone maps name none

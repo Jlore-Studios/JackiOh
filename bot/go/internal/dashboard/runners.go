@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
@@ -48,6 +49,8 @@ var RunnerRows = 25
 // Workflows is what each workflow is for, by file. One added without a line here fails `bot
 // selftest` (test_dashboard.RunnersTests).
 var Workflows = map[string]string{
+	"bot-broke.yml": "after a bot-night run ends red, and hourly for any workflow GitHub could not start: " +
+		"one issue for a person, or a comment on it",
 	"bot-cache.yml":    "the night bot's Rust build cache, built from main for its jobs on GitHub's",
 	"bot-commands.yml": "the night bot's ears: commands, labels, reviews, CI results; its sweep",
 	"bot-night.yml": "the night bot: gate, plan, `work` (one item planned, built, checked, " +
@@ -55,10 +58,13 @@ var Workflows = map[string]string{
 	"bot-status.yml": "this issue's loop: rewrites it, sweeps, plans and starts night runs, " +
 		"delivers them",
 	"cf-spend.yml":    "daily: an issue once Cloudflare's usage spend is on course past its alert",
-	"ci-duration.yml": "after CI, an issue for any job over ten minutes",
+	"ci-finished.yml": "the one workflow a finished CI run starts for the bots' ears and CI's budget",
+	"ci-duration.yml": "after a queue build: an issue per job over ten minutes at its median, and for the full build's ceilings",
 	"ci.yml":          "CI: the five required checks on a pull request; everything on a push to main",
 	"claude-wake.yml": "starts each Claude account's 5-hour session every 4 hours from 06:00 " +
 		"Central",
+	"claude-3-cap.yml":       "on 2026-12-11: reverts claude-3's 50% cap, and itself, at 14:00 Central",
+	"comments.yml":           "the one workflow a comment starts: calls the four that answer a command in one",
 	"code-audit.yml":         "every three days: the code audit's issue for the night bot",
 	"cutover.yml":            "by hand: production's sign-in settings, email key, statistics logins and dev statistics",
 	"db-size.yml":            "twice a day: an issue once either Supabase database nears its plan's cap",
@@ -66,8 +72,10 @@ var Workflows = map[string]string{
 	"gather-production.yml":  "daily: each finished gather run into production's statistics, one batch a run",
 	"gather.yml":             "the newest version's dev games without a pause, filed into staging's statistics as they finish (GATHER_ON_PATCH)",
 	"hygiene-delete.yml":     "deletes the branches a person ticked in the hygiene issue",
-	"hygiene.yml":            "weekly: the hygiene issues for the night bot and Squishy",
+	"hygiene.yml":            "weekly: the hygiene issues for the bots, and the report for a person",
+	"issues.yml":             "the one workflow an issue's opening, label or assignment starts: calls the four that act on one",
 	"lock-conversations.yml": "locks every conversation to collaborators",
+	"owner-check.yml":        "daily: an issue once a guarded workflow's scheduled run is skipped here",
 	"mutants.yml":            "weekly: a shard of every area's mutation testing, each area's score in its summary",
 	"patches-ship.yml":       "ships the pending card-patch fragments after a merge",
 	"pr-title.yml":           "holds a pull request's title to the convention",
@@ -96,7 +104,7 @@ var HostedRoles = [][3]string{
 var BoxesNote = "The night box and the Muse box (a runner name ending `-b2`) are the bot's two AWS " +
 	"machines, 2 vCPUs and 8 GB each; each starts when one of its jobs queues and stops " +
 	"after 30 idle minutes. A lane past a subscription's first is `-2`, `-3` …. " +
-	"bot/machine/README.md has the rest."
+	"bot/archive/aws-machine/README.md has the rest."
 
 func Explanation(ctx *hctx.Context) string {
 	pool := ctx.Cfg.Pool
@@ -279,6 +287,54 @@ func ReadRunners(ctx *hctx.Context) *Found {
 		found.Gather = gather
 	})
 	return found
+}
+
+// GateTitle is how much of a run's title the runner gate's line shows.
+var GateTitle = 40
+
+// GateLine is the runner gate's budget (`cigate`, #6037, #6038) as the gate itself reads it
+// (`cigate.Read`: by workflow, each list to its end, every read conditional): how many jobs the runs
+// going hold of it, by which runs and how many each, and the dead runs it does not count; or that
+// the gate cannot see them and starts nothing, so a stuck budget and a blind gate both show here.
+func GateLine(ctx *hctx.Context) string {
+	going, read := cigate.Read(ctx)
+	if !read {
+		return "🚦 **The runner gate is blind**: " + cigate.Blind
+	}
+	name := func(run *pyjson.Object) string {
+		text := "run " + py.Str(run.Get("id"))
+		if title := py.OrStr(run.Get("display_title"), py.OrStr(run.Get("name"), "")); title != "" {
+			text += " " + Cell(title, GateTitle)
+		}
+		if url := py.OrStr(run.Get("html_url"), ""); url != "" {
+			text = "[" + text + "](" + url + ")"
+		}
+		what := []string{py.OrStr(run.Get("event"), "?")}
+		if branch := py.OrStr(run.Get("head_branch"), ""); branch != "" {
+			what = append(what, "`"+branch+"`")
+		}
+		if at := clock.ParseISOValue(run.Get("created_at")); !at.IsZero() {
+			what = append(what, clock.HumanDelta(ctx.Now().Sub(at)))
+		}
+		return text + " (" + strings.Join(what, ", ") + ")"
+	}
+	var held []string
+	for _, h := range going.Holding {
+		held = append(held, fmt.Sprintf("%s: %d", name(h.Run), h.Jobs))
+	}
+	line := fmt.Sprintf("🚦 **The runner gate: %d of %d job(s) budgeted**", going.Jobs, cigate.Budget)
+	if len(held) > 0 {
+		line += ", by " + strings.Join(held, ", ")
+	}
+	if len(going.Dead) > 0 {
+		var dead []string
+		for _, run := range going.Dead {
+			dead = append(dead, name(run))
+		}
+		line += fmt.Sprintf(" · 💀 not counted, queued with no job for %s or more (the gate cancels it): %s",
+			clock.HumanDelta(cigate.DeadAfter), strings.Join(dead, ", "))
+	}
+	return line
 }
 
 func isGather(run *pyjson.Object) bool {
@@ -607,7 +663,7 @@ type BoxSlot struct {
 }
 
 // BoxSlots is each AWS box as its slots, as register-runners.sh lays the runners out (its header,
-// bot/machine/README.md, The Muse box; #2069): the place `_where` names it, the subscription whose
+// bot/archive/aws-machine/README.md, The Muse box; #2069): the place `_where` names it, the subscription whose
 // lane each slot is, and those whose runners there take no slot of their own (none now), drawn
 // after the slots while they hold a job. A fill-in (`FillIn`) takes the slot of a subscription it
 // fills while that one has no job in it. A variable the tests replace.
@@ -921,6 +977,7 @@ func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = N
 	head = append(head, fmt.Sprintf("🟢 **%d %s busy**: ", len(busy), runnersWord)+
 		strings.Join(counts, ", ")+fmt.Sprintf(" · ⏳ **%d ", len(queued))+jobsWord+
 		" queued** for a runner · read at "+read,
+		"", GateLine(ctx),
 		"", fmt.Sprintf("<sub>Redrawn every %s from the runs going and queued and their jobs. "+
 			"%s</sub>", minutes(RunnersMinutes), explained), "")
 	items := nightItems(state)

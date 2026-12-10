@@ -1,10 +1,6 @@
-//! M+ #7 Life Mage (SPEC §8.9 row 7, BUILD M11 row M+ 7): (1) Unit, Human, Common, 1/2 → 2/4.
-//!   Base:    "Divine Shield\nAura: Your Spells have Lifesteal."
-//!   Radiant: "Divine Shield\nAura: Your Spells have Lifesteal, and healing your hero and Units is twice
-//!            as effective."
-//!
-//! Spell-wide Lifesteal aura (R1180002, spells_have_aura; R85).
-//! Radiant adds doublesHealing multiplier (R1180003, HEAL_MULTIPLIER).
+//! Meditative+ #7 Life Mage (SPEC §8.9 row 7, R1180002, R1180003, R85).
+//! Spell-wide Lifesteal aura (R1180002, spells_have_aura; R85). Radiant adds doublesHealing multiplier
+//! (R1180003, HEAL_MULTIPLIER).
 
 use jackioh_engine::prelude::*;
 
@@ -28,20 +24,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #7 Life Mage — SPEC §8.9 row 7, BUILD M11 row M+ 7 (R85).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
-    const STOCKPILE: &str = "core-005";
     const BOOK_OF_HEAL: &str = "classic-003";
-    const HIT_JOB: &str = "core-016";
     const ECHOES: &str = "core-040";
     const BIG: &str = "core-025";
     const FILLER: &str = "core-008";
@@ -93,14 +82,11 @@ mod tests {
     }
 
     fn heals_on(s: &Scenario, target_id: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => *amount)
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn divine_shield_takes_the_first_hit() {
@@ -168,22 +154,6 @@ mod tests {
     }
 
     #[test]
-    fn r1180002_radiant_a_traps_hit_heals_nothing() {
-        let mut s = game(
-            "m+007-radiant-trap",
-            json!({
-                "field": [{ "def": ID, "radiant": true }],
-                "backrow": [{ "def": TRAP, "faceUp": true }],
-                "health": 20,
-            }),
-            json!({}),
-        );
-        trap_hits_enemy_hero(&mut s, 3);
-        assert_eq!(health(&s, P2), 27);
-        assert_eq!(health(&s, P1), 20, "no Lifesteal heal to double");
-    }
-
-    #[test]
     fn r1180002_the_opponents_spells_heal_nothing() {
         let mut s = game(
             "m+007-theirs",
@@ -230,6 +200,45 @@ mod tests {
         );
         s.play(STOCKPILE, json!({}));
         assert_eq!(health(&s, P1), 22);
+    }
+
+    #[test]
+    fn no_tuned_numbers() {
+        assert!(crate::card_def(ID).params.is_none());
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn radiant_divine_shield_takes_the_first_hit() {
+        let mut s = game(
+            "m+007-radiant-shield",
+            json!({ "field": [{ "def": ID, "radiant": true }] }),
+            json!({ "hand": [TRUE_STRIKE, FILLER] }),
+        );
+        s.end_turn();
+        let mage = s.unit(P1, 1).expect("the mage");
+        s.play(TRUE_STRIKE, json!({ "targets": pick::instance(&mage) }));
+        assert_eq!(s.card(&mage.id).damage, 0);
+        s.expect_in_zone(mage.id.as_str(), "field");
+    }
+
+    #[test]
+    fn r1180002_radiant_a_traps_hit_heals_nothing() {
+        let mut s = game(
+            "m+007-radiant-trap",
+            json!({
+                "field": [{ "def": ID, "radiant": true }],
+                "backrow": [{ "def": TRAP, "faceUp": true }],
+                "health": 20,
+            }),
+            json!({}),
+        );
+        trap_hits_enemy_hero(&mut s, 3);
+        assert_eq!(health(&s, P2), 27);
+        assert_eq!(health(&s, P1), 20, "no Lifesteal heal to double");
     }
 
     #[test]
@@ -295,9 +304,5 @@ mod tests {
         s.play(STOCKPILE, json!({}));
         assert_eq!(health(&s, P2), 22);
     }
-
-    #[test]
-    fn no_tuned_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
     }
 }

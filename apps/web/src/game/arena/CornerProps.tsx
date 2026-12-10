@@ -3,7 +3,7 @@
 // nothing, logs nothing and never holds the game up (CLAUDE.md rule 7). The viewer's own half answers
 // taps; the opponent's half shows their mat's props still (R1834004), and only yours answer you.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
 
 import { getAudioEngine } from "../../audio/engine.ts";
 import { tapHaptic, type HapticMoment } from "../../haptics/haptics.ts";
@@ -50,26 +50,24 @@ const boxOf = (element: Element): Box => {
 function useFits(root: RefObject<HTMLDivElement | null>, mat: string): Readonly<Record<string, Fit>> {
   const [fits, setFits] = useState<Readonly<Record<string, Fit>>>({});
 
-  const measure = useCallback((): void => {
-    const layer = root.current;
-    if (layer === null) return;
-    const scope: ParentNode = layer.closest(".board") ?? document;
-    const obstacles = [...scope.querySelectorAll(CORNER_OBSTACLES)].map(boxOf);
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    const next: Record<string, Fit> = {};
-    for (const prop of layer.querySelectorAll<HTMLElement>(".corner-prop")) {
-      next[prop.dataset.prop ?? ""] = propFits(boxOf(prop), obstacles, viewport) ? "true" : "false";
-    }
-    setFits((previous) => {
-      const same = Object.keys(next).length === Object.keys(previous).length && Object.entries(next).every(([id, fit]) => previous[id] === fit);
-      return same ? previous : next;
-    });
-  }, [root]);
-
   useLayoutEffect(() => {
-    measure();
     const layer = root.current;
-    const board = layer?.closest(".board") ?? null;
+    if (layer === null) return undefined;
+    const measure = (): void => {
+      const scope: ParentNode = layer.closest(".board") ?? document;
+      const obstacles = [...scope.querySelectorAll(CORNER_OBSTACLES)].map(boxOf);
+      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      const next: Record<string, Fit> = {};
+      for (const prop of layer.querySelectorAll<HTMLElement>(".corner-prop")) {
+        next[prop.dataset.prop ?? ""] = propFits(boxOf(prop), obstacles, viewport) ? "true" : "false";
+      }
+      setFits((previous) => {
+        const same = Object.keys(next).length === Object.keys(previous).length && Object.entries(next).every(([id, fit]) => previous[id] === fit);
+        return same ? previous : next;
+      });
+    };
+    measure();
+    const board = layer.closest(".board");
     window.addEventListener("resize", measure);
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && board !== null) {
@@ -80,7 +78,7 @@ function useFits(root: RefObject<HTMLDivElement | null>, mat: string): Readonly<
       window.removeEventListener("resize", measure);
       observer?.disconnect();
     };
-  }, [measure, mat, root]);
+  }, [mat, root]);
 
   return fits;
 }
@@ -118,8 +116,8 @@ function YourProps({ mat, draining }: { mat: string; draining: boolean }): React
     );
   };
 
-  const press = (def: CornerPropDef): void => {
-    const { state, outcome } = tapCorner(corner.current, mat, def.id, performance.now(), arenaRandom);
+  const press = (def: CornerPropDef, now: number): void => {
+    const { state, outcome } = tapCorner(corner.current, mat, def.id, now, arenaRandom);
     corner.current = state;
     // Quiet while the animation queue drains: one soft cue, a still change, no buzz.
     const quiet = draining;
@@ -158,7 +156,7 @@ function YourProps({ mat, draining }: { mat: string; draining: boolean }): React
               pointer.current = event.pointerType;
             }}
             onClick={() => {
-              press(def);
+              press(def, performance.now());
             }}
           >
             <span key={now?.serial ?? 0} className="corner-prop__art" style={{ "--prop-pitch": String(def.pitch) } as CSSProperties}>

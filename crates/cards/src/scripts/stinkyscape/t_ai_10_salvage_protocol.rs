@@ -1,18 +1,12 @@
-//! S T-AI-10 Salvage Protocol (SPEC §7, §8.10 row T-AI-10; §2.4, §6.2, R482, R1852000, R1878000,
-//! R1881001): (1) Unit, AI, Token (no printed rarity), 1/2 → 2/4, Starship Piece, an AI generated token of
-//! the Stinkyscape set, built by S21.
-//!   Base:    "Starship Piece\nDeath: Add a random Starship Piece to your hand."
-//!   Radiant: "Starship Piece\nDeath: Add a random Radiant Starship Piece to your hand."
-//! Engine: Starship Piece is catalog data: its death also fuses a copy into its owner's Dormant Starship
-//!   (R1852000). Death (§6.2): one random card of `query::starship_pieces()` (R1878000, R1881001, T-AI-3's pool)
-//!   added to its controller's hand, a full hand burning it (§2.4). Radiant: added Radiant. Declares no
-//!   numbers (R482).
+//! S T-AI-10 Salvage Protocol (SPEC §7, §8.10 row T-AI-10; §2.4, §6.2, R482, R1852000, R1878000, R1881001).
+//! Starship Piece's death also fuses a copy into the Dormant Starship (R1852000). Death (§6.2): one random
+//! card of `query::starship_pieces()` (R1878000, R1881001, T-AI-3's pool) added to the hand, a full hand
+//! burning it (§2.4). Declares no numbers (R482).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-t-ai-10";
 
-/// "a random Starship Piece": one.
 const SALVAGED: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -36,18 +30,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S T-AI-10 Salvage Protocol — SPEC §8.10 row T-AI-10, BUILD M12 row S T-AI-10.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use jackioh_engine::config::HAND_CAP;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SALVAGE: &str = "stinkyscape-t-ai-10";
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     fn killed(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
@@ -84,6 +75,23 @@ mod tests {
             seen.insert(added[0].def_id.clone());
         }
         assert!(seen.len() > 1, "{seen:?}");
+    }
+
+    #[test]
+    fn r2250000_into_a_full_hand_the_piece_burns() {
+        let mut hand = vec![json!(HIT_JOB)];
+        hand.extend(vec![json!(FILLER); HAND_CAP as usize]);
+        let mut s = scenario(json!({
+            "seed": "salvage-full",
+            "p1": { "field": [SALVAGE], "hand": hand, "mana": 10 },
+        }));
+        let id = s.unit_at(P1, 1).id;
+        s.play(HIT_JOB, json!({ "targets": pick::id(&id) }));
+        assert!(salvaged(&s).is_empty(), "no piece in the hand");
+        let burned = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Burned { def_id, .. } if prints_piece(def_id))
+        });
+        assert!(burned, "the piece burns");
     }
 
     #[test]

@@ -13,16 +13,20 @@ import { loadSoundTables } from "../../audio/soundTablesLoader.ts";
 import { fakeAudioEngine } from "../../audio/test/fakeAudio.ts";
 import type { AudioEngine } from "../../audio/types.ts";
 import { locWords } from "./locWords.ts";
+import { complexityWords } from "./complexityWords.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
+import { faceModel } from "../model.ts";
 import { detailMetaLine } from "./CardDetail.tsx";
 import { CardDetail } from "./CardDetail.tsx";
 import { closeInspect } from "./index.ts";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
   INSPECT_GLOSSARY,
+  INSPECT_LONG,
 } from "./testids.ts";
 
 /** The meta line's separator, as the Surface spells it. */
@@ -101,24 +105,44 @@ describe("CardDetail (B29)", () => {
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveTextContent(`${metaOf(def)}${SEP}Felinor`);
   });
 
-  it("B29 E36 a card with no tags goes from its type straight to its lines of code, which end the line", () => {
+  it("B29 E36 a card with no tags goes from its type to its lines of code and its level, which end the line", () => {
     const def = defOf("core-019");
     expect(def.tags, "the fixture card is untagged").toEqual([]);
     expect(def.loc, "the fixture card's script is counted").toBeGreaterThan(0);
     render(<CardDetail def={def} onClose={() => undefined} />);
     const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
-    const line = `${metaOf(def)}${SEP}${locWords(def.loc ?? 0)}`;
+    const line = detailMetaLine(def, faceModel({ defId: def.id, def, radiant: false }).complexity);
+    expect(line).toContain(`${metaOf(def)}${SEP}${locWords(def.loc ?? 0)}`);
     expect(text).toContain(line);
     expect(text).not.toContain(`${line}${SEP}`);
+  });
+
+  it("R5558000 the meta line prints the card's complexity level after its lines of code", () => {
+    for (const [id, level] of [
+      ["core-008", "Simple"],
+      ["meditative-053", "Complicated"],
+    ] as const) {
+      const def = defOf(id);
+      expect(def.loc, `${id} has counted lines`).toBeGreaterThan(0);
+      const { unmount } = render(<CardDetail def={def} onClose={() => undefined} />);
+      const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
+      expect(text, id).toContain(`${locWords(def.loc ?? 0)}${SEP}${complexityWords(level)}`);
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveTextContent(complexityWords(level));
+      expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
+      unmount();
+    }
   });
 
   it("B29 a card whose script nobody counted ends its meta line at the type", () => {
     const { loc: _loc, ...uncounted } = defOf("core-019");
     render(<CardDetail def={uncounted} onClose={() => undefined} />);
-    const text = screen.getByTestId(INSPECT_DETAIL).textContent ?? "";
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    const text = detail.textContent ?? "";
     expect(text).toContain(metaOf(uncounted));
     expect(text).not.toContain(`${metaOf(uncounted)}${SEP}`);
     expect(text).not.toContain("lines of code");
+    // R5558000: with no lines of code there is no level either.
+    expect(within(detail).queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
   });
 
   it("E36 the meta line ends with the card's lines of code, every catalog card that has a count", () => {
@@ -336,5 +360,47 @@ describe("VoicePreview (R630)", () => {
     const lineless: CardDef = { ...defOf("core-008"), id: "x-no-voice" };
     render(<CardDetail def={lineless} onClose={() => undefined} />);
     expect(within(screen.getByTestId(INSPECT_DETAIL)).queryByTestId("voice-preview")).toBeNull();
+  });
+});
+
+describe("Long descriptions (R5693000)", () => {
+  /** `key`'s printed number on a face of `def`. */
+  function paramOf(def: CardDef, key: string, radiant: boolean): number {
+    const param = def.params?.find((candidate) => candidate.key === key);
+    if (param === undefined) throw new Error(`${def.id} declares no ${key}`);
+    return radiant ? param.radiant : param.base;
+  }
+
+  it("R5693000 Core #24 Efficiency Dividend's detail view shows its long description under its faces, its numbers its params'", () => {
+    const def = defOf("core-024");
+    render(<CardDetail def={def} onClose={() => undefined} />);
+    const long = screen.getByTestId(INSPECT_LONG);
+    expect(screen.getByRole("region", { name: "The rules in full" }), "a named panel").toBe(long);
+    expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
+
+    const base = long.querySelector(".inspect-long-line:not(.inspect-long-line--radiant)");
+    expect(base?.textContent).toContain(`deal ${paramOf(def, "damage", false)}X damage to a Unit`);
+    expect(base?.textContent).toContain(`heal any Unit or hero by ${paramOf(def, "heal", false)}X`);
+    const radiant = long.querySelector(".inspect-long-line--radiant");
+    expect(radiant?.textContent).toContain(`deal ${paramOf(def, "damage", true)}X damage to a Unit`);
+    expect(radiant?.textContent).toContain(`heal any Unit or hero by ${paramOf(def, "heal", true)}X`);
+    expect(radiant?.querySelector(".cf-mark"), "the Radiant line marks what the base line lacks").not.toBeNull();
+  });
+
+  it("R5693000 a long description stands above the glossary (Core #98 Heroic Power, whose terms keep their tips)", () => {
+    render(<CardDetail def={defOf("core-098")} onClose={() => undefined} />);
+    const long = screen.getByTestId(INSPECT_LONG);
+    expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
+    expect(precedes(long, screen.getByTestId(INSPECT_GLOSSARY)), "above the glossary").toBe(true);
+  });
+
+  it("R5693000 a card with no long description shows its detail view as before", () => {
+    const def = defOf("core-020");
+    expect(faceModel({ defId: def.id, def, radiant: false }).long).toBeUndefined();
+    expect(faceModel({ defId: def.id, def, radiant: true }).long).toBeUndefined();
+    render(<CardDetail def={def} onClose={() => undefined} />);
+    expect(screen.queryByTestId(INSPECT_LONG)).toBeNull();
+    const rules = screen.getByTestId(INSPECT_DETAIL).querySelector(".inspect-rules");
+    expect(rules?.nextElementSibling?.getAttribute("data-testid")).toBe(INSPECT_GLOSSARY);
   });
 });

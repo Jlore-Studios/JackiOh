@@ -1,26 +1,16 @@
-//! SPEC §8.12 S+ #154 Chaos Accelerator (Unit 3/6 → 6/12, Starship Piece, cost 3, 2 until issue #4440, Epic), a card
-//! of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            When launched, cast a random Call to Chaos"
-//!   Radiant: "Starship Piece
-//!            When launched, cast a random Radiant Call to Chaos"
-//!
-//! Starship Piece is a catalog keyword the engine plays: its death fuses a copy into its owner's Dormant
-//! Starship (R1852000), and "When launched" (`when_launched`, R1852003) runs only as part of that Starship,
-//! after its fused Cries; on the field it does nothing. R3552000: the launch casts one card drawn from every
-//! Call to Chaos of the shipped sets, tokens included (R380, R382, R1420), never this card (R387), through
-//! `castRandom`: the card is the Radiant face's Radiant, every choice of the cast is random so nothing
-//! pauses for a prompt, and it counts as a link of the Call to Chaos chain (R28).
+//! SPEC §8.12 S+ #154 Chaos Accelerator (R1420, R3535000, R3552000).
+//! Its death fuses a copy into the Dormant Starship (R1852000); `when_launched` (R1852003) runs only as part
+//! of that Starship, after its fused Cries. R3552000: casts one card from every shipped Call to Chaos, the cards
+//! of `query::call_to_chaos_editions` (R380, R1420, R3869001), never this card (R387), via `castRandom` (the Radiant face's Radiant; every
+//! choice random, so nothing prompts); it is a link of the Call to Chaos chain (R28).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-154";
 
-/// "Cast a random [Radiant] Call to Chaos": one cast.
 const CASTS: i32 = 1;
 
-/// R3552000: "When launched, cast a random [Radiant] Call to Chaos."
 fn accelerator(radiant: bool) -> Script {
     Script {
         triggers: vec![when_launched("chaos-accelerator", move |_ctx, _event| {
@@ -43,27 +33,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #154 Chaos Accelerator — SPEC §8.12 row 154 (R3552000; R28, R380, R382, R387, R1852000, R1852003).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    /// A Piece's own launch: the cards cast from it, in order, as (instance id, def id).
     fn casts(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, def_id, .. } => Some((instance_id.clone(), def_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::CardPlayed { instance_id, def_id, .. } => (instance_id.clone(), def_id.clone()))
     }
 
-    /// Launches a Starship built of the Accelerator on `seed`.
     fn launched(seed: &str, radiant: bool) -> (Scenario, Vec<(String, String)>) {
         let (mut s, ship) = built_starship(
             seed,
@@ -77,13 +55,35 @@ mod tests {
         (s, made)
     }
 
-    /// The Call to Chaos pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::call_to_chaos_editions())
             .into_iter()
             .map(|def| def.id.clone())
             .collect()
+    }
+
+    /// The launch's first cast is p1's, the Starship's controller, on both faces.
+    #[test]
+    fn r3552000_the_launch_casts_its_card_as_p1() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for i in 0..3 {
+                let (mut s, ship) = built_starship(
+                    &format!("r3552000-player-{radiant}-{i}"),
+                    json!([{ "def": ID, "lane": 1, "radiant": radiant }]),
+                    json!({}),
+                    json!({}),
+                );
+                let from = s.events().len();
+                launch_starship(&mut s, &ship);
+                let players = collect_events!(
+                    &s.events()[from..],
+                    GameEvent::CardPlayed { player, .. } => *player
+                );
+                assert_eq!(players.first(), Some(&P1), "radiant {radiant}, seed {i}");
+            }
+        }
     }
 
     mod base {

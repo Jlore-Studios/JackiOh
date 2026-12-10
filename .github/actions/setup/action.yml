@@ -19,6 +19,10 @@ inputs:
     description: "true: Rust from rust-toolchain.toml (rustfmt, clippy, the wasm32 target) and Swatinem/rust-cache"
     required: false
     default: "true"
+  rust-cache:
+    description: "false: the toolchain alone, without Swatinem/rust-cache, for a job that compiles nothing of the workspace (ci.yml's `rust (test …)` jobs run binaries a build job compiled, #6040), so it neither restores the cache nor saves one"
+    required: false
+    default: "true"
   cache-key:
     description: "A name for this job's Rust cache (no commas): a matrix whose entries build different crates gives each its own, or they share the job's one cache entry and only the first to finish writes it"
     required: false
@@ -26,7 +30,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       if: ${{ inputs.node == 'true' }}
     - uses: actions/setup-node@v4
       if: ${{ inputs.node == 'true' }}
@@ -40,7 +44,7 @@ runs:
 
     # The version rust-toolchain.toml pins (docs/v0.3.0/SURFACE.md §2), with the components and target
     # it lists, so rustup never installs anything mid-build.
-    - uses: dtolnay/rust-toolchain@1.97.0
+    - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
       if: ${{ inputs.rust == 'true' }}
       with:
         components: rustfmt, clippy
@@ -60,8 +64,8 @@ runs:
         done
         rustup toolchain list
     # .cache/bin holds the wasm-bindgen CLI scripts/build-wasm.sh downloads.
-    - uses: Swatinem/rust-cache@v2
-      if: ${{ inputs.rust == 'true' }}
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      if: ${{ inputs.rust == 'true' && inputs.rust-cache == 'true' }}
       with:
         cache-directories: .cache/bin
         key: ${{ inputs.cache-key }}

@@ -1,11 +1,9 @@
-//! R667: the warning a hand card carries when playing it now would only get it countered (Classic #87
-//! Plague Chalice). `view_for` sets `counteredOnPlay` from this on the viewer's own hand cards, and the
-//! client draws it and decides nothing (CLAUDE.md rule 7).
+//! R667: a hand card's warning that playing it now gets it countered (Classic #87); `view_for` sets
+//! `counteredOnPlay`, the client only draws it (CLAUDE.md rule 7).
 //!
-//! It asks the field cards that would answer the play's `cardAnnounced` through their `wouldCounter`
-//! hook, the predicate their own counter trigger asks, so the warning and the counter are one rule.
-//! Only a counter the viewer may read counts (R33, R97). A card is flagged only when every price it
-//! could be played at now (R65) would be countered; whether the mana is there does not matter.
+//! It asks the field's `wouldCounter` hooks, the predicate the counter trigger asks, so the two are one rule.
+//! Only readable counters count (R33, R97), and only when every price it could be played at now (R65) is
+//! countered.
 
 use indexmap::IndexSet;
 
@@ -16,10 +14,8 @@ use crate::state::{CardInstance, GameState};
 use crate::triggers::{TriggerHolder, TriggerZone, field_holders_where, triggers_on_event};
 use crate::wire::{GameEventType, PlayerId};
 
-/// The cards on the field whose counter trigger would answer a play's announce, as `player` may read them.
-///
-/// Only a field holder can pass, and only one whose script has `wouldCounter`, so only those are built
-/// (`field_holders_where`): a view asks this for every hand card it shows.
+/// The readable field cards whose counter would answer a play's announce; only `wouldCounter` holders are
+/// built, as a view asks per hand card.
 fn readable_counters(state: &GameState, player: PlayerId) -> Vec<TriggerHolder> {
     field_holders_where(state, |card| {
         crate::scripts::script_of(state, card).would_counter.is_some()
@@ -35,8 +31,7 @@ fn readable_counters(state: &GameState, player: PlayerId) -> Vec<TriggerHolder> 
     .collect()
 }
 
-/// R667: the ids of `player`'s hand cards that every price they could be played at now would see
-/// countered, by a card on the field `player` may read. Empty when no such card is on the field.
+/// R667: `player`'s hand cards countered at every price now, by a field card `player` may read.
 pub fn countered_hand_cards(state: &GameState, player: PlayerId) -> IndexSet<String> {
     let counters = readable_counters(state, player);
     if counters.is_empty() {

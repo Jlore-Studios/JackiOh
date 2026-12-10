@@ -1,19 +1,14 @@
-//! C+ #32 Otherworldly Removal (SPEC §8.7 row 32; §2.4, §7, R4, R11). (3) Spell, Epic ((2) through
-//! v0.5.2).
-//!   Base:    "Add an Execute, a Brawl and a Blade Storm to your hand."
-//!   Radiant: "Add a Radiant Execute, a Radiant Brawl and a Radiant Blade Storm to your hand."
-//!
-//! The three Spell tokens C+ #32.1 to #32.3, created in that order and added to the caster's hand
-//! through §2.4's pipeline, so a full hand burns what doesn't fit (R4). They are Spell tokens: each
-//! lives in hand like a real card and goes to the graveyard once played (R11). The opponent sees three
-//! cards added and never which (R97).
+//! C+ #32 Otherworldly Removal (SPEC §8.7 row 32; §2.4, §7, R4, R11).
+//! The three Spell tokens C+ #32.1 to #32.3, created in that order and added through §2.4's pipeline,
+//! so a full hand burns what doesn't fit (R4); each goes to the graveyard once played (R11). The
+//! opponent sees three cards added, never which (R97).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-032";
 
-/// §8.7 C+ #32: Execute, Brawl, Blade Storm — the order they are added in.
+/// §8.7 C+ #32: the order they are added in.
 const TOKENS: [&str; 3] = ["classicplus-032-1", "classicplus-032-2", "classicplus-032-3"];
 
 fn otherworldly_removal(radiant: bool) -> Script {
@@ -41,33 +36,18 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #32 Otherworldly Removal — SPEC §8.7 row 32, BUILD M9 Classic+ row C+ 32.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const REMOVAL: &str = "classicplus-032";
     const EXECUTE: &str = "classicplus-032-1";
     const BRAWL: &str = "classicplus-032-2";
     const STORM: &str = "classicplus-032-3";
-    const FILLER: &str = "core-005";
     const HIDDEN: &str = "hidden";
 
-    /// Each `addedToHand` event's `(defId, instanceId)`.
     fn added(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { def_id, instance_id, .. } => Some((def_id.clone(), instance_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::AddedToHand { def_id, instance_id, .. } => (def_id.clone(), instance_id.clone()))
     }
 
     fn added_defs(events: &[GameEvent]) -> Vec<String> {

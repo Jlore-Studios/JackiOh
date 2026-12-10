@@ -33,6 +33,8 @@ import {
 } from "../net/session.ts";
 import { at } from "../test/stubServer.ts";
 import LoginRoute from "./login.tsx";
+import { flushMicrotasks } from "../test/flush.ts";
+import { base64url } from "../test/lookups.ts";
 
 const URL_ = "https://project.supabase.co";
 const KEY = "sb_publishable_test";
@@ -48,10 +50,6 @@ const PROVIDER_DESCRIPTION = "PROVIDER-DESCRIPTION-91c2 Email link is invalid or
 const PROVIDER_MSG = "PROVIDER-MSG-91c2";
 
 // links: unsigned three-part JWTs with a base64url JSON payload
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
 
 function jwt(payload: Record<string, unknown>): string {
   return [
@@ -234,12 +232,6 @@ function toSignUp(): void {
 
 function bodyText(): string {
   return document.body.textContent ?? "";
-}
-
-async function flushMicrotasks(): Promise<void> {
-  await act(async () => {
-    for (let tick = 0; tick < 50; tick += 1) await Promise.resolve();
-  });
 }
 
 beforeEach(() => {

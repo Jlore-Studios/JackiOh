@@ -1,5 +1,5 @@
 // R3572001: the held Stinkyscape+ set's own art (#3572, stinkyscapeplus.ts). Every entry of the set is routed to it;
-// the ten Terminus Starships and the five Automa-ζ draw a subject of their own, every other card Stinkyscape's painter
+// the twenty Terminus Starships and the five Automa-ζ draw a subject of their own, every other card Stinkyscape's painter
 // under the Mindustrial overlay; each picture draws at least 60 shapes and stays under the ceiling; both faces share
 // their geometry; no base face of the set's own parts paints in Radiant's gold window; and no other set's card reaches
 // any of it. Its Legendaries and Mythics draw scenes first (stinkyscapePlusScenes.test.ts).
@@ -30,6 +30,7 @@ import {
 } from "./stinkyscapeplus.ts";
 import { artMotionFor } from "./motion.ts";
 import { stinkyscapePlusArtUri } from "./svg.ts";
+import { hsl } from "../../test/color.ts";
 
 afterEach(cleanup);
 
@@ -45,20 +46,6 @@ function byId(id: string): CardDef {
   const found = CATALOG[id];
   if (found === undefined) throw new Error(`the catalog has no ${id}`);
   return found;
-}
-
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1. */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
 }
 
 function inRadiantGold(hex: string): boolean {
@@ -84,15 +71,15 @@ describe("R3572001: the Stinkyscape+ set draws its own art", () => {
     const drawn = stinkySubject(swarmer.id, subjectName(swarmer.id, swarmer.name), swarmer.tags, swarmer.type);
     expect(drawn.family).toBe(stinkySubject(tsunami.id, tsunami.name, tsunami.tags, tsunami.type).family);
     expect(drawn.family).not.toBe("swarm");
-    expect(stinkySubject(swarmer.id, swarmer.name, swarmer.tags, swarmer.type).family).toBe("swarm");
-    // Its picture is the painter's under Tsunami's name, which its own name's swarm does not draw.
+    expect(stinkySubject(swarmer.id, swarmer.name, swarmer.tags, swarmer.type).family).not.toBe("swarm");
+    // Its picture is the painter's under Tsunami's name, which its own name draws too, no swarm (R6216006).
     const painted = stinkyscapeSvg(swarmer.id, tsunami.name, swarmer.tags, swarmer.type, false);
-    expect(stinkyscapeSvg(swarmer.id, swarmer.name, swarmer.tags, swarmer.type, false)).not.toBe(painted);
+    expect(stinkyscapeSvg(swarmer.id, swarmer.name, swarmer.tags, swarmer.type, false)).toBe(painted);
   });
 
   it("R3572001 every entry of the set is routed to its art, and no other set's card is", () => {
-    // 204 until #4440 added S+ #4.1 Profe Yates Prime.
-    expect(SET).toHaveLength(205);
+    // 204 until #4440 added S+ #4.1 Profe Yates Prime, 205 until #6216 added ten Terminus Starships (R6216004).
+    expect(SET).toHaveLength(215);
     expect(SET.every((card) => card.id.startsWith(STINKYSCAPE_PLUS_PREFIX))).toBe(true);
     expect(SET.every((card) => isStinkyscapePlusArt(card.id))).toBe(true);
     expect(OTHERS.some((card) => isStinkyscapePlusArt(card.id))).toBe(false);
@@ -101,17 +88,18 @@ describe("R3572001: the Stinkyscape+ set draws its own art", () => {
     expect(isStinkyscapePlusArt("stinkyscapeplus-001")).toBe(true);
   });
 
-  it("R3572001 the two tables are the catalog's ten Terminus Starships and five Automa-ζ, each its own look", () => {
+  it("R3572001 R6216004 the two tables are the catalog's twenty Terminus Starships and five Automa-ζ, each its own look", () => {
     expect(Object.keys(TERMINUS_SHIPS).sort()).toEqual(SHIPS.map((card) => card.id).sort());
-    expect(SHIPS).toHaveLength(10);
+    expect(SHIPS).toHaveLength(20);
     expect(SHIPS.every((card) => card.id.startsWith("stinkyscapeplus-t-terminus-starship-") && card.type === "Unit" && card.token)).toBe(true);
     expect(Object.keys(AUTOMA_ZETA).sort()).toEqual(ZETAS.map((card) => card.id).sort());
     expect(ZETAS).toHaveLength(5);
     expect(ZETAS.every((card) => card.tags.includes("Mindustrial") && card.type === "Unit")).toBe(true);
     // A ship is a hull in a livery no other ship wears; the Automa grow each rung bigger and better armed.
     const looks = Object.values(TERMINUS_SHIPS).map((ship) => JSON.stringify([ship.hull, ship.livery]));
-    expect(new Set(looks).size).toBe(10);
-    expect(new Set(Object.values(TERMINUS_SHIPS).map((ship) => ship.hull)).size).toBe(10);
+    expect(new Set(looks).size).toBe(20);
+    // R6216004: the ten #6216 added take the six hull designs no ship wore, the other four a second livery.
+    expect(new Set(Object.values(TERMINUS_SHIPS).map((ship) => ship.hull)).size).toBe(16);
     const rungs = ZETAS.map((card) => AUTOMA_ZETA[card.id]).sort((a, b) => (a?.scale ?? 0) - (b?.scale ?? 0));
     const byCost = [...ZETAS].sort((a, b) => Number(a.cost) - Number(b.cost)).map((card) => AUTOMA_ZETA[card.id]);
     expect(rungs).toEqual(byCost);
@@ -216,7 +204,7 @@ describe("R3572001: the Mindustrial overlay", () => {
   });
 
   it("R3572001 every card but a ship and a fusion draws the painter's picture under the overlay, none when it draws the subject alone", () => {
-    expect(PLAIN).toHaveLength(205 - 15);
+    expect(PLAIN).toHaveLength(215 - 25);
     for (const card of PLAIN) {
       for (const radiant of [false, true]) {
         const whole = stinkyscapePlusSvg(card.id, card.name, card.tags, card.type, radiant);

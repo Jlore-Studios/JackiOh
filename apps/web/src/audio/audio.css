@@ -116,6 +116,14 @@
   font: inherit;
 }
 
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the picker is `font: inherit` of the panel
+   it is mounted in (the settings sheet's 14 px), so a touch screen reads --type-lg. */
+@media (pointer: coarse), (max-width: 600px) {
+  .audio-controls__row select {
+    font-size: var(--type-lg);
+  }
+}
+
 .audio-controls__value {
   text-align: right;
   font-variant-numeric: tabular-nums;

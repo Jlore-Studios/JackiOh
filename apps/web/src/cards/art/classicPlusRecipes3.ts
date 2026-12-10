@@ -969,7 +969,7 @@ const BOOK_OF_NERF: SceneRecipe = {
   },
 };
 
-/** Call to Chaos (Classic+ Edition) (Classic+ #73, Legendary): a hooded gambler yanks the lever of a towering stone wheel of fortune that spews fruit, books, a fist, lightning and cards. */
+/** Call to Chaos (Classic Edition) (Classic+ #73, Legendary): a hooded gambler yanks the lever of a towering stone wheel of fortune that spews fruit, books, a fist, lightning and cards. */
 const CALL_TO_CHAOS: SceneRecipe = {
   family: "classic",
   sky: ["slate-900", "violet-700"],

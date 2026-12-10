@@ -1,4 +1,4 @@
-<!-- version: 8 -->
+<!-- version: 11 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -29,43 +29,18 @@ $area
 - **New**: none of the open or recently closed issues below already covers it, and it is none of
   the suggestions that came to nothing (below) under another name: those were rejected, closed
   unbuilt, or turned out to be work the bot could not do, and they are never offered again.
-- **Not accessibility**: the maintainer has asked for no accessibility suggestions (#4384), so
-  propose none about screen readers, ARIA, axe or other accessibility audits, keyboard-only reach,
-  focus handling, colour contrast or colour-blind modes, or reduced motion, whatever its class.
+- **Not accessibility**: see the rejections below (#4384).
 
-## What gets rejected
+You run on compute nothing else would use, and a judge reads each suggestion after you, approving it
+unless it is wrong, already in flight, or not the bot's call (#5846). So offer every sound improvement
+you find, small ones included, and don't hold one back because it is modest. Check the file and line
+your case rests on before you offer it.
 
-The maintainers approve most suggestions, but they reject these, whatever the class. Don't offer
-one unless it has the evidence that answers the objection:
+$rubric
 
-- **Guarding against something that hasn't happened**: a new fuzz wave, regression corpus,
-  invariant harness or check with no bug, failing seed or incident it would have caught, or a check
-  over a list that is empty today. They add these the first time such a bug gets past the tests
-  they have.
-- **A speed-up nobody measured**: fewer queries, a smaller bundle, lazy loading or caching, with no
-  measurement of a cost a player or the maintainer feels at the game's current size, in exchange
-  for rewriting code whose order or behaviour has to stay exactly as it is.
-- **A report nothing acts on**: telemetry, counters or totals that change no decision, or an output
-  no tool or notebook reads yet. Wins, and what players see, are the measures that matter.
-- **Upkeep for every future change**: a check, lint or rule that every later card, spec or test
-  has to satisfy, costing more over time than the mistakes it would catch.
-- **A design or roadmap call**: a new mode, an economy or reward change, how decks are dealt, a
-  card's rules or a nice-to-have feature nobody asked for. Propose these only when the spec or an
-  issue already asks for them.
-- **Polish only the maintainer sees**: a cosmetic fix in an analysis notebook or the admin
-  dashboard.
-- **Undoing a decision made on purpose**: a test moved to the daily run, a check kept report-only,
-  unless you name the decision and what has changed since.
-- **Overlap**: one that an open suggestion or issue mostly covers already.
-
-A guard or a speed-up clears the bar with evidence. For a guard, that means the same class of bug
-fixed more than once lately, a rule change that just made many code paths newly reachable, a bug of
-its kind that just shipped where no check could see it, or code no check compiles at all. For a
-speed-up, it means a cost measured on a hot path or a CI job, or an optimisation that never worked as
-written. Put that evidence in the issue's **Why**, with its file and line. A small fix to a bug
-players hit in normal use needs no more than the bug.
-
-The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more.
+The reasons people gave for the suggestions that came to nothing (below, after "Why:") say more; the
+judges before #5846 rejected far more than the maintainers want, so weigh a person's reason over a
+judge's.
 
 ## How to survey
 
@@ -80,17 +55,30 @@ you read stays in your context and is read again on each turn after. So:
   and line numbers. Never one a file, and never one that reads what you have already read.
 - Run no workspace-wide test suite or build. A measurement a suggestion needs comes from one
   targeted command, or from a file or an issue that already holds it.
-- Stop as soon as you have your best few ideas. Fewer, better suggestions beat $count weak ones;
-  zero is a fine answer. A judge on your model argues against each one next, reading its claims
-  against the code, so a claim you could not point at only gets it left to a person.
+- Stop as soon as you have your best few ideas. Fewer, better suggestions beat $count weak ones,
+  but a sound small one is not weak; zero is a fine answer when you found none. A judge on your
+  model reads each one's claims against the code next, so a claim you could not point at gets it
+  rejected.
 
 ## Issues that already exist
 
 $existing
 
+## Parts worth building alone
+
+When the judge rejected a suggestion but named a part of it worth building alone, that part is
+below, after the suggestion it came from. Offer these first, before ideas of your own: for each,
+check it is still true on `main` and that no open issue or pull request already does it, and if so,
+suggest that part alone, with `"salvages": N` (the number of the suggestion it came from) in its
+entry, so the judge reads it as the part it named and not as the rejected suggestion argued again.
+Each is offered until one suggestion takes it up, so skip one no longer true.
+
+$salvage
+
 ## Suggestions that came to nothing
 
-Never suggest one of these again, nor the same idea reworded.
+Never suggest one of these again, nor the same idea reworded. A part listed under "Parts worth
+building alone" is the one exception.
 
 $declined
 
@@ -100,6 +88,9 @@ The very first line must be a single HTML comment carrying JSON on one line, wit
 it:
 
     <!-- suggestions: [{"title": "Patch: what it does", "class": "polish", "body": "Markdown body"}] -->
+
+Add `"salvages": N` to an entry only when it builds the part of suggestion #N listed under "Parts
+worth building alone".
 
 Each suggestion's `class` is the id of the one class below it belongs to, which sets the priority
 it opens with. Leave `class` out when none fits.

@@ -1,26 +1,18 @@
-// The sound director (SPEC §10.11 "Timing"): turns the view stream into cues, in step with the
-// animation runner. A view arrives with §10.8's sliding window of events; the director owes each event
-// it has not voiced (`owed`, with the view it was planned against) and sends its cues only when the
-// runner STARTS the entry that animates it, so sound and motion land together. What the runner never
-// starts (reduced motion, `gameOver`'s zero-length entry, a drained queue) is flushed once at idle.
-// R203: the first view, and a view for a different seat (a hand-over), voices nothing and drops all owed.
-// New events come from the runner's own `newEventsSince` (game/animations.ts), so what it owes is what
-// Game enqueues; R97 may turn an older `drawn` from the sentinel to its real id between windows, which
-// `sameOccurrence` matches. Events match by object identity: the entry the runner starts carries the
-// very objects in `view.events`.
+// The sound director (SPEC §10.11 "Timing"): turns the view stream (§10.8's sliding window) into cues,
+// sending each owed event's cues only when the runner STARTS the entry animating it, so sound and motion
+// land together; what never starts (reduced motion, `gameOver`'s zero-length entry) flushes at idle.
+// R203: the first view, or one for another seat, voices nothing and drops all owed. New events come from
+// the runner's `newEventsSince`; R97 may turn an older `drawn` from the sentinel to its real id between
+// windows (`sameOccurrence`). Events match by object identity.
 // PLAYS IN PROGRESS (R506): a cue reads the innermost open play (`playing`), as #21 Hinder's rider and
-// #27's Radiant cards do. A sentinel play opens a frame no moment matches, and a sentinel draw marks nothing.
-// SET PIECES (R2800000): a board clear's held entry sends its bed as it starts (setPieceBeds.ts), and its
-// wipe's removals sound once, condensed, after the hold. THE STARSHIP (R3334000–R3334003): an entry of
-// its fuse run, broadside or wreck sends its own sounds as it starts, read off the view the entry shows
-// (starshipSounds.ts), and only the events they were sent for leave their row's swing or sting out
-// (`starshipSounded`): what is flushed unstarted (Reduce Motion) keeps it.
-// SIGNATURES (R3389000): the entry a signature's card makes its entrance in sends its bed as it starts
-// (signatureBeds.ts), beside its intro sting and its events' own sounds.
-// RECURRING HOOKS (R5188000): a card's turn, Whenever, Activate, `hurt` and `hit` hooks speak their line
-// the first time each fires in the game, then at most once a turn per card by TRIGGER_LINE_CHANCE
-// (`lineGate`); their effect plays every time, once per entry. A `damage` whose Unit is gone from the
-// view its action ends in plays no `hurt` (`leftField`).
+// #27's Radiant cards do; a sentinel play or draw matches nothing.
+// SET PIECES (R2800000): a held entry sends its bed as it starts (setPieceBeds.ts); its wipe sounds once,
+// condensed, after the hold. THE STARSHIP (R3334000–R3334003): fuse run, broadside or wreck entries send
+// their own sounds (starshipSounds.ts), replacing their row's (`starshipSounded`) unless flushed unstarted.
+// SIGNATURES (R3389000): a card's entrance entry sends its bed (signatureBeds.ts).
+// RECURRING HOOKS (R5188000): turn, Whenever, Activate, `hurt` and `hit` lines speak on first fire, then
+// at most once a turn per card by TRIGGER_LINE_CHANCE (`lineGate`); effects play once per entry. A
+// `damage` whose Unit left the view plays no `hurt` (`leftField`).
 
 import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
@@ -85,11 +77,7 @@ function sideMana(view: PlayerView, player: PlayerId): number {
   return 0;
 }
 
-/**
- * `card` is the public catalog, asked only for a defId the viewer can read; without it every card makes
- * its type's plain sounds. `observe` hears every event as it is resolved, with its view, in the same step
- * as its cues: the music director's casts and hero hits (R631).
- */
+/** `card`: the public catalog (absent: plain sounds). `observe` hears each event with its cues (R631's music director). */
 export function createSoundDirector(
   sink: SoundSink,
   lines?: CardAudioTable,
@@ -110,17 +98,11 @@ export function createSoundDirector(
   const played = new Set<string>();
   /** R506: the plays in progress, innermost last. */
   let plays: PlayFrame[] = [];
-  /**
-   * R506: the card the last event drew, while nothing else has happened since. A sentinel draw counts
-   * too: only its own public cast names it (fx/castOnDraw.ts), and its sting names nothing.
-   */
+  /** R506: the card the last event drew, until anything else happens; a sentinel draw counts (fx/castOnDraw.ts). */
   let drawnLast: { instanceId: string; player: PlayerId } | null = null;
   /** R3334002, R3334003: the events whose Starship sound has been sent in place of their row's. */
   const starshipSent = new WeakSet<GameEvent>();
-  /**
-   * R5188000: every `<card>|<hook>` whose recurring hook has fired, for its first line. Kept for the
-   * director's life, one board's game, a hand-over included.
-   */
+  /** R5188000: every `<card>|<hook>` that has fired, for its first line; kept across a hand-over. */
   const heardHooks = new Set<string>();
   /** R5188000: the cards whose recurring line has spoken this turn. */
   const spokeThisTurn = new Set<string>();
@@ -276,8 +258,7 @@ export function createSoundDirector(
       }
     }
 
-    // First cue of each SfxId, in stream order. The game-over stinger is held back for the end, so
-    // a same-id cue earlier in the burst gives way to it; the turn-start cue is reserved the same way.
+    // First cue of each SfxId; the game-over stinger and turn-start cue are reserved, so earlier same-id cues yield.
     const ids = new Set<string>();
     if (endCue !== null && endCue.kind === "sfx") ids.add(endCue.id);
     if (turnCue !== null) ids.add(turnCue.id);
@@ -340,11 +321,9 @@ export function createSoundDirector(
       for (const cue of ship.cues) send(cue, cue.delayMs);
       for (const event of ship.standsFor) starshipSent.add(event);
 
-      // Issue #124: a sweep or a whole-pile impact stands for many events, so voicing each would
-      // stack a sound per card; condense the entry to one of each sfx and its most important line.
-      // R2800000: so is a wipe, voiced once its set piece's hold is over; R2801000: a Starship's fuse run
-      // sounds once, and its launch roars as its hold ends, when it lifts off; R3338000: a Terminus card's
-      // signature run is voiced once, condensed, after its hold.
+      // #124: a sweep stands for many events; condense to one of each sfx and the top line. So too
+      // R2800000's wipe after its hold, R2801000's fuse run (its launch roars as the hold ends) and
+      // R3338000's Terminus run after its hold.
       if (
         entry.sweep !== undefined ||
         entry.zone !== undefined ||
@@ -368,7 +347,7 @@ export function createSoundDirector(
         return;
       }
 
-      // R5188000: a recurring hook's effect plays once per entry, however many of its events the entry animates.
+      // R5188000: a recurring hook's effect plays once per entry.
       const effectsSent = new Set<string>();
       entry.events.forEach((event, k) => {
         const index = owed.findIndex((item) => item.event === event);

@@ -1,38 +1,23 @@
-//! C+ #73.1 Classic Golem (SPEC §8.7 row 73.1, B7). (4) Unit, Token (printed Legendary). 10/10 → 20/20.
-//!   Base:    "Rush, First Strike, Trample, Frenzy / When this attacks a Unit, that Unit transforms into a
-//!            random Radiant Classic or Classic+ Unit."
-//!   Radiant: "Rush, First Strike, Trample, Frenzy / When this attacks a Unit, that Unit transforms into a
-//!            random Classic or Classic+ Unit." (issue #4292: First Strike again, where Divine Shield had
-//!            taken its place).
-//!   Through v0.5.13g: both faces ended "... If it dies, this may attack again" (`script_v0_5_13g`, kept,
-//!   R767000).
-//!
-//! R2285002 (the designer's note, back from R424's self-transform): "when this attacks" is its
-//! `when_attacks` hook, before any damage of each attack it makes on a Unit, declared or forced (R53,
-//! R2285000). The attacked Unit is transformed in place (§6.3) into a random non-token Classic or
-//! Classic+ Unit (R380; no rng draw when none can land or the Unit is Immutable, R23, R129), with no
-//! Cry (R1) and type kept (R35): on its Radiant face for the base Golem, on its base face for the
-//! Radiant one, whose Radiant faces have the higher stats. The attack goes on against the new Unit.
-//! "If this destroys it" is its `after_attack` hook, run only for a Golem that survived the combat
-//! (R2285001): when the attacked Unit is among the ones it destroyed (R42), it may attack again. R2657004:
-//! a Golem that entered this turn stays summoning sick through that second attack, so its Rush keeps it
-//! off the hero; through v0.5.9f the refresh lifted the sickness (`script_v0_5_9f`, kept, R767000).
+//! C+ #73.1 Classic Golem (SPEC §8.7 row 73.1, B7, R2285002, R424, R2285000, R2285001, R2657004, R767000,
+//! R5700050). R2285002: "when this attacks" is its `when_attacks` hook, before any damage of each attack on a
+//! Unit, declared or forced (R53, R2285000). The attacked Unit is transformed in place (§6.3) into a random
+//! non-token Classic or Classic+ Unit (R380; no rng draw when none can land or the Unit is Immutable, R23,
+//! R129), no Cry (R1), type kept (R35), on its base face; the Radiant face's Lucky 1 keeps the lower Attack +
+//! Health (R5700050). Before #5700 the base Golem's was Radiant. The attack goes on against the new Unit.
 
 use jackioh_engine::effects::{may_attack_again, transform_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-073-1";
 
-/// §8.7: "a random Classic or Classic+ Unit" — non-token Units of the two sets the text names (R380).
+/// A random non-token Unit of the Classic and Classic+ sets (R380).
 fn classic_units() -> Value {
     json!({ "type": "Unit", "set": ["Classic", "Classic+"] })
 }
 
-/// A hero target is `hero-<player>` in an attack's facts.
 const HERO_TARGET: &str = "hero-";
 
-/// "When this attacks a Unit, transform that Unit": `radiant` is the new Unit's face.
-fn when_it_attacks(radiant: bool) -> Hook {
+fn when_it_attacks(radiant: bool, lucky: bool) -> Hook {
     hook(move |ctx| {
         let Some(attack) = when_attacks_of(ctx) else {
             return Vec::new();
@@ -40,14 +25,14 @@ fn when_it_attacks(radiant: bool) -> Hook {
         if attack.target_id.starts_with(HERO_TARGET) {
             return Vec::new();
         }
-        let args = json!({ "instanceId": attack.target_id, "query": classic_units(), "radiant": radiant });
+        let args = json!({ "instanceId": attack.target_id, "query": classic_units(), "radiant": radiant,
+            "luckyLowerStats": lucky });
         vec![transform_random(json_as(args))]
     })
 }
 
-/// "If it dies, this may attack again" (through v0.5.13g; S01's Frenzy keyword since): `lift_sick`
-/// is v0.5.9f's refresh, which lifted summoning sickness for the turn (R2657004). `attack_again` is
-/// `None` on the new face — no `after_attack`, the keyword does it — and `Some` on the kept scripts.
+/// "If it dies, this may attack again" (through v0.5.13g; Frenzy since): `lift_sick` is v0.5.9f's refresh
+/// (R2657004); `attack_again` is `None` on the new face, `Some` on the kept scripts.
 fn after_it_attacks(lift_sick: bool) -> Hook {
     hook(move |ctx| {
         let Some(combat) = after_attack_of(ctx) else {
@@ -64,52 +49,45 @@ fn after_it_attacks(lift_sick: bool) -> Hook {
     })
 }
 
-fn scripts(attack_again: Option<bool>) -> CardScripts {
+fn scripts(attack_again: Option<bool>, now: bool) -> CardScripts {
     let base = Script {
-        when_attacks: Some(when_it_attacks(true)),
+        when_attacks: Some(when_it_attacks(!now, now)),
         after_attack: attack_again.map(after_it_attacks),
         ..Script::default()
     };
-
-    // The Radiant face transforms into a base-face Unit; its 20/20 and keywords are its catalog face.
     let radiant = Script {
-        when_attacks: Some(when_it_attacks(false)),
+        when_attacks: Some(when_it_attacks(false, now)),
         after_attack: attack_again.map(after_it_attacks),
         ..Script::default()
     };
-
     CardScripts { base, radiant }
 }
 
 pub fn script() -> CardScripts {
-    scripts(None)
+    scripts(None, true)
 }
 
-/// R767000: through v0.5.13g killing a Unit ran `after_it_attacks` (B5 E35), keeping the summoning
-/// sickness (R2657004); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5700() -> CardScripts {
+    scripts(None, false)
+}
+
+/// R767000: through v0.5.13g killing a Unit ran `after_it_attacks` (B5 E35; R2285001: only for a surviving
+/// Golem whose victim is among those destroyed, R42), keeping the summoning sickness (R2657004); `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_13g() -> CardScripts {
-    scripts(Some(false))
+    scripts(Some(false), false)
 }
 
-/// R767000: through v0.5.9f its second attack lifted its summoning sickness, so a Golem played that
-/// turn could hit the hero after a kill, before R2657004; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.5.9f its second attack lifted the summoning sickness (before R2657004); `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_5_9f() -> CardScripts {
-    scripts(Some(true))
+    scripts(Some(true), false)
 }
 
-// BUILD M9 Classic+ row C+ 73.1.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GOLEM: &str = "classicplus-073-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-
-    use crate::js;
 
     fn golem(defender: Option<Value>, radiant_face: bool, seed: &str) -> Scenario {
         let field: Vec<Value> = defender.into_iter().collect();
@@ -144,7 +122,6 @@ mod tests {
             .collect()
     }
 
-    /// The Golem attacks p2's lane-1 Unit, or the hero when there is none.
     fn attack_with(s: &mut Scenario) {
         match s.unit(P2, 1) {
             Some(target) => s.attack(GOLEM, &target.id),
@@ -191,24 +168,71 @@ mod tests {
     }
 
     #[test]
-    fn is_a_4_unit_token_printed_legendary_10_10_rush_first_strike_trample_radiant_20_20_keeps_first_strike_since_issue_4292() {
+    fn is_a_4_unit_token_printed_legendary_8_8_rush_first_strike_trample_radiant_16_16_with_lucky_1_since_issue_5700() {
         crate::register_all();
         let def = crate::card_def(ID);
         assert!(def.token);
         assert_eq!(js(&def.printed_rarity), json!("Legendary"));
         assert_eq!(js(&def.cost), json!(4));
-        assert_eq!([def.base.attack, def.base.health], [Some(10), Some(10)]);
+        assert_eq!([def.base.attack, def.base.health], [Some(8), Some(8)]);
         assert_eq!(keyword_kinds(&def.base.keywords), vec![json!("Rush"), json!("First Strike"), json!("Trample"), json!("Frenzy")]);
-        assert_eq!([def.radiant.attack, def.radiant.health], [Some(20), Some(20)]);
-        // Issue #4292: the Radiant face prints the base face's keywords, First Strike back in place of the
-        // Divine Shield it had.
-        assert_eq!(keyword_kinds(&def.radiant.keywords), keyword_kinds(&def.base.keywords));
+        assert_eq!([def.radiant.attack, def.radiant.health], [Some(16), Some(16)]);
+        let mut radiant_kinds = keyword_kinds(&def.base.keywords);
+        radiant_kinds.push(json!("Lucky"));
+        assert_eq!(keyword_kinds(&def.radiant.keywords), radiant_kinds);
+        assert_eq!(js(&def.radiant.keywords[4]), json!({ "kind": "Lucky", "n": 1 }));
         let CardScripts { base, radiant } = script();
         assert!(base.when_attacks.is_some() && base.after_attack.is_none());
         assert!(radiant.when_attacks.is_some() && radiant.after_attack.is_none());
         let kept = script_v0_5_13g();
         assert!(kept.base.after_attack.is_some() && kept.radiant.after_attack.is_some());
         assert!(!Arc::ptr_eq(base.when_attacks.as_ref().unwrap(), radiant.when_attacks.as_ref().unwrap()));
+    }
+
+    /// What the Golem (`radiant_face`) makes of the Vanilla it attacks with the roll at `cursor`.
+    fn made_at(radiant_face: bool, cursor: u32) -> String {
+        let mut s = golem(Some(json!(VANILLA)), radiant_face, "golem-lucky");
+        s.state_mut().rng_cursor = cursor;
+        attack_with(&mut s);
+        transformed(&s).first().map(|event| event.to_def_id.clone()).unwrap_or_default()
+    }
+
+    fn total(def_id: &str) -> i32 {
+        let face = &crate::card_def(def_id).base;
+        face.attack.unwrap_or(0) + face.health.unwrap_or(0)
+    }
+
+    #[test]
+    fn r5700050_r1440_the_radiant_golem_s_lucky_1_rolls_a_second_unit_and_keeps_the_lower_attack_and_health() {
+        crate::register_all();
+        let (mut swapped, mut kept_first) = (0, 0);
+        for cursor in 0..40 {
+            let first = made_at(false, cursor);
+            let made = made_at(true, cursor);
+            assert!(total(&made) <= total(&first), "{cursor}: {made} over {first}");
+            if made == first {
+                kept_first += 1;
+            } else {
+                assert!(total(&made) < total(&first), "{cursor}: a tie keeps the first");
+                swapped += 1;
+            }
+        }
+        assert!(swapped > 0 && kept_first > 0, "{swapped} {kept_first}");
+    }
+
+    #[test]
+    fn r767000_r5700050_the_script_kept_from_before_issue_5700_gives_the_base_golem_s_unit_its_radiant_face() {
+        crate::under_kept(GOLEM, script_before_5700(), || {
+            let standing: Vec<bool> = (0..12)
+                .filter_map(|seed| {
+                    let mut s = golem(Some(json!(VANILLA)), false, &format!("golem-kept-{seed}"));
+                    attack_with(&mut s);
+                    let made = transformed(&s)[0].new_instance_id.clone();
+                    s.unit(P2, 1).filter(|unit| unit.id == made).map(|unit| unit.radiant)
+                })
+                .collect();
+            assert!(!standing.is_empty() && standing.iter().all(|radiant| *radiant), "{standing:?}");
+        });
     }
 
     #[test]
@@ -237,7 +261,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2285002_r380_r35_attacking_a_unit_transforms_that_unit_before_any_damage_into_a_random_radiant_classic_or_classic_unit() {
+        fn r2285002_r380_r35_r5700050_attacking_a_unit_transforms_that_unit_before_any_damage_into_a_random_classic_or_classic_unit() {
             crate::register_all();
             for seed in 0..12 {
                 let name = format!("golem-{seed}");
@@ -257,9 +281,9 @@ mod tests {
                 let at = order.iter().position(|kind| *kind == "transformed");
                 let hit = order.iter().position(|kind| *kind == "damage" || *kind == "divineShieldLost");
                 assert!(hit.is_none_or(|hit| at.is_some_and(|at| at < hit)), "{seed}: {order:?}");
-                // The new Unit is p2's, on its Radiant face, while it stands.
+                // The new Unit is p2's, on its base face since issue #5700, while it stands.
                 if let Some(unit) = s.unit(P2, 1).filter(|unit| unit.id == event.new_instance_id) {
-                    assert!(unit.radiant, "{seed}");
+                    assert!(!unit.radiant, "{seed}");
                 }
             }
         }
@@ -282,9 +306,24 @@ mod tests {
             crate::register_all();
             let mut s = golem(Some(json!(VANILLA)), false, "golem-cry");
             attack_with(&mut s);
-            let order = types_of(&s);
-            let from = order.iter().position(|kind| *kind == "transformed").expect("a transform");
-            assert!(!order[from..].iter().any(|kind| *kind == "summoned" || *kind == "cardPlayed"));
+            let made = transformed(&s).first().expect("a transform").new_instance_id.clone();
+            // #5663: from its transform until it first leaves the field (a Reborn brings it back as a summon,
+            // R380's pool probe moving which Unit it is), no event names the new Unit arriving.
+            let events: Vec<Value> = s.events().iter().map(js).collect();
+            let from = events.iter().position(|event| event["type"] == "transformed").expect("a transform");
+            let arrivals: Vec<&Value> = events[from..]
+                .iter()
+                .take_while(|event| {
+                    !(matches!(event["type"].as_str(), Some("destroyed" | "enteredGraveyard" | "exiled" | "bounced"))
+                        && event["instanceId"] == made.as_str())
+                })
+                .filter(|event| match event["type"].as_str() {
+                    Some("summoned" | "cardPlayed") => event["instanceId"] == made.as_str(),
+                    Some("hookResolving") => event["sourceId"] == made.as_str() && event["hook"] == "cry",
+                    _ => false,
+                })
+                .collect();
+            assert!(arrivals.is_empty(), "{arrivals:?}");
         }
 
         #[test]
@@ -367,7 +406,7 @@ mod tests {
             crate::register_all();
             let mut s = golem(None, false, "golem-hero");
             attack_with(&mut s);
-            s.expect_health(P2, 20);
+            s.expect_health(P2, 22);
             assert!(transformed(&s).is_empty());
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(GOLEM.to_string()));
         }
@@ -457,7 +496,7 @@ mod tests {
             crate::register_all();
             let mut s = golem(None, true, "golem-radiant-hero");
             attack_with(&mut s);
-            s.expect_health(P2, 10);
+            s.expect_health(P2, 14);
             assert!(transformed(&s).is_empty());
         }
     }

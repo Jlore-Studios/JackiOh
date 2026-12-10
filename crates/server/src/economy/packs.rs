@@ -1,6 +1,5 @@
-//! Buying and opening card packs (SPEC §14.1, §14.3; #1301), on the server, its one screen the
-//! account page's opening (#1308): the store's grants around `economy::roll`'s pure roll, each in
-//! one transaction.
+//! Buying and opening card packs (SPEC §14.1, §14.3) on the server, its one screen the account page's
+//! opening: the store's grants around `economy::roll`'s pure roll, each in one transaction.
 
 use std::sync::Arc;
 
@@ -22,7 +21,7 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, 
 use crate::app::App;
 use crate::config::{
     GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
+    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
     TIER_WEIGHT_TOTAL,
 };
 use crate::cosmetics::Cosmetic;
@@ -34,7 +33,7 @@ use crate::economy::store::{
     CardCosmetic, EconomyReason, InventoryEntry, InventoryGrant, JloreGrant, JloreReason,
 };
 
-/// What buying a pack answers: the pack, the wallet after it and the packs of its kind held.
+/// What buying a pack answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct BoughtPack {
@@ -43,8 +42,7 @@ pub struct BoughtPack {
     pub unopened: i64,
 }
 
-/// What opening a pack answers: the pack, its slots in order, the pity counters after it, the
-/// packs of its kind still held and what the opening did to both token bars.
+/// What opening a pack answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedPack {
@@ -55,16 +53,16 @@ pub struct OpenedPack {
     pub bars: BarsSettled,
 }
 
-/// What Open all answers (R3212000): every pack's opening in order, each as one open answers it, so
-/// the last one's pity, packs held and bars are the account's after them all.
+/// What Open all answers (R3212000): every pack's opening in order, each as one open answers it, so the
+/// last one's pity, packs held and bars are the account's after them all.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedPacks {
     pub openings: Vec<OpenedPack>,
 }
 
-/// The unopened card packs the account holds (§14.3), for the pack screen's batch opening: one
-/// `{ pack, count }` per kind it holds any of, the global pack first, then each shipped set's.
+/// The unopened card packs held (§14.3), for the pack screen's batch opening: one `{ pack, count }` per
+/// kind held, the global pack first.
 fn unopened_from(inventory: &[InventoryEntry]) -> Vec<Value> {
     std::iter::once(PackKind::Global)
         .chain(SHIPPED_SETS.into_iter().map(PackKind::Set))
@@ -97,12 +95,28 @@ fn count_of(body: &Value) -> Result<usize, ApiError> {
         })
 }
 
+/// R5817000: how many packs one buy takes: a whole number from 1 to `PACKS_BUY_MAX`, defaulting to one.
+fn buy_count_of(body: &Value) -> Result<usize, ApiError> {
+    match body.get("count") {
+        None => Ok(1),
+        Some(value) => value
+            .as_u64()
+            .and_then(|count| usize::try_from(count).ok())
+            .filter(|count| (1..=PACKS_BUY_MAX).contains(count))
+            .ok_or_else(|| {
+                bad_request(format!(
+                    "\"count\" must be a whole number from 1 to {PACKS_BUY_MAX}"
+                ))
+            }),
+    }
+}
+
 fn no_pack_held() -> ApiError {
     ApiError::new(ApiErrorCode::Conflict, "no unopened pack of that kind")
 }
 
-/// The error a pack's grant the store could not take answers: its pack spent from too few held is
-/// a conflict; any other is the server's fault.
+/// A pack grant the store refused: spent from too few held is a conflict; any other is the server's
+/// fault.
 fn grant_refused(grant: &LedgerGrant) -> ApiError {
     match grant {
         LedgerGrant::Inventory { delta, .. } if *delta < 0 => no_pack_held(),
@@ -110,8 +124,7 @@ fn grant_refused(grant: &LedgerGrant) -> ApiError {
     }
 }
 
-/// What an opening reads, under the account's lock: the packs of `pack`'s kind held, the copies of
-/// each card, the cosmetics and the counters.
+/// What an opening reads, under the account's lock.
 async fn records_of(tx: &mut Tx<'_>, profile_id: &str, pack: PackKind) -> Result<PackRecords, ApiError> {
     let (item, key) = pack.inventory();
     let held = tx
@@ -128,8 +141,7 @@ async fn records_of(tx: &mut Tx<'_>, profile_id: &str, pack: PackKind) -> Result
     })
 }
 
-/// What `pack`'s roll draws from beyond the seed: its pool in this catalog, the registry and the
-/// catalog's version.
+/// What `pack`'s roll draws from beyond the seed.
 pub fn inputs_of(app: &App, pack: PackKind, registry: &[Cosmetic]) -> PackInputs {
     PackInputs {
         pack,
@@ -168,9 +180,8 @@ fn opened_counts(opened: &OpenedPack) -> (usize, usize) {
     (cards, spent)
 }
 
-/// R3212000: `records` as `opening` left them, as the store would read them back once its grants
-/// are written: the packs held, each card's copies, the cosmetics owned and the counters. The roll
-/// only looks these up, so where a new entry falls in its list does not matter.
+/// R3212000: `records` as `opening` left them, as the store would read them back once its grants are
+/// written. The roll only looks these up, so where a new entry falls in its list does not matter.
 fn records_after(records: &mut PackRecords, pack: PackKind, opening: &PackOpening) {
     let (pack_item, pack_key) = pack.inventory();
     for grant in &opening.grants {
@@ -208,14 +219,16 @@ fn records_after(records: &mut PackRecords, pack: PackKind, opening: &PackOpenin
     records.counters.pity = opening.pity;
 }
 
-/// §14.3: buys a pack for `PACK_PRICE_JLORE`, in one transaction; a wallet that cannot cover it is 409 and
-/// writes nothing (§14.1). A keyed buy (R2124000) takes the account's lock first, so a retry racing its first
-/// try waits for it (after its turn, R2378000), then answers a committed key as it did then and keeps a new
-/// buy's answer in its transaction. A buy with no key takes no lock and keeps nothing.
+/// §14.3: buys `count` packs for `count` × `PACK_PRICE_JLORE` in one transaction (R5817000); a
+/// wallet that cannot cover the whole spend is 409, writing nothing (§14.1). A keyed buy (R2124000)
+/// takes the account's lock first, so a retry racing its first try waits for it (after its turn,
+/// R2378000), then answers a committed key as it did then and keeps a new buy's answer in its
+/// transaction. A buy with no key takes no lock and keeps nothing.
 pub async fn buy_pack_once(
     app: &App,
     profile_id: &str,
     pack: PackKind,
+    count: usize,
     request: Option<&RequestKey>,
 ) -> Result<Spent<BoughtPack>, ApiError> {
     let (item, key) = pack.inventory();
@@ -228,10 +241,11 @@ pub async fn buy_pack_once(
     if let Some(before) = replayed(&mut tx, profile_id, request).await? {
         return Ok(before);
     }
+    let total = i64::from(PACK_PRICE_JLORE) * i64::try_from(count).expect("PACKS_BUY_MAX fits an i64");
     let jlore = tx
         .economy_jlore_grant(&JloreGrant {
             profile_id: profile_id.to_string(),
-            delta: -i64::from(PACK_PRICE_JLORE),
+            delta: -total,
             reason: JloreReason::PackPurchase,
             reference: reference.clone(),
             dev: false,
@@ -239,19 +253,22 @@ pub async fn buy_pack_once(
         })
         .await?
         .ok_or_else(|| ApiError::new(ApiErrorCode::Conflict, "not enough Jlore for a card pack"))?;
-    let unopened = tx
-        .economy_inventory_grant(&InventoryGrant {
-            profile_id: profile_id.to_string(),
-            item,
-            key,
-            delta: 1,
-            reason: EconomyReason::PackPurchase,
-            reference,
-            dev: false,
-            at,
-        })
-        .await?
-        .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?;
+    let mut unopened = 0;
+    for _ in 0..count {
+        unopened = tx
+            .economy_inventory_grant(&InventoryGrant {
+                profile_id: profile_id.to_string(),
+                item,
+                key: key.clone(),
+                delta: 1,
+                reason: EconomyReason::PackPurchase,
+                reference: reference.clone(),
+                dev: false,
+                at,
+            })
+            .await?
+            .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?;
+    }
     let bought = BoughtPack {
         pack: pack.name().to_string(),
         jlore,
@@ -263,10 +280,8 @@ pub async fn buy_pack_once(
     Ok(Spent::Now(bought))
 }
 
-/// §14.3: opens one unopened pack of `pack`'s kind, in one transaction. Under the account's lock (R1301003)
-/// it rolls the opening from `seed` (`jackioh_shared::economy::open::open_card_pack`) and writes every grant. Every economy row's `ref`
-/// is the opening's log; the collection's rows have no `ref` and share the opening's `at`. No pack held is
-/// 409, writing nothing. Under an `Idempotency-Key` (R2124000): right after the account's lock, before the
+/// §14.3: opens one unopened pack of `pack`'s kind in one transaction, [`open_pack_in`] under the
+/// account's lock (R1301003). Under an `Idempotency-Key` (R2124000): right after the lock, before the
 /// pack held is read (a retry finds the pack its first try spent gone), a key already committed
 /// answers the opening it kept, and an opening's answer is kept in its own transaction.
 pub async fn open_pack_once(
@@ -299,9 +314,9 @@ pub async fn open_pack_once(
 }
 
 /// One opening in the caller's transaction, which holds the account's lock (R1301003): reads the
-/// records, rolls the opening from `seed` (`jackioh_shared::economy::open::open_card_pack`) and
-/// writes every grant, each economy row's `ref` the opening's log and every row stamped `at`. No
-/// pack held is 409, writing nothing.
+/// records, rolls the opening from `seed` (`jackioh_shared::economy::open::open_card_pack`) and writes
+/// every grant, each economy row's `ref` the opening's log (the collection's rows have none), every row
+/// stamped `at`. No pack held is 409, writing nothing.
 pub async fn open_pack_in(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -329,10 +344,10 @@ pub async fn open_pack_in(
 }
 
 /// R3212000: one opening per seed, in order, in the caller's transaction, which holds the account's
-/// lock: the records are read once and each pack rolls on what the one before it left
-/// ([`records_after`]), so the openings are the ones [`open_pack_in`] would roll from the same seeds
-/// one after another. Every grant is then written at once ([`write_grants_all`]), in a fixed number
-/// of statements whatever the count. Fewer packs held than seeds is 409, writing nothing.
+/// lock: the records are read once and each pack rolls on what the one before left
+/// ([`records_after`]), so the openings are those [`open_pack_in`] would roll from the same seeds in
+/// turn. Every grant is then written at once ([`write_grants_all`]), in a fixed number of statements
+/// whatever the count. Fewer packs held than seeds is 409, writing nothing.
 pub async fn open_packs_in(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -410,8 +425,8 @@ pub async fn open_packs_once(
     Ok(Spent::Now(opened))
 }
 
-/// The error a decision's refusal answers: no pack held is a conflict, writing nothing; a pool with no card
-/// is the catalog's fault.
+/// A decision's refusal: no pack held is a conflict, writing nothing; a pool with no card is the
+/// catalog's fault.
 fn refused(refusal: EconomyRefusal) -> ApiError {
     match refusal.reason {
         RefusalReason::NoPackHeld => ApiError::new(ApiErrorCode::Conflict, refusal.message),
@@ -420,11 +435,11 @@ fn refused(refusal: EconomyRefusal) -> ApiError {
     }
 }
 
-/// `GET /api/packs` (`AuthLevel::Active`): the caller's pity counters and the odds, for the pack
-/// screen to show (§14.4), and the unopened packs it holds. The odds are one roll's on the tier
-/// tables, the fallback included (R1339000), and a duplicate's global roll (R1661001) is its
-/// `chance` and its `tiers`, the table floored at `GLOBAL_COSMETIC_FLOOR_RARITY`. R3015003: `levelSkip` is the
-/// chance a duplicate that finds a level past the next one open drops it with every level below it.
+/// `GET /api/packs` (`AuthLevel::Active`): the caller's pity counters and the odds, for the pack screen
+/// (§14.4), and the unopened packs it holds. The odds are one roll's on the tier tables, the fallback
+/// included (R1339000), and a duplicate's global roll (R1661001) is its `chance` and its `tiers`, the
+/// table floored at `GLOBAL_COSMETIC_FLOOR_RARITY`. R3015003: `levelSkip` is the chance a duplicate
+/// that finds a level past the next one open drops it with every level below it.
 pub async fn get_packs(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -454,22 +469,25 @@ pub async fn get_packs(app: &Arc<App>, req: Req) -> ApiResult {
     })))
 }
 
-/// `POST /api/packs/buy` (`AuthLevel::Active`): `{ pack }`, with an optional `Idempotency-Key`
-/// (R2124000); [`buy_pack_once`], in the account's spend turn (R2378000).
+/// `POST /api/packs/buy` (`AuthLevel::Active`): `{ pack, count? }`, `count` packs of one kind (1 to
+/// `PACKS_BUY_MAX`, defaulting to one) in one spend (R5817000); [`buy_pack_once`], with an optional
+/// `Idempotency-Key` (R2124000), in the account's spend turn (R2378000). The key hashes the whole
+/// body, so `count` is keyed already.
 pub async fn post_buy(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let pack = pack_of(&req.body)?;
+    let count = buy_count_of(&req.body)?;
     let request = RequestKey::of(app, &req, "/api/packs/buy")?;
     let _turn = app.spends.claim(&profile.id).await?;
-    buy_pack_once(app, &profile.id, pack, request.as_ref())
+    buy_pack_once(app, &profile.id, pack, count, request.as_ref())
         .await?
         .answer()
 }
 
-/// `POST /api/packs/open` (`AuthLevel::Active`): `{ pack }`; [`open_pack_once`] over the shipped
-/// registry, from a fresh seed (`SystemIds::seed`, 16 random bytes), so no seed the account can
-/// read foretells a later roll (§14.11), with an optional `Idempotency-Key` (R2124000);
-/// [`open_pack_once`], in the account's spend turn (R2378000).
+/// `POST /api/packs/open` (`AuthLevel::Active`): `{ pack }`, with an optional `Idempotency-Key`
+/// (R2124000); [`open_pack_once`] over the shipped registry in the account's spend turn (R2378000),
+/// from a fresh seed (`SystemIds::seed`, 16 random bytes), so no seed the account can read foretells a
+/// later roll (§14.11).
 pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let pack = pack_of(&req.body)?;
@@ -489,12 +507,11 @@ pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
     .answer()
 }
 
-/// `POST /api/packs/open-all` (`AuthLevel::Active`): `{ pack, count }`, `count` packs of one kind
-/// (1 to `PACKS_OPEN_ALL_MAX`) in one spend (R3212000): [`open_packs_once`] over the shipped
-/// registry, each pack from a fresh seed of its own as `POST /api/packs/open`'s, with an optional
-/// `Idempotency-Key` of its own route (R2124000), in the account's spend turn (R2378000). The count
-/// only bounds the batch: every roll is the server's. 409 while the economy is off, and when fewer
-/// are held than asked, writing nothing.
+/// `POST /api/packs/open-all` (`AuthLevel::Active`): `{ pack, count }`, `count` packs of one kind (1 to
+/// `PACKS_OPEN_ALL_MAX`) in one spend (R3212000): [`open_packs_once`] over the shipped registry, each
+/// pack from a fresh seed as `POST /api/packs/open`'s, with an optional `Idempotency-Key` of its own
+/// route (R2124000), in the account's spend turn (R2378000). The count only bounds the batch: every
+/// roll is the server's. 409 while the economy is off, or with fewer held than asked, writing nothing.
 pub async fn post_open_all(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     if !app.economy_live {

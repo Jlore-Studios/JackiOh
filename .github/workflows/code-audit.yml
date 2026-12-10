@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   open:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: open the code audit for the night bot
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,9 +1,5 @@
-//! SPEC §8.12 S+ #69 Exotic Jellybean, a card of the Stinkyscape+ set (R1420, R3535000). (2) Spell, Jelly Bean, Epic.
-//!   Base:    "Add a Sweet Essence to your hand."
-//!   Radiant: "Add a Radiant Sweet Essence to your hand."
-//!
-//! One `add_to_hand` of S+ #69.1 Sweet Essence, Radiant on the Radiant face. A named card, so no pool.
-//! Declares no numbers.
+//! SPEC §8.12 S+ #69 Exotic Jelly Bean (renamed in #5691, R5691005; R1420, R3535000).
+//! One `add_to_hand` of S+ #69.1, Radiant on the Radiant face; a named card, so no pool.
 
 use jackioh_engine::prelude::*;
 
@@ -28,17 +24,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #69 Exotic Jellybean — SPEC §8.12 row 69.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
     const ESSENCE: &str = super::super::c069_1_sweet_essence::ID;
-    const FILLER: &str = "core-005";
 
     fn cast(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

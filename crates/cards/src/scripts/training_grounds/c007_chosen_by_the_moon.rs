@@ -1,6 +1,5 @@
-//! SPEC §8.11 Training Grounds 7 Chosen by the Moon: (1) Unit, Common, 3/3 → 6/6, Taunt and Armor 3
-//! (Radiant Armor 6), a card of the held Training Grounds set (R1420, R2194000). Keywords only (§6.1):
-//! Armor (R482, §4.4 step 2); Pierce skips it (R346). As M #92. TG #16 summons it.
+//! SPEC §8.11 TG #7 Chosen by the Moon (R1420, R2194000). Keywords only (§6.1): Armor (R482, §4.4 step 2);
+//! Pierce skips it (R346).
 
 use jackioh_engine::prelude::*;
 
@@ -8,22 +7,18 @@ pub const ID: &str = "traininggrounds-007";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Taunt, Armor 6 and the doubled stats are catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #7 Chosen by the Moon — SPEC §8.11 row 7, BUILD M13 row TG 7.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
     const FIVE: &str = "stand-in (1) 5/2 R15/6";
-    const THREE: &str = "traininggrounds-006"; // Chosen by the Sun
+    const THREE: &str = "traininggrounds-006";
     const PIERCER: &str = "classicplus-076-1"; // Brother Ping: Pierce
 
     /// p2 holds the Moon in lane 1 (and a Mr. Vanilla in lane 2); p1 swings with `attacker`, its lane-1
@@ -38,7 +33,6 @@ mod tests {
         }))
     }
 
-    /// p1's attacker swings at the Moon.
     fn hit(s: &mut Scenario) {
         let attacker = s.unit_at(PlayerId::P1, 1);
         s.attack(&attacker, super::ID);

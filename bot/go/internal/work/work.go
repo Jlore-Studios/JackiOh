@@ -9,10 +9,7 @@
 // `own_review_run` (the night bot's) that review is a run of its own: a build or revision builds, runs the
 // checks, fixes the ones it turned red, and stops (`ChainsReview`), and the change's own review run, the next
 // run on the same subscription, reviews the head it pushed in fresh adversarial sessions with the pull
-// request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A builder whose seat has
-// `self_check` checks its own change before any review: a self check by a fresh session of the same model, and
-// on findings a fix and the checks and the self check again, up to `max_self_check_rounds`. A clean self check
-// is never an approval. A run whose subscription has no seat of at least medium to review in the run ends with
+// request's CI (`ci.go`), and fixes what it finds in the same run (`OwnReview`). A run whose subscription has no seat of at least medium to review in the run ends with
 // the change built, for a review run to judge.
 //
 // A fullsend part (#505, `plan["onto"]`) is one builder pass from its tree's branch and nothing more
@@ -29,6 +26,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -131,7 +129,7 @@ var DraftAsk = "\n\n## Keep a draft as you go\n\nKeep your plan as it stands in 
 	"have got. Write it once you know the shape of the change,\nand update it after each step " +
 	"that takes a while, not only at the end. Your session can be cut\noff at any moment (a " +
 	"usage limit, the clock, a cancelled job): the next planner, possibly another\nmodel, starts " +
-	"from that file and this run's journal. Your final message is still the whole plan."
+	"from that file and this run's journal. That file is the plan: the harness reads it when you stop."
 
 // FullsendDir: a one-shot's scratch (#60): fullsend's spec, notes and damage report, and each agent's
 // worktree. Git ignores it in every worktree, and the path guard refuses it.
@@ -179,13 +177,6 @@ var DifficultyRule = "" +
 	"\n" +
 	"Torn between the two, take the harder: rate **hard**. A medium item is planned, built and\n" +
 	"approved by a medium model (Muse, Gemini, GPT or Sonnet); a hard one by Opus alone."
-
-// SelfCheckContext is SELF_CHECK_CONTEXT.
-var SelfCheckContext = "This is a self check, not a review. You are the same model that built\n" +
-	"this change, in a fresh session, and nothing you say here approves it: an independent " +
-	"reviewer\njudges it afterwards. Adversarially find every reason your own change should not " +
-	"ship, as that\nreviewer would, and report each as a blocking finding. Self check {n} of at " +
-	"most {cap}."
 
 // SettingsFiles is SETTINGS_FILES.
 var SettingsFiles = []string{".claude/settings.json", ".claude/settings.local.json", ".mcp.json"}
@@ -331,7 +322,6 @@ type Worker struct {
 	BuildSeat  *providers.Seat
 	ReviewSeat *providers.Seat
 	PlanSeat   *providers.Seat
-	SelfCheck  bool
 	MainSeat   *providers.Seat
 	// Switchable: the seats this run may move its builder between (`_switch`): the account's own seats, when they
 	// span more than one tier.
@@ -359,9 +349,11 @@ type Worker struct {
 	ApprovedSHA   string
 	BaseWt        *git.Git
 	BaseGateCache *pyjson.Object
-	PutBack       []string
-	WipUsed       string
-	Resolved      []*resolve.Resolution
+	// ScopedGates are the gates as the last check ran them (`gates.ForChange`), which the base runs too.
+	ScopedGates []*config.Gate
+	PutBack     []string
+	WipUsed     string
+	Resolved    []*resolve.Resolution
 	// CarryBuild and CarryReview: for a conflict revision of a cleared change: what its builder and its reviewer
 	// are told (`_cleared_notes`).
 	CarryBuild  string
@@ -379,9 +371,15 @@ type Worker struct {
 	// subscription kept (`session.go`, #2748); nil keeps and resumes none.
 	Sessions *Sessions
 	session  sessionState
-	GH       gh.Client
-	ciRead   string
-	final    finalState
+
+	// EarlierPlan: this run plans an item again, and the plan it had is its planner's draft (`earlierPlan`).
+	EarlierPlan bool
+	// lastLimit: the limit the last model call ran under (`Call`, #6086).
+	lastLimit callLimit
+
+	GH     gh.Client
+	ciRead string
+	final  finalState
 	// readings is every usage reading this run took, for the usage history (#2749, `usage.Note`); readingsMu
 	// guards it, since a call's watch adds to it from its own goroutine. None is kept without `usage_history`.
 	readings   []any
@@ -462,7 +460,6 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 		x.ReviewSeat = x.seat(seats, "review")
 	}
 	x.PlanSeat = x.seat(seats, "plan")
-	x.SelfCheck = seats != nil && seats.Truthy("self_check")
 	x.MainSeat = main
 	own := cfg.Pool.Seats(x.Provider)
 	tiers := map[string]bool{}
@@ -491,8 +488,7 @@ func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir stri
 		"family", x.Provider.Family,
 		"seats", pyjson.New("plan", seatDict(x.PlanSeat),
 			"build", x.BuildSeat.ToDict(),
-			"review", seatDict(x.ReviewSeat),
-			"self_check", x.SelfCheck),
+			"review", seatDict(x.ReviewSeat)),
 		"switches", []any{},
 		"steps", []any{},
 	)
@@ -532,6 +528,24 @@ func (x *Worker) seat(seats *pyjson.Object, role string) *providers.Seat {
 }
 
 // SeatFor is work.Worker.seat_for.
+// RoleEffort is the effort a call in `role` runs at on `seat`: a fix at the subscription's `fix_effort`, a
+// review at its `review_effort` (`high` with none), the builder's own calls (build and revise) at
+// its `build_effort` (#5841), and the rest (plans, surveys, the judge) at the seat's own effort.
+func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string) string {
+	switch {
+	case role == "fix" && provider.FixEffort != "":
+		return provider.FixEffort
+	case role == "review":
+		return or(provider.ReviewEffort, "high")
+	case slices.Contains(BuilderRoles, role) && provider.BuildEffort != "":
+		return provider.BuildEffort
+	}
+	return seat.Effort
+}
+
+// BuilderRoles are the calls `build_effort` sets (#5841): the builder's, which follow a plan.
+var BuilderRoles = []string{"build", "revise"}
+
 func (x *Worker) SeatFor(role string) *providers.Seat {
 	switch role {
 	case "plan":
@@ -554,7 +568,7 @@ func (x *Worker) SeatFor(role string) *providers.Seat {
 		}
 		return x.MainSeat
 	}
-	return x.BuildSeat // build, fix, revise, and the builder's own self check
+	return x.BuildSeat // build, fix and revise
 }
 
 // CyclesCap is in-run review verdict rounds for this item's difficulty (#725): 3 for a medium item, then it
@@ -765,7 +779,10 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 	x.callHeadroom() // never start a call the cap will kill halfway (#695)
 	x.Calls++
 	x.clearSettings(cwd)
-	timeout := int(math.Min(float64(x.Cfg.CallTimeoutMinutes*60), x.SecondsLeft()-300))
+	// Each kind of call has its own limit (#6086): a plan is done or lost long before a build is.
+	limit := x.Cfg.CallTimeout(limitKey(role, drafting))
+	timeout := int(math.Min(float64(limit*60), x.SecondsLeft()-300))
+	x.lastLimit = callLimit{minutes: limit, budget: float64(limit*60) > x.SecondsLeft()-300}
 	where := x.WorkDir
 	if x.Cfg.UploadTranscripts {
 		where = x.OutDir
@@ -796,12 +813,7 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 		}
 		maxTurns = v
 	}
-	effort := seat.Effort
-	if role == "fix" && x.Provider.FixEffort != "" {
-		effort = x.Provider.FixEffort
-	} else if role == "review" {
-		effort = or(x.Provider.ReviewEffort, "high")
-	}
+	effort := RoleEffort(x.Provider, seat, role)
 	var usageStop func(*pyjson.Object) string
 	if x.Provider.Limits.Stops().Len() > 0 {
 		usageStop = x.usageStop

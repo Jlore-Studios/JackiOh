@@ -8,6 +8,9 @@
 package tests
 
 import (
+	"math"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -19,6 +22,8 @@ import (
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	gatespkg "github.com/Jlore-Studios/JackiOh/bot/go/internal/gates"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
@@ -196,7 +201,7 @@ func workflowsNight(t *testing.T) string {
 func TestWorkflows_FourJobsInOrder(t *testing.T) {
 	text := workflowsNight(t)
 	assertIn(t, "needs: gate", workflowsJob(t, text, "plan"))
-	assertIn(t, "if: needs.gate.outputs.go == 'true'", workflowsJob(t, text, "plan"))
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (needs.gate.outputs.go == 'true')", workflowsJob(t, text, "plan"))
 	assertIn(t, "needs: plan", workflowsJob(t, text, "work"))
 	assertIn(t, "needs: [plan, work]", workflowsJob(t, text, "deliver"))
 	assertIn(t, "always()", workflowsJob(t, text, "deliver"))
@@ -293,6 +298,29 @@ func TestWorkflows_OnlyTheChosenCLIIsInstalledAndOnlyOnGithubsRunners(t *testing
 		workflowsNextLine(t, work, "uses: ./.github/actions/harness")), "if:"), "./.github/actions/harness")
 }
 
+// An installer piped to `sh` runs under dash on Ubuntu, and a bash installer stops there: Muse's,
+// whose second line is `set -o pipefail`, never installed on GitHub's runners (#5779). Every
+// workflow pipes a downloaded installer to bash.
+func TestWorkflows_AnInstallerIsPipedToBashNeverSh(t *testing.T) {
+	piped := regexp.MustCompile(`curl [^\n|]*\|\s*(\S+)`)
+	entries, err := os.ReadDir(workflowsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), ".yml") {
+			continue
+		}
+		for _, m := range piped.FindAllStringSubmatch(workflowsRead(t, entry.Name()), -1) {
+			if m[1] == "sh" {
+				t.Errorf("%s: %q pipes an installer to sh; pipe it to bash", entry.Name(), m[0])
+			}
+		}
+	}
+	assertIn(t, "curl -fsSL https://dev.meta.ai/install.sh | bash",
+		workflowsJob(t, workflowsNight(t), "work"))
+}
+
 // The harness's checks run cargo, so a model job on GitHub's runners sets up the toolchain
 // rust-toolchain.toml pins, with the components and target ci.yml's setup installs
 // (.github/actions/setup); the machine's users have their own (setup.sh).
@@ -300,7 +328,9 @@ func TestWorkflows_TheModelJobsInstallTheRustCIInstalls(t *testing.T) {
 	toml := readText(t, filepath.Join(config.RepoRoot, "rust-toolchain.toml"))
 	channel := workflowsSearch(t, `(?m)^channel = "([^"]+)"`, toml, 1)
 	ci := readText(t, filepath.Join(config.RepoRoot, ".github", "actions", "setup", "action.yml"))
-	step := `- uses: dtolnay/rust-toolchain@` + regexp.QuoteMeta(channel) + `\n(?:\s+if: .*\n)?` +
+	// Pinned to the commit of the action's branch named after the channel (#2629): a new channel is
+	// that branch's commit, read off a run's "Download action repository" line or its branch.
+	step := `- uses: dtolnay/rust-toolchain@[0-9a-f]{40} # ` + regexp.QuoteMeta(channel) + `\n(?:\s+if: .*\n)?` +
 		`\s+with:\n\s+components: rustfmt, clippy\n` +
 		`\s+targets: wasm32-unknown-unknown\n`
 	assertRegex(t, ci, step)
@@ -342,9 +372,9 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	text := workflowsNight(t)
 	assertIn(t, "run-name: ${{ inputs.plan_ref && format('bot-night {0} on {1}', "+
 		"inputs.plan_ref, inputs.runs_on) || 'bot-night' }}", text)
-	assertIn(t, "if: ${{ !inputs.plan_ref }}", workflowsJob(t, text, "gate"))
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
 	work := workflowsJob(t, text, "work")
-	assertIn(t, "if: ${{ !cancelled() && (inputs.plan_ref || ", work)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && (inputs.plan_ref || ", work)
 	afterSteps := strings.SplitN(work, "    steps:\n", 2)
 	if len(afterSteps) < 2 {
 		t.Fatal("IndexError: the work job has no steps")
@@ -375,7 +405,7 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	assertIn(t, `harness plan-fetch --ref "$PLAN_REF" --out `+
 		`"$RUNNER_TEMP/plan/plan.json" --check`, work)
 	deliver := workflowsJob(t, text, "deliver")
-	assertIn(t, "if: ${{ always() && !inputs.plan_ref && contains(", deliver)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (always() && !inputs.plan_ref && contains(", deliver)
 	assertNotIn(t, "plan-fetch", deliver)
 	assertIn(t, "name: plan\n", deliver)
 }
@@ -438,6 +468,103 @@ func TestWorkflows_NoCheckoutKeepsCredentials(t *testing.T) {
 	}
 }
 
+// workflowsWholeHistory is the `fetch-depth` of the bots' checkouts (#6049): git's own "infinite"
+// depth, what `--unshallow` sends, which a server answers with the ref's whole history and no
+// shallow commit. `fetch-depth: 0` would also fetch every other branch and every tag.
+const workflowsWholeHistory = math.MaxInt32
+
+// workflowsWiderCheckout is an input that makes a checkout fetch more refs than its own, or less than
+// its whole tree: every branch and tag, the tags, a blob filter or a sparse checkout.
+var workflowsWiderCheckout = regexp.MustCompile(`(?m)^ +(fetch-depth: 0|fetch-tags:|filter:|sparse-checkout[a-z-]*:).*$`)
+
+// #6049: the bots' checkouts fetch the default branch alone, with all of its history (deliver's
+// ancestry checks read it) and all of its tree: no other branch, no tag, no blob filter and no
+// sparse checkout. The harness fetches by name every other ref it reads.
+func TestWorkflows_TheBotsCheckoutsFetchTheDefaultBranchAlone(t *testing.T) {
+	depth := "fetch-depth: " + strconv.Itoa(workflowsWholeHistory)
+	for _, file := range []string{"bot-night.yml", "squishy-run.yml"} {
+		text := workflowsRead(t, file)
+		for _, name := range []string{"work", "deliver"} {
+			checkout := workflowsStep(t, workflowsJob(t, text, name), "name: Checkout the default branch")
+			assertIn(t, "ref: ${{ github.event.repository.default_branch || 'main' }}\n", checkout, file, name)
+			assertIn(t, depth+"\n", checkout, file, name)
+			assertIn(t, "persist-credentials: false", checkout, file, name)
+		}
+		// Every branch and every tag, a partial clone and a partial tree, wherever in the file.
+		assertEqual(t, workflowsFindall(workflowsWiderCheckout, text), []string{}, file)
+		assertNotIn(t, "SPARSE", text, file)
+	}
+}
+
+// The depth does what the checkouts' comment says, against a remote with another branch and a tag:
+// the action's fetch of `main` at that depth brings all of main's commits, leaves the repository
+// whole (not shallow) and brings nothing else.
+func TestWorkflows_TheCheckoutsDepthFetchesAllOfOneBranch(t *testing.T) {
+	root := t.TempDir()
+	origin, clone := fakes.MakeOrigin(root)
+	for _, n := range []string{"2", "3"} {
+		fakes.PushBranch(origin, root, "main", map[string]string{"src/game.txt": "rules v" + n + "\n"})
+	}
+	fakes.PushBranch(origin, root, "bot/issue-7", map[string]string{"other.txt": "elsewhere\n"})
+	fakes.Git(clone, "fetch", "-q", "origin")
+	fakes.Git(clone, "tag", "v1", "origin/main")
+	fakes.Git(clone, "push", "-q", "origin", "v1")
+
+	fresh := filepath.Join(root, "fresh")
+	fakes.Git(root, "init", "-q", fresh)
+	fakes.Git(fresh, "remote", "add", "origin", "file://"+origin)
+	// actions/checkout's fetch of the branch `main` at a depth, verbatim but for its credentials.
+	fetch := []string{"-c", "protocol.version=2", "fetch", "--no-tags", "--prune", "--no-recurse-submodules",
+		"--depth=" + strconv.Itoa(workflowsWholeHistory), "origin",
+		"+refs/heads/main*:refs/remotes/origin/main*", "+refs/tags/main*:refs/tags/main*"}
+	for range 2 { // a second fetch, as on the bots' machines, leaves it as whole
+		fakes.Git(fresh, fetch...)
+		assertEqual(t, fakes.Git(fresh, "rev-parse", "--is-shallow-repository"), "false")
+		assertEqual(t, fakes.Git(fresh, "rev-list", "--count", "origin/main"), "3")
+		assertEqual(t, fakes.Git(fresh, "for-each-ref", "--format=%(refname)"), "refs/remotes/origin/main")
+	}
+	// One commit deep, the same fetch leaves a shallow repository, which is what the depth avoids.
+	shallow := filepath.Join(root, "shallow")
+	fakes.Git(root, "init", "-q", shallow)
+	fakes.Git(shallow, "remote", "add", "origin", "file://"+origin)
+	fakes.Git(shallow, "fetch", "--no-tags", "--depth=1", "origin", "+refs/heads/main*:refs/remotes/origin/main*")
+	assertEqual(t, fakes.Git(shallow, "rev-parse", "--is-shallow-repository"), "true")
+}
+
+// #6049: on the bots' machines the checkout stays between jobs, and the checkout's fetch prunes the
+// default branch alone. The step before it drops every other remote-tracking ref, so a branch
+// deleted on GitHub cannot read as there from an earlier job, and it never fails the job.
+func TestWorkflows_TheMachineForgetsTheLastJobsBranches(t *testing.T) {
+	work := workflowsJob(t, workflowsNight(t), "work")
+	const name = "Forget the last job's branches"
+	step := workflowsStep(t, work, "name: "+name)
+	assertIn(t, "if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}", step)
+	assertIn(t, "DEFAULT_REF: refs/remotes/origin/${{ github.event.repository.default_branch || 'main' }}\n", step)
+	assertLess(t, strIndex(t, work, "- name: "+name), strIndex(t, work, "- name: Checkout the default branch"))
+	script := workflowsScript(t, work, name)
+
+	root := t.TempDir()
+	origin, clone := fakes.MakeOrigin(root)
+	for _, branch := range []string{"bot/issue-7", "bot/wip/7", "main-old"} {
+		fakes.PushBranch(origin, root, branch, map[string]string{"other.txt": branch + "\n"})
+	}
+	fakes.Git(clone, "fetch", "-q", "origin")
+	run := func(workspace string) error {
+		cmd := exec.Command("bash", "-e", "-c", script)
+		cmd.Env = append(os.Environ(), "GITHUB_WORKSPACE="+workspace, "DEFAULT_REF=refs/remotes/origin/main")
+		return cmd.Run()
+	}
+	assertEqual(t, run(clone), nil)
+	left := strings.Fields(fakes.Git(clone, "for-each-ref", "--format=%(refname)", "refs/remotes"))
+	slices.Sort(left)
+	// `origin/HEAD` points at the default branch: it stays, and deleting it would delete `origin/main`.
+	assertEqual(t, left, []string{"refs/remotes/origin/HEAD", "refs/remotes/origin/main"})
+	assertEqual(t, fakes.Git(clone, "rev-parse", "HEAD"), fakes.Git(clone, "rev-parse", "origin/main"))
+	// Nothing left to forget, and no checkout there yet: neither fails the job.
+	assertEqual(t, run(clone), nil)
+	assertEqual(t, run(filepath.Join(root, "nowhere")), nil)
+}
+
 func TestWorkflows_EveryJobHasATimeoutAndTheGroupNeverCancels(t *testing.T) {
 	text := workflowsNight(t)
 	for _, name := range []string{"gate", "plan", "work", "deliver"} {
@@ -473,7 +600,7 @@ func TestWorkflows_TheBudgetFitsInsideTheJobTimeout(t *testing.T) {
 // from main, with no model and no secret, keyed as the model job keys it, and holding what the
 // gates compile.
 
-const workflowsRustCache = "Swatinem/rust-cache@v2"
+const workflowsRustCache = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2"
 
 func workflowsInput1(t *testing.T, inputs map[string]string, key string) string {
 	t.Helper()
@@ -557,8 +684,11 @@ func TestWorkflows_ItBuildsWhatTheGatesCompile(t *testing.T) {
 	assertIn(t, "run: cargo build --release -p jackioh-tools\n", cache)
 	assertEqual(t, workflowsInput1(t, gates, "clippy"), "cargo clippy --workspace --all-targets -- -D warnings")
 	assertIn(t, "run: cargo clippy --workspace --all-targets\n", cache)
+	// #6045: the gate runs CI's groups in the slot, and every crate as one command when it cannot read
+	// them; the cache builds that one command's tests, so the dependencies of every group are in it.
 	tests := strings.Split(workflowsInput1(t, gates, "cargo tests"), " && ")[0]
-	assertIn(t, "run: "+tests+" --no-run\n", cache)
+	assertEqual(t, tests, "cargo test "+gatespkg.GroupSlot)
+	assertIn(t, "run: "+strings.ReplaceAll(tests, gatespkg.GroupSlot, gatespkg.Everything)+" --no-run\n", cache)
 	assertTrue(t, strings.HasPrefix(workflowsInput1(t, gates, "web tests"), "sh scripts/build-wasm.sh && "))
 	assertIn(t, "run: sh scripts/build-wasm.sh\n", cache)
 }
@@ -592,17 +722,27 @@ func TestWorkflows_TheBotDoesNotWakeItself(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertIn(t, "github.actor != '"+cfg.BotLogin+"'", text)
 	assertIn(t, "'@"+cfg.BotLogin+"'", text)
-	assertIn(t, "workflows: ["+cfg.CIWorkflow+"]", text)
+	// A finished CI run arrives through ci-finished.yml, which calls this file (#6083).
+	assertIn(t, "workflows: ["+cfg.CIWorkflow+"]", workflowsRead(t, "ci-finished.yml"))
 }
 
 func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 	text := workflowsCommands(t)
-	for _, trigger := range []string{"issue_comment:\n    types: [created, edited]",
+	// A comment arrives through comments.yml, which calls this file (#6031).
+	assertIn(t, "issue_comment:\n    types: [created, edited]", workflowsRead(t, "comments.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "comments.yml"), "bot-commands"))
+	// An issue's label or assignment arrives through issues.yml, which calls it too (#6083).
+	assertIn(t, "issues:\n    types: [opened, labeled, assigned]", workflowsRead(t, "issues.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "issues.yml"), "bot-commands"))
+	for _, trigger := range []string{"workflow_call:",
 		"pull_request_review_comment:\n    types: [created, edited]",
-		"pull_request_review:", "issues:", "pull_request_target:", "workflow_run:",
+		"pull_request_review:", "pull_request_target:",
 		"workflow_dispatch:"} {
 		assertIn(t, trigger, text)
 	}
+	// And a finished CI run through ci-finished.yml (#6083).
+	assertIn(t, "workflow_run:\n    workflows: [CI]\n    types: [completed]", workflowsRead(t, "ci-finished.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "ci-finished.yml"), "bot-commands"))
 	assertIn(t, "harness sweep", text)
 }
 
@@ -641,7 +781,7 @@ func TestWorkflows_PullRequestEventsUseTarget(t *testing.T) {
 // event policy allows it. The policy allows exactly the workflows infra/README.md lists
 // ("pull_request_target"), so a new one cannot start using it unseen, and none of them checks out
 // anything but the default branch.
-var workflowsTargetAllowed = []string{"bot-commands.yml", "lock-conversations.yml", "squishy-commands.yml"}
+var workflowsTargetAllowed = []string{"bot-commands.yml", "squishy-commands.yml"}
 
 var workflowsOnTarget = regexp.MustCompile(`(?m)^  pull_request_target:`)
 
@@ -671,6 +811,45 @@ func TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt(t *testing.T) {
 		assertIn(t, "| `"+name+"` |", section)
 	}
 	assertEqual(t, strings.Count(section, ".yml` |"), len(workflowsTargetAllowed))
+}
+
+// lock-conversations no longer depends on the policy (#6029): it runs on `pull_request`, locks
+// this repository's branches as they open, skips a fork's pull request, whose read-only token
+// cannot lock, and leaves it to the hourly sweep, which locks every unlocked thread.
+func TestWorkflows_LockConversationsOnPullRequestAndTheSweep(t *testing.T) {
+	text := workflowsRead(t, "lock-conversations.yml")
+	assertNotRegex(t, text, workflowsOnTarget.String())
+	assertRegex(t, text, `(?m)^  pull_request:\n    types: \[opened\]`)
+	opened := workflowsJob(t, text, "opened")
+	assertIn(t, "github.event_name == 'pull_request'", opened)
+	assertIn(t, "github.event.pull_request.head.repo.full_name == github.repository", opened)
+	sweep := workflowsJob(t, text, "sweep")
+	assertIn(t, "github.event_name == 'schedule'", sweep)
+	assertIn(t, "select(.locked | not)", sweep)
+	assertIn(t, "state=all", sweep)
+	assertRegex(t, text, `schedule:\n    - cron: "\d+ \* \* \* \*"`) // hourly
+}
+
+// A run GitHub could not start opens no issue of its own (#6029): bot-broke counts every
+// workflow's startup failures each hour, one issue for a person while any exist, a comment only for
+// a workflow and event it does not name yet.
+func TestWorkflows_StartupFailuresOpenOneIssueEachHour(t *testing.T) {
+	text := workflowsRead(t, "bot-broke.yml")
+	assertRegex(t, text, `(?m)^  schedule:\n    - cron: "\d+ \* \* \* \*"`)
+	assertIn(t, "github.event_name == 'workflow_run'", workflowsJob(t, text, "report"))
+	job := workflowsJob(t, text, "startup")
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || "+
+		"github.event_name == 'workflow_dispatch')", job)
+	window := workflowsInt(t, workflowsSearch(t, `STARTUP_WINDOW_MINUTES: "(\d+)"`, text, 1))
+	assertLessEqual(t, 60, window) // no run falls between two hours
+	assertIn(t, "actions/runs?status=startup_failure&created=>=${since}", job)
+	assertIn(t, "[.path, .event, .html_url]", job)
+	assertIn(t, `--label human --label "priority:high"`, job)
+	assertIn(t, `select(.title == env.STARTUP_TITLE)`, job)
+	assertIn(t, `case "$said" in *"$key"*) continue ;; esac`, job)
+	assertIn(t, "gh issue comment \"$open\"", job)
+	assertNotIn(t, "actions/checkout", text)
+	assertNotIn(t, "secrets.", text)
 }
 
 // The pinned status issue is rewritten after every sweep, and never fails the sweep.
@@ -722,7 +901,8 @@ func TestWorkflows_ItStartsTheNextLoopAndAScheduleRestartsAStoppedOne(t *testing
 	assertIn(t, "workflow_dispatch: {}", text)
 	assertIn(t, "group: bot-status\n  cancel-in-progress: false", text)
 	nxt := text[strIndex(t, text, "- name: Start the next loop"):]
-	assertIn(t, "if: success() || failure()", nxt) // not after a cancellation
+	// Not after a cancellation, nor after a refused BOT_GITHUB_TOKEN, whose loops would fail at once (#6012).
+	assertIn(t, "if: (success() || failure()) && steps.token.outputs.refused != 'true'", nxt)
 	assertIn(t, `gh workflow run bot-status.yml --repo "${REPO}" --ref "${REF}"`, nxt)
 	assertIn(t, "actions: write", workflowsJob(t, text, "refresh"))
 }
@@ -748,7 +928,9 @@ var (
 
 func TestWorkflows_IssuesAndPullRequestsWhenOpenedNeverTheirCode(t *testing.T) {
 	text := workflowsTriage(t)
-	assertRegex(t, text, `issues:\n\s+types: \[opened, labeled\]`)
+	// A new issue and the label `human` arrive through issues.yml, which calls this file (#6083).
+	assertIn(t, "\n  workflow_call: {}\n", text)
+	assertIn(t, "uses: ./.github/workflows/triage.yml", workflowsJob(t, workflowsRead(t, "issues.yml"), "triage"))
 	// `pull_request`, not `_target` (infra/README.md, "pull_request_target"): the checkout below is
 	// the default branch's, never the pull request's.
 	assertRegex(t, text, `(?m)^  pull_request:\n\s+types: \[opened\]`)
@@ -780,8 +962,8 @@ func TestWorkflows_OneJobOnGithubsRunnerThatRunsNoModel(t *testing.T) {
 }
 
 func TestWorkflows_OnlyHumanOfTheLabelsStartsIt(t *testing.T) {
-	assertIn(t, "if: github.event_name != 'issues' || github.event.action == 'opened' || "+
-		"github.event.label.name == 'human'", workflowsJob(t, workflowsTriage(t), "triage"))
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
+		"github.event.label.name == 'human')", workflowsJob(t, workflowsTriage(t), "triage"))
 }
 
 func workflowsWake(t *testing.T) string {
@@ -833,7 +1015,7 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
-	assertIn(t, "if: ${{ !cancelled() && vars.GATHER_ON_PATCH == 'true' }}", next)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
 	assertIn(t, `[ "$minutes" -lt "$GATHER_NEXT_MIN_MINUTES" ]`, next)
 	assertIn(t, `gh workflow run gather.yml -R "$REPO" --ref main`, next)
 	assertTrue(t, workflowsLinted(t, "gather.yml"))
@@ -869,7 +1051,7 @@ func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
 	assertNotIn(t, "stats-import", gather)
 	assertNotIn(t, "file-records.sh", gather)
-	assertIn(t, `sh training/file-day.sh target/release/jackioh-server "$day"`, workflowsRead(t, "gather-production.yml"))
+	assertIn(t, `sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day"`, workflowsRead(t, "gather-production.yml"))
 }
 
 var (
@@ -963,4 +1145,211 @@ func TestWorkflows_AQueueBuildCancelsOnlyItsOwnPullRequestsOlderBuilds(t *testin
 	assertIn(t, `gh-readonly-queue/*/pr-[0-9]*-) ;;`, job)
 	assertIn(t, `.databaseId < $RUN and (.headBranch | startswith(\"$prefix\"))`, job)
 	assertNotRegex(t, text, `(?m)^\s+needs:.*queue-supersede`) // no job waits on it
+}
+
+// spec-fold.yml (#5671): the bot's token reaches only the step that opens the fold's pull request.
+// The checkout held it on 2026-12-02, and its 401 stopped the run before the fold. A refused token
+// now costs the pull request alone: the fold goes up on its branch with the run's own token. The
+// issue a failed run opens is the night bot's only when the fold itself failed. Anything else (the
+// token, the runner, the push) goes to people (`human`), since the bot can neither read a run's log
+// nor rotate a token. The one sentence it had for every failure sent two bot runs after a tree that
+// was fine.
+func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
+	text := workflowsRead(t, "spec-fold.yml")
+	checkout := workflowsStep(t, text, "uses: actions/checkout@v4")
+	assertIn(t, "persist-credentials: false", checkout)
+	assertNotIn(t, "secrets.", checkout)
+	open := workflowsStep(t, text, "name: open the fold pull request")
+	// That step and the token's daily check, which goes on past a refusal so the fold still goes up (#6012).
+	check := workflowsStep(t, text, "name: BOT_GITHUB_TOKEN is accepted")
+	assertIn(t, "continue-on-error: true", check)
+	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN")+strings.Count(check, "secrets.BOT_GITHUB_TOKEN"),
+		strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
+	assertIn(t, "RUN_TOKEN: ${{ github.token }}", open)
+	assertIn(t, `if ! user=$(gh api user`, open)
+	assertIn(t, `echo "refused=true" >> "$GITHUB_OUTPUT"`, open)
+	assertIn(t, "token=$RUN_TOKEN", open)
+	assertIn(t, `echo "kept=true" >> "$GITHUB_OUTPUT"`, open)
+	assertIn(t, "id: fold", workflowsStep(t, text, "name: fold"))
+	report := workflowsStep(t, text, "name: report a failed fold")
+	assertIn(t, "FOLD: ${{ steps.fold.outcome }}", report)
+	assertIn(t, "REFUSED: ${{ steps.open.outputs.refused == 'true' }}", report)
+	assertEqual(t, strings.Count(report, `who="bot:build"`), 1)
+	assertEqual(t, strings.Count(report, `who="human"`), 2)
+	assertIn(t, `--label "$who"`, report)
+	assertNotIn(t, `--label "bot:build"`, report)
+}
+
+// A comment starts one workflow, comments.yml, which calls each workflow that answers a command in
+// one, under a copy of that workflow's filter (#6031). The copies must not drift: every test of the
+// comment, its issue or its actor in a called job's `if:` is in the calling job's, so a comment the
+// called job would answer is never skipped by the caller. And a called workflow's token holds no
+// more than its caller's job grants, so the caller grants every permission the called one asks for.
+var workflowsCommentListeners = []struct{ file, job string }{
+	{"bot-commands.yml", "event"},
+	{"squishy-commands.yml", "event"},
+	{"promote-production.yml", "promote"},
+	{"hygiene-delete.yml", "delete"},
+}
+
+var (
+	workflowsCommentTest = regexp.MustCompile(`(?:contains|startsWith)\(github\.event\.(?:comment|issue)\.[^)]*\)` +
+		`|!?github\.event\.(?:comment|issue)\.[a-z_.]+(?: != '[^']*')?|github\.actor != '[^']*'`)
+	workflowsPermission = regexp.MustCompile(`(?m)^ {2,6}([a-z-]+): (read|write)\b`)
+	workflowsIf         = regexp.MustCompile(`(?s)\n    if: >-\n(.*?)\n    [a-z-]+:`)
+)
+
+func TestWorkflows_CommentsCallEachListenerUnderItsFilter(t *testing.T) {
+	comments := workflowsRead(t, "comments.yml")
+	for _, listener := range workflowsCommentListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		assertNotRegex(t, called, `(?m)^  issue_comment:`)
+		caller := workflowsJob(t, comments, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		m := workflowsIf.FindStringSubmatch(workflowsJob(t, called, listener.job))
+		if m == nil {
+			t.Fatalf("%s: no `if:` on job %s", listener.file, listener.job)
+		}
+		tests := workflowsCommentTest.FindAllString(m[1], -1)
+		assertTrue(t, len(tests) >= 3, listener.file, tests)
+		for _, test := range tests {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		// Only a workflow that reads a secret is handed them.
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+}
+
+func TestWorkflows_OnlyCommentsListensForAComment(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  issue_comment:`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"comments.yml"})
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "comments.yml"), -1)),
+		len(workflowsCommentListeners))
+}
+
+// An issue's opening, label or assignment starts one workflow, issues.yml, which calls each
+// workflow that acts on one, under a copy of that workflow's filter (#6083), as comments.yml does
+// for a comment. The copies must not drift: every test of the label, the assignee or the actor in a
+// called job's `if:` is in the calling job's, and the caller grants every permission the called
+// workflow asks for.
+var workflowsIssueListeners = []struct {
+	file, job string
+	// what of the event the calling job must test, beside what the called job's `if:` tests
+	tests []string
+}{
+	{"bot-commands.yml", "event", []string{"github.event.action == 'labeled'", "github.event.action == 'assigned'"}},
+	{"squishy-commands.yml", "event", []string{"github.event.action == 'labeled'", "github.event.action == 'assigned'"}},
+	{"triage.yml", "triage", []string{"github.event.action == 'opened'", "github.event.action == 'labeled'"}},
+	{"lock-conversations.yml", "opened", []string{"github.event.action == 'opened'"}},
+}
+
+var workflowsIssueTest = regexp.MustCompile(`startsWith\(github\.event\.label\.name, '[^']*'\)` +
+	`|github\.event\.label\.name == '[^']*'|github\.event\.assignee\.login == '[^']*'|github\.actor != '[^']*'`)
+
+func TestWorkflows_IssuesCallEachListenerUnderItsFilter(t *testing.T) {
+	issues := workflowsRead(t, "issues.yml")
+	for _, listener := range workflowsIssueListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		caller := workflowsJob(t, issues, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		job := workflowsJob(t, called, listener.job)
+		tests := workflowsIssueTest.FindAllString(job[:strings.Index(job, "\n    name:")], -1)
+		for _, test := range append(tests, listener.tests...) {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		// Only a workflow that reads a secret is handed them.
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+	// The bots' filters hold a label and an assignee each; triage's holds `human`.
+	assertIn(t, "startsWith(github.event.label.name, 'bot:')", workflowsJob(t, issues, "bot-commands"))
+	assertIn(t, "github.event.assignee.login == 'squishy-squooby'", workflowsJob(t, issues, "squishy-commands"))
+	assertIn(t, "github.event.label.name == 'human'", workflowsJob(t, issues, "triage"))
+}
+
+func TestWorkflows_OnlyIssuesListensForAnIssuesEvent(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  issues:$`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"issues.yml"})
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "issues.yml"), -1)),
+		len(workflowsIssueListeners))
+}
+
+// A finished CI run starts one workflow for the bots' ears and CI's budget, ci-finished.yml, which
+// calls each under a copy of its filter (#6083). The listeners that do not mostly skip keep their own
+// trigger: patches-ship reads every finished run, and the promotions' `branches:` keep them quiet.
+var workflowsCIFinishedListeners = []struct{ file, job string }{
+	{"bot-commands.yml", "event"},
+	{"squishy-commands.yml", "event"},
+	{"ci-duration.yml", "check"},
+}
+
+var workflowsRunTest = regexp.MustCompile(`contains\(fromJSON\('[^']*'\), github\.event\.workflow_run\.conclusion\)` +
+	`|startsWith\(github\.event\.workflow_run\.head_branch, '[^']*'\)|github\.event\.workflow_run\.event == '[^']*'`)
+
+func TestWorkflows_CIFinishedCallsEachListenerUnderItsFilter(t *testing.T) {
+	finished := workflowsRead(t, "ci-finished.yml")
+	for _, listener := range workflowsCIFinishedListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		assertNotRegex(t, called, `(?m)^  workflow_run:$`)
+		caller := workflowsJob(t, finished, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		job := workflowsJob(t, called, listener.job)
+		tests := workflowsRunTest.FindAllString(job[:strings.Index(job, "\n    name:")], -1)
+		assertTrue(t, len(tests) >= 1, listener.file, tests)
+		for _, test := range tests {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(finished, -1)),
+		len(workflowsCIFinishedListeners))
+}
+
+// Who still listens for a finished run by itself: the three that do not mostly skip, and bot-broke,
+// which listens for bot-night's runs. A new listener joins ci-finished.yml, or this list with its count.
+func TestWorkflows_WhoListensForAFinishedRun(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  workflow_run:$`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"bot-broke.yml", "ci-finished.yml", "patches-ship.yml",
+		"promote-production.yml", "promote-staging.yml"})
+	assertRegex(t, workflowsRead(t, "promote-staging.yml"), `(?m)^  workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main\]`)
+	assertRegex(t, workflowsRead(t, "promote-production.yml"), `(?m)^  workflow_run:\n(    .*\n)*?    branches: `)
+	assertIn(t, "workflows: [bot-night]", workflowsRead(t, "bot-broke.yml"))
 }

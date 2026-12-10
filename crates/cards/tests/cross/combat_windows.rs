@@ -1,17 +1,15 @@
-//! Who killed a unit, what My Pawn projects, and the AI turn My Pawn hands over (SPEC §4.2 step 4,
-//! §4.3, §5.1, §10.3, R42, R44, R89, R152, R176; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L5 and L7).
+//! Who killed a unit, what My Pawn projects, and the AI turn it hands over (SPEC §4.2 step 4, §4.3, §5.1,
+//! §10.3, R42, R44, R89, R152, R176; https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L5 and L7).
 //!  - R42, R89: a destroy effect is no damage instance, so an earlier non-lethal hit is not the kill.
-//!  - R176: My Pawn's lethal projection follows the combat: First Strike, Trample excess from Cleave,
-//!    and a Lifesteal strike back that heals in the same combat, by what it really deals.
-//!  - R4823000: a First Strike defender whose damage exiles fells the attacker before its Trample
-//!    blow, so My Pawn stays set.
-//!  - §5.1: My Pawn fires once, even while its own AI turn is still being played out.
-//!  - R44, R152: the AI plays out the rest of the turn My Pawn took, not the player's next turn.
-//!  - §10.3: the AI turn's events are dispatched once, not again by the enclosing action.
-//!  - R220: a declared attack resolves only while it stands as declared; a trap answering a window
-//!    trap fires inside step 4's window, before step 5. The window's traps are fixtures.
-//!  - R212: the ordinary triggers on a declaration meet the board as it stood when it was declared.
+//!  - R176, R4823000: My Pawn's lethal projection follows the combat (First Strike, Trample excess from
+//!    Cleave, a Lifesteal strike back; a First Strike defender whose damage exiles fells the attacker before
+//!    its Trample blow).
+//!  - §5.1, R44, R152, §10.3: My Pawn fires once, even while its AI turn is played out; the AI plays out the
+//!    rest of the turn My Pawn took, its events dispatched once.
+//!  - R220, R212: a declared attack resolves only while it stands as declared (a trap answering a window trap
+//!    fires inside step 4's window, fixtures); ordinary triggers meet the board as it stood when declared.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{fixture, register_fixture_script};
@@ -19,6 +17,8 @@ use super::{fixture, register_fixture_script};
 const TIMMY: &str = "core-011";
 const SPECIESIST: &str = "core-002";
 const RIGHT_HOUSE: &str = "core-003";
+/// A Reborn attacker: #5888 gave Core #3 Right-house defender "Can't attack".
+const REBORN_ATTACKER: &str = "stand-in (1) 1/1 Reborn";
 const SCARAB: &str = "core-007";
 const GARY: &str = "core-004";
 const BIG_D: &str = "core-001";
@@ -46,10 +46,7 @@ fn setup(opts: Value) -> Scenario {
 }
 
 fn count(s: &Scenario, type_: GameEventType) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .count()
+    s.events().iter().filter(|event| event.event_type() == type_).count()
 }
 
 fn exertion_json(s: &Scenario, card: &CardInstance) -> Value {
@@ -60,12 +57,7 @@ fn keyword_kinds(s: &Scenario, card: &CardInstance) -> Vec<String> {
     s.stats(card)
         .keywords
         .iter()
-        .map(|k| {
-            serde_json::to_value(k).unwrap()["kind"]
-                .as_str()
-                .unwrap_or_default()
-                .to_string()
-        })
+        .map(|k| serde_json::to_value(k).unwrap()["kind"].as_str().unwrap_or_default().to_string())
         .collect()
 }
 
@@ -76,7 +68,7 @@ mod r42_and_r89_the_unit_whose_damage_instance_was_lethal {
     fn r42_a_unit_prem_panther_damaged_earlier_and_a_hit_job_later_destroyed_was_not_destroyed_by_the_panther()
      {
         let mut s = setup(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed.
             "seed": "hunt-cw-panther-stale",
             "p1": { "field": [PANTHER], "hand": [HIT_JOB, STOCKPILE], "library": [TIMMY, TIMMY, TIMMY] },
             "p2": { "field": [BIG_D] },
@@ -104,7 +96,6 @@ mod r42_and_r89_the_unit_whose_damage_instance_was_lethal {
     }
 }
 
-/// R176: My Pawn's projection follows the combat
 mod r176_my_pawns_projection_follows_the_combat {
     use super::*;
 
@@ -183,8 +174,8 @@ mod r176_my_pawns_projection_follows_the_combat {
 mod r4823000_my_pawn_reads_a_first_strike_exile_as_the_combat_does {
     use super::*;
 
-    /// p1's 10/10 Trample Unit across from p2's Meditative #72 The Banisher (2/1, exiles what it
-    /// damages), p2's hero at 5 with My Pawn set; the Banisher granted First Strike when `first_strike`.
+    /// p1's 10/10 Trample Unit across from p2's Meditative #72 The Banisher (2/1, exiles what it damages), p2's
+    /// hero at 5 with My Pawn set; First Strike granted when `first_strike`.
     fn banisher_board(seed: &str, first_strike: bool) -> Scenario {
         let mut s = setup(json!({
             "seed": seed,
@@ -254,8 +245,8 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
 
     #[test]
     fn s5_1_my_pawn_fires_once_it_cannot_fire_again_on_an_attack_its_own_ai_turn_declares() {
-        // p1's Deft Duelist, which has already switched, can still attack the hero for 4, which is lethal
-        // at 4 — and a Trap that has fired is spent (§5.1), so nothing cancels it.
+        // p1's Deft Duelist, already switched, can still hit the hero for lethal 4; a fired Trap is spent (§5.1),
+        // so nothing cancels it.
         let mut s = setup(json!({
             "seed": "hunt-cw-pawn-twice-a",
             "p1": { "field": [SORCERER, DUELIST], "library": [GIGA, GIGA] },
@@ -284,8 +275,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
 
     #[test]
     fn r152_r44_r82_the_ai_plays_out_only_the_rest_of_the_turn_my_pawn_took_not_the_players_next_turn() {
-        // p2 has nothing it can do, so R82 auto-ends turn 10 inside that same reduction and p1's turn 11
-        // begins — p1's own.
+        // p2 has nothing it can do, so R82 auto-ends turn 10 in that reduction and p1's turn 11 begins.
         let mut s = setup(json!({
             "seed": "hunt-cw-pawn-next-turn",
             "p1": { "field": [SORCERER], "library": [GIGA, GIGA, GIGA] },
@@ -299,10 +289,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
         assert_eq!(s.state().turn, 11);
         assert_eq!(s.state().active, PlayerId::P1);
         assert!(!s.state().players.p1.ai_turn);
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -332,15 +319,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
         let draws = s
             .events()
             .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P1, .. }))
             .count();
         assert_eq!(kills, 1);
         assert_eq!(draws, 2);
@@ -375,13 +354,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
             .count();
         assert_eq!(vanilla_plays, 1);
         s.expect_health("p2", 5);
-        assert_eq!(
-            s.pile("p1", "library")
-                .iter()
-                .filter(|card| card.def_id == VANILLA)
-                .count(),
-            3
-        );
+        assert_eq!(s.pile("p1", "library").iter().filter(|card| card.def_id == VANILLA).count(), 3);
     }
 }
 
@@ -401,17 +374,12 @@ fn fixture_def(id: &str, type_: &str, face: Value) -> CardDef {
     }))
 }
 
-/// A face-down trap of `player`'s in a backrow lane (R33).
+/// A face-down trap in a backrow lane (R33).
 fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let row = Row::Backrow;
     let state = s.state_mut();
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    if !zones::place_on_field(
-        state,
-        &mut card,
-        ZoneRef { player, row, lane },
-        Default::default(),
-    ) {
+    if !zones::place_on_field(state, &mut card, ZoneRef { player, row, lane }, Default::default()) {
         panic!("could not place {def_id}");
     }
     let live = find_instance_mut(state, &card.id).unwrap_or_else(|| panic!("could not place {def_id}"));
@@ -421,12 +389,9 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
 
 fn unforced_declaration(event: &GameEvent) -> Option<(&String, &String)> {
     match event {
-        GameEvent::AttackDeclared {
-            attacker_id,
-            target_id,
-            forced: false,
-            ..
-        } => Some((attacker_id, target_id)),
+        GameEvent::AttackDeclared { attacker_id, target_id, forced: false, .. } => {
+            Some((attacker_id, target_id))
+        }
         _ => None,
     }
 }
@@ -453,16 +418,12 @@ fn vaporize() -> Script {
 fn shatter() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r6-shatter",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| match event {
-                    GameEvent::AttackDeclared { target_id, .. } => vec![effects::destroy(json_as(json!({
-                        "target": { "of": "instance", "instanceId": target_id }
-                    })))],
-                    _ => vec![],
-                },
-            )
+            TriggerDef::new("edge-r6-shatter", &[GameEventType::AttackDeclared], |_ctx, event| match event {
+                GameEvent::AttackDeclared { target_id, .. } => vec![effects::destroy(json_as(json!({
+                    "target": { "of": "instance", "instanceId": target_id }
+                })))],
+                _ => vec![],
+            })
             .with_when(|_ctx, event| {
                 unforced_declaration(event).is_some_and(|(_, target_id)| !target_id.starts_with("hero-"))
             }),
@@ -514,11 +475,9 @@ fn defector() -> Script {
 fn swapper() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r6-swapper",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::swap(json_as(json!({ "what": "board" })))],
-            )
+            TriggerDef::new("edge-r6-swapper", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::swap(json_as(json!({ "what": "board" })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -533,9 +492,8 @@ fn stored_attacker_id(ctx: &EffectContext<'_>) -> String {
     }
 }
 
-/// A face-down trap in the §4.2 step-4 window that asks its controller about the opponent's declared
-/// attack, and whose answer then does `then` to the attacker — so the window pauses, and step 5 is
-/// owed to the answer's action (R113).
+/// A face-down trap in the step-4 window (§4.2) that asks its controller about the declared attack, then does
+/// `then` to the attacker: step 5 is owed to the answer's action (R113).
 fn asking_window_trap(s: &mut Scenario, id: &str, then: &'static str) {
     let prompt = format!("{id}: a question");
     fixture(
@@ -603,7 +561,6 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
 
         s.attack(&sorcerer, "hero");
 
-        // The trap destroyed the declared attacker and Reborn put a new arrival in its zone (R83).
         assert!(s.events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == sorcerer.id)
         ));
@@ -653,14 +610,9 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         s.attack(&sorcerer, "hero");
 
         assert_eq!(s.card(&sorcerer).controller, PlayerId::P2);
-        // p2's own unit does not attack p2's hero: an attack is made on an enemy (§4.2 step 2).
         s.expect_health("p2", 20);
-        // The attack is over, but the attacker changed sides: R171 gives it a fresh exertion for p2,
-        // and nothing spends it again as the attack ends.
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
+        // The attacker changed sides: R171 gives it a fresh exertion for p2, and nothing spends it.
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -686,13 +638,9 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         s.expect_in_zone(&vanilla, "field");
         assert_eq!(s.card(&vanilla).controller, PlayerId::P1);
         assert_eq!(s.card(&sorcerer).damage, 0);
-        // The attacker stayed p1's, so its exertion stays spent (R44); the target that changed sides has
-        // a fresh one (R171).
+        // The attacker stayed p1's, so its exertion stays spent (R44); the changed target has a fresh one (R171).
         assert!(s.card(&sorcerer).exertion.attacked);
-        assert_eq!(
-            exertion_json(&s, &vanilla),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &vanilla), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
@@ -720,19 +668,12 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         )));
         assert_eq!(count(&s, GameEventType::Damage), 0);
         s.expect_in_zone(&vanilla, "field");
-        // Both changed sides, so both have a fresh exertion for their new controller (R171).
-        assert_eq!(
-            exertion_json(&s, &sorcerer),
-            json!({ "attacked": false, "switched": false })
-        );
-        assert_eq!(
-            exertion_json(&s, &vanilla),
-            json!({ "attacked": false, "switched": false })
-        );
+        assert_eq!(exertion_json(&s, &sorcerer), json!({ "attacked": false, "switched": false }));
+        assert_eq!(exertion_json(&s, &vanilla), json!({ "attacked": false, "switched": false }));
     }
 
     #[test]
-    fn r220_r113_r173_an_attacker_the_windows_trap_stole_after_a_question_never_strikes_its_new_controllers_hero()
+    fn r220_r113_r173_r5710000_an_attacker_the_windows_trap_stole_after_a_question_never_strikes_its_new_controllers_hero()
      {
         let mut s = setup(json!({
             "p1": { "field": [TIMMY], "hand": [RENO] },
@@ -743,34 +684,30 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         let timmy = must(s.unit("p1", 1), "p1's Tempo Timmy");
 
         s.attack(&timmy, "hero");
-        assert_eq!(
-            must(s.state().pending.as_ref(), "the window trap's question").player_id,
-            PlayerId::P2
-        );
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none());
 
-        // The window's trap took Timmy: it is p2's now, and the attack p1 declared at p2's hero would be
-        // p2's own unit hitting p2's own hero. Every attack is made on an enemy (§4.2 step 2, R173).
+        // The window's trap took Timmy, so the attack would be p2's unit hitting p2's hero; every attack is made
+        // on an enemy (§4.2 step 2, R173).
         assert_eq!(s.card(&timmy).controller, PlayerId::P2);
         s.expect_health("p2", 30);
     }
 
     #[test]
-    fn r220_r174_r83_r113_an_attacker_the_windows_trap_killed_after_a_question_does_not_attack_with_its_reborn_body()
+    fn r220_r174_r83_r113_r5710000_an_attacker_the_windows_trap_killed_after_a_question_does_not_attack_with_its_reborn_body()
      {
         let mut s = setup(json!({
-            "p1": { "field": [RIGHT_HOUSE], "hand": [RENO] },
+            "p1": { "field": [REBORN_ATTACKER], "hand": [RENO] },
             "p2": { "hand": [RENO] },
         }));
         asking_window_trap(&mut s, "edge-r6-l7-window-kill", "destroy");
         set_trap(&mut s, "edge-r6-l7-window-kill", PlayerId::P2, 1);
-        let defender = must(s.unit("p1", 1), "p1's Right-house defender");
+        let defender = must(s.unit("p1", 1), "p1's Reborn attacker");
 
         s.attack(&defender, "hero");
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none(), "drawn inside the attack (R5710000)");
 
-        // The declared attacker died in the window and came back through Reborn: a new arrival, sick
-        // this turn (R83), and not the stay that declared the attack (R174). Nothing hits p2's hero.
+        // The attacker died in the window and came back through Reborn: a new arrival, sick this turn (R83),
+        // not the stay that declared the attack (R174). Nothing hits p2's hero.
         assert_eq!(s.card(&defender).reborn_spent, Some(true));
         s.expect_health("p2", 30);
     }
@@ -778,9 +715,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
     #[test]
     fn r220_r44_r99_my_pawn_does_not_fire_on_a_declaration_whose_attacker_an_earlier_trap_in_the_window_destroyed()
      {
-        // p2's fixture trap in lane 1 destroys p1's attacking Twisted Sorcerer before My Pawn in lane 2
-        // is offered the declaration (R68). The attacker is in its graveyard: no attack is left to be
-        // lethal, so My Pawn stays armed and p1 keeps its turn.
+        // p2's fixture trap destroys p1's attacking Twisted Sorcerer before My Pawn is offered the declaration
+        // (R68): no attack is left to be lethal, so My Pawn stays armed.
         let mut s = setup(json!({
             "seed": "edge-r6-vaporize-pawn",
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": [GIGA, GIGA, GIGA] },
@@ -840,25 +776,18 @@ mod r176_the_hero_my_pawn_projects_is_the_one_the_combat_leaves {
     }
 }
 
-// The ordinary triggers on a declaration meet the board as it stood when the attack was declared
-// (R212), whatever a trap in the window did to it since.
+// Ordinary triggers on a declaration meet the board as it stood when declared (R212).
 
 fn fixture_unit(s: &mut Scenario, id: &str, script: Script, stats: AttackHealth) {
     let face = json!({ "attack": stats.attack, "health": stats.health, "keywords": [], "text": id });
-    s.state_mut()
-        .transient_defs
-        .insert(id.to_string(), fixture_def(id, "Unit", face));
+    s.state_mut().transient_defs.insert(id.to_string(), fixture_def(id, "Unit", face));
     register_fixture_script(id, script);
 }
 
 fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let state = s.state_mut();
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    let slot = ZoneRef {
-        player,
-        row: Row::Units,
-        lane,
-    };
+    let slot = ZoneRef { player, row: Row::Units, lane };
     if !zones::place_on_field(state, &mut card, slot, Default::default()) {
         panic!("could not place {def_id}");
     }
@@ -870,11 +799,9 @@ fn place_unit(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Ca
 fn watcher() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r7-watcher",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::draw(json_as(json!({ "count": 1 })))],
-            )
+            TriggerDef::new("edge-r7-watcher", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::draw(json_as(json!({ "count": 1 })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -884,11 +811,9 @@ fn watcher() -> Script {
 fn caller() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "edge-r7-caller",
-                &[GameEventType::AttackDeclared],
-                |_ctx, _event| vec![effects::summon(json_as(json!({ "defId": "edge-r7-watcher" })))],
-            )
+            TriggerDef::new("edge-r7-caller", &[GameEventType::AttackDeclared], |_ctx, _event| {
+                vec![effects::summon(json_as(json!({ "defId": "edge-r7-watcher" })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -901,20 +826,14 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
     #[test]
     fn r212_r171_a_unit_a_trap_in_the_window_stole_answers_the_declaration_for_the_player_who_controlled_it_then_s10_3()
      {
-        // p1's own trap in the window steals the Watcher, so the attack is over (R220). The Watcher's
-        // "whenever a unit attacks, you draw" answers a declaration made while p2 controlled it: p2 draws,
-        // not p1 (R212's "a card whose controller has changed since answers for the one it had").
+        // p1's own trap steals the Watcher, ending the attack (R220); its "whenever a unit attacks, you draw"
+        // answers for the controller it had at the declaration: p2 draws (R212).
         let mut s = setup(json!({
             "seed": "edge-r7-watcher-stolen",
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
             "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
         }));
-        fixture_unit(
-            &mut s,
-            "edge-r7-watcher",
-            watcher(),
-            AttackHealth { attack: 2, health: 2 },
-        );
+        fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r6-defector", CardType::Trap, defector(), None);
         let watcher_card = place_unit(&mut s, "edge-r7-watcher", PlayerId::P2, 2);
         set_trap(&mut s, "edge-r6-defector", PlayerId::P1, 1);
@@ -925,14 +844,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
         s.attack(&sorcerer, &watcher_card);
 
         assert_eq!(s.card(&watcher_card).controller, PlayerId::P1);
-        let drawn: Vec<PlayerId> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player, .. } => Some(*player),
-                _ => None,
-            })
-            .collect();
+        let drawn: Vec<PlayerId> = collect_events!(s.events(), GameEvent::Drawn { player, .. } => *player);
         assert_eq!(drawn, [PlayerId::P2]);
         assert_eq!(s.hand("p2").len(), p2_hand + 1);
         assert_eq!(s.hand("p1").len(), p1_hand);
@@ -946,12 +858,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
             "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
         }));
-        fixture_unit(
-            &mut s,
-            "edge-r7-watcher",
-            watcher(),
-            AttackHealth { attack: 2, health: 2 },
-        );
+        fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r7-caller", CardType::Trap, caller(), None);
         set_trap(&mut s, "edge-r7-caller", PlayerId::P2, 1);
         let sorcerer = must(s.unit("p1", 1), "p1's Twisted Sorcerer");
@@ -959,10 +866,7 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
 
         s.attack(&sorcerer, "hero");
 
-        assert_eq!(
-            s.unit("p2", 1).map(|c| c.def_id),
-            Some("edge-r7-watcher".to_string())
-        );
+        assert_eq!(s.unit("p2", 1).map(|c| c.def_id), Some("edge-r7-watcher".to_string()));
         assert_eq!(count(&s, GameEventType::Drawn), 0);
         assert_eq!(s.hand("p2").len(), p2_hand);
         s.expect_health("p2", 25);
@@ -1026,17 +930,13 @@ mod r176_a_lifesteal_strike_back_heals_all_it_deals_it_never_tramples {
 fn prick() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "cw8-prick",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| match event {
-                    GameEvent::AttackDeclared { attacker_id, .. } => vec![effects::damage(json_as(json!({
-                        "to": { "of": "instance", "instanceId": attacker_id },
-                        "amount": 1,
-                    })))],
-                    _ => vec![],
-                },
-            )
+            TriggerDef::new("cw8-prick", &[GameEventType::AttackDeclared], |_ctx, event| match event {
+                GameEvent::AttackDeclared { attacker_id, .. } => vec![effects::damage(json_as(json!({
+                    "to": { "of": "instance", "instanceId": attacker_id },
+                    "amount": 1,
+                })))],
+                _ => vec![],
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         ..Script::default()
@@ -1069,26 +969,21 @@ fn snap() -> Script {
     }
 }
 
-/// As PRICK, but it asks its controller a question first, so the window pauses (R113).
 fn ask_prick() -> Script {
     Script {
         triggers: vec![
-            TriggerDef::new(
-                "cw8-ask-prick",
-                &[GameEventType::AttackDeclared],
-                |_ctx, event| {
-                    let attacker_id = match event {
-                        GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone(),
-                        _ => String::new(),
-                    };
-                    vec![effects::choose_mode(json_as(json!({
-                        "options": ["ok"],
-                        "step": "answered",
-                        "prompt": "cw8-ask-prick: a question",
-                        "data": { "attackerId": attacker_id },
-                    })))]
-                },
-            )
+            TriggerDef::new("cw8-ask-prick", &[GameEventType::AttackDeclared], |_ctx, event| {
+                let attacker_id = match event {
+                    GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone(),
+                    _ => String::new(),
+                };
+                vec![effects::choose_mode(json_as(json!({
+                    "options": ["ok"],
+                    "step": "answered",
+                    "prompt": "cw8-ask-prick: a question",
+                    "data": { "attackerId": attacker_id },
+                })))]
+            })
             .with_when(|_ctx, event| unforced_declaration(event).is_some()),
         ],
         resume: [(
@@ -1107,15 +1002,14 @@ fn ask_prick() -> Script {
     }
 }
 
-/// R220, §10.3: a trap answers what a trap in the attack's window did before the combat
 mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_combat {
     use super::*;
 
     #[test]
     fn r220_a_trap_answering_the_window_traps_hit_on_the_attacker_fires_before_step_5_so_the_destroyed_attacker_never_swings_s10_3_s4_2_step_4()
      {
-        // Traps are responses that fire immediately (§10.3), and p2's two resolve inside step 4's window,
-        // before any damage of the attack (§4.2 step 4), so the attacker is gone when step 5 comes.
+        // Traps are responses that fire at once (§10.3): p2's two resolve inside step 4's window (§4.2), so the
+        // attacker is gone at step 5.
         let mut s = setup(json!({
             "seed": "cw8-window-chain",
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
@@ -1134,11 +1028,10 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
     }
 
     #[test]
-    fn r220_r113_r122_after_a_window_traps_question_a_trap_answering_its_hit_on_the_attacker_still_fires_before_step_5_s10_3()
+    fn r220_r113_r122_r5710000_after_a_window_traps_question_a_trap_answering_its_hit_on_the_attacker_still_fires_before_step_5_s10_3()
      {
-        // The same two traps, but the first asks p2 a question before it deals the attacker 1 damage, so
-        // the window pauses and step 5 is owed to the answer (R113). The answer finishes the window: the
-        // second trap is a response to the hit and resolves before the combat the declaration still owes.
+        // The same two traps, but the first asks p2 a question before its 1 damage: the window pauses and step 5
+        // is owed to the answer (R113); the second trap then responds to the hit before the declared combat.
         let mut s = setup(json!({
             "seed": "cw8-window-chain-asked",
             "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
@@ -1151,11 +1044,7 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
         let sorcerer = must(s.unit("p1", 1), "p1's Twisted Sorcerer");
 
         s.attack(&sorcerer, "hero");
-        assert_eq!(
-            must(s.state().pending.as_ref(), "the window trap's question").player_id,
-            PlayerId::P2
-        );
-        s.answer(json!("ok"));
+        assert!(s.state().pending.is_none());
 
         s.expect_in_zone(&sorcerer, "graveyard");
         s.expect_health("p2", 30);

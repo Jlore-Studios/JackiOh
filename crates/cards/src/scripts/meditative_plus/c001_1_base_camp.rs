@@ -1,18 +1,11 @@
-//! Meditative+ #1.1 Base Camp (SPEC §8.9 row 1.1, §7, R1185001, R429, R840, R850, R1178002).
-//! (0) Spell, AI, Token: an AI generated card M+ #1 Bob's Plan adds after M #8 Reach the Summit.
-//!   Base:    "Every Reach the Summit you own goes up {levels|Ascent level|Ascent levels}. Add
-//!            {coins|Coin|Coins} to your hand."
-//!   Radiant: "Every Reach the Summit you own goes up {levels|Ascent level|Ascent levels}. Add
-//!            {coins|Radiant Coin|Radiant Coins} to your hand."
-//!
-//! M #8 Ascent level is R429 play count (R840); `raise_times_played` on owned copies (R1185001, R841, R842, R850, R57).
-//! Adds Coin (§7, §2.4).
+//! Meditative+ #1.1 Base Camp (SPEC §8.9 row 1.1, §7, §2.4, R1185001, R429, R840, R850, R1178002).
+//! M #8's Ascent level is its R429 play count (R840): `raise_times_played` on each owned copy (R841, R842, R57).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-001-1";
 
-/// M #8 Reach the Summit, whose Ascent level this raises.
+/// M #8, whose Ascent level this raises.
 const REACH_THE_SUMMIT: &str = "meditative-008";
 /// The Coin (§7).
 const COIN: &str = "core-t-coin";
@@ -40,15 +33,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Meditative+ #1.1 Base Camp — SPEC §8.9 row 1.1, BUILD M11 row M+ 1.1 (R841, R842, R850).
+// Meditative+ #1.1 Base Camp — SPEC §8.9 row 1.1 (R841, R842, R850).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn camp(seed: &str, radiant: bool, p1: Value, p2_hand: Value) -> Scenario {
         crate::register_all();
@@ -138,7 +127,7 @@ mod tests {
         }
 
         #[test]
-        fn adds_2_coins_and_a_full_hand_burns_them() {
+        fn s2_4_adds_2_coins_and_a_full_hand_burns_them() {
             let mut s = camp("base-camp-coins", false, json!({ "hand": [FILLER] }), json!([FILLER]));
             s.play(ID, json!({}));
             let made = coins(&s);
@@ -160,7 +149,7 @@ mod tests {
         }
 
         #[test]
-        fn levels_and_coins_read_through_param() {
+        fn r386_levels_and_coins_read_through_param() {
             let mut s = camp("base-camp-param", false, json!({ "hand": [REACH_THE_SUMMIT] }), json!([FILLER]));
             assert_eq!(crate::upgrade_number(&mut s, ID, "levels"), 3);
             assert_eq!(crate::upgrade_number(&mut s, ID, "coins"), 3);

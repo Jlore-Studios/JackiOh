@@ -1,75 +1,65 @@
-//! S #74 Paragon-X (SPEC §8.10 row 74): (4) Unit, Mythic, 10/1 → 20/2, of the Stinkyscape set.
-//!   Base:    "Tribute 2, Charge, Flying, Ranged, Divine Shield, Immutable, Immune to Spells"
-//!   Radiant: "Tribute 2, Charge, Flying, Ranged, Divine Shield, Immutable, Immune to Spells, Pierce"
-//! Engine: its keywords are catalog data (§6.1): Charge, Flying, Ranged, Divine Shield, Immutable (R23,
-//! R4353001: no bar on aim) and Immune to Spells (E35, `restrictions::spell_cannot_reach`): no Spell may
-//! target it,
-//! and a Spell's sweep passes it by, its damage and its destroys alike, its Divine Shield kept; a Unit's
-//! or a Trap's lands. Tribute 2 is its play's cost (§6.3, `StaticFlags.tribute`, R101). Since #2521 it
-//! prints Immune to Spells in place of its Immune to Spell Damage flag (R1849000) and is no Starship
-//! Piece, so its death fuses nothing. Radiant: Pierce, the same keywords. Through v0.5.11 it carried
-//! the flag, which `script_v0_5_11` keeps (R767000).
+//! S #74 Paragon-X (SPEC §8.10 row 74, §6.1, §6.3, R23, R4353001, E35, R101, R1849000, R767000).
+//! Keywords are catalog data. Immune to Spells (`restrictions::spell_cannot_reach`): no Spell may
+//! target it, and a Spell's sweep passes it by, damage and destroys alike, its Divine Shield kept; a
+//! Unit's or a Trap's lands. Tribute is its play's cost (`StaticFlags.tribute`, R5691002). It prints Immune
+//! to Spells in place of the old Immune to Spell Damage flag, which `script_v0_5_11` keeps.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-074";
 
-/// §6.3 "Tribute 2": two of your Units, or one Sheep Token, which is worth 2 (§3.2).
-const TRIBUTE_COST: i32 = 2;
+/// §6.3 "Tribute 3" (R5691002).
+const TRIBUTE_COST: i32 = 3;
+/// "Tribute 2", before issue #5691.
+const TRIBUTE_BEFORE_5691: i32 = 2;
+
+/// Both faces; `immune_to_spell_damage`: the old flag (R1849000).
+fn paragon(tribute: i32, immune_to_spell_damage: Option<bool>) -> CardScripts {
+    let base = Script {
+        static_flags: Some(StaticFlags {
+            tribute: Some(tribute),
+            immune_to_spell_damage,
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    };
+    CardScripts {
+        radiant: base.clone(),
+        base,
+    }
+}
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    // The Radiant face adds Pierce, catalog data, and keeps the Tribute.
-    CardScripts {
-        radiant: base.clone(),
-        base,
-    }
+    paragon(TRIBUTE_COST, None)
 }
 
-/// R767000: through v0.5.11 it printed no Immune to Spells and carried Immune to Spell Damage as a flag
-/// (R1849000: a Spell's hit on it was no damage instance; a Spell's destroy still reached it);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    paragon(TRIBUTE_BEFORE_5691, None)
+}
+
+/// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it
+/// was no damage instance; its destroy still reached it); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
-            immune_to_spell_damage: Some(true),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-    CardScripts {
-        radiant: base.clone(),
-        base,
-    }
+    paragon(TRIBUTE_BEFORE_5691, Some(true))
 }
 
-// S #74 Paragon-X — SPEC §8.10 row 74, BUILD M12 row S 74.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use jackioh_engine::play_choices::tribute_cost_of;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray: Deal 3 damage to each enemy
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer: Cry: Deal 4 damage
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const ARMAGEDDON: &str = "core-088"; // Twisting Nether: Destroy all permanents.
+    const POWDER_SPRAY: &str = "classicplus-012-4";
+    const SORCERER: &str = "core-068";
+    const ARMAGEDDON: &str = "core-088";
 
     fn holding(radiant: bool, p2_hand: Value) -> Scenario {
         crate::scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "field": [VANILLA, VANILLA],
+                "field": [VANILLA, VANILLA, VANILLA],
                 "library": crate::filler(4),
             },
             "p2": { "hand": p2_hand, "library": crate::filler(4) },
@@ -78,7 +68,9 @@ mod tests {
 
     fn on_the_field(radiant: bool, p2_hand: Value) -> Scenario {
         let mut s = holding(radiant, p2_hand);
-        let tributes: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
+        // The Tribute the script in force asks: 3, or a kept script's 2 (R5691002).
+        let tribute = tribute_cost_of(s.state(), s.card(ID));
+        let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
         s.end_turn();
         s
@@ -99,18 +91,35 @@ mod tests {
         use super::*;
 
         #[test]
-        fn refused_without_two_tributes() {
+        fn r5691002_refused_without_three_tributes() {
             let mut s = holding(false, json!([]));
-            let one = s.unit_at(P1, 1).id;
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 3 })), "needs Tribute 2");
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 3, "tributes": [one] })), "needs Tribute 2");
-            let tributes: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
-            s.play(ID, json!({ "zone": 3, "tributes": tributes }));
-            let paragon = s.unit_at(P1, 3);
+            let two: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4 })), "needs Tribute 3");
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4, "tributes": two })), "needs Tribute 3");
+            let tributes: Vec<String> = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id).to_vec();
+            s.play(ID, json!({ "zone": 4, "tributes": tributes }));
+            let paragon = s.unit_at(P1, 4);
             assert_eq!(paragon.def_id, ID);
-            assert!(s.unit(P1, 1).is_none() && s.unit(P1, 2).is_none(), "both tributes went");
+            assert!((1..=3).all(|lane| s.unit(P1, lane).is_none()), "the three tributes went");
             s.attack(&paragon, "hero");
             s.expect_health(P2, HERO_HEALTH - 10);
+        }
+
+        #[test]
+        fn r5691002_both_faces_are_evasive() {
+            for radiant in [false, true] {
+                let s = on_the_field(radiant, json!([]));
+                let paragon = s.unit_at(P1, 1);
+                assert!(has(&s, &paragon, KeywordKind::Evasive), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
+            crate::under_kept(ID, super::super::script_before_5691(), || {
+                let s = holding(false, json!([]));
+                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 2);
+            });
         }
 
         #[test]
@@ -131,7 +140,7 @@ mod tests {
             let paragon = s.unit_at(P1, 1);
             assert!(has(&s, &paragon, KeywordKind::DivineShield));
             s.play(POWDER_SPRAY, json!({}));
-            // The hero still takes the sweep's 3; the Paragon is passed by, no instance at all.
+            // The hero takes the sweep's 3; the Paragon is passed by.
             s.expect_health(P1, HERO_HEALTH - 3);
             s.expect_stats(&paragon, json!({ "attack": 10, "health": 1 }));
             assert!(has(&s, &paragon, KeywordKind::DivineShield), "no instance, so no shield spent");
@@ -170,7 +179,7 @@ mod tests {
 
         #[test]
         fn r767000_the_script_kept_for_v0_5_11_spares_it_a_spells_damage_by_its_flag() {
-            // As v0.5.11 printed it: no Immune to Spells, the flag alone (R1849000).
+            // As v0.5.11 printed it: the flag alone (R1849000).
             let old = |def: &mut CardDef| {
                 for face in [&mut def.base, &mut def.radiant] {
                     face.keywords.retain(|keyword| keyword.kind() != KeywordKind::ImmuneToSpells);
@@ -198,7 +207,7 @@ mod tests {
             s.expect_stats(&paragon, json!({ "attack": 20, "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::Pierce));
             assert!(has(&s, &paragon, KeywordKind::ImmuneToSpells));
-            // The same keyword: a Spell's sweep passes it by.
+            // A Spell's sweep passes it by.
             s.play(POWDER_SPRAY, json!({}));
             s.expect_stats(&paragon, json!({ "health": 2 }));
             assert!(has(&s, &paragon, KeywordKind::DivineShield));

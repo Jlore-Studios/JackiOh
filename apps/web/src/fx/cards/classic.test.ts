@@ -25,6 +25,7 @@ import type { FxCue, FxPlanEnv } from "../types.ts";
 import { CARD_RECIPES, type CardRecipeKey } from "./bespoke.ts";
 import rawTable from "./classic.md?raw";
 import { entryAura, FX_CARD_FILES, FX_CARD_TABLE, parseFxCardTable, type FxCardEntry } from "./tables.ts";
+import { played } from "../../test/fxPlan.ts";
 
 /** Every Classic catalog card, its token included, in catalog order. */
 const CLASSIC = Object.keys(CATALOG).filter((id) => CATALOG[id]?.set === "Classic");
@@ -87,7 +88,6 @@ function planAll(events: readonly GameEvent[], view: PlayerView, env: FxPlanEnv 
   });
 }
 
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({
   type: "cardResolved",
   player,

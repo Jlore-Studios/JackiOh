@@ -1,14 +1,9 @@
-//! A keyword granted in secret (R5238001, FvH #46): the target takes the keyword for real, while the
-//! other seat is shown it on the target and on every decoy alike, so it cannot tell which one holds it.
+//! A keyword granted in secret (R5238001, FvH #46): real on the target, while the other seat sees it on the
+//! target and every decoy alike.
 //!
-//! The truth is the target's `granted_keywords`, read by every rule and by the controller's view. The
-//! disguise is `CardInstance.shown_to_opponent`, on the target and each decoy: the keywords the seat that
-//! does not control the card is shown besides its own (`keywords_shown_to`, read by `view_for`'s unit view),
-//! and believed by that seat's copies of the state (`believe_secret_grants`: the AI's `redact`, the dry
-//! run's `concealed_copy` and the combat forecast). R78's reset takes the disguise off a card leaving the
-//! field (`zones::reset_instance`). The grant reports nothing, as a hidden Nerf does (R1845000): a
-//! `keywordGranted` naming the target would tell the other seat which card is real. The pick of the target
-//! is the card's own choice, made before this verb runs, so the verb opens no prompt.
+//! The disguise is `CardInstance.shown_to_opponent` (`keywords_shown_to`, `believe_secret_grants`); R78's
+//! reset takes it off (`zones::reset_instance`). No event, as a hidden Nerf (R1845000): a `keywordGranted`
+//! would name the real card. The target is picked beforehand, so no prompt.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,23 +13,19 @@ use crate::script::Effect;
 use crate::state::{CardInstance, GameState, every_instance, find_instance_mut};
 use crate::wire::{Keyword, PlayerId};
 
-/// `grantKeywordSecretly`'s argument: the card that takes the keyword, the cards that only seem to, and
-/// the keyword.
+/// `grantKeywordSecretly`'s argument: the target, the decoys and the keyword.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SecretGrantArgs {
     pub target: TargetSpec,
-    /// The instance ids the other seat is shown the keyword on as well (the target among them or not).
+    /// Ids also shown the keyword (the target among them or not).
     pub decoys: Vec<String>,
     pub keyword: Keyword,
 }
 
-/// R5238001: `keyword` is granted to the card `target` names, as `grant_keyword` grants it (§10.4: a
-/// set, Armor and Lucky summing; another card's grant passes an Immutable card by, R5113000), with no
-/// event; then the target and every decoy found are marked with it in `shown_to_opponent`, so the seat
-/// that does not control each one sees the keyword on all of them, and its controller sees the truth. A
-/// target that names no card fizzles the whole verb: nothing is granted and nothing is marked.
+/// R5238001: grant as `grant_keyword` does (§10.4; R5113000), with no event, then mark the target and decoys
+/// found. A target naming no card fizzles it all.
 pub fn grant_keyword_secretly(args: SecretGrantArgs) -> Effect {
     Effect::new("grantKeywordSecretly", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {
@@ -59,7 +50,7 @@ pub fn grant_keyword_secretly(args: SecretGrantArgs) -> Effect {
     })
 }
 
-/// R5238001: the disguise on one card: `keyword` joins what the other seat is shown, once per kind.
+/// R5238001: the disguise on one card, once per kind.
 fn show_to_opponent(card: &mut CardInstance, keyword: &Keyword) {
     let shown = card.shown_to_opponent.get_or_insert_with(Vec::new);
     if !shown.iter().any(|held| held.kind() == keyword.kind()) {
@@ -67,8 +58,7 @@ fn show_to_opponent(card: &mut CardInstance, keyword: &Keyword) {
     }
 }
 
-/// R5238001: the keywords `viewer` is shown on `card`, given those it has (`keywords`): the same to its
-/// controller; to the other seat, those with each keyword of its disguise it lacks added after them.
+/// R5238001: `keywords` to the controller; to the other seat, plus each disguised keyword it lacks.
 pub fn keywords_shown_to(card: &CardInstance, viewer: PlayerId, keywords: Vec<Keyword>) -> Vec<Keyword> {
     let Some(shown) = card.shown_to_opponent.as_ref() else {
         return keywords;
@@ -85,16 +75,14 @@ pub fn keywords_shown_to(card: &CardInstance, viewer: PlayerId, keywords: Vec<Ke
     out
 }
 
-/// R5238001: whether any card holds a secret grant's disguise, so a copy of the state for one seat must
-/// be made to believe it (`believe_secret_grants`).
+/// R5238001: whether any card wears a disguise, so a one-seat copy must `believe_secret_grants`.
 pub fn any_secret_grant(state: &GameState) -> bool {
     every_instance(state).any(|card| card.shown_to_opponent.is_some())
 }
 
-/// R5238001: a copy of the state made for `viewer` believes what `viewer` is shown: each card `viewer`
-/// does not control that wears a disguise is given its keywords (granted, once per kind), and every
-/// disguise is then dropped, so the copy holds no mark of which card is real. The AI's `redact`, the dry
-/// run's `concealed_copy` and `combat_forecast` call it, after `forget_hidden_nerfs`.
+/// R5238001: `viewer`'s copy is granted the disguised keywords on cards it does not control, then every
+/// disguise drops, so it cannot tell which was real. Called by `redact`, `concealed_copy` and
+/// `combat_forecast`, after `forget_hidden_nerfs`.
 pub fn believe_secret_grants(state: &mut GameState, viewer: PlayerId) {
     let marked: Vec<String> = every_instance(state)
         .filter(|card| card.shown_to_opponent.is_some())

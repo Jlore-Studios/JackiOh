@@ -1,18 +1,17 @@
 //! `cargo jackioh replay` (SPEC §9.2, §9.3; SURFACE §12): folds a recorded game from scratch and prints
-//! its state hash. `cargo jackioh replay-check` folds a game and hashes the browser's state in one
-//! call, for the e2e `replayHash` task (#4925).
-//! It reads `{seed, decks, log, handicaps?, dealt?, lastBoards?, glitchBoards?,
-//! catalogVersion?}` on stdin, the setup as the live `createGame` had it (R180 handicaps, R433 dealt
-//! seats, R417 last boards, R678 Glitch boards), and prints `{"hash", "errors": [{nonce, error}, …]}`.
-//! A `catalogVersion` folds under that shipped catalog (R767000), and one this build does not carry
-//! exits 1 naming `earlier_patch`; an input without the `versions` marker is read through
-//! `patches/aliases.json` (R1371000). A co-op game (`DuosReplayInput`) folds by `duos_fold` and answers
-//! `{"hash", "refusedAt"}`, stopping at the first refused action.
+//! its state hash. `cargo jackioh replay-check` folds a game and hashes the browser's state in one call,
+//! for the e2e `replayHash` task (#4925). It reads `{seed, decks, log, handicaps?, dealt?, lastBoards?,
+//! glitchBoards?, catalogVersion?}` on stdin, the setup as the live `createGame` had it (R180, R433, R417,
+//! R678), and prints `{"hash", "errors": [{nonce, error}, …]}`. A `catalogVersion` folds under that
+//! shipped catalog (R767000); one this build does not carry exits 1 naming `earlier_patch`; an input
+//! without the `versions` marker is read through `patches/aliases.json` (R1371000). A co-op game
+//! (`DuosReplayInput`) folds by `duos_fold` and answers `{"hash", "refusedAt"}`, stopping at the first
+//! refused action.
 //!
 //! The scripts are registered first, or every Cry in the log would fizzle differently from the browser
-//! (SPEC §10.9). A game that carries custom cards (`customCards`) is not folded: custom cards are
-//! removed (#2956), so it exits 1 with the reason. A refused action is listed in `errors`, not fatal; a deck its handicap does not allow fails loudly
-//! rather than replay a different game (R180), and input that is no such object exits 1.
+//! (SPEC §10.9). A game with `customCards` exits 1 with the reason (#2956). A refused action is listed in
+//! `errors`, not fatal; a deck its handicap does not allow fails loudly (R180); input that is no such
+//! object exits 1.
 
 use std::io::Read as _;
 
@@ -34,10 +33,9 @@ pub struct HashStateArgs {}
 #[derive(clap::Args, Debug)]
 pub struct ReplayCheckArgs {}
 
-/// R767000: the shipped catalog `game` folds under, by its `catalogVersion`: `None` (this build's) for
-/// none or this build's own, the carried one when carried, else an `earlier_patch` error before any
-/// fold. An older `scheme` (`versions::scheme_of`: no `versions` marker, R1371000, or an older one,
-/// R2532000) names a version as before a retcon, read through `patches/aliases.json`.
+/// R767000: the shipped catalog `game` folds under, by its `catalogVersion`: `None` for none or this
+/// build's own, else an `earlier_patch` error. An older `scheme` (R1371000, R2532000) reads through
+/// `patches/aliases.json`.
 pub(crate) fn pinned_catalog(game: &Value, scheme: u32) -> Result<Option<&'static ShippedCatalog>> {
     let version = match game.get("catalogVersion") {
         None | Some(Value::Null) => return Ok(None),
@@ -53,9 +51,8 @@ pub(crate) fn pinned_catalog(game: &Value, scheme: u32) -> Result<Option<&'stati
     })
 }
 
-/// A co-op game (`DuosReplayInput`'s `{options, log}`), pinned by `options.catalogVersion` as a 1v1
-/// game is by `catalogVersion`, folded by `duos_fold`: `{"hash": duos_hash, "refusedAt": the index in
-/// `log` of the action the fold refused and stopped at, or null}`.
+/// A co-op game (`{options, log}`), pinned by `options.catalogVersion`: `{"hash", "refusedAt": index in
+/// `log` of the refused action, or null}`.
 fn duos_json(input: Value) -> Result<Value> {
     let shipped = pinned_catalog(&input["options"], jackioh_cards::versions::scheme_of(&input))?;
     let game: DuosReplayInput =
@@ -64,15 +61,12 @@ fn duos_json(input: Value) -> Result<Value> {
     Ok(json!({ "hash": folded.hash, "refusedAt": folded.refused_at }))
 }
 
-/// Folds one game's JSON: a co-op `{options, log}` through `duos_json`, else `FoldArgs`'s shape under
-/// its pinned catalog; answers `{"hash", "errors"}`.
 pub(crate) fn replay_json(input: Value) -> Result<Value> {
     if input.get("options").is_some() {
         return duos_json(input);
     }
     let shipped = pinned_catalog(&input, jackioh_cards::versions::scheme_of(&input))?;
-    // The engine has no custom cards (#2956), so a stored game that carries some would fold as a
-    // different game, or not at all: refused here, by the key it was stored under.
+    // The engine has no custom cards (#2956): such a game would fold as another.
     if input["customCards"]
         .as_array()
         .is_some_and(|cards| !cards.is_empty())
@@ -87,7 +81,6 @@ pub(crate) fn replay_json(input: Value) -> Result<Value> {
     }))
 }
 
-/// `cargo jackioh replay`.
 pub fn run(_args: Args) -> Result<()> {
     let mut text = String::new();
     std::io::stdin()
@@ -99,14 +92,11 @@ pub fn run(_args: Args) -> Result<()> {
     Ok(())
 }
 
-/// Hashes one state's JSON by the engine's own `hash_state`, the recipe `replay_json` folds to, so the
-/// e2e runner keeps no copy of it (#4766); answers `{"hash"}`. No script runs, so none is registered.
 pub(crate) fn hash_state_json(input: Value) -> Result<Value> {
     let state: GameState = serde_json::from_value(input).context("the input is not a state object")?;
     Ok(json!({ "hash": hash_state(&state) }))
 }
 
-/// `cargo jackioh hash-state`.
 pub fn run_hash_state(_args: HashStateArgs) -> Result<()> {
     let mut text = String::new();
     std::io::stdin()
@@ -117,9 +107,8 @@ pub fn run_hash_state(_args: HashStateArgs) -> Result<()> {
     Ok(())
 }
 
-/// Folds `{seed, decks, log, state, handicaps?, dealt?}` in one call for the e2e `replayHash` task
-/// (#4925): `state` is hashed as `hash-state` hashes it and the rest is folded as `replay` folds
-/// it, answering `{"replayHash", "browserHash", "errors"}`.
+/// Folds `{seed, decks, log, state, handicaps?, dealt?}` for the e2e `replayHash` task (#4925): `state`
+/// is hashed as `hash-state` does, the rest folded as `replay`; `{"replayHash", "browserHash", "errors"}`.
 pub(crate) fn replay_check_json(mut input: Value) -> Result<Value> {
     if input.get("options").is_some() {
         bail!(
@@ -139,7 +128,6 @@ pub(crate) fn replay_check_json(mut input: Value) -> Result<Value> {
     }))
 }
 
-/// `cargo jackioh replay-check`.
 pub fn run_replay_check(_args: ReplayCheckArgs) -> Result<()> {
     let mut text = String::new();
     std::io::stdin()
@@ -151,7 +139,6 @@ pub fn run_replay_check(_args: ReplayCheckArgs) -> Result<()> {
     Ok(())
 }
 
-/// The version `game_on_a_shipped_catalog` carries for its test alone, and how it finds its game.
 #[cfg(test)]
 pub(crate) const SHIPPED_TEST_VERSION: &str = "v-replay-test";
 #[cfg(test)]
@@ -159,10 +146,9 @@ pub(crate) const SHIPPED_SEEDS_TRIED: u32 = 8;
 #[cfg(test)]
 const SHIPPED_GAME_ACTIONS: usize = 120;
 
-/// R767000: a game under a catalog the test's thread carries as `SHIPPED_TEST_VERSION` (every Unit one
-/// Attack higher), on the first of `SHIPPED_SEEDS_TRIED` seeds whose log folds to another hash under the
-/// build's own, both seats random: its JSON and live hash. The caller holds `preview_every_set()` (the
-/// fuzz decks may hold an unshipped set, R1420) and runs `clear_overrides()`.
+/// R767000: a game under a catalog carried as `SHIPPED_TEST_VERSION` (every Unit one Attack higher), on
+/// the first of `SHIPPED_SEEDS_TRIED` seeds whose log folds to another hash under the build's own. The
+/// caller holds `preview_every_set()` (R1420) and runs `clear_overrides()`.
 #[cfg(test)]
 pub(crate) fn game_on_a_shipped_catalog() -> (Value, String) {
     use indexmap::IndexMap;
@@ -213,18 +199,15 @@ mod tests {
         duos_legal_actions, duos_reduce, duos_seats_to_act,
     };
 
-    /// The hotseat game e2e spec 01 recorded (SURFACE §13), committed under `crates/engine/tests/golden/`.
+    /// The hotseat game (SURFACE §13).
     const HOTSEAT: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../engine/tests/golden/01-hotseat-full-game.json"
     );
-    /// Its pinned hash.
-    const HOTSEAT_HASH: &str = "512357ea";
+    const HOTSEAT_HASH: &str = "ceea0935";
 
-    /// One excluded field and how a test changes it.
     type Change = (&'static str, fn(&mut Value));
 
-    /// The hotseat game folded: its state and that state's JSON.
     fn folded_hotseat() -> (GameState, Value) {
         jackioh_cards::register_all();
         let input: Value = serde_json::from_str(&std::fs::read_to_string(HOTSEAT).unwrap()).unwrap();
@@ -311,8 +294,6 @@ mod tests {
     fn a_refused_action_is_listed_with_its_nonce_and_changes_nothing() {
         jackioh_cards::register_all();
         let mut input: Value = serde_json::from_str(&std::fs::read_to_string(HOTSEAT).unwrap()).unwrap();
-        // An attack by a card that does not exist, after the game's last action: refused, listed, and
-        // the fold goes on to the same state.
         let refused = json!({
             "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p2", "playerId": "p1", "nonce": "refused-1"
         });
@@ -328,8 +309,6 @@ mod tests {
         );
     }
 
-    /// #2956: a stored game that carries custom cards is refused with the reason and not folded; an
-    /// empty list carries none.
     #[test]
     fn a_game_with_custom_cards_is_refused_and_not_folded() {
         jackioh_cards::register_all();
@@ -416,12 +395,8 @@ mod tests {
         assert!(format!("{error:#}").contains("co-op"), "{error:#}");
     }
 
-    /// Actions a co-op test game plays at most.
     const COOP_GAME_ACTIONS: usize = 200;
 
-    /// A seeded co-op game, all under `shipped`: `duos_fuzz`'s decks for `seed`, then up to
-    /// `COOP_GAME_ACTIONS` actions, the seat and the action drawn from the seed's own stream among what
-    /// may be taken (never a concede or an emote, as `duos_fuzz`'s policy). Its `{options, log}` and live hash.
     fn coop_game(seed: u32, shipped: Option<&'static ShippedCatalog>) -> (Value, String) {
         jackioh_cards::register_all();
         with_shipped(shipped, || {
@@ -469,9 +444,7 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(HOTSEAT).unwrap()).unwrap()
     }
 
-    /// R767000: a game played on a catalog the build carries folds under it to the hash it had live, a
-    /// 1v1 game by its `catalogVersion` and a co-op game by its `options.catalogVersion`; a fold under
-    /// the build's own catalog would reach another.
+    /// R767000: a carried catalog's game folds to its live hash.
     #[test]
     fn r767000_a_game_on_a_carried_catalog_folds_to_its_live_hash_1v1_and_co_op() {
         let _preview = preview_every_set();
@@ -495,8 +468,7 @@ mod tests {
         clear_overrides();
     }
 
-    /// R767000: a version the build neither is nor carries is refused as `earlier_patch` before
-    /// anything is folded, so no hash is printed; the build's own version folds as no version does.
+    /// R767000: an uncarried version is refused as `earlier_patch`.
     #[test]
     fn r767000_a_catalog_the_build_neither_is_nor_carries_is_refused_as_earlier_patch() {
         let _preview = preview_every_set();
@@ -521,8 +493,6 @@ mod tests {
         assert!(replay_json(game).is_err());
     }
 
-    /// A co-op game folds to its live `duos_hash` with no `refusedAt`; an action the engine refuses
-    /// after it is named by its index in the log, and stops the fold there.
     #[test]
     fn a_co_op_game_folds_to_its_live_duos_hash_and_names_the_action_it_refused() {
         let _preview = preview_every_set();

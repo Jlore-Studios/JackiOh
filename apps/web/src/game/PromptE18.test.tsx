@@ -12,12 +12,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import type { ActionBody, PendingOption, PlayerView } from "@jackioh/shared";
+import { KY_COMPETITION_SECONDS } from "@jackioh/engine/config";
 
 import { closeInspect } from "../cards/index.ts";
 import Board from "./Board.tsx";
 import { IDLE, highlightFor, type Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Prompt, { PROMPT_CELL_MARK } from "./Prompt.tsx";
+import { closeSequence } from "./sequenceClock.ts";
 import { baseView, card, emptySide, faceDownBackrow, pendingFor, unit } from "../test/fixtures.ts";
 
 afterEach(() => {
@@ -223,6 +225,31 @@ describe("a question sequence (Meditative+ #20 KY's Competition)", () => {
     renderPrompt(sequenceView(0), { sequenceClock: false });
     expect(screen.getByTestId("prompt-streak")).toBeInTheDocument();
     expect(screen.queryByTestId("prompt-sequence-clock")).toBeNull();
+  });
+
+  it("R1563006 the prompt forgets a sequence once no question of it is open, so a later same-id first question reads the full window", () => {
+    const T = 1_700_000_000_000;
+    try {
+      closeSequence();
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(T);
+      renderPrompt(sequenceView(0));
+      expect(screen.getByTestId("prompt-sequence-clock")).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
+      cleanup();
+      renderPrompt(
+        baseView({
+          pending: pendingFor("answer", ANSWERS.map((text, at) => ({ key: `mode:${"ABCD"[at] ?? ""}`, label: text })), { prompt: QUESTION }),
+        }),
+      );
+      expect(screen.queryByTestId("prompt-sequence-clock")).toBeNull();
+      cleanup();
+      vi.setSystemTime(T + 300_000);
+      renderPrompt(sequenceView(0));
+      expect(screen.getByTestId("prompt-sequence-clock")).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
+    } finally {
+      closeSequence();
+      vi.useRealTimers();
+    }
   });
 
   it("R1184000 a lone problem (C+ #42) shows no streak and no Stop", () => {

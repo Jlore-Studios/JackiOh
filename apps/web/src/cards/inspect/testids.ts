@@ -41,5 +41,9 @@ export const INSPECT_NOTE = "inspect-note";
 export const INSPECT_TUNED = "inspect-tuned";
 export const INSPECT_STATES = "inspect-states";
 export const INSPECT_LOC = "inspect-loc";
+/** R5558000: a card's complexity level beside its lines of code. */
+export const INSPECT_COMPLEXITY = "inspect-complexity";
 export const INSPECT_STATS = "inspect-stats";
 
+/** R5693000: a card's long description in its detail view, its rules in whole sentences. */
+export const INSPECT_LONG = "inspect-long";

@@ -1,0 +1,209 @@
+{
+  "seed": 7601,
+  "catalogVersion": "v0.7.2",
+  "decks": [
+    [
+      "infiniteassault-061",
+      "classic-071",
+      "infiniteassault-161",
+      "stinkyscapeplus-123",
+      "infiniteassault-048",
+      "infiniteassault-091",
+      "stinkyscape-020",
+      "felinorsvshumans-122",
+      "infiniteassault-141",
+      "infiniteassault-097",
+      "classic-031",
+      "infiniteassault-176",
+      "stinkyscape-104",
+      "infiniteassault-056",
+      "classic-007",
+      "stinkyscapeplus-099",
+      "traininggrounds-038",
+      "classic-049",
+      "stinkyscape-121",
+      "classicplus-007",
+      "infiniteassault-199",
+      "core-096",
+      "meditative-064",
+      "stinkyscape-142",
+      "core-029",
+      "traininggrounds-045",
+      "meditative-090",
+      "classic-010",
+      "felinorsvshumans-014",
+      "infiniteassault-145",
+      "felinorsvshumans-126",
+      "felinorsvshumans-020",
+      "infiniteassault-234",
+      "infiniteassault-187",
+      "meditative-026"
+    ],
+    [
+      "core-025",
+      "traininggrounds-046",
+      "traininggrounds-055",
+      "stinkyscape-081",
+      "stinkyscape-175",
+      "stinkyscape-139",
+      "stinkyscapeplus-005",
+      "stinkyscape-031",
+      "classic-033",
+      "felinorsvshumans-065",
+      "meditative-034",
+      "felinorsvshumans-088",
+      "infiniteassault-018",
+      "infiniteassault-168",
+      "core-070",
+      "stinkyscapeplus-043",
+      "stinkyscape-170",
+      "core-012",
+      "stinkyscape-115",
+      "felinorsvshumans-052",
+      "stinkyscapeplus-162",
+      "classic-013",
+      "classicplus-067",
+      "felinorsvshumans-136",
+      "core-083"
+    ]
+  ],
+  "start": "glitch-boards",
+  "glitchBoards": [
+    [
+      {
+        "defId": "meditative-087",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-044",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-028",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-093-3",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-011",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-133-3",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-061",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-197",
+        "radiant": true
+      },
+      {
+        "defId": "classic-031",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-059",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-015",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-t-ai-04",
+        "radiant": true
+      },
+      {
+        "defId": "meditativeplus-024",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:classicplus-005+felinorsvshumans-193",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "felinorsvshumans-162",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-173",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-002",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-174",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-022",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-078",
+        "radiant": false
+      },
+      {
+        "defId": "classicplus-028",
+        "radiant": false
+      },
+      {
+        "defId": "classic-066",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-004-1",
+        "radiant": false
+      },
+      {
+        "defId": "classic-051",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-054",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-029",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-010",
+        "radiant": false
+      },
+      {
+        "defId": "classic-061",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-128",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:infiniteassault-202+stinkyscape-057",
+        "radiant": false
+      }
+    ]
+  ],
+  "handicaps": {
+    "p1": {
+      "deckSize": 35,
+      "extraDrawsPerTurn": 1,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 7
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "the handicapped wave of fuzz 2/4's seeds (4901-9800), played for issue #5575 at 01d4710: step 51's FvH #16.1 Travertine Stack, played on infinite mana at its printed (9999), was noted by S #112 Job Application's Interview goal \"Play 2 cards of different costs in one turn\" as a cost of this turn, which the growth bound read as runaway growth (R5575001)"
+}

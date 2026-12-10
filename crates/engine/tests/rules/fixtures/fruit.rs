@@ -1,6 +1,5 @@
-//! Test-only definitions and scripts for the Classic+ Fruit verbs (C+ #65, #65.2, #65.3, #65.5, #66).
-//! The engine does not depend on `crates/cards`, so the five Grapes are stand-ins under the ids
-//! `GRAPE_ODDS` names, with the Fruit tag and the Token rarity the real ones carry.
+//! Fruit-verb fixtures (C+ #65, #65.2, #65.3, #65.5, #66): the five Grapes are stand-ins with `GRAPE_ODDS`'
+//! ids, the Fruit tag and Token rarity (the engine never imports `crates/cards`).
 
 #![expect(
     non_upper_case_globals,
@@ -16,7 +15,7 @@ use jackioh_engine::testkit::*;
 
 use super::catalog::spell_def;
 
-/// A Grape stand-in: a Fruit Spell token, as §7 prints each of the five.
+/// A Grape stand-in: a Fruit Spell token (§7).
 fn grape_def(def_id: &str, at: i32) -> CardDef {
     spell_def(
         900 + at,
@@ -32,7 +31,7 @@ fn grape_def(def_id: &str, at: i32) -> CardDef {
     )
 }
 
-/// Two Grapes' stand-in: "Add 3 Grapes", the Radiant face printing Lucky 1.
+/// Two Grapes: "Add 3 Grapes", Radiant printing Lucky 1.
 pub static grape_roller: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         910,
@@ -44,7 +43,7 @@ pub static grape_roller: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Normal Grape's stand-in: a target, then one draw priced −1.
+/// Normal Grape: a target, then one draw priced −1.
 pub static priced_draw: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         911,
@@ -52,7 +51,7 @@ pub static priced_draw: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// A cast-on-draw Spell that does nothing, to end a priced draw with no card in hand (R58).
+/// No-op cast-on-draw Spell: a priced draw that ends with no hand card (R58).
 pub static cast_on_draw: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         912,
@@ -60,7 +59,7 @@ pub static cast_on_draw: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Mythic Grape's stand-in, and the one non-token "Mythic" its pool holds besides.
+/// Mythic Grape, also the one non-token "Mythic" in its pool.
 pub static replacer: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         913,
@@ -74,7 +73,7 @@ pub static mythic: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The five Grape stand-ins (under `GRAPE_ODDS`' ids, in its order) and the fixtures above, on top of `base`.
+/// `base` plus the Grapes (in `GRAPE_ODDS`' order) and the fixtures above.
 pub fn fruit_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for (at, odds) in GRAPE_ODDS.iter().enumerate() {

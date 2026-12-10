@@ -1,29 +1,21 @@
-//! SPEC §8.14 FvH #46 Manifestor ((3) Unit, Legendary, 2/1 → 4/2), a card of the held Felinors vs Humans set
-//! (R5235000). Built by S09 (#5259).
-//!   Base:    "Cry: Summon a random (2) Cost Unit to the left of this and one to the right. Secretly choose one
-//!            of them to gain Fragile. Your opponent sees Fragile on both."
-//!   Radiant: the same with random Radiant (2) Cost Units.
-//!
-//! Engine: the Cry (R1) runs one `summon_random` of a (2) Cost Unit into each lane beside it in its row (R60),
-//! Radiant on the Radiant face; an edge or a filled zone summons nothing there (R129). With two summoned, a
-//! target prompt to its controller alone over exactly those two (`choose_target_where`), whose answer
-//! `grant_keyword_secretly`s Fragile on the pick with both as the decoys (R5238001): the opponent's view and
-//! the AI's redacted copy show Fragile on both until the truth shows (R97), and the grant reports nothing.
-//! With one summoned, that one takes it at once, with no prompt; with none, nothing (R5259000). Fragile
-//! destroys it at any hit that lowers its Health (R5236010). Declares no numbers.
+//! SPEC §8.14 FvH #46 Manifestor (R5235000).
+//! The Cry (R1): one `summon_random` of a (2) Cost Unit into each lane beside it in its row (R60); an edge or
+//! a filled zone summons nothing there (R129). With two summoned, a target prompt to its controller alone
+//! over exactly those two (`choose_target_where`), whose answer `grant_keyword_secretly`s Fragile on the pick
+//! with both as decoys (R5238001): the opponent's view and the AI's redacted copy show Fragile on both until
+//! the truth shows (R97), and the grant reports nothing. One summoned takes it at once, no prompt; none,
+//! nothing (R5259000). Fragile destroys it at any hit that lowers its Health (R5236010).
 
 use jackioh_engine::effects::{choose_target_where, grant_keyword_secretly, summon_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-046";
 
-/// The resume step the secret pick comes back to (§10.6).
+/// §10.6 resume step.
 const SECRET: &str = "secret";
 
-/// "a random (2) Cost Unit".
 const SUMMONED_COST: i32 = 2;
 
-/// The lanes beside the card in its unit row, those on the board.
 fn lanes_beside(me: Option<&CardInstance>) -> Vec<i32> {
     let Some(me) = me else {
         return vec![];
@@ -37,7 +29,7 @@ fn lanes_beside(me: Option<&CardInstance>) -> Vec<i32> {
         .collect()
 }
 
-/// The Units this Cry summoned beside the card, on its controller's side, in the order summoned.
+/// On its controller's side, in the order summoned.
 fn summoned_beside(ctx: &EffectContext<'_>) -> Vec<String> {
     let lanes = lanes_beside(ctx.self_.as_ref());
     let state: &GameState = ctx.state;
@@ -54,7 +46,6 @@ fn summoned_beside(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// R5238001: Fragile on the card `target` names, every summoned one shown it to the opponent.
 fn fragile_on(target: TargetSpec, decoys: Vec<String>) -> Effect {
     grant_keyword_secretly(SecretGrantArgs {
         target,
@@ -79,7 +70,6 @@ fn manifestor(radiant: bool) -> Script {
                     summon_random(random)
                 })
                 .collect();
-            // R5259000: one summoned is the one, and nothing is asked.
             effects.push(for_each_card(ForEachCardArgs {
                 cards: Arc::new(|c: &mut EffectContext<'_>| {
                     let summoned = summoned_beside(c);
@@ -96,7 +86,6 @@ fn manifestor(radiant: bool) -> Script {
                     )
                 }),
             }));
-            // Two summoned: its controller picks one of exactly those, in secret.
             let mut choose: ChooseTargetWhereArgs = json_as(json!({
                 "step": SECRET,
                 "scope": { "side": "ally", "of": ["unit"] },
@@ -127,16 +116,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #46 Manifestor — SPEC §8.14 row 46 (R5238001, R5259000, R129, R97).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
     const BODY: &str = "stand-in (1) 1/1"; // a Unit filling a zone
 
     fn played(seed: &str, radiant: bool, field: Value, lane: i32) -> Scenario {
@@ -154,7 +138,7 @@ mod tests {
         s
     }
 
-    /// Whether a Unit landed in p1's `lane` that a grant reaches: awake and not Immutable (R5113000).
+    /// A grant reaches it: awake and not Immutable (R5113000).
     fn grantable(s: &Scenario, lane: i32) -> bool {
         s.unit(P1, lane).is_some_and(|unit| {
             !jackioh_engine::slumber::is_slumbering(&unit)
@@ -162,8 +146,8 @@ mod tests {
         })
     }
 
-    /// Manifestor played into lane 2 of an empty row, on the first seed whose two summons both land, each
-    /// one a grant reaches, and whose prompt is open over two options.
+    /// Played into lane 2 of an empty row, on the first seed whose two summons both land, each grantable,
+    /// and whose prompt is open over two options.
     fn both_summoned(prefix: &str, radiant: bool) -> Scenario {
         let asks = |s: &Scenario| {
             grantable(s, 1)
@@ -176,7 +160,7 @@ mod tests {
         played(&seed, radiant, json!([]), 2)
     }
 
-    /// The keywords `viewer`'s view shows on the Unit `id`, on either side.
+    /// The keywords `viewer`'s view shows on the Unit `id`.
     fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<KeywordKind> {
         let view = s.view(viewer);
         let unit = must(
@@ -196,7 +180,7 @@ mod tests {
         unit_has(s.state(), s.card(id), KeywordKind::Fragile)
     }
 
-    /// The two summoned Units cost (2), the prompt is p1's over exactly them; returns (left, right).
+    /// Checks both cost (2) and the prompt is p1's over exactly them; returns (left, right).
     fn asked(s: &Scenario) -> (String, String) {
         let (left, right) = (s.unit_at(P1, 1), s.unit_at(P1, 3));
         for unit in [&left, &right] {
@@ -228,6 +212,23 @@ mod tests {
     #[test]
     fn declares_no_numbers() {
         assert!(crate::card_def(ID).params.is_none());
+    }
+
+    #[test]
+    fn r5259000_with_both_zones_beside_it_filled_nothing_is_summoned_asked_or_made_fragile() {
+        for radiant in [false, true] {
+            let field = json!([{ "def": BODY, "lane": 1 }, { "def": BODY, "lane": 3 }]);
+            let s = played("manifestor-none", radiant, field, 2);
+            assert!(s.state().pending.is_none(), "radiant {radiant}: nothing is asked");
+            assert_eq!(s.unit_at(P1, 1).def_id, BODY, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 3).def_id, BODY, "radiant {radiant}");
+            for lane in [1, 3] {
+                assert!(
+                    !fragile(&s, &s.unit_at(P1, lane).id),
+                    "radiant {radiant}: lane {lane}"
+                );
+            }
+        }
     }
 
     mod base {
@@ -278,6 +279,19 @@ mod tests {
             assert!(s.unit_at(P1, 1).radiant && s.unit_at(P1, 3).radiant, "Radiant ones");
             s.answer(pick::id(&left));
             secretly_fragile(&s, &left, &right);
+        }
+
+        #[test]
+        fn r5259000_at_the_edge_one_radiant_unit_is_summoned_and_takes_fragile_with_no_prompt() {
+            let seed = seed_where("manifestor-edge-r", |seed| {
+                grantable(&played(seed, true, json!([]), 5), 4)
+            });
+            let s = played(&seed, true, json!([]), 5);
+            assert!(s.state().pending.is_none(), "nothing is asked");
+            let only = s.unit_at(P1, 4);
+            assert!(only.radiant, "a Radiant one");
+            assert!(fragile(&s, &only.id));
+            assert!(shown(&s, P2, &only.id).contains(&KeywordKind::Fragile));
         }
     }
 }

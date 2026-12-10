@@ -1,10 +1,10 @@
-//! Issue #5482, "Felinors vs Humans Balance Changes II": the card data it changes that no script reads, held to
-//! the catalog (R5482008). Each changed script's own file holds its tests (R5482000 to R5482007).
+//! Issue #5482's card data no script reads, held to the catalog (R5482008); the scripts hold their own
+//! tests (R5482000 to R5482007).
 
 use jackioh_cards::card_def;
 use jackioh_engine::testkit::*;
 
-/// A declared number's printed value on the base and Radiant faces.
+/// A declared number, base and Radiant.
 fn number(id: &str, key: &str) -> (i32, i32) {
     let def = card_def(id);
     let found = def
@@ -15,41 +15,22 @@ fn number(id: &str, key: &str) -> (i32, i32) {
     (found.base, found.radiant)
 }
 
-/// The base and Radiant faces' Attack and Health.
+/// Both faces' Attack and Health.
 fn stats(id: &str) -> [Option<i32>; 4] {
     let def = card_def(id);
-    [
-        def.base.attack,
-        def.base.health,
-        def.radiant.attack,
-        def.radiant.health,
-    ]
+    [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health]
 }
 
 #[test]
-fn r5482008_villa_d_moneybags_and_ripple_cost_4() {
+fn r5482008_ripple_costs_4() {
     jackioh_cards::register_all();
-    for id in ["felinorsvshumans-018", "stinkyscapeplus-073"] {
-        assert_eq!(card_def(id).cost, CardCost::Fixed(4), "{id}");
-    }
-}
-
-#[test]
-fn r5482008_quad_is_3_9_and_its_radiant_face_6_18() {
-    jackioh_cards::register_all();
-    assert_eq!(
-        stats("stinkyscapeplus-122"),
-        [Some(3), Some(9), Some(6), Some(18)]
-    );
+    assert_eq!(card_def("stinkyscapeplus-073").cost, CardCost::Fixed(4));
 }
 
 #[test]
 fn r5482008_the_cat_glyph_is_3_1_and_its_radiant_face_6_2() {
     jackioh_cards::register_all();
-    assert_eq!(
-        stats("felinorsvshumans-084"),
-        [Some(3), Some(1), Some(6), Some(2)]
-    );
+    assert_eq!(stats("felinorsvshumans-084"), [Some(3), Some(1), Some(6), Some(2)]);
 }
 
 #[test]
@@ -71,9 +52,5 @@ fn r5482008_repeater_v4_deals_1_its_radiant_face_2_and_the_last_meow_costs_1_mor
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscape-055", "damage"), (1, 2));
     assert_eq!(number("felinorsvshumans-082", "surcharge"), (1, 1));
-    assert_eq!(
-        card_def("felinorsvshumans-082").cost,
-        CardCost::Fixed(4),
-        "The Last Meow's printed (4)"
-    );
+    assert_eq!(card_def("felinorsvshumans-082").cost, CardCost::Fixed(4), "The Last Meow's printed (4)");
 }

@@ -26,7 +26,11 @@ fn unpatched_open(seed: &str) -> GameState {
         "p2": { "field": [VANILLA], "hand": [STATS, "core-005"], "library": LIBRARY },
     }));
     let theirs = s.unit_at(PlayerId::P2, 1);
-    s.play(STATS, json!({ "targets": pick::instance(&theirs) }));
+    // In play the engine draws it at random, the AI seat being off turn (R5710000); held here, as the
+    // backstop meets it.
+    holding_off_turn(|| {
+        s.play(STATS, json!({ "targets": pick::instance(&theirs) }));
+    });
     assert!(s.state().pending.is_some(), "the recast's target is open");
     s.state().clone()
 }

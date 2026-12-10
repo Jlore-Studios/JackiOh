@@ -1,5 +1,5 @@
-//! Combat resolution (BUILD M2-T4): the First Strike step, the simultaneous step, hero targets and
-//! forced attacks. SPEC §4.2's forced-attack paragraph, §4.3, §4.5, R53 and R59.
+//! Combat resolution (BUILD M2-T4): First Strike, the simultaneous step, hero targets, forced attacks (SPEC
+//! §4.2, §4.3, §4.5, R53, R59).
 
 use jackioh_engine::combat::resolve_combat;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -7,10 +7,10 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, first_striker, moths, plain, taunter, trampler};
 use crate::rules::fixtures::harness::{
-    events_of_type, live, live_mut, new_game, put, run_on_sink as run, sink_for, slot,
+    events_of_type, live, live_mut, new_game, put_at, run_on_sink as run, sink_for, slot,
 };
 
-/// p1's main phase on turn 4, so nothing placed with `put` is summoning sick (§4.1).
+/// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     state.turn = 4;
@@ -44,39 +44,25 @@ fn refusal(check: Result<(), EngineError>) -> Option<String> {
     check.err().map(|error| error.message)
 }
 
-/// Each `damage` event as `(sourceId, targetId, amount, combat)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                combat,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *amount, *combat)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, combat, .. } => {
+            (source_id.clone(), target_id.clone(), *amount, *combat)
+        },
+    )
 }
 
 fn attack_declared(events: &[GameEvent]) -> Vec<(String, String, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                target_id,
-                forced,
-                ..
-            } => Some((attacker_id.clone(), target_id.clone(), *forced)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } => {
+            (attacker_id.clone(), target_id.clone(), *forced)
+        },
+    )
 }
 
-/// `declare_attack` with the attacker and a unit target read live off the sink.
+/// `declare_attack`, attacker and target read live.
 fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -> Option<String> {
     let attacker = live(sink.state, attacker_id);
     let target = match target {
@@ -86,7 +72,7 @@ fn declare(sink: &mut EngineSink<'_>, attacker_id: &str, target: Option<&str>) -
     refusal(declare_attack(sink, &attacker, &target))
 }
 
-/// `force_attack` with both read live off the sink.
+/// `force_attack`, both read live.
 fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
     let attacker = live(sink.state, attacker_id);
     let target = on_unit(&live(sink.state, target_id));
@@ -107,18 +93,13 @@ mod combat_resolution_m2_t4 {
     #[test]
     fn a_first_strike_attacker_survives_a_defender_it_kills_4_3() {
         let mut state = board("first-strike-kill");
-        let attacker = put(
-            &mut state,
-            &first_striker.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 4/4 First Strike
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default()); // 3/3
+        let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1)); // 4/4 First Strike
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // "If D is destroyed here it deals nothing": the whole combat is one hit.
+        // "If D is destroyed here it deals nothing": one hit.
         let hits = hits(&events);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0], (Some(attacker.id.clone()), defender.id.clone(), 4, true));
@@ -132,18 +113,8 @@ mod combat_resolution_m2_t4 {
     #[test]
     fn two_first_strikers_strike_simultaneously_in_step_1_and_both_die_4_3() {
         let mut state = board("first-strike-trade");
-        let attacker = put(
-            &mut state,
-            &first_striker.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let defender = put(
-            &mut state,
-            &first_striker.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let attacker = put_at(&mut state, &first_striker.id, slot(P1, Row::Units, 1));
+        let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
@@ -165,13 +136,8 @@ mod combat_resolution_m2_t4 {
     #[test]
     fn a_defender_in_defense_position_strikes_back_at_full_attack_4_3() {
         let mut state = board("defense-strikes-back");
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default()); // 3/3
-        let defender = put(
-            &mut state,
-            &big_body.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        ); // 5/10
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1)); // 5/10
         let (switched, _) = run(&mut state, |sink| {
             let now = live(sink.state, &defender.id);
             refusal(switch_position(
@@ -185,7 +151,7 @@ mod combat_resolution_m2_t4 {
         });
         assert_eq!(switched, None);
 
-        // Defense grants Taunt and Armor +1 but never lowers the attack it strikes back with (§4.1).
+        // Defense grants Taunt and Armor +1, never a lower strike back (§4.1).
         let defender_view = unit_view(&state, &live(&state, &defender.id));
         assert_eq!(defender_view.position, Position::Def);
         assert_eq!(defender_view.attack, 5);
@@ -208,12 +174,7 @@ mod combat_resolution_m2_t4 {
     #[test]
     fn a_hero_never_strikes_back_4_3() {
         let mut state = board("hero-target");
-        let attacker = put(
-            &mut state,
-            &big_body.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 5/10
+        let attacker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         let enemy_hero = state.players.p2.hero.health;
         let own_hero = state.players.p1.hero.health;
 
@@ -236,14 +197,14 @@ mod combat_resolution_m2_t4 {
     #[test]
     fn r59_both_units_of_one_combat_die_together_the_first_death_does_not_cancel_the_exchange() {
         let mut state = board("r59-mutual-kill");
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default()); // 3/3
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default()); // 3/3
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
         assert_eq!(refused, None);
 
-        // No state check runs between one combat's two hits (§4.5, R59), so both deaths land after
-        // both hits: the attacker's kill never cancels the strike back.
+        // No state check between a combat's two hits (§4.5, R59): both deaths follow both hits; a kill never
+        // cancels the strike back.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -269,18 +230,8 @@ mod combat_resolution_m2_t4 {
 #[test]
 fn a_defender_with_first_strike_hits_first_and_a_surviving_attacker_strikes_back_4_3() {
     let mut state = board("defender-first-strike");
-    let attacker = put(
-        &mut state,
-        &big_body.id,
-        slot(P1, Row::Units, 1),
-        Default::default(),
-    ); // 5/10, no First Strike
-    let defender = put(
-        &mut state,
-        &first_striker.id,
-        slot(P2, Row::Units, 1),
-        Default::default(),
-    ); // 4/4 First Strike
+    let attacker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10, no First Strike
+    let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1)); // 4/4 First Strike
 
     let (_, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
 
@@ -302,13 +253,8 @@ fn a_defender_with_first_strike_hits_first_and_a_surviving_attacker_strikes_back
 #[test]
 fn a_defender_with_first_strike_that_kills_the_attacker_takes_nothing_back_4_3() {
     let mut state = board("defender-first-strike-kill");
-    let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default()); // 3/3
-    let defender = put(
-        &mut state,
-        &first_striker.id,
-        slot(P2, Row::Units, 1),
-        Default::default(),
-    ); // 4/4 First Strike
+    let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+    let defender = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1)); // 4/4 First Strike
 
     let (_, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
 
@@ -324,8 +270,8 @@ mod r53_forced_attacks_m2_t4 {
     #[test]
     fn r53_moths_pulls_a_summoning_sick_enemy_into_an_attack_without_spending_its_exertion() {
         let mut state = board("moths-sick");
-        let flame = put(&mut state, &moths.id, slot(P1, Row::Units, 1), Default::default()); // 1/14
-        let sick = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default()); // 3/3
+        let flame = put_at(&mut state, &moths.id, slot(P1, Row::Units, 1)); // 1/14
+        let sick = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
         let turn = state.turn;
         live_mut(&mut state, &sick.id).summoned_turn = Some(turn);
 
@@ -348,7 +294,7 @@ mod r53_forced_attacks_m2_t4 {
         assert_eq!(live(&state, &flame.id).damage, 3);
         assert_eq!(live(&state, &sick.id).damage, 1);
 
-        // No exertion spent: the unit is still free to act on its own turn (§4.2, R53).
+        // No exertion spent: it may still act on its turn (§4.2, R53).
         assert_eq!(live(&state, &sick.id).exertion, exertion(false, false));
         assert!(has_exertion(
             &state,
@@ -360,16 +306,11 @@ mod r53_forced_attacks_m2_t4 {
     #[test]
     fn r53_a_forced_attack_ignores_position_sickness_and_the_taunt_rule() {
         let mut state = board("forced-ignores-rules");
-        let guard = put(
-            &mut state,
-            &taunter.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 2/5 Taunt
-        let flame = put(&mut state, &moths.id, slot(P1, Row::Units, 2), Default::default()); // 1/14
-        let defending = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let sick = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
-        let blocked = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        let guard = put_at(&mut state, &taunter.id, slot(P1, Row::Units, 1)); // 2/5 Taunt
+        let flame = put_at(&mut state, &moths.id, slot(P1, Row::Units, 2)); // 1/14
+        let defending = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let sick = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let blocked = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         let (switched, _) = run(&mut state, |sink| {
             let now = live(sink.state, &defending.id);
             refusal(switch_position(
@@ -385,7 +326,7 @@ mod r53_forced_attacks_m2_t4 {
         let turn = state.turn;
         live_mut(&mut state, &sick.id).summoned_turn = Some(turn);
 
-        // Every one of the three is refused by §4.2 steps 1 to 3.
+        // §4.2 steps 1 to 3 refuse all three.
         assert!(
             unit_view(&state, &live(&state, &guard.id))
                 .keywords
@@ -420,7 +361,7 @@ mod r53_forced_attacks_m2_t4 {
         );
         assert!(declared.iter().all(|(.., forced)| *forced));
 
-        // All three struck for their full 3, the Defense-Position one included.
+        // All three struck for 3, the Defense one included.
         assert_eq!(live(&state, &flame.id).damage, 9);
         assert_eq!(live(&state, &defending.id).damage, 0); // Moths' 1 is eaten by the Defense Armor
         assert_eq!(live(&state, &sick.id).damage, 1);
@@ -430,21 +371,11 @@ mod r53_forced_attacks_m2_t4 {
     #[test]
     fn r53_an_ordinary_attack_spends_the_attackers_exertion_and_a_forced_one_does_not() {
         let mut state = board("forced-exertion");
-        let ordinary = put(
-            &mut state,
-            &big_body.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 5/10
-        let forced = put(
-            &mut state,
-            &big_body.id,
-            slot(P1, Row::Units, 2),
-            Default::default(),
-        ); // 5/10
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let second = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
-        let third = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        let ordinary = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let forced = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 2)); // 5/10
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let third = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
 
         let mut sink = sink_for(&mut state);
         assert_eq!(declare(&mut sink, &ordinary.id, Some(&first.id)), None);
@@ -467,7 +398,7 @@ mod r53_forced_attacks_m2_t4 {
             ExertionKind::Attack
         ));
 
-        // The exertion is still there, so the same unit can still make its own attack this turn.
+        // Exertion kept: it may still attack this turn.
         assert_eq!(declare(&mut sink, &forced.id, Some(&third.id)), None);
         assert!(live(sink.state, &forced.id).exertion.attacked);
         assert_eq!(
@@ -479,14 +410,9 @@ mod r53_forced_attacks_m2_t4 {
     #[test]
     fn r53_each_forced_attack_is_its_own_combat_followed_by_its_own_state_check() {
         let mut state = board("forced-own-combat");
-        let target = put(
-            &mut state,
-            &big_body.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 5/10
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default()); // 3/3
-        let second = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default()); // 3/3
+        let target = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
+        let second = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2)); // 3/3
 
         let attackers = vec![live(&state, &first.id), live(&state, &second.id)];
         let on_target = on_unit(&live(&state, &target.id));
@@ -494,7 +420,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // A state check follows each combat (§4.5, R53), so the first attacker dies before the second.
+        // A state check follows each combat (§4.5, R53): the first attacker dies before the second.
         let kinds: Vec<GameEventType> = events
             .iter()
             .map(|event| event.event_type())
@@ -521,15 +447,10 @@ mod r53_forced_attacks_m2_t4 {
     #[test]
     fn r53_a_sequence_of_forced_attackers_stops_once_the_target_is_gone() {
         let mut state = board("forced-stops-when-gone");
-        let target = put(
-            &mut state,
-            &taunter.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 2/5
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let second = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
-        let third = put(&mut state, &plain.id, slot(P2, Row::Units, 3), Default::default());
+        let target = put_at(&mut state, &taunter.id, slot(P1, Row::Units, 1)); // 2/5
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let third = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
 
         let attackers: Vec<CardInstance> = active_units_of(&state, P2)
             .iter()
@@ -540,7 +461,7 @@ mod r53_forced_attacks_m2_t4 {
             force_attacks_on(sink, &attackers, &on_target, None)
         });
 
-        // Two 3-attack hits finish a 5-health target, so the third attacker is never pulled in.
+        // Two 3-attack hits finish a 5-health target: the third is never pulled in.
         let declared: Vec<String> = attack_declared(&events)
             .into_iter()
             .map(|(attacker, ..)| attacker)
@@ -562,17 +483,12 @@ mod r53_forced_attacks_m2_t4 {
 mod r1750000_trample_is_for_the_attack_alone {
     use super::*;
 
-    /// §4.4 steps 5 and 9, R1750000: the unit that is attacked takes no Trample onto its attacker's hero.
+    /// §4.4 steps 5 and 9, R1750000: the attacked unit tramples nothing onto the attacker's hero.
     #[test]
     fn r1750000_a_defender_with_trample_strikes_back_without_trampling_into_the_attacker_s_hero() {
         let mut state = board("r1750000-strike-back");
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), Default::default()); // 3/3
-        let defender = put(
-            &mut state,
-            &trampler.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        ); // 6/4 Trample
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let defender = put_at(&mut state, &trampler.id, slot(P2, Row::Units, 1)); // 6/4 Trample
         let hero_before = state.players[P1].hero.health;
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
@@ -592,13 +508,8 @@ mod r1750000_trample_is_for_the_attack_alone {
     #[test]
     fn r1750000_an_attacker_with_trample_still_tramples_into_the_defender_s_hero() {
         let mut state = board("r1750000-attack");
-        let attacker = put(
-            &mut state,
-            &trampler.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 6/4 Trample
-        let defender = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default()); // 3/3
+        let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1)); // 6/4 Trample
+        let defender = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
         let hero_before = state.players[P2].hero.health;
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, Some(&defender.id)));
@@ -615,19 +526,14 @@ mod r1750000_trample_is_for_the_attack_alone {
         assert_eq!(state.players[P2].hero.health, hero_before - 3);
     }
 
-    /// A Trample unit attacking an ally, as Traitorous Blood's re-aimed attack has it do (R1122), sends
-    /// its excess to the target's controller's hero, its own (§4.4 step 9); a forced attack never has
-    /// an ally for its target (R173), so the combat is resolved as that redirect leaves it.
+    /// A Trample unit attacking an ally (Traitorous Blood's re-aim, R1122) sends its excess to the target's
+    /// controller's hero, its own (§4.4 step 9); a forced attack never targets an ally (R173), so this
+    /// resolves as redirected.
     #[test]
     fn r1750000_an_attack_on_an_ally_tramples_into_its_own_hero() {
         let mut state = board("r1750000-ally");
-        let attacker = put(
-            &mut state,
-            &trampler.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        ); // 6/4 Trample
-        let ally = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default()); // 3/3
+        let attacker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1)); // 6/4 Trample
+        let ally = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2)); // 3/3
         let hero_before = state.players[P1].hero.health;
 
         let (_, events) = run(&mut state, |sink| {

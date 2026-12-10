@@ -1,36 +1,21 @@
-//! SPEC §8.12 S+ #107 Fuse (Unit 2/5 → 4/10, Mindustrial, Epic, cost 2), a card of the Stinkyscape+ set (R1420).
-//!   Base:    "Armor 3, Can't Defend, Ranged, Pierce
-//!            Deal {sweepLane}x damage to Units in this lane, deals {sweepAdjacent}x damage to Units in
-//!            adjacent lanes." — sweepLane 5, sweepAdjacent 3
-//!   Radiant: "Armor 6, Can't Defend, Ranged, Pierce
-//!            Deal {sweepLane}x damage to Units in this lane, deals {sweepAdjacent}x damage to Units in
-//!            adjacent lanes." — sweepLane 7, sweepAdjacent 4
-//!   Armor 5 (Radiant 10) until issue #3996.
-//!
-//! Its script file and the card's script name say `fuse_unit`, to keep it apart from the Fuse verb (§6.3); its
-//! catalog id is the foundation's, `stinkyscapeplus-107`.
-//!
-//! Engine: the keywords are catalog data; Ranged takes it no damage back (R783000) and Pierce ignores Armor
-//! (R346). The weights are the static flags `sweepLane` and `sweepAdjacent` (R3554008): its attack hits every
-//! enemy Unit in its lane for `sweepLane` times its attack and every enemy Unit in the adjacent lanes for
-//! `sweepAdjacent` times, as one damage instance each; a declared target outside the sweep takes a normal
-//! hit. Attacked, it strikes back with its plain attack (R4156000). The weights read the card's declared
-//! numbers first (R386), so an Upgrade of either lifts the sweep and the projections agree with combat. Both
-//! faces share the script's shape; the flags carry each face's number.
+//! SPEC §8.12 S+ #107 Fuse (R1420, R3554008, R4156000, R346, R386, R783000).
+//! Named `fuse_unit` to keep it apart from the Fuse verb (§6.3); catalog id `stinkyscapeplus-107`.
+//! Ranged takes no damage back (R783000), Pierce ignores Armor (R346). Its attack hits every enemy Unit in
+//! its lane for `sweepLane` times its attack and in the adjacent lanes for `sweepAdjacent` times, one damage
+//! instance each (R3554008); a declared target outside the sweep takes a normal hit. Attacked, it strikes
+//! back with its plain attack (R4156000). The weights read declared numbers first (R386), so an Upgrade lifts
+//! the sweep and projections agree with combat.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-107";
 
-/// "Deal 5x damage to Units in this lane, 3x to Units in adjacent lanes": the catalog's `sweepLane` and
-/// `sweepAdjacent` (R386).
+/// The catalog's `sweepLane` and `sweepAdjacent` (R386).
 const SWEEP_LANE: i32 = 5;
 const SWEEP_ADJACENT: i32 = 3;
-/// The Radiant face: 7x and 4x.
 const RADIANT_SWEEP_LANE: i32 = 7;
 const RADIANT_SWEEP_ADJACENT: i32 = 4;
 
-/// R3554008: a face's two weights.
 fn sweep(lane: i32, adjacent: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -49,21 +34,26 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #107 Fuse — SPEC §8.12 row 107 (R3554008, R4156000; R346, R386, R783000).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{upgrade_number, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// A target no sweep brings down, and one whose Armor would stop a lot of it.
     const TOUGH: &str = "stand-in (1) 0/60";
     const ARMORED: &str = "stand-in (1) 0/60 Armor 4";
-    /// What attacks Fuse: its blow of 6 gets past the base face's Armor 3 and is all taken by the Radiant
-    /// face's Armor 6, and no strike back brings it down.
+    /// What attacks Fuse: its 6 gets past the base face's Armor 3, the Radiant face's Armor 6 takes all of it.
     const ATTACKER: &str = "stand-in (1) 6/60";
+
+    /// #5888: Fuse has no Cleave on either face; its sweep is its own (R3554008).
+    #[test]
+    fn it_has_no_cleave() {
+        let def = crate::card_def(ID);
+        for face in [&def.base, &def.radiant] {
+            assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Cleave));
+            assert!(!face.text.contains("Cleave"));
+        }
+    }
 
     /// What each face hits for before its weight, and its health and Armor.
     const ATTACK: i32 = 2;
@@ -96,6 +86,38 @@ mod tests {
         let attacker = s.unit_at(P2, 3).id;
         s.attack(attacker.as_str(), ID);
         s
+    }
+
+    /// R3554008: the sweep hits enemy Units only; its own neighbours in lanes 2 and 4 take nothing.
+    #[test]
+    fn r3554008_its_own_neighbours_are_undamaged() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                &format!("s107-own-{radiant}"),
+                json!({ "field": [
+                    { "def": TOUGH, "lane": 2 },
+                    { "def": ID, "radiant": radiant, "lane": 3 },
+                    { "def": TOUGH, "lane": 4 },
+                ] }),
+                json!({ "field": five(TOUGH) }),
+            );
+            let target = s.unit_at(P2, 3).id;
+            s.attack(ID, target.as_str());
+            let (lane, beside) = if radiant {
+                (RADIANT_SWEEP_LANE, RADIANT_SWEEP_ADJACENT)
+            } else {
+                (SWEEP_LANE, SWEEP_ADJACENT)
+            };
+            let attack = if radiant { RADIANT_ATTACK } else { ATTACK };
+            assert_eq!(
+                lanes(&s),
+                vec![0, beside * attack, lane * attack, beside * attack, 0],
+                "radiant {radiant}: the sweep lands"
+            );
+            assert_eq!(s.unit_at(P1, 2).damage, 0, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 4).damage, 0, "radiant {radiant}");
+        }
     }
 
     mod base {

@@ -250,6 +250,7 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Plagiarized",
       "Roblox-Tool",
       "Losecon",
+      "Miner",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered
@@ -756,7 +757,7 @@ describe("the set chips (R380: one format, every set)", () => {
   const setOf = (id: string): string | undefined => CORE_CATALOG[id]?.set;
 
   it("offers one chip per shipped set, Classic+ with a testid of its own", () => {
-    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"]);
+    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"]);
     expect(FILTER_SETS.map(filterSetId)).toEqual([
       "db-filter-set-core",
       "db-filter-set-classic",
@@ -767,6 +768,7 @@ describe("the set chips (R380: one format, every set)", () => {
       "db-filter-set-training-grounds",
       "db-filter-set-stinkyscape-plus",
       "db-filter-set-felinors-vs-humans",
+      "db-filter-set-stinkyscape-plus-plus",
     ]);
   });
 
@@ -800,8 +802,22 @@ describe("the set chips (R380: one format, every set)", () => {
     // Re-pinned for the Felinors vs Humans release (#5222): its 197 cards join the pool; its 35 tokens never do.
     expect(pool(["Felinors vs Humans"])).toHaveLength(deckableIn(["Felinors vs Humans"]));
     expect(new Set(pool(["Felinors vs Humans"]).map(setOf))).toEqual(new Set(["Felinors vs Humans"]));
+    // Re-pinned for the Stinkyscape++ release (#5677): its 43 cards join the pool; its two tokens never do.
+    expect(pool(["Stinkyscape++"])).toHaveLength(deckableIn(["Stinkyscape++"]));
+    expect(new Set(pool(["Stinkyscape++"]).map(setOf))).toEqual(new Set(["Stinkyscape++"]));
     expect(pool([])).toHaveLength(
-      deckableIn(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"]),
+      deckableIn([
+        "Core",
+        "Classic",
+        "Classic+",
+        "Meditative",
+        "Meditative+",
+        "Stinkyscape",
+        "Training Grounds",
+        "Stinkyscape+",
+        "Felinors vs Humans",
+        "Stinkyscape++",
+      ]),
     );
   });
 });
@@ -1038,8 +1054,20 @@ describe("the chips follow what ships (R1380, R1381)", () => {
       "Faction: Vanguard Coalition",
     ]);
     expect(factions.every((d) => !d.token)).toBe(true);
-    // The Stinkyscape+ release (#3573) adds the Warhero Token (R3548002).
-    expect(resources.map((d) => d.name).sort()).toEqual(["Axnit", "Gellium", "Korrelite", "Narcor", "Red Narcor", "Reknite", "Spice", "Warhero Token"]);
+    // The Stinkyscape+ release (#3573) adds the Warhero Token (R3548002), and the Stinkyscape++ release (#5677)
+    // Water and Heavy Water (R5680002).
+    expect(resources.map((d) => d.name).sort()).toEqual([
+      "Axnit",
+      "Gellium",
+      "Heavy Water",
+      "Korrelite",
+      "Narcor",
+      "Red Narcor",
+      "Reknite",
+      "Spice",
+      "Warhero Token",
+      "Water",
+    ]);
     const tokens = resources.filter((d) => d.name !== "Spice");
     expect(tokens.every((d) => d.token && d.tags.includes("Token"))).toBe(true);
     expect(resources.find((d) => d.name === "Spice")?.token).toBe(false);
@@ -1078,7 +1106,7 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect(new Set(all).size).toBe(6);
   });
 
-  it("R3038000 the Starship tag, the Dormant Starship's and the ten Terminus Starships' alone, gets a chip in the almanac's list only", () => {
+  it("R3038000 the Starship tag, the Dormant Starship's and the twenty Terminus Starships' alone, gets a chip in the almanac's list only", () => {
     // The Dormant Starship is no card a deck may hold: only a rule makes it (R1857001); the Terminus
     // Starships are tokens too (the Stinkyscape+ release, #3573).
     const shipped = Object.values(CORE_CATALOG).filter((d) => setShips(d.set));
@@ -1097,6 +1125,16 @@ describe("the chips follow what ships (R1380, R1381)", () => {
           "farthest-shore",
           "nightfall-covenant",
           "vacuum-psalm",
+          "last-light",
+          "ashen-skiff",
+          "final-ferry",
+          "dusk-tender",
+          "cinder-barge",
+          "grave-horizon",
+          "long-goodbye",
+          "cold-sun",
+          "final-harvest",
+          "starless-hymn",
         ].map((name) => `stinkyscapeplus-t-terminus-starship-${name}`),
       ].sort(),
     );
@@ -1286,5 +1324,63 @@ describe("searchMatches stat terms (#4203)", () => {
   it("#4203 a stat term ignores card text containing 3/4", () => {
     expect(searchMatches(fiveFiveText, "3/4")).toBe(false);
     expect(searchMatches(fiveFiveText, "5/5")).toBe(true);
+  });
+});
+
+describe("searchMatches apostrophes and accents (#5769)", () => {
+  afterEach(resetLocaleForTests);
+  const foundInCatalog = (query: string): string[] =>
+    Object.values(CORE_CATALOG)
+      .filter((def) => searchMatches(def, query))
+      .map((def) => def.id);
+
+  it("#5769 a straight and a curly apostrophe find the same cards, Jlockeed’s Forever War among them", () => {
+    const straight = foundInCatalog("jlockeed's");
+    expect(foundInCatalog("jlockeed\u2019s")).toEqual(straight);
+    expect(straight).toEqual(
+      expect.arrayContaining(["stinkyscapeplus-026", "meditative-097", "meditative-097-9", "classicplus-048", "classicplus-051"]),
+    );
+  });
+
+  it("#5769 ky’s finds every KY's card", () => {
+    const kys = Object.values(CORE_CATALOG)
+      .filter((def) => def.name.startsWith("KY's"))
+      .map((def) => def.id);
+    expect(kys.length).toBeGreaterThan(0);
+    const curly = foundInCatalog("ky\u2019s");
+    expect(curly).toEqual(expect.arrayContaining(kys));
+    expect(curly).toEqual(foundInCatalog("ky's"));
+  });
+
+  it("#5769 a name with a curly apostrophe is found by a straight one", () => {
+    expect(foundInCatalog("yeah i'm")).toContain("stinkyscapeplus-030");
+    expect(foundInCatalog("YEAH I\u2019M")).toContain("stinkyscapeplus-030");
+    expect(foundInCatalog("van'spacechief")).toContain("stinkyscapeplus-162");
+  });
+
+  it("#5769 montana and montaña both find Montaña Giant", () => {
+    for (const query of ["montana", "monta\u00F1a", "MONTA\u00D1A", "montan\u0303a"]) {
+      expect(foundInCatalog(query), query).toContain("meditative-074");
+    }
+  });
+
+  it("#5769 every apostrophe mark finds what the straight one finds", () => {
+    const straight = foundInCatalog("jlockeed's");
+    for (const mark of ["\u2018", "\u02BC", "\u2032", "\u00B4", "\uFF07"]) {
+      expect(foundInCatalog(`jlockeed${mark}s`), `U+${mark.codePointAt(0)?.toString(16)}`).toEqual(straight);
+    }
+  });
+
+  it("#5769 the filter reads the same fold", () => {
+    const forever = CORE_CATALOG["stinkyscapeplus-026"];
+    if (forever === undefined) throw new Error("the catalog has no stinkyscapeplus-026");
+    expect(matchesFilter(forever, filter({ search: "jlockeed's" }))).toBe(true);
+    expect(matchesFilter(forever, filter({ search: "jlockeed\u2019s" }))).toBe(true);
+  });
+
+  it("#5769 under zh-CN the English apostrophe fold still holds", async () => {
+    await setLocale("zh-CN");
+    expect(foundInCatalog("jlockeed\u2019s")).toContain("stinkyscapeplus-026");
+    expect(foundInCatalog("jlockeed's")).toContain("stinkyscapeplus-026");
   });
 });

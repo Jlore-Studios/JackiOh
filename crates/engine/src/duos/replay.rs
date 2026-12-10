@@ -1,6 +1,5 @@
-//! A Duos game's replay (#936 B24): `(options, log)` folds to the state live play reached, and
-//! `duos_hash` makes two folds comparable as a 1v1 hash does. Unlike a 1v1 fold, a refused action stops
-//! the fold: a Duos log is what a server accepted, so a refusal in it is a fold that went wrong.
+//! A Duos replay (#936 B24): `(options, log)` folds to the live state and `duos_hash` compares folds. A
+//! refused action stops the fold: a Duos log is what a server accepted.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,7 +17,7 @@ pub struct DuosReplayInput {
     pub log: Vec<DuosAction>,
 }
 
-/// Where a Duos fold got to: the state, its hash, and the index of the action it was refused at.
+/// Where a fold got to: state, hash, refused index.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosReplayResult {
@@ -27,8 +26,7 @@ pub struct DuosReplayResult {
     pub refused_at: Option<usize>,
 }
 
-/// FNV-1a over the canonical JSON of the whole state, both duels' nonce logs included (the same log
-/// folds to the same ones).
+/// FNV-1a over the whole state's canonical JSON, both nonce logs included.
 pub fn duos_hash(state: &DuosState) -> String {
     let value = match serde_json::to_value(state) {
         Ok(value) => value,
@@ -37,8 +35,7 @@ pub fn duos_hash(state: &DuosState) -> String {
     fnv1a32_utf16(&canonical(&value))
 }
 
-/// Create (as a game already made, R1705003), begin, then apply the log in order, stopping at the
-/// first refused action. Panics as `duos_create` does on a setup `create_recorded_game` refuses.
+/// Create (as already made, R1705003), begin, apply the log until a refusal. Panics as `duos_create` does.
 pub fn duos_fold(input: &DuosReplayInput) -> DuosReplayResult {
     duos_fold_from(
         duos_begin(&duos_create_recorded(&input.options)).state,
@@ -47,9 +44,8 @@ pub fn duos_fold(input: &DuosReplayInput) -> DuosReplayResult {
     )
 }
 
-/// `duos_fold` carried on from `state`, the state after a log's first `skipped` actions (a server's
-/// checkpoint, #4169), over the rest of the log, `tail`: it stops at the first action it refuses, and
-/// `refused_at` counts from the log's start.
+/// `duos_fold` resumed from `state` after `skipped` actions (a checkpoint, #4169) over `tail`; `refused_at`
+/// counts from the log's start.
 pub fn duos_fold_from(mut state: DuosState, tail: &[DuosAction], skipped: usize) -> DuosReplayResult {
     let mut refused_at: Option<usize> = None;
     for (at, action) in tail.iter().enumerate() {

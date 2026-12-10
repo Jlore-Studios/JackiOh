@@ -16,6 +16,7 @@ import { useEmotes, type EmotesApi } from "../../../apps/web/src/emotes/useEmote
 import { EMOTE_HAND_SIZE, EMOTE_HAND_VOICE } from "../../../apps/web/src/wire/emotes.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
+import { ts } from "../../support/testids.ts";
 
 type GameProps = Parameters<typeof Game>[0];
 type View = GameProps["view"];
@@ -46,10 +47,6 @@ const VIEWPORTS = [
 
 /** Nothing targets either hero, so a click on a portrait opens its menu and a hold its view (SPEC §10.10). */
 const END_TURN_ONLY: Legal = [{ type: "endTurn" }];
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function EmoteGame({
   view,

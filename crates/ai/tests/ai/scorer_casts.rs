@@ -1,7 +1,7 @@
-//! #1347: a Zephyrs that a step casts without playing it, from the graveyard (Spell Tyrant) or at
-//! random (Call to Chaos, Jogg's Box), ranks every shipped card as a played one does (§10.7, R29),
-//! and the step pays for it once it has run (`announced_surcharge_nodes`): its `cardAnnounced` says
-//! what nothing in the action did. A played Zephyrs pays up front instead (`surcharge_nodes`), once.
+//! #1347: a Zephyrs that a step casts without playing it, from the graveyard (Spell Tyrant) or at random
+//! (Call to Chaos, Jogg's Box), ranks every shipped card as a played one does (§10.7, R29), and the step
+//! pays for it once it has run (`announced_surcharge_nodes`): its `cardAnnounced` says what nothing in
+//! the action did. A played Zephyrs pays up front (`surcharge_nodes`), once.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -31,7 +31,6 @@ fn tyrant_asking() -> Scenario {
     s
 }
 
-/// The listed answer that casts exactly `def_id`'s card from the graveyard.
 fn casting(s: &Scenario, def_id: &str) -> ActionBody {
     let id = s.card(def_id).id.clone();
     legal_actions(s.state(), AI)
@@ -43,7 +42,6 @@ fn casting(s: &Scenario, def_id: &str) -> ActionBody {
         .expect("the answer is listed")
 }
 
-/// The nodes `simulate` takes for `action` on `state`.
 fn nodes_for(state: &GameState, action: &ActionBody) -> usize {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     simulate(state, AI, action, &counter, Prices::NONE)
@@ -106,9 +104,9 @@ fn a_played_zephyrs_pays_up_front_and_only_once() {
     assert_eq!(nodes_for(s.state(), &play), 1 + expensive);
 }
 
-/// R4595004: a face-down Zephyrs revealed (`activate` "reveal") runs the ranking a played one does,
-/// so it pays the same up front, and only once (the sweep's `sweep2:easy:infiniteassault-048:3`, whose
-/// every reveal took a second for one node).
+/// R4595004: a face-down Zephyrs revealed (`activate` "reveal") runs the ranking a played one does, so it
+/// pays the same up front, once (the sweep's `sweep2:easy:infiniteassault-048:3`, whose every reveal took
+/// a second for one node).
 #[test]
 fn r4595004_a_face_down_zephyrs_revealed_pays_up_front_and_only_once() {
     register_cards();
@@ -117,8 +115,8 @@ fn r4595004_a_face_down_zephyrs_revealed_pays_up_front_and_only_once() {
         "p1": { "hand": [ZEPHYRS], "library": DECK, "mana": 5 },
         "p2": { "hand": [STOCKPILE], "library": DECK },
     }));
-    // A Spell is never placed on the field by a scenario (§3.2): the hand's Zephyrs is moved to the
-    // backrow as a Cloaked set (R783009) leaves it, set two turns ago.
+    // A scenario never places a Spell on the field (§3.2): move the hand's Zephyrs to the backrow as a
+    // Cloaked set (R783009) leaves it, set two turns ago.
     let mut value = serde_json::to_value(s.state()).expect("the state serializes");
     let mut card = value["players"]["p1"]["hand"][0].take();
     value["players"]["p1"]["hand"] = json!([]);
@@ -149,4 +147,75 @@ fn r4595004_a_face_down_zephyrs_revealed_pays_up_front_and_only_once() {
         nodes_for(&state, &reveal),
         1 + expensive + event_surcharge_nodes(&stepped)
     );
+}
+
+/// R5679000: a step that starts a turn under S #147.2 Wardrum Blob pays for the ranking it runs.
+mod r5679000 {
+    use super::*;
+
+    const BLOB: &str = "stinkyscape-147-2";
+
+    /// The AI's turn, a Wardrum Blob face-up in `blob_side`'s backrow.
+    fn under_blob(blob_side: &str) -> Scenario {
+        register_cards();
+        let blob = json!([{ "def": BLOB, "faceUp": true }]);
+        let mut setup = json!({
+            "seed": "ai-r5679000",
+            "p1": { "hand": [STOCKPILE], "library": DECK },
+            "p2": { "hand": [STOCKPILE], "library": DECK },
+        });
+        setup[blob_side]["backrow"] = blob;
+        scenario(setup)
+    }
+
+    /// The expensive cards the step announced, each paid as a cast (#1347) beside the turn's ranking.
+    fn announced_expensive(stepped: &ReduceResult) -> usize {
+        stepped
+            .events
+            .iter()
+            .filter(|event| {
+                matches!(event, GameEvent::CardAnnounced { def_id, .. }
+                    if AI_SEARCH.expensive_def_ids.contains(&def_id.as_str()))
+            })
+            .count()
+    }
+
+    #[test]
+    fn r5679000_ending_the_turn_into_an_enemy_wardrum_blobs_start_of_turn_pays_for_its_ranking() {
+        let s = under_blob("p2");
+        let end = ActionBody::EndTurn;
+        assert_eq!(
+            surcharge_nodes(s.state(), AI, &end),
+            0,
+            "nothing in End turn says so up front"
+        );
+        let stepped = reduce_unpiloted(s.state(), &Action::new(end.clone(), AI, "charge".to_string()));
+        assert!(stepped.error.is_none());
+        assert!(
+            stepped.events.iter().any(|event| matches!(
+                event,
+                GameEvent::TurnStarted {
+                    player: PlayerId::P2,
+                    ..
+                }
+            )),
+            "the step starts the Blob's controller's turn"
+        );
+        let expensive = AI_SEARCH.expensive_def_nodes as usize;
+        let charged = announced_surcharge_nodes(s.state(), &end, &stepped);
+        assert_eq!(charged, expensive * (1 + announced_expensive(&stepped)));
+        assert!(
+            nodes_for(s.state(), &end) > charged,
+            "the step's node beside the ranking's"
+        );
+    }
+
+    #[test]
+    fn r5679000_a_wardrum_blob_whose_turn_the_step_does_not_start_costs_nothing() {
+        let s = under_blob("p1");
+        let end = ActionBody::EndTurn;
+        let stepped = reduce_unpiloted(s.state(), &Action::new(end.clone(), AI, "charge".to_string()));
+        assert!(stepped.error.is_none());
+        assert_eq!(announced_surcharge_nodes(s.state(), &end, &stepped), 0);
+    }
 }

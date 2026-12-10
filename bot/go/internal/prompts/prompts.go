@@ -19,9 +19,21 @@ import (
 )
 
 // Names are the prompts: "system", "plan", "build", "fix", "revise", "review", "suggest",
-// "oneshot", "split", "reconcile", `spotcheck` (#2748) and `judge` (`suggestions.auto_approve`).
+// "oneshot", "split", "reconcile", `spotcheck` (#2748), `judge` (`suggestions.auto_approve`) and `rubric`,
+// the rubric `suggest` and `judge` share, which each takes as its `$$rubric` (`Fragment`, #5784).
 var Names = []string{"system", "plan", "build", "fix", "revise", "review", "suggest", "oneshot", "split",
-	"reconcile", "spotcheck", "judge"}
+	"reconcile", "spotcheck", "judge", "rubric"}
+
+// Fragment is a prompt file's text for another prompt to take in: without its first line when that is its
+// `<!-- version: n -->` comment, and without the blank lines around it.
+func Fragment(template string) string {
+	if strings.HasPrefix(template, "<!-- version:") {
+		if _, rest, ok := strings.Cut(template, "\n"); ok {
+			template = rest
+		}
+	}
+	return strings.TrimSpace(template)
+}
 
 // Template is Python's string.Template: `$$` is a `$`, `$name` and `${name}` are placeholders (an
 // ASCII identifier), and any other `$` is invalid.

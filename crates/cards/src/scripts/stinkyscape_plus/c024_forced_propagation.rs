@@ -1,15 +1,7 @@
-//! SPEC §8.12 S+ #24 Forced Propagation, a card of the Stinkyscape+ set (R1420, R3535000). (1)
-//! Spell, Epic, Embiggened (3).
-//!   Base:    "Choose a non-fused card in your hand or field. Shuffle {copy} copies of it into your deck.
-//!            It keeps no cost changes or buffs. Embiggened (+2): Shuffle {copy2} copies of it instead."
-//!   Radiant: the same, "then buff them".
-//!
-//! A declared target: one of your own cards in your hand, a Unit or a backrow card (R81, R3557001). A
-//! fused card (a definition made by a Fuse, R179) is no card to copy and the Spell does nothing with it.
-//! The copies are fresh cards of the chosen card's definition (`shuffle_into`, R57's cost and buff
-//! riders left out), `copy` of them, `copy2` when Embiggened (`ctx.embiggened`), each on the face the
-//! chosen card wears. The Radiant face marks the new cards by the resolution and then Buffs each of
-//! them once, the Buffs staying silent in the deck (R440, R3557001).
+//! SPEC §8.12 S+ #24 Forced Propagation (R1420, R3535000).
+//! Target: your own Unit or backrow card in hand or field (R81, R3557001); a fused card (R179) is
+//! not copied. Copies are fresh cards of its definition (`shuffle_into`, R57 riders left out), on its
+//! face. The Radiant face marks them by the resolution and Buffs each once, silent in the deck (R440).
 
 use std::sync::Arc;
 
@@ -18,14 +10,11 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-024";
 
-/// The key the copies of one resolution carry in their memory (R3557001), so the Radiant sweep
-/// Buffs them alone and no copy another resolution made.
+/// The key one resolution's copies carry (R3557001), so the Radiant sweep Buffs them alone.
 const MARK_KEY: &str = "propagation";
 
-/// "Buff them": one Buff each.
 const BUFFS: i32 = 1;
 
-/// The card the target names, when it is a card to copy (never a fused one).
 fn chosen_card(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     let chosen = match ctx.targets.first() {
         Some(Selection::Instance { instance_id }) => find_instance(&*ctx.state, instance_id)?.clone(),
@@ -37,9 +26,7 @@ fn chosen_card(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     Some(chosen)
 }
 
-/// This resolution's mark: the casting card's id, the turn, and where this run's events begin
-/// (R136), so two resolutions never share one (R3557001). An Echo repeat is the same card on the
-/// same turn, but a later run with a later window.
+/// This resolution's mark: card id, turn and where this run's events begin (R136), so an Echo repeat differs.
 fn cast_mark(ctx: &EffectContext<'_>) -> String {
     let id = ctx.self_.as_ref().map_or("", |card| card.id.as_str());
     format!("{id}@{turn}@{from}", turn = ctx.state.turn, from = ctx.events_from)
@@ -92,8 +79,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the mark through v0.6.13c: the casting card's id and the turn, so two casts on
-/// different turns never shared one, but an Echo repeat on the same turn did.
+/// R767000: the mark through v0.6.13c: card id and turn only, so an Echo repeat shared one.
 fn cast_mark_v0_6_13c(ctx: &EffectContext<'_>) -> String {
     let id = ctx.self_.as_ref().map_or("", |card| card.id.as_str());
     format!("{id}@{turn}", turn = ctx.state.turn)
@@ -139,7 +125,7 @@ fn propagation_v0_6_13c(radiant: bool) -> Script {
     }
 }
 
-/// R767000: the scripts through v0.6.13c; `KEPT_SCRIPTS` folds those replays under them.
+/// R767000: the scripts through v0.6.13c; `KEPT_SCRIPTS` folds those replays.
 pub fn script_v0_6_13c() -> CardScripts {
     CardScripts {
         base: propagation_v0_6_13c(false),
@@ -147,18 +133,14 @@ pub fn script_v0_6_13c() -> CardScripts {
     }
 }
 
-// S+ #24 Forced Propagation — SPEC §8.12 row 24 (R3557001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, MARK_KEY, script_v0_6_13c};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
     const SEED: &str = "r3557001";
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura
 
@@ -166,7 +148,6 @@ mod tests {
         json!({ "embiggen": true, "targets": [{ "pick": "instance", "instanceId": id }] })
     }
 
-    /// A fused card (R179) of p1's in hand, made as the engine's Fuse makes one.
     fn fused_in_hand(s: &mut Scenario, ingredients: &[&str]) -> CardInstance {
         use jackioh_engine::subsystems::{self, FuseArgs};
         let mut events: Vec<GameEvent> = vec![];
@@ -201,9 +182,8 @@ mod tests {
         s.state().players[P1].library.iter().filter(|card| card.def_id == def_id).cloned().collect()
     }
 
-    /// p1 casts Radiant Forced Propagation with an awake Overdrive Projector behind it, so the
-    /// Spell resolves twice (Echo +1, R3556001). The scenario-placed Projector carries no slumber,
-    /// so it is awake from the first turn.
+    /// p1 casts Radiant Forced Propagation with an awake Overdrive Projector behind it: the Spell
+    /// resolves twice (Echo +1, R3556001); a scenario-placed Projector carries no slumber.
     fn echo_board() -> Scenario {
         scenario(json!({
             "seed": "r3557001-echo",
@@ -218,7 +198,6 @@ mod tests {
         }))
     }
 
-    /// R3557001: an Echo repeat of the same card in the same turn Buffs only the copies it made.
     #[test]
     fn r3557001_an_echo_repeat_buffs_only_the_copies_it_made() {
         let mut s = echo_board();
@@ -229,14 +208,7 @@ mod tests {
         }
         let made = copies(&s, BODY);
         assert_eq!(made.len(), 20, "Echo +1: two resolutions of ten copies");
-        let mut buffed: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
         assert_eq!(buffed.len(), 20, "each copy is Buffed once, by the resolution that made it");
         let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();
@@ -244,8 +216,7 @@ mod tests {
         assert_eq!(buffed, ids, "each copy exactly once");
     }
 
-    /// R767000: the script kept for v0.6.13c shares one mark across Echo repeats, so the repeat
-    /// re-Buffs the first ten. Pins the old era's behavior for replays.
+    /// R767000: the v0.6.13c script shares one mark across Echo repeats, so the repeat re-Buffs the first ten.
     #[test]
     fn r767000_the_script_kept_for_v0_6_13c_shares_one_mark_across_echo_repeats() {
         crate::under_kept(ID, script_v0_6_13c(), || {
@@ -283,6 +254,65 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&spell)));
         assert_eq!(copies(&s, SPELL).len(), 10);
         s.expect_in_zone(&spell, "hand");
+    }
+
+    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell for the backrow
+
+    /// p1 and p2 each hold a Menace on the field and an Anti-oneshot Armor in the backrow.
+    fn both_sides_board(radiant: bool) -> Scenario {
+        scenario(json!({
+            "seed": SEED,
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(3),
+                "mana": 10,
+            },
+            "p2": {
+                "hand": [FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(4),
+            },
+        }))
+    }
+
+    #[test]
+    fn r3557001_an_enemy_unit_or_backrow_card_is_no_target() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides_board(radiant);
+            let own = [s.unit_at(P1, 1).id, s.backrow(P1, 1).expect("p1's Field Spell").id];
+            let enemy = [s.unit_at(P2, 1).id, s.backrow(P2, 1).expect("p2's Field Spell").id];
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            for id in &own {
+                assert!(offered.contains(id), "radiant {radiant}: p1's {id} is offered");
+            }
+            for id in &enemy {
+                assert!(!offered.contains(id), "radiant {radiant}: p2's {id} is no target");
+                s.expect_refused(|s| s.play(ID, pick::targets(pick::id(id))));
+            }
+            assert_eq!(s.pile(P1, "library").len(), 3, "radiant {radiant}: nothing was copied");
+            assert_eq!(s.pile(P2, "library").len(), 4, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3557001_an_own_backrow_card_is_copied_into_its_controllers_deck() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = both_sides_board(radiant);
+            let field_spell = s.backrow(P1, 1).expect("p1's Field Spell").id;
+            s.play(ID, pick::targets(pick::id(&field_spell)));
+            assert_eq!(copies(&s, FIELD_SPELL).len(), 10, "radiant {radiant}: ten copies of the Field Spell");
+            assert_eq!(copies(&s, BODY).len(), 0, "radiant {radiant}");
+            assert!(
+                s.pile(P2, "library").iter().all(|card| card.def_id != FIELD_SPELL),
+                "radiant {radiant}: none reach p2's deck"
+            );
+            s.expect_in_zone(&field_spell, "field");
+        }
     }
 
     #[test]

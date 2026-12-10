@@ -1,15 +1,12 @@
 //! Admin script: mints one invite code and prints the plaintext exactly once (SPEC §9.4).
 //!
-//! Step 7 of docs/architecture.md's bring-up checklist, which BUILD M6-T1 owes as "an admin
-//! script". Every account starts `pending` and a pending account can do nothing but look at the
-//! code screen, so until a code exists there is no way into the game.
+//! Step 7 of docs/architecture.md's bring-up checklist, which BUILD M6-T1 owes as "an admin script". Every
+//! account starts `pending`, so until a code exists there is no way into the game.
 //!
-//! Why this reads the whole environment through `load_env()` when it only needs two variables:
-//! the hash stored here has to be byte-identical to the one the running server computes when it
-//! redeems, and `load_env` plus the `{CODE_PEPPER}:code` derivation below is the single contract
-//! that guarantees it. `migrate` and `seed-catalog` read `DATABASE_URL` directly because a
-//! connection string that is wrong fails loudly on the first query; a pepper that is merely
-//! *different* mints a well-formed code that nobody can ever redeem, and nothing reports it.
+//! The whole environment is read through `load_env()`: the stored hash must be byte-identical to the one
+//! the running server computes when it redeems, and `load_env` plus the `{CODE_PEPPER}:code` derivation
+//! below guarantees it. A merely *different* pepper mints a well-formed code nobody can redeem, and
+//! nothing reports it.
 
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
@@ -49,8 +46,6 @@ pub fn parse_mint_args(argv: &[String]) -> Result<MintOptions> {
             return Err(anyhow!("Unrecognized argument {}.\n\n{USAGE}", quoted(arg)));
         };
 
-        // The name is checked before the value, so `--label=bring-up` is reported as the unknown
-        // option it is rather than as a malformed number.
         if name != "max-uses" && name != "expires-in-days" {
             return Err(anyhow!("Unrecognized option --{name}.\n\n{USAGE}"));
         }
@@ -78,7 +73,6 @@ pub async fn run(args: Vec<String>) -> Result<()> {
     let source: IndexMap<String, String> = std::env::vars().collect();
     let env = load_env(&source).map_err(|error| anyhow!("{error}"))?;
 
-    // One connection: this process runs a single insert and exits.
     let db = connect_one(&env.database_url).await?;
     let minted = mint(&db, &env, &options).await;
     db.close().await;
@@ -97,9 +91,9 @@ async fn mint(db: &Db, env: &Env, options: &MintOptions) -> Result<()> {
         ),
     };
 
-    // §9.4, §9.8: one pepper in the environment — the same one `src/app.rs` keys with, so this code
-    // hashes to what redemption will look up. Ids and the clock are the server's own functions
-    // (SURFACE §11.3), so minting takes the store and the pepper (`api::codes::MintDeps`).
+    // §9.4, §9.8: the same pepper `src/app.rs` keys with, so this code hashes to what redemption looks up.
+    // Ids and the clock are the server's own (SURFACE §11.3): minting takes the store and the pepper
+    // (`api::codes::MintDeps`).
     let max_uses = options
         .max_uses
         .map(|uses| i32::try_from(uses).unwrap_or(i32::MAX));
@@ -113,8 +107,7 @@ async fn mint(db: &Db, env: &Env, options: &MintOptions) -> Result<()> {
     .await
     .map_err(|error| anyhow!("{error}"))?;
 
-    // The plaintext goes to stdout and the metadata to stderr, so `mint-code > code.txt`
-    // captures the code alone.
+    // The plaintext goes to stdout, the metadata to stderr, so `mint-code > code.txt` captures the code.
     let expiry = match expires_at {
         None => "never expires".to_string(),
         Some(at) => format!("expires {}", try_iso(at)?),
@@ -129,8 +122,7 @@ async fn mint(db: &Db, env: &Env, options: &MintOptions) -> Result<()> {
     Ok(())
 }
 
-/// `/^--(?<name>[a-z-]+)=(?<value>.*)$/u`: `--`, a name of lower-case letters and hyphens up
-/// to the first `=`, then a value with no line terminator (`.` does not match one).
+/// `--name=value`, the name lower-case letters and hyphens.
 fn flag_of(arg: &str) -> Option<(&str, &str)> {
     let rest = arg.strip_prefix("--")?;
     let eq = rest.find('=')?;

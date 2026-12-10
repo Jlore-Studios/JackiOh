@@ -1,13 +1,7 @@
-//! C #82 Sheeople (SPEC §8.6 row 82). (1) Unit, Common, 1/1 → 2/2.
-//!   Base:    "Worth {worth|Tribute|Tributes}. Death: Draw {draw}." — worth 2, draw 2
-//!   Radiant: the same text — worth 3, draw 3
-//!   Engine:  "The Sheep Token's `tributeWorth` (§3.2, §7), 2 (Radiant 3), counted toward a Tribute X only
-//!            (R101); a Tribute that takes one unit (C #21 Turtinator's) counts it once. A Tribute is a
-//!            death (§6.2), so the draw happens when it is tributed. Tunes: draw 2 ↑; worth 2 ↑."
-//!
-//! The worth is the Sheep Token's static flag, which `playChoices.tributeValueOf` reads through the
-//! declared `worth` (R386), toward a play's Tribute X only; a script's Tribute counts units. The Death
-//! draw is read through `param` (R386).
+//! C #82 Sheeople (SPEC §8.6 row 82; §2.5, §3.2, §7, R101, R386).
+//! The worth is the Sheep Token's static flag, read by `playChoices.tributeValueOf` through the
+//! declared `worth`, toward a play's Tribute X only; a script's Tribute counts units (C #21
+//! Turtinator's counts it once). Tributing is a death (§6.2), so the draw happens then.
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
@@ -51,32 +45,16 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #82 Sheeople (SPEC §8.6 row 82): 1/1 worth 2 Tributes toward Tribute X only (§6.3),
-// paying Tribute 2 and overpaying Tribute 1 (R101); Death: draw 2, so tributing draws;
-// radiant 2/2 worth 3, draw 3; tuned numbers read through `param()` (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHEEOPLE: &str = "classic-082";
-    const ROCK: &str = "core-066"; // The Rock: Tribute 1, Indestructible
-    const GOLEM: &str = "core-055"; // Lava Golem: Taunt, Tribute 3
-    const CUBE: &str = "core-022"; // Carnivorous Cube: Cry: Tribute one of your other Units and remember it.
-    const TURTINATOR: &str = "classic-021"; // Turtinator: Activate: Tribute a Unit; deal damage equal to its attack.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
-    const FLOOD: &str = "core-017"; // Flood: Bounce all Units.
-    const COLLATERAL: &str = "core-034"; // Collateral Damage: Exile target permanent and a random card from your opponent's deck.
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
-    const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
+    const GOLEM: &str = "core-055";
+    const CUBE: &str = "core-022";
+    const TURTINATOR: &str = "classic-021";
+    const ANCHOR: &str = "core-010";
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -117,6 +95,22 @@ mod tests {
         let tuning = tuning_of(rock);
         tuning.x = Some(add_step(tuning.x.as_ref(), "Tribute", 1));
         s.card(&id).clone()
+    }
+
+    /// R101: the worth its static flag holds is the declared `worth` param, never `draw`, though both
+    /// read 2 and 3 today.
+    #[test]
+    fn r101_its_worth_is_the_param_declared_worth() {
+        crate::register_all();
+        let worth = super::worth();
+        assert_eq!(worth.key, "worth");
+        let declared = crate::card_def(SHEEOPLE)
+            .params
+            .iter()
+            .flatten()
+            .find(|entry| entry.key == "worth")
+            .map(|entry| (entry.base, entry.radiant));
+        assert_eq!(Some((worth.base, worth.radiant)), declared);
     }
 
     mod base {

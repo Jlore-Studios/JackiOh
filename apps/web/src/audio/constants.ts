@@ -32,12 +32,30 @@ export const CARD_HOOKS = {
   hurt: { kinds: ["unit"] },
   /** R5188000: damage the card is the source of lands: its Spell's, its effect's or its attack's (`damage`'s `sourceId`). */
   hit: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: the card's `onPlayHook` answers a card's play (`hookResolving`, R5189000). */
+  onPlayHook: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: the Unit's "When this attacks" begins, as the attack happens, for both seats (not `attack`, the pick-up). */
+  whenAttacks: { kinds: ["unit"] },
+  /** R5189001: the Unit's "After this attacks" begins, once its combat is over. */
+  afterAttack: { kinds: ["unit"] },
+  /** R5189001: the Unit's "After this is attacked" begins, once the combat it was attacked in is over. */
+  afterAttacked: { kinds: ["unit"] },
+  /** R5189001: the card's "When one of your Units is attacked" begins. */
+  allyAttacked: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: the card's "After one of your Units attacks" begins. */
+  allyAttack: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: the card's start-of-game clause begins, at the start of the game or as the card arrives. */
+  startOfGame: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: the card's "When this enters your hand" begins. */
+  entersHand: { kinds: ["unit", "spell", "trap"] },
+  /** R5189001: one of the card's delayed effects resolves, at the start or end of a turn. */
+  delayed: { kinds: ["unit", "spell", "trap"] },
 } as const satisfies Record<string, { kinds: readonly CardKind[] }>;
 export const CARD_HOOK_NAMES = Object.keys(CARD_HOOKS) as readonly CardHook[];
 /**
  * R5188000: the hooks that can fire every turn, or many times in one action. Each play sounds their
  * effect; their line speaks the first time the hook fires in a game, then at most once a turn per card
- * by TRIGGER_LINE_CHANCE, at VOICE_PRIORITY.recurring.
+ * by TRIGGER_LINE_CHANCE, at VOICE_PRIORITY.recurring. R5189001: and the nine R5189000 marks.
  */
 export const RECURRING_HOOKS: ReadonlySet<CardHook> = new Set<CardHook>([
   "startOfTurn",
@@ -46,6 +64,15 @@ export const RECURRING_HOOKS: ReadonlySet<CardHook> = new Set<CardHook>([
   "activate",
   "hurt",
   "hit",
+  "onPlayHook",
+  "whenAttacks",
+  "afterAttack",
+  "afterAttacked",
+  "allyAttacked",
+  "allyAttack",
+  "startOfGame",
+  "entersHand",
+  "delayed",
 ]);
 /** R5188000: the chance a recurring hook's line speaks after its first, at most once a turn per card (the cosmetic rng's draw). */
 export const TRIGGER_LINE_CHANCE = 1 / 3;
@@ -114,8 +141,16 @@ export const UI_HOVER_THROTTLE_MS = 80;
 export const VOICE_BUDGET_BYTES = 37 * 1024 * 1024;
 export const VOICE_FILE_MAX_MS = 4000;   // longest rendered line (gen-voice.mjs MAX_SECONDS; B35)
 /**
+ * R5526000: a Kokoro voice is a blend of at least this many of Kokoro-82M's voice packs, never one alone,
+ * by whole weights summing to KOKORO_BLEND_TOTAL (gen-voice.mjs holds the same numbers).
+ */
+export const KOKORO_MIN_PACKS = 2;
+export const KOKORO_BLEND_TOTAL = 100;
+/** R5526000: the voice packs no Kokoro voice may use. */
+export const KOKORO_EXCLUDED_PACKS: readonly string[] = ["af_sky"];
+/**
  * An attack line can repeat while the player fiddles with the Unit (R655), so it is the shortest; so can
- * a recurring hook's (R5188000).
+ * a recurring hook's (R5188000, R5189001).
  */
 export const VOICE_MAX_WORDS = {
   play: 8,
@@ -129,6 +164,15 @@ export const VOICE_MAX_WORDS = {
   activate: 4,
   hurt: 4,
   hit: 4,
+  onPlayHook: 4,
+  whenAttacks: 4,
+  afterAttack: 4,
+  afterAttacked: 4,
+  allyAttacked: 4,
+  allyAttack: 4,
+  startOfGame: 4,
+  entersHand: 4,
+  delayed: 4,
 } as const satisfies Record<CardHook, number>;
 /**
  * R5188001: a line added since census-baseline.json, on any hook (a pool's added line on an old hook
@@ -139,12 +183,15 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
  * R5188001: the sound tables (`card-audio.json5`, `voice-text.json`, `voice-manifest.json`), each gzipped
  * at Node `zlib`'s defaults and summed, stay within this. They measured 90,954 bytes on `41323abeda`
  * (92,801 once #5190's spell-verb effects landed), and about 142,000 in a simulation of the card parts' growth: 3,000 hook entries and 1,331 four-word
- * lines with their manifest entries. The cap leaves room for that and little more.
+ * lines with their manifest entries. The cap leaves room for that and little more. R5663000: 165,415 bytes
+ * once every shipped line was rendered with its length in the manifest (R5526000), so 21 × 8,192.
+ * R5677001: 22 × 8,192 for the Stinkyscape++ set's entries, which take the tables to 172,204.
  */
-export const SOUND_TABLES_GZIP_BUDGET_BYTES = 18 * 8192;
+export const SOUND_TABLES_GZIP_BUDGET_BYTES = 22 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
- * added since census-baseline.json (lines and effects, each line of a pool counted), by its rarity.
+ * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of
+ * a list counted), by its rarity.
  */
 export const CENSUS_SOUND_FLOOR: Readonly<Record<Rarity, number>> = {
   Token: 1,
@@ -279,9 +326,9 @@ export const MUSIC_BYTES_MAX = 8;
  * room left for the card intros later sets bring, and by R2722000 from 42 MiB for the intros'
  * fanfares, about half as long again, and by R3572000 from 49 MiB for the Stinkyscape+ set's 59, by
  * R4596000 from 51 MiB for the Infinite Assault set's 44 (about 2.7 MB), and by R5222001 from 54 MiB for
- * the Felinors vs Humans set's 63 (about 5.3 MB).
+ * the Felinors vs Humans set's 63 (about 5.3 MB), and by R5677002 from 60 MiB for the Stinkyscape++ set's 11.
  */
-export const MUSIC_BUDGET_BYTES = 60 * 1024 * 1024;
+export const MUSIC_BUDGET_BYTES = 61 * 1024 * 1024;
 
 // ---- Patch v0.2.X sound polish (#259, R669): stings, the mix's panning, ducking and reverb ----
 /** A played card's rarity sting starts this long after the card whoosh, so the two read as one. */
@@ -340,7 +387,7 @@ export const MUSIC_INTRO_BYTES_MAX = 12;
 export const MUSIC_INTRO_DECODED_MAX = 4;
 /**
  * R1352: an intro's music runs at least this long to its last bar line, and its whole file at most
- * MUSIC_INTRO_MAX_S (scripts/music/tracks.mjs INTRO_SPAN_S; R2722000 raised it from 6 s, INTRO_MAX_S).
+ * MUSIC_INTRO_MAX_S (scripts/music/intros/index.mjs INTRO_SPAN_S; R2722000 raised it from 6 s, INTRO_MAX_S).
  */
 export const MUSIC_INTRO_MIN_S = 3;
 export const MUSIC_INTRO_MAX_S = 12;
@@ -355,7 +402,12 @@ export const MUSIC_STING_FADE_S = 0.3;
 /** R3332002: the sting's gain on the effects bus, level with the effects around it (an intro sits above them). */
 export const MUSIC_STING_GAIN = 0.6;
 /**
- * R2722000: a Legendary's whole file runs at most this, and every Mythic's longer (tracks.mjs
+ * R2722000: a Legendary's whole file runs at most this, and every Mythic's longer (intros/index.mjs
  * INTRO_LEGENDARY_MAX_S), so a Mythic's entrance always outlasts a Legendary's.
  */
 export const MUSIC_INTRO_LEGENDARY_MAX_S = 9;
+/**
+ * R5633000: how fast a leaving board's voice lines and booked cues fade out. Long enough to avoid a
+ * click, short enough to be inaudible; matches MUSIC_INTRO_CUT_FADE_S.
+ */
+export const SCOPE_CLOSE_FADE_S = 0.15;

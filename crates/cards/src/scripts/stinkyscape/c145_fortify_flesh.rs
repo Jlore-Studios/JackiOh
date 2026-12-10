@@ -1,23 +1,19 @@
-//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R124, R1438, R1867008): (4) Spell, Rare.
-//!   Base:    "Your hero gains a random {least} to {most} Armor." — 5 to 8 since #5183 (R5183004; 3 to 5
-//!            before).
-//!   Radiant: "Lucky 1 / Your hero gains a random {least} to {most} Armor." — the base range since issue
-//!            #4292 (3 to 7 before).
-//!
-//! Engine: one luck-based roll from the match rng, uniform from the declared least to the declared
-//! most, both ends included (a Buff that lifts the low end past the high one rolls between the
-//! two), then `gain_hero_armor`: the hero's Armor, §4.4 step 2's reduction of every hit, which each
-//! hit it meets wears by 1 (R5183000), stacking with any Armor already there (C+ #46's, R124). Lucky is the
-//! card's Lucky now plus its controller's Luck (C+ #25 Soul Shot's shape): the Radiant face prints
-//! Lucky 1, so it rolls once more and keeps the higher (§6.1 Lucky X, R1438, R987).
+//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R124, R1438, R1867008, R5183004, R5236020, R5744000).
+//! One roll from the match rng, uniform from the declared least to most, ends included (a Buff lifting the
+//! low end past the high rolls between the two), then `gain_hero_armor`: §4.4 step 2's reduction of every
+//! hit, worn 1 per hit (R5183000), stacking with Armor already there (C+ #46, R124). Lucky is the card's net
+//! luck (`lucky_on`: Lucky less a Nerf's Unlucky) plus its controller's Luck (C+ #25's shape): Radiant prints
+//! Lucky 1, so it rolls twice and keeps the higher (§6.1 Lucky X, R1438, R987); below 0 it rolls |net| more
+//! and keeps the lower (R5236020, R5744000). `script_kept_5744` keeps the roll that took one plain draw
+//! there (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-145";
 
-pub fn script() -> CardScripts {
+fn fortify_flesh(reads_net: bool) -> CardScripts {
     let base = Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let least = param(&*ctx, "least");
             let most = param(&*ctx, "most");
             let (lo, hi) = if least <= most { (least, most) } else { (most, least) };
@@ -25,7 +21,7 @@ pub fn script() -> CardScripts {
             let roll = |rng: &mut Rng| lo + rng.int(span);
             let total = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
-            let amount = if total > 0 {
+            let amount = if total > 0 || (reads_net && total < 0) {
                 ctx.rng.lucky(total, roll, Ord::max)
             } else {
                 roll(&mut *ctx.rng)
@@ -34,24 +30,25 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the Radiant face's range and its printed Lucky 1 are its catalog data.
+    // Same script: the Radiant face's range and printed Lucky 1 are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #145 Fortify Flesh — SPEC §8.10 row S 145, BUILD M12 row S 145 (R1867008).
+pub fn script() -> CardScripts {
+    fortify_flesh(true)
+}
+
+/// R767000: kept for replays before issue #5744, whose roll took one plain draw at a net of 0 or below.
+pub fn script_kept_5744() -> CardScripts {
+    fortify_flesh(false)
+}
+
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FORTIFY: &str = "stinkyscape-145";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     fn armor_of(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.armor
@@ -66,6 +63,29 @@ mod tests {
         let before = s.state().rng_cursor;
         s.play(FORTIFY, json!({}));
         (armor_of(&s, P1), s.state().rng_cursor - before)
+    }
+
+    /// R5744000: a cast with `unlucky` Unlucky from a Nerf (none at 0), on the base or the Radiant face: the
+    /// Armor gained, the draws it took, and the first three plain rolls of 5 to 8 from the cursor it began at.
+    fn cast_with_unlucky(seed: &str, radiant: bool, unlucky: i32) -> (i32, u32, Vec<i32>) {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [{ "def": FORTIFY, "radiant": radiant }, FILLER] },
+            "p2": { "hand": [FILLER] },
+        }));
+        if unlucky > 0 {
+            crate::nerf_unlucky(&mut s, FORTIFY, unlucky);
+        }
+        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+        let rolls: Vec<i32> = (0..3).map(|_| 5 + rng.int(4)).collect();
+        let before = s.state().rng_cursor;
+        s.play(FORTIFY, json!({}));
+        (armor_of(&s, P1), s.state().rng_cursor - before, rolls)
+    }
+
+    /// The lowest of the first `n` of `rolls`.
+    fn lowest(rolls: &[i32], n: usize) -> i32 {
+        rolls.iter().take(n).copied().min().unwrap_or_default()
     }
 
     mod base {
@@ -107,8 +127,7 @@ mod tests {
             assert_eq!(armor_of(&s, P1), armor - 1, "the hit wore 1 off it");
         }
 
-        /// R3857000: the gain is reported on the caster's hero, its roll and the Armor after it, to
-        /// both seats.
+        /// R3857000: the gain is reported on the caster's hero, its roll and the Armor after it, to both seats.
         #[test]
         fn r3857000_the_gain_is_reported_on_the_casters_hero() {
             let mut s = scenario(json!({
@@ -190,6 +209,90 @@ mod tests {
                 let (lucky, _) = radiant_gained(&format!("fortify-paired-{seed}"));
                 assert!(lucky >= plain, "radiant {lucky} against base {plain}");
             }
+        }
+    }
+
+    mod unlucky {
+        use super::*;
+
+        #[test]
+        fn r5744000_unlucky_1_on_the_base_face_rolls_twice_and_gains_the_lower() {
+            let mut lower = 0;
+            for seed in 0..120 {
+                let name = format!("r5744000-base-{seed}");
+                let (armor, draws, rolls) = cast_with_unlucky(&name, false, 1);
+                assert_eq!(draws, 2, "seed {seed}: Unlucky 1 rolls twice");
+                assert_eq!(armor, lowest(&rolls, 2), "seed {seed}: the lower of {rolls:?}");
+                let (plain, plain_draws) = gained(&name, json!([FORTIFY, FILLER]));
+                assert_eq!(plain_draws, 1, "seed {seed}: un-Nerfed rolls once");
+                assert!(armor <= plain, "seed {seed}: {armor} against un-Nerfed {plain}");
+                if armor < plain {
+                    lower += 1;
+                }
+            }
+            assert!(lower > 0, "no seed where Unlucky gained less than an un-Nerfed one");
+        }
+
+        #[test]
+        fn r5744000_unlucky_2_on_the_base_face_rolls_three_times_and_gains_the_lowest() {
+            for seed in 0..60 {
+                let name = format!("r5744000-base2-{seed}");
+                let (armor, draws, rolls) = cast_with_unlucky(&name, false, 2);
+                assert_eq!(draws, 3, "seed {seed}: Unlucky 2 rolls three times");
+                assert_eq!(armor, lowest(&rolls, 3), "seed {seed}: the lowest of {rolls:?}");
+            }
+        }
+
+        #[test]
+        fn r5744000_a_radiant_fortify_flesh_with_unlucky_1_plays_as_an_un_nerfed_base_one() {
+            for seed in 0..60 {
+                let name = format!("r5744000-net0-{seed}");
+                let (armor, draws, _) = cast_with_unlucky(&name, true, 1);
+                assert_eq!(draws, 1, "seed {seed}: Lucky 1 less Unlucky 1 is a plain roll");
+                assert_eq!(
+                    (armor, draws),
+                    gained(&name, json!([FORTIFY, FILLER])),
+                    "seed {seed}"
+                );
+            }
+        }
+
+        #[test]
+        fn r5744000_a_radiant_fortify_flesh_with_unlucky_2_rolls_twice_and_gains_the_lower() {
+            let mut below_first = 0;
+            for seed in 0..120 {
+                let name = format!("r5744000-radiant2-{seed}");
+                let (armor, draws, rolls) = cast_with_unlucky(&name, true, 2);
+                assert_eq!(draws, 2, "seed {seed}: a net of -1 rolls twice");
+                assert_eq!(armor, lowest(&rolls, 2), "seed {seed}: the lower of {rolls:?}");
+                if rolls.first().is_some_and(|first| armor < *first) {
+                    below_first += 1;
+                }
+            }
+            assert!(below_first > 0, "no seed where the lower roll was the second");
+        }
+
+        /// R5744000, R767000: the kept script takes one plain draw at any net of 0 or below, so Unlucky
+        /// changes neither the Armor gained nor the draws.
+        #[test]
+        fn r5744000_r767000_the_kept_script_takes_one_plain_draw_at_a_net_below_0() {
+            crate::under_kept(FORTIFY, super::super::script_kept_5744(), || {
+                for seed in 0..40 {
+                    let name = format!("r5744000-kept-{seed}");
+                    let plain = gained(&name, json!([FORTIFY, FILLER]));
+                    assert_eq!(plain.1, 1, "seed {seed}: one draw");
+                    for (radiant, unlucky) in [(false, 1), (false, 2), (true, 1), (true, 2)] {
+                        let (armor, draws, _) = cast_with_unlucky(&name, radiant, unlucky);
+                        assert_eq!(
+                            (armor, draws),
+                            plain,
+                            "seed {seed}: radiant {radiant}, Unlucky {unlucky}"
+                        );
+                    }
+                    let (_, lucky_draws, _) = cast_with_unlucky(&name, true, 0);
+                    assert_eq!(lucky_draws, 2, "seed {seed}: the kept script still reads Lucky");
+                }
+            });
         }
     }
 }

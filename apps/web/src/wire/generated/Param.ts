@@ -5,24 +5,24 @@ import type { ParamRead } from "./ParamRead";
 import type { ParamTunedOn } from "./ParamTunedOn";
 
 /**
- * B3.4 rule 5: a number on a card that Degrade, Upgrade and KY's Constant may move. The face texts
- * write it as `{key}`; the view carries an instance's current values; scripts read `param(ctx, key)`.
+ * B3.4 rule 5: a number Degrade, Upgrade and KY's Constant may move; texts write it `{key}`, scripts read
+ * `param(ctx, key)`.
  */
 export type Param = { 
 /**
- * The name the texts write as `{key}`, unique within the card.
+ * Written `{key}` in texts; unique within the card.
  */
 key: string, 
 /**
- * Its printed value on the base face.
+ * Printed on the base face.
  */
 base: number, 
 /**
- * Its printed value on the Radiant face.
+ * Printed on the Radiant face.
  */
 radiant: number, 
 /**
- * Which way is better for the card's controller: an Upgrade moves it this way, a Degrade the other.
+ * An Upgrade moves it this way, a Degrade the other.
  */
 better: ParamBetter, 
 /**
@@ -30,35 +30,29 @@ better: ParamBetter,
  */
 step?: number, 
 /**
- * It never goes below this (an amount never drops below 1).
+ * Its floor (1 for an amount).
  */
 min?: number, 
 /**
- * It never goes above this (100 for a percentage).
+ * Its ceiling (100 for a percentage).
  */
 max?: number, 
 /**
- * R749, R1431: the one face a Degrade, an Upgrade or KY's Constant may move it on, for a number only
- * that face prints; on the other face it always reads its printed value. Absent, both faces.
+ * R749, R1431: the one face a tuning may move it on, when only that face prints it; absent, both.
  */
 tunedOn?: ParamTunedOn, 
 /**
- * R1430: the power the number belongs to, named by the id of the card's Activate ability that is
- * that power (#98's stored power name, R103, R752). A Degrade, an Upgrade or KY's Constant reaches
- * it only while the card has that ability (`ActivationDecl.has`); while it has another, the number
- * keeps whatever tuning it has, so the power brings it back. Absent, the card's number whatever
- * power it has.
+ * R1430: the Activate ability (by id, R103, R752) the number belongs to: a tuning reaches it only while
+ * the card has it, and keeps while it has another. Absent, any.
  */
 power?: string, 
 /**
- * R3888001 (after R1748000's `cry`): when the number is read, where only one kind of line reads
- * it, so a Nerf or a Buff draws it only where R3888000's table calls that live (KY's Constant
- * still may). Absent, the card's lasting text reads it.
+ * R3888001 (after R1748000's `cry`): the one kind of line that reads the number, so a Nerf or Buff draws
+ * it only where R3888000's table calls that live; absent, the lasting text.
  */
 read?: ParamRead, 
 /**
- * R3888001 (after R2261001): the one face `read` holds on, for a number that face's one kind of
- * line reads while the other face's lasting text reads it too; on the other face it is read as
- * lasting text. Absent, every face that writes it.
+ * R3888001 (after R2261001): the one face `read` holds on, when the other face's lasting text reads the
+ * number too; absent, every face.
  */
 readOn?: FaceKind, };

@@ -1,24 +1,18 @@
-//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27; R29, R364, R387, R416, R1446). (4) Spell, Mythic.
-//!
-//! THE HAND IS THE SUBSYSTEM'S. B5 E34, the perfect-hand scorer: R29's Zephyrs scorer ranks
-//! every non-token card of every set that ships (R1446) but this one (R387) for the state as this
-//! resolves, each on the face it would arrive with, ties by card id; each other card in the caster's
-//! hand goes to their graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N
-//! distinct cards arrive in rank order, N being how many there were (R416).
-//!
-//! "Replenish your mana" is §6.3 Replenish (R364): current mana rises toward max and never past it.
+//! C+ #27 Zephrys Zealotism (SPEC §8.7 row 27, §6.3; R29, R364, R387, R416, R1446, R11, R97, B5 E34).
+//! R29's Zephyrs scorer ranks every non-token card of every shipped set (R1446) but this one (R387) for the
+//! state as this resolves, each on the face it would arrive with, ties by card id; the other hand cards go to
+//! the graveyard (not a discard; a unit-token card ceases to exist, R11) and the top N distinct arrive in
+//! rank order (R416). Replenish (R364) raises current mana toward max, never past it.
 
 use jackioh_engine::effects::{refresh_mana, replace_hand_with_perfect};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-027";
 
-/// "Replenish your mana": every spent crystal, capped at max mana (R364), whatever the player's max is
-/// (§9.9's handicaps). Half of `i32::MAX`, as the Replenish adds this to current mana before capping
-/// (`mana::refresh_some_mana`) and the sum must stay in range.
+/// "Replenish your mana": every spent crystal, capped at max (R364; §9.9's handicaps). Half of `i32::MAX`:
+/// `mana::refresh_some_mana` adds this to current mana before capping, so the sum must stay in range.
 const ALL_MANA: i32 = i32::MAX / 2;
 
-/// The faces differ only in which face the scorer ranks and the new cards arrive with.
 fn zealotism(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -38,23 +32,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #27 Zephrys Zealotism — SPEC §8.7 row 27, B5 E34; the new cards are hidden (R97).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ZEALOTISM: &str = "classicplus-027";
-    const STOCKPILE: &str = "core-005";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-    /// A unit-token card, which ceases to exist rather than reach a graveyard (R11).
-    const RUSH_TOKEN: &str = "core-t-rush";
     const COST: i32 = 4;
     const HIDDEN: &str = "hidden";
 
@@ -82,7 +65,6 @@ mod tests {
         s
     }
 
-    /// The state Zealotism resolves in: the same game with this card gone from hand and its (4) paid.
     fn resolving_state(setup: &Value) -> GameState {
         let mana = setup
             .get("p1")
@@ -134,14 +116,7 @@ mod tests {
                     s.expect_in_zone(old, "graveyard");
                 }
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
-                let entered: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::EnteredGraveyard { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let entered: Vec<String> = collect_events!(s.events(), GameEvent::EnteredGraveyard { def_id, .. } => def_id.clone());
                 assert!(contains_all(&entered, &[STOCKPILE, MENACE, TIMMY]));
                 s.expect_in_zone(ZEALOTISM, "graveyard");
             }
@@ -188,7 +163,6 @@ mod tests {
                     .collect();
                 expected.sort();
                 assert_eq!(pool, expected);
-                // Zealotism leaves out only its own id, so #97 Zephyrs is in its pool.
                 assert!(pool.contains(&"core-097".to_string()));
                 for set in SHIPPED_SETS {
                     assert!(
@@ -201,7 +175,6 @@ mod tests {
             #[test]
             fn r1446_every_candidate_scores_on_both_faces_without_a_panic() {
                 crate::register_all();
-                // Every set the catalog orders, shipped or previewed: the dry run plays each of them.
                 let _preview = preview_every_set();
                 let candidates = subsystems::perfect_pool(None, Some(ZEALOTISM)).len();
                 let lethal = json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 }, "p2": { "health": 4 } });
@@ -216,7 +189,7 @@ mod tests {
             #[test]
             fn r29_a_card_that_enables_lethal_ranks_first_when_lethal_exists() {
                 crate::register_all();
-                // p2 at 4: a 4-attack Charge body, played with the 4 mana left after this card's (4), is lethal.
+                // p2 at 4: a 4-attack Charge body, played with the 4 mana left after this card's, is lethal.
                 let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 }, "p2": { "health": 4 } });
                 let ranking = ranked(&setup, false);
                 let top = ranking.first().expect("a ranking");
@@ -233,10 +206,8 @@ mod tests {
             #[test]
             fn r1446_a_core_card_that_enables_lethal_is_dealt_45_deft_duelist() {
                 crate::register_all();
-                // p2 at 4 with the 4 mana left after this card's (4): #45 Deft Duelist, a Core 4/3 Charge
-                // for 2, is lethal, and the pool reaches Core since R1446, so it is dealt. A hand of three:
-                // since the Felinors vs Humans release (#5222) FvH #93 Twin Tyrant ranks between Core #68
-                // and it.
+                // p2 at 4 with 4 mana left after this card's: #45 Deft Duelist (Core 4/3 Charge for 2) is lethal; the
+                // pool reaches Core since R1446. A hand of three, as FvH #93 Twin Tyrant ranks between Core #68 and it.
                 const DEFT_DUELIST: &str = "core-045";
                 let setup =
                     json!({ "p1": { "hand": [STOCKPILE, MENACE, STOCKPILE], "mana": 8 }, "p2": { "health": 4 } });
@@ -292,14 +263,13 @@ mod tests {
             fn r364_the_replenish_gives_back_up_to_max_mana_this_card_s_4_included() {
                 crate::register_all();
                 play(&json!({ "p1": { "hand": [STOCKPILE] } }), false).expect_mana(P1, 4);
-                // 6 current of 4 max: 2 left after paying, the Replenish gives back 2 more, up to max.
                 play(&json!({ "p1": { "hand": [STOCKPILE], "mana": 6 } }), false).expect_mana(P1, 4);
             }
 
             #[test]
             fn r364_and_never_past_max_a_player_still_above_max_after_paying_gains_nothing() {
                 crate::register_all();
-                // A unit on the field keeps the turn alive (§2.5), whatever the perfect hand turns out to hold.
+                // A unit on the field keeps the turn alive (§2.5).
                 let mut s = play(&json!({ "p1": { "hand": [STOCKPILE], "field": [MENACE], "mana": 9 } }), false);
                 s.expect_mana(P1, 5);
                 let changes = s

@@ -7,53 +7,23 @@ use serde_json::{Value, json};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHALLENGE_TTL_MS, CHALLENGES_PER_HOUR, ROOM_CODE_LENGTH};
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
-use jackioh_server::db::store::{ChallengeState, StartMatchInput};
+use jackioh_server::db::store::ChallengeState;
 
 use jackioh_server::social::challenges::sweep;
 
-use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app};
-use crate::support::engine::{fake_deck, install_test_cards};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, millis, start_live_match};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
-/// A config duration as milliseconds, whichever integer type `config.rs` gives it.
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
-/// An hour, in milliseconds: the challenge allowance's window.
 const HOUR_MS: u64 = 3_600_000;
 
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
-}
-
 async fn heartbeat(app: &Arc<App>, who: &Account) {
-    let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
 }
 
-/// The All Random room body `POST /api/rooms` takes.
 fn random_room() -> Value {
     json!({ "mode": "random" })
 }
 
-/// `body` plus `friendId`.
 fn with_friend(body: Value, friend: &Account) -> Value {
     let mut body = body;
     body["friendId"] = json!(friend.id);
@@ -64,11 +34,8 @@ async fn challenge(app: &Arc<App>, from: &Account, body: Value) -> (u16, Value) 
     api(app, "POST", "/api/challenges", &from.token, body).await
 }
 
-/// `GET /api/challenges` for `who`.
 async fn listed(app: &Arc<App>, who: &Account) -> Value {
-    let (status, body) = api(app, "GET", "/api/challenges", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body
+    api_expect(200, app, "GET", "/api/challenges", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {
@@ -79,7 +46,6 @@ async fn join_room(app: &Arc<App>, who: &Account, code: &str, body: Value) -> (u
     api(app, "POST", &format!("/api/rooms/{code}/join"), &who.token, body).await
 }
 
-/// Challenger and friend, friends, the friend online and idle.
 struct Pair {
     app: Arc<App>,
     challenger: Account,
@@ -88,28 +54,17 @@ struct Pair {
 
 async fn pair() -> Pair {
     jackioh_cards::register_all();
-    let app = empty_test_app().await;
-    let challenger = account(&app, 1, "Cass").await;
-    let friend = account(&app, 2, "Finn").await;
+    let (app, [challenger, friend]) = app_with_accounts(["Cass", "Finn"]).await;
     befriend(&app, &challenger, &friend).await;
     heartbeat(&app, &friend).await;
     heartbeat(&app, &challenger).await;
-    Pair {
-        app,
-        challenger,
-        friend,
-    }
+    Pair { app, challenger, friend }
 }
 
 impl Pair {
-    /// A challenge to the friend for an All Random room: `(challengeId, roomCode)`.
     async fn challenged(&self) -> (String, String) {
-        let (status, body) = challenge(
-            &self.app,
-            &self.challenger,
-            with_friend(random_room(), &self.friend),
-        )
-        .await;
+        let (status, body) =
+            challenge(&self.app, &self.challenger, with_friend(random_room(), &self.friend)).await;
         assert_eq!(status, 201, "{body}");
         (
             body["challengeId"].as_str().expect("a challenge id").to_string(),
@@ -117,39 +72,11 @@ impl Pair {
         )
     }
 
-    /// Whether neither side lists any challenge.
     async fn none_listed(&self) -> bool {
         let mine = listed(&self.app, &self.challenger).await;
         let theirs = listed(&self.app, &self.friend).await;
         len(&mine["incoming"]) + len(&mine["outgoing"]) + len(&theirs["incoming"]) + len(&theirs["outgoing"])
             == 0
-    }
-}
-
-/// A live 1v1 match holding `p1` and `p2`, on the real registry.
-async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account) {
-    install_test_cards();
-    let input: StartMatchInput = serde_json::from_value(json!({
-        "matchId": match_id,
-        "seed": format!("seed-{match_id}"),
-        "catalogVersion": TEST_CATALOG_VERSION,
-        "ranked": false,
-        "seats": [
-            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
-        ],
-    }))
-    .expect("a StartMatchInput");
-    app.matches
-        .start(app, input)
-        .await
-        .expect("the registry starts the match");
-    for profile_id in [&p1.id, &p2.id] {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id))
-            .await
-            .expect("profiles.setInMatch");
-        tx.commit().await.expect("commit");
     }
 }
 
@@ -189,13 +116,8 @@ mod b48_a_challenge_to_an_online_idle_friend {
         let p = pair().await;
         let (_, room_code) = p.challenged().await;
 
-        let (status, body) = join_room(
-            &p.app,
-            &p.friend,
-            &room_code,
-            json!({ "mode": "bo1", "deckId": uuid(900) }),
-        )
-        .await;
+        let (status, body) =
+            join_room(&p.app, &p.friend, &room_code, json!({ "mode": "bo1", "deckId": uuid(900) })).await;
 
         // R264: a room made in one mode refuses a join in another, naming its own.
         assert_eq!(status, 409, "{body}");
@@ -206,11 +128,8 @@ mod b48_a_challenge_to_an_online_idle_friend {
     async fn b48_a_body_post_api_rooms_refuses_is_refused_alike_and_opens_no_challenge() {
         let p = pair().await;
         let outsider = account(&p.app, 3, "Otto").await;
-        for room in [
-            json!({ "mode": "bo1", "deckId": uuid(900) }),
-            json!({}),
-            json!({ "mode": "nonsense" }),
-        ] {
+        for room in [json!({ "mode": "bo1", "deckId": uuid(900) }), json!({}), json!({ "mode": "nonsense" })]
+        {
             let (room_status, room_body) =
                 api(&p.app, "POST", "/api/rooms", &outsider.token, room.clone()).await;
             assert!(room_status >= 400, "POST /api/rooms took {room}: {room_body}");
@@ -253,7 +172,7 @@ mod b48_a_challenge_to_an_online_idle_friend {
     async fn b48_a_challenge_to_a_friend_in_a_match_is_409_busy() {
         let p = pair().await;
         let rival = account(&p.app, 3, "Rex").await;
-        live_match(&p.app, &uuid(600), &p.friend, &rival).await;
+        start_live_match(&p.app, &uuid(600), &p.friend, &rival, false).await;
         heartbeat(&p.app, &p.friend).await;
 
         let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &p.friend)).await;
@@ -297,7 +216,6 @@ mod b48_a_challenge_to_an_online_idle_friend {
 
         assert_eq!(status, 429, "{body}");
         assert!(p.none_listed().await, "the refused challenge opened nothing");
-        // Another account's allowance is its own.
         let (status, body) = challenge(&p.app, &p.friend, with_friend(random_room(), &p.challenger)).await;
         assert_eq!(status, 201, "{body}");
 
@@ -311,14 +229,9 @@ mod b48_a_challenge_to_an_online_idle_friend {
     #[tokio::test]
     async fn b48_b46_a_block_stops_challenges_in_both_directions() {
         let p = pair().await;
-        let (status, body) = api(
-            &p.app,
-            "POST",
-            "/api/blocks",
-            &p.friend.token,
-            json!({ "profileId": p.challenger.id }),
-        )
-        .await;
+        let (status, body) =
+            api(&p.app, "POST", "/api/blocks", &p.friend.token, json!({ "profileId": p.challenger.id }))
+                .await;
         assert_eq!(status, 204, "{body}");
 
         let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &p.friend)).await;
@@ -342,17 +255,12 @@ mod b49_accept_decline_cancel_and_expiry {
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
 
         assert_eq!(status, 200, "{body}");
-        // Accepted: no longer open, so neither side lists it.
         assert!(p.none_listed().await);
-        // The match the room started holds both (B47).
         let (status, friends) = api(&p.app, "GET", "/api/friends", &p.friend.token, Value::Null).await;
         assert_eq!(status, 200, "{friends}");
         let challenger = friends["friends"]
             .as_array()
-            .and_then(|list| {
-                list.iter()
-                    .find(|entry| entry["profileId"] == p.challenger.id.as_str())
-            })
+            .and_then(|list| list.iter().find(|entry| entry["profileId"] == p.challenger.id.as_str()))
             .cloned()
             .expect("the challenger is a friend");
         assert_eq!(challenger["status"], "inMatch", "{challenger}");
@@ -405,11 +313,7 @@ mod b49_accept_decline_cancel_and_expiry {
 
         advance(millis(CHALLENGE_TTL_MS) - 1).await;
         let theirs = listed(&p.app, &p.friend).await;
-        assert_eq!(
-            len(&theirs["incoming"]),
-            1,
-            "still open just before its TTL: {theirs}"
-        );
+        assert_eq!(len(&theirs["incoming"]), 1, "still open just before its TTL: {theirs}");
         assert_eq!(theirs["incoming"][0]["challengeId"], json!(challenge_id));
 
         advance(2).await;
@@ -418,7 +322,6 @@ mod b49_accept_decline_cancel_and_expiry {
         assert_eq!(status, 404, "the expired challenge's room is gone: {body}");
     }
 
-    /// The challenge rows the store holds.
     async fn rows(app: &App) -> usize {
         fake(app).lock().await.tables.social.challenges.len()
     }
@@ -429,27 +332,17 @@ mod b49_accept_decline_cancel_and_expiry {
         let third = account(&p.app, 3, "Tess").await;
         befriend(&p.app, &p.challenger, &third).await;
         heartbeat(&p.app, &third).await;
-        // One declined, one canceled, one never answered, one accepted by joining (last: the match
-        // it starts holds the challenger).
+        // One declined, one canceled, one never answered, one accepted by joining (last: its match holds the
+        // challenger).
         let (declined, _) = p.challenged().await;
-        let (status, _) = api(
-            &p.app,
-            "POST",
-            &format!("/api/challenges/{declined}/decline"),
-            &p.friend.token,
-            Value::Null,
-        )
-        .await;
+        let (status, _) =
+            api(&p.app, "POST", &format!("/api/challenges/{declined}/decline"), &p.friend.token, Value::Null)
+                .await;
         assert_eq!(status, 204);
         let (canceled, _) = p.challenged().await;
-        let (status, _) = api(
-            &p.app,
-            "DELETE",
-            &format!("/api/challenges/{canceled}"),
-            &p.challenger.token,
-            Value::Null,
-        )
-        .await;
+        let (status, _) =
+            api(&p.app, "DELETE", &format!("/api/challenges/{canceled}"), &p.challenger.token, Value::Null)
+                .await;
         assert_eq!(status, 204);
         let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &third)).await;
         assert_eq!(status, 201, "{body}");
@@ -458,7 +351,6 @@ mod b49_accept_decline_cancel_and_expiry {
         assert_eq!(status, 200, "{body}");
         assert_eq!(rows(&p.app).await, 4);
 
-        // Within its TTL, a closed challenge's row is kept (answering it again is still 204).
         sweep(&p.app).await.expect("a sweep");
         assert_eq!(rows(&p.app).await, 4);
 
@@ -496,14 +388,9 @@ mod b49_accept_decline_cancel_and_expiry {
         let (_, code) = p.challenged().await;
         let (_, unknown) = join_room(&p.app, &p.friend, "ZZZZZZ", random_room()).await;
 
-        let (status, body) = api(
-            &p.app,
-            "POST",
-            "/api/blocks",
-            &p.friend.token,
-            json!({ "profileId": p.challenger.id }),
-        )
-        .await;
+        let (status, body) =
+            api(&p.app, "POST", "/api/blocks", &p.friend.token, json!({ "profileId": p.challenger.id }))
+                .await;
         assert_eq!(status, 204, "{body}");
 
         assert!(p.none_listed().await);
@@ -521,24 +408,18 @@ mod b49_accept_decline_cancel_and_expiry {
         assert_eq!((status, &body), (404, &unknown));
     }
 
-    // #5005 (Q14, unspecified): a join that loses a seat's compare-and-set after its claim (R890000)
-    // deletes the claim, its room with it, and answers 409, but the challenge it accepted in the
-    // claim's transaction stays accepted with no game: neither side lists it, nothing is pushed
-    // (R3214000 pushes an accept once its game has started), the code joins as an unknown one does,
-    // and the challenger may challenge the friend again.
+    // #5005 (Q14, unspecified): a join that loses a seat's compare-and-set after its claim (R890000) deletes
+    // the claim, its room with it, and answers 409, but the challenge it accepted in the claim's transaction
+    // stays accepted with no game: neither side lists it, nothing is pushed (R3214000 pushes an accept once
+    // its game has started), the code joins as an unknown one does, and the challenger may challenge again.
     #[tokio::test]
     async fn a_join_that_loses_its_seat_after_the_claim_leaves_no_room_and_its_challenge_accepted() {
         let p = pair().await;
         let (challenge_id, room_code) = p.challenged().await;
         let (_, unknown) = join_room(&p.app, &p.friend, "ZZZZZZ", random_room()).await;
 
-        // The claim and the accept commit; then the host's seat, the first one set, loses.
         fake(&p.app).lock().await.before_call = Some(Arc::new(|method: &str, _tables: &mut FakeTables| {
-            if method == "profiles.setInMatch" {
-                CallOutcome::Lose
-            } else {
-                CallOutcome::Proceed
-            }
+            if method == "profiles.setInMatch" { CallOutcome::Lose } else { CallOutcome::Proceed }
         }));
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         fake(&p.app).lock().await.before_call = None;
@@ -565,7 +446,6 @@ mod b49_accept_decline_cancel_and_expiry {
         assert!(p.none_listed().await);
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         assert_eq!((status, &body), (404, &unknown));
-        // The accepted row holds no open challenge's place between the pair.
         p.challenged().await;
     }
 }
@@ -586,12 +466,10 @@ mod r5352000_a_challenge_accept_outlives_its_request {
     use super::*;
     use crate::support::store::fake_lock;
 
-    /// How long a test waits on a step that comes at once when the code is right.
     const STUCK: Duration = Duration::from_secs(20);
 
     /// A challenge whose friend's accept (the room's join) is cut off while its first store call after the
-    /// claim is held, which fails when `fail` once the hold lets go. Answers `(challengeId, roomCode)`,
-    /// once the join has ended on its own.
+    /// claim is held, which fails when `fail` once the hold lets go. Answers `(challengeId, roomCode)`.
     async fn dropped_accept(p: &Pair, fail: bool) -> (String, String) {
         let (challenge_id, room_code) = p.challenged().await;
         let (entered_tx, entered) = mpsc::channel::<()>();
@@ -602,11 +480,7 @@ mod r5352000_a_challenge_accept_outlives_its_request {
             // The claim's own transaction fences first; the next fence is the one after the claim.
             if called == "seats.fence" && fences.fetch_add(1, Ordering::SeqCst) == 1 {
                 entered_tx.send(()).ok();
-                release_rx
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .recv_timeout(STUCK)
-                    .ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
                 if fail {
                     return Err(StoreError::Other("the database hiccuped".to_string()));
                 }
@@ -614,27 +488,20 @@ mod r5352000_a_challenge_accept_outlives_its_request {
             Ok(())
         }));
 
-        let (app, token, path) = (
-            Arc::clone(&p.app),
-            p.friend.token.clone(),
-            format!("/api/rooms/{room_code}/join"),
-        );
+        let (app, token, path) =
+            (Arc::clone(&p.app), p.friend.token.clone(), format!("/api/rooms/{room_code}/join"));
         let request = tokio::spawn(async move { api(&app, "POST", &path, &token, random_room()).await });
         entered.recv_timeout(STUCK).expect("the accept reached the store");
-        // The request is cut off, as a client's timeout or a proxy closing the connection does.
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the accept waits on the test");
-        tokio::time::timeout(STUCK, all_started(&p.app))
-            .await
-            .expect("the accept ran to its end");
+        tokio::time::timeout(STUCK, all_started(&p.app)).await.expect("the accept ran to its end");
         fake_lock(&p.app).await.on_call = None;
         (challenge_id, room_code)
     }
 
     async fn current_match(p: &Pair, who: &Account) -> Value {
-        let (status, body) = api(&p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &p.app, "GET", "/api/auth/me", &who.token, Value::Null).await;
         body["currentMatchId"].clone()
     }
 
@@ -651,13 +518,7 @@ mod r5352000_a_challenge_accept_outlives_its_request {
             assert_eq!(current_match(&p, who).await, json!(id));
         }
         let (socket, _frames) = Socket::channel();
-        assert!(
-            p.app
-                .matches
-                .attach(&p.app, &id, &p.challenger.id, socket)
-                .await
-                .is_ok()
-        );
+        assert!(p.app.matches.attach(&p.app, &id, &p.challenger.id, socket).await.is_ok());
         assert!(p.none_listed().await);
     }
 
@@ -682,7 +543,6 @@ mod r5352000_a_challenge_accept_outlives_its_request {
         }
         let (status, body) = join_room(&p.app, &p.friend, &room_code, random_room()).await;
         assert_eq!((status, &body), (404, &unknown));
-        // The accepted row holds no open challenge's place between the pair.
         p.challenged().await;
     }
 }
@@ -692,14 +552,12 @@ mod r5352000_a_challenge_accept_outlives_its_request {
 mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
     use super::*;
 
-    /// What a join of a code no room holds answers `who`.
     async fn unknown_code(app: &Arc<App>, who: &Account) -> Value {
         let (status, body) = join_room(app, who, "ZZZZZZ", random_room()).await;
         assert_eq!(status, 404, "{body}");
         body
     }
 
-    /// Whether the store still holds the unjoined room `code`.
     async fn room_open(app: &App, code: &str) -> bool {
         fake(app)
             .lock()
@@ -718,14 +576,9 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         assert_eq!(status, 201, "{body}");
         let received = body["roomCode"].as_str().expect("a room code").to_string();
 
-        let (status, body) = api(
-            &p.app,
-            "DELETE",
-            &format!("/api/friends/{}", p.friend.id),
-            &p.challenger.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&p.app, "DELETE", &format!("/api/friends/{}", p.friend.id), &p.challenger.token, Value::Null)
+                .await;
         assert_eq!(status, 204, "{body}");
 
         assert!(p.none_listed().await);
@@ -748,9 +601,8 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         assert_eq!((status, &body), (404, &unknown));
     }
 
-    // #5005 (Q15): an account's deletion ends every friendship it held, so an open challenge to or
-    // from it goes (0038's cascade) and its unjoined room is freed, as an unfriend frees it; the room
-    // is not left open to anyone with its code.
+    // #5005 (Q15): an account's deletion ends every friendship it held, so an open challenge to or from it
+    // goes (0038's cascade) and its unjoined room is freed, as an unfriend frees it.
     #[tokio::test]
     async fn r1689000_a_challenge_whose_friend_deletes_the_account_frees_its_room() {
         let p = pair().await;
@@ -758,8 +610,7 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         let (_, code) = p.challenged().await;
         let unknown = unknown_code(&p.app, &outsider).await;
 
-        let (status, body) = api(&p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &p.app, "DELETE", "/api/account", &p.friend.token, Value::Null).await;
 
         assert!(!room_open(&p.app, &code).await);
         let (status, body) = join_room(&p.app, &outsider, &code, random_room()).await;
@@ -775,11 +626,9 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         let (_, code) = p.challenged().await;
         let unknown = unknown_code(&p.app, &outsider).await;
 
-        // Not the challenged friend: the `to_profile` mismatch.
         let (status, body) = join_room(&p.app, &outsider, &code, random_room()).await;
         assert_eq!((status, &body), (404, &unknown));
 
-        // Friendship removed before join; join verifies friendship validity.
         assert!(q!(p.app, friends_remove(&p.challenger.id, &p.friend.id)));
         let (status, body) = join_room(&p.app, &p.friend, &code, random_room()).await;
         assert_eq!((status, &body), (404, &unknown));
@@ -792,8 +641,7 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
         let (_, code) = p.challenged().await;
         let unknown = unknown_code(&p.app, &p.friend).await;
 
-        // A block written around the route leaves the friendship standing, so the check's second
-        // read, of the block, is what refuses.
+        // A block written around the route leaves the friendship standing, so the check's block read refuses.
         q!(p.app, blocks_add(&p.friend.id, &p.challenger.id, now_ms()));
         let (status, body) = join_room(&p.app, &p.friend, &code, random_room()).await;
 
@@ -806,7 +654,6 @@ mod r1689000_a_challenge_lives_only_as_long_as_its_friendship {
     {
         let p = pair().await;
 
-        // Unfriend lands between read and write hooked on rooms.create.
         fake(&p.app).lock().await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
             if method == "rooms.create" {
                 tables.social.friendships.clear();

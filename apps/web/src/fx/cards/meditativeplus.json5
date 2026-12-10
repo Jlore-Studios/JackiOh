@@ -20,6 +20,7 @@
   "meditativeplus-001-3": { cast: { motif: "vanish", palette: "Hustle/cash" } }, // Garage Sale
   "meditativeplus-001-4": { cast: { motif: "bless", palette: "Physical/sport" } }, // Leg Day
   "meditativeplus-001-5": "none: no motif reads starscapeTravelled (its map draws the journey)", // Star Chart
+  "meditativeplus-001-6": { cast: { motif: "mend" } }, // Stasis Field
   "meditativeplus-002": { cast: { motif: "deal", palette: "Tech/hologram" } }, // NA Tech
   "meditativeplus-003": { cast: { motif: "flight" } }, // Wondrous Wand
   "meditativeplus-004": { cast: { motif: "seal" } }, // Jlockeed's Supply Drop

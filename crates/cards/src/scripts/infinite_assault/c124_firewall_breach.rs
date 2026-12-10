@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #124 Firewall Breach ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Destroy an enemy face-down card. Draw a card."
-//!   Radiant: "Destroy two enemy face-down cards. Draw a card."
-//!
-//! A declared enemy backrow pick only a face-down card satisfies (S #9 Ticketed's shape, R1850003:
-//! a face-up Field Spell is never offered), destroyed where it stands (§6.3 Destroy); then a draw.
+//! SPEC §8.13 IA #124 Firewall Breach (R4577000).
+//! Declared enemy backrow pick only a face-down card satisfies (S #9's shape, R1850003: a face-up
+//! Field Spell is never offered), destroyed in place (§6.3); then a draw.
 
 use jackioh_engine::effects::{destroy, draw};
 use jackioh_engine::preview::is_face_down;
@@ -11,14 +8,15 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-124";
 
-/// "An enemy face-down card": the check is data the script's `target_checks` reads (R1850003).
 const FACE_DOWN: &str = "faceDown";
 
-/// "Draw a card" on both faces.
 const DRAWS: i32 = 1;
 
 fn targets(count: i32) -> Vec<TargetDecl> {
-    vec![TargetDecl::target(count, count, json!({ "side": "enemy", "of": ["backrow"], "check": FACE_DOWN }))]
+    vec![TargetDecl {
+        aim: Some(TargetAim::Harm),
+        ..TargetDecl::target(count, count, json!({ "side": "enemy", "of": ["backrow"], "check": FACE_DOWN }))
+    }]
 }
 
 fn breach(count: i32) -> Script {
@@ -50,19 +48,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #124 Firewall Breach — SPEC §8.13 row 124.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to sit face-down
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a face-up Field Spell
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    /// A second Trap, to sit face-down beside the first.
     const SET_TRAP: &str = "stand-in (1) Trap";
 
     fn board(radiant: bool, backrow: Value) -> Scenario {
@@ -75,6 +67,15 @@ mod tests {
 
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(ID))
+    }
+
+    /// The row's "aimed to harm": the first target declares it on both faces, as the aim queries read it.
+    #[test]
+    fn r3869003_the_backrow_pick_is_aimed_to_harm() {
+        let scripts = super::script();
+        for face in [&scripts.base, &scripts.radiant] {
+            assert_eq!(face.targets[0].aim, Some(TargetAim::Harm));
+        }
     }
 
     mod base {

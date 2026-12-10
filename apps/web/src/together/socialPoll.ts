@@ -19,20 +19,31 @@
 // takes over as for any drop (paused while hidden, R3205000); it opens again when the tab shows.
 // R4039000: the read also counts the notification feed's unread rows (`notificationsUnread`), and the socket's
 // `notification` push, a row the server just wrote, goes to `onNotificationPush`'s listeners (R4039001: the
-// inbox's Recent section, the toast and the desktop notification).
+// inbox's Recent section, the toast and the desktop notification). A `notificationGone` push (R5535000), a
+// friend request or daily challenge its sender took back, goes to `onNotificationGonePush`'s listeners: the
+// toast drops it.
+// R5659000: `notificationAnswered` reaches the same listeners when the player answers one in this tab, and sends nothing.
 
 import { useEffect, useSyncExternalStore } from "react";
 
 import { dailyWaitingOf } from "../daily/order.ts";
 import { tabIdle } from "../game/idle.ts";
 import { pollWhileVisible, quietWhileAway } from "../game/net.ts";
+import { noteWrite } from "../net/readCache.ts";
 import { readSession } from "../net/session.ts";
 import type { FeedNotification } from "../net/notifications.ts";
 import { getSocial, type Challenge, type PlayerRef, type SocialRead } from "../net/social.ts";
 import { HIDDEN_QUIET_MS, SOCIAL_POLL_MS } from "./config.ts";
 import { followingChallenge } from "./follow.ts";
 import { isRefusedSession, unreadCountsOf } from "./session.ts";
-import { openSocialSocket, socialSocketFactory, type LobbyFormat, type SocialPush, type SocialSocket } from "./socialSocket.ts";
+import {
+  openSocialSocket,
+  socialSocketFactory,
+  type LobbyFormat,
+  type NotificationGoneKind,
+  type SocialPush,
+  type SocialSocket,
+} from "./socialSocket.ts";
 import { isQueueMode } from "../net/api.ts";
 
 export type SocialReads = {
@@ -87,6 +98,7 @@ const lobbyListeners = new Set<(code: string) => void>();
 const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
 const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
+const notificationGoneListeners = new Set<(kind: NotificationGoneKind, subject: string) => void>();
 
 /** R3730005: a friend's invite into their private lobby, as the `lobbyInvite` frame carries it. */
 export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
@@ -178,6 +190,12 @@ function onLive(live: boolean): void {
 
 function onPush(push: SocialPush): void {
   if (readSession() === null) return;
+  // R6015000: every frame but `social` says the server changed something and carries none of it, or one row of
+  // it, so its listeners read. A read already out may have been answered before the change, and a read asked
+  // now must not wait on that one's answer (R3206000's sharing): the frame moves the write count first. A
+  // `social` frame is the whole answer it stands for, and one comes as every socket opens, beside the page's
+  // first reads, which it would keep from being kept.
+  if (push.kind !== "social") noteWrite();
   switch (push.kind) {
     case "social":
       applySocial(push.read);
@@ -199,6 +217,9 @@ function onPush(push: SocialPush): void {
       return;
     case "notification":
       for (const listener of [...notificationListeners]) listener(push.notification);
+      return;
+    case "notificationGone":
+      for (const listener of [...notificationGoneListeners]) listener(push.notificationKind, push.subject);
       return;
   }
 }
@@ -253,6 +274,11 @@ function subscribe(listener: () => void): () => void {
 
 function snapshot(): SocialReads {
   return reads;
+}
+
+/** R6027000: whether the tab's social socket is live now, so the server is awake for this tab. */
+export function socialSocketLive(): boolean {
+  return reads.live;
 }
 
 /** What the tab last read, with no reading of its own. */
@@ -324,6 +350,19 @@ export function onNotificationPush(listener: (notification: FeedNotification) =>
   return () => {
     notificationListeners.delete(listener);
   };
+}
+
+/** R5535000: calls `listener` with the kind and subject of each friend request or daily challenge its sender took back; returns its unsubscribe. */
+export function onNotificationGonePush(listener: (kind: NotificationGoneKind, subject: string) => void): () => void {
+  notificationGoneListeners.add(listener);
+  return () => {
+    notificationGoneListeners.delete(listener);
+  };
+}
+
+/** R5659000: the player answered the friend request or daily challenge `subject` in this tab (accepted or declined): `onNotificationGonePush`'s listeners hear it as a take-back, so its toast goes. It sends nothing. */
+export function notificationAnswered(kind: Extract<NotificationGoneKind, "friendRequest" | "dailyChallenge">, subject: string): void {
+  for (const listener of [...notificationGoneListeners]) listener(kind, subject);
 }
 
 /** The friends list as a screen last read it: how many requests wait for the player. */

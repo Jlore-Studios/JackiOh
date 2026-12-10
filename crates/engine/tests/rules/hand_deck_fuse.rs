@@ -1,11 +1,9 @@
-//! The hand, deck and fuse verbs Stinkyscape+ E8 (issue #3558) adds, each proved on the
-//! `hand_deck_fuse` fixture scripts before a card uses them: hand positions and ends, a hand card's
-//! aura on its neighbours, a meeting pair, a Spell filled once with random Fruits, fusing until a
-//! cost, an end-of-turn hand fuse of a Grape, bottom starters, a deck cast and casting one card N
-//! times. The cards' own tests play them in the real scripts; these pin the verbs themselves, so
-//! the engine never imports `crates/cards`.
+//! Stinkyscape+ E8's hand, deck and fuse verbs (#3558) on the `hand_deck_fuse` fixture scripts, pinned before
+//! a card uses them, so the engine never imports `crates/cards`; the cards' tests play the real scripts.
 
 use jackioh_engine::effects;
+use jackioh_engine::hand_order::{MEET_MARK, MEET_MARK_COLOR};
+use jackioh_engine::revealed_hand::hand_revealed_to;
 use jackioh_engine::subsystems::fuse::fused_ingredients;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -39,7 +37,7 @@ fn exile_count(state: &GameState, player: PlayerId) -> usize {
     state.players[player].exile.len()
 }
 
-/// R3558000: the hand reads — index 0 is the leftmost card — and an added card takes the named end.
+/// R3558000: index 0 is the leftmost card; an add takes the named end.
 #[test]
 fn r3558000_hand_reads_and_adds_at_either_end() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L, PAIR_R] }), json!({}));
@@ -66,7 +64,7 @@ fn r3558000_hand_reads_and_adds_at_either_end() {
     assert_eq!(s.card(&ids[1]).def_id, ESSENCE);
 }
 
-/// R3558001: the leftmost Essence lends its right neighbour Radiance and −1 cost until it moves.
+/// R3558001: the leftmost Essence lends its right neighbour Radiance and −1 cost.
 #[test]
 fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
@@ -89,7 +87,7 @@ fn r3558001_leftmost_essence_lends_radiance_and_discount_until_it_moves() {
     assert_eq!(effective_cost(s.state(), s.card(&lent), Default::default()), 2);
 }
 
-/// R3558001: a lent card played onto the field leaves the hand Radiant and stays Radiant.
+/// R3558001.
 #[test]
 fn r3558001_a_lent_card_played_stays_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L], "mana": 10 }), json!({}));
@@ -106,7 +104,7 @@ fn r3558001_a_lent_card_played_stays_radiant() {
     )));
 }
 
-/// R3558001: a lent card made Radiant on its own is no longer a lend, so it keeps the face.
+/// R3558001: made Radiant on its own, a lent card is no longer lent.
 #[test]
 fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
     let mut s = board(json!({ "hand": [ESSENCE, PAIR_L] }), json!({}));
@@ -115,7 +113,7 @@ fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
         s.state_mut(),
         effects::set_radiant(json_as(json!({ "instanceId": lent }))),
     );
-    // Made Radiant on its own: the lend is forgotten, the face kept.
+    // The lend is forgotten, the face kept.
     assert!(s.card(&lent).radiant);
     assert_eq!(s.state().radiance_lends, None);
     s.play(ESSENCE, json!({}));
@@ -126,7 +124,7 @@ fn r3558001_make_radiant_keeps_a_lent_card_radiant() {
     )));
 }
 
-/// R3558002: a pair with cards between them meets — Radiant at 0 — once the middle leaves.
+/// R3558002: a split pair meets once the middle leaves.
 #[test]
 fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -141,7 +139,7 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     assert!(!s.card(&left).radiant);
     assert!(!s.card(&right).radiant);
 
-    // Essence leaves the hand: the pair sits side by side and meets at once.
+    // Essence leaves: the pair is adjacent and meets at once.
     s.play(ESSENCE, json!({}));
     for id in [&left, &right] {
         assert!(s.card(id).radiant, "{id} met Radiant");
@@ -158,7 +156,7 @@ fn r3558002_pair_meets_when_the_cards_between_leave_radiant_at_cost_0() {
     );
 }
 
-/// R3558002: a pair added side by side to an empty hand meets at once.
+/// R3558002.
 #[test]
 fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     let mut s = board(json!({ "hand": [SHIP] }), json!({}));
@@ -172,7 +170,7 @@ fn r3558002_pair_added_to_an_empty_hand_meets_at_once() {
     assert_eq!(s.state().hand_meets, None);
 }
 
-/// R3558002: a card that leaves the hand ends the meeting, and only the owner sees the mark.
+/// R3558002.
 #[test]
 fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark() {
     let mut s = board(json!({ "hand": [ESSENCE, SHIP], "mana": 10 }), json!({}));
@@ -196,9 +194,8 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(owner_marks.iter().any(|mark| mark.color == "gold"));
     assert_eq!(s.view(P2).opponent.hand_marked, None);
 
-    // The left card leaves the hand: the meet ends with no meeting — no Radiant from it, no
-    // meeting price. (Essence is leftmost again, so it lends the right card Radiance: a lend, not
-    // a meeting.)
+    // The left card leaves: the meet ends unmet, at no meeting price. Essence, leftmost again, lends the
+    // right card Radiance: a lend, not a meeting.
     s.play(&left, json!({}));
     assert_eq!(s.state().hand_meets, None);
     assert_eq!(s.card(&right).cost_override, None);
@@ -206,8 +203,98 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(!s.card(&left).radiant);
 }
 
-/// R3558003: a Smoothie filled on arrival holds two Fruits, keeps its instance and cost, and both
-/// target declarations ask when it is played.
+/// `id`'s marks while `hand` lists its cards; `None` for a count or a missing card.
+fn listed_marks(hand: &HandView, id: &str) -> Option<Vec<CardMark>> {
+    match hand {
+        HandView::Cards(cards) => cards
+            .iter()
+            .find(|card| card.instance_id == id)
+            .map(|card| card.marks.clone().unwrap_or_default()),
+        HandView::Count { .. } => None,
+    }
+}
+
+/// Whether `marks` hold R3558002's gold meet mark.
+fn wears_meet(marks: &[CardMark]) -> bool {
+    marks
+        .iter()
+        .any(|mark| mark.mark == MEET_MARK && mark.color == MEET_MARK_COLOR)
+}
+
+/// R3558002, R4592003: a hand the opponent reads, through Ground Truth or once the game ends, lists its
+/// cards without the meet mark; its owner's own view still marks the waiting pair gold.
+#[test]
+fn r3558002_a_hand_the_opponent_reads_shows_no_meet_mark() {
+    let mut s = board(
+        json!({ "hand": [ESSENCE, SHIP], "mana": 10 }),
+        json!({ "hand": [BOLT], "field": [GROUND_TRUTH] }),
+    );
+    s.play(SHIP, json!({}));
+    // P2 waits on a pair of its own, for P1 to read once the game ends (`apply_now`'s controller is P1).
+    apply_now(
+        s.state_mut(),
+        effects::add_meeting_pair(json_as(
+            json!({ "left": PAIR_L, "right": PAIR_R, "player": "enemy" }),
+        )),
+    );
+    let p1_hand = hand_ids(s.state(), P1);
+    let p2_hand = hand_ids(s.state(), P2);
+    assert_eq!(p1_hand.len(), 3);
+    assert_eq!(p2_hand.len(), 3);
+    assert_eq!(
+        s.state().hand_meets.as_ref().map(Vec::len),
+        Some(2),
+        "both pairs wait"
+    );
+
+    // Ground Truth lists P1's hand to P2 in full, the pair unmarked; P1 still sees its pair gold.
+    assert!(hand_revealed_to(s.state(), P1, P2));
+    let read = s.view(P2).opponent.hand;
+    let HandView::Cards(cards) = &read else {
+        panic!("Ground Truth lists P1's hand to P2");
+    };
+    let shown: Vec<&str> = cards.iter().map(|card| card.def_id.as_str()).collect();
+    assert_eq!(shown, [PAIR_L, ESSENCE, PAIR_R]);
+    for id in &p1_hand {
+        let marks = listed_marks(&read, id).expect("listed");
+        assert!(!wears_meet(&marks), "{id}: no meet mark in the opponent's read");
+    }
+    let own = s.view(P1).you.hand;
+    for id in [&p1_hand[0], &p1_hand[2]] {
+        assert!(
+            wears_meet(&listed_marks(&own, id).expect("P1 reads its own hand")),
+            "{id}"
+        );
+    }
+
+    // Ground Truth gone, P1's hand is a count again.
+    assert_eq!(
+        s.unit(P2, 1).map(|unit| unit.def_id),
+        Some(GROUND_TRUTH.to_string())
+    );
+    s.state_mut().players[P2].units[0] = None;
+    assert!(!hand_revealed_to(s.state(), P1, P2));
+    assert!(matches!(s.view(P2).opponent.hand, HandView::Count { count: 3 }));
+
+    // Once the game ends both hands are listed to both seats, neither with the mark; each owner keeps its own.
+    s.state_mut().result = Some(GameResult {
+        winner: Winner::P1,
+        reason: GameOverReason::HeroDeath,
+    });
+    for (viewer, owner, ids) in [(P2, P1, &p1_hand), (P1, P2, &p2_hand)] {
+        let read = s.view(viewer).opponent.hand;
+        for id in ids {
+            let marks = listed_marks(&read, id).expect("a finished game lists both hands");
+            assert!(!wears_meet(&marks), "{id}: no meet mark for {}", viewer.as_str());
+        }
+        let own = s.view(owner).you.hand;
+        for id in [&ids[0], &ids[2]] {
+            assert!(wears_meet(&listed_marks(&own, id).expect("own hand")), "{id}");
+        }
+    }
+}
+
+/// R3558003: a Smoothie is filled on arrival, its instance and cost kept.
 #[test]
 fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targets() {
     let mut s = board(json!({ "mana": 10 }), json!({ "field": [PAIR_L] }));
@@ -231,7 +318,7 @@ fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targ
     }
     assert_eq!(effective_cost(s.state(), s.card(&id), Default::default()), 3);
 
-    // Both Fruits ask their own target: the hero and the unit each take 1.
+    // Each Fruit asks its own target: hero and unit each take 1.
     let before = hero_health(s.state(), P2);
     s.play(&id, json!({ "targets": [hero_pick(P2), instance_pick(&target)] }));
     assert_eq!(hero_health(s.state(), P2), before - 1);
@@ -242,7 +329,7 @@ fn r3558003_smoothie_holds_two_fruits_keeps_instance_and_cost_and_asks_both_targ
     );
 }
 
-/// R3558003: a filled Smoothie is never filled again.
+/// R3558003: no second fill.
 #[test]
 fn r3558003_a_filled_smoothie_is_not_filled_again() {
     let mut s = board(json!({}), json!({}));
@@ -265,7 +352,7 @@ fn r3558003_a_filled_smoothie_is_not_filled_again() {
     assert_eq!(s.card(&id).def_id, filled);
 }
 
-/// R3558004: Droat fuses until the printed costs reach 5 — and the fusion costs 2 in the hand.
+/// R3558004: Droat's fuse; 2 is the fusion's cost in hand.
 #[test]
 fn r3558004_fuses_until_printed_costs_reach_5_and_costs_2() {
     let mut s = board(json!({ "hand": [DROAT], "mana": 10 }), json!({}));
@@ -291,7 +378,7 @@ fn r3558004_fuses_until_printed_costs_reach_5_and_costs_2() {
     assert_eq!(effective_cost(s.state(), &fused, Default::default()), 2);
 }
 
-/// R3558004: a pool of 0-cost cards never reaches the cost, so the fuse stops at the cards cap.
+/// R3558004: 0-cost cards never reach the cost, so the fuse stops at the cards cap.
 #[test]
 fn r3558004_a_0_cost_pool_stops_at_fused_cards_cap() {
     let mut s = board(json!({}), json!({}));
@@ -308,8 +395,7 @@ fn r3558004_a_0_cost_pool_stops_at_fused_cards_cap() {
     assert_eq!(ingredients.len(), FUSED_CARDS_CAP);
 }
 
-/// R3558005: at its controller's End of Turn the fermented card fuses a different Grape into
-/// itself — never itself, never the Apple.
+/// R3558005: the fermented card fuses in a different Grape at its controller's End of Turn.
 #[test]
 fn r3558005_end_of_turn_fuses_a_different_grape_never_itself_or_apple() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
@@ -330,7 +416,7 @@ fn r3558005_end_of_turn_fuses_a_different_grape_never_itself_or_apple() {
     );
 }
 
-/// R3558005: the next End of Turn fuses the other Grape, and the one after fuses nothing.
+/// R3558005: then the other Grape, then nothing.
 #[test]
 fn r3558005_next_end_of_turn_fuses_the_other_then_none() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
@@ -362,19 +448,19 @@ fn r3558005_next_end_of_turn_fuses_the_other_then_none() {
     assert_eq!(s.card(&id).def_id, done, "the pool is empty: nothing more fuses");
 }
 
-/// R3558005: the opponent's End of Turn fuses nothing into the fermented card.
+/// R3558005: only its controller's End of Turn fuses.
 #[test]
 fn r3558005_opponents_end_of_turn_fuses_nothing() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));
     let id = s.hand(P1)[0].id.clone();
     s.end_turn();
     let fused = s.card(&id).def_id.clone();
-    // P2's turn ends: not its controller's, so nothing fuses.
+    // The opponent's End of Turn: nothing fuses.
     s.end_turn();
     assert_eq!(s.card(&id).def_id, fused);
 }
 
-/// R3558006: two bottom starters end last in either order across seeds.
+/// R3558006.
 #[test]
 fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     register_e8_fixtures();
@@ -424,7 +510,7 @@ fn r3558006_two_bottom_starters_end_last_in_either_order_across_seeds() {
     );
 }
 
-/// R3558006: with no bottom starter the deal is the deal as before — every card dealt, none lost.
+/// R3558006: every card dealt, none lost.
 #[test]
 fn r3558006_no_bottom_starter_deals_as_before() {
     register_e8_fixtures();
@@ -485,8 +571,7 @@ fn play_exiler(s: &mut Scenario) {
     s.play(&id, json!({}));
 }
 
-/// R3558007: the fifth exiled card casts Animosity from deep in the deck — 2 to the enemy hero,
-/// once, ending in the graveyard.
+/// R3558007: Animosity, deep in the deck: 2 to the enemy hero, once, then the graveyard.
 #[test]
 fn r3558007_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
     let mut s = animosity_board();
@@ -525,9 +610,8 @@ fn r3558007_fifth_exiled_card_casts_it_from_deep_in_the_deck() {
     );
 }
 
-/// R3920001: a cast from the deck is a cast and no play, as a cast on draw is (R2179002): no play count
-/// takes it, and its `cardPlayed` and `cardResolved` say so with `onDraw`, so nothing that answers a play
-/// answers it (handicapped fuzz seed 4517).
+/// R3920001: a deck cast is a cast, not a play, like a cast on draw (R2179002): no play count takes it, and
+/// its `cardPlayed` and `cardResolved` carry `onDraw` (handicapped fuzz seed 4517).
 #[test]
 fn r3920001_a_deck_cast_is_no_play() {
     let mut s = animosity_board();
@@ -547,27 +631,19 @@ fn r3920001_a_deck_cast_is_no_play() {
         5,
         "the five Exilers alone are plays"
     );
-    let played: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let played: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(played, vec![Some(true)]);
-    let resolved: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let resolved: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(resolved, vec![Some(true)]);
 }
 
-/// R3558007: four exiled cards cast nothing.
+/// R3558007.
 #[test]
 fn r3558007_four_exiled_cast_nothing() {
     let mut s = animosity_board();
@@ -584,7 +660,7 @@ fn r3558007_four_exiled_cast_nothing() {
     );
 }
 
-/// R3558007: a JSON round trip between exiles casts the same fifth cast.
+/// R3558007: a JSON round trip between exiles gives the same fifth cast.
 #[test]
 fn r3558007_round_trip_casts_the_same() {
     let mut s = animosity_board();
@@ -606,7 +682,7 @@ fn r3558007_round_trip_casts_the_same() {
     );
 }
 
-/// R3558008: each cast asks its own target, the first resolving before the second asks.
+/// R3558008: one card cast N times, each asking its own target.
 #[test]
 fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks() {
     let mut s = board(
@@ -615,7 +691,6 @@ fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks
     );
     let p2_before = hero_health(s.state(), P2);
     s.play(TWICE, json!({}));
-    // The first cast asks.
     assert!(s.state().pending.is_some(), "the first cast asks");
     s.answer(json!([hero_pick(P2)]));
     // The first resolved before the second asks.
@@ -628,8 +703,8 @@ fn r3558008_each_cast_asks_its_own_target_first_resolving_before_the_second_asks
     assert_eq!(hero_health(s.state(), P2), p2_before - 1);
 }
 
-// R671 (Classic #55 Book of Wildfire's shape): the card in its owner's hand becomes a different Book at
-// the end of its controller's turn, never at the end of the opponent's, and goes on swapping.
+// R671 (Classic #55 Book of Wildfire): in hand, the Book becomes another at its controller's end of turn, not
+// the opponent's, and goes on swapping.
 mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
     use super::*;
     use jackioh_engine::effects::transform::book_swap_source_of;
@@ -674,7 +749,7 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
                 radiant: swap,
             },
         );
-        // Each other Book prints a hand trigger of its own, which the swap it is granted joins (R671).
+        // Each other Book prints its own hand trigger, which the granted swap joins (R671).
         let own = Script {
             hand_triggers: vec![TriggerDef::new(
                 "bs-own",
@@ -700,7 +775,7 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
         s
     }
 
-    /// The Book the swap started on: Wildfire itself, or the Book carrying the swap Wildfire started.
+    /// The Book the swap started on: Wildfire, or the Book carrying Wildfire's swap.
     fn the_book(s: &Scenario) -> String {
         s.hand(P1)
             .iter()
@@ -724,5 +799,218 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
             second != first && second != WILDFIRE,
             "a different Book again: {second}"
         );
+    }
+}
+
+/// R5560000: `simplest` narrows a random fuse's pool to its simplest level.
+mod r5560000_random_fuses_draw_the_simplest_cards {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    const DRAWS: usize = 16;
+
+    const FRUITS: [&str; 4] = [RED_GRAPE, GREEN_GRAPE, APPLE, ZERO_FRUIT];
+
+    /// Each list's cards on its level; an unlisted card has none. After `board`.
+    fn levels(simple: &[&str], standard: &[&str], involved: &[&str]) {
+        let at = |ids: &[&str], lines: usize| -> Vec<(String, usize)> {
+            ids.iter().map(|id| (id.to_string(), lines)).collect()
+        };
+        let mut lines = at(simple, SIMPLE_LEVEL_CODE_LINES);
+        lines.extend(at(standard, SIMPLE_LEVEL_CODE_LINES + 1));
+        lines.extend(at(involved, STANDARD_LEVEL_CODE_LINES + 1));
+        register_code_lines(lines.iter().map(|(id, count)| (id.as_str(), *count)).collect());
+    }
+
+    /// The ingredients of the card `fuseGenerated` adds, taken back out of the hand.
+    fn generate(s: &mut Scenario, args: Value) -> Option<Vec<String>> {
+        let before = hand_ids(s.state(), P1);
+        apply_now(s.state_mut(), effects::fuse_generated(json_as(args)));
+        let made = s.hand(P1).into_iter().find(|card| !before.contains(&card.id))?;
+        s.state_mut().players[P1].hand.retain(|card| card.id != made.id);
+        fused_ingredients(s.state(), &made.def_id)
+    }
+
+    fn picks(s: &mut Scenario, args: Value) -> Vec<Vec<String>> {
+        (0..DRAWS)
+            .map(|_| generate(s, args.clone()).expect("a fusion"))
+            .collect()
+    }
+
+    #[test]
+    fn r5560000_a_pool_of_simple_and_standard_cards_draws_only_simple() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE, GREEN_GRAPE], &[APPLE, ZERO_FRUIT], &[]);
+        let args = json!({ "count": 2, "query": { "defId": FRUITS }, "simplest": true });
+        for fused in picks(&mut s, args) {
+            assert_eq!(fused.len(), 2, "{fused:?}");
+            assert!(
+                fused
+                    .iter()
+                    .all(|pick| [RED_GRAPE, GREEN_GRAPE].contains(&pick.as_str())),
+                "only the Simple cards: {fused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn r5560000_a_pool_with_no_simple_card_draws_standard_and_a_card_with_no_level_never() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[], &[GREEN_GRAPE, APPLE], &[ZERO_FRUIT]);
+        let args = json!({ "count": 2, "query": { "defId": FRUITS }, "simplest": true });
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for fused in picks(&mut s, args) {
+            assert!(
+                fused
+                    .iter()
+                    .all(|pick| [GREEN_GRAPE, APPLE].contains(&pick.as_str())),
+                "the Standard cards, the lowest level held: {fused:?}"
+            );
+            seen.extend(fused);
+        }
+        assert_eq!(seen.len(), 2, "{seen:?}");
+    }
+
+    #[test]
+    fn r5560000_an_empty_pool_fuses_nothing_and_draws_nothing_r142() {
+        let mut s = board(json!({ "hand": [APPLE] }), json!({}));
+        levels(&[RED_GRAPE], &[APPLE], &[]);
+        let levelless = json!({ "defId": [BOTTOM_A, BOTTOM_B] });
+        let held = hand_ids(s.state(), P1)[0].clone();
+        let cursor = s.state().rng_cursor;
+        for args in [
+            json!({ "count": 2, "query": levelless, "simplest": true }),
+            json!({ "untilCost": FRUIT_COST_CAP, "query": levelless, "simplest": true }),
+        ] {
+            assert_eq!(generate(&mut s, args.clone()), None, "{args}");
+        }
+        apply_now(
+            s.state_mut(),
+            effects::fuse_random_into(json_as(json!({
+                "into": { "target": { "of": "instance", "instanceId": held } },
+                "query": levelless,
+                "simplest": true,
+            }))),
+        );
+        assert_eq!(s.card(&held).def_id, APPLE, "nothing fused into the held card");
+        assert_eq!(s.state().rng_cursor, cursor, "and nothing was drawn");
+        let pools = json!({
+            "count": 2,
+            "pools": [{ "defId": [RED_GRAPE] }, levelless],
+            "simplest": true,
+        });
+        assert_eq!(generate(&mut s, pools), None);
+    }
+
+    #[test]
+    fn r5560000_without_simplest_the_whole_pool_draws_as_before() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE, ZERO_FRUIT], &[]);
+        let args = json!({ "count": 3, "query": { "defId": FRUITS } });
+        let mut absent = s.state().clone();
+        let mut off = s.state().clone();
+        apply_now(&mut absent, effects::fuse_generated(json_as(args.clone())));
+        let mut set_off = args.clone();
+        set_off["simplest"] = json!(false);
+        apply_now(&mut off, effects::fuse_generated(json_as(set_off)));
+        assert_eq!(
+            hash_state(&absent),
+            hash_state(&off),
+            "`false` is the flag absent"
+        );
+        let seen: BTreeSet<String> = picks(&mut s, args.clone()).into_iter().flatten().collect();
+        assert!(
+            seen.iter().any(|pick| pick != RED_GRAPE),
+            "the whole pool: {seen:?}"
+        );
+        register_code_lines(Vec::new());
+        assert!(generate(&mut s, args).is_some());
+    }
+
+    #[test]
+    fn r5560000_each_pools_entry_narrows_on_its_own() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[APPLE, GREEN_GRAPE], &[ZERO_FRUIT]);
+        let args = json!({
+            "count": 2,
+            "pools": [{ "defId": [RED_GRAPE, APPLE] }, { "defId": [GREEN_GRAPE, ZERO_FRUIT] }],
+            "simplest": true,
+        });
+        for fused in picks(&mut s, args) {
+            let fused: BTreeSet<&str> = fused.iter().map(String::as_str).collect();
+            assert_eq!(
+                fused,
+                BTreeSet::from([RED_GRAPE, GREEN_GRAPE]),
+                "the first pool's Simple card, the second's Standard one"
+            );
+        }
+    }
+
+    #[test]
+    fn r5560000_a_distinct_pick_steps_up_once_the_simple_cards_are_picked() {
+        let mut s = board(json!({}), json!({}));
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE], &[]);
+        let pool = json!({ "defId": [RED_GRAPE, GREEN_GRAPE, APPLE] });
+        let args = json!({ "count": 2, "pools": [pool, pool], "distinct": true, "simplest": true });
+        let mut seconds: BTreeSet<String> = BTreeSet::new();
+        for fused in picks(&mut s, args) {
+            assert_eq!(fused.len(), 2, "{fused:?}");
+            let second = fused
+                .iter()
+                .find(|pick| *pick != RED_GRAPE)
+                .cloned()
+                .unwrap_or_default();
+            assert!(
+                fused.contains(&RED_GRAPE.to_string()),
+                "the Simple card first: {fused:?}"
+            );
+            assert!([GREEN_GRAPE, APPLE].contains(&second.as_str()), "{fused:?}");
+            seconds.insert(second);
+        }
+        assert_eq!(seconds.len(), 2, "either Standard card: {seconds:?}");
+    }
+
+    #[test]
+    fn r5560000_until_cost_draws_from_the_narrowed_pool_at_most_fused_cards_cap() {
+        let mut s = board(json!({}), json!({}));
+        let args = json!({ "untilCost": FRUIT_COST_CAP, "query": { "defId": FRUITS }, "simplest": true });
+        levels(&[ZERO_FRUIT], &[RED_GRAPE, GREEN_GRAPE, APPLE], &[]);
+        let zeros = generate(&mut s, args.clone()).expect("a fusion of 0-cost cards");
+        assert_eq!(zeros.len(), FUSED_CARDS_CAP);
+        assert!(zeros.iter().all(|pick| pick == ZERO_FRUIT), "{zeros:?}");
+        levels(&[RED_GRAPE], &[GREEN_GRAPE, APPLE, ZERO_FRUIT], &[]);
+        let ones = generate(&mut s, args).expect("a fusion of (1) Grapes");
+        assert_eq!(ones.len(), FRUIT_COST_CAP as usize, "{ones:?}");
+        assert!(ones.iter().all(|pick| pick == RED_GRAPE), "{ones:?}");
+    }
+
+    #[test]
+    fn r5560000_fuse_random_into_draws_its_count_from_the_one_narrowed_pool() {
+        let hand = vec![BOTTOM_A; 8];
+        let mut s = board(json!({ "hand": hand }), json!({}));
+        levels(&[RED_GRAPE, GREEN_GRAPE], &[APPLE, ZERO_FRUIT], &[]);
+        apply_now(
+            s.state_mut(),
+            effects::fuse_random_into(json_as(json!({
+                "into": { "pile": "hand" },
+                "query": { "defId": FRUITS },
+                "count": 2,
+                "simplest": true,
+            }))),
+        );
+        let hand = s.hand(P1);
+        assert_eq!(hand.len(), 8);
+        for card in hand {
+            let parts = fused_ingredients(s.state(), &card.def_id).expect("each hand card fused");
+            let picks: Vec<&String> = parts.iter().filter(|part| *part != BOTTOM_A).collect();
+            assert_eq!(picks.len(), 2, "{parts:?}");
+            assert!(
+                picks
+                    .iter()
+                    .all(|pick| [RED_GRAPE, GREEN_GRAPE].contains(&pick.as_str())),
+                "{parts:?}"
+            );
+        }
     }
 }

@@ -1,9 +1,7 @@
-//! Redacting a redacted state changes nothing (R185, SURFACE §14.1). The training arena's referee
-//! sends each agent `redact(state, seat)`, and `decide` redacts what it is given, so every arena
-//! decision redacts twice. That second pass has to be the identity: on placeholders, which have no
-//! definition to read (an opponent's face-down trap keeps the price R351 showed), and on everything
-//! else, so the AI an arena plays decides exactly as the AI of the quality gates does on the true
-//! state.
+//! Redacting a redacted state changes nothing (R185, SURFACE §14.1). The training arena's referee sends
+//! each agent `redact(state, seat)`, and `decide` redacts what it is given, so every arena decision
+//! redacts twice. The second pass must be the identity: on placeholders, which have no definition to read
+//! (an opponent's face-down trap keeps the price R351 showed), and on everything else.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -14,8 +12,8 @@ fn text(state: &GameState) -> String {
     serde_json::to_string(state).expect("a GameState serializes")
 }
 
-/// p1 (the AI) faces p2's face-down Siphon Squad, whose aura sleeps until it is revealed (R1149000)
-/// and whose cost both players see (R351).
+/// p1 (the AI) faces p2's face-down Siphon Squad, whose aura sleeps until revealed (R1149000) and whose
+/// cost both players see (R351).
 fn facing_a_face_down_trap() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({

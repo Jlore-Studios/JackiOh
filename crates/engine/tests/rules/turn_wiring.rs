@@ -1,29 +1,28 @@
-//! Turn stages in R62's order (docs/classic-sets.md B3.1, B3.3; SPEC §2.2): the Brittle tick right
-//! after the mana refresh, the "Animated on your turn" cards stepping into their unit zones after it
-//! and before the delayed effects, and those cards going home as cleanup's last step. What is proved
-//! is the wiring: where each stage runs, that each settles before the next, and that a stage which
-//! asks something parks the rest of the turn on `state.work` (R113, R117) so each later stage runs
-//! exactly once, through a JSON round trip and a replay.
+//! Turn stages in R62's order (docs/classic-sets.md B3.1, B3.3; SPEC §2.2): the Brittle tick after the mana
+//! refresh, "Animated on your turn" cards entering their unit zones before the delayed effects, and their
+//! return as cleanup's last step. Proved: where each stage runs, that each settles before the next, and that
+//! an asking stage parks the turn's rest on `state.work` (R113, R117), so later stages run once, through a
+//! JSON round trip and a replay.
 //!
-//! The three stage bodies are replaced by the testkit's thread-local doubles (`mock_brittle_tick`,
-//! `mock_animate_at_turn_start`, `mock_return_at_cleanup`); each `#[test]` is its own thread, so a
-//! double never leaks. Surface contract: docs/v0.3.0/SURFACE.md §8.
+//! The stage bodies are thread-local testkit doubles (`mock_brittle_tick`, `mock_animate_at_turn_start`,
+//! `mock_return_at_cleanup`), one thread per `#[test]`, so none leaks. Surface: docs/v0.3.0/SURFACE.md §8.
 
 use std::sync::mpsc;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::testkit::{mock_animate_at_turn_start, mock_brittle_tick, mock_return_at_cleanup};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act, act_ok, ids, in_hand, matches_object, new_game, put, round_trip, set_library, setup_catalog, slot,
+    act, act_ok, ids, in_hand, matches_object, new_game, put_at, round_trip, set_library, setup_catalog, slot,
 };
 use crate::rules::fixtures::turn::{
     LOG_LANE, TURN_SCRIPTS, cast_spell, clock, crumble_watcher, log_card, note, notes, reminder,
     turn_catalog, write,
 };
 
-/// The log card also answers the doubles' prompts, and holds a delayed step for them.
+/// The log card answers the doubles' prompts and holds their delayed step.
 fn log_scripts() -> CardScripts {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert("brittled", hook(|_ctx| vec![note("brittle:answered")]));
@@ -47,8 +46,8 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A test double's prompt for `player`, whose answer re-enters the log card's `step`. The turn hands
-/// every stage its whole sink; the Animated stages declare only the narrower `FieldSink` they use.
+/// A double's prompt for `player`, answered into the log card's `step`. Each stage gets the whole sink; the
+/// Animated ones declare only `FieldSink`.
 fn ask(sink: &mut EngineSink<'_>, player: PlayerId, step: &str) {
     open_prompt(
         sink,
@@ -62,13 +61,13 @@ fn ask(sink: &mut EngineSink<'_>, player: PlayerId, step: &str) {
     );
 }
 
-/// The player each call of the two stages a test reads was handed.
+/// Who each call of the two read stages was handed.
 struct StageCalls {
     brittle: mpsc::Receiver<PlayerId>,
     returned: mpsc::Receiver<PlayerId>,
 }
 
-/// What each stage does unless a test says otherwise: note that it ran, with what it can see.
+/// Each stage's default: note it ran and what it sees.
 fn recording_doubles() -> StageCalls {
     let (brittle_tx, brittle) = mpsc::channel();
     let (return_tx, returned) = mpsc::channel();
@@ -91,48 +90,38 @@ fn recording_doubles() -> StageCalls {
     StageCalls { brittle, returned }
 }
 
-/// Past both mulligans, in p1's main phase on turn 1, with the note log in p2's backrow.
+/// Past both mulligans, p1's turn-1 main phase, the note log in p2's backrow.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(&format!("turn-wiring-{seed}"), None)).state;
     register();
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = ids(&state.players[player].hand);
         state = act(
             &state,
             json!({ "type": "mulligan", "keep": keep, "playerId": player }),
         );
     }
-    put(
-        &mut state,
-        &log_card().id,
-        slot(PlayerId::P2, Row::Backrow, LOG_LANE),
-        Default::default(),
-    );
+    put_at(&mut state, &log_card().id, slot(P2, Row::Backrow, LOG_LANE));
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
 }
 
-/// p1 has a clock (start- and end-of-turn hooks), a reminder scheduled for the start of their next
-/// turn, and a cast-on-draw card on top of their library: every stage of p1's next start leaves a note.
+/// p1 has a clock (start and end-of-turn hooks), a reminder for their next start and a cast-on-draw card on
+/// top: each stage of p1's next start leaves a note.
 fn staged(seed: &str) -> GameState {
     let mut state = playing(seed);
-    put(
-        &mut state,
-        &clock().id,
-        slot(PlayerId::P1, Row::Backrow, 1),
-        Default::default(),
-    );
-    let card = in_hand(&mut state, &reminder().id, PlayerId::P1, 1)[0].clone();
+    put_at(&mut state, &clock().id, slot(P1, Row::Backrow, 1));
+    let card = in_hand(&mut state, &reminder().id, P1, 1)[0].clone();
     state = act(
         &state,
         json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
     );
-    set_library(&mut state, PlayerId::P1, &[cast_spell().id, "fx-9".to_string()]);
+    set_library(&mut state, P1, &[cast_spell().id, "fx-9".to_string()]);
     state
 }
 
-/// p1 ends turn 1 and p2 turn 2: p1's turn 3 is starting.
+/// p1 ends turn 1, p2 turn 2: p1's turn 3 starts.
 fn to_turn_three(state: &GameState) -> (GameState, Vec<GameEvent>) {
     let theirs = act(state, json!({ "type": "endTurn", "playerId": "p1" }));
     let result = act_ok(&theirs, json!({ "type": "endTurn", "playerId": "p2" }));
@@ -148,7 +137,7 @@ fn answer(state: &GameState) -> (GameState, Vec<GameEvent>) {
     (result.state, result.events)
 }
 
-/// The notes from `from` on, so a test reads one turn's stages.
+/// The notes from `from` on: one turn's stages.
 fn since(state: &GameState, from: usize) -> Vec<String> {
     notes(state).into_iter().skip(from).collect()
 }
@@ -201,7 +190,7 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
                 .collect::<Vec<_>>(),
             vec!["brittle:p2:1", "animate:p2", "return:p2:closed"]
         );
-        assert!(calls.brittle.try_iter().any(|player| player == PlayerId::P1));
+        assert!(calls.brittle.try_iter().any(|player| player == P1));
     }
 
     #[test]
@@ -211,17 +200,14 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
         let state = staged("brittle-asks");
         mock_brittle_tick(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("brittle:{player}"));
-            if player == PlayerId::P1 && sink.state.turn == 3 {
+            if player == P1 && sink.state.turn == 3 {
                 ask(sink, player, "brittled");
             }
         });
         let before = notes(&state).len();
         let paused = to_turn_three(&state).0;
 
-        assert_eq!(
-            paused.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P1)
-        );
+        assert_eq!(paused.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(paused.phase, Phase::Start);
         assert_eq!(
             work_steps(&paused),
@@ -258,18 +244,13 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
      {
         let _calls = recording_doubles();
         let mut state = staged("brittle-event");
-        put(
-            &mut state,
-            &crumble_watcher().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &crumble_watcher().id, slot(P1, Row::Backrow, 2));
         mock_brittle_tick(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("brittle:{player}"));
             let Some(card) = sink.state.players[player].hand.first().cloned() else {
                 return;
             };
-            if player != PlayerId::P1 {
+            if player != P1 {
                 return;
             }
             sink.events.push(GameEvent::Crumbled {
@@ -281,10 +262,7 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
         });
         let before = notes(&state).len();
         let paused = to_turn_three(&state).0;
-        assert_eq!(
-            paused.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P1)
-        );
+        assert_eq!(paused.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(
             without_p2(since(&paused, before)),
             vec!["end-of-turn:p1", "return:p1:closed", "brittle:p1", "crumble-seen"]
@@ -321,7 +299,7 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
         let state = staged("animate-asks");
         mock_animate_at_turn_start(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("animate:{player}"));
-            if player == PlayerId::P1 && sink.state.turn == 3 {
+            if player == P1 && sink.state.turn == 3 {
                 ask(sink, player, "animated");
             }
         });
@@ -356,15 +334,15 @@ mod r62_s_start_of_a_turn_with_the_brittle_and_animated_stages_b3_1_b3_3 {
         let state = playing("late-delayed");
         mock_brittle_tick(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("brittle:{player}"));
-            if player != PlayerId::P1 || sink.state.turn != 3 {
+            if player != P1 || sink.state.turn != 3 {
                 return;
             }
             schedule_delayed(
                 sink,
-                PlayerId::P1,
+                P1,
                 DelayedAt {
                     phase: Phase::Start,
-                    player: PlayerId::P1,
+                    player: P1,
                 },
                 Resume {
                     def_id: log_card().id,
@@ -401,12 +379,7 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
      {
         let calls = recording_doubles();
         let mut state = playing("return-order");
-        put(
-            &mut state,
-            &clock().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &clock().id, slot(P1, Row::Backrow, 1));
         let ReduceResult {
             state: after, events, ..
         } = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
@@ -427,7 +400,7 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
             .rposition(|kind| *kind == GameEventType::TurnStarted)
             .map_or(-1, |at| at as i64);
         assert!(first_ended < last_started);
-        assert_eq!(calls.returned.try_iter().last(), Some(PlayerId::P1));
+        assert_eq!(calls.returned.try_iter().last(), Some(P1));
     }
 
     #[test]
@@ -437,12 +410,12 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
         let state = playing("return-asks");
         mock_return_at_cleanup(|sink: &mut EngineSink<'_>, player: PlayerId| {
             write(sink.state, &format!("return:{player}"));
-            if player == PlayerId::P1 {
+            if player == P1 {
                 ask(sink, player, "returned");
             }
         });
         let paused = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
-        assert_eq!(paused.active, PlayerId::P1);
+        assert_eq!(paused.active, P1);
         assert_eq!(paused.phase, Phase::End);
         assert_eq!(
             work_steps(&paused),
@@ -450,7 +423,7 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
         );
         let copy = round_trip(&paused);
         let (live, events) = answer(&paused);
-        assert_eq!(live.active, PlayerId::P2);
+        assert_eq!(live.active, P2);
         assert_eq!(live.phase, Phase::Main);
         assert_eq!(
             events
@@ -520,7 +493,7 @@ mod r62_s_cleanup_with_the_animated_return_as_its_last_step_b3_1 {
             .state,
             log: vec![],
         };
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             let keep = ids(&game.state.players[player].hand);
             game.step(json!({ "type": "mulligan", "keep": keep, "playerId": player }));
         }

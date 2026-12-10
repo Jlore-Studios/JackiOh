@@ -2,7 +2,4 @@
 import type { RunPackKind } from "./RunPackKind";
 import type { RunShopItem } from "./RunShopItem";
 
-/**
- * What the run waits on.
- */
 export type RunPhase = { "phase": "map" } | { "phase": "fight" } | { "phase": "reward", artifact: string | null, packs: Array<RunPackKind>, } | { "phase": "pack", cards: Array<string>, keep: number, } | { "phase": "extractCard" } | { "phase": "extractArtifact" } | { "phase": "shop", stock: Array<RunShopItem>, } | { "phase": "campfire" } | { "phase": "event", id: string, } | { "phase": "shrine", offers: Array<string>, } | { "phase": "won" } | { "phase": "dead" };

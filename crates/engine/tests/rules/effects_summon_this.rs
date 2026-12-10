@@ -1,12 +1,12 @@
-//! Deck and graveyard triggers (Classic+ #37 Wardrum, Classic #47 Recurring Felinor), and "summon this
-//! from your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26), in R68's order by
-//! R464: never by library position, which is hidden (§9.1); a library card's queue entry takes no
-//! number (R177).
+//! Deck and graveyard triggers (Classic+ #37 Wardrum, Classic #47 Recurring Felinor) and "summon this from
+//! your hand or deck" (Classic #66 EU Striker; docs/classic-sets.md B5 E26): R68's order by R464, not
+//! hidden library position (§9.1); a library card's queue entry is unnumbered (R177).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::combat as combat_fx;
-use super::fixtures::harness::{act, act_logged, events_of_type, ids_of, in_hand, json_of, put, slot};
+use super::fixtures::harness::{act, act_logged, events_of_type, ids_of, in_hand, json_of, put_at, slot};
 use super::fixtures::prompt_harness::{
     answer_keys, board, expect_replays, hand_card, open_as, replayable, round_trip,
 };
@@ -39,10 +39,8 @@ fn grave_card(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInst
     card
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce does.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
@@ -79,23 +77,11 @@ fn def_ids_of(cards: &[CardInstance]) -> Vec<String> {
 }
 
 fn summoned_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { instance_id, .. } => instance_id.clone())
 }
 
 fn played_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::CardPlayed { instance_id, .. } => instance_id.clone())
 }
 
 mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
@@ -105,37 +91,32 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
     fn r464_deck_triggers_come_after_the_hands_and_before_the_graveyards_in_creation_order_never_library_order()
      {
         let mut state = board("r464-order");
-        let hand = in_hand(&mut state, &prompts_fx::striker().id, PlayerId::P1, 1).remove(0);
-        // Created first, then second — and laid in the library the other way round.
+        let hand = in_hand(&mut state, &prompts_fx::striker().id, P1, 1).remove(0);
+        // Laid in the library reversed.
         let older = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
         let newer = new_instance(
             &mut state,
             &prompts_fx::wardrum().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
-        let filler = new_instance(
-            &mut state,
-            &combat_fx::plain.id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let filler = new_instance(&mut state, &combat_fx::plain.id, P1, Zone::Library { player: P1 });
         state.players.p1.library = vec![newer.clone(), filler.clone(), older.clone()];
-        let grave = grave_card(&mut state, PlayerId::P1, &prompts_fx::grave_watcher().id);
+        let grave = grave_card(&mut state, P1, &prompts_fx::grave_watcher().id);
         let enemy_deck = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
-            PlayerId::P2,
-            Zone::Library { player: PlayerId::P2 },
+            P2,
+            Zone::Library { player: P2 },
         );
         state.players.p2.library = vec![enemy_deck.clone()];
 
-        // A library card is a holder only when it declares deck triggers.
+        // Only a library card with deck triggers is a holder.
         let order: Vec<String> = cards_in_trigger_order(&state)
             .iter()
             .map(|holder| holder.card.id.clone())
@@ -144,7 +125,7 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
         assert!(index_of(&order, &older.id) < index_of(&order, &newer.id));
         assert!(index_of(&order, &newer.id) < index_of(&order, &grave.id));
         assert!(!order.contains(&filler.id));
-        // Active side first: p2's deck card comes after all of p1's.
+        // Active side first: p2's deck card last.
         assert!(index_of(&order, &enemy_deck.id) > index_of(&order, &grave.id));
         let holders = holders_answering(&state, GameEventType::CardResolved);
         assert_eq!(
@@ -158,7 +139,7 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
             ]
         );
 
-        let event = resolved(&state, PlayerId::P1, &prompts_fx::grunt().id);
+        let event = resolved(&state, P1, &prompts_fx::grunt().id);
         with_sink(&mut state, |sink| {
             dispatch_event(sink, &event);
         });
@@ -178,13 +159,13 @@ mod e26_deck_and_graveyard_triggers_in_r68_order_r464 {
         let hidden = new_instance(
             &mut state,
             &prompts_fx::deck_watcher().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
         state.players.p1.library = vec![hidden.clone()];
-        let grave = grave_card(&mut state, PlayerId::P1, &prompts_fx::grave_watcher().id);
+        let grave = grave_card(&mut state, P1, &prompts_fx::grave_watcher().id);
         let before = state.next_seq;
-        let event = played(&state, PlayerId::P2, &prompts_fx::grunt().id);
+        let event = played(&state, P2, &prompts_fx::grunt().id);
         with_sink(&mut state, |sink| {
             dispatch_event(sink, &event);
         });
@@ -212,28 +193,18 @@ mod e26_summon_this_from_your_hand_or_deck {
     #[test]
     fn e26_a_deck_trigger_summons_its_card_no_cry_summoning_sick_the_leftmost_open_zone() {
         let mut state = board("deck-summon");
-        put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 1));
         let drum = new_instance(
             &mut state,
             &prompts_fx::wardrum().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
-        let first = new_instance(
-            &mut state,
-            &combat_fx::plain.id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let first = new_instance(&mut state, &combat_fx::plain.id, P1, Zone::Library { player: P1 });
         state.players.p1.library = vec![first, drum.clone()];
-        let card = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P1, 1).remove(0);
-        state = act(&state, play_body(PlayerId::P1, &card.id));
-        let found = unit_top(&state, PlayerId::P1, 1);
+        let card = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
+        state = act(&state, play_body(P1, &card.id));
+        let found = unit_top(&state, P1, 1);
         assert_eq!(found.as_ref().map(|unit| unit.id.clone()), Some(drum.id.clone()));
         assert_eq!(
             found.as_ref().and_then(|unit| unit.summoned_turn),
@@ -243,8 +214,8 @@ mod e26_summon_this_from_your_hand_or_deck {
         let events = last_applied_events(&state);
         assert_eq!(summoned_ids(&events), vec![drum.id.clone()]);
         assert_eq!(played_ids(&events), vec![card.id.clone()]);
-        // The deck card is public once it is on the field, and not before.
-        let seen = view_for(&state, PlayerId::P2).events;
+        // Public only once on the field.
+        let seen = view_for(&state, P2).events;
         let first_summoned = seen.iter().find_map(|event| match event {
             GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
             _ => None,
@@ -255,10 +226,10 @@ mod e26_summon_this_from_your_hand_or_deck {
     #[test]
     fn e26_a_hand_trigger_summons_its_card_after_a_unit_is_played_never_on_its_own_play_and_fires_no_cry() {
         let mut state = board("hand-summon");
-        let eu = in_hand(&mut state, &prompts_fx::striker().id, PlayerId::P1, 1).remove(0);
-        let body = in_hand(&mut state, &prompts_fx::grunt().id, PlayerId::P1, 1).remove(0);
-        let zap = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P1, 1).remove(0);
-        state = act(&state, play_body(PlayerId::P1, &zap.id));
+        let eu = in_hand(&mut state, &prompts_fx::striker().id, P1, 1).remove(0);
+        let body = in_hand(&mut state, &prompts_fx::grunt().id, P1, 1).remove(0);
+        let zap = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
+        state = act(&state, play_body(P1, &zap.id));
         assert!(ids_of(&state.players.p1.hand).contains(&eu.id));
         state = act(
             &state,
@@ -269,11 +240,8 @@ mod e26_summon_this_from_your_hand_or_deck {
                 "zone": { "row": "units", "lane": 1 },
             }),
         );
-        assert_eq!(
-            unit_top(&state, PlayerId::P1, 1).map(|unit| unit.id),
-            Some(eu.id.clone())
-        );
-        // Its Cry (9 to the enemy hero) did not fire: only the spark's 1 landed.
+        assert_eq!(unit_top(&state, P1, 1).map(|unit| unit.id), Some(eu.id.clone()));
+        // No Cry (9 to the hero): only the spark's 1 landed.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
     }
 
@@ -281,22 +249,17 @@ mod e26_summon_this_from_your_hand_or_deck {
     fn e26_with_no_open_zone_the_card_stays_where_it_is() {
         let mut state = board("deck-full");
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &combat_fx::plain.id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, lane));
         }
         let drum = new_instance(
             &mut state,
             &prompts_fx::wardrum().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
         state.players.p1.library = vec![drum.clone()];
-        let card = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P1, 1).remove(0);
-        state = act(&state, play_body(PlayerId::P1, &card.id));
+        let card = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
+        state = act(&state, play_body(P1, &card.id));
         assert_eq!(ids_of(&state.players.p1.library), vec![drum.id.clone()]);
         assert!(events_of_type(&last_applied_events(&state), GameEventType::Summoned).is_empty());
     }
@@ -307,25 +270,25 @@ mod e26_summon_this_from_your_hand_or_deck {
         let asker = new_instance(
             &mut state,
             &prompts_fx::deck_asker().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
+            P1,
+            Zone::Library { player: P1 },
         );
         state.players.p1.library = vec![asker.clone()];
-        let card = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P1, 1).remove(0);
-        state = act(&state, play_body(PlayerId::P1, &card.id));
-        open_as(&state, PromptKind::Mode, PlayerId::P1);
+        let card = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
+        state = act(&state, play_body(P1, &card.id));
+        open_as(&state, PromptKind::Mode, P1);
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P2))["pending"],
+            json_of(view_for(&state, P2))["pending"],
             json!({ "forYou": false, "pendingFor": "p1" })
         );
-        // The Spell resolved (its 1 landed) before the trigger answered it; the tail's 1 waits.
+        // The Spell resolved (its 1) before the trigger; the tail's 1 waits.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
         let mut copy = round_trip(&state);
         answer_keys(&mut state, &["mode:come"]);
         answer_keys(&mut copy, &["mode:come"]);
         assert_eq!(hash_state(&copy), hash_state(&state));
         assert_eq!(
-            unit_top(&state, PlayerId::P1, 0).map(|unit| unit.id),
+            unit_top(&state, P1, 0).map(|unit| unit.id),
             Some(asker.id.clone())
         );
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 2);
@@ -346,11 +309,11 @@ mod e26_summon_this_from_your_hand_or_deck {
             .chain(state.players.p1.library.iter())
             .find(|card| card.def_id == wardrum_id)
             .cloned();
-        let zap_id = hand_card(&state, PlayerId::P1, &zap).id.clone();
-        state = act_logged(&state, play_body(PlayerId::P1, &zap_id), &mut log).state;
-        // Wherever the deal left it, hand or deck, it answered the Spell.
+        let zap_id = hand_card(&state, P1, &zap).id.clone();
+        state = act_logged(&state, play_body(P1, &zap_id), &mut log).state;
+        // In hand or deck, it answered the Spell.
         assert_eq!(
-            unit_top(&state, PlayerId::P1, 0).map(|unit| unit.id),
+            unit_top(&state, P1, 0).map(|unit| unit.id),
             drum.map(|card| card.id)
         );
         expect_replays("wardrum-replay", &decks, &log, &state);
@@ -360,23 +323,18 @@ mod e26_summon_this_from_your_hand_or_deck {
 mod e26_graveyard_triggers_classic_47 {
     use super::*;
 
-    /// p1's Trap fires on p2's play while `recurring` waits in p1's graveyard; returns the card after it.
+    /// p1's Trap fires on p2's play, `recurring` in p1's graveyard; the card after.
     fn trap_fires(seed: &str, radiant: bool) -> (GameState, CardInstance) {
         let mut state = board(seed);
-        let mut card = grave_card(&mut state, PlayerId::P1, &prompts_fx::recurring().id);
+        let mut card = grave_card(&mut state, P1, &prompts_fx::recurring().id);
         card.radiant = radiant;
         find_instance_mut(&mut state, &card.id)
             .expect("in the graveyard")
             .radiant = radiant;
-        put(
-            &mut state,
-            &prompts_fx::snare().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        state.active = PlayerId::P2;
-        let zap = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P2, 1).remove(0);
-        let state = act(&state, play_body(PlayerId::P2, &zap.id));
+        put_at(&mut state, &prompts_fx::snare().id, slot(P1, Row::Backrow, 1));
+        state.active = P2;
+        let zap = in_hand(&mut state, &prompts_fx::spark().id, P2, 1).remove(0);
+        let state = act(&state, play_body(P2, &zap.id));
         let moved = state
             .players
             .p1
@@ -391,7 +349,7 @@ mod e26_graveyard_triggers_classic_47 {
     #[test]
     fn e26_when_one_of_your_traps_fires_the_card_in_your_graveyard_returns_to_your_hand() {
         let (state, card) = trap_fires("recur", false);
-        // (p2's play ended their turn by itself, R82, so p1 has drawn too.)
+        // p2's play ended their turn (R82): p1 drew.
         assert!(ids_of(&state.players.p1.hand).contains(&card.id));
         assert_eq!(card.zone.z(), ZoneName::Hand);
         assert_eq!(
@@ -411,15 +369,10 @@ mod e26_graveyard_triggers_classic_47 {
     #[test]
     fn e26_the_other_players_trap_does_not_return_it_and_a_card_elsewhere_has_no_graveyard_trigger() {
         let mut state = board("recur-theirs");
-        let card = grave_card(&mut state, PlayerId::P1, &prompts_fx::recurring().id);
-        put(
-            &mut state,
-            &prompts_fx::snare().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let zap = in_hand(&mut state, &prompts_fx::spark().id, PlayerId::P1, 1).remove(0);
-        state = act(&state, play_body(PlayerId::P1, &zap.id));
+        let card = grave_card(&mut state, P1, &prompts_fx::recurring().id);
+        put_at(&mut state, &prompts_fx::snare().id, slot(P2, Row::Backrow, 1));
+        let zap = in_hand(&mut state, &prompts_fx::spark().id, P1, 1).remove(0);
+        state = act(&state, play_body(P1, &zap.id));
         assert_eq!(
             events_of_type(&last_applied_events(&state), GameEventType::TrapFired).len(),
             1
@@ -427,7 +380,7 @@ mod e26_graveyard_triggers_classic_47 {
         assert!(ids_of(&state.players.p1.graveyard).contains(&card.id));
 
         let mut held = board("recur-hand");
-        let in_hand_card = in_hand(&mut held, &prompts_fx::recurring().id, PlayerId::P1, 1).remove(0);
+        let in_hand_card = in_hand(&mut held, &prompts_fx::recurring().id, P1, 1).remove(0);
         assert!(
             !holders_answering(&held, GameEventType::TrapFired)
                 .iter()
@@ -442,8 +395,8 @@ mod e26_a_fused_card_keeps_its_deck_and_graveyard_triggers_r102 {
     #[test]
     fn r102_a_fusions_script_carries_each_ingredients_deck_and_graveyard_triggers_namespaced() {
         let mut state = board("fuse-triggers");
-        let a = in_hand(&mut state, &prompts_fx::wardrum().id, PlayerId::P1, 1).remove(0);
-        let b = in_hand(&mut state, &prompts_fx::recurring().id, PlayerId::P1, 1).remove(0);
+        let a = in_hand(&mut state, &prompts_fx::wardrum().id, P1, 1).remove(0);
+        let b = in_hand(&mut state, &prompts_fx::recurring().id, P1, 1).remove(0);
         let fused = with_sink(&mut state, |sink| {
             jackioh_engine::subsystems::fuse::fuse(
                 sink,

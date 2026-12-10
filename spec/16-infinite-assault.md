@@ -4,7 +4,7 @@ The Infinite Assault is a daily single-player gauntlet against the AI: every UTC
 
 Every level is an ordinary practice game ([[§9.9]], [[R187]]) whose setup the Assault writes: the enemy's deck, its handicap ([[R180]]) and its deck marks ([[R2702000]]). No card and no game rule knows about the Assault, as none knows about a dungeon run ([[§15]]), and sections two to eight hold inside each fight. A game without the Assault's setup hashes as before.
 
-It is a practice mode: it plays in the browser's practice worker, needs no account, records nothing on the server and earns nothing ([[R4582000]]); its fights are kept on the device for replay as practice games are ([[R5125000]]). Its enemies' cards are the Infinite Assault set ([[§8.13]]), a single-player set, open since the mode's release (issue #4597, [[R4577000]]), whose cards an Assault enemy's seat holds by naming the set ([[R4597001]]).
+It is a practice mode: it plays in the browser's practice worker, needs no account, records nothing on the server but a finished attempt's count, sent by a signed-in tab while the server is awake for it ([[R6027000]]), and earns nothing ([[R4582000]]); its fights are kept on the device for replay as practice games are ([[R5125000]]). Its enemies' cards are the Infinite Assault set ([[§8.13]]), a single-player set, open since the mode's release (issue #4597, [[R4577000]]), whose cards an Assault enemy's seat holds by naming the set ([[R4597001]]).
 
 The rules are pure Rust in `crates/run`'s module `assault`, beside the dungeon run, sharing its seeds, its `Rng` use and its fight report, and `crates/run/README.md` is the contract. Every draw goes through the engine's `Rng` from the day's seed ([[§10.7]]). The plan is `docs/infinite-assault.md` (tracker #4576); where it and this section disagree, this section wins.
 
@@ -20,7 +20,7 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 | `ASSAULT_HISTORY_DAYS` | The days of records the device keeps: 30 | [[§16.6]], [[R4581001]] |
 | `ASSAULT_BASE_HANDICAP` | The resources every level starts from: Easy's ([[§9.9]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_HERO_HEALTH` | A normal level's hero health, `(base, per level)`: 20 + the level | [[§16.2]], [[R4579000]] |
-| `ASSAULT_COMMANDER_HEALTH` | A Commander level's hero health, `(base, per level)`: 40 + five times the level (30 + twice the level until issue #4783, 30 + five times until the release) | [[§16.2]], [[R4579000]], [[R4597002]] |
+| `ASSAULT_COMMANDER_HEALTH` | A Commander level's hero health, `(base, per level)`: 40 + six times the level (30 + twice the level until issue #4783, 30 + five times until the release, 40 + five times until issue #5156) | [[§16.2]], [[R4579000]], [[R4597002]], [[R5156001]] |
 | `ASSAULT_COMMANDER_UPGRADES` | The upgrades a Commander level takes after its card step: 2 (1 until the release) | [[§16.2]], [[R4597002]] |
 | `ASSAULT_FEWER_OPENING` | The cards fewer in the opening draw on the first levels: 1 ([[R3582000]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_FEWER_OPENING_LEVELS` | The last level dealing fewer opening cards: 3 | [[§16.2]], [[R4579000]] |
@@ -44,7 +44,7 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 
 **The base row.** Every level starts from `ASSAULT_BASE_HANDICAP`, Easy's resources ([[§9.9]], [[R180]]), with:
 
-- hero health `ASSAULT_HERO_HEALTH` on a normal level (21 to 39) and `ASSAULT_COMMANDER_HEALTH` on a Commander's (65, 90, 115, 140), plus Redundancy's stacks ([[R290]]);
+- hero health `ASSAULT_HERO_HEALTH` on a normal level (21 to 39) and `ASSAULT_COMMANDER_HEALTH` on a Commander's (70, 100, 130, 160; [[R5156001]]), plus Redundancy's stacks ([[R290]]);
 - `ASSAULT_FEWER_OPENING` card fewer in the opening draw on levels 1 to `ASSAULT_FEWER_OPENING_LEVELS` (`fewer_opening_cards`, [[R3582000]]);
 - a deck of `ASSAULT_DECK_SIZE` cards plus Bigger Dataset's, dealt from slots of each rarity, level 1's being `ASSAULT_START_SLOTS`.
 

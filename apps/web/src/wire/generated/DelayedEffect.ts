@@ -9,9 +9,8 @@ export type DelayedEffect = { id: string,
  */
 seq: number, owner: PlayerId, at: DelayedAt, 
 /**
- * B5 E27, R458: the first turn number whose boundary may run it — "at the end of your *next* turn"
- * (Classic #37 Radiant) is made with the current turn plus one, so the end of the turn it was made
- * on passes it by. Absent: the next such boundary.
+ * B5 E27, R458: the first turn whose boundary may run it (Classic #37 Radiant's "*next* turn" is now
+ * plus one); absent, the next.
  */
 notBefore?: number, 
 /**
@@ -19,28 +18,20 @@ notBefore?: number,
  */
 resume: Resume, 
 /**
- * R174: the instance this effect is aimed at, when it is aimed at one on the field (#50 Kpop
- * Fanatic's chosen permanent). The entry is dropped the moment that card leaves the field
- * (`zones::move_to_zone`), so a card that comes back — bounced and replayed, or a Reborn body — is a
- * new arrival the effect never chose, and R76's "fizzles if the target has left the field" holds.
+ * R174: the field instance this effect is aimed at (#50), dropped as it leaves the field
+ * (`zones::move_to_zone`), so a returning card is a new arrival and R76's fizzle holds.
  */
 watch?: string, 
 /**
- * R1140 (ME-HANDMARK, Meditative #76 Do or Die): the hand cards this effect is aimed at, in the
- * order it picked them. Each is dropped the moment its stay in that hand ends
- * (`zones::forget_hand_watch`), and the entry with it once none is left; as it runs, its step
- * reads the ones still watched (`effects::delay::HAND_WATCH_KEY`). Absent on every other entry,
- * so a game that never watches a hand hashes as it did before this field existed (D14).
+ * R1140 (ME-HANDMARK, Meditative #76): the hand cards aimed at, in pick order, each dropped as it leaves
+ * the hand (`zones::forget_hand_watch`); the step reads those left (D14).
  */
 handWatch?: Array<string>, 
 /**
- * R1181000 (Meditative+ #4 Supply Drop's "in 3 turns"): the `turns_started` count of `at.player`
- * at which the entry comes due, so it waits through that player's turns before then. Absent on
- * every other entry (D14).
+ * R1181000 (Meditative+ #4): the `turns_started` count of `at.player` at which it comes due (D14).
  */
 dueOwnTurn?: number, 
 /**
- * R1181000: the caption of the countdown badge an entry with `due_own_turn` shows its owner's side
- * in both views while it waits (R169). Absent: no badge.
+ * R1181000: the countdown badge's caption on its owner's side while it waits (R169); absent, none.
  */
 label?: string, };

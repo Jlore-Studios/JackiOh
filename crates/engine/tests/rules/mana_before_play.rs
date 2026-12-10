@@ -1,9 +1,9 @@
 //! `EffectContext.manaBeforePlay` (Classic #22 Mid Runner: "If you had 4 or more mana when you played
-//! this"): the player's current mana as the play began — at §10.5 step 1, before step 2 pays — or as a
-//! cast began, handed to the played card's own Cry and every continuation of it, across a pause and a
-//! JSON round trip.
+//! this"): the mana a play or cast began with (§10.5 step 1, before step 2 pays), read by its Cry and
+//! continuations, through a pause and a JSON round trip.
 
 use jackioh_engine::effects::{choose_mode, damage};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, act, in_hand};
@@ -25,12 +25,12 @@ fn unit(name: &str, index: i32) -> CardDef {
     }))
 }
 
-/// Its Cry deals 4 when its player had 4 or more mana as they played it, else 1.
+/// Its Cry deals 4 if played with 4 or more mana, else 1.
 fn runner() -> CardDef {
     unit("runner", 4621)
 }
 
-/// The same, read in the step a prompt re-enters.
+/// The same, read in the step its prompt resumes.
 fn asking_runner() -> CardDef {
     unit("asking-runner", 4622)
 }
@@ -92,7 +92,7 @@ fn playing(seed: &str, mana: i32) -> GameState {
     state
 }
 
-/// An action body with its sender, as the JSON the fixtures take.
+/// An action body and sender, as fixture JSON.
 fn with_player(body: &ActionBody, player: PlayerId) -> Value {
     let mut value = serde_json::to_value(body).expect("an action body serializes");
     value["playerId"] = json!(player);
@@ -105,7 +105,7 @@ mod the_players_mana_as_the_play_began_classic_22 {
     #[test]
     fn reads_the_mana_before_step_2_paid_not_after() {
         let mut rich = playing("mana-before-4", 4);
-        let card = only(&in_hand(&mut rich, &runner().id, PlayerId::P1, 1));
+        let card = only(&in_hand(&mut rich, &runner().id, P1, 1));
         let after = act(
             &rich,
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
@@ -114,7 +114,7 @@ mod the_players_mana_as_the_play_began_classic_22 {
         assert_eq!(after.players.p2.hero.health, rich.players.p2.hero.health - 4);
 
         let mut poor = playing("mana-before-3", 3);
-        let other = only(&in_hand(&mut poor, &runner().id, PlayerId::P1, 1));
+        let other = only(&in_hand(&mut poor, &runner().id, P1, 1));
         let then = act(
             &poor,
             json!({ "type": "play", "instanceId": other.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
@@ -125,7 +125,7 @@ mod the_players_mana_as_the_play_began_classic_22 {
     #[test]
     fn is_carried_into_the_step_a_prompt_re_enters_across_a_json_round_trip() {
         let mut state = playing("mana-before-pause", 4);
-        let card = only(&in_hand(&mut state, &asking_runner().id, PlayerId::P1, 1));
+        let card = only(&in_hand(&mut state, &asking_runner().id, P1, 1));
         let paused = act(
             &state,
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
@@ -135,13 +135,13 @@ mod the_players_mana_as_the_play_began_classic_22 {
             Some(PromptKind::Mode)
         );
         let round = round_trip(&paused);
-        let answers: Vec<ActionBody> = legal_actions(&paused, PlayerId::P1)
+        let answers: Vec<ActionBody> = legal_actions(&paused, P1)
             .into_iter()
             .filter(|action| action.action_type() == ActionType::Answer)
             .collect();
         let answer = only(&answers);
-        let live = act(&paused, with_player(&answer, PlayerId::P1));
-        let again = act(&round, with_player(&answer, PlayerId::P1));
+        let live = act(&paused, with_player(&answer, P1));
+        let again = act(&round, with_player(&answer, P1));
         assert_eq!(hash_state(&again), hash_state(&live));
         assert_eq!(live.players.p2.hero.health, state.players.p2.hero.health - 4);
     }
@@ -149,12 +149,7 @@ mod the_players_mana_as_the_play_began_classic_22 {
     #[test]
     fn a_cast_records_its_casters_mana_as_the_cast_begins() {
         let mut state = playing("mana-before-cast", 5);
-        let card = new_instance(
-            &mut state,
-            &runner().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let card = new_instance(&mut state, &runner().id, P1, Zone::Hand { player: P1 });
         state.players.p1.hand.push(card.clone());
         let before = state.players.p2.hero.health;
         let mut bench = Bench::new(&state);

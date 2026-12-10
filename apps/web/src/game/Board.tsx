@@ -44,7 +44,7 @@ import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices
 import Zone from "./Zone.tsx";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
-import { glowAttr, hasMovesLeft } from "./glow.ts";
+import { glowAttr, hasMovesLeft, type GlowAttr } from "./glow.ts";
 import { HoveredHandCardProvider } from "./hoveredHandCard.tsx";
 import { revealedOpponentHand } from "./reveal.ts";
 import { CardListPreview, CardListSheet, useInspectTrigger, type CardListEntry, type InspectOverlayState } from "../cards/index.ts";
@@ -331,6 +331,7 @@ function Pile({
   back,
   children,
   riffle = false,
+  glow,
 }: {
   label: string;
   regionId: string;
@@ -347,6 +348,8 @@ function Pile({
   children?: ReactNode;
   /** #3347: a Deck pile draws the leaves its riffle plays with; board.css shows them only while the game marks it. */
   riffle?: boolean;
+  /** R5705000: the Deck's glow while a Tradable hand card is dragged. */
+  glow?: GlowAttr | undefined;
 }): ReactElement {
   const lookup = useContext(CatalogContext);
   const hoverPreviews = useSetting("hoverPreviews");
@@ -390,7 +393,7 @@ function Pile({
         data-testid={regionId}
         data-fatigue={fatigue}
         data-animating={animating?.get(regionId)}
-        data-glow={plays === undefined ? undefined : glowAttr(plays.highlight, regionId)}
+        data-glow={plays === undefined ? glow : glowAttr(plays.highlight, regionId)}
         data-browsable={browsable ? "true" : undefined}
         role={browsable ? "button" : undefined}
         tabIndex={browsable ? 0 : undefined}
@@ -494,6 +497,8 @@ function Seat({
           label={t("Deck")}
           regionId={animTestid.library(side)}
           testId={countId("library", side)}
+          // R5705000: lit while a hand card with a listed Trade is dragged (only ever the viewer's own).
+          glow={glowAttr(highlight, animTestid.library(side))}
           count={seat.libraryCount}
           fatigue={seat.fatigueCount}
           animating={animating}
@@ -570,7 +575,7 @@ function ControlButton({
   /** `"armed"` while End turn is waiting for its confirming second click (B25). */
   confirm?: "armed";
   /** End-turn's physical housing state; this is presentation over engine-provided legality. */
-  turnState?: "ready" | "waiting" | "enemy" | "locked" | "over";
+  turnState?: "ready" | "waiting" | "enemy" | "locked" | "over" | "mulligan";
   /** A dispatched turn-end stays visibly depressed until the next rendered view takes over. */
   pressed?: boolean;
   /** A tooltip, where the label is a short form of it (Offer draw while R36 blocks it). */
@@ -661,7 +666,8 @@ export default function Board({
   const endTurnLegal = isLegal(highlight, testid.endTurn);
   const ownTurn = view.result === null && view.active === view.viewer;
   // R4734000: a finished game's End turn is its own state, so it never reads Enemy turn after a game.
-  const endTurnState = view.result !== null ? "over" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
+  // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
+  const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone the bar holds End turn, the Marketplace's toggle, the log's, ⋯ and the gear, and
   // Offer draw, Concede and Friends are rows of ⋯'s menu (MatchMenu.tsx).
@@ -823,7 +829,7 @@ export default function Board({
               live region, so this copy stays out of the accessibility tree. */}
           <div
             className="turn-plate"
-            data-side={view.result !== null ? "over" : sideOf(view, view.active)}
+            data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
             aria-hidden="true"
           >
             <span className="turn-plate-number">
@@ -852,7 +858,7 @@ export default function Board({
             <ControlButton
               control="end-turn"
               testId={testid.endTurn}
-              label={endTurnState === "over" ? t("Game over") : endTurnState === "enemy" ? t("Enemy turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
+              label={endTurnState === "over" ? t("Game over") : endTurnState === "mulligan" ? t("Mulligan") : endTurnState === "enemy" ? t("Enemy turn") : armed ? t("Confirm end turn") : (endTurnLabel ?? t("End turn"))}
               highlight={highlight}
               animating={animating}
               confirm={armed ? "armed" : undefined}

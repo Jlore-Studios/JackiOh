@@ -9,107 +9,90 @@ import type { PlayVariant } from "./PlayVariant";
  */
 export type SeatSummary = { 
 /**
- * The decklist the seat played.
+ * The seat's decklist.
  */
 deck: Array<string>, 
 /**
- * Its hand once both mulligans had resolved, as the first turn began: the cards it kept and its
- * replacements (§2.1). Empty when the game ended before a turn began. R2089000: dealt cards
- * alone, so The Coin and every other Created card (R943) are left out, as in `drawn` and `played`.
+ * The hand after mulligans (§2.1), empty if no turn began; dealt cards only (R2089000, R943).
  */
 opening: Array<string>, 
 /**
- * Every card it drew into its hand after that, in order. A card burned or cast on its draw never reached the hand.
+ * Later draws into hand, in order (not one burned or cast on its draw).
  */
 drawn: Array<string>, 
 /**
- * Every card it played from its hand, in order: a cast (§2.4, R70) is not a play from hand.
+ * Cards played from hand, in order (not a cast, §2.4, R70).
  */
 played: Array<string>, 
 /**
- * Turn number (1-indexed) each card in `played` was played on.
+ * Each of `played`'s turn (1-indexed).
  */
 playedTurns?: Array<number>, 
 /**
- * R1147000: whether each card in `played` was Radiant as played, in the same order.
+ * R1147000: whether each of `played` was Radiant as played.
  */
 playedRadiant?: Array<boolean>, 
 /**
- * R5054000: the dealt cards this seat held Radiant in its hand at some point from its opening hand on,
- * each once, in the order it first held one so: they entered the hand Radiant, or turned Radiant there.
- * Present on every record written since, empty when there were none; absent from every record written
- * before, whose seen games have no face.
+ * R5054000: dealt cards ever held Radiant, once each in first-held order; absent if older.
  */
 heldRadiant?: Array<string>, 
 /**
- * R4672000: what was chosen for each card in `played`, in the same order, `None` for a play whose
- * card offered no choice. Absent when no play had one, and from every record written before it.
+ * R4672000: each play's choice (`None` if not offered); absent if none had one, or older.
  */
 playedVariants?: Array<PlayVariant | null>, 
 /**
- * R1256000: draws from an empty library this seat took.
+ * R1256000: draws from an empty library.
  */
 fatigueDraws?: number, 
 /**
- * R1256000: the nominal pre-Armor hits those draws dealt (their `amount`s added).
+ * R1256000: those draws' nominal pre-Armor hits (their `amount`s added).
  */
 fatigueDamage?: number, 
 /**
- * R1256000: Traps this seat set face-down from its hand.
+ * R1256000: Traps set face-down from hand.
  */
 trapsSet?: number, 
 /**
- * R1256000: Traps of this seat's that fired, whoever's effect fired them.
+ * R1256000: its Traps that fired, by anyone's effect.
  */
 trapsFired?: number, 
 /**
- * R1256000: position switches by units this seat controlled.
+ * R1256000: position switches by its units.
  */
 positionSwitches?: number, 
 /**
- * R1256000: cards of this seat's that an effect made Radiant.
+ * R1256000: its cards an effect made Radiant.
  */
 radiantUpgrades?: number, 
 /**
- * R2089000: the Created cards this seat made that were used, each instance once, at its first use
- * by either seat: played from a hand, cast or put onto a field. Absent when there were none, and
- * from every record written before the change.
+ * R2089000: its Created copies used (played, cast or put onto a field) by either seat, at first use.
  */
 createdUsed?: Array<CreatedUse>, 
 /**
- * R2089000: the Created cards this seat made that were never used, by catalog id, one per
- * instance: the baseline of `created_used`. Absent when there were none.
+ * R2089000: its Created copies never used: `created_used`'s baseline.
  */
 createdUnused?: Array<string>, 
 /**
- * R4672001: the card whose effect made each card in `created_unused`, in the same order, `None` for
- * one a rule made (The Coin). Absent when every entry is `None`, and from every record written
- * before it.
+ * R4672001: each of `created_unused`'s maker, `None` for a rule's (The Coin); absent if all are `None`.
  */
 createdUnusedSources?: Array<MadeBy | null>, 
 /**
- * R2089000: the Created cards this seat played from its hand, whoever made them, every play, as
- * `played` keeps the dealt ones; the quests count them with `played` (§14.9). Absent when none.
+ * R2089000: hand plays of Created cards, whoever made them; the quests count these and `played` (§14.9).
  */
 createdPlayed?: Array<CreatedUse>, 
 /**
- * R4279000: the dealt cards an effect cast or summoned from this seat's own deck or hand, every time,
- * none of them a play from the hand: cast on its draw (§2.4) or from the deck (§6.3), or summoned
- * from the deck or the hand (M #87 Tatches the Totem, a Recruit). The statistics count each as
- * played. Absent when there were none, and from every record written before the change.
+ * R4279000: dealt cards an effect cast (§2.4, §6.3) or summoned (M #87) from deck or hand, as played.
  */
 castOrSummoned?: Array<CreatedUse>, 
 /**
- * R3335001: the Starship Pieces that fused into this seat's Starships (§6.1), each fusion once. Absent when
- * there were none, and from every record written before the count.
+ * R3335001: Starship Pieces fused into its Starships (§6.1), each fusion once.
  */
 starshipPiecesFused?: number, 
 /**
- * R3335001: the Starships this seat launched (§6.3). Absent when there were none.
+ * R3335001: Starships it launched (§6.3).
  */
 starshipsLaunched?: number, 
 /**
- * R4672002: every Discover-like choice this seat's cards asked of it, in order: the cards it offered
- * and the ones picked. Absent when there were none, and from every record written before it.
+ * R4672002: each Discover-like choice its cards asked, in order: offered and picked.
  */
 picks?: Array<CardPick>, };

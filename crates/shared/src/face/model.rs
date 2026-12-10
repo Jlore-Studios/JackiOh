@@ -1,13 +1,12 @@
 //! What a card face shows, computed once from a catalog def and the live view (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md,
 //! Surface B). Pure but for the reader's language (R711000); nothing here is a rule (CLAUDE.md rule 7). A
-//! face with no `in_play` is the card as printed (SPEC §10.10); with `in_play`, as the view says it stands
-//! (R243): its cost, a hand Unit's gained stats (#89 Corpse Eater), `power.rs`'s words, `state.rs`'s states;
-//! a match-made def (a Fuse's, R77) prints its own. An Animated Field Spell or Trap that prints attack and
+//! face with no `in_play` is the card as printed (SPEC §10.10); with it, as the view says it stands (R243):
+//! its cost, a hand Unit's gained stats (#89 Corpse Eater), `power.rs`'s words, `state.rs`'s states; a
+//! match-made def (a Fuse's, R77) prints its own. An Animated Field Spell or Trap that prints attack and
 //! health prints the Unit's (B3.1 rule 1; R2280000: it may print none). A copier (Classic #57 Echo, B5 E14,
-//! R399, R511) prints the Spell text the view says it has (`InPlay.copies`). ME-CN, R1301, R711000: a
-//! Chinese card (`FaceSource.chinese`), or any when the reader reads Chinese, prints name and texts from the
-//! Chinese table (`chinese.rs`); a Radiant gold diff compares the Chinese faces (R1302). The English name
-//! and text ride along, never printed: art motif and glossary read them.
+//! R399, R511) prints the Spell text the view says it has. ME-CN, R1301, R711000: a Chinese card, or any when
+//! the reader reads Chinese, prints from `chinese.rs`; a Radiant gold diff compares the Chinese faces
+//! (R1302). The English name and text ride along, never printed: art motif and glossary read them.
 
 use indexmap::IndexMap;
 use jackioh_engine::config::TRIBAL_TAGS;
@@ -31,6 +30,7 @@ use super::fused::{
 };
 use super::glitch::{glitch_def, glitch_words};
 use super::glossary::{glossary_for, state_terms};
+use super::long::long_words;
 use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
 };
@@ -47,14 +47,14 @@ use super::types::{
 };
 use super::words::Words;
 
-/// The gem of a card nobody can name: no catalog, no live cost.
+/// The gem of a card nobody can name.
 const UNKNOWN_COST: &str = "?";
 
-/// A card with no def is drawn as a Unit.
+/// A card with no def is a Unit.
 const UNKNOWN_TYPE: CardType = CardType::Unit;
 
 /// R1382, R1162 (Meditative #87 Tatches the Totem): what the frame prints for a card with every tribal tag
-/// (R1424), in place of the five.
+/// (R1424).
 pub const ALL_TRIBES: &str = "All Tribes";
 /// R3337001: the card whose label names the Anomaly its art draws (Stinkyscape's Anomaly Found!).
 pub const ANOMALY_FOUND_ID: &str = "stinkyscape-t-anomaly-found";
@@ -65,7 +65,6 @@ pub struct Lookup<'a> {
 }
 
 impl Lookup<'_> {
-    /// The definition `id` names, Glitch's words corrupted as a lookup answers for it (`glitch.rs`).
     pub fn def(&self, id: &str) -> Option<CardDef> {
         let found = jackioh_engine::catalog::find_def(None, id).or_else(|| self.defs.get(id))?;
         Some(if is_glitch(id) {
@@ -97,18 +96,21 @@ pub fn face_model(words: Words, source: &FaceSource, lookup: &Lookup<'_>) -> Fac
 
 fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool) -> FaceModel {
     let given = source.def.clone().or_else(|| lookup.def(&source.def_id));
-    // R5049000: a fused definition's parts each print their own numbers, as their texts read them.
     let view_tuning = source.in_play.as_ref().and_then(|play| play.tuning.as_ref());
     let find = |id: &str| lookup.def(id);
-    let part_numbers = |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>| {
-        let live = LiveNumbers {
-            tuning: view_tuning,
-            radiant,
-            values,
+    // R1301: a Chinese face fills its parts' Chinese templates (`chinese_def`) as the English fills its own.
+    let part_numbers =
+        |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>, chinese: bool| {
+            let def = if chinese { chinese_def(&def) } else { def };
+            let live = LiveNumbers {
+                tuning: view_tuning,
+                radiant,
+                values,
+                chinese,
+            };
+            with_part_numbers(&def, &find, live).unwrap_or(def)
         };
-        with_part_numbers(&def, &find, live).unwrap_or(def)
-    };
-    // R5050000: a unit holding gear is printed as the card it was equipped into, its gear listed (`equipped`); a
+    // R5050000: a unit holding gear prints as the card it was equipped into, its gear listed (`equipped`); a
     // Starship lists its own pieces (R2249000).
     let starship_in_view = source
         .in_play
@@ -121,12 +123,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .and_then(|gear| find(&gear.host.def_id).map(|host| (gear, host)));
     let view_params = source.in_play.as_ref().and_then(|play| play.params.as_ref());
     let filled = with_view_params(
-        given.map(|def| part_numbers(def, source.radiant, view_params)),
+        given
+            .clone()
+            .map(|def| part_numbers(def, source.radiant, view_params, false)),
         view_params,
     );
     // R1301: a Chinese card's name and texts are the table's; all else stays the definition's.
-    let def: Option<CardDef> = match (&filled, chinese) {
-        (Some(filled), true) => Some(chinese_def(filled)),
+    let def: Option<CardDef> = match (given, chinese) {
+        (Some(given), true) => with_view_params(
+            Some(part_numbers(given, source.radiant, view_params, true)),
+            view_params,
+        ),
         // R3941002: a fused face prints its ingredients' keyword lines as one; a Chinese face keeps its lines.
         _ => filled.clone().map(with_merged_keyword_lines),
     };
@@ -141,8 +148,8 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let printed: Option<&CardFace> = def
         .as_ref()
         .map(|def| if radiant { &def.radiant } else { &def.base });
-    // B2.7: a face may carry its own type (Classic+ #22 Blood Moon's Radiant face is a Field Trap), and the
-    // card's type is its face's (§5.2); in play the view's word for it comes first.
+    // B2.7: a face may carry its own type (Classic+ #22 Blood Moon's Radiant face, §5.2); in play the view's
+    // wins.
     let view_type = if source.in_play.is_some() {
         source.type_
     } else {
@@ -160,15 +167,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         None => printed_text.clone(),
         Some(params) => text_of(def.as_ref(), radiant, Some(params)),
     };
-    // B5 E14, R511: a copier's own words are the copied Spell's text (in Chinese on a Chinese copier, R1301).
+    // B5 E14, R511: a copier's words are the copied Spell's text (Chinese on a Chinese copier, R1301).
     let copies = in_play.and_then(|play| play.copies.as_ref()).map(|copies| {
         let mut copies = copies.clone();
         // R5049000: a gained fused text (a Smoothie's Fruits, R4440006) fills as a fused card's own does.
-        let def = part_numbers(copies.def.clone(), copies.radiant, copies.params.as_ref());
+        let def = part_numbers(
+            copies.def.clone(),
+            copies.radiant,
+            copies.params.as_ref(),
+            chinese,
+        );
         copies.def = with_view_params(Some(def.clone()), copies.params.as_ref()).unwrap_or(def);
-        if chinese {
-            copies.def = chinese_def(&copies.def);
-        }
         copies
     });
     let live_text = match &copies {
@@ -188,9 +197,8 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         None => printed_text.clone(),
         Some(play) => text_in_play(words, def.as_ref(), radiant, &live_text, play, chinese),
     };
-    // R4747000: live keywords print in the one fixed line order (a stable sort, so repeats of a
-    // numbered keyword stay together in arrival order), index for index with their words; the
-    // gained line and the glossary kinds below are computed from this order too.
+    // R4747000: live keywords print in one fixed line order (a stable sort), index for index with their
+    // words; the gained line and the glossary kinds are computed from it too.
     let mut keywords: Vec<Keyword> = source
         .live
         .as_ref()
@@ -199,11 +207,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .or_else(|| printed.map(|face| face.keywords.clone()))
         .unwrap_or_default();
     keywords.sort_by_key(|keyword| keyword_line_rank(keyword.kind()));
-    // The values belong to the card's own words, its numbers as they stand included: a formula play does
-    // not print (Vanilla, "???", a rolled power) has no value to show.
+    // The values belong to the card's own words: a formula play does not print has no value to show.
     let prints_its_text = text.full == live_text.full;
-    // B3.4, R386: what Degrade and Upgrade changed; the keywords they added are marked as such, so the line
-    // of keywords gained since printing leaves them out.
+    // B3.4, R386: what Degrade and Upgrade changed; the keywords they added stay out of the gained line.
     let tuning = in_play.and_then(|play| {
         face_tuning(
             words,
@@ -217,7 +223,6 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .iter()
         .flat_map(|tuning| tuning.added.iter().map(keyword_key))
         .collect();
-    // R280, R1301: a Chinese card's preview labels are the table's, filled with the numbers its face is.
     let preview: &[PreviewValue] = in_play.and_then(|play| play.preview.as_deref()).unwrap_or(&[]);
     let values: Vec<PreviewValue> = match (&filled, chinese) {
         (Some(filled), true) => preview
@@ -287,7 +292,6 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .chain(def.iter().flat_map(|def| def.refs.clone().unwrap_or_default()))
         .collect();
     let ref_defs: Vec<CardDef> = refs.iter().filter_map(|id| lookup.def(id)).collect();
-    // The named cards: the text's names that point at a card other than this one (R279).
     let mention_defs: Vec<CardDef> = refs
         .iter()
         .filter(|id| **id != source.def_id)
@@ -349,7 +353,6 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             .collect(),
         term: super::glossary::entry("Equip"),
     });
-    // R3337001: an Anomaly Found! that holds a board (R2247000) draws that board's picture.
     let anomaly = in_play
         .and_then(|play| play.label.clone())
         .filter(|_| source.def_id == ANOMALY_FOUND_ID);
@@ -364,7 +367,6 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let evolved = in_play.is_some_and(|play| play.evolved == Some(true));
     let brittle = in_play.and_then(|play| play.brittle);
 
-    // The states the face draws, and the glossary entries they and the face name.
     let badges = state_badges(&BadgeFacts {
         words,
         radiant,
@@ -425,8 +427,8 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         })
     };
     let short = match form {
-        // R3941001: the words written for the face, filled as its whole text is: its numbers the view's (R386),
-        // and a Radiant face's marks what its base face's written words lack (R277).
+        // R3941001: the written words, filled as the whole text is: numbers the view's (R386), a Radiant
+        // face's marks what its base face's written words lack (R277).
         Some(ShortForm::Written { .. }) => def.as_ref().map(|def| {
             text_of(
                 Some(&written_def(def, &source.def_id, chinese)),
@@ -441,16 +443,26 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         }),
     };
 
-    // The collection's text beside a face that prints something else is marked as its face is, with no
-    // values and no moved numbers (R277, R279).
+    // R5693000: a collection face's long description, filled from its declared numbers (R386), a Radiant face
+    // marking what its base face's lacks (R277).
+    let long = if in_play.is_none() && prints_the_catalog_text(filled.as_ref(), radiant) {
+        filled
+            .as_ref()
+            .and_then(|def| long_def(def, &source.def_id, chinese))
+            .map(|def| text_of(Some(&def), radiant, None))
+    } else {
+        None
+    };
+
+    // The collection's text beside a face that prints something else: no values, no moved numbers (R277,
+    // R279).
     let printed_dressing = Dressing {
         refs: &ref_defs,
         chinese,
         values: &[],
     };
-    // R3045000: a Starship keeps the hull's name whatever was fused into it (the engine joins the names): the name it
-    // launched under, else the Dormant Starship's. The view says a unit is a Starship; a fused definition says so
-    // too where no view does (a card the log or the graveyard names).
+    // R3045000: a Starship keeps the hull's name whatever was fused into it: the name it launched under, else
+    // the Dormant Starship's. A fused definition says a unit is a Starship where no view does.
     let holds_hull = in_play.is_some_and(|play| play.starship.is_some())
         || source.def.as_ref().is_some_and(holds_dormant_starship);
     let hull = holds_hull.then(|| hull_name(chinese));
@@ -522,7 +534,6 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         type_.as_str().to_string()
     };
     let frame = frame_tags(&tags);
-    // R5375000: a crowded row prints each tag short; a Chinese face's words are short already.
     let short_tags = !chinese && frame.len() >= TAG_SHORT_FROM_CHIPS;
     let tag_chips: Vec<TagChip> = frame
         .into_iter()
@@ -575,6 +586,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         ascent,
         clamp: form == Some(ShortForm::Clamp),
         has_short_form: form.is_some(),
+        long: long.as_ref().map(|text| rich(text, &printed_dressing, words)),
         quest_box,
         refs,
         mentions,
@@ -608,6 +620,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         created,
         created_by: in_play.and_then(|play| play.created_by.clone()),
         loc: def.as_ref().and_then(|def| def.loc),
+        complexity: def
+            .as_ref()
+            .and_then(|def| jackioh_engine::complexity_of(&def.id)),
         credits_line: credits.map_or_else(String::new, |credits| {
             words.say_with(
                 "Credits: {min}–{max}",
@@ -638,7 +653,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
 }
 
 /// #2437, R2179001: a card's Temporary X, the largest of its Temporary entries (a plain one counts
-/// `TEMPORARY_LAST_COUNT`); `None` with none.
+/// `TEMPORARY_LAST_COUNT`).
 fn temporary_left(keywords: &[Keyword]) -> Option<i32> {
     keywords
         .iter()
@@ -647,7 +662,6 @@ fn temporary_left(keywords: &[Keyword]) -> Option<i32> {
         .max()
 }
 
-/// R243: a hand card's stats are its face plus what it gained in hand, with nothing on the field's layers.
 fn hand_live(stats: Option<super::types::HandStats>, printed: Option<&CardFace>) -> Option<LiveStats> {
     stats.map(|stats| LiveStats {
         attack: stats.attack,
@@ -657,8 +671,8 @@ fn hand_live(stats: Option<super::types::HandStats>, printed: Option<&CardFace>)
     })
 }
 
-/// B3.4: a fused definition (R77, R102) carries no `params`, though its text writes its ingredients' `{key}`s:
-/// in play the view's values fill them and count as printed, so none is marked as moved.
+/// B3.4: a fused definition (R77, R102) carries no `params` though its text writes `{key}`s:
+/// in play the view's values fill them and count as printed.
 fn with_view_params(def: Option<CardDef>, values: Option<&IndexMap<String, i32>>) -> Option<CardDef> {
     let mut def = def?;
     let Some(values) = values else { return Some(def) };
@@ -686,10 +700,9 @@ fn with_view_params(def: Option<CardDef>, values: Option<&IndexMap<String, i32>>
     Some(def)
 }
 
-/// R2521009: a Resource's sale prices as its definition prints them (`CardDef.resource`, R1840000), worked out
-/// by nothing (CLAUDE.md rule 7). R5524000: a face that pays Credits as a Resource does though it is none
-/// (`paysCredits`, S #89 Spice) prints the engine's range for it (`resources::hand_sale_price`). `None` for
-/// any other card.
+/// R2521009: a Resource's sale prices as its definition prints them (`CardDef.resource`, R1840000), worked
+/// out by nothing (CLAUDE.md rule 7). R5524000: a face that pays Credits though no Resource (`paysCredits`,
+/// S #89 Spice) prints the engine's range (`resources::hand_sale_price`).
 fn credits_of(def: Option<&CardDef>, radiant: bool) -> Option<FaceCredits> {
     let def = def?;
     let price = match def.resource.as_ref() {
@@ -704,8 +717,8 @@ fn credits_of(def: Option<&CardDef>, radiant: bool) -> Option<FaceCredits> {
     })
 }
 
-/// The keywords a card has now that its printed face does not, each once, in order. Lucky X stacks: it is
-/// gained when its sum differs from the printed one, as one entry at the sum (R1438).
+/// The keywords a card has now that its printed face does not, each once, in order. Lucky X is gained when
+/// its sum differs from the printed one, as one entry at the sum (R1438).
 fn gained_keywords(live: &[Keyword], printed: &[Keyword]) -> Vec<Keyword> {
     let printed_keys: Vec<String> = printed.iter().map(keyword_key).collect();
     let luck = luck_of(live);
@@ -730,7 +743,6 @@ fn gained_keywords(live: &[Keyword], printed: &[Keyword]) -> Vec<Keyword> {
     gained
 }
 
-/// Lucky X's sum over a list of keywords (§6.1: Lucky stacks).
 fn luck_of(keywords: &[Keyword]) -> i32 {
     keywords
         .iter()
@@ -755,7 +767,6 @@ fn grew_of(def: Option<&CardDef>, source: &FaceSource) -> Option<Grew> {
     })
 }
 
-/// What the rules box prints in play (`power.rs`): a #98 Heroic Power prints the power it rolled.
 fn text_in_play(
     words: Words,
     def: Option<&CardDef>,
@@ -765,7 +776,7 @@ fn text_in_play(
     chinese: bool,
 ) -> Text {
     // R711000: a face drawn in Chinese for a reader of Chinese says it in the reader's words; the English
-    // face (`english_text`, what the glossary's terms are found in) keeps the English.
+    // face (`english_text`, for the glossary) keeps the English.
     let reader = chinese && words.is_zh_cn();
     if in_play.vanilla == Some(true) {
         return Text::plain(&if reader {
@@ -784,7 +795,6 @@ fn text_in_play(
     if let Some(label) = &in_play.label {
         return Text::plain(label);
     }
-    // R2249000: a Starship prints no text; its face lists the pieces fused into it instead.
     if in_play.starship.is_some() {
         return Text::plain("");
     }
@@ -792,13 +802,11 @@ fn text_in_play(
         && def.id == HEROIC_POWER_ID
     {
         let face = if radiant { &def.radiant } else { &def.base };
-        // B3.4: Steady Shot's {shot} is the card's number as it stands (the view's), else as printed.
         let values = in_play
             .params
             .clone()
             .unwrap_or_else(|| printed_values(def, radiant));
-        // R4747000: the power text reads the printed def's unsorted keywords, so it sorts them
-        // into the line order before joining.
+        // R4747000: the power text reads the printed def's unsorted keywords, so it sorts them first.
         let kinds = |list: &[Keyword]| -> String {
             let mut ordered: Vec<&Keyword> = list.iter().collect();
             ordered.sort_by_key(|keyword| keyword_line_rank(keyword.kind()));
@@ -818,7 +826,6 @@ fn text_in_play(
         };
         let translate = reader.then_some(words);
         if let Some(power_words) = power_text(power, radiant, &kinds(&face.keywords), &values, translate) {
-            // R277: a Radiant power is marked against the same power's base words.
             let base_words = if radiant {
                 power_text(
                     power,
@@ -845,8 +852,7 @@ fn text_in_play(
 }
 
 /// R3941001: whether `def` prints the build's own catalog text on the face, the text its written words were
-/// written for. An older face (a shipped patch's on the Patch notes page, a replay folded under an older
-/// catalog) takes the form the words replaced: it clamps.
+/// written for. An older face (a shipped patch's, a replay under an older catalog) clamps.
 fn prints_the_catalog_text(def: Option<&CardDef>, radiant: bool) -> bool {
     let Some(def) = def else { return false };
     jackioh_engine::catalog::find_def(None, &def.id).is_some_and(|current| {
@@ -858,8 +864,7 @@ fn prints_the_catalog_text(def: Option<&CardDef>, radiant: bool) -> bool {
     })
 }
 
-/// R3941001: `def` printing each face's written words (`short.rs`) where it has them, and its whole text where
-/// not, so a written face fills and marks as a face does.
+/// R3941001: `def` printing each face's written words (`short.rs`) where it has them, else its whole text.
 fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
     let mut written = def.clone();
     if let Some(words) = written_words(def_id, false, chinese) {
@@ -871,8 +876,19 @@ fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
     written
 }
 
+/// R5693000: `def` printing its long descriptions (`long.rs`) as its faces' texts; `None` for a card without one
+/// in the reader's language.
+fn long_def(def: &CardDef, def_id: &str, chinese: bool) -> Option<CardDef> {
+    let base = long_words(def_id, false, chinese)?;
+    let radiant = long_words(def_id, true, chinese)?;
+    let mut long = def.clone();
+    long.base.text = base.to_string();
+    long.radiant.text = radiant.to_string();
+    Some(long)
+}
+
 /// A face's text with its `{key}` numbers filled in (B3.4 rule 5): printed values, or `values` in play. A
-/// Radiant face marks what the base text lacks (R277); a fused one's lines against its ingredients' (`diff.rs`).
+/// Radiant face marks what the base text lacks (R277); a fused one's lines, its ingredients' (`diff.rs`).
 fn text_of(def: Option<&CardDef>, radiant: bool, values: Option<&IndexMap<String, i32>>) -> Text {
     let Some(def) = def else { return Text::default() };
     let (full, tuned) = filled_text(def, radiant, values);
@@ -915,14 +931,13 @@ fn cost_of(
     };
     match def.cost {
         CardCost::X => match fixed_x {
-            // R1848003: an X card whose X is set costs that X, and the gem prints it.
+            // R1848003: an X card whose X is set costs that X.
             Some(x) => FaceCost {
                 text: x.to_string(),
                 value: live.unwrap_or_else(|| x.to_string()),
                 tone: CostTone::Base,
                 alt: None,
             },
-            // An X card costs exactly X (R65): the gem says X, and `data-cost` carries whatever the view says.
             None => FaceCost {
                 text: "X".to_string(),
                 value: live.unwrap_or_else(|| "X".to_string()),
@@ -940,11 +955,10 @@ fn cost_of(
             }
         }
         // "A embiggen B": with no live number, or the live number at A, the gem shows A with B (the view's
-        // `embiggenCost` where it has one, R1181003) beside it. Otherwise it shows the view's number, and
-        // beside it the view's `embiggenCost` where it has one (R5109001: the badge is the Embiggened
-        // version's realized price, which moves with every discount as the engine's number does), else
-        // nothing: the client never works out a discounted embiggen price (CLAUDE.md rule 7). A card whose
-        // live cost is B was paid B, its printed price, so the tone is base.
+        // `embiggenCost` where it has one, R1181003) beside it. Otherwise it shows the view's number and
+        // beside it the view's `embiggenCost` where it has one (R5109001: the Embiggened version's realized
+        // price), else nothing: the client never works out a discounted embiggen price (CLAUDE.md rule 7). A
+        // card whose live cost is B was paid B, its printed price, so the tone is base.
         CardCost::Embiggen { base, embiggen } => match live_cost {
             None => FaceCost {
                 text: base.to_string(),
@@ -973,7 +987,6 @@ fn cost_of(
 }
 
 impl FaceCost {
-    /// Glitch's gem shows glyphs, never a number; `data-cost` still carries the view's.
     fn with_base(self) -> FaceCost {
         FaceCost {
             tone: CostTone::Base,
@@ -999,7 +1012,6 @@ fn stats_of(
     grew: Option<Grew>,
 ) -> Option<FaceStats> {
     if let Some(live) = live {
-        // A unit nobody can name has no printed face to compare against, so nothing is colored.
         if !known {
             return Some(FaceStats {
                 attack: live.attack,
@@ -1024,7 +1036,7 @@ fn stats_of(
         });
     }
     // B3.1 rule 1: an Animated Field Spell or Trap that prints stats prints those of the Unit it becomes
-    // (R2280000: it may print none); no other card that is not a Unit prints any.
+    // (R2280000: it may print none); no other non-Unit prints any.
     let (attack, health) = (
         printed.and_then(|face| face.attack)?,
         printed.and_then(|face| face.health)?,
@@ -1042,7 +1054,6 @@ fn stats_of(
     })
 }
 
-/// B3.1: an Animated face (either kind) may print a Unit's attack and health (R2280000).
 fn prints_unit_stats(printed: Option<&CardFace>) -> bool {
     printed.is_some_and(|face| {
         face.keywords
@@ -1051,7 +1062,6 @@ fn prints_unit_stats(printed: Option<&CardFace>) -> bool {
     })
 }
 
-/// A tag the frame prints: one of the card's, or "All Tribes" in place of every tribal tag.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FrameTag {
     AllTribes,
@@ -1068,7 +1078,7 @@ impl FrameTag {
 }
 
 /// #5375, R5375000: what a tag's chip prints on a frame of `TAG_SHORT_FROM_CHIPS` chips or more, at most
-/// `TAG_SHORT_MAX_CHARS` characters and no two alike. "All Tribes" (R1382) has none: it already stands for five.
+/// `TAG_SHORT_MAX_CHARS` characters and no two alike. "All Tribes" (R1382) has none.
 pub fn tag_short(tag: Tag) -> &'static str {
     match tag {
         Tag::Human => "Hmn",
@@ -1123,13 +1133,13 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::RobloxTool => "Tool",
         Tag::Golem => "Glm",
         Tag::Losecon => "Lose",
-        // Never a chip (R1177001).
+        Tag::Miner => "Minr",
         Tag::Token => "Tkn",
     }
 }
 
 /// The tags the frame prints, `ALL_TRIBES` in place of every tribal tag. The Token tag is never a chip
-/// (R1177001): a token's type line says it ("Token Unit"), where no crowded tag row can cut it.
+/// (R1177001): a token's type line says it ("Token Unit").
 pub fn frame_tags(tags: &[Tag]) -> Vec<FrameTag> {
     let printed: Vec<Tag> = tags.iter().copied().filter(|tag| *tag != Tag::Token).collect();
     if !TRIBAL_TAGS.iter().all(|tribe| printed.contains(tribe)) {
@@ -1159,8 +1169,7 @@ mod tests {
             .clone()
     }
 
-    /// #2437, R2179001: a card's Temporary count is the largest of its Temporary entries, a plain one counting
-    /// `TEMPORARY_LAST_COUNT`; a card with none has none.
+    /// #2437, R2179001: a card's Temporary count is the largest of its Temporary entries.
     #[test]
     fn r2179001_a_temporary_count_is_the_largest_entry() {
         assert_eq!(temporary_left(&[Keyword::Taunt]), None);
@@ -1170,7 +1179,6 @@ mod tests {
         assert_eq!(temporary_left(&[plain]), Some(TEMPORARY_LAST_COUNT));
     }
 
-    /// R243: a hand card's stats are what the view says, its keywords its printed face's.
     #[test]
     fn r243_a_hand_cards_stats_are_the_views_and_its_keywords_its_faces() {
         let face = catalog("core-020").base;
@@ -1180,7 +1188,6 @@ mod tests {
         assert!(hand_live(None, Some(&face)).is_none());
     }
 
-    /// R2521009: a Resource's sale prices are its definition's, on the face it is played on.
     #[test]
     fn r2521009_a_resources_sale_prices_are_its_definitions() {
         let reknite = catalog("stinkyscape-t-reknite");
@@ -1190,9 +1197,8 @@ mod tests {
         assert!(credits_of(Some(&catalog("core-020")), false).is_none());
     }
 
-    /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in,
-    /// 7–21 on its base face and 14–42 on its Radiant face (R5524001), in the `Credits: min–max` line a
-    /// Resource prints.
+    /// R5524000: Spice, no Resource but `paysCredits`, prints the range its play or discard draws in, 7–21 on
+    /// its base face and 14–42 on its Radiant face (R5524001).
     #[test]
     fn r5524000_r5524001_spice_prints_its_credits_like_a_resource() {
         use jackioh_engine::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE};
@@ -1219,8 +1225,8 @@ mod tests {
         assert_eq!((radiant.sell_min, radiant.sell_max), (14, 42));
     }
 
-    /// R1438: a keyword is gained once, however often the card has it, and only where the printed face lacks it;
-    /// Lucky is gained at its sum only where the sum differs from the printed one.
+    /// R1438: a keyword is gained once, only where the printed face lacks it; Lucky at its sum where that
+    /// differs from the printed one.
     #[test]
     fn r1438_a_keyword_is_gained_once_and_lucky_at_its_sum() {
         assert_eq!(
@@ -1242,8 +1248,8 @@ mod tests {
         );
     }
 
-    /// R275: a Radiant face as printed grows where its stats pass the base face's, and not where they only match;
-    /// a face in play (on the field or in a hand) is the view's, so none grows.
+    /// R275: a Radiant face as printed grows where its stats pass the base face's, not where they match; a
+    /// face in play is the view's, so none grows.
     #[test]
     fn r275_a_radiant_face_grows_only_past_the_base_faces_stats() {
         let mut def = catalog("core-020");
@@ -1282,8 +1288,8 @@ mod tests {
         assert!(grew_of(Some(&def), &FaceSource::default()).is_none());
     }
 
-    /// R711000: a card whose text is gone says so in English to a reader of Chinese unless the card is drawn in
-    /// Chinese, and in Chinese when it is.
+    /// R711000: a card whose text is gone says so in English to a reader of Chinese unless the card is drawn
+    /// in Chinese.
     #[test]
     fn r711000_a_vanilla_text_is_in_chinese_only_on_a_chinese_card_for_a_chinese_reader() {
         let zh = Words::new(Locale::ZhCn);
@@ -1316,8 +1322,8 @@ mod tests {
         assert_eq!(cost_tone(None, 3), CostTone::Base);
     }
 
-    /// R1181003, CLAUDE.md rule 7: "A embiggen B" shows A with B beside it at its base price, and otherwise the view's
-    /// number alone: base at B, its printed embiggen price, and read against A elsewhere.
+    /// R1181003, CLAUDE.md rule 7: "A embiggen B" shows A with B beside it at its base price, else the view's
+    /// number alone.
     #[test]
     fn r1181003_an_embiggen_cost_shows_its_second_price_only_at_its_first() {
         let mut def = catalog("core-046");
@@ -1334,9 +1340,8 @@ mod tests {
         assert_eq!(at(Some(4)), ("4".to_string(), None, CostTone::Up));
     }
 
-    /// R5109001, CLAUDE.md rule 7: the badge is the view's `embiggenCost`, the Embiggened version's realized
-    /// price, wherever the view gives one: under a discount the gem shows the view's normal price and the
-    /// badge the view's Embiggened one, each as the engine priced it; with none the badge is not shown.
+    /// R5109001, CLAUDE.md rule 7: the badge is the view's `embiggenCost`, wherever the view gives one; under
+    /// a discount the gem shows the view's normal price and the badge its Embiggened one.
     #[test]
     fn r5109001_under_a_discount_the_badge_is_the_views_embiggen_cost() {
         let mut def = catalog("core-046");
@@ -1357,7 +1362,6 @@ mod tests {
         assert_eq!(at(Some(1), None), ("1".to_string(), None, CostTone::Down));
     }
 
-    /// Issue #170: Glitch's gem is plain, whatever its cost would say.
     #[test]
     fn glitchs_cost_is_always_base_and_alone() {
         let cost = FaceCost {
@@ -1370,7 +1374,6 @@ mod tests {
         assert_eq!((cost.tone, cost.alt), (CostTone::Base, None));
     }
 
-    /// R386: a stat above its printed value is buffed, below it reduced, at it (or with none printed) base.
     #[test]
     fn r386_a_stat_tone_reads_against_the_printed_value() {
         assert_eq!(stat_tone(4, Some(3)), StatTone::Buffed);
@@ -1379,8 +1382,8 @@ mod tests {
         assert_eq!(stat_tone(3, None), StatTone::Base);
     }
 
-    /// R243, B3.1: a known unit's stats are toned against its printed face, its health damaged below its max; a
-    /// card that is no Unit prints stats only where its face is Animated.
+    /// R243, B3.1: a known unit's stats are toned against its printed face; a non-Unit prints stats only
+    /// where its face is Animated.
     #[test]
     fn r243_a_known_units_stats_are_toned_and_only_an_animated_face_off_type_prints_them() {
         let mut face = catalog("core-020").base;
@@ -1408,8 +1411,7 @@ mod tests {
         assert!(stats_of(CardType::FieldSpell, true, Some(&face), None, None).is_some());
     }
 
-    /// R1177001: the frame prints a card's tags, never the Token tag, and "All Tribes" in place of every tribal tag
-    /// where it has them all.
+    /// R1177001: the frame prints a card's tags, never the Token tag, and "All Tribes" for every tribal tag.
     #[test]
     fn r1177001_the_frame_prints_all_tribes_for_every_tribe_and_never_token() {
         assert_eq!(
@@ -1429,7 +1431,6 @@ mod tests {
         assert_eq!(FrameTag::Tag(Tag::Fruit).name(), "Fruit");
     }
 
-    /// The tag chips the face of Core #2 prints with `tags`, as (what it prints, its whole word).
     fn chips_with(tags: &[Tag], locale: Locale) -> Vec<(String, String)> {
         let mut def = catalog("core-002");
         def.tags = tags.to_vec();
@@ -1446,8 +1447,8 @@ mod tests {
             .collect()
     }
 
-    /// #5375, R5375000: a frame of two tag chips or more prints each short, its whole word kept beside it; one
-    /// chip prints whole, "All Tribes" never shortens and a Chinese face keeps its words.
+    /// #5375, R5375000: a frame of two tag chips or more prints each short, its whole word kept; one chip
+    /// prints whole, "All Tribes" never shortens and a Chinese face keeps its words.
     #[test]
     fn r5375000_a_crowded_tag_row_prints_short_forms() {
         let own = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
@@ -1476,7 +1477,6 @@ mod tests {
             ),
             own(&[("Mind", "Mindustrial"), ("α", "Automa-α"), ("δ", "Automa-δ")])
         );
-        // The Token tag is no chip, so a token's one other tag still prints whole.
         assert_eq!(
             chips_with(&[Tag::Ai, Tag::Token], Locale::En),
             own(&[("AI", "AI")])
@@ -1499,8 +1499,7 @@ mod tests {
         );
     }
 
-    /// #5375, R5375000: every tag's short form runs to `TAG_SHORT_MAX_CHARS` characters at most and no two are
-    /// alike, so the most chips a card prints fit its row and each still says which tag it is.
+    /// #5375, R5375000: every tag's short form runs to `TAG_SHORT_MAX_CHARS` chars at most, none alike.
     #[test]
     fn r5375000_every_short_form_is_short_and_its_own() {
         let mut seen: Vec<&str> = Vec::new();

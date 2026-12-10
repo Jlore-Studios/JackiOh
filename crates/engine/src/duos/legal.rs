@@ -1,9 +1,6 @@
-//! What each Duos seat may send (#936 B2, B4, B6, B9, B10, B19) and why the reducer refuses the rest.
-//! `duos_legal_actions` and `duos_reduce` ask the same functions, so a greyed-out button and a
-//! refusal cannot disagree (§9.3). A seat's duel actions are its duel's own `legal_actions` filtered by
-//! the round: a prompt's answer and its mulligan always (B2, B6); a main-phase action only as its duel's
-//! round seat before it ends (B4); never a draw offer, the duel's concede or the setting R82 reads (B9,
-//! B10). The wrapper applies R82 itself (§13.3).
+//! What a Duos seat may send (#936 B2, B4, B6, B9, B10, B19), sharing checks with `duos_reduce` (§9.3): its
+//! duel's `legal_actions`, answers and mulligans always (B2, B6), main-phase actions as unended round seat
+//! (B4), never a draw offer, the duel's concede or R82's setting (B9, B10); the wrapper applies R82 (§13.3).
 
 use std::ops::ControlFlow;
 
@@ -15,7 +12,7 @@ use crate::zones::OffFieldZone;
 
 use super::state::DuosState;
 
-/// R82's "nothing left but ending the turn" (B9); R82 never counts an emote as something to do.
+/// R82's "nothing left but ending the turn" (B9); R82 counts no emote.
 const NOTHING_LEFT: &[ActionType] = &[
     ActionType::EndTurn,
     ActionType::Concede,
@@ -24,8 +21,7 @@ const NOTHING_LEFT: &[ActionType] = &[
     ActionType::Emote,
 ];
 
-/// Every action `seat` may send now, in order: its duel actions, its passes (hand order), then concede
-/// unless its own offer stands (B11).
+/// What `seat` may send: duel actions, passes, then concede unless its offer stands (B11).
 pub fn duos_legal_actions(state: &DuosState, seat: DuosSeat) -> Vec<DuosActionBody> {
     if state.result.is_some() {
         return Vec::new();
@@ -51,7 +47,7 @@ pub fn duos_legal_actions(state: &DuosState, seat: DuosSeat) -> Vec<DuosActionBo
     out
 }
 
-/// The seats whose legal actions hold more than concede, in seat order: who the game waits on.
+/// The seats with more than concede to do.
 pub fn duos_seats_to_act(state: &DuosState) -> Vec<DuosSeat> {
     DUOS_SEATS
         .into_iter()
@@ -63,12 +59,12 @@ pub fn duos_seats_to_act(state: &DuosState) -> Vec<DuosSeat> {
         .collect()
 }
 
-/// Whether Duos offers `seat` this duel action; the R79 clock actions are the server's to send.
+/// Whether Duos offers `seat` this action; R79's clocks are the server's.
 fn offered(state: &DuosState, seat: DuosSeat, body: &ActionBody) -> bool {
     body.action_type() != ActionType::CeilingReached && why_duel_refused(state, seat, body).is_ok()
 }
 
-/// Why Duos refuses `body` from `seat` before the duel's own `reduce` judges it.
+/// Why Duos refuses `body` before the duel's `reduce`.
 pub(super) fn why_duel_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -82,19 +78,19 @@ pub(super) fn why_duel_refused(
         ActionType::OfferDraw | ActionType::AnswerDraw => {
             Err(EngineError::new("draw offers are not part of Duos"))
         }
-        // B9: the wrapper ends a round seat's turn when nothing is left, so the duel's setting stays off.
+        // B9: the wrapper ends round turns; the duel's setting stays off.
         ActionType::SetAutoEndTurn => Err(EngineError::new(
             "in Duos the round ends a turn with nothing left to do",
         )),
-        // B37, B38: the clocks act through the seats' actions; a team never loses to a disconnect.
+        // B37, B38: clocks act via seats; no team loses to a disconnect.
         ActionType::Timeout | ActionType::DisconnectExpired => Err(EngineError::new(
             "in Duos the clocks act through the seats' own actions",
         )),
-        // R79's wall-clock ceiling is the server's to send; the duel's draw ends the game (`ceiling`).
+        // R79's ceiling is the server's; the duel's draw ends the game.
         ActionType::CeilingReached => Ok(()),
-        // B2, B6: a mulligan and a prompt's answer are the duel's to judge, at any time.
+        // B2, B6: the duel judges these.
         ActionType::Mulligan | ActionType::Answer => Ok(()),
-        // B5: End turn only marks the seat ended, so what the duel would check is checked here.
+        // B5: End turn only marks the seat, so the duel's checks run here.
         ActionType::EndTurn => {
             may_take_turn_actions(state, seat)?;
             may_act_in_main_phase(state, seat)
@@ -103,7 +99,7 @@ pub(super) fn why_duel_refused(
     }
 }
 
-/// B2, B4, B6: a main-phase action needs the round begun and `seat` its duel's round seat, not ended.
+/// B2, B4, B6: main-phase actions need the round begun and `seat` its unended round seat.
 fn may_take_turn_actions(state: &DuosState, seat: DuosSeat) -> Result<(), EngineError> {
     if state.result.is_some() {
         return Err(EngineError::new("the game is over"));
@@ -125,7 +121,7 @@ fn may_take_turn_actions(state: &DuosState, seat: DuosSeat) -> Result<(), Engine
     Ok(())
 }
 
-/// What the duel's own reducer would check of the actions Duos handles itself (End turn, a pass).
+/// The duel reducer's checks for End turn and passes.
 fn may_act_in_main_phase(state: &DuosState, seat: DuosSeat) -> Result<(), EngineError> {
     let game = &state.duels[seat.duel()];
     if game.result.is_some() {
@@ -140,8 +136,8 @@ fn may_act_in_main_phase(state: &DuosState, seat: DuosSeat) -> Result<(), Engine
     Ok(())
 }
 
-/// B19: a pass needs a round seat in its main phase, holding the card, with its team's pass cost in
-/// mana, under its team's pass cap this round, and a teammate's hand below its cap.
+/// B19: a pass needs a main-phase round seat holding the card, the pass cost, pass cap room and teammate hand
+/// room.
 pub(super) fn why_pass_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -178,8 +174,7 @@ pub(super) fn why_pass_refused(
     Ok(())
 }
 
-/// B9, R82: whether the wrapper ends `duel`'s round seat now, its duel offering it only `NOTHING_LEFT`;
-/// a card it could still pass keeps it in the round (§13.3).
+/// B9, R82: whether the wrapper ends `duel`'s round seat (only `NOTHING_LEFT`, no pass, §13.3).
 pub(super) fn auto_end_due(state: &DuosState, duel: usize) -> bool {
     if state.result.is_some() || state.round == 0 || state.ended[duel] {
         return false;
@@ -196,7 +191,7 @@ pub(super) fn auto_end_due(state: &DuosState, duel: usize) -> bool {
     if may_pass {
         return false;
     }
-    // As the 1v1 `auto_end_due` asks it: the walk stops at the first action that is something to do.
+    // As the 1v1 `auto_end_due`: stop at the first thing to do.
     let walk = each_legal_action(game, seat.player(), &mut |action| {
         if NOTHING_LEFT.contains(&action.action_type()) {
             ControlFlow::Continue(())

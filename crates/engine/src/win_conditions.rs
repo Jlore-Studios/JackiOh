@@ -1,9 +1,8 @@
-//! Alternative win conditions (SPEC §2.5, ME-WIN, R848–R850) and the state check's game-end point; also
-//! the vote tally that removes a player (#1843, R1843000, R1843001) and fleeing (R1843002).
+//! Alternative win conditions (SPEC §2.5, ME-WIN, R848–R850), vote removal (#1843, R1843000, R1843001)
+//! and fleeing (R1843002), at the state check's game-end point.
 //!
-//! The check runs where `hero_check` does once the board has settled (Meditative #8's Ascent 10, #20's
-//! chosen conditions): a hero at 0 loses first, a full vote tally then removes its player, a held win
-//! then wins, and two winners draw. A fleer who also holds another win wins by it.
+//! After `hero_check`, once the board settles (Meditative #8, #20): a hero at 0 loses, then a full
+//! tally removes, then a held win wins; two winners draw. A fleer holding another win wins by it.
 
 use crate::config::VOTE_TALLY_SIZE;
 use crate::game_over::end_game;
@@ -32,8 +31,7 @@ pub fn condition_met(
     }
 }
 
-/// R849: the board condition's two totals, attack and current health over acting Units (dormant cards
-/// excluded, R13), read through the §10.4 layers.
+/// R849: acting Units' total attack and current health (no dormant ones, R13), via §10.4 layers.
 pub fn board_totals(state: &GameState, player: PlayerId) -> (i32, i32) {
     let mut attack = 0;
     let mut health = 0;
@@ -45,8 +43,7 @@ pub fn board_totals(state: &GameState, player: PlayerId) -> (i32, i32) {
     (attack, health)
 }
 
-/// What a held win is, in the order a player's own claims are read (R1843002): an effect's win, then
-/// a met alternative condition, then a flight.
+/// A held win, in claim order (R1843002): effect, alternative condition, flight.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Claim {
     WonByEffect,
@@ -56,8 +53,7 @@ enum Claim {
 
 fn claim_of(state: &GameState, player: PlayerId) -> Option<Claim> {
     let claim = own_claim_of(state, player)?;
-    // R2201000: against a seat that cannot lose, no claim ends the game as its loss. A win by effect
-    // or a held win is not read; a flight that would leave it a loss leaves it a draw (R1843004).
+    // R2201000: no claim ends the game as an undefeatable seat's loss; a flight makes it a draw (R1843004).
     if crate::state::can_lose(state, opponent_of(player)) {
         return Some(claim);
     }
@@ -82,7 +78,7 @@ fn own_claim_of(state: &GameState, player: PlayerId) -> Option<Claim> {
     side.fled.map(Claim::Fled)
 }
 
-/// R848: a held condition's badge caption, with its progress toward the threshold.
+/// R848: a held condition's badge, with its progress.
 pub fn alt_win_label(
     state: &GameState,
     player: PlayerId,
@@ -107,10 +103,8 @@ pub fn alt_win_label(
     }
 }
 
-/// R850: the state check's game-end point, after the hero check. R1843001: the vote tallies first
-/// (`vote_check`), since a removal is a loss and a loss is read before any held win. Two holders draw,
-/// `Fled` when both fled and claim nothing else (R1843002), else `AltWin`; a flight is announced by
-/// `fled` before the `gameOver`.
+/// R850: the game-end point, after the hero check; tallies first (R1843001), as a removal is a loss
+/// and losses precede held wins. Two holders draw: `Fled` if both only fled (R1843002), else `AltWin`.
 pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
     if vote_check(sink) {
         return true;
@@ -162,7 +156,7 @@ pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
     }
 }
 
-/// R1843000: whether `player`'s tally this turn is full, so the game-end point removes them.
+/// R1843000: whether `player`'s tally is full this turn.
 pub fn voted_out(state: &GameState, player: PlayerId) -> bool {
     state.players[player]
         .votes
@@ -170,9 +164,8 @@ pub fn voted_out(state: &GameState, player: PlayerId) -> bool {
         .is_some_and(|tally| tally.turn == state.turn && tally.ballots.len() as i32 >= VOTE_TALLY_SIZE)
 }
 
-/// R1843000: one vote to remove `player`, by `ballot`'s card (`effects::vote_out`). A tally kept for
-/// an earlier turn starts again, and a card whose definition already voted against them this turn adds
-/// and announces nothing.
+/// R1843000: a vote to remove `player` (`effects::vote_out`); a stale turn's tally restarts, and a
+/// definition that voted this turn adds nothing.
 pub fn cast_vote(sink: &mut EngineSink<'_>, player: PlayerId, ballot: Ballot) {
     if sink.state.result.is_some() {
         return;
@@ -202,13 +195,12 @@ pub fn cast_vote(sink: &mut EngineSink<'_>, player: PlayerId, ballot: Ballot) {
     });
 }
 
-/// R1843000, R1843001: the vote tallies at the game-end point: a player whose tally is full is removed,
-/// the other player's win, or a draw when both tallies are full.
+/// R1843000, R1843001: a full tally removes its player, the other's win; both full, a draw.
 fn vote_check(sink: &mut EngineSink<'_>) -> bool {
     let out: Vec<PlayerId> = PLAYER_IDS
         .into_iter()
         .filter(|player| voted_out(sink.state, *player))
-        // R2201000: a seat that cannot lose is never removed.
+        // R2201000: never a seat that cannot lose.
         .filter(|player| crate::state::can_lose(sink.state, *player))
         .collect();
     if out.is_empty() {

@@ -1,19 +1,11 @@
-//! S #139 Wormhole (SPEC §8.10 row 139; R448, R1850004, R1875007): (2) Trap, Rare, of the
-//! Stinkyscape set.
-//!   Base:    "Reveals when your opponent plays a Spell aimed only at their hero or permanents they
-//!            control: Counter it and cast it for yourself, aimed only at your hero or permanents you
-//!            control."
-//!   Radiant: the same, "Counter it, make it Radiant and cast it for yourself, …".
-//! Engine: set face-down, it answers in §10.5 step 3a's announce window an opponent's Spell whose chosen
-//! targets, one at least, are all that player's own hero or cards they control on the field
-//! (`query::beneficial_on_own_side`, R1850004; R1875007: a Spell that chose no target is not one, nor one
-//! aimed at Wormhole's own side). The Spell is countered into Wormhole's controller's hand, its owner
-//! becoming them (`counter_play` to the thief, R448), and cast by them (R70) with `friendsOnly`: every
-//! target pick of the cast, and every one its text asks for while it is cast, is its caster's own hero or
-//! a card they control on the field, a declaration with none passed (R90). Radiant: `set_radiant` on the
-//! countered card before the cast, so it resolves Radiant and lands Radiant in its new owner's graveyard.
-//! Fused into a card that stands in a unit zone and is no trap there, its text never fires (R2226000).
-//! Declares no numbers.
+//! S #139 Wormhole (SPEC §8.10 row 139; R448, R1850004, R1875007).
+//! Set face-down, it answers in §10.5 step 3a's announce window an opponent's Spell whose chosen targets
+//! (one at least) are all that player's own side (`query::beneficial_on_own_side`, R1850004; R1875007: no
+//! chosen target is not one). The Spell is countered into Wormhole's controller's hand, its owner becoming
+//! them (`counter_play`, R448), and cast by them (R70) with `friendsOnly`: every target pick, also those
+//! its text asks for, is its caster's own hero or a card they control, a declaration with none passed
+//! (R90), each pick drawn (R5710000). Radiant: `set_radiant` before the cast. Fused into a card in a unit
+//! zone that is no trap there, its text never fires (R2226000).
 
 use jackioh_engine::effects::{cast, counter_play, set_radiant};
 use jackioh_engine::prelude::*;
@@ -21,7 +13,6 @@ use jackioh_engine::query::beneficial_on_own_side;
 
 pub const ID: &str = "stinkyscape-139";
 
-/// R1875007: an opponent's Spell aimed only at their own side.
 fn answers(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardAnnounced { player, .. } if *player != ctx.controller)
         && beneficial_on_own_side(&*ctx.state, event).is_some()
@@ -54,18 +45,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #139 Wormhole — SPEC §8.10 row 139, BUILD M12 row S 139.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, draws, aims at nothing
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
-    const BOOK: &str = "classicplus-057"; // Book of Stats: a Spell, gives a Unit +attack/+health (more when Radiant)
+    const BOOK: &str = "classicplus-057"; // Book of Stats: a Spell, +attack/+health on a Unit
     const BUFF: i32 = 5;
     const RADIANT_BUFF: i32 = 10;
 
@@ -91,9 +78,17 @@ mod tests {
         s
     }
 
-    // Differs from Scenario::last_count: whether any trap fired in the last step (a bool), not how many.
+    // Whether any trap fired in the last step (a bool), unlike Scenario::last_count.
     fn fired(s: &Scenario) -> bool {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
+    }
+
+    /// R5710000: how many of `ids` gained `buff` Attack since `before`.
+    fn buffed(s: &Scenario, ids: &[String], before: &[i32], buff: i32) -> usize {
+        ids.iter()
+            .zip(before)
+            .filter(|(id, attack)| s.stats(id.as_str()).attack == **attack + buff)
+            .count()
     }
 
     fn book_in_graveyard_of(s: &Scenario, player: PlayerId) -> Option<CardInstance> {
@@ -104,23 +99,17 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1875007_an_enemy_spell_on_its_own_unit_is_countered_and_cast_by_its_controller_who_picks() {
+        fn r1875007_r5710000_an_enemy_spell_on_its_own_unit_is_countered_and_cast_by_its_controller_at_random_on_its_own()
+         {
             let mut s = trapped(false);
             let mine = s.unit_at(P1, 1);
+            let theirs = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
+            let attack_before: Vec<i32> = theirs.iter().map(|id| s.stats(id.as_str()).attack).collect();
             s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
             assert!(fired(&s));
-            let pending = s.state().pending.clone().expect("the cast's target prompt");
-            assert_eq!(pending.player_id, P2);
-            let greaser = s.unit_at(P2, 2);
-            let offered: Vec<Selection> = pending.options.iter().map(|option| option.selection.clone()).collect();
-            assert_eq!(
-                offered,
-                [s.unit_at(P2, 1).id, greaser.id.clone()]
-                    .map(|instance_id| Selection::Instance { instance_id })
-                    .to_vec()
-            );
-            s.answer(pick::instance(&greaser));
-            s.expect_stats(&greaser, json!({ "attack": 7 + BUFF, "health": 7 + BUFF }));
+            // R5710000: the pick is drawn, `friendsOnly` keeping it on p2's Units.
+            assert!(s.state().pending.is_none(), "p2 is not asked on p1's turn");
+            assert_eq!(buffed(&s, &theirs, &attack_before, BUFF), 1);
             s.expect_stats(&mine, json!({ "attack": 4, "health": 4 }));
             let book = book_in_graveyard_of(&s, P2).expect("the Book lands in p2's graveyard");
             assert_eq!((book.owner, book.radiant), (P2, false));
@@ -141,9 +130,8 @@ mod tests {
         }
     }
 
-    /// R102, R1884003, R2226000: Wormhole's text fused onto a Unit stands in a unit zone on a card that is
-    /// no trap, so it never fires there: its controller's own Spell aimed at their own Unit resolves, and
-    /// so does the opponent's, which R1884003's reading of its condition countered before.
+    /// R102, R1884003, R2226000: Wormhole's text fused onto a Unit never fires in a unit zone: its
+    /// controller's own Spell at their own Unit resolves, and so does the opponent's, which R1884003 countered.
     #[test]
     fn r1884003_r2226000_fused_onto_a_unit_it_answers_no_spell_from_its_unit_zone() {
         use jackioh_engine::prelude::*;
@@ -209,11 +197,12 @@ mod tests {
         fn r1875007_it_resolves_radiant_and_lands_radiant() {
             let mut s = trapped(true);
             let mine = s.unit_at(P1, 1);
+            let theirs = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
+            let attack_before: Vec<i32> = theirs.iter().map(|id| s.stats(id.as_str()).attack).collect();
             s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
             assert!(fired(&s));
-            let greaser = s.unit_at(P2, 2);
-            s.answer(pick::instance(&greaser));
-            s.expect_stats(&greaser, json!({ "attack": 7 + RADIANT_BUFF, "health": 7 + RADIANT_BUFF }));
+            assert!(s.state().pending.is_none(), "R5710000: p2 is not asked on p1's turn");
+            assert_eq!(buffed(&s, &theirs, &attack_before, RADIANT_BUFF), 1);
             let book = book_in_graveyard_of(&s, P2).expect("the Book lands in p2's graveyard");
             assert!(book.radiant);
         }

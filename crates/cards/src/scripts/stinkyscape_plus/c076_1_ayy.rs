@@ -1,10 +1,5 @@
-//! SPEC §8.12 S+ #76.1 Ayy, a token of the Stinkyscape+ set (R1420, R3535000). (1) Unit, Token,
-//! Common, summoned by #76 Ayys LMAO and #85 Body Snatch.
-//!   Base:    "2/2, Cloaked"
-//!   Radiant: "4/4, Cloaked, Poisonous"
-//!
-//! Every word is a catalog keyword and every number catalog data (§6.1), so there is no script to run.
-//! Declares no numbers.
+//! SPEC §8.12 S+ #76.1 Ayy (R1420, R3535000), summoned by #76 and #85.
+//! Every word is a catalog keyword and number (§6.1): no script to run.
 
 use jackioh_engine::prelude::*;
 
@@ -16,15 +11,11 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S+ #76.1 Ayy — SPEC §8.12 row 76.1.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn stands(radiant: bool) -> (Scenario, CardInstance) {
         let s = scenario(json!({

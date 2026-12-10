@@ -1,12 +1,10 @@
-//! Leaving the field, coming back, and what travels with a card between zones (SPEC §3.2, §4.5, R11,
-//! R13, R47, R57, R64, R76, R78, R83, R174, R175). Found by the polish-4 edge-case hunt
-//! (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L1, L2 and L8).
-//!  - R174: #50 K-Pop Fanatic's delayed steal fizzles on a target that has left the field since it was
-//!    chosen, even when the same card is back — bounced and replayed, or returned by Reborn — and on
-//!    a target dormant under a Stack pile when it fires (R13, R76).
-//!  - R175: Reborn brings back a unit token, and a Reborn unit that died on top of a Stack pile
-//!    returns on top of it.
-//!  - §3.2 and R13: an aura does not reach a card dormant under a Stack pile.
+//! Leaving the field, coming back, and what travels with a card between zones (SPEC §2.1, §2.4, §3.2, §4.5,
+//! §6.1, §7, §8; R4, R11, R13, R14, R15, R21, R35, R41, R46, R47, R57, R61, R64, R76, R77, R78, R81, R82, R83,
+//! R88, R90, R102, R113, R116, R174, R175, R212, R380, R428, R747, R831000). From the polish-4 edge-case hunt.
+//!  - R174: K-Pop Fanatic's delayed steal fizzles on a target that left the field since it was chosen, even
+//!    if the same card is back, or dormant under a Stack pile.
+//!  - R175: Reborn brings back a unit token, and a unit that died on top of a Stack pile returns on top.
+//!  - §3.2, R13: an aura does not reach a card dormant under a Stack pile.
 //!  - §7, R41, R57: a copy keeps a Radiant Bread Token's Armor X beside its X/X.
 
 use jackioh_engine::subsystems::FuseArgs;
@@ -25,7 +23,6 @@ const HEROIC_POWER: &str = "core-098";
 const VANILLA: &str = "core-008";
 const HIT_JOB: &str = "core-016";
 const FLOOD: &str = "core-017";
-/// The Coin (§2.1): one more mana this turn, where a test's turn now needs it.
 const COIN: &str = "core-t-coin";
 const BREAD_AND_BUTTER: &str = "core-018";
 const CUBE: &str = "core-022";
@@ -49,7 +46,7 @@ const FELINOR_TOKEN: &str = "core-t-felinor";
 const BREAD: &str = "core-t-bread";
 const LIBRARY: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// Hand the turn over until `player` is the active one (R82 can end a turn with nothing left in it).
+/// Hand the turn over until `player` is active (R82 can end a turn with nothing left).
 fn until_active(g: &mut Scenario, player: PlayerId) {
     if g.state().active != player {
         g.end_turn();
@@ -60,13 +57,8 @@ fn until_active(g: &mut Scenario, player: PlayerId) {
     assert_eq!(g.state().active, player);
 }
 
-/// Every card in a unit zone, top first (§3.2).
 fn pile_of(g: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
-    g.state().players[player].units[lane - 1]
-        .iter()
-        .flatten()
-        .map(|card| card.id.clone())
-        .collect()
+    g.state().players[player].units[lane - 1].iter().flatten().map(|card| card.id.clone()).collect()
 }
 
 fn has_keyword(g: &Scenario, id: &str, kind: KeywordKind) -> bool {
@@ -91,29 +83,15 @@ mod r174_50_k_pop_fanatics_delayed_steal_and_a_target_that_left_the_field {
         g.play(KPOP, json!({ "targets": pick::id(&prey) }));
         g.end_turn();
 
-        // p2 stacks Felinor Fiender onto the prey's zone: the prey is dormant (§3.2, R13).
         g.play(FIENDER, json!({ "zone": 2 }));
         let fiender = g.unit_at(PlayerId::P2, 2);
         assert_eq!(fiender.def_id, FIENDER);
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
 
-        // Only the top of a pile is on the field, so there is nothing to take (R13, R76).
         assert_eq!(g.card(prey.as_str()).controller, PlayerId::P2);
-        assert_eq!(
-            pile_of(&g, PlayerId::P2, 2),
-            vec![fiender.id.clone(), prey.clone()]
-        );
-        assert!(
-            !g.state()
-                .players
-                .p1
-                .units
-                .iter()
-                .flatten()
-                .flatten()
-                .any(|card| card.id == prey)
-        );
+        assert_eq!(pile_of(&g, PlayerId::P2, 2), vec![fiender.id.clone(), prey.clone()]);
+        assert!(!g.state().players.p1.units.iter().flatten().flatten().any(|card| card.id == prey));
     }
 
     #[test]
@@ -131,30 +109,18 @@ mod r174_50_k_pop_fanatics_delayed_steal_and_a_target_that_left_the_field {
         g.play(FLOOD, json!({}));
         g.expect_in_zone(prey.as_str(), "hand");
         g.play(prey.as_str(), json!({ "zone": 2 }));
-        assert_eq!(
-            g.unit(PlayerId::P2, 2).map(|card| card.id.clone()),
-            Some(prey.clone())
-        );
+        assert_eq!(g.unit(PlayerId::P2, 2).map(|card| card.id.clone()), Some(prey.clone()));
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
 
-        // The card on the field now is a new arrival (R78), which R76's steal never chose.
         assert_eq!(g.card(prey.as_str()).controller, PlayerId::P2);
-        assert_eq!(
-            g.unit(PlayerId::P2, 2).map(|card| card.id.clone()),
-            Some(prey.clone())
-        );
-        assert!(
-            !g.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::ControlChanged { .. }))
-        );
+        assert_eq!(g.unit(PlayerId::P2, 2).map(|card| card.id.clone()), Some(prey.clone()));
+        assert!(!g.last_events().iter().any(|event| matches!(event, GameEvent::ControlChanged { .. })));
     }
 
     #[test]
     fn r174_the_steal_fizzles_on_a_target_that_died_and_came_back_through_reborn_r76_r83() {
         jackioh_cards::register_all();
-        // K-Pop Fanatic (3 since #4154) and Hit Job (3).
         let mut g = scenario(json!({
             "p1": { "hand": [KPOP, HIT_JOB, VANILLA], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY, "mana": 6 },
             "p2": {
@@ -166,11 +132,7 @@ mod r174_50_k_pop_fanatics_delayed_steal_and_a_target_that_left_the_field {
         let prey = g.unit_at(PlayerId::P2, 2).id;
         g.play(KPOP, json!({ "targets": pick::id(&prey) }));
         g.play(HIT_JOB, json!({ "targets": pick::id(&prey) }));
-        // It died and its Reborn body is back in its reserved zone, the same instance id (§4.5 step 4).
-        assert_eq!(
-            g.unit(PlayerId::P2, 2).map(|card| card.id.clone()),
-            Some(prey.clone())
-        );
+        assert_eq!(g.unit(PlayerId::P2, 2).map(|card| card.id.clone()), Some(prey.clone()));
         assert_eq!(g.card(prey.as_str()).reborn_spent, Some(true));
         assert!(
             g.events().iter().any(
@@ -216,7 +178,7 @@ mod r175_reborns_return_for_a_unit_token_and_onto_a_stack_pile {
             let token = g.card(RUSH_TOKEN).id.clone();
             (g, token)
         };
-        // Plastic Surgery's random keyword is rolled from §6.1's pool (R21), which keeps Reborn for tokens;
+        // Surgery's keyword comes from §6.1's pool, which keeps Reborn for tokens: find a seed.
         let seed = seed_where("surgery-reborn-token", |seed| {
             let (mut g, token) = setup(seed);
             g.play(SURGERY, json!({ "targets": pick::id(&token) }));
@@ -228,29 +190,18 @@ mod r175_reborns_return_for_a_unit_token_and_onto_a_stack_pile {
 
         g.play(HIT_JOB, json!({ "targets": pick::id(&token) }));
 
-        // §4.5 step 4: back in its zone at 1 health, without Reborn and without Surgery's buff (R78).
         g.expect_in_zone(token.as_str(), "field");
-        assert_eq!(
-            g.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(token.clone())
-        );
+        assert_eq!(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), Some(token.clone()));
         g.expect_stats(token.as_str(), json!({ "health": 1 }));
         assert!(!has_keyword(&g, &token, KeywordKind::Reborn));
         assert_eq!(g.card(token.as_str()).summoned_turn, Some(g.state().turn));
-        // It never reached a graveyard (R11).
-        assert!(
-            !g.pile(PlayerId::P1, "graveyard")
-                .iter()
-                .any(|card| card.id == token)
-        );
+        assert!(!g.pile(PlayerId::P1, "graveyard").iter().any(|card| card.id == token));
     }
 
     #[test]
     fn r175_a_reborn_unit_that_died_on_top_of_a_stack_pile_returns_on_top_of_it_r47_r64() {
         jackioh_cards::register_all();
-        // p1 holds Felinor Fiender (Stack) on a Felinor Token and an armed #85. p2 plays Right-house
-        // defender, #85 fuses it onto the Fiender (R77: the Fiender instance survives with Reborn and
-        // Stack), and p2 destroys the fused card with Hit Job.
+        // p1 holds Fiender (Stack) on a Felinor Token and an armed #85; #85 fuses p2's Right-house defender onto it.
         let mut g = scenario(json!({
             "active": "p2",
             "turn": 10,
@@ -296,18 +247,12 @@ mod c3_2_and_r13_a_card_dormant_under_a_stack_pile {
         }));
         let dormant = g.card(VANILLA).id.clone();
         let fiender = g.card(FIENDER).id.clone();
-        assert_eq!(
-            pile_of(&g, PlayerId::P1, 1),
-            vec![fiender.clone(), dormant.clone()]
-        );
+        assert_eq!(pile_of(&g, PlayerId::P1, 1), vec![fiender.clone(), dormant.clone()]);
 
         g.play(AURA, json!({ "embiggen": true }));
 
         g.expect_in_zone(dormant.as_str(), "field");
-        assert_eq!(
-            pile_of(&g, PlayerId::P1, 1),
-            vec![fiender.clone(), dormant.clone()]
-        );
+        assert_eq!(pile_of(&g, PlayerId::P1, 1), vec![fiender.clone(), dormant.clone()]);
         g.expect_stats(dormant.as_str(), json!({ "attack": 4, "health": 4 }));
     }
 }
@@ -333,7 +278,6 @@ mod c7_r41_r57_what_a_copy_keeps {
         g.end_turn();
         let bread = g.unit_at(PlayerId::P1, 1).id;
         assert_eq!(g.card(bread.as_str()).def_id, BREAD);
-        // Issue #4440: a Float of 3 and the bonus of 1.
         g.expect_stats(bread.as_str(), json!({ "attack": 4, "health": 4 }));
 
         g.play(COIN, json!({}));
@@ -380,28 +324,18 @@ mod c8_52_r4_r78_a_rider_on_a_card_that_never_reached_the_hand {
      {
         jackioh_cards::register_all();
         let fillers = [VANILLA; 9];
-        let mut hand = vec![
-            json!(MIND_CONTROL),
-            json!({ "def": SILAS, "radiant": true }),
-            json!(REMINISCE),
-        ];
+        let mut hand = vec![json!(MIND_CONTROL), json!({ "def": SILAS, "radiant": true }), json!(REMINISCE)];
         hand.extend(fillers.iter().map(|filler| json!(filler)));
-        // Snom Bunny Mind Control (6 since #4154), radiant Silas (6 since #4353) and Reminisce (1).
         let mut g = scenario(json!({
             "p1": { "hand": hand, "mana": 13, "library": LIBRARY },
             "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 1 }], "library": LIBRARY },
         }));
         let seven = g.card(SEVEN_SEVEN).id.clone();
 
-        // p1 steals the 7/7 into its own lane 1 (R15). Rotating left, p1's lane 1 would move to p2's
-        // lane 1 — to the opponent — so radiant Silas bounces it "costing 0" to its CONTROLLER's hand
-        // (R747), but that hand is full, so it is burned instead (§2.4, R4) into the graveyard of the
-        // hand's player, p1, whose card it became.
+        // p1 steals the 7/7 into its lane 1. Rotating left would move it to p2's lane 1, so radiant Silas bounces
+        // it to its CONTROLLER's hand; that hand is full, so it is burned into p1's graveyard.
         g.play(MIND_CONTROL, json!({ "targets": pick::id(&seven) }));
-        assert_eq!(
-            g.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(seven.clone())
-        );
+        assert_eq!(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), Some(seven.clone()));
         assert_eq!(g.state().players.p1.hand.len(), 11);
         g.play(SILAS, json!({ "zone": 3, "modes": ["left"] }));
         g.expect_in_zone(seven.as_str(), "graveyard");
@@ -412,10 +346,7 @@ mod c8_52_r4_r78_a_rider_on_a_card_that_never_reached_the_hand {
         g.play(REMINISCE, json!({}));
         g.answer(json!(seven));
         g.expect_in_zone(seven.as_str(), "hand");
-        assert_eq!(
-            effective_cost(g.state(), g.card(seven.as_str()), CostOptions::default()),
-            3
-        );
+        assert_eq!(effective_cost(g.state(), g.card(seven.as_str()), CostOptions::default()), 3);
         assert_eq!(g.card(seven.as_str()).cost_override, None);
     }
 
@@ -438,15 +369,9 @@ mod c8_52_r4_r78_a_rider_on_a_card_that_never_reached_the_hand {
         assert_eq!(g.card(seven.as_str()).owner, PlayerId::P1);
         assert_eq!(g.card(seven.as_str()).controller, PlayerId::P1);
         assert_eq!(g.card(seven.as_str()).cost_override, Some(0));
-        assert_eq!(
-            effective_cost(g.state(), g.card(seven.as_str()), CostOptions::default()),
-            0
-        );
+        assert_eq!(effective_cost(g.state(), g.card(seven.as_str()), CostOptions::default()), 0);
         g.play(SEVEN_SEVEN, json!({ "zone": 4 }));
-        assert_eq!(
-            g.unit(PlayerId::P1, 4).map(|card| card.id.clone()),
-            Some(seven.clone())
-        );
+        assert_eq!(g.unit(PlayerId::P1, 4).map(|card| card.id.clone()), Some(seven.clone()));
     }
 }
 
@@ -472,7 +397,6 @@ mod r77_r175_fusing_onto_a_token_summoned_x_x {
 
         g.play(SEVEN_SEVEN, json!({ "zone": 1 }));
 
-        // R77 keeps the Bread Token's instance, and sums the two faces: its X/X and the 7/7.
         let fused = g.card(bread.as_str()).clone();
         assert_ne!(fused.def_id, BREAD);
         assert!(g.unit(PlayerId::P2, 1).is_none());
@@ -494,21 +418,15 @@ mod r77_r175_fusing_onto_a_token_summoned_x_x {
         g.end_turn();
         let bread = g.unit_at(PlayerId::P1, 1);
         assert_eq!(bread.def_id, BREAD);
-        // Issue #4440: a Float of 4 and the bonus of 1.
         g.expect_stats(bread.id.as_str(), json!({ "attack": 5, "maxHealth": 5 }));
         assert_eq!(g.stats(bread.id.as_str()).armor, 0);
 
         g.play(SEVEN_SEVEN, json!({ "zone": 1 }));
 
-        // R77 unions the keywords: the base Bread Token prints none, the 7/7 prints Armor 7. The
-        // token's X belongs to the Bread Token's own radiant Armor, not to every Armor on the face.
+        // The token's X belongs to its own radiant Armor, not to every Armor on the face.
         let fused = g.card(bread.id.as_str()).clone();
         assert_ne!(fused.def_id, BREAD);
-        assert!(
-            g.stats(fused.id.as_str())
-                .keywords
-                .contains(&Keyword::Armor { n: 7 })
-        );
+        assert!(g.stats(fused.id.as_str()).keywords.contains(&Keyword::Armor { n: 7 }));
         assert_eq!(g.stats(fused.id.as_str()).armor, 7);
     }
 }
@@ -534,8 +452,7 @@ mod r35_3_2_a_transform_replaces_the_occupant_of_a_locked_zone {
             let power = g.card(HEROIC_POWER).id.clone();
             (g, power)
         };
-        // Transmogulate's pick is a random Legendary Field Spell of every set (R35, R380), and every card
-        // joining the pool moves it: search for a seed where it is Classic #7 InfiniScepter.
+        // Transmogulate's pick is random over every set: find a seed where it is Classic #7 InfiniScepter.
         let seed = seed_where("transmogulate-locked", |seed| {
             let (mut g, power) = setup(seed);
             g.play(MAGIC_JAMMED, json!({ "targets": pick::id(&power) }));
@@ -544,16 +461,10 @@ mod r35_3_2_a_transform_replaces_the_occupant_of_a_locked_zone {
         });
         let (mut g, power) = setup(&seed);
 
-        // Indestructible: the Field Spell simply stays (R46), in a zone that is now Locked.
         g.play(MAGIC_JAMMED, json!({ "targets": pick::id(&power) }));
-        assert_eq!(
-            g.backrow(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(power.clone())
-        );
+        assert_eq!(g.backrow(PlayerId::P1, 1).map(|card| card.id.clone()), Some(power.clone()));
         assert!(g.state().players.p1.locks.backrow[0]);
 
-        // R35: every board card but an Immutable one is replaced in place; the lock only stops summons
-        // and "the current occupant is unaffected" (§3.2).
         g.play(TRANSMOGULATE, json!({ "embiggen": true }));
         assert_eq!(
             g.backrow(PlayerId::P1, 1).map(|card| card.def_id.clone()),
@@ -566,7 +477,6 @@ mod r35_3_2_a_transform_replaces_the_occupant_of_a_locked_zone {
 mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
     use super::*;
 
-    /// What issue #4353 added to Silly Silas's cost: (6), from (4).
     const SILAS_SINCE_4353: i32 = 2;
 
     #[test]
@@ -582,20 +492,15 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
             },
         }));
         let sorcerer = g.unit_at(PlayerId::P2, 5).id;
-        // p1 plays the Cube with nothing to eat (R41); p2's #85 fuses it onto the Sorcerer (R77).
         g.play(CUBE, json!({ "zone": 2 }));
         let fused = g.card(sorcerer.as_str()).clone();
         assert_ne!(fused.def_id, SORCERER);
         g.end_turn();
-        // Silas costs (6) since issue #4353, (2) more than the turn's refresh had for him.
+        // Silas costs (6): (2) over the turn's refresh.
         g.state_mut().players.p2.mana.current += SILAS_SINCE_4353;
-        // p2's radiant Silas rotates right: the fused unit in lane 5 would cross, so it is bounced to
-        // p2's hand costing 0 (§8 #52 radiant, R14).
+        // p2's radiant Silas rotates right: the fused unit in lane 5 would cross, so it is bounced to p2's hand.
         let silas = must(
-            g.hand(PlayerId::P2)
-                .iter()
-                .find(|card| card.def_id == SILAS)
-                .map(|card| card.id.clone()),
+            g.hand(PlayerId::P2).iter().find(|card| card.def_id == SILAS).map(|card| card.id.clone()),
             "p2's Silas",
         );
         g.play(silas.as_str(), json!({ "zone": 3, "modes": ["right"] }));
@@ -603,13 +508,10 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         g.play(COIN, json!({}));
         g.play(TIMMY, json!({ "zone": 1 }));
         let saintess = g.unit_at(PlayerId::P2, 1).id;
-        // A Timmy that has been granted Reborn (Plastic Surgery's pool, R21), with no shield or Armor to
-        // hide whether a hit lands on its body.
         grant(&mut g, &saintess, vec![Keyword::Reborn]);
         let meal = json!({ "pick": "instance", "instanceId": saintess });
         g.play(fused.id.as_str(), json!({ "zone": 5, "targets": [meal, meal] }));
-        // The meal died and came back through Reborn (§4.5 step 4), a new arrival (R83): the damage aimed
-        // at the stay that died fizzles (R174), so the body stands at 1 health.
+        // The meal came back through Reborn, a new arrival: the damage aimed at its old stay fizzles.
         g.expect_in_zone(saintess.as_str(), "field");
         assert_eq!(g.card(saintess.as_str()).reborn_spent, Some(true));
         g.expect_stats(saintess.as_str(), json!({ "health": 1 }));
@@ -632,13 +534,10 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         let fused = g.card(postdoc.as_str()).clone();
         assert_ne!(fused.def_id, POSTDOC);
         g.end_turn();
-        // Silas costs (6) since issue #4353, (2) more than the turn's refresh had for him.
+        // Silas costs (6): (2) over the turn's refresh.
         g.state_mut().players.p2.mana.current += SILAS_SINCE_4353;
         let silas = must(
-            g.hand(PlayerId::P2)
-                .iter()
-                .find(|card| card.def_id == SILAS)
-                .map(|card| card.id.clone()),
+            g.hand(PlayerId::P2).iter().find(|card| card.def_id == SILAS).map(|card| card.id.clone()),
             "p2's Silas",
         );
         g.play(silas.as_str(), json!({ "zone": 3, "modes": ["right"] }));
@@ -650,8 +549,6 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         let meal = json!({ "pick": "instance", "instanceId": timmy });
         g.play(fused.id.as_str(), json!({ "zone": 5, "targets": [meal, meal] }));
         g.expect_in_zone(timmy.as_str(), "graveyard");
-        // Timmy's stay on the field ended with the sacrifice: the copy aimed at it fizzles (R174), rather
-        // than a copy being made of a card in a graveyard.
         let copies: Vec<GameEvent> = g.events()[before..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == TIMMY))
@@ -669,8 +566,7 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
                 "hand": [SILAS, VANILLA, VANILLA, VANILLA],
                 "backrow": [{ "def": MANA_WELL, "lane": 1 }, { "def": MANA_WELL, "lane": 2 }],
                 "library": LIBRARY,
-                // Silas costs (6) since issue #4353: the seventh mana keeps a Vanilla playable, so the turn
-                // does not end by itself (R82).
+                // The seventh mana keeps a Vanilla playable, so the turn does not end (R82).
                 "mana": 7,
             },
             "p2": {
@@ -681,27 +577,14 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
             },
         }));
         let kpop = g.unit_at(PlayerId::P2, 3).id;
-        let jammed = must(
-            g.backrow(PlayerId::P1, 1).map(|card| card.id.clone()),
-            "p1's backrow lane 1",
-        );
-        let prey = must(
-            g.backrow(PlayerId::P1, 2).map(|card| card.id.clone()),
-            "p1's backrow lane 2",
-        );
-        // Turn 9, p1: Silas rotates right (from p1's seat: p1's backrow 1 -> 2, 2 -> 3; p2's Kpop 3 -> 2),
-        // then p2's #85 fuses the played Silas onto the Kpop: the fused Cry runs Silas's part first.
+        let jammed = must(g.backrow(PlayerId::P1, 1).map(|card| card.id.clone()), "p1's backrow lane 1");
+        let prey = must(g.backrow(PlayerId::P1, 2).map(|card| card.id.clone()), "p1's backrow lane 2");
+        // Turn 9, p1: Silas rotates right, then p2's #85 fuses the played Silas onto the Kpop; Silas's part runs first.
         g.play(SILAS, json!({ "zone": 3, "modes": ["right"] }));
         let fused = g.card(kpop.as_str()).clone();
         assert_ne!(fused.def_id, KPOP);
-        assert_eq!(
-            g.backrow(PlayerId::P1, 3).map(|card| card.id.clone()),
-            Some(prey.clone())
-        );
-        assert_eq!(
-            g.backrow(PlayerId::P1, 2).map(|card| card.id.clone()),
-            Some(jammed.clone())
-        );
+        assert_eq!(g.backrow(PlayerId::P1, 3).map(|card| card.id.clone()), Some(prey.clone()));
+        assert_eq!(g.backrow(PlayerId::P1, 2).map(|card| card.id.clone()), Some(jammed.clone()));
         g.end_turn();
         g.play(COIN, json!({}));
         g.play(MAGIC_JAMMED, json!({ "targets": pick::id(&jammed) }));
@@ -709,28 +592,17 @@ mod r174_a_later_part_of_one_cry_meets_the_stay_the_play_chose {
         g.expect_in_zone(fused.id.as_str(), "hand");
         until_active(&mut g, PlayerId::P1);
         until_active(&mut g, PlayerId::P2);
-        // Silas's part rotates right (from p2's seat p1's backrow 3 -> 2), and lane 2 is held, so the prey
-        // is bounced to p1's hand (R14, R88); the Kpop part then schedules the steal of the prey, which has
-        // already left the field. A rotation enters a Locked zone (R831000), so the zone is held here as a
-        // dying Reborn unit's is (§3.2, R64).
+        // Silas's part rotates right and lane 2 is held, so the prey is bounced; the Kpop part then schedules the
+        // steal of it. A rotation enters a Locked zone (R831000), held as a dying Reborn unit's is (R64).
         jackioh_engine::zones::reserve_zone(
             g.state_mut(),
-            ZoneRef {
-                player: PlayerId::P1,
-                row: Row::Backrow,
-                lane: 2,
-            },
+            ZoneRef { player: PlayerId::P1, row: Row::Backrow, lane: 2 },
         );
-        g.play(
-            fused.id.as_str(),
-            json!({ "zone": 1, "modes": ["right"], "targets": pick::id(&prey) }),
-        );
+        g.play(fused.id.as_str(), json!({ "zone": 1, "modes": ["right"], "targets": pick::id(&prey) }));
         g.expect_in_zone(prey.as_str(), "hand");
-        // Turn 13, p1 plays the prey again: a new arrival (R78, R83).
         until_active(&mut g, PlayerId::P1);
         g.play(prey.as_str(), json!({ "zone": 4 }));
         g.expect_in_zone(prey.as_str(), "field");
-        // Turn 14, p2's start of turn: the steal was aimed at a stay that had already ended (R174, R76).
         until_active(&mut g, PlayerId::P2);
         assert_eq!(g.card(prey.as_str()).controller, PlayerId::P1);
     }
@@ -754,40 +626,23 @@ mod r174_a_later_part_of_one_effect_list_meets_the_stay_the_play_chose_across_a_
             },
             "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
         }));
-        // Granted Reborn (Plastic Surgery's pool, R21): no shield or Armor hides whether a hit lands.
+        // No shield or Armor hides whether a hit lands.
         let timmy = must(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
         grant(&mut g, &timmy, vec![Keyword::Reborn]);
-        // Radiant Craft a Card's three-ingredient card, made as the card makes it (R77): its Discovers
-        // draw from every set's Units (R380), so the test builds the card directly rather than
-        // hunting a seed that offers these three.
+        // Built directly: its Discovers draw from every set's Units (R380), so no seed is hunted.
         let card = craft(&mut g, PlayerId::P1, &[CUBE, SCARAB, SORCERER]);
-        let saintess = must(
-            g.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            "the Reborn Timmy",
-        );
+        let saintess = must(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "the Reborn Timmy");
         let aim = json!({ "pick": "instance", "instanceId": saintess });
 
-        // The Cube's part eats the Timmy and it is straight back through Reborn, a new arrival
-        // (R78, R83); the Scarab's part then asks, which ends the action with the Sorcerer's part owed.
+        // The Cube's part eats the Timmy, which is back through Reborn; the Scarab's part then asks.
         g.play(card.id.as_str(), json!({ "zone": 2, "targets": [aim, aim] }));
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Discover)
-        );
-        assert_eq!(
-            g.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(saintess.clone())
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Discover));
+        assert_eq!(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), Some(saintess.clone()));
         let before = g.events().len();
 
-        // R174: the Sorcerer's 4 damage is aimed at the stay the Cube's part ended, so it fizzles — as it
-        // does when nothing asks in between. The answer resuming the list (R113) changes nothing.
+        // R174: the Sorcerer's damage is aimed at the stay the Cube's part ended, so it fizzles.
         let option = must(
-            g.state()
-                .pending
-                .as_ref()
-                .and_then(|pending| pending.options.first())
-                .cloned(),
+            g.state().pending.as_ref().and_then(|pending| pending.options.first()).cloned(),
             "a Discover option",
         );
         g.answer(json!([option.selection]));
@@ -802,9 +657,8 @@ mod r174_a_later_part_of_one_effect_list_meets_the_stay_the_play_chose_across_a_
 const GARY: &str = "core-004";
 const GLOWY_JELLY_BEAN: &str = "core-026";
 
-/// §8 #99 Craft a Card's result, made the way the card makes it (R77): the definitions go into
-/// `subsystems.fuse` as ingredients that were never cards, and the result is a fresh, non-Radiant
-/// hand card costing 0.
+/// §8 #99 Craft a Card's result (R77): the definitions go into `subsystems.fuse` as ingredients that were
+/// never cards; the result is a fresh, non-Radiant hand card costing 0.
 fn craft(g: &mut Scenario, player: PlayerId, def_ids: &[&str]) -> CardInstance {
     let mut events: Vec<GameEvent> = vec![];
     let mut rng = Rng::new(&g.state().seed, g.state().rng_cursor);
@@ -815,14 +669,7 @@ fn craft(g: &mut Scenario, player: PlayerId, def_ids: &[&str]) -> CardInstance {
             .map(|def_id| new_instance(&mut *state, def_id, player, Zone::Gone { player }))
             .collect();
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        subsystems::fuse(
-            &mut sink,
-            FuseArgs {
-                ingredients,
-                to_hand: Some(player),
-                ..FuseArgs::default()
-            },
-        )
+        subsystems::fuse(&mut sink, FuseArgs { ingredients, to_hand: Some(player), ..FuseArgs::default() })
     };
     g.state_mut().rng_cursor = rng.cursor();
     must(made, "the crafted card")
@@ -844,13 +691,11 @@ mod r174_r78_a_later_part_of_a_cry_acting_on_the_card_itself_once_an_earlier_par
         g.play(GLOWY_JELLY_BEAN, json!({ "targets": pick::id(&card) }));
         assert!(g.card(card.as_str()).radiant);
 
-        // Played into lane 5 and rotated right: the card itself would cross to p2's side, so radiant
-        // Silas bounces it to p1's hand costing 0 (R14). It has left the field, and R78 has reset it.
+        // Played into lane 5 and rotated right, the card would cross to p2's side, so radiant Silas bounces it.
         g.play(card.as_str(), json!({ "zone": 5, "modes": ["right"] }));
         g.expect_in_zone(card.as_str(), "hand");
 
-        // The Gary part is aimed at the card whose stay has ended (R174: "a fused card's part aimed at a
-        // card an earlier part has taken off the field fizzles"), so the coins buff nothing.
+        // The Gary part is aimed at a card whose stay has ended (R174), so the coins buff nothing.
         assert_eq!(g.card(card.as_str()).buffs, AttackHealth { attack: 0, health: 0 });
     }
 }
@@ -862,7 +707,7 @@ mod r174_a_transformed_card_has_left_the_field {
     fn r174_a_second_sheepish_is_not_offered_the_play_the_first_one_already_turned_into_a_sheep_r17_r61() {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test.
             "seed": "edge-r8-sheepish",
             "p1": { "hand": [TIMMY, HINDER], "mana": 10 },
             "p2": {
@@ -884,16 +729,10 @@ mod r174_a_transformed_card_has_left_the_field {
         assert_eq!(g.unit_at(PlayerId::P1, 1).def_id, SHEEP);
         g.expect_in_zone(first.as_str(), "graveyard");
         assert_eq!(
-            g.last_events()
-                .iter()
-                .filter(|event| matches!(event, GameEvent::TrapFired { .. }))
-                .count(),
+            g.last_events().iter().filter(|event| matches!(event, GameEvent::TrapFired { .. })).count(),
             1
         );
-        assert_eq!(
-            g.backrow(PlayerId::P2, 2).map(|card| card.id.clone()),
-            Some(second)
-        );
+        assert_eq!(g.backrow(PlayerId::P2, 2).map(|card| card.id.clone()), Some(second));
     }
 }
 
@@ -913,8 +752,7 @@ mod r102_r212_a_card_a_fuse_kept_is_the_same_card_on_the_same_stay {
 
         g.play(SORCERER, json!({ "zone": 1, "targets": pick::id(&fauci) }));
 
-        // The Sorcerer's Cry hit Fauci for 4, and the trap fused the Sorcerer onto Fauci (R77: the
-        // instance is kept, on the same stay, carrying both texts — Fauci's trigger included, R102).
+        // The Sorcerer's Cry hit Fauci for 4, and the trap fused the Sorcerer onto Fauci (R77).
         assert!(
             g.events()
                 .iter()
@@ -926,13 +764,11 @@ mod r102_r212_a_card_a_fuse_kept_is_the_same_card_on_the_same_stay {
         let kept = g.card(fauci.as_str()).clone();
         assert_eq!(kept.zone.z(), ZoneName::Field);
         assert_eq!(kept.damage, 4);
-        // "Whenever this takes damage, +1 Plague Counter": the hit happened to this card on this stay
-        // (R212), and the Fuse neither moved it nor dropped Fauci's text, so the token lands.
+        // The hit happened to this card on this stay (R212), and the Fuse neither moved it nor dropped Fauci's text.
         assert_eq!(kept.counters.plague.unwrap_or(0), 1);
     }
 }
-
-// Round 9: meals, Reborn bodies and buried picks (R174, R102, §4.5 step 4, §3.2)
+// Round 9: meals, Reborn bodies and buried picks
 
 const MR_VANILLA: &str = "core-008";
 const MIDRANGE_MENACE: &str = "core-019";
@@ -940,8 +776,7 @@ const MROW: &str = "core-086";
 const NETHER: &str = "core-088";
 const UNLICENSED: &str = "core-085";
 
-/// Craft a Card's and #85's fusions are built directly (R77): a fresh sink over the live state,
-/// whose rng cursor is not written back.
+/// Craft a Card's and #85's fusions are built directly: a fresh sink over the live state, rng cursor not written back.
 fn fuse_on(s: &mut Scenario, args: FuseArgs) -> Option<CardInstance> {
     let mut events: Vec<GameEvent> = vec![];
     let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
@@ -970,36 +805,25 @@ mod r174_r41_a_cubes_meal_is_read_on_the_stay_the_play_chose {
             },
             "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": LIBRARY },
         }));
-        let cubes: Vec<CardInstance> = hand_of(&s, PlayerId::P1)
-            .into_iter()
-            .filter(|card| card.def_id == CUBE)
-            .collect();
+        let cubes: Vec<CardInstance> =
+            hand_of(&s, PlayerId::P1).into_iter().filter(|card| card.def_id == CUBE).collect();
         let crafted = must(
             fuse_on(
                 &mut s,
-                FuseArgs {
-                    ingredients: cubes,
-                    to_hand: Some(PlayerId::P1),
-                    ..FuseArgs::default()
-                },
+                FuseArgs { ingredients: cubes, to_hand: Some(PlayerId::P1), ..FuseArgs::default() },
             ),
             "the crafted card",
         );
-        let defender = must(
-            s.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            "p1's Right-house defender",
-        );
+        let defender = must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "p1's Right-house defender");
 
-        // The defender is p1's only other permanent, so each Cube's declaration takes it: this is the
-        // one play legalActions offers for the crafted card (R81, R90).
+        // The defender is p1's only other permanent, so each Cube takes it: the one play legalActions offers.
         let picks = json!([
             { "pick": "instance", "instanceId": defender },
             { "pick": "instance", "instanceId": defender },
         ]);
         s.play(crafted.id.as_str(), json!({ "zone": 3, "targets": picks }));
 
-        // The first Cube's part ate it and Reborn brought it straight back (§4.5 step 4). The second
-        // part's sacrifice fizzles on the body (R174): it died once.
+        // Reborn brought it back; the second part's sacrifice fizzles on the body: it died once.
         assert_eq!(s.card(defender.as_str()).zone.z(), ZoneName::Field);
         assert_eq!(
             s.events()
@@ -1011,10 +835,7 @@ mod r174_r41_a_cubes_meal_is_read_on_the_stay_the_play_chose {
         assert!(!s.card(crafted.id.as_str()).radiant);
 
         // R41: "nothing eaten → Death does nothing", so only the first Cube's Death summons copies.
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }));
         let defenders = (1..=5)
             .filter_map(|lane| s.unit(PlayerId::P1, lane).map(|card| card.def_id.clone()))
             .filter(|id| id == RIGHT_HOUSE)
@@ -1037,27 +858,16 @@ mod c4_5_step_4_r89_the_reborn_bodies_of_one_check_return_together {
             "p2": { "hand": [STOCKPILE], "library": LIBRARY },
         }));
         let hand = hand_of(&s, PlayerId::P1);
-        let saints: Vec<CardInstance> = hand
-            .iter()
-            .filter(|card| card.def_id == RIGHT_HOUSE)
-            .cloned()
-            .collect();
-        let fiender_in = must(
-            hand.iter().find(|card| card.def_id == FIENDER).cloned(),
-            "Felinor Fiender in hand",
-        );
-        let mrow_in = must(
-            hand.iter().find(|card| card.def_id == MROW).cloned(),
-            "Mrow in hand",
-        );
+        let saints: Vec<CardInstance> =
+            hand.iter().filter(|card| card.def_id == RIGHT_HOUSE).cloned().collect();
+        let fiender_in =
+            must(hand.iter().find(|card| card.def_id == FIENDER).cloned(), "Felinor Fiender in hand");
+        let mrow_in = must(hand.iter().find(|card| card.def_id == MROW).cloned(), "Mrow in hand");
         let reborn_fiender = must(
             fuse_on(
                 &mut s,
                 FuseArgs {
-                    ingredients: vec![
-                        fiender_in,
-                        must(saints.first().cloned(), "a Right-house defender"),
-                    ],
+                    ingredients: vec![fiender_in, must(saints.first().cloned(), "a Right-house defender")],
                     to_hand: Some(PlayerId::P1),
                     ..FuseArgs::default()
                 },
@@ -1091,7 +901,6 @@ mod c4_5_step_4_r89_the_reborn_bodies_of_one_check_return_together {
     fn c4_5_a_felinor_fiender_and_the_felinor_feeding_it_that_come_back_through_reborn_in_one_check_leave_the_fiender_at_the_same_health_whichever_lane_is_first_r89_r116()
      {
         jackioh_cards::register_all();
-        // §4.5 step 4 returns every collected Reborn unit in one step, at 1 health.
         assert_eq!(fiender_after_reborn(1, 2), fiender_after_reborn(2, 1));
     }
 }
@@ -1106,14 +915,9 @@ mod c3_2_r13_r174_a_card_the_plays_own_stack_buried_is_not_on_the_field_for_its_
             "p2": { "hand": [STOCKPILE], "library": LIBRARY },
         }));
         let hand = hand_of(&s, PlayerId::P1);
-        let fiender = must(
-            hand.iter().find(|card| card.def_id == FIENDER).cloned(),
-            "Felinor Fiender in hand",
-        );
-        let other = must(
-            hand.iter().find(|card| card.def_id == partner).cloned(),
-            "the partner in hand",
-        );
+        let fiender =
+            must(hand.iter().find(|card| card.def_id == FIENDER).cloned(), "Felinor Fiender in hand");
+        let other = must(hand.iter().find(|card| card.def_id == partner).cloned(), "the partner in hand");
         let crafted = must(
             fuse_on(
                 &mut s,
@@ -1138,17 +942,10 @@ mod c3_2_r13_r174_a_card_the_plays_own_stack_buried_is_not_on_the_field_for_its_
      {
         jackioh_cards::register_all();
         let (mut s, crafted, vanilla) = bury_own_pick(POSTDOC, "r9-buried-postdoc");
-        // Step 4 buried Mr. Vanilla under the crafted card: it is dormant, not on the field (R13).
-        assert_eq!(
-            s.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(crafted.id.clone())
-        );
+        assert_eq!(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), Some(crafted.id.clone()));
         s.expect_in_zone(vanilla.id.as_str(), "field");
-        // "Choose a Human unit on the field; summon a Vanilla copy": the chosen unit is no longer on the
-        // field, so the copy fizzles, as #68's damage does on a buried pick.
-        let rest: Vec<Option<String>> = (2..=5)
-            .map(|lane| s.unit(PlayerId::P1, lane).map(|card| card.def_id.clone()))
-            .collect();
+        let rest: Vec<Option<String>> =
+            (2..=5).map(|lane| s.unit(PlayerId::P1, lane).map(|card| card.def_id.clone())).collect();
         assert_eq!(rest, vec![None, None, None, None]);
     }
 
@@ -1157,12 +954,8 @@ mod c3_2_r13_r174_a_card_the_plays_own_stack_buried_is_not_on_the_field_for_its_
      {
         jackioh_cards::register_all();
         let (mut s, crafted, vanilla) = bury_own_pick(CUBE, "r9-buried-cube");
-        assert_eq!(
-            s.unit(PlayerId::P1, 1).map(|card| card.id.clone()),
-            Some(crafted.id.clone())
-        );
-        // The meal is dormant under the crafted card when the Cry resolves, so there is nothing on the
-        // field to tribute and the Cry fizzles (R41).
+        assert_eq!(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), Some(crafted.id.clone()));
+        // The meal is dormant under the crafted card, so nothing is tributed and the Cry fizzles.
         s.expect_in_zone(vanilla.id.as_str(), "field");
         assert!(!s.events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == vanilla.id)
@@ -1170,16 +963,14 @@ mod c3_2_r13_r174_a_card_the_plays_own_stack_buried_is_not_on_the_field_for_its_
     }
 }
 
-/// What p2's Cube eats in the cases below: one of p2's own Units (R428), no Timmy and no Mr. Vanilla.
+/// What p2's Cube eats: one of p2's own Units, no Timmy and no Mr. Vanilla.
 const P2_MEAL: &str = "core-019";
 
 mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
     use super::*;
 
     fn unit_row(s: &Scenario) -> Vec<Option<String>> {
-        (1..=5)
-            .map(|lane| s.unit(PlayerId::P1, lane).map(|card| card.def_id.clone()))
-            .collect()
+        (1..=5).map(|lane| s.unit(PlayerId::P1, lane).map(|card| card.def_id.clone())).collect()
     }
 
     fn count(row: &[Option<String>], def_id: &str) -> usize {
@@ -1202,33 +993,19 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
             "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
         let timmy = must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
-        s.play(
-            CUBE,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }),
-        );
+        s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }));
         let kept = must(s.unit(PlayerId::P1, 2).map(|card| card.id.clone()), "p1's Cube");
 
-        // p2's Cube eats p2's Midrange Menace (a Unit: R428); after its Cry, #85 fuses it onto p1's Cube,
-        // the only unit p1 has (R61). The kept instance is p1's Cube, and its memory is the Timmy it ate (R77).
+        // p2's Cube eats p2's Midrange Menace; #85 fuses it onto p1's Cube, whose memory is the Timmy it ate.
         s.end_turn();
-        let menace = must(
-            s.unit(PlayerId::P2, 1).map(|card| card.id.clone()),
-            "p2's Midrange Menace",
-        );
-        s.play(
-            CUBE,
-            json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }),
-        );
+        let menace = must(s.unit(PlayerId::P2, 1).map(|card| card.id.clone()), "p2's Midrange Menace");
+        s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }));
         assert!(s.card(kept.as_str()).def_id.contains("core-022+core-022"));
 
         s.end_turn();
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": kept }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": kept }] }));
 
-        // The kept Cube's text copies its meal twice ("each Death copies its own", R102). The played
-        // Cube's text ate a Midrange Menace on another instance, never a Timmy.
+        // The kept Cube's text copies its meal twice; the played Cube's text ate a Midrange Menace elsewhere.
         assert_eq!(count(&unit_row(&s), TIMMY), 2);
     }
 
@@ -1248,33 +1025,19 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
             "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
         let timmy = must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
-        s.play(
-            CUBE,
-            json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }),
-        );
+        s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }));
         let kept = must(s.unit(PlayerId::P1, 2).map(|card| card.id.clone()), "p1's Cube");
         let before = s.card(kept.as_str()).memory.clone();
         assert!(before.contains_key("eaten"));
 
-        // p2's Cube, after its Cry, is fused onto p1's Cube by #85 (R61): the kept instance's texts are
-        // one ingredient of the new fusion now, and the meal goes with them to that ingredient's path.
+        // p2's Cube is fused onto p1's Cube by #85: the meal goes with the kept instance's texts.
         s.end_turn();
-        let menace = must(
-            s.unit(PlayerId::P2, 1).map(|card| card.id.clone()),
-            "p2's Midrange Menace",
-        );
-        s.play(
-            CUBE,
-            json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }),
-        );
+        let menace = must(s.unit(PlayerId::P2, 1).map(|card| card.id.clone()), "p2's Midrange Menace");
+        s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }));
         let after = s.card(kept.as_str()).memory.clone();
         assert!(s.card(kept.as_str()).def_id.contains("core-022+core-022"));
         assert!(!after.contains_key("eaten"));
-        let moved: Vec<String> = after
-            .keys()
-            .filter(|key| key.starts_with("eaten@"))
-            .cloned()
-            .collect();
+        let moved: Vec<String> = after.keys().filter(|key| key.starts_with("eaten@")).cloned().collect();
         assert_eq!(moved.len(), 1);
         let moved_key = moved.first().cloned().unwrap_or_default();
         assert_eq!(after.get(&moved_key), before.get("eaten"));
@@ -1300,18 +1063,12 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
             },
             "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
-        let cubes: Vec<CardInstance> = hand_of(&s, PlayerId::P1)
-            .into_iter()
-            .filter(|card| card.def_id == CUBE)
-            .collect();
+        let cubes: Vec<CardInstance> =
+            hand_of(&s, PlayerId::P1).into_iter().filter(|card| card.def_id == CUBE).collect();
         let crafted = must(
             fuse_on(
                 &mut s,
-                FuseArgs {
-                    ingredients: cubes,
-                    to_hand: Some(PlayerId::P1),
-                    ..FuseArgs::default()
-                },
+                FuseArgs { ingredients: cubes, to_hand: Some(PlayerId::P1), ..FuseArgs::default() },
             ),
             "Cube + Cube",
         );
@@ -1327,28 +1084,14 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
                 ],
             }),
         );
-        // R102: each Cube remembered its own meal.
-        assert_eq!(
-            unit_row(&s),
-            vec![None, None, Some(crafted.def_id.clone()), None, None]
-        );
+        assert_eq!(unit_row(&s), vec![None, None, Some(crafted.def_id.clone()), None, None]);
 
         s.end_turn();
-        let menace = must(
-            s.unit(PlayerId::P2, 1).map(|card| card.id.clone()),
-            "p2's Midrange Menace",
-        );
-        s.play(
-            CUBE,
-            json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }),
-        );
+        let menace = must(s.unit(PlayerId::P2, 1).map(|card| card.id.clone()), "p2's Midrange Menace");
+        s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }));
         s.end_turn();
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }));
 
-        // The kept card "still reads what it remembered before" (R102).
         let row = unit_row(&s);
         assert_eq!(count(&row, TIMMY), 2);
         assert_eq!(count(&row, MR_VANILLA), 2);

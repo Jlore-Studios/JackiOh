@@ -23,6 +23,7 @@ import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts"
 import { at } from "../test/stubServer.ts";
 import { accountTestid } from "./account.tsx";
 import { playTestid } from "./play.tsx";
+import { flushMicrotasks } from "../test/flush.ts";
 
 const { App } = await import("../main.tsx");
 const { routeChunks } = await import("./chunks.tsx");
@@ -77,12 +78,6 @@ function stubFetch(answer: (url: string) => Response | "hang" | "reject"): strin
     }),
   );
   return urls;
-}
-
-async function flushMicrotasks(): Promise<void> {
-  await act(async () => {
-    for (let tick = 0; tick < 50; tick += 1) await Promise.resolve();
-  });
 }
 
 beforeEach(() => {

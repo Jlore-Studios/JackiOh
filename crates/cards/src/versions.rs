@@ -1,18 +1,15 @@
-//! R1371000: the two schemes a catalog version can be named by. The version retcon (#1371) renamed
-//! every shipped version to what the classifier calls it, and old and new names overlap (the old
-//! v0.3.4 is the new v0.2.7b, while the new v0.3.4 is the old v0.3.12), so a name alone cannot say
-//! which it means. A file says: a replay, game-record or self-play file the build writes carries the
-//! `versions` marker (`VERSIONS_SCHEME`, or its format's own bumped version), and one without it
-//! names its versions the old way, which its reader maps once through `patches/aliases.json`
-//! (`current_version_name`). Nothing the build holds is unmarked: the repository and the database
-//! were renamed in place.
+//! R1371000: the two schemes a catalog version is named by. The version retcon (#1371) renamed every
+//! shipped version and old and new names overlap (the old v0.3.4 is the new v0.2.7b, the new v0.3.4
+//! the old v0.3.12), so a file says which: a replay, game-record or self-play file carries the
+//! `versions` marker (`VERSIONS_SCHEME`, or its format's own), and an unmarked one names versions the
+//! old way, mapped once through `patches/aliases.json` (`current_version_name`). Nothing the build
+//! holds is unmarked.
 //!
-//! R2532000: the v0.5 retcon (#2532) renamed the v0.5 line a second time, so a scheme is now a
-//! number: an unmarked file's is 1, a marked file's the `versions` it carries, and today's
-//! `VERSIONS_SCHEME`. A file of an older scheme has its names read through `patches/aliases.json`
-//! (`version_name_from`), once.
+//! R2532000: the v0.5 retcon (#2532) made a scheme a number: unmarked is 1, a marked file's is the
+//! `versions` it carries, today's is `VERSIONS_SCHEME`; older names are read through
+//! `patches/aliases.json` (`version_name_from`).
 //!
-//! This file's tests spell old names on purpose, so the retcon's tree rewrite leaves it alone
+//! The tests spell old names on purpose, so the retcon's tree rewrite skips this file
 //! (`crates/tools/src/retcon.rs`, `SKIP_FILES`).
 
 use jackioh_engine::EngineError;
@@ -22,11 +19,9 @@ use serde_json::Value;
 
 pub use crate::history::{current_version_name, version_alias, version_alias_from, version_name_from};
 
-/// The key a marked file's object carries, holding `VERSIONS_SCHEME`.
 pub const VERSIONS_KEY: &str = "versions";
 
-/// End of an isolated version string (`v<digits>.<digits>.<digits>[<letters>]`, a micro's letters
-/// running past `z` to `aa`, R3631000) starting at `at`.
+/// End of an isolated version string starting at `at` (a micro's letters run past `z` to `aa`, R3631000).
 fn version_at(bytes: &[u8], at: usize) -> Option<usize> {
     if bytes.get(at) != Some(&b'v') {
         return None;
@@ -61,10 +56,9 @@ fn version_at(bytes: &[u8], at: usize) -> Option<usize> {
     alone(end).then_some(end)
 }
 
-/// R3631000: the letters a micro takes after `letters`, counted as a spreadsheet counts its
-/// columns, the line's own name standing for `a`: `""` is followed by `b`, `y` by `z`, `z` by
-/// `aa`, `az` by `ba` and `zz` by `aaa`. Never runs out. R5035000: a play version's iteration
-/// letters count the same way (`play_versions_of`).
+/// R3631000: the letters a micro takes after `letters`, counted as a spreadsheet counts columns (the
+/// line's own name is `a`): `""` then `b`, `y` then `z`, `z` then `aa`, `zz` then `aaa`. R5035000: a
+/// play version's iteration letters count the same way.
 pub fn next_letters(letters: &str) -> String {
     if letters.is_empty() {
         return "b".to_string();
@@ -83,8 +77,7 @@ pub fn next_letters(letters: &str) -> String {
     bytes.into_iter().map(char::from).collect()
 }
 
-/// R1371000: `text` with every version that stands alone in it (a record id's `dev:<patch>:…`, a
-/// seed's `learned-<version>-…`, a file name) renamed by `new_of`, each once, left to right.
+/// R1371000: `text` with every standalone version renamed by `new_of`, left to right.
 pub fn rename_versions_with<'a>(text: &str, new_of: impl Fn(&str) -> Option<&'a str>) -> String {
     let bytes = text.as_bytes();
     let mut out = String::with_capacity(text.len());
@@ -104,8 +97,7 @@ pub fn rename_versions_with<'a>(text: &str, new_of: impl Fn(&str) -> Option<&'a 
     out
 }
 
-/// R2532000: the scheme a file's object names its versions by: the `versions` it carries, else 1,
-/// the names from before any retcon.
+/// R2532000: the scheme a file's object names its versions by: the `versions` it carries, else 1.
 pub fn scheme_of(value: &Value) -> u32 {
     value
         .get(VERSIONS_KEY)
@@ -114,12 +106,10 @@ pub fn scheme_of(value: &Value) -> u32 {
         .unwrap_or(1)
 }
 
-/// R2532000: a text of a file named by `scheme`, its versions as they are named now.
 pub fn versions_now_in(scheme: u32, text: &str) -> String {
     rename_versions_with(text, |name| version_alias_from(scheme, name))
 }
 
-/// R1371000: one game-record line as a file holds it, with the marker.
 pub fn game_record_line(record: &GameRecord) -> String {
     let mut value = serde_json::to_value(record).unwrap_or(Value::Null);
     if let Some(object) = value.as_object_mut() {
@@ -128,8 +118,8 @@ pub fn game_record_line(record: &GameRecord) -> String {
     value.to_string()
 }
 
-/// R1371000: `parse_game_record` for a record a file holds: one of an older scheme (R2532000), an
-/// unmarked one among them, has its patch and the versions its id spells mapped to their names now.
+/// R1371000: `parse_game_record` for a file's record: one of an older scheme (R2532000) has its
+/// patch and id versions mapped.
 pub fn parse_game_record_in_file(value: &Value) -> Result<GameRecord, EngineError> {
     let mut record = parse_game_record(value)?;
     let scheme = scheme_of(value);
@@ -140,8 +130,6 @@ pub fn parse_game_record_in_file(value: &Value) -> Result<GameRecord, EngineErro
     Ok(record)
 }
 
-/// R1371000: a game-record file's lines (`parse_game_record_lines`), each read by
-/// `parse_game_record_in_file`. Blank lines are skipped.
 pub fn read_game_record_lines(contents: &str) -> Result<Vec<GameRecord>, EngineError> {
     let mut records = Vec::new();
     for (index, line) in contents.split('\n').enumerate() {
@@ -203,8 +191,7 @@ mod tests {
         );
     }
 
-    // R3631000: a version whose letters ran past `z` stands alone whole, so a name is renamed only
-    // where it stands alone, never as the start of a longer one.
+    // R3631000: a version whose letters ran past `z` stands alone whole, never as a longer name's start.
     #[test]
     fn r3631000_a_version_with_two_letters_stands_alone_whole() {
         let map = |name: &str| match name {
@@ -223,9 +210,8 @@ mod tests {
         assert_eq!(rename_versions_with("(v0.5.13aa)", map), "(NEW)");
     }
 
-    // R3631001: a record marked 3 names the micros after v0.5.12z as the v0.5.13 line did before the
-    // v0.5.13 retcon, and is read through `aliases.json`'s `marked`; one marked 4 is today's, where
-    // v0.5.13 is the next patch's name.
+    // R3631001: a record marked 3 names the micros after v0.5.12z as the v0.5.13 line did before its
+    // retcon, read through `aliases.json`'s `marked`; one marked 4 is today's.
     #[test]
     fn r3631001_a_record_marked_3_names_the_v0_5_13_line_as_it_was() {
         let three = line(
@@ -254,8 +240,8 @@ mod tests {
         assert_eq!(version_name_from(VERSIONS_SCHEME, "v0.5.13"), "v0.5.13");
     }
 
-    // R2532000: a record marked 2 names the v0.5 line as it was before the v0.5 retcon, and is read
-    // through `aliases.json`'s `marked`; one marked 3 is today's; an unmarked one is scheme 1's.
+    // R2532000: a record marked 2 names the v0.5 line as before its retcon, read through
+    // `aliases.json`'s `marked`; one marked 3 is today's; an unmarked one is scheme 1's.
     #[test]
     fn r2532000_a_record_marked_2_names_the_v0_5_line_as_it_was() {
         let two = line("dev:v0.5.11:gather:1", "v0.5.11", r#","versions":2"#);

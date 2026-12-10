@@ -1,14 +1,8 @@
-//! C #21 Turtinator (SPEC §8.6 row 21). Unit 5/4 → 10/8, cost 2, Common.
-//!   Both faces: "Activate: Tribute another Unit. Deal damage equal to {multiplier}× its Attack."
-//!   — the multiplier is 1 on the base face and 2 on the Radiant face (a declared number).
-//!
-//! Activate (R384): once a turn (patch v0.3.10, #831; Activate ♾️ before). The cost is a pick
-//! carried in the `activate` action (`tributes`), never Turtinator itself (R683,
-//! `cost.tributeExcludesSelf`). The Tribute is a Sacrifice: a death (Death fires, §6.3) that bypasses
-//! Indestructible. One unit is one Tribute: a Sheep's "worth 2" is only a play's Tribute X (§6.3), and
-//! an activation needs no zone (R391). The hit is the tributed unit's Attack as it stood when paid
-//! (last-known, R78; `subsystems.activationPaid` records it, the unit being reset by then) times the
-//! multiplier, from Turtinator (§4.4). An amount of 0 is no hit at all (R63).
+//! C #21 Turtinator (SPEC §8.6 row 21; Activate R384).
+//! The Tribute cost is a pick in the `activate` action, never Turtinator itself (R683,
+//! `cost.tributeExcludesSelf`): a Sacrifice (§6.3) that bypasses Indestructible. One unit is one
+//! Tribute (a Sheep is not worth 2, §6.3); no zone needed (R391). The hit is the unit's last-known
+//! Attack (R78, `subsystems.activationPaid`) times the multiplier, from Turtinator (§4.4); 0 is no hit (R63).
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::prelude::*;
@@ -53,29 +47,21 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// BUILD M9 Classic row C 21: the Tribute is paid as it activates, then one hit from Turtinator on the
-// declared target for that Unit's attack as it stood (R78); 0 attack, no hit (R63); radiant 10/8: twice
-// that attack; numbers via `param()` (R386); once a turn (patch v0.3.10). Turtinator is always one of its controller's Units when
-// activated, so the cost refuses a missing Tribute or one that is not that controller's own Unit.
+// Tribute paid as it activates, then one hit for that Unit's attack as it stood (R78); 0 attack, no
+// hit (R63); numbers via `param()` (R386). Turtinator is always its controller's Unit when activated,
+// so the cost refuses a missing or foreign Tribute.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TURTLE: &str = "classic-021";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a card to keep a hand from auto-ending (§2.5).
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn"; // a plain hitter
-    const D_FENDER: &str = "core-001"; // Big D-fender
-    const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
-    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell, "Aura: Your Units have +1 Attack, Rush and First Strike."
+    const SEVEN_SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
+    const D_FENDER: &str = "core-001";
+    const SAINTESS: &str = "core-081";
+    const WEAPONS: &str = "core-014";
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
 
     fn setup(p1: Value, p2: Value) -> Scenario {
         scenario(json!({

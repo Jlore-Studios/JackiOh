@@ -1,15 +1,8 @@
-//! M+ #13 Living Health Potion (SPEC §8.9 row 13, BUILD M11 row M+ 13): (1) Unit, Potion,
-//! Rare, 3/3 → 6/6.
-//!   Base:    "Activate: Tribute this. Heal your hero and each of your Units {heal}." (5)
-//!   Radiant: "Activate: Heal your hero and each of your Units {heal}." (5)
-//!
-//! An Activate (§6.2, R384): in its controller's main phase, the turn it lands included (no
-//! summoning sickness), once a turn. The base face's cost is the card's own Tribute
-//! (`tribute_self`, C #84), paid first, so it leaves before the heal and does not heal itself;
-//! the Radiant face's has none, so it stays and heals itself with the rest. The heal is `heal`
-//! on the controller's hero (no cap, §6.3) and a `for_each_card` over each of their Units (M
-//! #7's shape), each healed up to its max health; enemies are untouched (R1179002). The number
-//! is the declared `heal`, read as the ability runs (R386). Tunes: heal 5 ↑.
+//! Meditative+ #13 Living Health Potion (SPEC §8.9 row 13, R384, R1179002, §6.3).
+//! Activate (§6.2, R384): main phase, the turn it lands included, once a turn. The base cost is its own
+//! Tribute (`tribute_self`, C #84), paid first, so it leaves before the heal; Radiant stays and heals
+//! itself too. `heal` on the hero (no cap, §6.3) and `for_each_card` over its Units (M #7's shape), up to
+//! max health; enemies untouched (R1179002). Number read via the declared `heal` (R386).
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, heal};
 use jackioh_engine::prelude::*;
@@ -66,16 +59,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #13 Living Health Potion — SPEC §8.9 row 13, BUILD M11 row M+ 13.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    /// (1) Spell. A spare that keeps the turn alive (§2.5).
+    /// (1) Spell: a spare that keeps the turn alive (§2.5).
     const FILLER: &str = "core-010";
     const BODY: &str = "core-019";
     const X: &str = "core-020";
@@ -96,6 +85,9 @@ mod tests {
     fn damage_of(s: &Scenario, def: &str) -> i32 {
         s.card(def).damage
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1179002_tributed_first_then_heals_your_hero_and_each_of_your_units_5() {
@@ -125,17 +117,6 @@ mod tests {
     }
 
     #[test]
-    fn s6_3_radiant_heals_your_hero_5_with_no_cap() {
-        let mut s = game(
-            "m+013-radiant-no-cap",
-            json!({ "health": 30, "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }),
-            json!({}),
-        );
-        activate(ID, &mut s);
-        s.expect_health(P1, 35);
-    }
-
-    #[test]
     fn enemy_characters_are_untouched() {
         let mut s = game(
             "m+013-theirs",
@@ -149,12 +130,47 @@ mod tests {
     }
 
     #[test]
-    fn heal_reads_through_param() {
+    fn r386_heal_reads_through_param() {
         let mut s = game("m+013-param", json!({ "health": 20, "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
         set_param(s.card_mut(&potion), "heal", 3);
         s.activate(potion.as_str(), json!({}));
         s.expect_health(P1, 23);
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn s6_3_radiant_heals_your_hero_5_with_no_cap() {
+        let mut s = game(
+            "m+013-radiant-no-cap",
+            json!({ "health": 30, "field": [{ "def": ID, "radiant": true }], "hand": [FILLER] }),
+            json!({}),
+        );
+        activate(ID, &mut s);
+        s.expect_health(P1, 35);
+    }
+
+    #[test]
+    fn r1179002_radiant_heals_your_hero_and_each_of_your_units_5() {
+        let mut s = game(
+            "m+013-radiant-heals",
+            json!({
+                "health": 20,
+                "field": [{ "def": ID, "radiant": true }, { "def": BODY, "lane": 2, "damage": 6 }, { "def": BODY, "lane": 3, "damage": 2 }],
+                "hand": [FILLER],
+            }),
+            json!({}),
+        );
+        activate(ID, &mut s);
+        s.expect_in_zone(ID, "field");
+        s.expect_health(P1, 25);
+        let first = s.unit(P1, 2).expect("the first body");
+        let second = s.unit(P1, 3).expect("the second body");
+        assert_eq!(9 - first.damage, 8);
+        assert_eq!(9 - second.damage, 9);
     }
 
     #[test]
@@ -173,5 +189,6 @@ mod tests {
         assert_eq!(damage_of(&s, ID), 0);
         s.expect_health(P1, 25);
         s.expect_refused(|s| s.activate(ID, json!({})));
+    }
     }
 }

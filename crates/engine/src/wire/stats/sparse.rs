@@ -1,25 +1,21 @@
-//! A part of a card's totals that most of them leave empty, held behind a pointer.
+//! A part of a card's totals that most leave empty, behind a pointer.
 //!
-//! The server cuts every statistics window and history from one snapshot of every patch's totals
-//! (R3067000): on 2026-11-25 staging's held 329,000 `CardTotal`s. The parts R4552001, R4552002, R4672003
-//! and R4673001 added to each (its two swing tallies, its choices and its two faces' drills) stood in
-//! every one, empty or not, and took a `CardTotal` from 312 bytes to 1,600, so the snapshot outgrew the
-//! game server's 1 GiB and loading it killed the server. A `Sparse` part that holds nothing is one null
-//! pointer. It compares, is stored and reads back exactly as the value it holds, an absent one as the
-//! empty value, so no figure and no stored total changes.
+//! Every statistics window is cut from one snapshot of every patch's totals (R3067000); inline, the parts
+//! R4552001, R4552002, R4672003 and R4673001 added took a `CardTotal` from 312 bytes to 1,600 and the
+//! snapshot past the server's 1 GiB. An empty `Sparse` is a null pointer read as the empty value.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// What a `Sparse` holds: a value whose default is empty, and which adds into another of its kind.
+/// A default-empty value that adds into another of its kind.
 pub trait SparsePart: Default + PartialEq {
-    /// Whether it holds nothing: such a part is not kept.
+    /// Whether it holds nothing.
     fn is_empty_part(&self) -> bool;
 
     /// Adds `other` into this one.
     fn add_part(&mut self, other: &Self);
 }
 
-/// A part most totals leave empty: `None` while it holds nothing.
+/// A part most totals leave empty: `None` while empty.
 #[derive(Clone, Debug)]
 pub struct Sparse<T>(Option<Box<T>>);
 
@@ -40,17 +36,17 @@ impl<T: SparsePart> From<T> for Sparse<T> {
 }
 
 impl<T: SparsePart> Sparse<T> {
-    /// The part, or `None` while it holds nothing.
+    /// The part, `None` while empty.
     pub fn get(&self) -> Option<&T> {
         self.0.as_deref().filter(|part| !part.is_empty_part())
     }
 
-    /// The part, or `empty` while there is none: for a reader that takes a value either way.
+    /// The part, or `empty`.
     pub fn or<'a>(&'a self, empty: &'a T) -> &'a T {
         self.0.as_deref().unwrap_or(empty)
     }
 
-    /// The part to write into, an empty one made first if there is none.
+    /// The part to write into, made empty first if absent.
     pub fn get_mut(&mut self) -> &mut T {
         self.0.get_or_insert_with(Box::default)
     }
@@ -60,14 +56,14 @@ impl<T: SparsePart> Sparse<T> {
         self.0.as_deref().is_none_or(T::is_empty_part)
     }
 
-    /// Adds `other` into this one. Adding an empty part makes nothing.
+    /// Adds `other`; an empty part adds nothing.
     pub fn add(&mut self, other: &Sparse<T>) {
         if let Some(other) = other.get() {
             self.get_mut().add_part(other);
         }
     }
 
-    /// Adds a value into this one, as `add` does.
+    /// Adds a value, as `add` does.
     pub fn add_value(&mut self, other: &T) {
         if !other.is_empty_part() {
             self.get_mut().add_part(other);
@@ -80,7 +76,7 @@ impl<T: SparsePart> Sparse<T> {
     }
 }
 
-/// As the values compare, an absent part as the empty value.
+/// As the values compare, absent as empty.
 impl<T: SparsePart> PartialEq for Sparse<T> {
     fn eq(&self, other: &Self) -> bool {
         match (self.0.as_deref(), other.0.as_deref()) {
@@ -93,7 +89,7 @@ impl<T: SparsePart> PartialEq for Sparse<T> {
 
 impl<T: SparsePart + Eq> Eq for Sparse<T> {}
 
-/// As the value, an absent part as the empty value.
+/// As the value, absent as empty.
 impl<T: SparsePart + Serialize> Serialize for Sparse<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self.0.as_deref() {
@@ -117,8 +113,7 @@ mod tests {
 
     use std::mem::size_of;
 
-    /// What one card's totals may hold inline: the snapshot holds hundreds of thousands of them. A
-    /// `CardTotal` was 312 bytes before R4552001 and 1,600 with its five parts inline (64-bit targets).
+    /// Inline bytes per card total: 312 before R4552001, 1,600 with five parts inline.
     const CARD_TOTAL_BUDGET_BYTES: usize = 400;
 
     #[test]
@@ -152,7 +147,7 @@ mod tests {
         let read: Sparse<CardChoices> = serde_json::from_value(serde_json::to_value(&held).unwrap()).unwrap();
         assert_eq!(read, part);
 
-        // An empty value is kept as none, and equals none.
+        // An empty value is kept as none and equals none.
         let empty = Sparse::from(CardChoices::default());
         assert!(empty.0.is_none());
         let mut made = Sparse::<CardChoices>::default();
@@ -164,7 +159,7 @@ mod tests {
         let read: Sparse<CardChoices> = serde_json::from_str("{}").unwrap();
         assert!(read.0.is_none());
 
-        // Adding an empty part makes none; adding a held one makes it.
+        // Adding an empty part makes none.
         let mut sum = Sparse::<CardChoices>::default();
         sum.add(&empty);
         assert!(sum.0.is_none());

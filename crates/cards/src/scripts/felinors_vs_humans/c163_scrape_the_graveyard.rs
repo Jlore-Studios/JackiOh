@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #163 Plagiarized: Scrape the Graveyard, a frozen copy of IA #174 Scrape the Graveyard
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Scrape the Graveyard`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #174: it costs (1), from (2). The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #174 Scrape the Graveyard ((2) Spell, Common), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Add copies of two random cards in your opponent's graveyard to your hand."
-//!   Radiant: "Add copies of three random cards in your opponent's graveyard to your hand."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.14 FvH #163 Plagiarized: Scrape the Graveyard, a frozen copy of IA #174 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it. Rulings R4592000, R4592002.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -47,17 +36,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #163 Plagiarized: Scrape the Graveyard — SPEC §8.14 row 163; IA #174's tests (SPEC §8.13 row 174), on
-// this card.
+// IA #174's tests, on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-014";
     const SPELL3: &str = "core-088";
@@ -83,6 +67,14 @@ mod tests {
         }
 
         #[test]
+        fn takes_only_two_of_three() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 3, "the filler and two copies");
+            assert_eq!(s.state().players[P2].graveyard.len(), 3);
+        }
+
+        #[test]
         fn with_empty_graveyard_adds_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({}));
@@ -101,6 +93,13 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+        }
+
+        #[test]
+        fn takes_only_three_of_four() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FILLER]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
         }
     }
 }

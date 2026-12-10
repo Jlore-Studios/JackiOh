@@ -266,7 +266,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["classicplus-042", "spell", "leaf"], // KY's Test
   ["classicplus-043", "spell", "ember"], // AI Slop
   ["classicplus-047", "spell", "ember"], // Jogg's Box
-  ["classicplus-073", "spell", "ember"], // Call to Chaos (Classic+ Edition)
+  ["classicplus-073", "spell", "ember"], // Call to Chaos (Classic Edition)
   ["classicplus-074", "trap", "ember"], // Twice Forward One Step Backwards
   ["classicplus-078", "field", "ember"], // Claude's Datacenter
   ["core-052", "unit", "note"], // Silly Silas
@@ -491,7 +491,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-112-12", "unit", "ember"], // Debuff Module
   ["felinorsvshumans-112-13", "unit", "ember"], // Indestructible Module
   ["felinorsvshumans-114", "spell", "bubble"], // Kethspiracy
-  ["felinorsvshumans-115", "field", "ember"], // Call to Chaos Vending Machine
+  ["felinorsvshumans-115", "field", "ember"], // Chaos Vending Machine
   ["felinorsvshumans-147", "unit", "ember"], // Plagiarized: Ground Truth
   ["felinorsvshumans-167", "unit", "ember"], // Plagiarized: Thermal Throttler
   ["felinorsvshumans-173", "spell", "bubble"], // Plagiarized: Ego Death
@@ -502,6 +502,22 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-192", "unit", "ember"], // Plagiarized: Loopback, Who Returns
   ["felinorsvshumans-194", "unit", "ember"], // Plagiarized: Model Collapse
   ["felinorsvshumans-196", "unit", "ember"], // Plagiarized: Singularity
+  // #5691: Stinkyscape+'s Jayaad, raised to Legendary, and Horizon Breaker, raised to Mythic, after every earlier entry so
+  // none of theirs moves: a Human's notes, a starship's bubbles, as the set's other Units have them.
+  ["stinkyscapeplus-061", "unit", "note"], // Jayaad
+  ["stinkyscapeplus-156", "unit", "bubble"], // Horizon Breaker
+  // #5689: the held Stinkyscape++ set's, last so none of theirs moves.
+  ["stinkyscapeplusplus-003", "unit", "ember"], // Starpiece Assembler mk5
+  ["stinkyscapeplusplus-006", "unit", "ember"], // Spacemine Launcher
+  ["stinkyscapeplusplus-008", "spell", "bubble"], // Catalyst Conference
+  ["stinkyscapeplusplus-014", "unit", "ember"], // Precision Miner mk5
+  ["stinkyscapeplusplus-016", "unit", "ember"], // Strip Miner mk5
+  ["stinkyscapeplusplus-018", "unit", "drop"], // Ice Miner mk5
+  ["stinkyscapeplusplus-036", "unit", "bubble"], // Above Sky Hangar
+  ["stinkyscapeplusplus-037", "unit", "bubble"], // Splicing Matrix
+  ["stinkyscapeplusplus-039", "unit", "note"], // Coda Aeterna
+  ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out
+  ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

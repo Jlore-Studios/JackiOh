@@ -666,6 +666,7 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
   }, [anchors, reveal]);
 
   // The jump itself, once the entry's line is open in the document: scrolls at once (nothing here moves) and focuses it.
+  // Each jump is a new object, so one to the same entry again still runs.
   useEffect(() => {
     if (jump === null) return;
     const target = document.getElementById(jump.anchor);
@@ -673,7 +674,6 @@ function PatchList({ patches, releases }: { patches: readonly Patch[]; releases:
       if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
       target.focus({ preventScroll: true });
     }
-    setJump(null);
   }, [jump]);
 
   // R3012000: the entry in view is the last one, in document order (so a micro before its patch), that touches the top band of the viewport.

@@ -112,6 +112,18 @@ describe("R2124000 a spend runs once", () => {
     expect(nextPress).not.toBe(timedOut);
   });
 
+  it("R2124000 two calls of one press while it is out send one key", async () => {
+    const sent = stubFetch([BOUGHT, BOUGHT, BOUGHT]);
+
+    await Promise.all([buyPack(TOKEN, "r2124000-twice"), buyPack(TOKEN, "r2124000-twice")]);
+    await buyPack(TOKEN, "r2124000-twice");
+
+    const [first, second, next] = sent.map((call) => call.key);
+    expect(first).toMatch(UUID);
+    expect(second).toBe(first);
+    expect(next).not.toBe(first);
+  });
+
   it("R2124000 a failed transport keeps the key for the retry", async () => {
     const sent = stubFetch(["fail", { status: 200, body: {} }]);
 
@@ -234,6 +246,24 @@ describe("R2124000 a spend runs once", () => {
     expect(sent[0]?.key).toMatch(UUID);
     expect(sent[1]?.key).toMatch(UUID);
     expect(sent[1]?.key).not.toBe(sent[0]?.key);
+  });
+});
+
+describe("R5817000 buying several packs in one spend", () => {
+  it("R5817000 buyPack sends its count in the request body", async () => {
+    const sent = stubFetch([
+      { status: 200, body: BOUGHT.body },
+      { status: 200, body: BOUGHT.body },
+    ]);
+
+    await buyPack(TOKEN, "Core", 3);
+    await buyPack(TOKEN, "Core");
+
+    expect(sent.map((call) => call.path)).toEqual(["/api/packs/buy", "/api/packs/buy"]);
+    expect(sent.map((call) => call.body)).toEqual([
+      { pack: "Core", count: 3 },
+      { pack: "Core", count: 1 },
+    ]);
   });
 });
 

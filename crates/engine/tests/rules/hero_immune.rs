@@ -1,14 +1,13 @@
-//! A hero immune to damage (`make_hero_immune`, `ModifierKind::HeroImmune`): every damage instance
-//! to that hero is 0 — combat, effects and fatigue alike — so Lifesteal against it heals nothing,
-//! while Lose health and Set health still apply. It lasts until its player's next turn begins.
-//! Meditative #48 Tranquility (MD-C21, R1021) is its user.
+//! A hero immune to damage (`make_hero_immune`, `ModifierKind::HeroImmune`): every damage instance to it is 0
+//! (combat, effects, fatigue), so Lifesteal against it heals nothing; Lose health and Set health still apply.
+//! It lasts until its player's next turn begins. Its user: Meditative #48 (MD-C21, R1021).
 
 use jackioh_engine::effects::{damage, draw, lose_health, make_hero_immune, set_health};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{grunt, playing, recorder};
-use crate::rules::fixtures::harness::{act, by, input, put, sink_for, slot};
+use crate::rules::fixtures::harness::{act, by, input, put_at, sink_for, slot};
 
 fn immune(state: &mut GameState, player: PlayerId) {
     let mut sink = sink_for(state);
@@ -39,7 +38,7 @@ mod r1021_a_hero_immune_to_damage {
         // p2's hero is immune; p1's attacker is active, so the combat hit plays at once.
         immune(&mut state, P2);
         assert_eq!(immune_mods(&state, P2), 1);
-        let attacker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
+        let attacker = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         // An effect hit.
         {
             let mut sink = sink_for(&mut state);
@@ -62,7 +61,7 @@ mod r1021_a_hero_immune_to_damage {
             "type": "attack", "attackerId": attacker.id, "targetId": "hero-p2", "playerId": "p1"
         })));
         assert_eq!(hero_health(game.state(), P2), 30);
-        // Fatigue: an empty library draws nothing and takes no hit.
+        // Fatigue: an empty library draws nothing, takes no hit.
         let mut empty = game.state().clone();
         empty.players.p2.library.clear();
         let mut sink = sink_for(&mut empty);

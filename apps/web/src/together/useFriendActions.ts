@@ -4,7 +4,7 @@
 // removed · Undo" (`undo/hold.ts`), so Undo sends nothing. R3730005, R3874000: Invite to lobby makes a 1v1
 // lobby, invites the friend and opens it. Nothing here is a rule (CLAUDE.md rule 7): the server decides each.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { createLobby, inviteToLobby } from "../lobby/api.ts";
@@ -66,15 +66,19 @@ export function useFriendActions({
   // A list whatever answered: a server's older answer must not take a screen down.
   const listed = useMemo(() => (friends === null ? null : Array.isArray(friends.friends) ? friends.friends : []), [friends]);
 
-  // R2119000: a removed friend the list no longer names needs hiding no more, so a friend made again shows.
-  useEffect(() => {
-    if (listed === null) return;
-    const named = new Set(listed.map((friend) => friend.profileId));
-    setHiddenFriends((before) => {
-      const kept = [...before].filter((id) => named.has(id));
-      return kept.length === before.size ? before : new Set(kept);
-    });
-  }, [listed]);
+  // R2119000: a removed friend the list no longer names needs hiding no more, so a friend made again
+  // shows. Pruned during render, once per list.
+  const [prunedFor, setPrunedFor] = useState(listed);
+  if (listed !== prunedFor) {
+    setPrunedFor(listed);
+    if (listed !== null) {
+      const named = new Set(listed.map((friend) => friend.profileId));
+      setHiddenFriends((before) => {
+        const kept = [...before].filter((id) => named.has(id));
+        return kept.length === before.size ? before : new Set(kept);
+      });
+    }
+  }
 
   const shown = useMemo(() => (listed === null ? null : listed.filter((friend) => !hiddenFriends.has(friend.profileId))), [listed, hiddenFriends]);
 

@@ -1,20 +1,14 @@
-//! FvH #52 Ace Hunter Jay (SPEC §8.14 row 52): (2) Unit, Human, Epic, 2/4 → 4/8. Built by S08 (#5258).
-//!   Base:    "Aura: Your Units have Ranged, and +{bonus} Attack while attacking a Felinor." — bonus 3
-//!   Radiant: "Aura: Your Units have Ranged and Rush, and +{bonus} Attack while attacking a Felinor." — 6
-//!
-//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on the Radiant face, to every Unit its
-//! controller has on the field, itself included; `applies` reads instance data only, as an aura's must.
-//! The bonus is a combat-only attack modifier, M #52 Economic Anxiety's shape (`attack_mods`, R1120),
-//! summed over every acting card: a strike by one of its controller's Units on a Unit whose tags now
-//! hold Felinor (`tags_of`, a granted tag counting, R923) gains the declared `bonus`. Not effect damage,
-//! not a strike back, nothing on a hero. It is a harmful effect naming Felinor, so a Felinor immune to
-//! tribal hate (R940) or one whose harm passes Felinor by (FvH #88, R5237009) takes no bonus.
+//! FvH #52 Ace Hunter Jay (SPEC §8.14 row 52).
+//! The aura (§10.4 layer 5) lends Ranged (R783000), and Rush on Radiant, to every Unit its controller has.
+//! The bonus is a combat-only attack modifier like M #52's (`attack_mods`, R1120): a strike on a Unit whose
+//! tags hold Felinor (`tags_of`, R923) gains `bonus`; none on a hero. Not given to a Felinor immune to
+//! tribal hate (R940) or whose harm passes Felinor by (FvH #88, R5237009).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-052";
 
-/// The tag the bonus names: its harm, for the tribal-hate reads.
+/// The tag the bonus names, for the tribal-hate reads.
 const FELINOR: &[Tag] = &[Tag::Felinor];
 
 fn ace_hunter(keywords: Vec<Keyword>) -> Script {
@@ -54,22 +48,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #52 Ace Hunter Jay — SPEC §8.14 row 52.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors: a Felinor
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
-    const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor: immune to tribal hate
+    const FELINOR_UNIT: &str = "core-012";
+    const HUMAN: &str = "core-008";
+    const WHITE_FELINOR: &str = "meditative-025";
     const ALLY: &str = "stand-in (1) 3/9";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
 
     /// Jay (lane 1) beside an ally (lane 2), facing `enemies`.
     fn hunt(radiant: bool, enemies: Value) -> Scenario {
@@ -79,7 +66,7 @@ mod tests {
         }))
     }
 
-    /// What the last step's hit from `source` on `target` dealt: its `damage` event's amount.
+/// What the last step's hit from `source` on `target` dealt.
     fn dealt(s: &Scenario, source: &str, target: &str) -> Option<i32> {
         s.last_events().iter().find_map(|event| match event {
             GameEvent::Damage {
@@ -96,13 +83,36 @@ mod tests {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
 
-    /// The ally's strike on the enemy in lane 1: what it dealt, and its printed Attack as listed.
+/// The ally's strike on the enemy in lane 1: what it dealt, and its printed Attack.
     fn ally_strikes(s: &mut Scenario) -> (Option<i32>, i32) {
         let ally = s.unit_at(P1, 2).id;
         let victim = s.unit_at(P2, 1).id;
         let shown = s.stats(ally.as_str()).attack;
         s.attack(ally.as_str(), victim.as_str());
         (dealt(s, &ally, &victim), shown)
+    }
+
+    /// R5237009: the ally's strike on Cattail under its script from before #5382, whose harm passes the
+    /// Felinor tag by: what it dealt, and its printed Attack.
+    fn ally_strikes_a_cattail_whose_harm_ignores_felinor(radiant: bool) -> (Option<i32>, i32) {
+        use crate::scripts::felinors_vs_humans::c088_cattail;
+        crate::under_kept(c088_cattail::ID, c088_cattail::script_before_5382(), || {
+            let mut s = hunt(radiant, json!([c088_cattail::ID]));
+            // Health to spare, so a bonus would show in the hit.
+            let cattail = s.unit_at(P2, 1).id;
+            s.card_mut(&cattail).buffs.health = 20;
+            ally_strikes(&mut s)
+        })
+    }
+
+    /// The ally's attack on the enemy hero: the health it took, and the ally's printed Attack.
+    fn ally_hits_the_hero(radiant: bool) -> (i32, i32) {
+        let mut s = hunt(radiant, json!([]));
+        let ally = s.unit_at(P1, 2).id;
+        let shown = s.stats(ally.as_str()).attack;
+        let before = hero_of(s.state(), P2).health;
+        s.attack(ally.as_str(), "hero");
+        (before - hero_of(s.state(), P2).health, shown)
     }
 
     mod base {
@@ -155,6 +165,12 @@ mod tests {
         }
 
         #[test]
+        fn r5237009_a_felinor_whose_harm_ignores_felinor_takes_no_bonus() {
+            let (hit, shown) = ally_strikes_a_cattail_whose_harm_ignores_felinor(false);
+            assert_eq!(hit, Some(shown));
+        }
+
+        #[test]
         fn the_enemys_strike_on_your_felinor_gains_nothing() {
             let mut s = scenario(json!({
                 "p1": { "field": [ID, FELINOR_UNIT], "hand": [FILLER] },
@@ -170,12 +186,8 @@ mod tests {
 
         #[test]
         fn an_attack_on_the_hero_gains_nothing() {
-            let mut s = hunt(false, json!([]));
-            let ally = s.unit_at(P1, 2).id;
-            let shown = s.stats(ally.as_str()).attack;
-            let before = hero_of(s.state(), P2).health;
-            s.attack(ally.as_str(), "hero");
-            assert_eq!(hero_of(s.state(), P2).health, before - shown);
+            let (taken, shown) = ally_hits_the_hero(false);
+            assert_eq!(taken, shown);
         }
 
         #[test]
@@ -245,6 +257,34 @@ mod tests {
             let mut s = hunt(true, json!([HUMAN]));
             let (hit, shown) = ally_strikes(&mut s);
             assert_eq!(hit, Some(shown));
+        }
+
+        #[test]
+        fn r923_a_granted_felinor_tag_counts() {
+            let mut s = hunt(true, json!([HUMAN]));
+            let theirs = s.unit_at(P2, 1).id;
+            s.card_mut(&theirs).granted_tags = Some(vec![Tag::Felinor]);
+            let (hit, shown) = ally_strikes(&mut s);
+            assert_eq!(hit, Some(shown + 6));
+        }
+
+        #[test]
+        fn r940_a_felinor_immune_to_tribal_hate_takes_no_bonus() {
+            let mut s = hunt(true, json!([WHITE_FELINOR]));
+            let (hit, shown) = ally_strikes(&mut s);
+            assert_eq!(hit, Some(shown));
+        }
+
+        #[test]
+        fn r5237009_a_felinor_whose_harm_ignores_felinor_takes_no_bonus() {
+            let (hit, shown) = ally_strikes_a_cattail_whose_harm_ignores_felinor(true);
+            assert_eq!(hit, Some(shown));
+        }
+
+        #[test]
+        fn an_attack_on_the_hero_gains_nothing() {
+            let (taken, shown) = ally_hits_the_hero(true);
+            assert_eq!(taken, shown);
         }
     }
 }

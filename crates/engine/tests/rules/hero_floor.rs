@@ -1,16 +1,16 @@
-//! A seat that cannot lose (SPEC §2, §9.10; R2201000): the handicap's `heroFloor`, which a lesson's
-//! human plays under (`TUTORIAL_HUMAN`). The floor holds against every way to lose (a hit is capped at
-//! what the hero has above its floor), never stops the floored seat from winning, and is absent from
-//! every game that does not set it.
+//! A seat that cannot lose (SPEC §2, §9.10; R2201000): the handicap's `heroFloor`, under which a lesson's
+//! human plays (`TUTORIAL_HUMAN`). It holds against every way to lose (a hit is capped at the hero's health
+//! above it), never stops the seat winning, and is absent unless set.
 //!
-//! Fixtures: the vanilla catalog (`fx-1` up), and effects run through `make_context` and settled, as
-//! `alt_wins.rs` runs them, so the state check's game-end point runs after each.
+//! Fixtures: the vanilla catalog (`fx-1` up); effects run through `make_context` and settled, as in
+//! `alt_wins.rs`, so the game-end point runs after each.
 
 use jackioh_engine::effects::{alt_win, damage, draw, flee, lose_health, set_health, swap, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::state::VoteTally;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 use jackioh_engine::wire::Ballot;
@@ -18,8 +18,8 @@ use jackioh_engine::wire::Ballot;
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, setup_catalog};
 
-const FLOORED: PlayerId = PlayerId::P2;
-const OTHER: PlayerId = PlayerId::P1;
+const FLOORED: PlayerId = P2;
+const OTHER: PlayerId = P1;
 
 fn handicaps(p1: Option<Handicap>, p2: Option<Handicap>) -> PerPlayerOpt<Handicap> {
     PerPlayerOpt { p1, p2 }
@@ -42,7 +42,7 @@ fn created(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 /// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState {
     let mut state = begin_game(&created(seed, p1, p2)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -64,10 +64,9 @@ fn floored(seed: &str) -> GameState {
     started(seed, None, Some(TUTORIAL_HUMAN))
 }
 
-/// Apply effects as `controller`'s, then settle: the board settles and the game-end point runs.
+/// Apply effects as `controller`'s, then settle: the board settles, the game-end point runs.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -123,21 +122,16 @@ mod r2201000_a_seat_that_cannot_lose {
         let events = run_settled(&mut state, &[hit("enemyHero", 100)], OTHER);
         assert_eq!(health(&state, FLOORED), 1, "100 damage");
         assert!(state.result.is_none(), "the game goes on after 100 damage");
-        let landed: Vec<i32> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id, amount, ..
-                } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let landed: Vec<i32> = collect_events!(
+            events,
+            GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount,
+        );
         assert!(
             landed.iter().all(|amount| *amount == 0),
             "the hit is capped to 0: {landed:?}"
         );
 
-        // Fatigue is an ordinary hit (R3): an empty library, five draws.
+        // Fatigue is an ordinary hit (R3): empty library, five draws.
         state.players[FLOORED].library.clear();
         run_settled(
             &mut state,
@@ -191,8 +185,8 @@ mod r2201000_a_seat_that_cannot_lose {
         assert_eq!(health(&state, FLOORED), 17);
     }
 
-    /// R2201000, §4.4 step 3 (#3514): the floor caps a hit at what the hero has above it, so a hit one
-    /// short of that leaves 1 above it, a hit of exactly that and a hit one past it both stop at it.
+    /// R2201000, §4.4 step 3 (#3514): the floor caps a hit at the hero's health above it: one short leaves 1
+    /// above, exactly that and one past both stop at it.
     #[test]
     fn r2201000_a_hit_of_exactly_what_is_above_the_floor_and_one_more_both_stop_at_it() {
         let mut state = floored("r2201000-at-the-floor");
@@ -205,22 +199,17 @@ mod r2201000_a_seat_that_cannot_lose {
             state.players[FLOORED].hero.health = 5;
             let events = run_settled(&mut state, &[hit("enemyHero", amount)], OTHER);
             assert_eq!(health(&state, FLOORED), left, "a hit of {amount}");
-            let landed: Vec<i32> = events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Damage {
-                        target_id, amount, ..
-                    } if target_id == "hero-p2" => Some(*amount),
-                    _ => None,
-                })
-                .collect();
+            let landed: Vec<i32> = collect_events!(
+                events,
+                GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount,
+            );
             assert_eq!(landed, vec![dealt], "a hit of {amount}");
             assert!(state.result.is_none());
         }
     }
 
-    /// R2201000, §2.5, §4.5 (#3514): the hero check never counts a floored seat dead, even with its hero
-    /// read at 0, so alone it ends nothing, and beside its opponent's dead hero it wins instead of drawing.
+    /// R2201000, §2.5, §4.5 (#3514): the hero check never counts a floored seat dead, even at 0, so alone it
+    /// ends nothing, and beside its opponent's dead hero it wins, not draws.
     #[test]
     fn r2201000_a_floored_hero_read_at_0_does_not_lose() {
         let mut state = floored("r2201000-read-at-0");
@@ -288,7 +277,7 @@ mod r2201000_a_seat_that_cannot_lose {
         assert_eq!(result.winner, Winner::from(FLOORED));
         assert_eq!(result.reason, GameOverReason::WonByEffect);
 
-        // Both claim: the floored seat's win stands alone, the opponent's is not read.
+        // Both claim: the floored seat's win stands alone; the opponent's is not read.
         let mut state = floored("r2201000-both-win");
         state.players[OTHER].won_by_effect = Some(true);
         run_settled(&mut state, &[win_game(json_as(json!({})))], FLOORED);
@@ -329,8 +318,8 @@ mod r2201000_a_seat_that_cannot_lose {
 
     #[test]
     fn r2201000_a_human_who_only_ends_turns_beats_the_tutorial_opponent_by_its_fatigue_before_the_turn_cap() {
-        // p1 is the tutorial opponent (12 cards, 3 mana, 20 health) on the random policy (§10.7);
-        // p2 the floored human, who does nothing but end its turns.
+        // p1, the tutorial opponent (12 cards, 3 mana, 20 health), plays the random policy (§10.7); p2, the
+        // floored human, only ends turns.
         let mut state = started("r2201000-fatigue-win", Some(AI_TUTORIAL), Some(TUTORIAL_HUMAN));
         let mut policy = Rng::new("r2201000-fatigue-policy", 0);
         let mut steps = 0;
@@ -366,7 +355,7 @@ mod r2201000_a_seat_that_cannot_lose {
 mod r2201000_r2201001_hashes_and_replays {
     use super::*;
 
-    /// A full game, every seat on the random policy, then folded from its inputs.
+    /// A full random-policy game, then folded from its inputs.
     fn played_and_folded(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> (GameState, FoldResult) {
         let mut state = begin_game(&created(seed, p1, p2)).state;
         let mut policy = Rng::new(&format!("{seed}-policy"), 0);
@@ -423,7 +412,7 @@ mod r2201000_r2201001_hashes_and_replays {
             ..HUMAN_HANDICAP
         };
         let with_unset = created("r2201000-plain", Some(unset), Some(unset));
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             assert!(
                 with_unset.players[player].handicap.is_none(),
                 "a hold of false stores nothing"

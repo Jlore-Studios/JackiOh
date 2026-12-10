@@ -1,13 +1,12 @@
-//! Faces that change more than text (docs/classic-sets.md B2.7, B5 E40): a face with its own type
-//! (Classic+ #22 Blood Moon's Radiant face is a Field Trap) and X in the stats (Classic+ #69 Buff
-//! Billy's "[3X/3X]"). Every rule that asks what an instance *is* reads the running face's type;
-//! a definition read on its own (a pool, a catalog filter) reads the definition's type.
+//! Faces changing more than text (docs/classic-sets.md B2.7, B5 E40): own type (Classic+ #22 Blood Moon's
+//! Radiant face is a Field Trap), X stats (Classic+ #69 Buff Billy's "[3X/3X]"). What an instance *is* reads
+//! the running face's type; a bare definition (a pool, a catalog filter), the definition's.
 
 use jackioh_engine::effects::{cards_in_card_scope, summon};
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use crate::rules::fixtures::harness::{act, in_hand, json_of, live, matches_object, put, slot};
+use crate::rules::fixtures::harness::{act, in_hand, json_of, live, matches_object, put, put_at, slot};
 use crate::rules::fixtures::instance_data::{billy, blood_moon, instance_game};
 
 fn game() -> GameState {
@@ -56,15 +55,14 @@ mod b2_7_a_face_with_its_own_type {
     #[test]
     fn b2_7_a_radiant_blood_moon_stays_on_the_field_after_it_fires_as_a_field_trap_does_the_base_one_goes() {
         let mut state = game();
-        let base = put(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1), json!({}));
+        let base = put_at(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1));
         let radiant = put(
             &mut state,
             &blood_moon.id,
             slot(P1, Row::Backrow, 2),
             json!({ "radiant": true }),
         );
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let base_now = live(sink.state, &base.id);
@@ -95,8 +93,7 @@ mod b2_7_a_face_with_its_own_type {
         find_instance_mut(&mut state, &radiant.id)
             .expect("in hand")
             .radiant = true;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let ctx = make_context(
             &mut sink,
@@ -133,7 +130,7 @@ mod b2_7_a_face_with_its_own_type {
     #[test]
     fn b2_7_the_view_names_the_type_only_where_it_differs_from_the_definition_s() {
         let mut state = game();
-        put(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1));
         put(
             &mut state,
             &blood_moon.id,
@@ -170,7 +167,7 @@ mod b2_7_a_face_with_its_own_type {
                 .and_then(|card| card.type_),
             Some(CardType::FieldTrap)
         );
-        // The other player reads the face-down cards as zones only (R351).
+        // The opponent sees face-down cards as zones (R351).
         let opponent = view_for(&state, P2).opponent.backrow;
         assert_eq!(
             json_of(opponent[0..2].to_vec()),
@@ -231,7 +228,7 @@ mod b2_7_x_in_the_stats_buff_billy {
             panic!("expected Billy on the field");
         };
         assert_eq!(unit.x, Some(2));
-        // 6/6 from the X, and two Upgrades from its Cry on top.
+        // 6/6 from the X, two Upgrades by its Cry.
         let tuning_keys = match &unit.tuning {
             None => 0,
             Some(tuning) => json_of(tuning).as_object().map_or(0, |keys| keys.len()),
@@ -262,8 +259,7 @@ mod b2_7_x_in_the_stats_buff_billy {
         let mut state = instance_game("billy-summon", None);
         state.turn = 3;
         state.active = P1;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let unit_id;
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);

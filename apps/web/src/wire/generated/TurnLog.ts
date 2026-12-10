@@ -3,21 +3,17 @@ import type { CardType } from "./CardType";
 
 export type TurnLog = { playedIds: Array<string>, cardsPlayed: number, unspentAtEnd?: number, 
 /**
- * The cost each play this turn actually paid (R56), in play order beside `playedIds`, a cast's 0
- * included (R70). #64 Gifted Program's "the first card costing 1 or less you play each turn" is
- * the player's count, not the card's (R213). Optional so a log written without it reads as no
- * plays; `startTurn` rebuilds the log, which clears it.
+ * The cost each play this turn paid (R56), beside `playedIds`, casts' 0 included (R70); #64's "first
+ * card costing 1 or less" counts per player (R213). `startTurn` clears it.
  */
 costsPaid?: Array<number>, 
 /**
- * B5 E4: this turn's plays by the type each was played as (B2.7), casts included (R70), countered
- * plays never — Classic+ #37 Wardrum counts Spells, Field Spells and Traps. `startTurn` rebuilds
- * the log for both players, which clears it as it clears the rest of "this turn".
+ * B5 E4: this turn's plays by played type (B2.7), casts included (R70), countered never (Classic+ #37);
+ * `startTurn` clears it.
  */
 playedByType?: { [key in CardType]?: number }, 
 /**
- * R1223: how much mana this player borrowed this turn, one debt however many spends made it;
- * above 0 is "used the credit line" (R1225). `startTurn` rebuilds the log, which clears it.
+ * R1223: mana borrowed this turn, one debt; above 0 is "used the credit line" (R1225).
  */
 manaBorrowed?: number, 
 /**
@@ -25,22 +21,17 @@ manaBorrowed?: number,
  */
 borrowedParts?: number, 
 /**
- * R1224: the instalment actually taken off this turn's refresh, after any forgiveness — the
- * locked crystals the view shows. Set at the refresh, which follows the log reset.
+ * R1224: the instalment taken off this turn's refresh after forgiveness (the locked crystals).
  */
 manaLocked?: number, 
 /**
- * R3800003: how many entries `playedIds` held as this turn's end began (§2.2), set on a player's log
- * by the first card it plays or casts during the end (absent, every play came before it, so a game
- * with none hashes as before, R767000): Classic+ #37 Wardrum's end of turn casts from the plays
- * before it, so what the end of turn itself plays or casts (another Wardrum's copies) joins no pool.
- * `startTurn` rebuilds the log, which clears it, and a game over clears it too.
+ * R3800003: `playedIds`' length as this turn's end began (§2.2), set by the first play during it
+ * (absent, every play came before it, so a game with none hashes as before, R767000), so Classic+ #37
+ * casts only from earlier plays; cleared by `startTurn` and game over.
  */
 playedBeforeEnd?: number, 
 /**
- * R4591002 (IA #152 Rate Limiter): the ids of the Units that attacked on this turn while an
- * attack limit acted, in the order they first attacked — beside `played_before_end`. A Unit
- * that attacked and then left the field still counts, and one already counted may attack
- * again. Written only while a limit acts, so a game with no limit serializes as before (D14).
+ * R4591002 (IA #152): Units that attacked this turn under an attack limit, in first-attack order, gone
+ * ones included; a counted one may attack again (D14).
  */
 attackers?: Array<string>, };

@@ -1,28 +1,21 @@
-//! R767000: the shipped catalog versions this build carries, so a replay folds under the version its
-//! game was played on. Every shipped version but the newest, which is the build's own: its
-//! definitions rebuilt from `build.rs`'s `history.json` (the snapshot's entries as they differ from
-//! `catalog.json`'s), in catalog order, and its scripts the build's own but where one is kept in
-//! `KEPT_SCRIPTS`. Each carries the win-rate table it shipped with (R1266000): its
-//! `patches/win_rates/<version>.json`, or the empty table when it has none (R1329000, `table_of`),
-//! and the BUSTED and complicated lists of its `patches/card_metrics/<version>.json` when it has one
-//! (R2173000, `lists_of`).
-//! The browser's module carries only the newest of them (`build.rs`'s `BROWSER_CARRIED_FROM`).
-//!
-//! A version's catalog is built the first time a replay asks for it and kept for the process: one of
-//! the catalog statics a pure crate may hold (CLAUDE.md rule 4), never game state.
-//!
-//! R3538000, R3538002: the same frozen history answers what a card's past looked like: `PAST` groups
-//! each card's carried definitions into play-alike runs (`past_ids`, `past_def`), `TABLE_ROWS` reads
-//! the winrate of record (`record_at`: a version's `patches/records/<version>.json`, R3882000, else its
-//! `win_rates/` table; a fold's CN Tech reads only the latter), and `past_scripts` runs a past
-//! version under the script its game version kept. Every host computes the same past: the walk starts at `PAST_FROM`, the oldest
-//! version the browser's module carries (`build.rs`'s `BROWSER_CARRIED_FROM`), so the browser and the
-//! server read the same runs from the same tables.
+//! R767000: the shipped catalog versions this build carries, all but its own, so a replay folds under
+//! the version it was played on: definitions rebuilt from `build.rs`'s `history.json` (the snapshot's
+//! entries as they differ from `catalog.json`'s), scripts kept in `KEPT_SCRIPTS`, win-rate tables
+//! (R1266000, R1329000) and card lists (R2173000). Each is built on first ask and kept for the process,
+//! a catalog static rule 4 allows. R3538000, R3538002: the same history answers a card's past (`PAST`,
+//! `record_at`, R3882000, `past_scripts`), walked from `PAST_FROM`, the oldest version the browser
+//! carries, so the browser and the server read one past.
 
 use std::sync::{LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
+use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
+use jackioh_engine::prelude::{
+    CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
+    Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
+    grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
+};
 use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -111,37 +104,14 @@ use crate::scripts::training_grounds::{
 };
 use crate::{CATALOG, REGISTRY, catalog_json};
 
-/// R767000, R388: the scripts kept for shipped versions, `(ID, key, script)`: a patch that changes
-/// what a card's script does, not only a number its definition holds, keeps the script it replaces
-/// here, under the newest shipped version that ran it, as any `fn` that builds that card's scripts
-/// (`docs/ADDING_CARDS.md` §3). A replay on that version, or on one before it back to the previous kept
-/// script, folds under the kept one; every other card runs the build's own. Each card's file says what
-/// its kept script ran. Kept by #1034 (R987), #1039 (R1143), K-Pop Fanatic (R1045000),
-/// #1149 (R1149000, R1149001), #1194, #1279 (R1279000), #1563 (R844), #1704 (R831003, R406), #1748
-/// (R1748003), #1828 (R1828000, R1828001, R1828002, R1828003), #1851 (R1103, R1851003), #1803, #2020,
-/// #2179 (R1161, R920, R580, R2179003), #2396 (R2396000), #2521 and #2657 (R2657000 with
-/// `never_defense_kept`, R2657001, R2657002, R2657004), and #3000's parts (#3038, #3040, #3041, #3042,
-/// #3044, #3048), #3128's (#3134, #3135, #3139, #3140, #3142),
-/// #3551's S01 (R3551000, R3551001, R3551002, R3551003, R3551004), #3778 (R3778000), #3802, #3837
-/// (R3837000, R3837003, R3837005), #3800 (R3800003, R3800004, S+ #104), #3869
-/// (R3869000, R3869005), #3835 (R1440), #3951 (R3951000, R3951001, R3951002), #3935 (R3935000), #3996
-/// (R3996000, R3996001, R3996002, R3996100, R3996101, R3996200, R3996201, R3996202), #4079 (R4079000)
-/// #4154 (R4154001, R4154100 to R4154105, R4154200 to R4154213, R4154300 to R4154305), #4238 (R4238000),
-/// #4285 (R4285001 to R4285005), #4327 (R4327002), #4331 (R4331000, R4331001), #4353 (R4353020,
-/// R4353021, R4353022, R4353024, R4353025, and Medina Enforcer's and Repeater mk5's numbers of uses and
-/// hooks), #4350 (R4350000), #4395 (R4395000), #4469 (R3554003), #4382's sweep of the carried catalogs
-/// (R4382001: Adaptive UI's Rush Token through v0.1.0d), #4396 (R4396000), #4423 (R4423000), #4424
-/// (R4424000), #4440 (R4440003: Profe Yates's exile; R4440050 to R4440055, and the Tributes of
-/// xxFreshJack, Raven, ZolarKeth and Galaxy, Last Hurrah's Flashback and Double Counting's price),
-/// #4666 (R4666000), #4844 (R656's help aims on eight buff Spells' targets), #4828 (R4828000), #5048
-/// (R5048000), #4991 (R4991000), #5106 (R5106000), #5158 (R4594005), #5226 (R5226000), #5382 (R5382001 to
-/// R5382014), #5414 (R5414000), #5431 (R4594005), #5475 (R5475000) and #5482 (R5482000 to
-/// R5482007).
-/// A card patch before them kept none, and a game it alters is refused by its final hash.
-/// R4779000: a row's key is that version, or `"fragment:<stem>"` (`FRAGMENT_KEY`), the stem of the
-/// pending fragment that ships the change, which `resolve_kept_key` reads as the version just before
-/// the one it shipped as, or the newest shipped version while it is pending; `HISTORY.kept_at` holds
-/// every row's, resolved once.
+/// R767000, R388: the scripts kept for shipped versions, `(ID, key, script)`: a patch changing what a
+/// script does keeps the one it replaces here (`docs/ADDING_CARDS.md` §3), covering its key's version
+/// back to the card's previous row. A card patch before them kept none, and a game it alters is refused
+/// by its final hash. Rows with no comment keep R987, R1143, R1045000, R1149000, R1149001, R1279000,
+/// R844, R831003, R406, R1748003, R1828000, R1828001, R1828002, R1828003, R1103, R1851003, R2396000,
+/// R2657000 (`never_defense_kept`), R2657001, R2657002, R2657004, R3778000, R3935000 and R4382001.
+/// R4779000: a key is a version or a `FRAGMENT_KEY` (`resolve_kept_key`), resolved once in
+/// `HISTORY.kept_at`.
 pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (c074_adaptive_ui::ID, "v0.1.0d", c074_adaptive_ui::script_v0_1_0d),
     (
@@ -304,7 +274,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.4.12c",
         c075_infinite_reserves::script_v0_4_12c,
     ),
-    // #2179 (R1161, R920, R580, R2179003): kept under v0.5.2, the newest shipped version that ran them.
+    // #2179 (R1161, R920, R580, R2179003).
     (c048_tranquility::ID, "v0.5.2", c048_tranquility::script_v0_5_2),
     (
         c045_knowledge_breaker::ID,
@@ -378,6 +348,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (c084_going_long::ID, "v0.5.7", c084_going_long::script_v0_5_11),
     (c080_aluneth::ID, "v0.5.7", c080_aluneth::script_v0_5_11),
     (c001_bobs_plan::ID, "v0.5.7", c001_bobs_plan::script_v0_5_11),
+    (
+        c001_bobs_plan::ID,
+        "fragment:bob-s-plan-discovers-a-wincon-and-every-wincon-card-gets-a",
+        c001_bobs_plan::script_kept_5720,
+    ),
     (c026_zolarketh::ID, "v0.5.7", c026_zolarketh::script_v0_5_11),
     (c050_beam_v3::ID, "v0.5.7", c050_beam_v3::script_v0_5_11),
     (c051_repeater_v3::ID, "v0.5.7", c051_repeater_v3::script_v0_5_11),
@@ -728,7 +703,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.12ap",
         c109_xxfreshjack::script_v0_5_13g,
     ),
-    // #3551's S01 (R3551000-R3551004): the last scripts before the Stinkyscape+ patch.
+    // #3551's S01 (R3551000, R3551001, R3551002, R3551003, R3551004).
     (
         c098_heroic_power::ID,
         "v0.5.12ap",
@@ -752,15 +727,15 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.12ap",
         c073_1_classic_golem::script_v0_5_13g,
     ),
-    // #3802: Jungle Loser's roll, through v0.6.1b, the newest shipped version that ran it.
+    // #3802: Jungle Loser's roll.
     (
         c019_2_jungle_loser::ID,
         "v0.6.1b",
         c019_2_jungle_loser::script_v0_6_1b,
     ),
-    // R3806000: Paranoia before its set Spells resolved as they were set, through v0.6.0g.
+    // R3806000.
     (c099_paranoia::ID, "v0.6.0g", c099_paranoia::script_v0_6_0g),
-    // #3837 (R3837000, R3837003, R3837005): the last scripts before Stinkyscape Balance Changes V.
+    // #3837 (R3837000, R3837003, R3837005).
     (c052_silly_silas::ID, "v0.6.2c", c052_silly_silas::script_v0_6_2c),
     (
         c029_portal_to_the_past::ID,
@@ -787,15 +762,14 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.2c",
         c096_ocean_tsunami::script_v0_6_2c,
     ),
-    // Issue #3800 (R3800003, S+ #104): the last scripts before its fix, kept under v0.6.3, the newest
-    // shipped version that ran them.
+    // #3800 (R3800003, S+ #104).
     (c037_wardrum::ID, "v0.6.3", c037_wardrum::script_v0_6_3),
     (
         c104_tireless_cultivation::ID,
         "v0.6.3",
         c104_tireless_cultivation::script_v0_6_3,
     ),
-    // Issue #3800 (R3800004): Warp Disruptor's and Warp Disruptor II's answer before its once-a-turn end.
+    // #3800 (R3800004).
     (
         c023_warp_disruptor::ID,
         "v0.6.3",
@@ -806,8 +780,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.3",
         c024_warp_disruptor_ii::script_v0_6_3,
     ),
-    // #3869 (R3869000, R3869005): the Terminus cards before the pool read the tag, and CN Tech and NA
-    // Tech before their fallbacks were random.
+    // #3869 (R3869000, R3869005).
     (
         c004_olivian_expanse::ID,
         "v0.6.3b",
@@ -820,10 +793,9 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     ),
     (c050_cn_tech::ID, "v0.6.3b", c050_cn_tech::script_v0_6_3b),
     (c002_na_tech::ID, "v0.6.3b", c002_na_tech::script_v0_6_3b),
-    // #3835 (R1440): Mid Loser's coin before it read its own Lucky off the field, in a cast's
-    // resolving zone too.
+    // #3835 (R1440).
     (c019_3_mid_loser::ID, "v0.6.4", c019_3_mid_loser::script_v0_6_4),
-    // #3951 (R3951000, R3951001, R3951002): the last scripts before Stinkyscape+ Balance Changes I.
+    // #3951 (R3951000, R3951001, R3951002).
     (
         c052_legacy_snom_bunny_mind_control::ID,
         "v0.6.4c",
@@ -899,7 +871,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c066_plastanium_wall::script_v0_6_5c,
     ),
     (c067_phase_wall::ID, "v0.6.5c", c067_phase_wall::script_v0_6_5c),
-    // #3996 group A (R3996000, R3996001, R3996002): the last scripts before Stinkyscape+ Balance Changes II.
+    // #3996 group A (R3996000, R3996001, R3996002).
     (c004_profe_yates::ID, "v0.6.5b", c004_profe_yates::script_v0_6_5b),
     (
         c009_drone_assembler_v4::ID,
@@ -917,7 +889,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c145_fire_beam_v5::script_v0_6_5b,
     ),
     (c047_taotie::ID, "v0.6.5b", c047_taotie::script_v0_6_5b),
-    // #3996 group B (R3996100, R3996101): the last scripts before Stinkyscape+ Balance Changes II.
+    // #3996 group B (R3996100, R3996101).
     (c056_house_party::ID, "v0.6.5b", c056_house_party::script_v0_6_5b),
     (c015_in_a_hurry::ID, "v0.6.5b", c015_in_a_hurry::script_v0_6_5b),
     (
@@ -925,8 +897,8 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.5b",
         c082_endless_expedition::script_v0_6_5b,
     ),
-    // Feng Shui's v0.5.11s still declared the `luck` its script read no more (R3140000): the same script,
-    // kept at v0.5.11s, so the v0.6.5b row covers only the versions after it, which declare no number.
+    // Feng Shui's v0.5.11s still declared the `luck` its script no longer read (R3140000), so the v0.6.5b
+    // row covers only versions declaring no number.
     (c040_feng_shui::ID, "v0.5.11s", c040_feng_shui::script_v0_6_5b),
     (c040_feng_shui::ID, "v0.6.5b", c040_feng_shui::script_v0_6_5b),
     (
@@ -944,7 +916,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.5b",
         c078_occidentless_mandate::script_v0_6_5b,
     ),
-    // #3996 group C (R3996200, R3996201, R3996202): the last scripts before Stinkyscape+ Balance Changes II.
+    // #3996 group C (R3996200, R3996201, R3996202).
     (c026_tommy_tempo::ID, "v0.6.5b", c026_tommy_tempo::script_v0_6_5b),
     (
         c021_jlockeed_shredder_12::ID,
@@ -972,7 +944,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.5b",
         c040_appropriations::script_v0_6_5b,
     ),
-    // #4079 (R4079000): the last scripts before the doubling cap.
+    // #4079 (R4079000).
     (
         c119_unsecure_system::ID,
         "v0.6.6d",
@@ -983,8 +955,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.6d",
         c010_2_divine_spirit::script_v0_6_6d,
     ),
-    // #4154 lead (R4154001 and the Tribute and Burn numbers): the scripts before Stinkyscape+ Balance
-    // Changes III.
+    // #4154 lead (R4154001, the Tribute and Burn numbers).
     (
         c121_1_toxopid_leg::ID,
         "v0.6.6h",
@@ -1012,7 +983,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.6h",
         c007_introspection::script_v0_6_6h,
     ),
-    // #4154 group A
+    // #4154 group A (R4154100 to R4154105).
     (c059_repeater_v5::ID, "v0.6.6h", c059_repeater_v5::script_v0_6_6h),
     (
         c097_selective_enrollment::ID,
@@ -1037,8 +1008,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c082_endless_expedition::script_v0_6_6h,
     ),
     (c002_na_tech::ID, "v0.6.6h", c002_na_tech::script_v0_6_6h),
-    // v0.5.9f and before declared no `weapons` (#2657 declared it in v0.5.10), so they fold under the
-    // same script kept at v0.5.9f, which covers only the versions that declare none.
+    // v0.5.9f and before declared no `weapons`: the same script, kept apart.
     (c083_halo::ID, "v0.5.9f", c083_halo::script_v0_5_9f),
     (c083_halo::ID, "v0.6.6h", c083_halo::script_v0_6_6h),
     (
@@ -1051,14 +1021,14 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.6h",
         c040_appropriations::script_v0_6_6h,
     ),
-    // #4154 group B (R4154200 to R4154213): the scripts before Stinkyscape+ Balance Changes III.
+    // #4154 group B (R4154200 to R4154213).
     (
         c079_a_glimpse_into_the_endless_sea::ID,
         "v0.6.6h",
         c079_a_glimpse_into_the_endless_sea::script_v0_6_6h,
     ),
     (c037_last_hurrah::ID, "v0.6.6h", c037_last_hurrah::script_v0_6_6h),
-    // v0.5.11s, before the counted discard of v0.5.12 (#3134), still discarded the whole hand.
+    // v0.5.11s, before v0.5.12's counted discard, still discarded the whole hand.
     (
         c037_last_hurrah::ID,
         "v0.5.11s",
@@ -1110,8 +1080,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.6h",
         c070_spiteful_stab::script_v0_6_6h,
     ),
-    // #4154 group C (R4154300, R4154301, R4154302, R4154304, R4154305): the last scripts before Stinkyscape+
-    // Balance Changes III.
+    // #4154 group C (R4154300, R4154301, R4154302, R4154304, R4154305).
     (c121_toxopid::ID, "v0.6.6h", c121_toxopid::script_v0_6_6h),
     (c120_crawler::ID, "v0.6.6h", c120_crawler::script_v0_6_6h),
     (
@@ -1129,14 +1098,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.6h",
         c095_call_to_chaos_meditative_edition::script_v0_6_6h,
     ),
-    // #4238 (R4238000): C #1's Radiant forced attacker named as the newest permanent of their exile, before
-    // it was read by the Recruit's own scan.
+    // #4238 (R4238000).
     (
         c001_curse_of_the_forgotten_classic::ID,
         "v0.6.7e",
         c001_curse_of_the_forgotten_classic::script_v0_6_7e,
     ),
-    // #4285 Stinkyscape+ Balance Changes IV (R4285001 to R4285005): the last scripts before it.
+    // #4285 Stinkyscape+ Balance Changes IV (R4285001 to R4285005).
     (
         c129_jlockeeds_missile_pod::ID,
         "v0.6.7k",
@@ -1160,11 +1128,10 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.7k",
         c095_call_to_chaos_meditative_edition::script_v0_6_7k,
     ),
-    // #4327 (R4327002): Ayys LMAO's summons before they were set face-down.
+    // #4327 (R4327002).
     (c076_ayys_lmao::ID, "v0.6.8b", c076_ayys_lmao::script_v0_6_8b),
-    // #4353 Stinkyscape+ Balance Changes V (R4353020, R4353021, R4353022, R4353024, R4353025): the last
-    // scripts before it. Keyed at v0.6.8d, the newest version shipped as it merged, which ran them (#4779
-    // re-keyed them from v0.6.8b).
+    // #4353 (R4353020, R4353021, R4353022, R4353024, R4353025), keyed at v0.6.8d, the newest shipped as it
+    // merged.
     (c059_repeater_v5::ID, "v0.6.8d", c059_repeater_v5::script_v0_6_8b),
     (c052_silly_silas::ID, "v0.6.8d", c052_silly_silas::script_v0_6_8b),
     (c002_speciesist::ID, "v0.6.8d", c002_speciesist::script_v0_6_8b),
@@ -1188,33 +1155,29 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.8b",
         c041_mend_projector::script_v0_6_8b,
     ),
-    // #4350 (R4350000): Enormous Elderberry's cards before their Embiggened version cost the normal price.
-    // Keyed at v0.6.9, the newest version shipped as it merged, which ran it (#4779 re-keyed it from
-    // v0.6.8d).
+    // #4350 (R4350000), keyed at v0.6.9, the newest shipped as it merged.
     (
         c023_enormous_elderberry::ID,
         "v0.6.9",
         c023_enormous_elderberry::script_v0_6_8d,
     ),
-    // #4331 (R4331000, R4331001): the last scripts before a spent Quest went to the graveyard and a steal
-    // of mana crystals went past the cap.
+    // #4331 (R4331000, R4331001).
     (c090_in_too_deep::ID, "v0.6.9c", c090_in_too_deep::script_v0_6_9c),
     (
         c007_the_greatest_heist::ID,
         "v0.6.9c",
         c007_the_greatest_heist::script_v0_6_9c,
     ),
-    // #4395 (R4395000): the last Shadowstep trigger that answered any card of yours that was destroyed, kept
-    // under v0.6.9g, the newest shipped version that ran it (#4423 re-keyed it from v0.6.9f).
+    // #4395 (R4395000).
     (c014_shadowstep::ID, "v0.6.9g", c014_shadowstep::script_v0_6_9g),
-    // #4396 (R4396000): the last scripts before a Death read its stats with the auras on.
+    // #4396 (R4396000).
     (c049_spacemine::ID, "v0.6.9e", c049_spacemine::script_v0_6_9e),
     (
         c134_felinor_containment_chamber::ID,
         "v0.6.9e",
         c134_felinor_containment_chamber::script_v0_6_9e,
     ),
-    // #4423 (R4423000): the last scripts before a death counted as a Unit's by what the card was as it died.
+    // #4423 (R4423000).
     (
         c089_corpse_eater::ID,
         "v0.6.9i",
@@ -1242,9 +1205,8 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c007_the_greatest_heist::script_v0_6_9i,
     ),
     (c014_shadowstep::ID, "v0.6.9i", c014_shadowstep::script_v0_6_9i),
-    // #4423: v0.6.9j (#4488), v0.6.9k (#4491) and v0.6.9l (#4492) shipped on `main` after this branch's base
-    // and ran the same scripts, so they are kept under v0.6.9l too, which covers all three (`covering_at`
-    // takes the nearest row at or after a version; #4496 re-keyed them from v0.6.9k).
+    // v0.6.9j to v0.6.9l shipped after #4423's base and ran the same scripts, so v0.6.9l keeps them too
+    // (`covering_at` takes the nearest row at or after a version).
     (
         c089_corpse_eater::ID,
         "v0.6.9l",
@@ -1272,17 +1234,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c007_the_greatest_heist::script_v0_6_9i,
     ),
     (c014_shadowstep::ID, "v0.6.9l", c014_shadowstep::script_v0_6_9i),
-    // #4424 (R4424000): the last scripts that still drew a Dormant card or a Unit immune to Spells.
-    // Arcane Missiles ran three: #4469's row below keeps the first, which v0.6.9j and v0.6.9k ran, and
-    // v0.6.9l's drew among the acting enemy Units on the half the cast chose.
+    // #4424 (R4424000); Arcane Missiles' first pool is #4469's row.
     (
         c011_2_arcane_missiles::ID,
         "v0.6.9l",
         c011_2_arcane_missiles::script_v0_6_9l,
     ),
-    // v0.6.9m shipped on `main` after this branch's base and ran the same scripts as v0.6.9l, so Arcane
-    // Missiles' is kept under v0.6.9m too and the other two are keyed at v0.6.9m, which covers v0.6.9l
-    // (`covering_at` takes the nearest row at or after a version).
+    // v0.6.9m ran v0.6.9l's scripts, so these rows are keyed there, covering v0.6.9l.
     (
         c011_2_arcane_missiles::ID,
         "v0.6.9m",
@@ -1298,8 +1256,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.9m",
         c085_unlicensed_experimentation::script_v0_6_9l,
     ),
-    // #4469 (R3554003): the last scripts that drew a random pick among cards across a slash, kept under
-    // v0.6.9k, which shipped (#4491) before #4489 merged and so ran them (#4496 re-keyed them from v0.6.9j).
+    // #4469 (R3554003), kept under v0.6.9k, which shipped before #4489 merged.
     (c040_mc_tech::ID, "v0.6.9k", c040_mc_tech::script_v0_6_9j),
     (
         c011_2_arcane_missiles::ID,
@@ -1309,10 +1266,9 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (c025_snom_bunny::ID, "v0.6.9k", c025_snom_bunny::script_v0_6_9j),
     (c018_3_casper::ID, "v0.6.9k", c018_3_casper::script_v0_6_9j),
     (c087_siva_1::ID, "v0.6.9k", c087_siva_1::script_v0_6_9j),
-    // #4440 Stinkyscape+ Balance Changes VI (R4440003): the last script before it, Profe Yates's exile,
-    // its Prime's text since (R4440004).
+    // #4440 (R4440003, R4440004): Profe Yates's exile, its Prime's text since.
     (c004_profe_yates::ID, "v0.6.9n", c004_profe_yates::script_v0_6_9n),
-    // #4440 (R4440050 to R4440055): the other last scripts before it.
+    // #4440 (R4440050 to R4440055).
     (c109_xxfreshjack::ID, "v0.6.9n", c109_xxfreshjack::script_v0_6_9n),
     (c159_raven::ID, "v0.6.9n", c159_raven::script_v0_6_9n),
     (c077_black_hole::ID, "v0.6.9n", c077_black_hole::script_v0_6_9n),
@@ -1341,9 +1297,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.9n",
         c009_joint_filing::script_v0_6_9n,
     ),
-    // #4440 Stinkyscape+ Balance Changes VI, its second part (the cards the first left out): Tetrative
-    // Reconstructor's Tribute 4 and Cloaked Toe Cracker's free Traps and Radiant mana, the last scripts
-    // before it.
+    // #4440's second part.
     (
         c131_tetrative_reconstructor::ID,
         "v0.6.11c",
@@ -1354,24 +1308,20 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.11c",
         c006_cloaked_toe_cracker::script_v0_6_11c,
     ),
-    // #4440's last part (R4440006): the Smoothies' Fruits fused into them, before they gained their text.
+    // #4440's last part (R4440006).
     (c017_smoothie::ID, "v0.6.11d", c017_smoothie::script_v0_6_11d),
     (
         c018_large_smoothie::ID,
         "v0.6.11d",
         c018_large_smoothie::script_v0_6_11d,
     ),
-    // #4666 (R4666000): Appropriations' Military and Healthcare on the deck too, before they kept to the
-    // field and the hand, and its numbers before #4666 gave them back.
+    // #4666 (R4666000).
     (
         c040_appropriations::ID,
         "v0.6.12b",
         c040_appropriations::script_v0_6_12b,
     ),
-    // #4665 Stinkyscape+ Balance Changes VII: Mend Projector, Overdrive Projector and Overdrive Dome
-    // over both sides (R4665001, R4665002), Bot Loser's Attack on a kill (R4665003), the Flaks' 60/30/10
-    // (R4665004), the Legacy Glowy Jelly Bean's copy of Core #26 (R4665006) and Churnwalker with no
-    // Tribute, the last scripts before it.
+    // #4665 Stinkyscape+ Balance Changes VII (R4665001, R4665002, R4665003, R4665004, R4665006).
     // v0.6.8c and v0.6.8d declared no `health` yet: they ran v0.6.8b's script.
     (
         c041_mend_projector::ID,
@@ -1393,8 +1343,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.12c",
         c063_overdrive_dome::script_v0_6_12c,
     ),
-    // #4825 (R3557001): Forced Propagation's Radiant mark before it was per resolution, kept under
-    // v0.6.13c, the newest shipped version that ran it.
+    // #4825 (R3557001).
     (
         c024_forced_propagation::ID,
         "v0.6.13c",
@@ -1418,31 +1367,27 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.6.12c",
         c007_churnwalker::script_v0_6_12c,
     ),
-    // #4665's Ticketed (R4665000): the Cry that held a permanent beneath it in its own zone.
+    // #4665's Ticketed (R4665000).
     (c009_ticketed::ID, "v0.6.12c", c009_ticketed::script_v0_6_12c),
-    // #4832 (R3568001): Cosmic Bard's Radiant set price before an override alone left a Unit
-    // carrying a raise larger than the cheapest above it.
+    // #4832 (R3568001).
     (
         c102_cosmic_bard::ID,
         "fragment:radiant-cosmic-bard-leaves-both-drawn-units-at-the-cheapest",
         c102_cosmic_bard::script_kept_4832,
     ),
-    // #4828 (R4828000): End Times' bank in the card's memory, kept until the fragment that moves it into
-    // the card's tuning ships (R4779000).
+    // #4828 (R4828000).
     (
         c098_heroic_power::ID,
         "fragment:end-times-gives-back-its-cuts-after-leaving-the-field",
         c098_heroic_power::script_v0_6_14,
     ),
-    // #4840 (R1867002): the buffs before the unfloored-Attack reading (R4779000: keyed by the
-    // pending fragment, so versions shipped while the branch waits stay covered).
+    // #4840 (R1867002).
     (
         c010_1_inner_fire::ID,
         "fragment:inner-fire-reads-attack-below-0",
         c010_1_inner_fire::script_v0_6_13h,
     ),
-    // #4844 (R656's help aims): the aim-less targets of eight buff Spells, before they aimed help
-    // (R4779000: keyed by the pending fragment, so versions shipped while the branch waits stay covered).
+    // #4844 (R656's help aims).
     (
         c012_fortify::ID,
         "fragment:help-aimed-buffs-land-stolen-and-random-casts-on-the-caster",
@@ -1483,13 +1428,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:help-aimed-buffs-land-stolen-and-random-casts-on-the-caster",
         c050_graphite::script_before_help_aim,
     ),
-    // #4783 Stinkyscape+ Balance Changes VIII (R4779000: keyed by its pending fragment): the scripts before
-    // it: Shredder-12's Tribute 3, Metaglass's base Ranged alone (R4783024), Impact Reactor's two
-    // Overloads (R4783020), The Last Voyage's base end-of-turn launches alone (R4783030), Meltdown's Frozen
-    // heal (R4783023), A Wee Whelp's Evolve to 10/10, Crawler's graveyard price (R4783022), Toxopid's
-    // Ignores Taunt (R4783021), Scorching Rounds' Burns 3, Volcanic Rounds' conversion (R4783001), Quick
-    // Chaos without its discard (R4783025), Gary's keyword coin, Expedition12 without its Buff (R4783031),
-    // Knowledge Breaker's Aura and YileGPT Prime without its Overload.
+    // #4783 (R4783001, R4783020, R4783021, R4783022, R4783023, R4783024, R4783025, R4783030, R4783031).
     (
         c021_jlockeed_shredder_12::ID,
         "fragment:stinkyscape-balance-changes-viii",
@@ -1565,21 +1504,19 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-viii",
         c049_1_yilegpt_unleashed::script_v0_6_13h,
     ),
-    // #4992 (R4992000): Mass Driver's badge that held its own count, kept until the fragment that drops
-    // it ships (R4779000).
+    // #4992 (R4992000).
     (
         c059_mass_driver::ID,
         "fragment:mass-driver-s-badge-states-its-countdown-once",
         c059_mass_driver::script_v0_6_14i,
     ),
-    // #5048 (R5048000): Toxopid's Cry before its Flexible Legs crushed, into random empty unit zones only
-    // (R4154300), kept until the fragment that changes it ships (R4779000).
+    // #5048 (R5048000, R4154300).
     (
         c121_toxopid::ID,
         "fragment:toxopid-s-legs-are-flexible-and-crush-the-units-they-land-on",
         c121_toxopid::script_before_crushing_legs,
     ),
-    // #4991 (R4991000): the Aura's draw on `summoned` alone, before a Transform's card drew (R4779000).
+    // #4991 (R4991000).
     (
         c065_keymaster_keenus::ID,
         "fragment:a-flickered-card-starts-its-printed-brittle-again-and-a",
@@ -1590,8 +1527,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-flickered-card-starts-its-printed-brittle-again-and-a",
         c111_shockwave447::script_before_transform_draw,
     ),
-    // #5106 (R5106000): Starfleet Commander's Cry and Preemptive Strike before they read their Dormant
-    // Starship once, so a fused Cry that asked during the launch lost the Discover (R4779000).
+    // #5106 (R5106000).
     (
         c137_firststrike_capability::ID,
         "fragment:starfleet-commander-and-preemptive-strike-still-discover-a",
@@ -1602,9 +1538,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:starfleet-commander-and-preemptive-strike-still-discover-a",
         c176_preemptive_strike::script_before_launch_read_once,
     ),
-    // #5183 (R5183001, R5183002, R5183003): Armor Up's 2 until your next turn and Tank Up's refresh, and
-    // Reknite's and Living Armor Potion's Armor until your next turn, before each gave Armor the hero
-    // keeps (R4779000: keyed by the pending fragment).
+    // #5183 (R5183001, R5183002, R5183003).
     (
         c098_heroic_power::ID,
         "fragment:hero-armor-wears-down-by-1-with-each-hit-and-the-armor-cards",
@@ -1620,32 +1554,26 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:hero-armor-wears-down-by-1-with-each-hit-and-the-armor-cards",
         c012_living_armor_potion::script_kept_5183,
     ),
-    // #5158 (R4594005): Rollback Point's Radiant face summoned its copies Radiant, before they came back on
-    // their printed face (R4779000: keyed by the pending fragment, so versions shipped while the branch
-    // waits stay covered).
+    // #5158 (R4594005).
     (
         c224_rollback_point::ID,
         "fragment:radiant-rollback-point-brings-its-units-back-on-their",
         c224_rollback_point::script_before_printed_face,
     ),
-    // #5226 (R5226000): Last Hurrah's picks before they passed an Immutable card of the hand over
-    // (R4779000: keyed by the pending fragment).
+    // #5226 (R5226000).
     (
         c037_last_hurrah::ID,
         "fragment:immutable-keeps-last-hurrah-s-flashback-off-a-card-in-the",
         c037_last_hurrah::script_kept_5226,
     ),
-    // #5222 (R5236006): Twinspell before its base face printed Durability 1, which sent the base face to
-    // the graveyard after every use (R4779000: keyed by the release's pending fragment).
+    // #5222 (R5236006).
     (
         c079_twinspell::ID,
         "fragment:felinors-vs-humans-the-release-the-set-ships",
         twinspell_before_durability,
     ),
-    // #5380 (R5380002): Bear Honeypot, KY's Tricknology and The House before an empty Locked unit zone
-    // counted as room (R4779000: keyed by the pending fragment). Bear Honeypot's is kept at v0.5.9f too,
-    // the last version before it declared `tokens` (#2657), so each row covers versions declaring the
-    // numbers its own does.
+    // #5380 (R5380002). Bear Honeypot's is kept at v0.5.9f too, the last before it declared `tokens`, so
+    // each row covers versions declaring its numbers.
     (
         c060_bear_honeypot::ID,
         "v0.5.9f",
@@ -1666,10 +1594,8 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-unit-put-into-a-locked-zone-stands-there-and-never-dies-or",
         c007_the_house::script_kept_5380,
     ),
-    // #5382 (R5382001 to R5382014): Humans vs Felinors Balance Patch I's script changes, kept until the
-    // fragment that ships them does (R4779000).
-    // Reignclipse's versions through v0.6.8 declared a `damage` number beside its `burns` (R4293000): the same
-    // script, kept apart so that each kept script covers only versions declaring its numbers.
+    // #5382 (R5382001 to R5382014).
+    // Reignclipse through v0.6.8 declared a `damage` beside its `burns` (R4293000): its own row.
     (
         crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
         "v0.6.8",
@@ -1855,13 +1781,8 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:humans-vs-felinors-balance-patch-i",
         crate::scripts::felinors_vs_humans::c152_mana_leech::script_before_5382,
     ),
-    // #5347 Stinkyscape+ Balance Changes IX (R4779000: keyed by its pending fragment): the scripts before it:
-    // iKwzki's Duo of either side's permanent (R5347001), the Sack's and Sacked's release however the Sack
-    // left (R1875005, R5347000), Drone Assembler mk4's one Activate (R5347002), Shawarma Law's Radiant face
-    // with no Tribute (R5347003), Great Paperclip Theory II's chosen base path (R5347004), Me no Likey's cost
-    // alone (R5347005), CN in a Bottle's raise up to (4) (R5347006), Devin Bot's Cry with no Overload
-    // (R5347007), 饕餮's one Freeze (R5347008), Alteran Reach's and Star Chart's chart with Mana (R5347010)
-    // and the Training Grounds Call to Chaos's table before its cut (R5347013).
+    // #5347 (R1875005, R5347000, R5347001, R5347002, R5347003, R5347004, R5347005, R5347006, R5347007,
+    // R5347008, R5347010, R5347013).
     (
         c110_ikwzki::ID,
         "fragment:stinkyscape-balance-changes-ix",
@@ -1927,8 +1848,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-ix",
         c039_call_to_chaos_training_grounds_edition::script_kept_5347,
     ),
-    // #5414 (R5414000): Soul Shot's pick and both Reoccurring Dreams' roll before they read the card's
-    // Unlucky (R4779000: keyed by the pending fragment).
+    // #5414 (R5414000).
     (
         crate::scripts::classic_plus::c025_soul_shot::ID,
         "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
@@ -1944,15 +1864,19 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger",
         crate::scripts::training_grounds::c049_reoccurring_dream::script_kept_5414,
     ),
-    // #5431 (R4594005): Plagiarized: Rollback Point's Radiant face summoned its copies Radiant, as IA #224's did
-    // before #5158, until they came back on their printed face (R4779000: keyed by the pending fragment).
+    // #5431 (R4594005): Plagiarized: Rollback Point.
     (
         crate::scripts::felinors_vs_humans::c180_rollback_point::ID,
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
-    // #5475 (R5475000): both Logic Bombs armed their countdown only in the Cry, so a summoned,
-    // copied or reborn bomb never counted down (R4779000: keyed by the pending fragment).
+    // #5874 (R4589002).
+    (
+        crate::scripts::infinite_assault::c120_eternal_return::ID,
+        "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
+        crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
+    ),
+    // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,
         "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
@@ -1963,12 +1887,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:summoned-copied-and-reborn-logic-bombs-count-down",
         crate::scripts::felinors_vs_humans::c151_logic_bomb::script_kept_5475,
     ),
-    // #5482 (R5482000 to R5482007): Felinors vs Humans Balance Changes II's script changes, kept until the
-    // fragment that ships them does (R4779000).
+    // #5482 (R5482000 to R5482007).
     (
         crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
         "fragment:felinors-vs-humans-balance-changes-ii",
         crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5482,
+    ),
+    // #5720 (R5720001): the deck's Felinors as their owner knows them.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:bob-s-plan-discovers-a-wincon-and-every-wincon-card-gets-a",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_kept_5720,
     ),
     (
         crate::scripts::classic_plus::c054_book_of_books::ID,
@@ -2000,10 +1929,585 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-ii",
         crate::scripts::stinkyscape::c059_repeater_v5::script_before_5482,
     ),
+    // #5559 (R5559000, R5239009, R3538005): Kethspiracy and xxFreshJack.
+    (
+        crate::scripts::felinors_vs_humans::c114_kethspiracy::ID,
+        "fragment:kethspiracy-reads-the-simple-complexity-level",
+        kethspiracy_before_simple_level,
+    ),
+    (
+        c109_xxfreshjack::ID,
+        "fragment:xxfreshjack-reads-the-busted-complexity-level",
+        c109_xxfreshjack::script_v0_6_6h,
+    ),
+    // #5560 (R5560000): the seven random fuses before they drew only their pools' simplest cards, each
+    // kept until the fragment that ships the change does (R4779000).
+    (
+        crate::scripts::classic_plus::c031_fusion_lab::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::classic_plus::c031_fusion_lab::script_before_5560,
+    ),
+    (
+        c043_ai_slop::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        c043_ai_slop::script_before_5560,
+    ),
+    (
+        crate::scripts::meditative::c059_permanent_upperclassman::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::meditative::c059_permanent_upperclassman::script_before_5560,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_5560,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c006_1_fine_fermented_grape::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        crate::scripts::stinkyscape_plus::c006_1_fine_fermented_grape::script_before_5560,
+    ),
+    (
+        c017_smoothie::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        c017_smoothie::script_before_5560,
+    ),
+    (
+        c018_large_smoothie::ID,
+        "fragment:random-fuses-draw-the-simplest-cards-of-their-pool",
+        large_smoothie_before_5560,
+    ),
+    // #5691 (R5691000 to R5691009).
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_5691,
+    ),
+    (
+        c086_prototype_x2::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        prototype_x2_before_5691,
+    ),
+    (
+        c074_paragon_x::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c074_paragon_x::script_before_5691,
+    ),
+    (
+        c109_xxfreshjack::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c109_xxfreshjack::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_5691,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::script_before_5691,
+    ),
+    (
+        c061_flak_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        c061_flak_v5::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        drone_assembler_v3_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5691,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c165_shadiris::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        crate::scripts::stinkyscape_plus::c165_shadiris::script_before_5691,
+    ),
+    (
+        crate::scripts::core::c024_efficiency_dividend::ID,
+        "fragment:felinors-vs-humans-balance-changes-iii",
+        efficiency_dividend_before_5691,
+    ),
+    // #5700 (R5700000, R5700002 to R5700014).
+    (
+        c040_appropriations::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c040_appropriations::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c171_deep_crawler::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c171_deep_crawler::script_before_5700,
+    ),
+    (
+        c061_flak_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c061_flak_v5::script_before_5700,
+    ),
+    (
+        c026_zolarketh::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c026_zolarketh::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c091_kys_log_exp_of_the_fft::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c091_kys_log_exp_of_the_fft::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c021_api_key_fishing::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c021_api_key_fishing::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        yamato_cannon_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c065_thorium_wall::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        thorium_wall_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c066_plastanium_wall::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        plastanium_wall_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_5700,
+    ),
+    (
+        crate::scripts::classic::c077_anti_magic_monkey::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        anti_magic_monkey_before_5700,
+    ),
+    (
+        crate::scripts::core::c029_giga_glowy_jelly_bean::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::core::c029_giga_glowy_jelly_bean::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c060_2_tools_of_cremation::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c060_2_tools_of_cremation::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_5700,
+    ),
+    // #5700 (R5700050 to R5700060).
+    (
+        c073_1_classic_golem::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        c073_1_classic_golem::script_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_5700,
+    ),
+    (
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::classic_plus::c073_call_to_chaos_classic_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::core::c095_call_to_chaos::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::core::c095_call_to_chaos::script_before_5700,
+    ),
+    (
+        crate::scripts::meditative::c095_call_to_chaos_meditative_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::meditative::c095_call_to_chaos_meditative_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::training_grounds::c039_call_to_chaos_training_grounds_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::training_grounds::c039_call_to_chaos_training_grounds_edition::script_before_5700,
+    ),
+    // R4783032: before v0.6.14i's numbers.
+    (
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::ID,
+        "v0.6.14h",
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape_plus::c142_call_to_chaos_mindustrial_swarm_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c150_call_to_chaos_stinky_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::stinkyscape::c150_call_to_chaos_stinky_edition::script_before_5700,
+    ),
+    (
+        crate::scripts::stinkyscape::c151_call_to_chaos_scape_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        scape_before_5700,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::ID,
+        "fragment:felinors-vs-humans-balance-changes-iv",
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::script_before_5700,
+    ),
+    // #5744 (R5744000): Fortify Flesh's roll took one plain draw at a net below 0.
+    (
+        crate::scripts::stinkyscape::c145_fortify_flesh::ID,
+        "fragment:a-nerfed-fortify-flesh-s-unlucky-rolls-its-armor-twice-and",
+        crate::scripts::stinkyscape::c145_fortify_flesh::script_kept_5744,
+    ),
+    // #5719 (R5719000): Old-Timer Catboy rolled its Woozy after the pick.
+    (
+        crate::scripts::felinors_vs_humans::c081_old_timer_catboy::ID,
+        "fragment:old-timer-catboy-s-woozy-comes-with-each-discover-option-1-2",
+        crate::scripts::felinors_vs_humans::c081_old_timer_catboy::script_before_5719,
+    ),
+    // #5888 (R5888000 to R5888007): Felinors vs Humans Balance Changes V.
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v3_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v4_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v5_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c089_animosity::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c089_animosity::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c023_giga_ify::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c023_giga_ify::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c053_laser_drill::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c053_laser_drill::script_before_5888,
+    ),
+    // #5966 (R5966000): under FvH #100's lasting GIGA, one entry zone was room for a summon's GIGA Unit.
+    // After #5888's rows: while both fragments are pending their keys tie, the first row wins (`covering_at`),
+    // and #5888 merged first, so it ships first.
+    (
+        crate::scripts::stinkyscape_plus_plus::c001_starpiece_assembler_mk3::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk3_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c002_starpiece_assembler_mk4::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk4_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c003_starpiece_assembler_mk5::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk5_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        spacemine_launcher_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        above_sky_hangar_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v3_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v4_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v5_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c136_crawler_assembly_line::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        crawler_assembly_line_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c160_icarus::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        icarus_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape::c140_rush_token_launcher::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        crate::scripts::stinkyscape::c140_rush_token_launcher::script_kept_5966,
+    ),
+    (
+        c007_the_house::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        c007_the_house::script_kept_5966,
+    ),
+    (
+        c060_bear_honeypot::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        c060_bear_honeypot::script_kept_5966,
+    ),
+    // #6216 (R6216001 to R6216005): Stinkyscape++ Balance Changes I.
+    (
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c017_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c017_smoothie::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::script_before_6216,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::script_before_6216,
+    ),
+    // #6168 (R767000): S-Tier Speciesist spared a face-down Human card.
+    (
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::ID,
+        "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::script_before_6168,
+    ),
+    // #6168 (R4589002): Plagiarized: Eternal Return left out every copy of itself.
+    (
+        crate::scripts::felinors_vs_humans::c188_eternal_return::ID,
+        "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
+        crate::scripts::felinors_vs_humans::c188_eternal_return::script_before_6168,
+    ),
 ];
 
-/// R767000, R5236006: Core #79 Twinspell's scripts before its base face printed Durability 1 (#5222),
-/// built here rather than in its file so that its script's code lines (R1846000) stay as they were.
+pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
+    use jackioh_engine::prelude::{CostAura, CostAuraWhose, CostRule, read_hook};
+    let base = Script {
+        cost_aura: Some(read_hook(|args| {
+            vec![CostAura {
+                rule: CostRule {
+                    types: Some(vec![CardType::Spell]),
+                    amount: Some(param(&args, "surcharge")),
+                    ..CostRule::default()
+                },
+                whose: CostAuraWhose::All,
+                ban: None,
+            }]
+        })),
+        ..Script::default()
+    };
+    CardScripts {
+        radiant: base.clone(),
+        base,
+    }
+}
+
+pub(crate) fn plastanium_wall_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::{
+        c065_thorium_wall::embiggened_wall, c066_plastanium_wall::plastanium_wall,
+    };
+    CardScripts {
+        base: plastanium_wall(embiggened_wall(), false),
+        radiant: plastanium_wall(embiggened_wall(), false),
+    }
+}
+
+pub(crate) fn thorium_wall_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::c065_thorium_wall::embiggened_wall;
+    CardScripts {
+        base: embiggened_wall(),
+        radiant: embiggened_wall(),
+    }
+}
+
+pub(crate) fn yamato_cannon_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape::c128_jlockeeds_yamato_cannon::cannon;
+    CardScripts {
+        base: cannon(0),
+        radiant: cannon(0),
+    }
+}
+
+pub(crate) fn scape_before_5700() -> CardScripts {
+    use crate::scripts::stinkyscape::c151_call_to_chaos_scape_edition::{build_anomaly, rolling};
+    use jackioh_engine::subsystems::{self, ChaosEffectDef, ChaosGroup};
+    const TABLE: &[ChaosEffectDef] = &[
+        ChaosEffectDef {
+            name: "anomaly",
+            group: ChaosGroup::Unique,
+            label: "Replace your side of the field with a random Anomaly, any of the ten",
+            build: build_anomaly,
+        },
+        ChaosEffectDef {
+            name: "corvettes",
+            group: ChaosGroup::Unique,
+            label: "Summon 2 Drone Corvettes",
+            build: subsystems::scape_corvettes_before_5700,
+        },
+        ChaosEffectDef {
+            name: "battleship",
+            group: ChaosGroup::Unique,
+            label: "Summon the Drone Battleship",
+            build: subsystems::scape_battleship_before_5700,
+        },
+        ChaosEffectDef {
+            name: "systems",
+            group: ChaosGroup::Unique,
+            label: "Cast 2 different cards of Core System, Secure System, Unsecure System and Wild System, picked at random",
+            build: subsystems::scape_systems_before_5700,
+        },
+        ChaosEffectDef {
+            name: "pieces",
+            group: ChaosGroup::Unique,
+            label: "Add 3 random Starship Pieces to your hand, which cost (0)",
+            build: subsystems::scape_pieces,
+        },
+        ChaosEffectDef {
+            name: "interceptors",
+            group: ChaosGroup::Unique,
+            label: "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there",
+            build: subsystems::scape_interceptors_before_5700,
+        },
+        ChaosEffectDef {
+            name: "launch",
+            group: ChaosGroup::Unique,
+            label: "Fuse 3 random Starship Pieces into your Dormant Starship, then launch it",
+            build: subsystems::scape_launch_before_5700,
+        },
+        ChaosEffectDef {
+            name: "weapons",
+            group: ChaosGroup::Unique,
+            label: "Add 2 random Radiant Weapons to your hand, which cost (0)",
+            build: subsystems::scape_weapons_before_5700,
+        },
+        ChaosEffectDef {
+            name: "market",
+            group: ChaosGroup::More,
+            label: "For the rest of the game, the Marketplace offers you a Call to Chaos for 20 Credits each turn",
+            build: subsystems::scape_market_before_5700,
+        },
+        ChaosEffectDef {
+            name: "recast",
+            group: ChaosGroup::Other,
+            label: "Cast a random Call to Chaos",
+            build: subsystems::cast_random_call_to_chaos,
+        },
+    ];
+    rolling(TABLE)
+}
+
+/// R767000, R5691000: S+ #8 before #5691, built here to keep its code level (R5558000).
+pub(crate) fn drone_assembler_v3_before_5691() -> CardScripts {
+    use crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::assemble;
+    CardScripts {
+        base: assemble(false, false),
+        radiant: assemble(true, false),
+    }
+}
+
+/// R767000, R5691002: S #86 before #5691, built here to keep its code level (R5558000).
+pub(crate) fn prototype_x2_before_5691() -> CardScripts {
+    use crate::scripts::stinkyscape::c086_prototype_x2::{TRIBUTE_BEFORE_5691, arm};
+    use jackioh_engine::prelude::Rarity;
+    CardScripts {
+        base: arm(Rarity::Epic, false, TRIBUTE_BEFORE_5691),
+        radiant: arm(Rarity::Legendary, false, TRIBUTE_BEFORE_5691),
+    }
+}
+
+/// R767000, R5691009: Core #24 before #5691, built here as S #86's.
+pub(crate) fn efficiency_dividend_before_5691() -> CardScripts {
+    use crate::scripts::core::c024_efficiency_dividend::{
+        DIVIDEND_RADIANT_MANA, MODE_DAMAGE, MODE_HEAL, dividend,
+    };
+    use jackioh_engine::prelude::TargetDecl;
+    use serde_json::json;
+    let targets = || {
+        vec![TargetDecl {
+            for_modes: Some(vec![MODE_DAMAGE.to_string(), MODE_HEAL.to_string()]),
+            ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hero"] }))
+        }]
+    };
+    CardScripts {
+        base: dividend(0, targets()),
+        radiant: dividend(DIVIDEND_RADIANT_MANA, targets()),
+    }
+}
+
+/// R767000, R5236006: Core #79 Twinspell before Durability 1 (#5222), built here so its script's code
+/// lines (R1846000) stay as they were.
 fn twinspell_before_durability() -> CardScripts {
     CardScripts {
         base: c079_twinspell::twinspell(false, false),
@@ -2011,21 +2515,232 @@ fn twinspell_before_durability() -> CardScripts {
     }
 }
 
-/// One entry of `KEPT_SCRIPTS`: the card's `ID`, the shipped version it is kept under or the
-/// `FRAGMENT_KEY` of the fragment that ships its change (R4779000), and the `fn` that builds the
-/// scripts that version ran.
+/// R767000, R5560000: S+ #18 Large Smoothie before its three Fruits came from its pool's simplest
+/// cards. Built here, as Twinspell's above: in its file the kept function would carry the script across
+/// the 20-line level, Simple, and every pool that draws the simplest cards with it (R5558000).
+pub(crate) fn large_smoothie_before_5560() -> CardScripts {
+    CardScripts {
+        base: c017_smoothie::smoothie_before_5560(c018_large_smoothie::FRUITS, false),
+        radiant: c017_smoothie::smoothie_before_5560(c018_large_smoothie::FRUITS, true),
+    }
+}
+
+/// R767000, R5239009, R5559000: FvH #114 Kethspiracy before it read "simple" as `is_simple`. Frozen
+/// here, as Twinspell's above: in its file the copy would move the card's 50 code lines, Involved,
+/// across the 60-line level and every complexity reader's pool with it (R5558000).
+pub(crate) fn kethspiracy_before_simple_level() -> CardScripts {
+    /// As the card's file states them.
+    const TRIBES: [Tag; 2] = [Tag::Human, Tag::Felinor];
+    /// R5261002: as the card's file states them.
+    const PIECE_TYPES: [CardType; 4] = [
+        CardType::Unit,
+        CardType::FieldSpell,
+        CardType::Trap,
+        CardType::FieldTrap,
+    ];
+
+    fn simple_tribesmen_before(ctx: &EffectContext<'_>) -> Vec<String> {
+        let scope = CardScope {
+            side: Some(ScopeSide::SelfSide),
+            zones: vec![CardZone::Field, CardZone::Hand, CardZone::Library],
+            types: Some(PIECE_TYPES.to_vec()),
+            ..CardScope::default()
+        };
+        cards_in_card_scope(ctx, &scope, None)
+            .into_iter()
+            .filter(|scoped| scoped.matches)
+            .map(|scoped| scoped.card)
+            .filter(|card| tags_of(ctx.state, card).iter().any(|tag| TRIBES.contains(tag)))
+            .filter(|card| is_simple(&card.def_id) && !is_starship_piece(ctx.state, card))
+            .map(|card| card.id)
+            .collect()
+    }
+
+    fn before(discounted: bool) -> Script {
+        Script {
+            cry: Some(hook(move |ctx| {
+                let discount = if discounted { param(&*ctx, "discount") } else { 0 };
+                let mut effects = Vec::new();
+                for id in simple_tribesmen_before(ctx) {
+                    let target = TargetSpec::Instance { instance_id: id };
+                    effects.push(grant_keyword(GrantKeywordArgs {
+                        target: target.clone(),
+                        keyword: Keyword::StarshipPiece,
+                    }));
+                    if discounted {
+                        effects.push(set_cost_mod(SetCostModArgs {
+                            target: Some(target),
+                            amount: -discount,
+                            ..SetCostModArgs::default()
+                        }));
+                    }
+                }
+                effects
+            })),
+            ..Script::default()
+        }
+    }
+
+    CardScripts {
+        base: before(false),
+        radiant: before(true),
+    }
+}
+
+/// R5966000: the unit row, where a summoned Unit enters (R64, R688).
+const UNIT_ROW: &[Row] = &[Row::Units];
+/// R5966000: either row, for a Flying drone (R2248000).
+const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
+
+/// R767000, R5966000: an Activate's gate before #5966: one entry zone in `rows`, and an enemy Unit to name
+/// when `aimed` (R430), whether or not the Unit it summons would enter GIGA.
+fn room_before_5966(rows: &'static [Row], aimed: bool) -> ConditionHook {
+    condition_hook(move |c| {
+        rows.iter()
+            .any(|row| first_entry_zone(c.state, c.controller, *row).is_some())
+            && (!aimed || !active_units_of(c.state, opponent_of(c.controller)).is_empty())
+    })
+}
+
+/// R767000, R5966000: `scripts` with every Activate's gate as it stood before #5966. Built here rather than
+/// in the cards' files, so no card's code lines cross a level (R5558000).
+fn activates_before_5966(mut scripts: CardScripts, rows: &'static [Row], aimed: bool) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for activation in &mut script.activations {
+            activation.can_activate = Some(room_before_5966(rows, aimed));
+        }
+    }
+    scripts
+}
+
+/// R767000: starpiece assembler mk3's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk3_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c001_starpiece_assembler_mk3::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: starpiece assembler mk4's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk4_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c002_starpiece_assembler_mk4::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: starpiece assembler mk5's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk5_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c003_starpiece_assembler_mk5::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: spacemine launcher's Activate before #5966 (R5966000).
+pub(crate) fn spacemine_launcher_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: above sky hangar's Activate before #5966 (R5966000).
+pub(crate) fn above_sky_hangar_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::script(),
+        UNIT_ROW,
+        false,
+    )
+}
+
+/// R767000, R5966000: drone assembler v3's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5888(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000, R5966000: drone assembler v4's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5888(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000, R5966000: drone assembler v5's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script_before_5888(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: drone assembler v3's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: drone assembler v4's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: drone assembler v5's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v5_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: crawler assembly line's Activate before #5966 (R5966000).
+pub(crate) fn crawler_assembly_line_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c136_crawler_assembly_line::script(),
+        UNIT_ROW,
+        false,
+    )
+}
+
+/// R767000: icarus's Activate before #5966 (R5966000).
+pub(crate) fn icarus_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c160_icarus::script(),
+        UNIT_ROW,
+        false,
+    )
+}
+
+/// A `KEPT_SCRIPTS` row: `ID`, key (a version or a `FRAGMENT_KEY`, R4779000), and the `fn` building
+/// that version's scripts.
 pub type KeptScript = (&'static str, &'static str, fn() -> CardScripts);
 
-/// R4779000: what opens a `KEPT_SCRIPTS` key that names the pending fragment shipping the change,
-/// `"fragment:<stem>"`, `<stem>` its file name in `crates/cards/patches/pending/` without `.json`.
+/// R4779000: `"fragment:<stem>"`, `<stem>` a file name in `crates/cards/patches/pending/` less `.json`.
 pub const FRAGMENT_KEY: &str = "fragment:";
 
-/// R4779000: the index into `order`, every shipped version oldest first, of the version a
-/// `KEPT_SCRIPTS` key stands for, given `fragments`, the stem each shipped version shipped from by
-/// version. A version stands for itself (`None` when `order` lacks it); a `FRAGMENT_KEY` whose stem a
-/// shipped version names stands for the version just before the first that names it (`None` when that
-/// is the first version), and one no shipped version names yet for the newest shipped version, since
-/// every version shipped so far ran the script it keeps.
+/// R4779000: the index into `order` (oldest first) of the version `key` stands for, `fragments` each
+/// shipped version's stem. A version stands for itself; a `FRAGMENT_KEY` for the version just before
+/// the first naming its stem (`None` if that is the first), or the newest while none does, since every
+/// version so far ran the script it keeps.
 pub fn resolve_kept_key(key: &str, order: &[String], fragments: &IndexMap<String, String>) -> Option<usize> {
     let Some(stem) = key.strip_prefix(FRAGMENT_KEY) else {
         return order.iter().position(|version| version == key);
@@ -2039,8 +2754,7 @@ pub fn resolve_kept_key(key: &str, order: &[String], fragments: &IndexMap<String
     }
 }
 
-/// `history.json`: every shipped version in order, the definition patches, the win-rate tables, and
-/// each carried version.
+/// `history.json`, as `build.rs` writes it.
 #[derive(Deserialize, Default)]
 struct History {
     #[serde(default)]
@@ -2062,21 +2776,27 @@ struct History {
     /// of its names a later retcon renamed, to its name now.
     #[serde(default)]
     marked: IndexMap<String, IndexMap<String, String>>,
-    /// R4779000: the stem of the pending fragment each version shipped from, by version, for each
-    /// that `patches.json` records it on (every version `patches ship` added since #4779).
+    /// R4779000: each version's pending-fragment stem, where `patches.json` records it.
     #[serde(default)]
     fragments: IndexMap<String, String>,
-    /// R4779000: each `KEPT_SCRIPTS` row's key resolved once as the history loads, in its order: an
-    /// index into `order` (`resolve_kept_key`), `None` for a key that names no shipped version.
+    /// R4779000: each `KEPT_SCRIPTS` key resolved once (`resolve_kept_key`), `None` if it names no
+    /// shipped version.
     #[serde(skip)]
     kept_at: Vec<Option<usize>>,
 }
 
-/// R2173000: a `card_metrics/<version>.json`: the BUSTED and complicated lists a version shipped with.
+/// R2173000: a `card_metrics/<version>.json`: the BUSTED and complicated lists, and the Involved,
+/// Standard and simple ones where it kept them (R5558000).
 #[derive(Deserialize, Default)]
 struct ListsFile {
     busted: Vec<String>,
     complicated: Vec<String>,
+    #[serde(default)]
+    involved: Option<Vec<String>>,
+    #[serde(default)]
+    standard: Option<Vec<String>>,
+    #[serde(default)]
+    simple: Option<Vec<String>>,
 }
 
 /// What turns a catalog entry back into a snapshot's: top-level keys set to the snapshot's values,
@@ -2089,8 +2809,7 @@ struct DefPatch {
     unset: Vec<String>,
 }
 
-/// One carried version: the catalog ids its snapshot lacks, each id that differs, by patch, and its
-/// win-rate table, by index, when it has a file.
+/// One carried version: the ids its snapshot lacks, each changed id's patch, and its win-rate table.
 #[derive(Deserialize, Default)]
 struct VersionDelta {
     #[serde(default)]
@@ -2101,11 +2820,11 @@ struct VersionDelta {
     changed: IndexMap<String, usize>,
     #[serde(default, rename = "winRates")]
     win_rates: Option<usize>,
-    /// R3882000: its win rates of record, by index into `History::win_rates`, when it has a
-    /// `records/<version>.json`. Only the record reads them, never a fold's CN Tech (R3049000).
+    /// R3882000: its win rates of record, when it has a `records/<version>.json`. Only the record reads
+    /// them, never a fold's CN Tech (R3049000).
     #[serde(default)]
     records: Option<usize>,
-    /// R2173000: its lists, by index into `History::card_lists`, when it has a file.
+    /// R2173000: its lists, when it has a file.
     #[serde(default, rename = "cardLists")]
     card_lists: Option<usize>,
 }
@@ -2124,6 +2843,11 @@ static HISTORY: LazyLock<History> = LazyLock::new(|| {
 static BUILT: LazyLock<Vec<OnceLock<ShippedCatalog>>> =
     LazyLock::new(|| HISTORY.versions.iter().map(|_| OnceLock::new()).collect());
 
+/// R5558000: each of `HISTORY.card_lists`, sorted on first use, shared by a version's catalog and its
+/// past ids' levels.
+static LISTS_BUILT: LazyLock<Vec<OnceLock<CardLists>>> =
+    LazyLock::new(|| HISTORY.card_lists.iter().map(|_| OnceLock::new()).collect());
+
 /// R767000: every shipped version this build carries, oldest first: all but the newest.
 pub fn carried_versions() -> Vec<&'static str> {
     HISTORY
@@ -2134,10 +2858,9 @@ pub fn carried_versions() -> Vec<&'static str> {
         .collect()
 }
 
-/// R4382000: the eras of `id` among the carried versions, oldest first, each its first and last version:
-/// a run of versions over which its definition (`changed`'s patch, which equal entries share) and its
-/// covering `KEPT_SCRIPTS` row stay the same. A version lacking the card ends an era. Empty for an id
-/// the catalog lacks. Builds no catalog.
+/// R4382000: `id`'s eras among the carried versions, oldest first, each its first and last version:
+/// runs over which its definition (`changed`'s patch) and covering `KEPT_SCRIPTS` row stay the same,
+/// a version lacking the card ending one. Builds no catalog.
 pub fn card_eras(id: &str) -> Vec<(&'static str, &'static str)> {
     if !CATALOG.contains_key(id) {
         return Vec::new();
@@ -2163,8 +2886,8 @@ pub fn card_eras(id: &str) -> Vec<(&'static str, &'static str)> {
     eras
 }
 
-/// R767000: the catalog of a carried version, `None` for the build's own version or any it does not
-/// carry. What `register_all` registers with the engine.
+/// R767000: a carried version's catalog, what `register_all` registers; `None` for the build's own or
+/// one it does not carry.
 pub fn shipped_catalog(version: &str) -> Option<&'static ShippedCatalog> {
     if version == crate::CATALOG_VERSION {
         return None;
@@ -2176,10 +2899,9 @@ pub fn shipped_catalog(version: &str) -> Option<&'static ShippedCatalog> {
     Some(BUILT[at].get_or_init(|| build(&HISTORY.versions[at])))
 }
 
-/// R1371000: the name a version read from an unmarked file goes by now: its new name when the
-/// version retcon renamed it (`patches/aliases.json`), else the name itself. Only a reader of an
-/// unmarked file asks: a marked file, and everything the build writes, names versions the new way,
-/// and an old name the retcon reused names another catalog there.
+/// R1371000: an unmarked file's version name now (`patches/aliases.json`). Only such a reader asks:
+/// marked files and the build name versions the new way, and an old name the retcon reused names
+/// another catalog there.
 pub fn current_version_name(unmarked: &str) -> &str {
     version_alias(unmarked).unwrap_or(unmarked)
 }
@@ -2189,9 +2911,8 @@ pub fn version_alias(old: &str) -> Option<&'static str> {
     HISTORY.aliases.get(old).map(String::as_str)
 }
 
-/// R2532000: the name a version from a file named by `scheme` goes by now (`VERSIONS_SCHEME` is
-/// today's): an unmarked file's (scheme 1) through `version_alias`, an older marked file's through
-/// `patches/aliases.json`'s `marked`, and today's as it is.
+/// R2532000: a version name from a file of `scheme` now (`VERSIONS_SCHEME` is today's): scheme 1's
+/// through `version_alias`, an older marked file's through `patches/aliases.json`'s `marked`.
 pub fn version_name_from(scheme: u32, name: &str) -> &str {
     version_alias_from(scheme, name).unwrap_or(name)
 }
@@ -2213,7 +2934,7 @@ pub fn shipped_versions() -> Vec<&'static str> {
     HISTORY.order.iter().map(String::as_str).collect()
 }
 
-/// R388: the catalog of any shipped version in `patches.json`, exact snapshot.
+/// R388, R5575000: the catalog of any shipped version in `patches.json`.
 pub fn catalog_at(version: &str) -> Option<&'static ShippedCatalog> {
     let at = HISTORY
         .versions
@@ -2222,20 +2943,68 @@ pub fn catalog_at(version: &str) -> Option<&'static ShippedCatalog> {
     Some(BUILT[at].get_or_init(|| build(&HISTORY.versions[at])))
 }
 
-/// R388: the card definitions of a shipped catalog version: the carried snapshot for any version
-/// in `patches.json`. `None` for any version `patches.json` does not hold.
+/// R5558000: the lists `version` kept (R2173000), sorted, unbuilt: what its past ids read their
+/// complexity level off. `None` for a version not carried or one that kept none.
+pub fn card_lists_at(version: &str) -> Option<&'static CardLists> {
+    let delta = HISTORY.versions.iter().find(|delta| delta.version == version)?;
+    let at = delta.card_lists?;
+    Some(LISTS_BUILT[at].get_or_init(|| lists_of(&HISTORY, delta).unwrap_or_default().sorted()))
+}
+
+/// R388: a shipped version's carried catalog; `None` for one `patches.json` does not hold.
 pub fn catalog_defs_at(version: &str) -> Option<&'static CardDefs> {
     catalog_at(version).map(|catalog| catalog.defs())
 }
 
-/// A carried version's catalog: `CATALOG` in order without the ids it lacked, each changed id's raw
-/// entry patched back and read as a card, and the scripts kept for it.
+/// R388: `catalog_defs_at` without R5575000's entries, copied, for `GET /api/catalog/:version`.
+pub fn snapshot_defs_at(version: &str) -> Option<CardDefs> {
+    let delta = HISTORY.versions.iter().find(|delta| delta.version == version)?;
+    let beside = carried_beside(delta);
+    let defs = catalog_defs_at(version)?;
+    Some(
+        defs.iter()
+            .filter(|(id, _)| !beside.contains(*id))
+            .map(|(id, def)| (id.clone(), def.clone()))
+            .collect(),
+    )
+}
+
+/// R5575000: the ids `delta`'s snapshot lacks (R1420) that its cards' `refs` name, transitively.
+fn carried_beside(delta: &VersionDelta) -> IndexSet<String> {
+    let refs_of = |id: &str| -> Vec<String> {
+        let patch = delta.changed.get(id).map(|&at| &HISTORY.patches[at]);
+        match patch.and_then(|patch| patch.set.get("refs")) {
+            Some(refs) => serde_json::from_value(refs.clone()).unwrap_or_default(),
+            None if patch.is_some_and(|patch| patch.unset.iter().any(|key| key == "refs")) => Vec::new(),
+            None => CATALOG
+                .get(id)
+                .and_then(|def| def.refs.clone())
+                .unwrap_or_default(),
+        }
+    };
+    let mut todo: Vec<String> = CATALOG
+        .keys()
+        .filter(|id| !delta.absent.contains(*id))
+        .flat_map(|id| refs_of(id))
+        .collect();
+    let mut beside = IndexSet::new();
+    while let Some(id) = todo.pop() {
+        if delta.absent.contains(&id) && CATALOG.contains_key(&id) && beside.insert(id.clone()) {
+            todo.extend(refs_of(&id));
+        }
+    }
+    beside
+}
+
+/// `CATALOG` in order without the ids it lacked but `carried_beside`'s, each changed id's raw entry
+/// patched back, and the scripts kept for it.
 fn build(delta: &VersionDelta) -> ShippedCatalog {
+    let beside = carried_beside(delta);
     let raw: Map<String, Value> = serde_json::from_str(catalog_json())
         .unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"));
     let mut defs = CardDefs::new();
     for (id, def) in CATALOG.iter() {
-        if delta.absent.contains(id) {
+        if delta.absent.contains(id) && !beside.contains(id) {
             continue;
         }
         let def = match delta.changed.get(id) {
@@ -2250,8 +3019,8 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         .collect();
     let shipped =
         ShippedCatalog::new(&delta.version, defs, scripts).with_win_rates(table_of(&HISTORY, delta));
-    match lists_of(&HISTORY, delta) {
-        Some(lists) => shipped.with_card_lists(lists),
+    match card_lists_at(&delta.version) {
+        Some(lists) => shipped.with_card_lists(lists.clone()),
         None => shipped,
     }
 }
@@ -2270,11 +3039,10 @@ fn patched(version: &str, id: &str, raw: Option<&Value>, patch: &DefPatch) -> Ca
     })
 }
 
-/// R767000: the row of `kept` whose script `id` ran on `version`: among `id`'s kept scripts, the one
-/// kept at the earliest version at or after `version` in `order`, since a script is kept under the
-/// last version that ran it. R4779000: each row's version is `keys`', its key resolved
-/// (`resolve_kept_key`), one per row of `kept`. R3538002: an index into `kept`, so a kept script
-/// builds once and is shared. `None` when none is, or when `order` does not hold `version`.
+/// R767000: the row of `kept` whose script `id` ran on `version`: the one kept at the earliest version
+/// at or after it in `order`, since a script is kept under the last version that ran it. R4779000:
+/// `keys` holds each row's resolved key. R3538002: an index, so a kept script builds once. `None` when
+/// none is or `order` lacks `version`.
 fn covering_at<T>(
     order: &[String],
     kept: &[(&str, &str, T)],
@@ -2293,35 +3061,36 @@ fn covering_at<T>(
         .map(|(_, at)| at)
 }
 
-/// R767000, R4779000: the `KEPT_SCRIPTS` row whose script `id` ran on `version`, by every row's key as
-/// `HISTORY` resolved it.
+/// R767000, R4779000: by every row's key as `HISTORY` resolved it.
 fn kept_row(version: &str, id: &str) -> Option<usize> {
     covering_at(&HISTORY.order, KEPT_SCRIPTS, &HISTORY.kept_at, version, id)
 }
 
-/// R1266000, R1329000: the win-rate table `delta`'s version shipped with: the one its
-/// `win_rates/<version>.json` holds, or, with no file, the empty table every version before v0.3.15
-/// shipped with.
+/// R1266000, R1329000: its `win_rates/<version>.json`, or with no file the empty table every version
+/// before v0.3.15 shipped with.
 fn table_of(history: &History, delta: &VersionDelta) -> WinRateTable {
     delta
         .win_rates
         .map_or_else(WinRateTable::default, |at| history.win_rates[at].clone())
 }
 
-/// R2173000: the BUSTED and complicated lists `delta`'s version shipped with: the ones its
-/// `card_metrics/<version>.json` holds, or none with no file, as every version shipped before the
-/// first card that reads them, whose folds read the build's.
+/// R2173000: its `card_metrics/<version>.json`, or none with no file, as every version before the
+/// first card reading them, whose folds read the build's. R5558000: its level and simple lists too.
 fn lists_of(history: &'static History, delta: &VersionDelta) -> Option<CardLists> {
     let file = &history.card_lists[delta.card_lists?];
     let ids = |list: &'static Vec<String>| list.iter().map(String::as_str).collect();
+    let kept = |list: &'static Option<Vec<String>>| list.as_ref().map(ids);
     Some(CardLists {
         busted: ids(&file.busted),
         complicated: ids(&file.complicated),
+        involved: kept(&file.involved),
+        standard: kept(&file.standard),
+        simple: kept(&file.simple),
     })
 }
 
-/// R3538002: the oldest version the past walks from: the oldest version the browser's module
-/// carries (`build.rs`'s `BROWSER_CARRIED_FROM`), so every host computes the same past.
+/// R3538002: the oldest version the browser's module carries (`BROWSER_CARRIED_FROM`), so every host
+/// walks the same past.
 const PAST_FROM: &str = env!("JACKIOH_PAST_FROM");
 
 /// R3538002: `catalog.json` parsed once, what a carried version's definition is patched from.
@@ -2329,9 +3098,8 @@ static RAW: LazyLock<Map<String, Value>> = LazyLock::new(|| {
     serde_json::from_str(catalog_json()).unwrap_or_else(|error| panic!("crates/cards/catalog.json: {error}"))
 });
 
-/// R3538002: whether two definitions play alike: one could stand in for the other without changing
-/// a game. Cost, tags, numbers and both faces; neither the name, the flavor, the text's wording
-/// nor `loc` changes how a card plays.
+/// R3538002: whether one could stand in for the other without changing a game: cost, tags, numbers
+/// and both faces, not the name, flavor, wording or `loc`.
 fn plays_alike(a: &CardDef, b: &CardDef) -> bool {
     a.type_ == b.type_
         && a.rarity == b.rarity
@@ -2342,16 +3110,16 @@ fn plays_alike(a: &CardDef, b: &CardDef) -> bool {
         && a.radiant == b.radiant
 }
 
-/// R3538002: one stretch of carried versions a card played alike through: `first` and `last` index
-/// `HISTORY.versions`, and `def` is its definition with the past id `<card>@<last version>`.
+/// R3538002: a stretch of carried versions a card played alike through, `first` and `last` indexing
+/// `HISTORY.versions`; `def` has the past id `<card>@<last version>`.
 struct Run {
     first: usize,
     last: usize,
     def: CardDef,
 }
 
-/// R3538002: every card's play-alike runs from `PAST_FROM` on, by card id, built once. About 1–2 MB;
-/// tier pools never touch it.
+/// R3538002: every card's play-alike runs from `PAST_FROM` on, built once. About 1–2 MB; tier pools
+/// never touch it.
 static PAST: LazyLock<IndexMap<String, Vec<Run>>> = LazyLock::new(|| {
     let from = HISTORY
         .versions
@@ -2391,9 +3159,8 @@ static PAST: LazyLock<IndexMap<String, Vec<Run>>> = LazyLock::new(|| {
     out
 });
 
-/// R3538002: the past ids of `card` before `version`, oldest first: each play-alike run that ended
-/// before the reference and plays differently from what the card is then, keeping only the latest
-/// of runs that play alike each other. Empty for a version the history does not hold.
+/// R3538002: each run that ended before `version` and plays differently from the card then, oldest
+/// first, keeping only the latest of runs that play alike each other. Empty for an unknown version.
 pub fn past_ids(card: &str, version: &str) -> Vec<String> {
     let Some(runs) = PAST.get(card) else {
         return Vec::new();
@@ -2441,16 +3208,15 @@ pub fn past_def(past_id: &str) -> Option<&'static CardDef> {
 static KEPT_BUILT: LazyLock<Vec<OnceLock<CardScripts>>> =
     LazyLock::new(|| (0..KEPT_SCRIPTS.len()).map(|_| OnceLock::new()).collect());
 
-/// R3538002: the script a past id's game ran: the kept script covering its version, `None` for a
-/// past version with no kept row, which runs its card's own script.
+/// R3538002: the kept script covering its version, `None` for one with no kept row, which runs its
+/// card's own.
 pub fn past_scripts(past_id: &str) -> Option<&'static CardScripts> {
     let (card, version) = jackioh_engine::catalog::split_past_id(past_id)?;
     let at = kept_row(version, card)?;
     Some(KEPT_BUILT[at].get_or_init(|| (KEPT_SCRIPTS[at].2)()))
 }
 
-/// R3538000: every frozen win-rate table, each card's `(wins, games)` by id, in `HISTORY.win_rates`
-/// order.
+/// R3538000: every frozen win-rate table, each card's `(wins, games)`, in `HISTORY.win_rates` order.
 static TABLE_ROWS: LazyLock<Vec<IndexMap<String, (i32, i32)>>> = LazyLock::new(|| {
     HISTORY
         .win_rates
@@ -2465,15 +3231,14 @@ static TABLE_ROWS: LazyLock<Vec<IndexMap<String, (i32, i32)>>> = LazyLock::new(|
         .collect()
 });
 
-/// R3538000: the winrate of record for `card` at or before `version`: the newest table from
-/// `PAST_FROM` on that holds a row for the card with at least `WIN_RATE_RECORD_MIN_GAMES` games.
-/// `None` for a version the history does not hold, or when no table that far back names the card.
+/// R3538000: the newest table from `PAST_FROM` on holding a row for `card` with at least
+/// `WIN_RATE_RECORD_MIN_GAMES` games. `None` for an unknown version or when none names the card.
 pub fn record_at(card: &str, version: &str) -> Option<(i32, i32)> {
     record_in(&HISTORY.versions, &TABLE_ROWS, PAST_FROM, card, version)
 }
 
-/// `record_at` over `versions` and their tables' `rows`, walked back to `from`. R3882000: a version's
-/// table is its win rates of record when it ships them, else its `win_rates/` table (R3538000).
+/// `record_at` over `versions` and their `rows`, walked back to `from`. R3882000: a version's win
+/// rates of record when it ships them, else its `win_rates/` table (R3538000).
 fn record_in(
     versions: &[VersionDelta],
     rows: &[IndexMap<String, (i32, i32)>],
@@ -2498,7 +3263,7 @@ fn record_in(
     None
 }
 
-/// R767000: whether `id` has a script on `version`: one kept for it, or the build's own.
+/// R767000: a script kept for it, or the build's own.
 pub fn has_script_at(version: &str, id: &str) -> bool {
     kept_row(version, id).is_some() || REGISTRY.iter().any(|(registered, _)| *registered == id)
 }
@@ -2512,12 +3277,10 @@ mod tests {
         HISTORY.kept_at[at].map(|key| HISTORY.order[key].as_str())
     }
 
-    /// R767000, R3538002: a kept script runs on the definitions of every version it covers, so from
-    /// v0.5.0 on each of them declares the numbers the version it is kept at declares (a script reads
-    /// its numbers through `param`, which refuses an undeclared one). Flak mk3, mk4 and mk5 rolled their
-    /// `least` to `most` from v0.5.9 on: v0.5.7b through v0.5.8b still dealt their `damage`, so the
-    /// `damage` script is kept at v0.5.8b, not at v0.5.7, where a past version from v0.5.8b ran the
-    /// rolling script and panicked (issue #3800, S+ #33 True Conservative).
+    /// R767000, R3538002: a kept script runs on every version it covers, so from v0.5.0 on each declares
+    /// its kept version's numbers (`param` refuses an undeclared one). Flak mk3 to mk5 rolled `least` to
+    /// `most` from v0.5.9 and dealt `damage` from v0.5.7b to v0.5.8b, so that script is kept at v0.5.8b,
+    /// not v0.5.7 (#3800, S+ #33).
     #[test]
     fn r767000_from_v0_5_0_on_a_kept_script_covers_only_versions_declaring_its_numbers() {
         let keys = |version: &str, id: &str| -> Option<Vec<String>> {
@@ -2579,9 +3342,8 @@ mod tests {
         assert_eq!(at("v0", "a"), None, "a version the order does not hold");
     }
 
-    /// R4779000: a row keyed by a fragment no shipped version names yet stands for the newest shipped
-    /// version, so it covers every version back to the card's previous row: those shipped while the
-    /// branch waited among them.
+    /// R4779000: such a key stands for the newest shipped version, covering those shipped while the
+    /// branch waited.
     #[test]
     fn r4779000_a_pending_fragment_key_covers_every_shipped_version_back_to_the_cards_previous_row() {
         let order: Vec<String> = ["v1", "v2", "v3", "v4", "v5"].map(String::from).to_vec();
@@ -2606,9 +3368,8 @@ mod tests {
         assert_eq!(at("v5", "b"), None, "after the last kept, the build's own");
     }
 
-    /// R4779000: a fragment key whose stem a shipped version names stands for the version just before
-    /// the first that names it, so of one ship of `first` then `second` the second's covers the first's
-    /// version, and a stem the very first version shipped from covers none.
+    /// R4779000: of one ship of `first` then `second`, the second's covers the first's version, and a
+    /// stem the very first version shipped from covers none.
     #[test]
     fn r4779000_a_shipped_fragment_key_resolves_to_the_version_just_before_the_one_it_shipped_as() {
         let order: Vec<String> = ["v1", "v2", "v3", "v4"].map(String::from).to_vec();
@@ -2666,8 +3427,7 @@ mod tests {
         assert!(kept_row("v0.6.2", id).is_none(), "v0.6.2 ran #3810's script");
     }
 
-    /// #3951 merged after `patches ship` named v0.6.4c and shipped as v0.6.4d, so v0.6.4c is the newest
-    /// version that ran the scripts it replaced: a v0.6.4c replay folds under them, a v0.6.4d one does not.
+    /// #3951 merged after `patches ship` named v0.6.4c and shipped as v0.6.4d.
     #[test]
     fn r767000_issue_3951_scripts_are_kept_through_v0_6_4c_the_newest_version_that_ran_them() {
         crate::register_all();
@@ -2699,8 +3459,8 @@ mod tests {
         }
     }
 
-    /// R767000: each of `ids` folds every version of `ran_it` (the last its key) under its row kept at the
-    /// last of them, and `after`, the first version to run its replacement, under no such row.
+    /// R767000: each of `ids` folds every version of `ran_it` (the last its key) under its row, and
+    /// `after`, the first to run its replacement, under none.
     fn assert_kept_through(ids: &[&str], ran_it: &[&str], after: &str) {
         crate::register_all();
         let key = *ran_it.last().expect("a version");
@@ -2717,8 +3477,6 @@ mod tests {
         }
     }
 
-    /// Issue #4331: v0.6.7l to v0.6.9c shipped while it was built, so its rows are keyed at v0.6.9c, the
-    /// newest version that ran the scripts they keep.
     #[test]
     fn r767000_issue_4331_scripts_are_kept_through_v0_6_9c_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2731,9 +3489,6 @@ mod tests {
         );
     }
 
-    /// Issue #4353: v0.6.8c and v0.6.8d shipped while it was built (#4356 merged with v0.6.8d the newest),
-    /// so they ran the scripts it replaced and its rows are keyed at v0.6.8d (#4779 re-keyed them from
-    /// v0.6.8b); v0.6.8e shipped its own.
     #[test]
     fn r767000_issue_4353_scripts_are_kept_through_v0_6_8d_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2750,9 +3505,6 @@ mod tests {
         );
     }
 
-    /// Issue #4350: v0.6.8e and v0.6.9 shipped while it was built (#4380 merged with v0.6.9 the newest),
-    /// so they ran Enormous Elderberry's old pricing and its row is keyed at v0.6.9 (#4779 re-keyed it
-    /// from v0.6.8d); v0.6.9b shipped its own.
     #[test]
     fn r767000_issue_4350_elderberry_is_kept_through_v0_6_9_the_newest_version_that_ran_it() {
         assert_kept_through(
@@ -2762,10 +3514,8 @@ mod tests {
         );
     }
 
-    /// Issue #4395: Shadowstep's base trigger answered any card of yours that was destroyed through
-    /// v0.6.9g, which shipped while it was built (#4437 before #4419; the fix shipped in v0.6.9h), so its
-    /// row is keyed there (#4423 re-keyed it from v0.6.9f, as #4086 re-keyed #3837's); v0.4.12b and before
-    /// keep their own.
+    /// Through v0.6.9g Shadowstep's base trigger answered any card of yours destroyed; v0.4.12b and before
+    /// keep their own row.
     #[test]
     fn r767000_issue_4395_shadowstep_is_kept_through_v0_6_9g_the_newest_version_that_ran_it() {
         crate::register_all();
@@ -2787,9 +3537,7 @@ mod tests {
         );
     }
 
-    /// Issue #4440: v0.6.9g to v0.6.9n shipped while it was built, so its rows are keyed at v0.6.9n, the
-    /// newest version that ran the scripts they keep; Profe Yates's exile ran from v0.6.7l, after its
-    /// v0.6.7k row, through it.
+    /// Profe Yates's exile ran from v0.6.7l, after its v0.6.7k row, through v0.6.9n.
     #[test]
     fn r767000_issue_4440_scripts_are_kept_through_v0_6_9n_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2824,8 +3572,6 @@ mod tests {
         );
     }
 
-    /// Issue #4440's second part: v0.6.11c shipped while it sat in the merge queue, so its rows are keyed
-    /// there, the newest version that ran the scripts they keep (v0.6.10 to v0.6.11c among them).
     #[test]
     fn r767000_issue_4440_part_2_scripts_are_kept_through_v0_6_11c_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2837,8 +3583,6 @@ mod tests {
         );
     }
 
-    /// Issue #4440's last part: v0.6.11d was the newest shipped version as it was built, so the Smoothies'
-    /// rows are keyed there, the newest version that fused their Fruits into them.
     #[test]
     fn r767000_issue_4440_part_3_the_smoothies_are_kept_through_v0_6_11d_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2848,7 +3592,6 @@ mod tests {
         );
     }
 
-    /// Issue #4396: v0.6.9e was the newest shipped version as it was built.
     #[test]
     fn r767000_issue_4396_scripts_are_kept_through_v0_6_9e_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2858,9 +3601,7 @@ mod tests {
         );
     }
 
-    /// Issue #4423: v0.6.9h, then v0.6.9i, shipped while it was built, so its rows are keyed at v0.6.9i, the
-    /// newest version that ran the scripts they keep. Shadowstep's row before it is v0.6.9g's (#4395, whose
-    /// fix shipped in v0.6.9h), so it ran the kept script from v0.6.9h.
+    /// Shadowstep's previous row is v0.6.9g's (#4395), so it ran the kept script from v0.6.9h.
     #[test]
     fn r767000_issue_4423_scripts_are_kept_through_v0_6_9i_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2878,10 +3619,8 @@ mod tests {
         assert_kept_through(&[c014_shadowstep::ID], &["v0.6.9h", "v0.6.9i"], "v0.6.9j");
     }
 
-    /// Issue #4423: v0.6.9j (#4488), v0.6.9k (#4491) and v0.6.9l (#4492) shipped on `main` after this
-    /// branch's base, still running the scripts kept above, so all three fold under the row kept at v0.6.9l
-    /// (#4496 re-keyed it from v0.6.9k, which left v0.6.9l under the build's scripts). v0.6.9m (#4495) is
-    /// the first version that ran #4480's.
+    /// v0.6.9j to v0.6.9l shipped after #4423's base, still running the kept scripts; v0.6.9m first ran
+    /// #4480's.
     #[test]
     fn r767000_issue_4423_scripts_are_kept_through_v0_6_9l_once_it_shipped() {
         crate::register_all();
@@ -2911,8 +3650,6 @@ mod tests {
         }
     }
 
-    /// Issue #4424: v0.6.9g to v0.6.9m shipped while it was built, so the rows of Transmogulate and
-    /// Unlicensed Experimentation are keyed at v0.6.9m, the newest version that ran the scripts they keep.
     #[test]
     fn r767000_issue_4424_scripts_are_kept_through_v0_6_9m_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2924,10 +3661,8 @@ mod tests {
         );
     }
 
-    /// Issue #4424: Arcane Missiles ran the unfiltered pool through v0.6.9k (#4469's row, which #4496
-    /// keyed there), the slash-aware one in v0.6.9l and v0.6.9m, so each of those folds under the row kept
-    /// at its own version (v0.6.9j and v0.6.9k under v0.6.9k's) and v0.6.9n, the first to draw from
-    /// `cards_in_scope`, under none.
+    /// #4424: Arcane Missiles ran the unfiltered pool through v0.6.9k (#4469's row), the slash-aware one
+    /// in v0.6.9l and v0.6.9m, and from v0.6.9n draws from `cards_in_scope`, under no row.
     #[test]
     fn r767000_issue_4424_arcane_missiles_keeps_the_pool_each_of_v0_6_9k_l_and_m_ran() {
         crate::register_all();
@@ -2949,8 +3684,7 @@ mod tests {
         assert_eq!(kept_at("v0.6.9n"), None, "v0.6.9n draws from cards_in_scope");
     }
 
-    /// Issue #4469: v0.6.9k (#4491) shipped ten minutes before #4489 merged, so it ran the scripts kept
-    /// here, and v0.6.9l (#4492) is the first version that ran #4489's (#4496 re-keyed them from v0.6.9j).
+    /// v0.6.9k shipped ten minutes before #4489 merged, so it ran the kept scripts.
     #[test]
     fn r767000_issue_4469_scripts_are_kept_through_v0_6_9k_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2966,9 +3700,9 @@ mod tests {
         );
     }
 
-    /// Issue #4086: each block below was once keyed at a version older than the newest shipped as it
-    /// merged (a `patches ship` landed ahead of it), so the versions between ran the script it keeps and
-    /// folded under its replacement. #3778 shipped in v0.6.0d.
+    /// #4086: each block below was once keyed older than the newest shipped as it merged (a `patches
+    /// ship` landed ahead of it), so the versions between folded under its replacement. #3778 shipped in
+    /// v0.6.0d.
     #[test]
     fn r767000_issue_3778_scripts_are_kept_through_v0_6_0c_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -2983,7 +3717,7 @@ mod tests {
         );
     }
 
-    /// Issue #4086: #3837 shipped in v0.6.3, and Tatches the Totem's #3951 row still follows its own.
+    /// #4086: #3837 shipped in v0.6.3, and Tatches the Totem's #3951 row still follows its own.
     #[test]
     fn r767000_issue_3837_scripts_are_kept_through_v0_6_2c_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -3002,7 +3736,7 @@ mod tests {
         assert_eq!(tatches.map(|at| KEPT_SCRIPTS[at].1), Some("v0.6.4c"));
     }
 
-    /// Issue #4086: issue #3800's fix shipped in v0.6.3b.
+    /// #4086: #3800's fix shipped in v0.6.3b.
     #[test]
     fn r767000_issue_3800_scripts_are_kept_through_v0_6_3_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -3017,7 +3751,7 @@ mod tests {
         );
     }
 
-    /// Issue #4086: #3869 shipped in v0.6.3c.
+    /// #4086: #3869 shipped in v0.6.3c.
     #[test]
     fn r767000_issue_3869_scripts_are_kept_through_v0_6_3b_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -3032,7 +3766,7 @@ mod tests {
         );
     }
 
-    /// Issue #4086: #3835's coin shipped in v0.6.4b.
+    /// #4086: #3835's coin shipped in v0.6.4b.
     #[test]
     fn r767000_mid_loser_coin_is_kept_through_v0_6_4_the_newest_version_that_ran_it() {
         assert_kept_through(
@@ -3042,7 +3776,7 @@ mod tests {
         );
     }
 
-    /// Issue #4086: #2179's seventeen shipped in v0.5.3.
+    /// #4086: #2179's seventeen shipped in v0.5.3.
     #[test]
     fn r767000_issue_2179_scripts_are_kept_through_v0_5_2_the_newest_version_that_ran_them() {
         assert_kept_through(
@@ -3147,6 +3881,63 @@ mod tests {
         }
     }
 
+    /// R5558000: a file that kept only the two carries none of the others; `card_lists_at` reads a
+    /// carried version's lists, sorted, as its catalog does.
+    #[test]
+    fn r5558000_a_versions_file_carries_its_level_and_simple_lists() {
+        let history: &'static History = Box::leak(Box::new(
+            serde_json::from_value(serde_json::json!({
+                "order": ["v1", "v2"],
+                "cardLists": [
+                    { "busted": ["core-009"], "complicated": ["core-009"] },
+                    {
+                        "busted": ["core-009"],
+                        "complicated": ["core-009", "core-008"],
+                        "involved": ["core-007"],
+                        "standard": ["core-006", "core-005"],
+                        "simple": ["core-002", "core-001"],
+                    },
+                ],
+                "versions": [
+                    { "version": "v1", "cardLists": 0 },
+                    { "version": "v2", "cardLists": 1 },
+                ],
+            }))
+            .expect("a history"),
+        ));
+        let lists: Vec<CardLists> = history
+            .versions
+            .iter()
+            .map(|delta| lists_of(history, delta).expect("each kept its lists"))
+            .collect();
+        assert_eq!(
+            (&lists[0].involved, &lists[0].standard, &lists[0].simple),
+            (&None, &None, &None),
+            "a file of the two lists alone keeps no level"
+        );
+        assert_eq!(lists[1].involved, Some(vec!["core-007"]));
+        assert_eq!(lists[1].standard, Some(vec!["core-006", "core-005"]));
+        assert_eq!(lists[1].simple, Some(vec!["core-002", "core-001"]));
+        let sorted = lists[1].clone().sorted();
+        assert_eq!(sorted.standard, Some(vec!["core-005", "core-006"]));
+        assert_eq!(sorted.simple, Some(vec!["core-001", "core-002"]));
+        assert_eq!(sorted.complicated, vec!["core-008", "core-009"]);
+
+        crate::register_all();
+        // v0.3.1 kept none; v0.7.0, the first holding FvH #114, keeps its simple list (the cross test holds
+        // every carried version).
+        for version in ["v0.3.1", "v0.7.0"] {
+            assert_eq!(
+                card_lists_at(version),
+                catalog_at(version).and_then(ShippedCatalog::card_lists),
+                "{version}: its catalog's lists"
+            );
+        }
+        assert!(card_lists_at("v0.3.1").is_none());
+        assert!(card_lists_at("v0.7.0").is_some_and(|lists| lists.simple.is_some()));
+        assert_eq!(card_lists_at("no-such-version"), None);
+    }
+
     #[test]
     fn r767000_the_build_carries_every_shipped_version_but_its_own() {
         let patches: Value =
@@ -3178,6 +3969,51 @@ mod tests {
             "built once"
         );
         assert!(older.iter().all(|version| has_script_at(version, "core-001")));
+    }
+
+    const HELD_TOKENS: [&str; 4] = [
+        "infiniteassault-025-1",
+        "infiniteassault-078-1",
+        "infiniteassault-154-1",
+        "infiniteassault-041-1",
+    ];
+
+    #[test]
+    fn r5575000_a_carried_version_holds_every_entry_its_cards_refs_name() {
+        for version in carried_versions() {
+            let defs = shipped_catalog(version).expect("carried").defs();
+            for (id, def) in defs {
+                for named in def.refs.iter().flatten() {
+                    assert!(
+                        !CATALOG.contains_key(named) || defs.contains_key(named),
+                        "{version}: \"{id}\" names \"{named}\", which it does not carry"
+                    );
+                }
+            }
+        }
+        let defs = shipped_catalog("v0.7.0").expect("v0.7.0 is carried").defs();
+        for token in HELD_TOKENS {
+            assert_eq!(
+                defs.get(token).and_then(|def| serde_json::to_string(def).ok()),
+                serde_json::to_string(&CATALOG[token]).ok(),
+                "v0.7.0 carries {token} at the build's definition"
+            );
+        }
+        assert!(
+            !defs.contains_key("infiniteassault-041"),
+            "a card of the set no ref names stays out"
+        );
+        let snapshot: CardDefs = serde_json::from_value(
+            serde_json::to_value(crate::snapshot_fold::snapshot("v0.7.0")).expect("a snapshot"),
+        )
+        .expect("v0.7.0 reads as cards");
+        assert!(HELD_TOKENS.iter().all(|token| !snapshot.contains_key(*token)));
+        assert_eq!(
+            serde_json::to_value(snapshot_defs_at("v0.7.0").expect("v0.7.0 is shipped")).expect("serializes"),
+            serde_json::to_value(&snapshot).expect("serializes"),
+            "R388: `GET /api/catalog/:version` serves the snapshot alone"
+        );
+        assert!(snapshot_defs_at("v0.0.0-unknown").is_none());
     }
 
     #[test]
@@ -3243,8 +4079,8 @@ mod tests {
         };
         jackioh_engine::with_shipped(Some(v0_3_7b), || {
             let mut s = board();
-            // Mulch Muncher's printed (10), Ivory Tower with no Aura, the Recycler and Money Machine's
-            // old Activates.
+            // Mulch Muncher's printed (10), Ivory Tower with no Aura, the Recycler's and Money Machine's old
+            // Activates.
             assert_eq!(
                 effective_cost(s.state(), &held(&s, "classicplus-064"), Default::default()),
                 10
@@ -3294,10 +4130,8 @@ mod tests {
 
     #[test]
     fn r3538002_past_ids_are_play_alike_runs_before_the_reference() {
-        // Core #13 Jlockeed Shredder-10 played three ways from v0.3.0c through v0.6.2b: two past
-        // versions before v0.6.2b. The reference is a shipped version, not the build's own, so the
-        // count holds on every history a promotion appends (#3917: Stinkyscape Balance Changes V
-        // changed the card again, a third past version before the build's).
+        // Core #13 Jlockeed Shredder-10 played three ways from v0.3.0c through v0.6.2b. The reference is a
+        // shipped version, not the build's own, so the count holds on every history a promotion appends.
         let reference = "v0.6.2b";
         let ids = past_ids("core-013", reference);
         assert_eq!(ids.len(), 2, "{ids:?}");
@@ -3326,9 +4160,8 @@ mod tests {
         assert!(past_def("core-013@v0.0.0-unknown").is_none());
     }
 
-    /// R3574001: a past version reads every number its card declares now, its own declaration first.
-    /// Fullsend 2's sweep met `stinkyscape-053@v0.5.8b`, whose definition declares `damage` while the
-    /// script covering it (v0.5.9f's, R767000) reads `least` and `most`, and the read panicked.
+    /// R3574001: its own declaration first: `stinkyscape-053@v0.5.8b` declares `damage` while its covering
+    /// script (v0.5.9f's, R767000) reads `least` and `most`.
     #[test]
     fn r3574001_a_past_version_reads_a_number_it_never_declared_off_its_card() {
         crate::register_all();
@@ -3366,9 +4199,8 @@ mod tests {
         assert!(jackioh_engine::params::param_decl_of(state, "stinkyscape-053", "damage").is_none());
     }
 
-    /// R4382000: the carried definitions whose replays panicked, each lacking a number the build's
-    /// script reads: Big D-fender's `armor`, The True Sheep's `setCost`, Outbreak's `drawPer` and
-    /// Reoccurring Dream's `chance`.
+    /// R4382000: carried definitions whose replays panicked, each lacking a number the build's script
+    /// reads.
     const R4382000_MISSING: [(&str, &str, &str); 5] = [
         ("v0.2.5f", "core-001", "armor"),
         ("v0.3.1", "meditative-088", "setCost"),
@@ -3508,11 +4340,10 @@ mod tests {
         assert_eq!(record_at("classic-002", "v0.5.12k"), Some((21, 43)));
         // The v0.4.0 file's: an older reference reads the older row.
         assert_eq!(record_at("classic-002", "v0.4.0"), Some((51, 113)));
-        // No table ships from v0.5.12l to v0.6.2b, so v0.6.2b reads v0.5.12k's row too. (The
-        // catalog version reads the newest records file's, R3882000, so it is not pinned here.)
+        // No table ships from v0.5.12l to v0.6.2b, so v0.6.2b reads v0.5.12k's row too (the catalog
+        // version reads the newest records file's, R3882000).
         assert_eq!(record_at("classic-002", "v0.6.2b"), Some((21, 43)));
-        // A thin row is no record: v0.5.12k holds classic-001 at 10/16, so the record walks back
-        // to an older table with enough games.
+        // A thin row is no record: v0.5.12k holds classic-001 at 10/16, so the walk goes back.
         let walked = record_at("classic-001", "v0.5.12k").expect("an older row");
         assert!(walked.1 >= WIN_RATE_RECORD_MIN_GAMES, "{walked:?}");
         assert_ne!(walked, (10, 16), "not the thin row");
@@ -3599,12 +4430,9 @@ mod tests {
         assert!(catalog_at("v0.0.0-unknown").is_none());
     }
 
-    /// R5414000, R767000, R4779000: a game recorded on v0.7.0, the first version with Unlucky, or on any
-    /// version after it before the one issue #5414's fragment shipped as, folds Soul Shot and both
-    /// Reoccurring Dreams under the scripts kept from before issue #5414, which read no Unlucky, and one
-    /// from that version on under the build's; Core #23's games through v0.4.4b still fold under its
-    /// printed odds. It reads the shipped history as it stands, so it holds while the fragment is pending
-    /// and on the `patches ship` promotion that ships it (#5461).
+    /// R5414000, R767000, R4779000: from v0.7.0, the first with Unlucky; Core #23's games through v0.4.4b
+    /// still fold under its printed odds. Read off the shipped history, it holds while the fragment is
+    /// pending and once `patches ship` ships it.
     #[test]
     fn r5414000_r767000_games_before_it_fold_soul_shot_and_both_dreams_under_the_kept_scripts() {
         const KEY: &str = "fragment:soul-shot-both-reoccurring-dreams-and-mayor-medinamogger";
@@ -3631,8 +4459,7 @@ mod tests {
             .iter()
             .position(|version| version == "v0.7.0")
             .expect("v0.7.0 shipped");
-        // The first version that runs the build's scripts: the one the fragment shipped as, or none
-        // while it is pending.
+        // The first version on the build's scripts: the fragment's, or none while it is pending.
         let shipped_as = order
             .iter()
             .position(|version| {
@@ -3668,11 +4495,8 @@ mod tests {
         ));
     }
 
-    /// R5475000, R767000, R4779000: a game recorded on any shipped version before the one issue
-    /// #5475's fragment shipped as folds both Logic Bombs under the scripts kept from before issue
-    /// #5475, which arm the countdown only in the Cry, and one from that version on under the
-    /// build's. It reads the shipped history as it stands, so it holds while the fragment is pending
-    /// and on the `patches ship` promotion that ships it.
+    /// R5475000, R767000, R4779000: read off the shipped history, so it holds while the fragment is
+    /// pending and once it ships.
     #[test]
     fn r5475000_r767000_games_before_it_fold_logic_bombs_under_the_kept_scripts() {
         const KEY: &str = "fragment:summoned-copied-and-reborn-logic-bombs-count-down";
@@ -3690,8 +4514,7 @@ mod tests {
         ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
         let order = &HISTORY.order;
-        // The first version that runs the build's scripts: the one the fragment shipped as, or none
-        // while it is pending.
+        // The first version on the build's scripts: the fragment's, or none while it is pending.
         let shipped_as = order
             .iter()
             .position(|version| {
@@ -3717,6 +4540,46 @@ mod tests {
                     kept_row(version, id),
                     Some(at),
                     "{id}: {version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While
+    /// both are pending their keys stand for the same version and the first row wins, so #5888's row,
+    /// the script before its Taunt and #5966's gate, must come first: it is what that version ran. Once
+    /// they ship, #5888 first, each row covers the version its own key stands for.
+    #[test]
+    fn r5966000_r767000_a_drone_assembler_folds_5888_s_row_where_both_fragments_stand_for_one_version() {
+        use crate::scripts::stinkyscape_plus::{
+            c008_drone_assembler_v3, c009_drone_assembler_v4, c010_drone_assembler_v5,
+        };
+        crate::register_all();
+        let row = |id: &str, stem: &str| {
+            KEPT_SCRIPTS
+                .iter()
+                .position(|(kept_id, key, _)| *kept_id == id && *key == format!("{FRAGMENT_KEY}{stem}"))
+                .unwrap_or_else(|| panic!("{id}: a row kept under {stem}"))
+        };
+        for id in [
+            c008_drone_assembler_v3::ID,
+            c009_drone_assembler_v4::ID,
+            c010_drone_assembler_v5::ID,
+        ] {
+            let before_5888 = row(id, "felinors-vs-humans-balance-changes-v");
+            let before_5966 = row(id, "under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw");
+            let at_5888 = kept_version(before_5888).expect("#5888's key stands for a version");
+            assert_eq!(
+                kept_row(at_5888, id),
+                Some(before_5888),
+                "{id}: {at_5888} ran the script before #5888"
+            );
+            let at_5966 = kept_version(before_5966).expect("#5966's key stands for a version");
+            if at_5966 != at_5888 {
+                assert_eq!(
+                    kept_row(at_5966, id),
+                    Some(before_5966),
+                    "{id}: {at_5966} ran #5888's script"
                 );
             }
         }

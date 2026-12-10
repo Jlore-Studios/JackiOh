@@ -1,12 +1,7 @@
-//! SPEC §8.12 S+ #32 Z-Patch, a card of the Stinkyscape+ set (R1420, R3535000). (3) Spell, Epic.
-//!   Base:    "Tradable. Buff every permanent {times} times. Then Nerf every permanent {times2} times."
-//!   Radiant: the same, "Then Nerf every enemy permanent {times2} times."
-//!
-//! Tradable is catalog data. Every permanent is a card on the field, a Unit or a backrow card, of
-//! either side (§5.1); the Buffs come first, the Nerfs after them, each an Upgrade or Degrade of
-//! `times` separate changes (R386). A card that cannot be changed is skipped. The Radiant face's Nerfs
-//! reach the caster's opponent's permanents alone, its Buffs still every one. `times` and `times2` are
-//! the declared numbers, 5 each (R1748003).
+//! SPEC §8.12 S+ #32 Z-Patch (R1420, R3535000; R386, R1748003, §5.1).
+//! Every permanent is a field Unit or backrow card of either side (§5.1); Buffs first, then Nerfs,
+//! each an Upgrade or Degrade of `times` separate changes (R386). Unchangeable cards are skipped. The
+//! Radiant Nerfs reach the caster's opponent's permanents alone.
 
 use jackioh_engine::effects::{degrade, upgrade};
 use jackioh_engine::prelude::*;
@@ -38,18 +33,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #32 Z-Patch — SPEC §8.12 row 32.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -61,7 +51,6 @@ mod tests {
         s
     }
 
-    /// The ids of a unit's `upgraded` and `degraded` events, in order.
     fn changes(s: &Scenario, id: &str) -> (usize, usize) {
         let of = |kind: &str| {
             s.events()
@@ -97,6 +86,65 @@ mod tests {
         let s = board(true);
         assert_eq!(changes(&s, &s.unit_at(P1, 1).id), (5, 0));
         assert_eq!(changes(&s, &s.unit_at(P2, 1).id), (5, 5));
+    }
+
+    /// Anti-oneshot Armor: a Field Spell whose numbers (`draw`, `cap`, `armor`) a Buff or a Nerf can move.
+    const FIELD_SPELL: &str = "core-073";
+
+    /// Each side holds a Menace and, in backrow lane 1, an Anti-oneshot Armor; p1 plays Z-Patch.
+    fn backrow_board(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "z-patch-backrow",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(3),
+                "mana": 10,
+            },
+            "p2": {
+                "hand": [FILLER],
+                "field": [BODY],
+                "backrow": [{ "def": FIELD_SPELL, "faceUp": true, "lane": 1 }],
+                "library": filler(4),
+            },
+        }));
+        s.play(ID, json!({}));
+        s
+    }
+
+    #[test]
+    fn base_buffs_then_nerfs_the_backrow_cards_of_both_sides() {
+        crate::register_all();
+        let s = backrow_board(false);
+        let mut nerfs = 0;
+        for player in [P1, P2] {
+            let card = s.backrow(player, 1).expect("the Field Spell");
+            let (buffed, nerfed) = changes(&s, &card.id);
+            // A Buff may give a Field Spell Immutable (R2436000), which no later change then reaches (R5113000).
+            if jackioh_engine::layers::is_immutable(s.state(), &card) {
+                assert!(buffed > 0, "{player}'s backrow card is Buffed until it is Immutable");
+                assert_eq!(nerfed, 0, "{player}'s Immutable backrow card takes no Nerf");
+            } else {
+                assert_eq!((buffed, nerfed), (5, 5), "{player}'s backrow card: 5 Buffs, then 5 Nerfs");
+            }
+            nerfs += nerfed;
+        }
+        assert!(nerfs > 0, "the premise: some backrow card took the Nerfs");
+    }
+
+    #[test]
+    fn radiant_buffs_both_backrows_and_nerfs_the_enemy_backrow_alone() {
+        crate::register_all();
+        let s = backrow_board(true);
+        let own = s.backrow(P1, 1).expect("p1's Field Spell").id;
+        let enemy = s.backrow(P2, 1).expect("p2's Field Spell").id;
+        let (own_buffed, own_nerfed) = changes(&s, &own);
+        assert!(own_buffed > 0, "p1's backrow card is Buffed");
+        assert_eq!(own_nerfed, 0, "p1's backrow card is never Nerfed");
+        let (enemy_buffed, enemy_nerfed) = changes(&s, &enemy);
+        assert!(enemy_buffed > 0, "p2's backrow card is Buffed");
+        assert!(enemy_nerfed > 0, "p2's backrow card is Nerfed");
     }
 
     #[test]

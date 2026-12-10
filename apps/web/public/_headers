@@ -16,6 +16,11 @@
 # staging and *.workers.dev deliberately: all are HTTPS-only, and promote-production.yml's live check
 # (bundle content, /decks 200, a Content-Security-Policy header, /not-a-page 404) asserts nothing it
 # breaks. No `preload`: the domain was never submitted.
+# #2629: Cross-Origin-Opener-Policy keeps a page that opens this site, or one this site opens, from
+# reaching its window, except the popups it opens itself (`same-origin-allow-popups`), which Google's
+# sign-in button opens in popup mode (auth/GoogleButton.tsx). Cross-Origin-Resource-Policy keeps another
+# site from embedding these files. Neither is `require-trusted-types-for`: React writes no HTML from text,
+# and the CSP already allows scripts only from this origin and Google's one script.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://tr.rbxcdn.com; media-src 'self' blob:; font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/; connect-src %CONNECT_SRC%; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
@@ -23,6 +28,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
 
 # The web fonts (src/fonts.css): a file's name carries its version, so a browser keeps it a year.
 /fonts/*
@@ -35,6 +42,16 @@
 # The audio (voice lines and music tracks): every fetch carries its manifest's hash (?v=), so a browser keeps it a year (#4393).
 /audio/*
   Cache-Control: public, max-age=31536000, immutable
+
+# #6059: the brand marks (the logo, the skeleton's mark, the card back) and the glove cursors, which every screen draws.
+# Their names carry no hash, so a browser keeps them a day, not a year, and for a week after that draws the copy it
+# has while it fetches the new one: a changed mark reaches a returning visitor within a day. Without these two rules
+# each was asked for again on every page load (Cloudflare's default for a file is `max-age=0, must-revalidate`).
+/brand/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/cursors/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 # R4605000: the build's entry name, which a stale tab polls for the next build: never cached, so it sees the new one.
 # The file is written beside 404.html by the build (static-pages.ts `VERSION_FILE`).

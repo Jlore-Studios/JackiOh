@@ -1,32 +1,19 @@
-//! SPEC §8.12 S+ #125 Omura, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 7/17
-//! **Tribute 2**
-//! **Ranged**
-//! **Armor 8**
-//! **Activate 1:** Deal 12 **Pierce Trample** damage. Has a 3-turn cooldown.
-//! \~\~\~
-//! 14/34
-//! **Tribute 2**
-//! **Ranged**
-//! **Armor 16**
-//! **Activate 1:** Deal 24 **Pierce Trample** damage. Has a 3-turn cooldown.
-//!
-//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101). R3560008: the Activate aims at one declared enemy
-//! Unit (R1862000); R703: it is not offered while there is none; Pierce is `ignoreArmor`, Trample's excess hits that Unit's controller's hero
-//! (R346). R3550003: a 3-turn cooldown sits out two turns after a use.
+//! SPEC §8.12 S+ #125 Omura (R1420, R3535000, R101, R3560008, R1862000, R703, R346, R3550003, R767000).
+//! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). R3560008: the
+//! Activate aims at one declared enemy Unit (R1862000), not offered with none (R703); Pierce is `ignoreArmor`,
+//! Trample's excess hits that Unit's controller's hero (R346). R3550003: a 3-turn cooldown sits out two turns
+//! after a use.
 
 use jackioh_engine::effects::{DamageEffectArgs, DamageFlagArgs, TargetSpec, damage};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-125";
 
-/// "Tribute 2" (R101).
 const TRIBUTE: i32 = 2;
-/// "Tribute 3", through v0.7.0 (issue #5382).
+/// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
-/// "Activate 1": one use a turn (R384).
+/// One use a turn (R384).
 const USES: i32 = 1;
 
 /// A 3-turn cooldown: the use sits out two turns (R3550003).
@@ -46,7 +33,7 @@ fn omura(tribute: i32) -> Script {
                 cooldown_turns: Some(COOLDOWN_TURNS),
                 ..ActivationCost::default()
             }),
-            // R703: the Activate needs its Unit, so it is never offered with no enemy Unit to aim at.
+            // R703: needs its Unit, never offered with no enemy Unit to aim at.
             targets: vec![TargetDecl {
                 required: Some(true),
                 ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
@@ -77,7 +64,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: omura(TRIBUTE_BEFORE_5382),
@@ -85,16 +72,11 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #125 Omura — SPEC §8.12 row 125.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
@@ -118,7 +100,8 @@ mod tests {
     #[test]
     fn r3560008_pierce_trample_excess_hits_the_hero() {
         for radiant in [false, true] {
-            let damage = if radiant { 24 } else { 12 };
+            // 10, Radiant 20, since issue #5691 (R5691005).
+            let damage = if radiant { 20 } else { 10 };
             let mut s = if radiant {
                 omura_radiant_on(json!({ "field": [BODY] }))
             } else {
@@ -126,7 +109,6 @@ mod tests {
             };
             let target = s.unit_at(P2, 1).id;
             s.activate(ID, at(&target));
-            // A 4-health Unit takes 4, the excess hits the hero.
             assert_eq!(
                 hits(s.last_events()),
                 vec![
@@ -137,11 +119,10 @@ mod tests {
             );
             s.expect_health(P2, 30 - (damage - 4));
         }
-        // Pierce: Armor takes nothing of a lethal hit's body damage.
         let mut s = omura_on(json!({ "field": [ARMORED] }));
         let wall = s.unit_at(P2, 1).id;
         s.activate(ID, at(&wall));
-        assert_eq!(s.stats(wall.as_str()).health, 60 - 12);
+        assert_eq!(s.stats(wall.as_str()).health, 60 - 10);
         s.expect_health(P2, 30);
     }
 
@@ -151,11 +132,8 @@ mod tests {
         let first = s.unit_at(P2, 1).id;
         let second = s.unit_at(P2, 2).id;
         s.activate(ID, at(&first));
-        // The same turn it is the Activate's one use that refuses the second; the cooldown sits out the
-        // turns after it.
         s.expect_refused_with(|s| s.activate(ID, at(&second)), "already been used");
-        // A cooldown of 3 sits out two of its user's turns (R3550003): the first two turns after the use
-        // are refused, and the third has it back.
+        // A cooldown of 3 sits out two of its user's turns (R3550003): two refused, the third has it back.
         next_turn_of(&mut s, P1);
         s.expect_refused_with(|s| s.activate(ID, at(&second)), "cooling down");
         next_turn_of(&mut s, P1);
@@ -183,6 +161,29 @@ mod tests {
         }
     }
 
+    /// R3560008: the Activate aims at an enemy Unit only; its own side, itself included, is refused.
+    #[test]
+    fn r3560008_a_friendly_target_is_refused() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s125-friendly",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, BODY] }),
+                json!({ "field": [BODY] }),
+            );
+            let own = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
+            for friend in &own {
+                s.expect_refused(|s| s.activate(ID, at(friend)));
+                assert_eq!(s.card(friend).damage, 0, "radiant {radiant}");
+            }
+            s.expect_health(P1, 30);
+            // The enemy Unit is still a legal aim: the refusals spent no use and started no cooldown.
+            let enemy = s.unit_at(P2, 1).id;
+            s.activate(ID, at(&enemy));
+            assert_eq!(hits(s.last_events())[0], (enemy, 4), "radiant {radiant}");
+        }
+    }
+
     #[test]
     fn r3560008_no_cooldown_starts_while_nothing_is_there_to_aim_at() {
         let mut s = omura_on(json!({}));
@@ -191,7 +192,6 @@ mod tests {
         next_turn_of(&mut s, P1);
         assert_eq!(offers(&s), 0);
         s.expect_refused(|s| s.activate(ID, at("hero")));
-        // With an enemy Unit it is offered at once: the refusals left no cooldown behind.
         let mut s = omura_on(json!({ "field": [BODY] }));
         assert_eq!(s.activations_of(ID).len(), 1);
         let target = s.unit_at(P2, 1).id;
@@ -202,9 +202,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn armor_16_is_printed() {
+        fn r5691005_armor_10_is_printed() {
             let s = omura_radiant_on(json!({}));
-            assert_eq!(s.stats(ID).armor, 16);
+            assert_eq!(s.stats(ID).armor, 10);
         }
     }
 }

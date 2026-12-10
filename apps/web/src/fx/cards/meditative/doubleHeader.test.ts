@@ -17,11 +17,11 @@ import { frac } from "../../build.ts";
 import { planCardFx } from "../../cardFx.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { paletteLook, type FlavorLook } from "../../flavors.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
 import type { FxCue } from "../../types.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { doubleHeaderFixture, floodlights } from "./doubleHeader.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const DOUBLE_HEADER = "meditative-011";
 const D = 1000;
@@ -29,12 +29,6 @@ const LEAD = 200;
 const TGT = testid.zone("you", "backrow", 1);
 const OWN = tid(testid.card("ex"));
 const NORMAL = FX_INTENSITY_SCALE.normal;
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Physical's sport sub-look, a ballpark at night: not Physical's own sparks. */
 const SPORT = lookOf("Physical/sport");

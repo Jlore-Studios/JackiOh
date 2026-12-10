@@ -1,7 +1,6 @@
-//! The Meditative+ set (issue #1173) meets the AI (issue #1186): its health price (R1180004), its
-//! declared modes (R1185004) and its two prices (R1181001, R1181002) need nothing new here, since
-//! `legal_actions` lists every play they allow and the search tries each through `reduce`. Supply
-//! Drop's countdown is a payoff and a threat past the opponent's reply (#1995).
+//! The Meditative+ set (issue #1173) meets the AI (issue #1186): its health price (R1180004), declared
+//! modes (R1185004) and two prices (R1181001, R1181002) need nothing new, since `legal_actions` lists
+//! every play. Supply Drop's countdown is a payoff and a threat past the reply (#1995).
 
 use std::cell::Cell;
 
@@ -15,11 +14,11 @@ const SUPPLY_DROP: &str = "meditativeplus-004";
 const BLOODBLOOM: &str = "meditativeplus-006";
 const GARDEN: &str = "meditativeplus-022";
 const BOB: &str = "meditativeplus-024";
-/// Core #35 Lunar Eclipse: (1) Spell, "Deal 3 damage" to a target: 3 health under Bloodbloom's price.
+/// Core #35 Lunar Eclipse: (1) Spell, "Deal 3 damage" to a target.
 const ECLIPSE: &str = "core-035";
-/// Core #8 Mr. Vanilla: a (1) 4/4 with no text, the hand, library and field filler.
+/// Core #8 Mr. Vanilla, the filler.
 const VANILLA: &str = "core-008";
-/// Bob's modes, as its script declares them (R81).
+/// Bob's declared modes (R81).
 const BOB_MODES: [&str; 4] = ["freeze", "take", "discover", "copies"];
 const TAKE: &str = "take";
 
@@ -31,7 +30,6 @@ fn decide_at(state: &GameState, seed: &str) -> Decision {
     decide(state, AI, &mut AiOptions::new(create_rng(seed, 0))).expect("the AI acts")
 }
 
-/// The instance id of the AI's hand card of `def_id`.
 fn in_hand(state: &GameState, def_id: &str) -> String {
     state.players[AI]
         .hand
@@ -41,7 +39,6 @@ fn in_hand(state: &GameState, def_id: &str) -> String {
         .expect("the card is in the AI's hand")
 }
 
-/// The modes and `embiggen` choices the AI's candidates play `card` with, sorted.
 fn priced_plays(state: &GameState, card: &str) -> Vec<(Vec<String>, Option<bool>)> {
     let mut plays: Vec<(Vec<String>, Option<bool>)> = candidate_actions(state, AI, Prices::NONE)
         .into_iter()
@@ -67,10 +64,7 @@ fn priced(mode: Option<&str>, embiggen: Option<bool>) -> (Vec<String>, Option<bo
     )
 }
 
-// M+ #6 Bloodbloom: the health price (R1180004)
-
-/// The AI holds Bloodbloom and Lunar Eclipse with no mana, at `health`, against a hero at
-/// `enemy_health`; Bloodbloom is played, so the Eclipse's price is 3 health.
+/// The AI holds Bloodbloom and Lunar Eclipse with no mana, at `health`, against a hero at `enemy_health`.
 fn priced_in_health(seed: &str, health: i32, enemy_health: i32) -> (GameState, String) {
     register_cards();
     let mut s = scenario(json!({
@@ -123,9 +117,6 @@ fn r1180004_the_ai_never_pays_its_last_health_for_a_spell() {
     );
 }
 
-// M+ #24 Bob, Wisconsin's Strongest Soldier: four declared modes (R1185004)
-
-/// The AI holds Bob (Radiant on `radiant`) and a filler; p2's field is `enemy_field`.
 fn bob_game(seed: &str, radiant: bool, enemy_field: Value) -> Scenario {
     register_cards();
     scenario(json!({
@@ -135,7 +126,6 @@ fn bob_game(seed: &str, radiant: bool, enemy_field: Value) -> Scenario {
     }))
 }
 
-/// The modes and targets the AI's candidates play Bob with.
 fn bob_plays(state: &GameState) -> Vec<(Vec<String>, Vec<Selection>)> {
     let bob = in_hand(state, BOB);
     candidate_actions(state, AI, Prices::NONE)
@@ -186,7 +176,7 @@ fn r1185004_with_no_enemy_unit_the_ai_is_offered_no_take() {
             "{mode}: {plays:?}"
         );
     }
-    // R703: the take's target is needed, so with nothing to take it is not a play.
+    // R703: the take's target is needed, so with nothing to take it is no play.
     assert!(plays.iter().all(|(modes, _)| *modes != [TAKE]), "{plays:?}");
     let decision = decide_at(&state, "ai-bob-no-take");
     assert!(is_legal(&state, AI, &decision.action));
@@ -201,7 +191,7 @@ fn r1185004_the_ai_answers_the_radiant_bobs_discover_mid_list() {
         json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": enemy }] }),
     );
     let state = s.state().clone();
-    // Freeze and take done, the Discover asks; the draw and its copies wait behind it (R113).
+    // Freeze and take done, the Discover asks; the draw and copies wait behind it (R113).
     let pending = state.pending.clone().expect("the Discover is open");
     assert_eq!(pending.player_id, AI);
     assert!(state.players[AI].hand.iter().any(|card| card.id == enemy));
@@ -226,8 +216,6 @@ fn r1185004_the_ai_answers_the_radiant_bobs_discover_mid_list() {
         "the list resumed: the draw and its copies"
     );
 }
-
-// M+ #4 Supply Drop: two modes at two prices (R1181001)
 
 fn supply_drop_game(seed: &str, mana: i32) -> GameState {
     register_cards();
@@ -265,10 +253,7 @@ fn r1181001_the_ai_weighs_both_supply_drop_modes_at_each_price_it_can_pay() {
     }
 }
 
-// M+ #22 Mountaintop Garden: the dearer choice (R1181002)
-
-/// The AI holds Wondrous Wand (1, Embiggened 3) and a filler at `mana`, a Garden (Radiant on
-/// `radiant`) face-up in its backrow.
+/// The AI holds Wondrous Wand (1, Embiggened 3), a filler and `mana`, a Garden (Radiant: `radiant`).
 fn garden_game(seed: &str, radiant: bool, mana: i32) -> GameState {
     register_cards();
     scenario(json!({
@@ -287,8 +272,6 @@ fn garden_game(seed: &str, radiant: bool, mana: i32) -> GameState {
 
 #[test]
 fn r1181002_the_ai_is_offered_the_gardens_dearer_choice_only_when_it_can_pay_the_premium() {
-    // The base Garden's premium is 2 and the Radiant one's 1, over the Wand's normal (1, since issue
-    // #3996): the Radiant Garden's dearer choice costs 2, below the (3) the Wand prints.
     for (radiant, dearer) in [(false, 3), (true, 2)] {
         for mana in [dearer, dearer - 1] {
             let seed = format!("ai-garden-{radiant}-{mana}");
@@ -324,16 +307,12 @@ fn r1181002_the_ai_is_offered_the_gardens_dearer_choice_only_when_it_can_pay_the
                 _ => None,
             });
             assert_eq!(paid, Some(dearer), "the normal price plus the premium");
-            // Radiant and Embiggened, the Wand draws 4 (#2179): the filler and the four draws are in
-            // the hand.
+            // Radiant and Embiggened, the Wand draws 4 (#2179).
             assert_eq!(result.state.players[AI].hand.len(), 5, "played Radiant");
         }
     }
 }
 
-// M+ #4 Supply Drop: the countdown weighed past the reply (#1995)
-
-/// Core #77 Professor Curvature: a (2) 3/3 whose text is a Cry, so on the field a plain 3-health body.
 const CURVATURE: &str = "core-077";
 
 #[test]
@@ -364,7 +343,6 @@ fn the_ai_casts_supply_drop_in_combat_mode_against_three_3_health_units() {
     );
 }
 
-/// R3696000: Supply Drop beside two castable Vanillas, against three Curvatures.
 fn supply_drop_beside_two_vanillas() -> GameState {
     register_cards();
     scenario(json!({
@@ -384,16 +362,10 @@ fn supply_drop_beside_two_vanillas() -> GameState {
     .clone()
 }
 
-/// The board above with two castable Vanillas beside Supply Drop: their plays in each lane outscore
-/// the cast on the static score and fill every place the reply scores, so the countdown, worth only
-/// once the reply weighs it, keeps a place of its own (R3696000): the decision replies to one line
-/// past the shortlist.
-///
-/// R4132000: before that change, four of the six places held one board, both Vanillas attacking,
-/// with the Vanillas in each other's lanes or the second in lane 2 or 3, and the cast beat it after
-/// the reply. Those are one line now, and a place goes to a Vanilla set in Defense Position, which the
-/// reply scores above the cast, so the decision plays it. R4159000: the hand eval alone, which no network
-/// corrects any more, scores a Vanilla's line above the cast's too, so the AI plays a Vanilla first.
+/// Supply Drop beside two castable Vanillas: their plays outscore the cast on the static score and fill
+/// every place the reply scores, so the countdown keeps a place of its own (R3696000). R4132000: a place
+/// goes to a Vanilla in Defense Position, which the reply scores above the cast. R4159000: the hand eval
+/// alone scores a Vanilla's line above the cast's too.
 #[test]
 fn r3696000_r4159000_beside_two_castable_vanillas_the_hand_eval_plays_a_vanilla_first() {
     let state = supply_drop_beside_two_vanillas();
@@ -410,14 +382,12 @@ fn r3696000_r4159000_beside_two_castable_vanillas_the_hand_eval_plays_a_vanilla_
     assert_eq!(played, Some(VANILLA), "{:?}", decision.action);
 }
 
-/// The lines `shortlist_lines` takes at the browser's budget, before the payoff line (R3696000).
 const SHORTLIST: usize = AI_BUDGET.finalists * AI_SEARCH.lines_per_action as usize;
 
 /// R3696000: on every budget from one too tight to reply to the Supply Drop line to one that spares it,
-/// a decision that replies to it still scores its finalists on every sampled world: its reply draws only
-/// on the nodes the other worlds do not keep back.
-/// R4697000: the fill's slice makes the other worlds keep 126 more nodes back, so the line is first
-/// replied to at 295 nodes (165 with the fill off), and the sweep reaches 330.
+/// a decision that replies to it still scores its finalists on every sampled world. R4697000: the fill's
+/// slice keeps 126 more nodes back: the line is first replied to at 295 nodes (165 with no fill), and the
+/// sweep reaches 330.
 #[test]
 fn r3696000_on_a_tight_budget_the_supply_drop_line_costs_no_world_its_score() {
     let state = supply_drop_beside_two_vanillas();
@@ -460,8 +430,7 @@ fn r3696000_on_a_tight_budget_the_supply_drop_line_costs_no_world_its_score() {
 
 /// R3696000, R3498000: past the host's wrap-up the Supply Drop line is not replied to, while the
 /// shortlist and every other world still are. R4801000: the beam polls the wrap-up before each node once
-/// it has tried its root, so the wrap-up here answers false to every poll a wrap-up that never fires gets
-/// but the last, the search's before that line: it fires once the beam is through.
+/// it has tried its root, so the wrap-up here answers false to every poll but the last.
 #[test]
 fn r3696000_past_the_wrap_up_the_supply_drop_line_is_not_replied_to() {
     let state = supply_drop_beside_two_vanillas();
@@ -517,9 +486,8 @@ fn r3696000_past_the_wrap_up_the_supply_drop_line_is_not_replied_to() {
     assert_eq!(wrapped.stats.stopped_by, StoppedBy::Clock);
 }
 
-/// The AI's turn after p2 cast Supply Drop in Combat mode (the cast ends p2's turn: nothing is left
-/// to do), the AI's Curvature on its field (`on_field`) or in its hand. `left` is the countdown's
-/// badge count on the AI's turn, the p2 turn starts until it comes due; `None` drops the entry.
+/// The AI's turn after p2 cast Supply Drop in Combat mode, the AI's Curvature on its field (`on_field`) or
+/// in hand. `left` is the countdown's badge count; `None` drops the entry.
 fn facing_a_countdown(seed: &str, left: Option<i32>, on_field: bool) -> GameState {
     register_cards();
     let mut p1 = json!({ "library": library() });
@@ -552,7 +520,6 @@ fn facing_a_countdown(seed: &str, left: Option<i32>, on_field: bool) -> GameStat
     state
 }
 
-/// `reply_score` of the AI ending its turn at `state`.
 fn scored_after_ending(state: &GameState) -> f64 {
     let ended = act(state, AI, &ActionBody::EndTurn);
     let counter = create_node_counter(AI_BUDGET.nodes, None);
@@ -567,8 +534,7 @@ fn scored_after_ending(state: &GameState) -> f64 {
     .expect("a score")
 }
 
-/// Due in 1, the blast lands as the AI ends its turn; due in 2, it lands past the reply, right after
-/// the AI's next turn, and counts in full.
+/// Due in 1, the blast lands as the AI ends its turn; due in 2, past the reply, and counts in full.
 #[test]
 fn an_enemy_countdown_scores_a_3_health_unit_on_the_field_below_one_held() {
     let field = scored_after_ending(&facing_a_countdown("ai-countdown-threat", None, true));
@@ -614,8 +580,8 @@ fn the_ais_own_countdown_is_blended_in_at_its_share_per_turn_it_still_waits() {
         )
         .expect("a score")
     };
-    // Unarmed: no countdown, one reply. Fired: the countdown due at the AI's next turn start, inside
-    // the reply. Cast "in 3 turns", it still waits one turn past the next, so it counts at the share once.
+    // Unarmed: no countdown. Fired: due at the AI's next turn start, inside the reply. Cast "in 3 turns",
+    // it waits past the next, so it counts at the share once.
     let mut unarmed = ended.clone();
     unarmed.delayed.clear();
     let mut fired = ended.clone();

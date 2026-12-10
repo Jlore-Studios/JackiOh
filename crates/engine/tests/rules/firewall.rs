@@ -1,6 +1,5 @@
-//! C7's board facts (IA #148, #157, #168; R4591000, R4591001, R4591004): a set Attack this
-//! turn, Containment, and Units immune to damage — each applied straight through its verb on a
-//! testkit `scenario` with stand-ins, as `hero_immune.rs` does.
+//! C7's board facts (IA #148, #157, #168; R4591000, R4591001, R4591004): a set Attack this turn, Containment,
+//! damage-immune Units, each via its verb on a testkit `scenario` with stand-ins (as `hero_immune.rs`).
 
 use jackioh_engine::effects::{
     bounce, buff, contain_until_next_turn, damage, make_units_immune, set_attack_this_turn,
@@ -22,8 +21,8 @@ fn body() -> Value {
     })
 }
 
-/// `scenario` over `setup`: the real cards registered first, so the filler deck builds — the
-/// engine's dev-dependency on the cards runs the real catalog here (as the golden binary does).
+/// `scenario` over `setup`, real cards registered first for the filler deck (via the engine's dev-dependency,
+/// as the golden binary does).
 fn start(setup: Value) -> Scenario {
     jackioh_cards::register_all();
     scenario(setup)
@@ -163,10 +162,9 @@ mod r4591001_a_contained_unit_neither_attacks_nor_is_attacked_until_the_casters_
 mod r4591004_an_immune_unit_takes_no_hit_and_keeps_divine_shield {
     use super::*;
 
-    /// R3100000's forecast reads the hit as the pipeline lands it (`damage::project_hit`): on a
-    /// Unit immune to damage it lands nothing and pops no shield, so the attacker that would have
-    /// killed it kills nothing, and the immune attacker takes nothing back (fuzz seeds 18, 122, 185
-    /// of `--cards "Infinite Assault"`).
+    /// R3100000's forecast reads the hit as the pipeline lands it (`damage::project_hit`): a damage-immune
+    /// Unit takes nothing, pops no shield: no kill, no hit back for the immune attacker (fuzz seeds 18, 122,
+    /// 185 of `--cards "Infinite Assault"`).
     #[test]
     fn r4591004_the_forecast_reads_an_immune_unit_as_taking_nothing() {
         let mut s = start(json!({

@@ -4,187 +4,145 @@
 //! # The gate
 //!
 //! 1,000 games per wave (seeds 1–1000), decks drawn at random from all implemented cards, played by the
-//! policy. Four assertions per seed, in this order:
-//!   1. NO THROW: playing the game out raises nothing (a panic, here).
+//! policy. Four assertions per seed, in order:
+//!   1. NO THROW: playing the game out never panics.
 //!   2. TERMINATION: the game reaches a real `state.result` (hero death, both heroes dead, or the R2
-//!      turn cap at TURN_CAP_PLAYER_TURNS player-turns), inside a bounded number of actions. Hitting
-//!      the bound is a reported failure, so a non-terminating game fails loudly instead of hanging CI.
+//!      turn cap at TURN_CAP_PLAYER_TURNS player-turns) inside a bounded number of actions; hitting the
+//!      bound is a reported failure, so a loop fails loudly instead of hanging CI.
 //!   3. REPLAY EQUALITY: folding `(seed, decks, log)` in a fresh `create_game` reproduces the same
-//!      state hash, with no rejected actions: SPEC §9.3's "(seed, log) reconstructs any match".
-//!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report, because
-//!      a bare seed number is useless against a 100-card pool.
+//!      state hash, with no rejected actions (§9.3).
+//!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report.
 //!
-//! And at every step, INVARIANTS: `testkit::invariants`'s I1–I23 hold on every applicable state or action
-//! (stage "invariant"); I11 finds Unit tokens left in the graveyards, exile piles or held cards (R11), I12
-//! shadows chosen switches and declared attacks through each turn and stint (R49, R636), I13 holds every
-//! hand card and admitted graveyard card `legalActions` lists no play of to a `playReason` (§10.8, R979000,
-//! R2975000), I15 every Activate ability a view shows to the listing, `usable` exactly when an `activate`
-//! of it is listed (§10.8, R384, R3061000), I16 each card's own zone, owner and controller to the pile or
-//! slot that holds it, and a card off the field to R78's and R766's resets (§3.2). Only the costly I6 (no
-//! card a seat may not read in its view or legal actions, §10.8) and I8 (no unlisted play, attack, switch,
-//! activation, Trade or Marketplace deal `reduce` accepts, §4.1, §4.2, §6.3, §10.2, §10.5) are sampled,
-//! by their strides; I13 and I15 read I6's view and listing, so they ride I6's stride. I14 (every action
-//! `legalActions` lists is accepted by `reduce`, §10.2) is sampled too, at setup and by its stride.
-//! I17 holds what the state check leaves (§4.5): on a settled state no unit dead but R69's or R3539003's,
-//! no unit in Defense Position that §4.5 step 1 switches out of it (R2179000, R2657000, R3543002,
-//! R1849006) and no 1v1 hero at 0 that can lose; on every state no mana or card damage below 0 and no
-//! `damage` of 0 (R63).
-//! I18 holds each plain attack to the forecast its seat was shown (R3100000, R4111000); the summary's
-//! `forecast attacks judged:` (`--json`'s `forecastJudged`) shows a filter that judges nothing.
-//! I19 holds every card Dormant as a step begins untouched until it wakes (§6.1 Dormant, R1839000; #4454),
-//! on the played path, on I14's branches and in each Duos duel.
-//! I20 holds each field card's stored `damage` to the stream's `damage` and `healed` events (§4.4, §10.3, R78;
-//! #4478), on the played path and in each Duos duel.
-//! I21 fails a step in which a Spell changes a Unit Immune to Spells on the field (§6.1, R4453000; #4508), on
-//! the played path, on I14's branches and in each Duos duel.
-//! I22 holds every random `target` draw, listed `target` declaration and open `target` prompt to what its
-//! source may aim at (R450, R452, R1200, R1839000, R4353002; #4540), on the played path and in each Duos duel.
-//! I23 fails a step that changes an Immutable card's text, by the keyword or by Indestructible on a Unit card
-//! (§6.1, R23, R386, R4353000, R4609000; #4609), on the played path, on I14's branches and in each Duos duel.
-//! I9 holds the wire to the state: each `turnStarted`, `turnEnded`, `gameOver` and `manaChanged` to the
-//! state it left, each `fatigue` to its seat's count, and each 1v1 hero's health to a tally kept from
-//! `damage`, `healthLost`, `healed`, `healthSet` and `swapped` alone (§10.3).
+//! At every step, INVARIANTS: `testkit::invariants`'s I1–I23 hold on every applicable state or action
+//! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
+//! are sampled, by their strides (I14 also at setup); I13 and I15 ride I6's. The ones this file's reports
+//! name:
+//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3).
+//! - I11: no Unit token outside play (R11). I12: switches and declared attacks shadowed (R49, R636).
+//! - I13: a hand or graveyard card with no listed play has a `playReason` (§10.8, R979000, R2975000).
+//!   I15: an Activate ability a view shows is `usable` exactly when listed (§10.8, R384, R3061000).
+//! - I16: each card's zone, owner and controller against its pile or slot; resets of R78, R766 (§3.2).
+//! - I17 (§4.5): a settled state holds no unit dead but R69's or R3539003's, none in Defense Position
+//!   that step 1 switches out (R2179000, R2657000, R3543002, R1849006), no 1v1 hero at 0 that can lose;
+//!   every state no mana or card damage below 0 and no `damage` of 0 (R63).
+//! - I18: each plain attack held to its seat's forecast (R3100000, R4111000); the summary's `forecast
+//!   attacks judged:` (`--json`'s `forecastJudged`) shows a filter that judges nothing.
+//! - I19, I21, I23 (played path, I14's branches, each Duos duel): a Dormant card is untouched until it
+//!   wakes (§6.1, R1839000); a Spell changes no Unit Immune to Spells (§6.1, R4453000); nothing changes
+//!   an Immutable card's text, by the keyword or by Indestructible on a Unit card (R23, R386, R4353000,
+//!   R4609000).
+//! - I20: each field card's `damage` against the `damage` and `healed` events (§4.4, §10.3, R78). I22:
+//!   every random `target` draw, listed declaration and open prompt against what its source may aim at
+//!   (R450, R452, R1200, R1839000, R4353002); played path and each Duos duel.
 //!
-//! And after every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
-//! largest number on any card instance and the instances in play, and a seed fails in the "growth" stage
-//! when one passes its bound. That catches runaway growth (R874000's fusion, R884000's University) at the
-//! step that grew, before the engine's settle cap (§10.3) panics or memory runs out. It reads events and
-//! state only, so it is as deterministic as the game.
+//! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
+//! largest number on any card instance and the instances in play; a seed fails in the "growth" stage
+//! when one passes its bound, at the step that grew (R874000's fusion, R884000's University), before
+//! the settle cap (§10.3) panics or memory runs out.
 //!
-//! And on every `probe_stride()`-th state, PROBES (#1386): forged actions that are never logged, each
-//! owed a refusal with no events and the state kept exactly (the nonce memory `hash_state` leaves out
-//! included): a wrong seat (§9.3), a reused nonce (§10.1, §10.2), a malformed answer to an open prompt
-//! (§10.6, #1574) and an action with one choice made impossible (§10.5 step 1, R90, R265, #1694). A
-//! failure is the "probe" stage and names the step and the probe. The probes draw from no random
-//! stream, so every game plays as it did before them.
+//! On every `probe_stride()`-th state, PROBES (#1386): forged actions never logged, each owed a refusal
+//! with no events and the state kept exactly (nonce memory included): a wrong seat (§9.3), a reused nonce
+//! (§10.1, §10.2), a malformed answer to an open prompt (§10.6) and an action with one choice made
+//! impossible (§10.5 step 1, R90, R265). A failure is the "probe" stage naming the step and the probe.
+//! The probes draw from no random stream.
 //!
 //! Determinism (SPEC §9.3, §10.7, CLAUDE.md rule 4): nothing here reads OS randomness or the clock for a
-//! game (the clock only times the wave and watches it for a stalled seed, `seed_watch.rs`, #3158).
-//! The deck draw, the game and the policy each come from `Rng::new`
-//! over a seed string derived from the seed number, so a reported seed reproduces its game exactly, in
-//! this process or any other, on any thread. The policy rng is SEPARATE from the game rng: `reduce`
-//! builds its own from `(state.seed, state.rng_cursor)` as `fold` does, so the policy's coin flips are
-//! outside the state and the action log is all replay needs (what assertion 3 proves).
-//!
-//! The seeds run in parallel (rayon): each game has its own state, rngs and monitor, and the registries
-//! are the process's read-only `OnceLock`s (SURFACE §3). The report reads results back in seed order.
+//! game (the clock only times the wave and watches for a stalled seed, `seed_watch.rs`). The deck draw,
+//! the game and the policy each come from `Rng::new` over a seed string derived from the seed number, so
+//! a reported seed reproduces in any process, on any thread. The policy rng is SEPARATE from the game
+//! rng (`reduce` builds its own from `(state.seed, state.rng_cursor)` as `fold` does), so the action log
+//! is all replay needs. The seeds run in parallel (rayon), each with its own state, rngs and monitor
+//! over the process's read-only `OnceLock`s (SURFACE §3); the report reads results in seed order.
 //!
 //! # The regression corpus (#1197)
 //!
-//! A seed's deal moves whenever a card joins `FUZZ_POOL`, so a seed a past report named stops
-//! reproducing the day the next card lands. A board drawn from the catalog moves for the same reason.
-//! Each kept failure therefore pins its own decks, literal start inputs and endings-channel choice in
-//! `crates/tools/fuzz-corpus/`; `--regress` replays them, never a deal or board from the live pools,
-//! through the gate's checks, and the tools' `cargo test` runs it.
+//! A seed's deal moves whenever a card joins `FUZZ_POOL`. Each kept failure therefore pins its own
+//! decks, literal start inputs and endings-channel choice in `crates/tools/fuzz-corpus/`; `--regress`
+//! replays them, never a deal or board from the live pools, through the gate's checks, and the tools'
+//! `cargo test` runs it.
 //!
 //! # The handicapped wave
 //!
-//! Practice gives the AI's seat a handicap, which changes the rules a game runs through: a 25- or
-//! 30-card deck (R184), one more crystal up to a higher cap (R181), an extra opening card (R182), and at
-//! Hard a second start-of-turn draw with its own cast-on-draw chain, hand-cap check and fatigue step
-//! (R183). This wave plays the same games with one seat handicapped, rotating by seed over Medium and
-//! Hard and over both seats, through the gate's own loop and checks (`GameSetup`, `run_seed`), its log
-//! folding back, handicaps included, to the live hash.
+//! Practice gives the AI's seat a handicap: a 25- or 30-card deck (R184), one more crystal up to a higher
+//! cap (R181), an extra opening card (R182), and at Hard a second start-of-turn draw with its own
+//! cast-on-draw chain, hand-cap check and fatigue step (R183). This wave plays the same games with one
+//! seat handicapped, rotating by seed over Medium and Hard and over both seats, through the gate's own
+//! loop and checks (`GameSetup`, `run_seed`), its log folding back, handicaps included, to the live hash.
 //!
 //! # Starting states (#1503)
 //!
-//! A plain deal never sets the three setup inputs `create_game` and `fold` take beyond the decks, so the
-//! paths that read them would have no random coverage. On `START_STATE_SHARE` of seeds, in both waves,
-//! the game starts from a dealt deck (R433), last boards (R417, R564) or Glitch boards (R678), each board
-//! holding one fused Unit (R179). Create, fold and checkpoint take the same inputs, so such a game still
-//! folds back to its live hash. A corpus record pins whichever of these inputs its failure used.
+//! On `START_STATE_SHARE` of seeds, in both waves, the game starts from a dealt deck (R433), last boards
+//! (R417, R564) or Glitch boards (R678), each board holding one fused Unit (R179): the setup inputs
+//! `create_game` and `fold` take beyond the decks. Create, fold and checkpoint take the same inputs, so
+//! such a game still folds back to its live hash. A corpus record pins whichever its failure used.
 //!
 //! # Dungeon-fight starts (#3283)
 //!
-//! A dungeon fight starts its game in ways no other game does (`crates/run/src/fight.rs`,
-//! `run_fight_setup`): some cards of the player's deck begin Radiant or Buffed (R2702000), each hero
-//! starts at a health of its own and may hold Armor (R290, R2922000), either seat may open with extra
-//! cards or crystals (R182, R181, R2922001), and a deck may hold other than `DECK_SIZE` cards (R184).
-//! On `RUN_START_SHARE` of seeds, in both 1v1 waves, the game starts as that: `StartKind::Run`. The
-//! seed is checked first, from a `run-start-` stream of its own, so every other seed draws the start
-//! it always drew, and a `Run` seed draws no board, for a dungeon fight has none. Its decks come from
-//! the `run-start-decks-` stream (`GameSetup::decks`): each of `RUN_START_DECK_MIN` to
-//! `RUN_START_DECK_MAX` cards, at least as many as `--cards` forces. Its handicaps and `deckMarks`
-//! come from the `start-inputs-` stream (`run_start_inputs`), the handicapped wave's tier kept on its
-//! rotated seat and the run's changes layered on it, each seat's hero health drawn from 1 to
-//! `RUN_START_HERO_HEALTH_MAX` with up to `RUN_START_ARMOR_MAX` Armor, up to `RUN_START_OPENING_MAX`
-//! opening cards and `RUN_START_MANA_MAX` crystals, and some cards marked Radiant or Buffed up to
-//! `RUN_START_BUFFS_MAX` times. Create, fold and checkpoint take the same handicaps and marks, so the
-//! game goes through every check above and folds back to its live hash. The summary's `starts:`
-//! line and `--json`'s `starts` count these games as `run`, and a failure's report and `--json` print
-//! the handicaps and marks, which `--from N --seeds 1` deals again from the seed alone and a corpus
-//! record pins literally.
-//!
+//! A dungeon fight starts its game as no other does (`crates/run/src/fight.rs`, `run_fight_setup`): cards
+//! begin Radiant or Buffed (R2702000), heroes have a health of their own and may hold Armor (R290,
+//! R2922000), seats may open with extra cards or crystals (R182, R181, R2922001), a deck may hold other
+//! than `DECK_SIZE` cards (R184). On `RUN_START_SHARE` of seeds, in both 1v1 waves, the game starts as
+//! that: `StartKind::Run`. The seed is checked first, from a `run-start-` stream of its own, so every
+//! other seed draws the start it always drew, and a `Run` seed draws no board. Its decks come from the
+//! `run-start-decks-` stream (`GameSetup::decks`): `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards
+//! each, at least as many as `--cards` forces. Its handicaps and `deckMarks` come from the
+//! `start-inputs-` stream (`run_start_inputs`), the handicapped wave's tier kept on its rotated seat.
+//! The summary's `starts:` line and `--json`'s `starts` count these games as `run`; a failure's report
+//! and `--json` print the handicaps and marks, which `--from N --seeds 1` deals again from the seed alone
+//! and a corpus record pins literally.
 //! # The endings channel (#1572)
 //!
 //! The policy never concedes, offers or answers a draw, or emotes (R84), and `timeout`,
-//! `disconnectExpired`, `ceilingReached` and `setAutoEndTurn` are the server's, so a plain wave never
-//! plays those endings and cleanups across random boards. On `ENDINGS_SHARE` of seeds, in both waves,
-//! `endings_action` may send one of those actions in the policy's place, logged like any other, so
-//! replay, the hash and the checkpoint fold it. A corpus record pins whether its failure took the
-//! channel, and the shipped §10.7 policy (`AI_SKIPPED_ACTIONS`) is unchanged.
+//! `disconnectExpired`, `ceilingReached` and `setAutoEndTurn` are the server's. On `ENDINGS_SHARE` of
+//! seeds, in both waves, `endings_action` may send one of those in the policy's place, logged like any
+//! other, so replay, the hash and the checkpoint fold it. A corpus record pins whether its failure took
+//! the channel; the shipped §10.7 policy (`AI_SKIPPED_ACTIONS`) is unchanged.
 //!
 //! # Forced cards (#2387)
 //!
-//! A seed deals 50 of about 630 cards, so a plain wave deals any one card in fewer than one seed in
-//! ten. `--cards` deals the named cards into both decks of every seed of both 1v1 waves, and into
-//! all four seats' decks of every Duos seed (#4369), through `golden.rs` (a token through the card
-//! whose `refs` name it, R279; a Core card and its Legacy card are two, R2511001). The streams are
-//! untouched, so a wave without `--cards` plays as it always did.
+//! `--cards` deals the named cards into both decks of every seed of both 1v1 waves, and into all four
+//! seats' decks of every Duos seed, through `golden.rs` (a token through the card whose `refs` name it,
+//! R279; a Core card and its Legacy card are two, R2511001). The streams are untouched.
 //!
 //! # Changed cards (#3113)
 //!
 //! The pull request's gate, bare `cargo jackioh fuzz --seeds 200` (no `--from`, `--handicap`, `--cards`
-//! or `--json`), plays the plain wave as above and then, when the change touches cards, two more
-//! things. The cards come from `changed::changed_cards`: the card scripts and catalog entries the
-//! pull request moved against its base, and the pending fragments' claims, a held set's new card
-//! (R1420) among them (a card no deck can hold is left out). Then `CHANGED_DEALS_PER_CARD` games deal
-//! each of them into both decks, seeds `1..=rotation_seeds(..)` at most `CHANGED_WAVE_MAX_SEEDS`, forced
-//! as `--cards` forces and failing as the gate does, its `reproduce:` line naming the slice; and
-//! `fused_pairs::play_changed` plays every fused pair with one of them as its body or its text, up to
-//! `CHANGED_PAIRS_MAX`, and `carried::play_changed` plays every carried era of each of them, up to
-//! `CHANGED_ERAS_MAX` (#4382). A change with no card plays and prints what it always did, and so does any run
-//! that names its own seeds, wave or cards.
+//! or `--json`), plays the plain wave and then, when the change touches cards, more. The cards come from
+//! `changed::changed_cards`: the scripts and catalog entries the pull request moved and the pending
+//! fragments' claims, a held set's new card (R1420) among them; one no deck can hold is named with its
+//! reason in a `changed cards passed over:` line (#6150). `CHANGED_DEALS_PER_CARD` games deal each into
+//! both decks, seeds `1..=rotation_seeds(..)` at most `CHANGED_WAVE_MAX_SEEDS`, forced as `--cards` forces
+//! and failing as the gate does, its `reproduce:` line naming the slice; `fused_pairs::play_changed` plays
+//! every fused pair with one as body or text, up to `CHANGED_PAIRS_MAX`, and `carried::play_changed` every
+//! carried era of each, up to `CHANGED_ERAS_MAX`. A change with no card, or a run naming its own seeds,
+//! wave or cards, plays as before.
 //!
-//! The wave deals every card on its normal face, so a Radiant face is played only when a game upgrades
-//! the card by chance. After it, the Radiant rotation (#4161, `play_radiant_rotation`) plays
-//! `CHANGED_RADIANT_DEALS_PER_CARD` games for each changed card, at most `CHANGED_RADIANT_MAX_SEEDS`
-//! seeds: each is a dungeon-fight start (#3283) with the changed cards forced into both decks and the
-//! forced indices (first in each deck) pinned Radiant through `deckMarks` (`GameSetup::radiant`), after
-//! the start's own draws so no stream moves. It goes through the same checks and fails the gate as the
-//! wave does; its `reproduce:` line ends in `--radiant`, which `--cards` takes to pin those cards for
-//! one seed. Which cards resolved Radiant is printed (`changed cards resolved Radiant: …; never: …`)
-//! and never fails the gate: the random policy may not play a card in a few games.
+//! Then the Radiant rotation (`play_radiant_rotation`): `CHANGED_RADIANT_DEALS_PER_CARD` games for each
+//! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, each a dungeon-fight start with the cards
+//! forced into both decks and the forced indices (first in each deck) pinned Radiant through `deckMarks`
+//! (`GameSetup::radiant`) after the start's own draws, so no stream moves. It fails the gate as the wave
+//! does; its `reproduce:` line ends in `--radiant`, which `--cards` takes to pin those cards for one
+//! seed. Which cards resolved Radiant is printed (`changed cards resolved Radiant: …; never: …`) and
+//! never fails the gate: the random policy may not play a card in a few games.
 //!
-//! After it, the changed-Duos rotation (#4369) plays `CHANGED_DUOS_DEALS_PER_CARD` games for each
-//! changed card, at most `CHANGED_DUOS_MAX_SEEDS` seeds: Duos games with the changed cards forced
-//! into all four seats' decks, through the Duos wave's checks with their own summary and coverage
-//! line. It fails the gate as the wave does; its `reproduce:` line names `--duos --cards …`, which
-//! forces those cards into one Duos seed's four decks.
+//! Then the changed-Duos rotation (#4369): `CHANGED_DUOS_DEALS_PER_CARD` Duos games for each changed card,
+//! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, through the Duos
+//! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
+//! `reproduce:` line names `--duos --cards …`.
 //!
-//! # The daily top-up (#3113)
+//! # The daily run's size (#3113, R6079000)
 //!
-//! The daily 1v1 run plays a fixed `FUZZ_SEEDS` (super.yml's, read by `workflow_seeds`), so each card
-//! the pool gains would be dealt in a smaller share of its games. The tests' `fuzz_daily_top_up` keeps
-//! each pool card's deck slots over the day at `DAILY_DEALS_PER_CARD`: `daily_seeds(pool)` is the seeds
-//! that takes, and its daily test plays the seeds past super.yml's `FUZZ_SEEDS` (`extra_daily_seeds`,
-//! none while those are enough) in both waves, up to `DAILY_TOP_UP_MAX`. Past that super.yml's own
-//! `FUZZ_SEEDS` must grow, which a person edits; `the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds`
-//! fails every pull request that outgrows it (#5265), before any game is played, and the daily test
-//! fails with the same message. Each wave's summary
-//! reports the fewest and most games any pool card was dealt in (`Coverage::deals_line`), so the daily
-//! log shows what each card got.
+//! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
+//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds; time is the one limit
+//! (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
 //!
 //! # Pool coverage (#2426)
 //!
-//! A card dealt into many decks may never have its rules run, when the policy never plays it. Each wave
-//! reports, over the games that passed, the dealt ids no `CardPlayed`, `TrapFired` or `CardAnnounced`
-//! event named, setup's included (`Coverage`). It never fails a seed, and played is not every hook run.
-//! A second line names the dealt ids no `cardResolved` showed `radiant` (#3283), so a Radiant face no
-//! game ever played is listed too.
-//! The changed cards' Radiant rotation (#4161) has its own summary, so its `coverage (Radiant faces)`
-//! line says which of them it played Radiant.
-//! The ids merge in seed order and the list is sorted, so any thread count gives the same report.
+//! Each wave reports, over the passing games, the dealt ids no `CardPlayed`, `TrapFired` or
+//! `CardAnnounced` event named, setup's included (`Coverage`); it never fails a seed, and played is not
+//! every hook run. A second line names the dealt ids no `cardResolved` showed `radiant`; the Radiant
+//! rotation has its own `coverage (Radiant faces)` line. Ids merge in seed order and the list is sorted,
+//! so any thread count gives the same report.
 
 use std::cell::RefCell;
 use std::fs;
@@ -220,7 +178,7 @@ use crate::carried;
 use crate::changed;
 use crate::fused_pairs;
 use crate::gate::MS_PER_SECOND;
-use crate::golden::{carrier_of, force_into, resolve_force};
+use crate::golden::{carrier_or_refusal, force_into, resolve_force};
 
 /// `cargo jackioh fuzz [--from N] [--seeds N] [--handicap | --duos | --regress] [--cards ids|set [--radiant]]`
 /// (SURFACE §12).
@@ -261,14 +219,28 @@ pub struct Args {
     /// instead of text (#1254): its failures, each measure's heaviest actions and the growth bounds.
     #[arg(long, conflicts_with_all = ["regress"])]
     pub json: bool,
+    /// Print shard k of K ("k/K") of the daily run's seeds as `name=value` lines and play nothing
+    /// (R6079000); fails when it would pass `--minutes`.
+    #[arg(long, value_name = "k/K", requires = "minutes",
+          conflicts_with_all = ["from", "seeds", "handicap", "duos", "cards", "regress", "json"])]
+    pub daily: Option<String>,
+    /// The `--daily` shard's job's time limit, in minutes.
+    #[arg(long, requires = "daily")]
+    pub minutes: Option<u32>,
 }
 
-/// Runs the gate, or with `--handicap` the handicapped wave, or with `--duos` the Duos wave, or with
-/// `--regress` the regression corpus; prints its numbers and, when a seed failed, the report, and fails
-/// (exit 1). The bare gate then also plays the cards the change touches (#3113, `play_changed_cards`).
+/// Runs the gate, or with `--handicap` the handicapped wave, `--duos` the Duos wave or `--regress` the
+/// corpus; prints its numbers and, on a failed seed, the report, and fails (exit 1). The bare gate then
+/// also plays the cards the change touches (`play_changed_cards`).
 pub fn run(args: Args) -> anyhow::Result<()> {
     if args.regress {
         return run_regress();
+    }
+    if let (Some(shard), Some(minutes)) = (&args.daily, args.minutes) {
+        let (shard, shards) = daily_shard(shard)?;
+        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes).map_err(anyhow::Error::msg)?;
+        print!("{}", plan.lines());
+        return Ok(());
     }
     let from = first_seed(args.from);
     if args.duos {
@@ -315,15 +287,12 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Whether this run plays the changed cards after its wave (#3113): only the bare gate does. A run that
-/// names its seeds, its wave or its cards, or asks for JSON, plays what it names and nothing more.
+/// Whether this run plays the changed cards after its wave: only the bare gate does.
 fn plays_changed(args: &Args) -> bool {
     args.from.is_none() && !args.handicap && !args.json && args.cards.is_empty()
 }
 
-/// The changed cards' wave, fused pairs (#3113) and carried eras (#4382), after the plain wave; the
-/// messages of what failed. A change with no card (or none a deck can hold) prints and plays nothing
-/// here.
+/// The changed cards' wave, fused pairs and carried eras; the messages of what failed.
 fn play_changed_cards(root: &Path) -> Vec<String> {
     let changed = changed::changed_cards(root);
     if let Some(warning) = &changed.warning {
@@ -337,6 +306,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
     let forcing = Forcing::from_changed(&changed.ids);
     if forcing.cards.is_empty() {
         println!("changed cards: none a deck can hold, so no wave or Radiant rotation");
+        if let Some(line) = forcing.passed_over_line() {
+            println!("{line}");
+        }
     } else {
         let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DEALS_PER_CARD)
             .min(CHANGED_WAVE_MAX_SEEDS);
@@ -346,6 +318,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             forcing.per_seed,
             shown_ids(&forcing.cards)
         );
+        if let Some(line) = forcing.passed_over_line() {
+            println!("{line}");
+        }
         let wave = play_wave(1, seeds, &forcing);
         print!("{}", wave.summary());
         if !wave.failures.is_empty() {
@@ -367,10 +342,8 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
     failed
 }
 
-/// The changed cards' Radiant rotation (#4161), after their wave: run-start games with each card forced
-/// into both decks and pinned Radiant, `CHANGED_RADIANT_DEALS_PER_CARD` deals each at most
-/// `CHANGED_RADIANT_MAX_SEEDS` seeds. The messages of what failed; which cards resolved Radiant is
-/// printed and never fails, since the random policy may not play a card in a few games.
+/// The changed cards' Radiant rotation (#4161). Returns the failures; which cards resolved Radiant is
+/// printed, never a failure.
 fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
     let radiant = forcing.pinned_radiant();
     let seeds = rotation_seeds(
@@ -415,9 +388,7 @@ fn play_radiant_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// The changed cards' Duos rotation (#4369), after their Radiant rotation: Duos games with each
-/// card forced into all four seats' decks, `CHANGED_DUOS_DEALS_PER_CARD` deals each at most
-/// `CHANGED_DUOS_MAX_SEEDS` seeds, through the Duos wave's checks. The messages of what failed.
+/// The changed cards' Duos rotation; the messages of what failed.
 fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
     let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DUOS_DEALS_PER_CARD)
         .min(CHANGED_DUOS_MAX_SEEDS);
@@ -441,10 +412,8 @@ fn play_changed_duos_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// How many ids `shown_ids` names before it counts the rest.
 const CHANGED_IDS_SHOWN: usize = 40;
 
-/// `ids` joined, the first `CHANGED_IDS_SHOWN` of them and a count of the rest.
 fn shown_ids(ids: &[String]) -> String {
     if ids.len() > CHANGED_IDS_SHOWN {
         format!(
@@ -459,15 +428,13 @@ fn shown_ids(ids: &[String]) -> String {
 
 // Wave size
 
-/// BUILD M4 gate: seeds 1–1000, one game each. This is the gate and the default.
+/// BUILD M4 gate: seeds 1–1000, one game each.
 pub const WAVE_SEEDS: u32 = 1000;
 
-/// The smoke wave `cargo test` runs (seeds 1–20), keeping the suite's runtime bounded.
+/// The smoke wave `cargo test` runs (seeds 1–20).
 pub const SWEEP_SEEDS: u32 = 20;
 
-/// Whether this process is the whole-suite sweep: the test build. Every other way in — `cargo
-/// jackioh fuzz`, a CI step — gets the full 1,000, because the safe default when the caller is
-/// unknown is the gate, not the smoke test.
+/// Whether this process is the test build's sweep; any other caller gets the full 1,000.
 fn is_whole_suite_sweep() -> bool {
     cfg!(test)
 }
@@ -477,8 +444,7 @@ pub fn hidden_stride() -> usize {
     if is_whole_suite_sweep() { 1 } else { I6_GATE_STRIDE }
 }
 
-/// I8's stride: every state in the test sweep, every I8_GATE_STRIDE-th in the gate and the
-/// handicapped wave.
+/// I8's stride: every state in the test sweep, every I8_GATE_STRIDE-th in the gate and handicapped wave.
 pub fn unlisted_stride() -> usize {
     if is_whole_suite_sweep() { 1 } else { I8_GATE_STRIDE }
 }
@@ -488,8 +454,6 @@ pub fn listed_stride() -> usize {
     I14_GATE_STRIDE
 }
 
-/// How many seeds this run plays from `first_seed()`: `--seeds 25` narrows it while chasing a failure,
-/// `--seeds 2500` widens it (super.yml's quarters); the summary line reports which seeds ran.
 pub fn wave_size(raw: Option<u32>) -> u32 {
     match raw {
         Some(parsed) if parsed >= 1 => parsed,
@@ -503,8 +467,6 @@ pub fn wave_size(raw: Option<u32>) -> u32 {
     }
 }
 
-/// The first seed of the wave, 1 unless a developer moves it. A seed is its own game whatever wave it
-/// sits in, so this changes which games run and nothing about how they run.
 pub fn first_seed(raw: Option<u32>) -> u32 {
     match raw {
         Some(parsed) if parsed >= 1 => parsed,
@@ -512,18 +474,120 @@ pub fn first_seed(raw: Option<u32>) -> u32 {
     }
 }
 
-/// Actions one game may take before it is declared non-terminating. A game is capped at
-/// TURN_CAP_PLAYER_TURNS player-turns and a turn is capped at AI_PLAYOUT_STEP_CAP policy steps, so
-/// their product is the engine's own worst case; this bound sits at that ceiling so it can only ever
-/// fire on a genuine loop, never on a long-but-legal game.
+// The daily run's size (#3113, R6079000)
+
+/// The fewest seeds the daily 1v1 run plays: its size at 633 cards.
+pub const DAILY_FUZZ_SEEDS_FLOOR: u32 = 10_000;
+
+/// Each pool card's deck slots over the daily run: 790 at 633 cards, rounded down.
+pub const DAILY_DEALS_PER_CARD: u64 = 780;
+
+/// The daily Duos wave's seeds (§13, #936 B25), ten times `fuzz --duos`'s 200.
+pub const DAILY_DUOS_SEEDS: u32 = 2_000;
+
+/// One seed's plain and handicapped games on a four-core runner, in ms: the slowest quarter of 5,000
+/// seeds in runs 47846944190 and 48093893129. An estimate; no game is held to it.
+pub const DAILY_PAIR_MS_A_SEED: u64 = 760;
+
+/// One Duos seed there, the same way.
+pub const DAILY_DUOS_MS_A_SEED: u64 = 930;
+
+/// A shard's job's time before its first seed.
+pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
+
+/// The seeds that deal each of `pool` cards `DAILY_DEALS_PER_CARD` slots, at least the floor.
+pub fn daily_seeds(pool: usize) -> u32 {
+    let slots_a_seed = 2 * u64::try_from(DECK_SIZE).unwrap_or(1);
+    let pool = u64::try_from(pool).unwrap_or(u64::MAX);
+    let needed = DAILY_DEALS_PER_CARD.saturating_mul(pool).div_ceil(slots_a_seed);
+    u32::try_from(needed)
+        .unwrap_or(u32::MAX)
+        .max(DAILY_FUZZ_SEEDS_FLOOR)
+}
+
+/// One shard of the daily run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DailyPlan {
+    pub from: u32,
+    pub seeds: u32,
+    pub duos_from: u32,
+    pub duos_seeds: u32,
+}
+
+impl DailyPlan {
+    /// The plan as super.yml reads it.
+    pub fn lines(&self) -> String {
+        format!(
+            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\n",
+            self.from, self.seeds, self.duos_from, self.duos_seeds
+        )
+    }
+}
+
+/// One of `shards` shards' minutes, by the estimates above.
+fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
+    let ms = u64::from(seeds.div_ceil(shards)) * DAILY_PAIR_MS_A_SEED
+        + u64::from(DAILY_DUOS_SEEDS.div_ceil(shards)) * DAILY_DUOS_MS_A_SEED
+        + DAILY_SHARD_SETUP_MS;
+    ms.div_ceil(MS_PER_MINUTE)
+}
+
+/// A minute in milliseconds.
+const MS_PER_MINUTE: u64 = 60_000;
+
+/// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000), each the same count
+/// rounded up. Err, asking for shards, when one would pass `minutes`: the size is not for trimming.
+pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<DailyPlan, String> {
+    if shards == 0 || shard == 0 || shard > shards {
+        return Err(format!(
+            "--daily must be \"k/K\" with 1 ≤ k ≤ K, not {shard}/{shards}"
+        ));
+    }
+    let seeds = daily_seeds(pool);
+    let needs = daily_shard_minutes(seeds, shards);
+    if needs > u64::from(minutes) {
+        let fit = (shards + 1..=DAILY_SHARDS_SEARCHED)
+            .find(|&more| daily_shard_minutes(seeds, more) <= u64::from(minutes));
+        let ask = fit.map_or_else(
+            || format!("no count up to {DAILY_SHARDS_SEARCHED} fits: raise its `minutes` too"),
+            |more| format!("{more} shards fit"),
+        );
+        return Err(format!(
+            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped and {} Duos seeds, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
+            seeds.div_ceil(shards),
+            DAILY_DUOS_SEEDS.div_ceil(shards),
+        ));
+    }
+    let per = seeds.div_ceil(shards);
+    let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
+    Ok(DailyPlan {
+        from: (shard - 1) * per + 1,
+        seeds: per,
+        duos_from: (shard - 1) * duos_per + 1,
+        duos_seeds: duos_per,
+    })
+}
+
+/// The most shards `daily_plan`'s message tries.
+const DAILY_SHARDS_SEARCHED: u32 = 64;
+
+/// `--daily`'s "k/K" as (k, K).
+fn daily_shard(raw: &str) -> anyhow::Result<(u32, u32)> {
+    let parsed = raw
+        .split_once('/')
+        .and_then(|(shard, shards)| Some((shard.trim().parse().ok()?, shards.trim().parse().ok()?)));
+    parsed.with_context(|| format!("--daily must be \"k/K\" with 1 ≤ k ≤ K, not {raw}"))
+}
+
+/// Actions one game may take before it is declared non-terminating: TURN_CAP_PLAYER_TURNS times
+/// AI_PLAYOUT_STEP_CAP, the engine's worst case, so it fires only on a genuine loop.
 fn max_actions_per_game() -> usize {
     usize::try_from(TURN_CAP_PLAYER_TURNS).unwrap_or(0) * AI_PLAYOUT_STEP_CAP
 }
 
-/// §2.5 plus R84: the policy never concedes or offers a draw, so only these can occur, a Glitch that
-/// voids the match (R679), the Brains' votes (R1843001) and Stinkyscape #148.1 Edge of the
-/// Universe's flight (R1843002) among them, and, in a game that takes the endings channel,
-/// `ENDINGS_TERMINAL_REASONS` (#1572).
+/// §2.5 plus R84: the policy never concedes or offers a draw, so only these can occur: a Glitch that
+/// voids the match (R679), the Brains' votes (R1843001), Stinkyscape #148.1 Edge of the Universe's
+/// flight (R1843002), and with the endings channel `ENDINGS_TERMINAL_REASONS`.
 const TERMINAL_REASONS: &[&str] = &[
     "hero-death",
     "both-heroes-dead",
@@ -539,22 +603,20 @@ const TERMINAL_REASONS: &[&str] = &[
 
 // The deck pool
 
-/// A card kept out of the pool, with the reason and the issue it waits on.
 pub struct PoolExclusion {
     pub id: &'static str,
     #[expect(dead_code, reason = "read by the person editing the list; nothing prints it")]
     pub why: &'static str,
 }
 
-/// Cards deliberately kept OUT of the fuzz deck pool.
-/// Must stay empty in a green tree (BUILD definition of done: "1,000 seeds with full card pool").
+/// Cards kept OUT of the fuzz deck pool; must stay empty in a green tree (BUILD definition of done).
 pub const POOL_EXCLUSIONS: &[PoolExclusion] = &[];
 
 static EXCLUDED_IDS: LazyLock<IndexSet<&'static str>> =
     LazyLock::new(|| POOL_EXCLUSIONS.iter().map(|entry| entry.id).collect());
 
-/// Every deck-legal card: catalog minus tokens (§2.6 L3) and rule-made cards (R1857001),
-/// minus `POOL_EXCLUSIONS`, previewing every set (R1420), sorted by catalog id.
+/// Every deck-legal card: catalog minus tokens (§2.6 L3) and rule-made cards (R1857001) and
+/// `POOL_EXCLUSIONS`, previewing every set (R1420), sorted by catalog id.
 pub static FUZZ_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
@@ -566,9 +628,8 @@ pub static FUZZ_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     pool
 });
 
-/// R1420: `FUZZ_POOL` with the sets that have not shipped left out, in the same order. The golden
-/// traces deal from it (`golden.rs`), so a set being built never changes a recorded game's decks:
-/// while every set ships it is `FUZZ_POOL` itself, and the decks are §13.1's.
+/// R1420: `FUZZ_POOL` without the sets that have not shipped, same order. The golden traces deal from it
+/// (`golden.rs`), so a set being built never changes a recorded game's decks (§13.1).
 pub static SHIPPED_FUZZ_POOL: LazyLock<Vec<String>> = LazyLock::new(|| shipped_only(&FUZZ_POOL));
 
 fn shipped_only(pool: &[String]) -> Vec<String> {
@@ -592,12 +653,12 @@ fn describe_card(id: &str) -> String {
     )
 }
 
-/// Seeded deck draw (§9.3): one shuffle of pool, ensuring distinct cards without duplicates (§2.6 L3).
+/// Seeded deck draw (§9.3): one shuffle of the pool, distinct cards (§2.6 L3).
 pub fn decks_for_seed(seed: u32) -> (Vec<String>, Vec<String>) {
     decks_for_seed_from(seed, &FUZZ_POOL)
 }
 
-/// `decks_for_seed` over another pool: the golden traces deal seed k from `SHIPPED_FUZZ_POOL`.
+/// `decks_for_seed` over another pool (the golden traces deal from `SHIPPED_FUZZ_POOL`).
 pub fn decks_for_seed_from(seed: u32, pool: &[String]) -> (Vec<String>, Vec<String>) {
     let mut rng = Rng::new(&format!("jackioh-fuzz-decks-{seed}"), 0);
     let mut shuffled = rng.shuffle(pool).into_iter();
@@ -606,17 +667,16 @@ pub fn decks_for_seed_from(seed: u32, pool: &[String]) -> (Vec<String>, Vec<Stri
     (p1, deal_deck(&mut shuffled, size))
 }
 
-/// One run-start deck's size (#3283): drawn from `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX`, then
-/// raised to `forced` (`--cards`' cards, which a deck must hold whole) and held to the maximum.
+/// One run-start deck's size: `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX`, raised to `forced`
+/// (a deck holds `--cards`' cards whole), at most the maximum.
 fn run_deck_size(rng: &mut Rng, forced: usize) -> usize {
     let drawn = RUN_START_DECK_MIN + rng.int(RUN_START_DECK_MAX - RUN_START_DECK_MIN + 1);
     let size = usize::try_from(drawn).unwrap_or(0).max(forced);
     size.min(usize::try_from(RUN_START_DECK_MAX).unwrap_or(0))
 }
 
-/// The next `size` cards of a shuffled pool, as one deck, an id the deck already holds passed over
-/// (a forced card, #2387). R2511001: a Core card and its Legacy card are two cards, so a deck may hold
-/// both; over a pool of distinct ids this is the plain slice of the shuffle.
+/// The next `size` cards of a shuffled pool as one deck, skipping ids it holds (forced cards). R2511001: a
+/// Core card and its Legacy card are two cards, so a deck may hold both.
 pub(crate) fn deal_deck(shuffled: &mut impl Iterator<Item = String>, size: usize) -> Vec<String> {
     let mut deck: Vec<String> = Vec::with_capacity(size);
     while deck.len() < size {
@@ -630,50 +690,37 @@ pub(crate) fn deal_deck(shuffled: &mut impl Iterator<Item = String>, size: usize
 
 // Forced cards (#2387)
 
-/// How many of a set's cards `--cards <set>` forces into one seed's decks (#2387): every set holds more
-/// cards than a deck, so seed k takes the k-th slice of this many in `FUZZ_POOL`'s order, wrapping round.
+/// How many of a set's cards `--cards <set>` forces per seed: seed k takes the k-th slice in `FUZZ_POOL`'s
+/// order, wrapping.
 pub const FORCED_SET_CARDS_PER_SEED: usize = 10;
 
-/// How many games deal each changed card into both decks (#3113): the pull request's wave plays this
-/// many, or `CHANGED_WAVE_MAX_SEEDS` seeds when that is fewer. A plain wave deals a card in about one
-/// seed in ten; this is a wave of its own, so one changed card meets its own rules in every game it is in.
+/// Games dealing each changed card into both decks, or `CHANGED_WAVE_MAX_SEEDS` seeds if fewer.
 pub const CHANGED_DEALS_PER_CARD: u32 = 20;
 
-/// The most seeds the changed cards' wave plays (#3113), about 22 seconds on the gate's runner: a change
-/// of more than `CHANGED_WAVE_MAX_SEEDS * FORCED_SET_CARDS_PER_SEED / CHANGED_DEALS_PER_CARD` cards deals
-/// each fewer than `CHANGED_DEALS_PER_CARD` times, which keeps `rust (checks, fuzz 200)` in its budget.
+/// The most seeds the changed cards' wave plays, keeping `rust (checks, fuzz 200)` in budget.
 pub const CHANGED_WAVE_MAX_SEEDS: u32 = 100;
 
-/// How many games deal each changed card on its Radiant face (#4161): the Radiant rotation plays this
-/// many, or `CHANGED_RADIANT_MAX_SEEDS` seeds when that is fewer. The plain wave's copies are Radiant
-/// only by an in-game upgrade, so this small second batch pins them Radiant (`GameSetup::radiant`).
+/// Games dealing each changed card on its Radiant face, or `CHANGED_RADIANT_MAX_SEEDS` seeds if fewer: the
+/// plain wave's copies are Radiant only by an in-game upgrade.
 pub const CHANGED_RADIANT_DEALS_PER_CARD: u32 = 6;
 
-/// The most seeds the Radiant rotation plays (#4161), about 7 seconds on the gate's runner, on top of
-/// `CHANGED_WAVE_MAX_SEEDS`'s wave: a change of many cards deals each fewer than
-/// `CHANGED_RADIANT_DEALS_PER_CARD` times, which keeps `rust (checks, fuzz 200)` in its budget.
+/// The most seeds the Radiant rotation plays, on top of the changed wave, in the same budget.
 pub const CHANGED_RADIANT_MAX_SEEDS: u32 = 30;
 
-/// How many games deal each changed card into all four Duos seats' decks (#4369): the changed-Duos
-/// rotation plays this many, or `CHANGED_DUOS_MAX_SEEDS` seeds when that is fewer. Four-seat games
-/// cost more than 1v1 ones, so this is smaller than `CHANGED_DEALS_PER_CARD`.
+/// Games dealing each changed card into all four Duos seats, or `CHANGED_DUOS_MAX_SEEDS` seeds if fewer;
+/// four-seat games cost more.
 pub const CHANGED_DUOS_DEALS_PER_CARD: u32 = 4;
 
-/// The most seeds the changed-Duos rotation plays (#4369), on top of `CHANGED_WAVE_MAX_SEEDS`'s
-/// wave and the Radiant rotation: a change of many cards deals each fewer than
-/// `CHANGED_DUOS_DEALS_PER_CARD` times, which keeps `rust (checks, fuzz 200)` in its budget.
+/// The most seeds the changed-Duos rotation plays, in the same budget.
 pub const CHANGED_DUOS_MAX_SEEDS: u32 = 16;
 
-/// The greatest common divisor of `a` and `b`.
 fn gcd(a: usize, b: usize) -> usize {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
-/// The fewest seeds, counted from seed 1, after which `Forcing::for_seed`'s windows of `per_seed` of
-/// `count` cards have dealt every card the same number of times, and at least `deals` of them (#3113):
-/// the windows start `per_seed` further on each seed and wrap, so the cards come round after
-/// `count / gcd(per_seed, count)` seeds, each dealt `per_seed / gcd(per_seed, count)` times in that
-/// round. 0 when there is nothing to deal.
+/// The fewest seeds from seed 1 after which `Forcing::for_seed`'s windows of `per_seed` of `count` cards
+/// have dealt every card equally often, at least `deals` each: the windows advance `per_seed` a seed and
+/// wrap, so the cards come round after `count / gcd(per_seed, count)` seeds. 0 when nothing is dealt.
 pub(crate) fn rotation_seeds(count: usize, per_seed: usize, deals: u32) -> u32 {
     if count == 0 || per_seed == 0 {
         return 0;
@@ -685,22 +732,33 @@ pub(crate) fn rotation_seeds(count: usize, per_seed: usize, deals: u32) -> u32 {
     u32::try_from(round.saturating_mul(rounds)).unwrap_or(u32::MAX)
 }
 
-/// What `--cards` deals into both decks of every seed (#2387); the default forces nothing.
+/// What `PassedOver` says of an id the catalog lacks.
+const PASSED_OVER_UNKNOWN: &str = "unknown to the catalog";
+/// What it says of a card outside `FUZZ_POOL`.
+const PASSED_OVER_OUTSIDE_POOL: &str = "outside FUZZ_POOL";
+
+/// A changed id `Forcing::from_changed` left out, and why.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct PassedOver {
+    pub(crate) id: String,
+    pub(crate) reason: &'static str,
+}
+
+/// What `--cards` deals into both decks of every seed; the default forces nothing.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Forcing {
-    /// What `--cards` named, as given.
     named: Vec<String>,
-    /// The ids with each token resolved to its carrier (`golden::resolve_force`), or the set's cards of `FUZZ_POOL`.
+    /// The ids, each token resolved to its carrier (`golden::resolve_force`), or the set's cards.
     cards: Vec<String>,
     /// How many of `cards` one seed forces: all of an id list, `FORCED_SET_CARDS_PER_SEED` of a set's.
     per_seed: usize,
-    /// Whether the games pin the forced cards Radiant (#4161): each seed then starts as a dungeon
-    /// fight with the forced indices marked (`GameSetup::radiant`).
+    /// Whether the games pin the forced cards Radiant: each seed is a dungeon fight.
     radiant: bool,
+    /// The changed ids `from_changed` left out, with why (#6150); empty for `--cards`.
+    passed_over: Vec<PassedOver>,
 }
 
 impl Forcing {
-    /// `self` with its games pinning the forced cards Radiant (#4161).
     pub(crate) fn pinned_radiant(&self) -> Forcing {
         Forcing {
             radiant: true,
@@ -708,12 +766,10 @@ impl Forcing {
         }
     }
 
-    /// What `--cards named` forces, or the default when it named nothing.
     pub(crate) fn from_cards(named: &[String]) -> anyhow::Result<Forcing> {
         if named.is_empty() {
             return Ok(Forcing::default());
         }
-        // R1420: the fuzz deals every set, so the forcing resolves under the same preview.
         let _preview = preview_every_set();
         if let Some(set) = SetName::ALL
             .iter()
@@ -740,6 +796,7 @@ impl Forcing {
                 cards,
                 per_seed,
                 radiant: false,
+                passed_over: Vec::new(),
             });
         }
         let cards = resolve_force(named).context("--cards")?;
@@ -751,31 +808,64 @@ impl Forcing {
             cards: cards.clone(),
             per_seed: cards.len(),
             radiant: false,
+            passed_over: Vec::new(),
         })
     }
 
-    /// What the changed cards `ids` force (#3113): each id as `--cards` forces it (a token through the
-    /// card whose `refs` name it), a held set's card included (R1420), and only what `FUZZ_POOL` can deal.
-    /// An id the catalog lacks (a card the change removed), a token no card's `refs` name and a card a
-    /// rule makes (R1857001) are passed over; nothing left forces nothing.
+    /// What the changed cards `ids` force: each as `--cards` forces it (R1420), only what `FUZZ_POOL` can
+    /// deal; the rest go to `passed_over` with a reason (R1857001, #6150).
     pub(crate) fn from_changed(ids: &[String]) -> Forcing {
+        Forcing::from_changed_in(ids, &FUZZ_POOL)
+    }
+
+    /// `from_changed` over a sorted test `pool`.
+    fn from_changed_in(ids: &[String], pool: &[String]) -> Forcing {
         let _preview = preview_every_set();
-        let mut cards: Vec<String> = ids
-            .iter()
-            .filter_map(|id| carrier_of(id, CATALOG.get(id.as_str())?).ok())
-            .filter(|card| FUZZ_POOL.binary_search(card).is_ok())
-            .collect();
+        let mut cards: Vec<String> = Vec::new();
+        let mut passed_over: Vec<PassedOver> = Vec::new();
+        for id in ids {
+            let reason = match CATALOG.get(id.as_str()) {
+                None => PASSED_OVER_UNKNOWN,
+                Some(def) => match carrier_or_refusal(id, def) {
+                    Ok(card) if pool.binary_search(&card).is_ok() => {
+                        cards.push(card);
+                        continue;
+                    }
+                    Ok(_) => PASSED_OVER_OUTSIDE_POOL,
+                    Err(refusal) => refusal.reason(),
+                },
+            };
+            passed_over.push(PassedOver {
+                id: id.clone(),
+                reason,
+            });
+        }
         cards.sort();
         cards.dedup();
+        passed_over.sort();
+        passed_over.dedup();
         Forcing {
             named: cards.clone(),
             per_seed: FORCED_SET_CARDS_PER_SEED.min(cards.len()),
             cards,
+            passed_over,
             radiant: false,
         }
     }
 
-    /// The cards seed `seed` forces: the whole list, or the seed's slice of a set's, in turn.
+    /// The summary's passed-over line (#6150), if any.
+    pub(crate) fn passed_over_line(&self) -> Option<String> {
+        if self.passed_over.is_empty() {
+            return None;
+        }
+        let entries: Vec<String> = self
+            .passed_over
+            .iter()
+            .map(|passed| format!("{} ({})", passed.id, passed.reason))
+            .collect();
+        Some(format!("changed cards passed over: {}", shown_ids(&entries)))
+    }
+
     pub(crate) fn for_seed(&self, seed: u32) -> Vec<String> {
         let count = self.cards.len();
         if self.per_seed >= count {
@@ -788,8 +878,6 @@ impl Forcing {
             .collect()
     }
 
-    /// `decks` with this seed's forced cards in both: untouched when nothing is forced, so a wave
-    /// without `--cards` plays the games it always played.
     pub(crate) fn deal(&self, seed: u32, decks: (Vec<String>, Vec<String>)) -> (Vec<String>, Vec<String>) {
         let forced = self.for_seed(seed);
         if forced.is_empty() {
@@ -798,9 +886,7 @@ impl Forcing {
         (force_into(&decks.0, &forced), force_into(&decks.1, &forced))
     }
 
-    /// `decks` with this seed's forced cards in all four Duos seats (#4369): untouched when nothing
-    /// is forced, so a Duos wave without `--cards` deals exactly the decks it always dealt and draws
-    /// no extra rng.
+    /// `decks` with this seed's forced cards in all four Duos seats; no rng drawn.
     pub(crate) fn deal_duos(&self, seed: u32, decks: DuosDecks) -> DuosDecks {
         let forced = self.for_seed(seed);
         if forced.is_empty() {
@@ -814,7 +900,6 @@ impl Forcing {
         }
     }
 
-    /// `play` over this seed's forced decks, naming them on the failure.
     fn play(
         &self,
         seed: u32,
@@ -827,12 +912,10 @@ impl Forcing {
         })
     }
 
-    /// The summary's line naming what `--cards` forced, or `None` when it forced nothing.
     pub(crate) fn summary_line(&self) -> Option<String> {
         self.summary_line_in("both decks of every seed", "both decks of each seed")
     }
 
-    /// `summary_line` for a Duos wave (#4369): the cards go into all four seats' decks, not two.
     pub(crate) fn summary_line_duos(&self) -> Option<String> {
         self.summary_line_in(
             "all four seats' decks of every seed",
@@ -840,7 +923,6 @@ impl Forcing {
         )
     }
 
-    /// `summary_line` with the decks named by `every` (the whole list) and `each` (a set's slice).
     fn summary_line_in(&self, every: &str, each: &str) -> Option<String> {
         if self.cards.is_empty() {
             return None;
@@ -865,7 +947,6 @@ impl Forcing {
         }
     }
 
-    /// `--json`'s `forced`: `null` when `--cards` forced nothing.
     pub(crate) fn json(&self) -> Value {
         if self.cards.is_empty() {
             return Value::Null;
@@ -880,26 +961,23 @@ impl Forcing {
 
 // Starting states (#1503)
 
-/// What a game starts from beyond its ordinary decks: the setup inputs `create_game` and `fold` take
-/// that a plain deal never sets (§9.3).
+/// What a game starts from beyond its decks: the setup inputs a plain deal never sets (§9.3).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum StartKind {
-    /// Two built decks and no boards: the plain deal.
     #[default]
     Plain,
-    /// A deck dealt for one seat or both, its starting library unknown to its owner's view (R433).
+    /// A dealt deck for one seat or both, its library unknown to its owner's view (R433).
     Dealt,
     /// Each seat's last board, which C+ #29 Portal to the Past can bring back (R417, R564).
     LastBoards,
     /// The two boards a Glitch may put on the field (R678).
     GlitchBoards,
-    /// What a dungeon fight starts from (#3283): marks and a run's handicaps, no boards.
+    /// A dungeon fight's start: marks and a run's handicaps, no boards.
     Run,
 }
 
 impl StartKind {
-    /// The name the summary, `--json` and the report print.
     pub(crate) fn as_str(self) -> &'static str {
         match self {
             StartKind::Plain => "plain",
@@ -911,7 +989,6 @@ impl StartKind {
     }
 }
 
-/// Every start, in the order the summary and `--json` list them.
 pub(crate) const START_KINDS: [StartKind; 5] = [
     StartKind::Plain,
     StartKind::Dealt,
@@ -920,75 +997,60 @@ pub(crate) const START_KINDS: [StartKind; 5] = [
     StartKind::Run,
 ];
 
-/// The starts a seed that does not play the plain one draws from.
 const DRAWN_STARTS: [StartKind; 3] = [StartKind::Dealt, StartKind::LastBoards, StartKind::GlitchBoards];
 
-/// The share of seeds, in both waves, that start from one of `DRAWN_STARTS`. Drawn from each seed's
-/// own `start-` stream, so no other stream moves and a seed that draws `Plain` plays the game it
-/// always played.
+/// The share of seeds, in both waves, starting from one of `DRAWN_STARTS`, from each seed's own `start-`
+/// stream, so no other stream moves.
 pub const START_STATE_SHARE: f64 = 0.5;
 
-/// The share of seeds, in both waves, that start as a dungeon fight does (#3283): marks, a drawn hero
-/// health and Armor, extra opening cards and crystals, and a deck of another size. A strawman. It is
-/// drawn from each seed's own `run-start-` stream and checked before the `start-` draw, so a seed
-/// outside it draws exactly the start it always drew.
+/// The share of seeds, in both waves, starting as a dungeon fight; a strawman. From the seed's own
+/// `run-start-` stream before the `start-` draw, so no other seed moves.
 pub const RUN_START_SHARE: f64 = 0.15;
 
-/// The fewest cards a run-start deck holds: the deck a run begins with (`RUN_STARTER_SIZE`, DR3).
+/// The fewest cards a run-start deck holds: a run's starting deck (`RUN_STARTER_SIZE`, DR3).
 const RUN_START_DECK_MIN: i32 = RUN_STARTER_SIZE as i32;
 
-/// The most cards a run-start deck holds: the engine's library cap, which `RUN_DECK_MAX` restates
-/// (R184), the most a handicap's `deckSize` may be.
+/// The most cards a run-start deck holds: the library cap (R184), which `RUN_DECK_MAX` restates.
 const RUN_START_DECK_MAX: i32 = RUN_DECK_MAX as i32;
 
-/// The most health a run-start hero begins with: the final boss's (its row of `RUN_TIERS`, R3586001),
-/// the highest a dungeon fight starts a hero at. The least is 1 (R290), a hero a run brought down to
-/// its last point. A relic that raises the run's health only moves this up.
+/// The most health a run-start hero begins with: the final boss's (`RUN_TIERS`, R3586001); the least is 1
+/// (R290).
 const RUN_START_HERO_HEALTH_MAX: i32 = RUN_TIERS[RUN_TIERS.len() - 1]
     .hero_health
     .expect("the final boss's row sets its health");
 
-/// The largest Armor a placeholder Combat artifact gives per level (`RunFightEffect::OwnArmor`'s `n`,
-/// R2922001: `Temp Crown`'s, 6 since R5243000).
+/// The largest Armor a placeholder Combat artifact gives per level (R2922001: `Temp Crown`, R5243000).
 const RUN_START_ARMOR_AMOUNT: i32 = 6;
 
-/// The largest number of opening cards a placeholder Combat artifact gives per level
-/// (`RunFightEffect`'s `n`, R2922001: `Temp Final Relic`'s).
+/// The most opening cards a placeholder Combat artifact gives per level (R2922001: `Temp Final Relic`).
 const RUN_START_OPENING_AMOUNT: i32 = 2;
 
-/// The most Armor a run-start hero begins with (R2922000): one Combat artifact at its top level
+/// The most Armor a run-start hero begins with (R2922000): a Combat artifact at its top level
 /// (`RUN_ARTIFACT_LEVEL_MAX`) gives its effect once per level (R2922001).
 const RUN_START_ARMOR_MAX: i32 = RUN_START_ARMOR_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
-/// The most opening cards a run-start seat draws beyond the usual (R182, R2922001), reached as Armor is.
+/// The most opening cards a run-start seat draws beyond the usual (R182, R2922001).
 const RUN_START_OPENING_MAX: i32 = RUN_START_OPENING_AMOUNT * RUN_ARTIFACT_LEVEL_MAX;
 
-/// The most crystals a run-start seat gains, added to its bonus and its cap together (R181). A
-/// strawman: the placeholder content's one mana curse gives the enemy one (R2922001), so three leaves
-/// room for the content that follows it.
+/// The most crystals a run-start seat gains, to bonus and cap together (R181); a strawman (R2922001).
 const RUN_START_MANA_MAX: i32 = 3;
 
-/// The most Buffs a marked card of a run-start deck is dealt with (R2702000). A strawman: a run's
-/// campfires and shops (`RUN_BUFF_TICKETS`) Buff a card as often as the player pays or rests.
+/// The most Buffs a marked card of a run-start deck is dealt with (R2702000). A strawman.
 const RUN_START_BUFFS_MAX: i32 = 3;
 
-/// The chance, per card of a run-start deck, that it is drawn a mark (Radiant, Buffed or both; a
-/// draw of neither marks nothing).
+/// The chance a run-start deck card is drawn a mark (Radiant, Buffed or both).
 const RUN_START_MARK_CHANCE: f64 = 0.3;
 
-/// Which seats a `Dealt` start deals: p1's, p2's or both (R433).
 const DEALT_SEATS: [&[PlayerId]; 3] = [&[PlayerId::P1], &[PlayerId::P2], &[PlayerId::P1, PlayerId::P2]];
 
-/// The most cards a manufactured board draws from `BOARD_POOL`: every zone a field has, both sides'
-/// (the board a game ends on, R417), before its one fused Unit.
+/// The most cards a manufactured board draws from `BOARD_POOL`: every zone of both sides (R417).
 const BOARD_MOST_CARDS: i32 = PLAYER_IDS.len() as i32 * (UNIT_ZONES + BACKROW_ZONES);
 
-/// The head of a readable fused id (R179), which `manufactured_board` puts before its two ingredients.
+/// The head of a readable fused id (R179), before its two ingredients.
 const BOARD_FUSED_HEAD: &str = "t-1:";
 
-/// Every catalog card that can stand on the field as a game ends: Units, the tokens among them (R11,
-/// R417), Traps, Field Spells and Field Traps. It holds no Spell, and covers every set, as
-/// `FUZZ_POOL` does (R1420). Sorted by catalog id, so a seeded shuffle of it is the same everywhere.
+/// Every catalog card that can stand on the field as a game ends: Units (tokens included, R11, R417),
+/// Traps, Field Spells and Field Traps, every set (R1420). Sorted by catalog id.
 static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
@@ -999,8 +1061,7 @@ static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     pool
 });
 
-/// R23: an Immutable card, on either face, is never fused; R4353000: nor an Indestructible Unit card,
-/// which is Immutable innately.
+/// R23: an Immutable card, on either face, is never fused; R4353000: nor an Indestructible Unit card.
 pub(crate) fn is_immutable(def: &CardDef) -> bool {
     let unit = def.type_ == CardType::Unit;
     [&def.base, &def.radiant].iter().any(|face| {
@@ -1011,8 +1072,7 @@ pub(crate) fn is_immutable(def: &CardDef) -> bool {
     })
 }
 
-/// The Units a manufactured board's fused card can be made of: no token, and no Immutable card, which
-/// R23 means is never fused. Sorted by catalog id.
+/// The Units a manufactured board's fused card can be made of: no token, and no Immutable card (R23).
 pub(crate) static FUSABLE_UNITS: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
@@ -1024,9 +1084,8 @@ pub(crate) static FUSABLE_UNITS: LazyLock<Vec<String>> = LazyLock::new(|| {
     pool
 });
 
-/// One seat's board, in the shape the server keeps (R417, R564): up to `BOARD_MOST_CARDS` distinct
-/// cards of `BOARD_POOL`, each on a face drawn by coin, and one fused Unit of two `FUSABLE_UNITS` so
-/// the fused rebuild (R179) runs. Drawn from `rng` alone.
+/// One seat's board, as the server keeps it (R417, R564): up to `BOARD_MOST_CARDS` distinct `BOARD_POOL`
+/// cards, each on a coin-drawn face, and one fused Unit of two `FUSABLE_UNITS` (R179).
 fn manufactured_board(rng: &mut Rng) -> Vec<LastBoardEntry> {
     let count = usize::try_from(1 + rng.int(BOARD_MOST_CARDS)).unwrap_or(1);
     let cards = rng.shuffle(BOARD_POOL.as_slice());
@@ -1047,12 +1106,10 @@ fn manufactured_board(rng: &mut Rng) -> Vec<LastBoardEntry> {
     board
 }
 
-/// What a dungeon fight sets at its start for both seats (#3283), drawn from `rng` alone, p1 then p2:
-/// each seat's handicap and its deck's marks. A seat starts from `base`'s handicap, the handicapped
-/// wave's tier for its rotated seat, else a human's (R180), and layers on `run_fight_setup`'s own
-/// changes (`crates/run/src/fight.rs`): the deck's size (R184), a hero health from 1 up to
-/// `RUN_START_HERO_HEALTH_MAX` (R290), Armor (R2922000), more opening cards (R182) and crystals (R181).
-/// `deck_marks` deal some cards Radiant or Buffed (R2702000). Every seat's handicap is explicit, so
+/// What a dungeon fight sets at its start for both seats, from `rng` alone, p1 then p2: each seat's
+/// handicap (from `base`'s, the handicapped wave's tier or a human's, R180, plus `run_fight_setup`'s changes
+/// in `crates/run/src/fight.rs`: deck size R184, hero health R290, Armor R2922000, opening cards R182,
+/// crystals R181) and its deck's marks (R2702000). Every handicap is explicit, so
 /// `standard_deck_size` never reads its deck's length (R1705003).
 fn run_start_inputs(
     rng: &mut Rng,
@@ -1092,9 +1149,8 @@ fn run_start_inputs(
     (handicaps, marks)
 }
 
-/// Marks the first `count` deck indices of both seats Radiant (#4161), keeping a mark's drawn upgrades
-/// and adding one where the draw left none. Forced cards sit first in each deck (`golden::force_into`)
-/// and `run_deck_size` keeps a run deck at least as long as `forced`, so the indices are valid.
+/// Marks the first `count` deck indices of both seats Radiant, keeping a mark's drawn upgrades;
+/// forced cards sit first, and `run_deck_size` keeps a deck at least `forced` long.
 fn pin_radiant(marks: Option<&mut PerPlayerOpt<Vec<DeckMark>>>, count: usize) {
     let Some(marks) = marks else { return };
     for player in PLAYER_IDS {
@@ -1115,31 +1171,27 @@ fn pin_radiant(marks: Option<&mut PerPlayerOpt<Vec<DeckMark>>>, count: usize) {
 
 // The endings channel (#1572)
 
-/// The share of seeds, in both 1v1 waves, that take the endings channel (#1572), drawn from the
-/// seed's `endings-` stream. The rest play as the policy alone does, so they keep their depth.
+/// The share of seeds, in both 1v1 waves, taking the endings channel, from the seed's `endings-` stream.
 pub const ENDINGS_SHARE: f64 = 0.25;
-/// Per step, in a game that takes the channel: the chance it concedes, expires a disconnect or
-/// reaches the match ceiling in the policy's place (§2.5, R79).
+/// Per step in a channel game: the chance it concedes, expires a disconnect or reaches the match ceiling
+/// in the policy's place (§2.5, R79).
 pub const ENDINGS_END_CHANCE: f64 = 0.004;
-/// Per step while a draw offer stands, in a game that takes the channel: the chance the seat it was
-/// made to answers it (R36); an offer left unanswered lapses with its turn (R269).
+/// Per step while a draw offer stands: the chance its addressee answers it (R36); an unanswered offer
+/// lapses with its turn (R269).
 pub const ENDINGS_ANSWER_CHANCE: f64 = 0.2;
-/// Per step, in a game that takes the channel: the chance it sends an offer, an emote (R1127), a
-/// timeout (R268) or the R345 setting in the policy's place.
+/// Per step: the chance it sends an offer, an emote (R1127), a timeout (R268) or the R345 setting.
 pub const ENDINGS_ACT_CHANCE: f64 = 0.03;
 
-/// The endings only the endings channel reaches (#1572).
+/// The endings only the channel reaches.
 const ENDINGS_TERMINAL_REASONS: &[&str] = &["concede", "draw-accepted", "disconnect", "match-ceiling"];
 
-/// The actions `legal_actions` offers `seat` that `keep` holds, in its order.
 fn listed(state: &GameState, seat: PlayerId, keep: fn(&ActionBody) -> bool) -> Vec<ActionBody> {
     legal_actions(state, seat).into_iter().filter(keep).collect()
 }
 
-/// What the endings channel sends at `state` in the policy's place, and from which seat, or `None`
-/// when the policy acts (#1572). `player` is the seat the game waits on, `rng` the seed's
-/// `endings-steps-` stream. An offer, its answer and an emote go only while `legal_actions` lists
-/// them; the rest are the server's, which `reduce` takes from either seat while the game is live.
+/// What the endings channel sends at `state` in the policy's place, from which seat, or `None` when the
+/// policy acts. `rng` is the `endings-steps-` stream. An offer, its answer and an emote go only while
+/// `legal_actions` lists them; the rest are the server's, which `reduce` takes from either seat.
 fn endings_action(state: &GameState, player: PlayerId, rng: &mut Rng) -> Option<(PlayerId, ActionBody)> {
     let seats = [player, opponent_of(player)];
     if rng.chance(ENDINGS_END_CHANCE) {
@@ -1201,22 +1253,20 @@ impl FailureStage {
     }
 }
 
-/// How far a game had got when it failed.
 #[derive(Clone, Copy, Debug)]
 struct At {
     turn: i32,
     actions: usize,
 }
 
-/// A failure carrying the stage it happened in, so the report can group by kind as well as by text,
-/// plus how far the game had got — a raw panic out of `play_game` leaves no run for the report to
-/// read that from.
+/// A failure carrying its stage, so the report can group by kind, and how far the game got (a raw panic
+/// out of `play_game` leaves no run to read that from).
 #[derive(Debug)]
 struct FuzzFailure {
     stage: FailureStage,
     message: String,
     at: At,
-    /// The step behind the failure (#5154); boxed so the error stays small.
+    /// The step behind the failure; boxed.
     trace: Option<Box<StepTrace>>,
 }
 
@@ -1236,18 +1286,17 @@ impl FuzzFailure {
     }
 }
 
-/// The step a failing seed stopped at (#5154), printed under its `message:`: the action, the actions
-/// before it and the events one step emitted, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, so
-/// a passing seed pays nothing, and kept out of `signature_of`, so grouping is unchanged.
+/// The step a failing seed stopped at, printed under its `message:`: the action, those before it and one
+/// step's events, capped by `TRACE_EVENTS_SHOWN`. Built only on a failure, outside `signature_of`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct StepTrace {
     /// Which step: `step 12`, `before step 12`, `step 12 (refused)`, `setup` or `I14 branch after step 12`.
     label: String,
-    /// The action as the log holds it, JSON with its seat and nonce; `None` at setup.
+    /// The action as logged, JSON with seat and nonce; `None` at setup.
     action: Option<String>,
     /// `step N <action>` of the steps before this one, oldest first.
     earlier: Vec<String>,
-    /// Whose events these are: `step 12`, `step 11 (the previous step)`, `setup` or `the branch`.
+    /// Whose events: `step 12`, `step 11 (the previous step)`, `setup` or `the branch`.
     events_of: String,
     total: usize,
     /// The events counted by type, most first, ties by name.
@@ -1257,7 +1306,6 @@ struct StepTrace {
 }
 
 impl StepTrace {
-    /// `log` holds the steps before the traced one; `acting` is the traced one's action, if any.
     fn new(
         label: String,
         acting: Option<&Action>,
@@ -1301,12 +1349,10 @@ impl StepTrace {
         }
     }
 
-    /// Setup's own events, the opening deal's.
     fn setup(events: &[GameEvent]) -> StepTrace {
         StepTrace::new("setup".to_string(), None, &[], "setup".to_string(), events)
     }
 
-    /// The step just logged: `log` ends with its action and `events` are what its `reduce` emitted.
     fn after_step(log: &[Action], events: &[GameEvent]) -> StepTrace {
         let step = log.len();
         StepTrace::new(
@@ -1318,7 +1364,6 @@ impl StepTrace {
         )
     }
 
-    /// A check made before `acting` is reduced, or `acting` refused: the previous step's events.
     fn before_step(log: &[Action], acting: &Action, last_events: &[GameEvent], refused: bool) -> StepTrace {
         let step = log.len() + 1;
         StepTrace::new(
@@ -1338,7 +1383,6 @@ impl StepTrace {
         )
     }
 
-    /// An I14 finding: the listed action sent on a copy of the state after `log`, and what it emitted.
     fn branch(log: &[Action], finding: &ListedFinding) -> StepTrace {
         StepTrace::new(
             format!("I14 branch after step {}", log.len()),
@@ -1353,7 +1397,6 @@ impl StepTrace {
         self.total - self.head.len() - self.tail.len()
     }
 
-    /// The report's lines, indented as `report()`'s are.
     fn lines(&self) -> Vec<String> {
         let mut lines = vec![format!("  trace: {}", self.label)];
         if let Some(action) = &self.action {
@@ -1402,7 +1445,6 @@ fn json_of(value: &impl Serialize) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }
 
-/// `text` cut to `TRACE_LINE_CHARS` characters, with `…` where it was cut.
 fn clip(text: String) -> String {
     if text.chars().count() <= TRACE_LINE_CHARS {
         return text;
@@ -1417,14 +1459,11 @@ struct GameRun {
     log: Vec<Action>,
     decks: (Vec<String>, Vec<String>),
     heaviest: Heaviest,
-    /// The prefix lengths whose end state held paused work (#1387): step 0 is the setup state,
-    /// otherwise the state after that many actions. The checkpoint is drawn from these.
+    /// Prefix lengths whose end state held paused work, 0 the setup state; the checkpoint draws from these.
     paused: Vec<usize>,
-    /// The def ids either seat played, set, fired or announced (#2426), setup's included.
     played: IndexSet<String>,
-    /// The def ids that resolved on their Radiant face (#3283), setup's included.
     radiant: IndexSet<String>,
-    /// I18: the attacks the monitor held to their forecast (#4111).
+    /// I18: the attacks held to their forecast.
     forecast_judged: usize,
 }
 
@@ -1435,8 +1474,8 @@ fn pending_label(state: &GameState) -> String {
     }
 }
 
-/// With a prompt open only its holder may act (§9.3); otherwise it is the active player's turn.
-/// R265: while both mulligans are open either seat may answer first; `order` picks which.
+/// With a prompt open only its holder may act (§9.3); otherwise the active player. R265: while both
+/// mulligans are open either seat may answer first; `order` picks which.
 pub(crate) fn actor_of(state: &GameState, order: &mut Rng) -> PlayerId {
     if mulligan_owed(state).len() == 2 && order.coin() {
         PlayerId::P2
@@ -1445,33 +1484,25 @@ pub(crate) fn actor_of(state: &GameState, order: &mut Rng) -> PlayerId {
     }
 }
 
-/// What one game is played as: the seed that names its streams and, for the handicapped wave, which
-/// seat is handicapped and how (`handicap_for_seed`), and what it starts from (`StartKind`, #1503).
-/// The gate's and the handicapped wave's games go through the same loop, told apart by this alone.
+/// What one game is played as: the seed naming its streams, the handicapped seat (`handicap_for_seed`) in
+/// the handicapped wave, and its start (`StartKind`). Both waves share one loop.
 #[derive(Clone, Copy, Debug)]
 struct GameSetup {
     seed: u32,
-    /// The handicapped wave's rotation for `seed`; `None` for the gate's two plain seats.
     rotation: Option<SeedHandicap>,
-    /// What the game starts from beyond its decks (#1503), drawn from `seed` alone.
     start: StartKind,
-    /// Whether the game also takes the endings channel's actions (#1572), drawn from seed alone.
     endings: bool,
-    /// Whether the game is a corpus record's, made under the deck size it was found with and so
-    /// created as a recorded game (`create_recorded_game`, R1705003).
+    /// Whether the game is a corpus record's (R1705003).
     recorded: bool,
-    /// How many leading deck indices of a `Run` start are pinned Radiant (#4161): the forced cards,
-    /// which `force_into` puts first. 0 pins none.
+    /// How many leading deck indices of a `Run` start are pinned Radiant: the forced cards.
     radiant: usize,
 }
 
 impl GameSetup {
-    /// The gate's game for `seed`, from the start the seed draws.
     fn gate(seed: u32) -> GameSetup {
         GameSetup::plain(seed).with_drawn_start().with_drawn_endings()
     }
 
-    /// The gate's game for `seed` from the plain start, drawing no optional inputs.
     fn plain(seed: u32) -> GameSetup {
         GameSetup {
             seed,
@@ -1483,8 +1514,7 @@ impl GameSetup {
         }
     }
 
-    /// The Radiant rotation's game for `seed` (#4161): a dungeon fight whatever the seed draws, the
-    /// seed's own endings draw, and the first `pinned` indices of both decks marked Radiant.
+    /// The Radiant rotation's game for `seed`: a dungeon fight, `pinned` leading indices Radiant.
     fn radiant(seed: u32, pinned: usize) -> GameSetup {
         GameSetup {
             start: StartKind::Run,
@@ -1494,7 +1524,6 @@ impl GameSetup {
         .with_drawn_endings()
     }
 
-    /// The handicapped wave's game for `seed`, with its rotation and the start the seed draws.
     fn handicapped(seed: u32) -> GameSetup {
         GameSetup {
             seed,
@@ -1508,11 +1537,8 @@ impl GameSetup {
         .with_drawn_endings()
     }
 
-    /// `self` with the start its seed draws: on `RUN_START_SHARE` of seeds `Run` (#3283), drawn first
-    /// from the `run-start-` stream; else (#1503) on `START_STATE_SHARE` of seeds one of
-    /// `DRAWN_STARTS`, else `Plain`, drawn from the `start-` stream. A seed outside the run's share
-    /// reads the `start-` stream as it always did, and a run seed draws no board (a dungeon fight
-    /// starts with none).
+    /// `self` with the start its seed draws: `Run` on `RUN_START_SHARE` of seeds (`run-start-` stream, no
+    /// board); else on `START_STATE_SHARE` one of `DRAWN_STARTS` (`start-`), else `Plain`.
     fn with_drawn_start(self) -> GameSetup {
         if Rng::new(&self.stream("run-start-"), 0).chance(RUN_START_SHARE) {
             return GameSetup {
@@ -1529,22 +1555,20 @@ impl GameSetup {
         GameSetup { start, ..self }
     }
 
-    /// `self` taking the endings channel on `ENDINGS_SHARE` of seeds (#1572). The draw reads the
-    /// `endings-` stream and nothing else.
+    /// `self` taking the endings channel on `ENDINGS_SHARE` of seeds, from the `endings-` stream.
     fn with_drawn_endings(self) -> GameSetup {
         let endings = Rng::new(&self.stream("endings-"), 0).chance(ENDINGS_SHARE);
         GameSetup { endings, ..self }
     }
 
     /// The stream named `kind` (`""` for the game's own, `policy-`, `policy-order-`, `checkpoint-`,
-    /// `endings-` and `endings-steps-`): `jackioh-fuzz-<kind><seed>` for the gate and
-    /// `jackioh-fuzz-handicap-<kind><seed>` for the handicapped wave.
+    /// `endings-`, `endings-steps-`): `jackioh-fuzz-<kind><seed>`, `jackioh-fuzz-handicap-<kind><seed>` in
+    /// the handicapped wave.
     fn stream(&self, kind: &str) -> String {
         let wave = if self.rotation.is_some() { "handicap-" } else { "" };
         format!("jackioh-fuzz-{wave}{kind}{}", self.seed)
     }
 
-    /// The handicap the game is created, replayed and checkpointed with (R180, R187): one seat's.
     fn handicaps(&self) -> Option<PerPlayerOpt<Handicap>> {
         self.rotation.map(|SeedHandicap { seat, handicap, .. }| {
             let mut handicaps = PerPlayerOpt::default();
@@ -1553,11 +1577,9 @@ impl GameSetup {
         })
     }
 
-    /// The two decks the game is dealt before `--cards` forces any (#3283): the wave's own, or for a
-    /// `Run` start each seat's deck of `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards from
-    /// `FUZZ_POOL`, both drawn from the `run-start-decks-` stream. `forced` is how many cards `--cards`
-    /// forces into each deck: a `Run` deck holds at least that many, so forced cards (which `force_into`
-    /// puts first) stay whole.
+    /// The decks dealt before `--cards` forces any: the wave's own, or for a `Run` start each seat's
+    /// `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards from the `run-start-decks-` stream, at least
+    /// `forced` long so forced cards (put first) stay whole.
     fn decks(&self, forced: usize) -> (Vec<String>, Vec<String>) {
         if self.start == StartKind::Run {
             let mut rng = Rng::new(&self.stream("run-start-decks-"), 0);
@@ -1573,10 +1595,8 @@ impl GameSetup {
         }
     }
 
-    /// What `create_game` takes for this game (#1503): the game's stream, `decks`, the handicaps and
-    /// the start's inputs (a board's, the dealt seats, or a dungeon fight's handicaps and marks,
-    /// R2702000), drawn from the `start-inputs-` stream. Equal on every call, which is what lets the
-    /// fold and the checkpoint rebuild the game from `fold_args`.
+    /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
+    /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
     fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
         let mut options = CreateGameOptions {
             seed: self.stream(""),
@@ -1607,14 +1627,13 @@ impl GameSetup {
         options
     }
 
-    /// What `fold` takes to replay `log` over `decks`: the same setup `create_options` gives
-    /// `create_game` (§9.3, R180, R187, R433, R417, R678, R2702000).
+    /// What `fold` takes to replay `log` over `decks`: `create_options`' setup (§9.3, R180, R187, R433,
+    /// R417, R678, R2702000).
     fn fold_args(&self, decks: (Vec<String>, Vec<String>), log: Vec<Action>) -> FoldArgs {
         fold_args_from_options(&self.create_options(decks), log)
     }
 }
 
-/// What `fold` takes to replay `log` over the literal setup `options` gave `create_game` (§9.3).
 fn fold_args_from_options(options: &CreateGameOptions, log: Vec<Action>) -> FoldArgs {
     FoldArgs {
         seed: options.seed.clone(),
@@ -1629,8 +1648,8 @@ fn fold_args_from_options(options: &CreateGameOptions, log: Vec<Action>) -> Fold
     }
 }
 
-/// One game played by §10.7's policy (`legal_actions` minus `AI_SKIPPED_ACTIONS`, R84, R44).
-/// In an endings channel seed, `endings_action` may act (#1572); probes go through `probe` (#1386).
+/// One game played by §10.7's policy (`legal_actions` minus `AI_SKIPPED_ACTIONS`, R84, R44); in an
+/// endings seed `endings_action` may act, and probes go through `probe`.
 fn play_game(
     setup: &GameSetup,
     decks: (Vec<String>, Vec<String>),
@@ -1639,7 +1658,7 @@ fn play_game(
     play_game_with_options(setup, &setup.create_options(decks), probe)
 }
 
-/// `play_game` from literal setup options. Corpus replay passes its pinned inputs here unchanged.
+/// `play_game` from literal setup options, as corpus replay passes its pinned inputs.
 fn play_game_with_options(
     setup: &GameSetup,
     options: &CreateGameOptions,
@@ -1647,7 +1666,7 @@ fn play_game_with_options(
 ) -> Result<GameRun, FuzzFailure> {
     register_all();
 
-    // R1705003: a corpus record's game is one already made, under the deck size it was found with.
+    // R1705003: a corpus record's game is already made, under the deck size it was found with.
     let start = if setup.recorded {
         create_recorded_game(options)
     } else {
@@ -1656,8 +1675,7 @@ fn play_game_with_options(
     let begun = begin_game(&start);
     let mut state = begun.state;
     let mut policy = Rng::new(&setup.stream("policy-"), 0);
-    // R265: while both mulligans are open either seat may answer first; a stream of its own picks
-    // which, so the fuzz plays both orders (the game is the same either way, R265).
+    // R265: a stream of its own picks which seat answers first while both mulligans are open.
     let mut order = Rng::new(&setup.stream("policy-order-"), 0);
     let mut endings = setup
         .endings
@@ -1670,15 +1688,12 @@ fn play_game_with_options(
     let probe_stride = probe_stride();
     let max_actions = max_actions_per_game();
     let mut heaviest = Heaviest::default();
-    // The events the last logged action returned, which a probe of its nonce is owed (#1386).
+    // The events the last logged action returned, which a probe of its nonce is owed.
     let mut last_events: Vec<GameEvent> = Vec::new();
-    // #2426: the cards the game played, from setup's events on (a cast on draw among them).
     let mut played: IndexSet<String> = IndexSet::new();
     note_played(&mut played, &begun.events);
-    // #3283: the cards that resolved Radiant, as `played` is gathered.
     let mut radiant: IndexSet<String> = IndexSet::new();
     note_radiant(&mut radiant, &begun.events);
-    // Setup's own events: a Unit cast on draw in the opening deal (C+ #26 Tommy Tempo) enters there.
     let mut opening = monitor.after(&begun.events, &state);
     opening.extend(monitor.hidden(&state));
     let stepwise = opening.len();
@@ -1699,7 +1714,6 @@ fn play_game_with_options(
         )
         .with_trace(trace));
     }
-    // #1387: the checkpoint prefers a state with paused work; step 0 is the setup state.
     let mut paused_steps: Vec<usize> = Vec::new();
     if state_paused(&state) {
         paused_steps.push(0);
@@ -1763,7 +1777,7 @@ fn play_game_with_options(
             .with_trace(StepTrace::before_step(&log, &acting, &last_events, false)));
         }
 
-        // #1386: forged actions against this state, never logged. A channel action is skipped: the
+        // Forged actions against this state, never logged. None when this step sends a channel action: the
         // other seat may send a concede or a server action too (§9.3).
         if !from_channel
             && log.len().is_multiple_of(probe_stride)
@@ -1889,7 +1903,7 @@ fn play_game_with_options(
     })
 }
 
-/// Assertion 2: the game ended the way §2.5 says a policy game can end, inside the R2 cap.
+/// Assertion 2: the game ended as §2.5 says a policy game can, inside the R2 cap.
 fn check_termination(setup: &GameSetup, run: &GameRun) -> Result<(), FuzzFailure> {
     let at = At {
         turn: run.state.turn,
@@ -1939,24 +1953,21 @@ fn check_termination(setup: &GameSetup, run: &GameRun) -> Result<(), FuzzFailure
     Ok(())
 }
 
-/// Assertion 3: `(seed, log)` is the truth (§9.3). Fold from scratch and compare the hash.
+/// Assertion 3: `(seed, log)` is the truth (§9.3): fold from scratch and compare the hash.
 fn check_replay(setup: &GameSetup, run: &GameRun) -> Result<(), FuzzFailure> {
     check_replayed(run, setup.fold_args(run.decks.clone(), run.log.clone()))
 }
 
-/// `check_replay` from the same literal setup options that created the live game.
 fn check_replay_with_options(options: &CreateGameOptions, run: &GameRun) -> Result<(), FuzzFailure> {
     check_replayed(run, fold_args_from_options(options, run.log.clone()))
 }
 
-/// Checks the state `fold_args` rebuilds against the live `run`.
 fn check_replayed(run: &GameRun, fold_args: FoldArgs) -> Result<(), FuzzFailure> {
     let at = At {
         turn: run.state.turn,
         actions: run.log.len(),
     };
     register_all();
-    // R180, R187: the handicaps are part of what a game replays from, and so is its start (#1503).
     let replayed = fold(&fold_args);
 
     if let Some(first) = replayed.errors.first() {
@@ -1994,8 +2005,6 @@ fn check_replayed(run: &GameRun, fold_args: FoldArgs) -> Result<(), FuzzFailure>
             at,
         ));
     }
-    // What `hash_state` leaves out (`applied`, `opening`, `generators`) still has to fold back:
-    // a fold that rebuilds the hash but not the whole match did not reproduce it (§9.3).
     if replayed.state != run.state {
         return Err(FuzzFailure::new(
             FailureStage::Replay,
@@ -2011,15 +2020,14 @@ fn check_replayed(run: &GameRun, fold_args: FoldArgs) -> Result<(), FuzzFailure>
 
 // The serialization checkpoint (#1387)
 
-/// Whether the state holds paused work (SPEC §10.1): an open prompt, a parked `work` remainder,
-/// or an owed mulligan. This is the single definition of the states the checkpoint prefers.
+/// Whether the state holds paused work (§10.1): an open prompt, a parked `work` remainder or an owed
+/// mulligan.
 pub(crate) fn state_paused(state: &GameState) -> bool {
     state.pending.is_some() || !state.work.is_empty() || !mulligan_owed(state).is_empty()
 }
 
-/// Which prefix length the checkpoint restarts from, and whether it holds paused work: a
-/// seed-drawn paused step when one occurred, else the mid-game fallback. `actions` is the live
-/// log's length, so step 0 is the setup state and the fallback halves the game.
+/// Which prefix length the checkpoint restarts from, and whether it holds paused work: a seed-drawn
+/// paused step if one occurred, else a mid-game one. `actions` is the live log's length.
 pub(crate) fn checkpoint_step(stream: &str, paused: &[usize], actions: usize) -> (usize, bool) {
     if paused.is_empty() {
         return (actions / 2, false);
@@ -2028,8 +2036,8 @@ pub(crate) fn checkpoint_step(stream: &str, paused: &[usize], actions: usize) ->
     (rng.pick(paused).copied().unwrap_or(actions / 2), true)
 }
 
-/// The state through JSON text and back: what SPEC §9.3's checkpoint stores after the log's
-/// newest row and §10.1 requires paused work to survive. A 1v1 game's or a Duos game's.
+/// The state through JSON text and back, as §9.3's checkpoint stores it and §10.1 requires paused work to
+/// survive.
 pub(crate) fn round_trip<S: Serialize + for<'de> Deserialize<'de>>(state: &S) -> Result<S, String> {
     let text = serde_json::to_string(state)
         .map_err(|error| format!("the round trip could not serialize the state: {error}"))?;
@@ -2037,11 +2045,9 @@ pub(crate) fn round_trip<S: Serialize + for<'de> Deserialize<'de>>(state: &S) ->
         .map_err(|error| format!("the round trip could not parse the state back: {error}"))
 }
 
-/// The top-level fields where two serialized states differ (`serde_json::to_value` of each),
-/// in key order: the left value's keys, then keys only the right value holds. One entry per
-/// differing field — `{field} differs`, naming the first differing entry inside `applied` and
-/// `generators`, the records `hash_state` leaves out — so a failure names what the hash cannot
-/// see (§9.3). Empty when the two values are equal.
+/// The top-level fields where two serialized states differ, in key order: `{field} differs`, naming the
+/// first differing entry inside `applied` and `generators`, which `hash_state` leaves out (§9.3). Empty
+/// when equal.
 pub(crate) fn state_diff(live: &Value, other: &Value) -> Vec<String> {
     let (Value::Object(left), Value::Object(right)) = (live, other) else {
         if live == other {
@@ -2082,8 +2088,7 @@ pub(crate) fn state_diff(live: &Value, other: &Value) -> Vec<String> {
     out
 }
 
-/// The first generator whose root differs or is missing on one side, in key order: the left map's
-/// keys, then keys only the right map holds. That key is the Created card's instance id.
+/// The first generator whose root differs or is missing on one side: the Created card's instance id.
 fn first_generator_at(before: &Map<String, Value>, after: &Map<String, Value>) -> Option<String> {
     before
         .keys()
@@ -2092,8 +2097,8 @@ fn first_generator_at(before: &Map<String, Value>, after: &Map<String, Value>) -
         .cloned()
 }
 
-/// The first index where two `applied` logs differ: the live entry's nonce when it carries one,
-/// else its `#{index}`; when one log is a strict prefix of the other, the first missing index.
+/// The first index where two `applied` logs differ: the live nonce if any, else `#{index}`; for a
+/// strict prefix, the first missing index.
 fn first_applied_at(before: &[Value], after: &[Value]) -> Option<String> {
     for (index, (one, another)) in before.iter().zip(after.iter()).enumerate() {
         if one != another {
@@ -2108,8 +2113,7 @@ fn first_applied_at(before: &[Value], after: &[Value]) -> Option<String> {
     (before.len() != after.len()).then(|| format!("#{}", before.len().min(after.len())))
 }
 
-/// `state_diff` between two states, joined for a failure message: never empty, so a mismatch
-/// names a field rather than reporting a bare inequality.
+/// `state_diff` of two states, joined; never empty, so a mismatch names a field.
 pub(crate) fn join_state_diff<S: Serialize>(live: &S, other: &S) -> String {
     let diff = match (serde_json::to_value(live), serde_json::to_value(other)) {
         (Ok(live), Ok(other)) => state_diff(&live, &other),
@@ -2122,10 +2126,9 @@ pub(crate) fn join_state_diff<S: Serialize>(live: &S, other: &S) -> String {
     }
 }
 
-/// `state` restored by `restore`, required to hash as `state` does under `hash` and then to equal
-/// it: the restored state, or the mismatch. The equality arm catches what the hash leaves out
-/// (`applied`, `opening`, `generators`), which `hash_state` skips by design. Every wave restores
-/// with `round_trip`; a test plants a lossy one.
+/// `state` restored by `restore`, required to hash as `state` does and then to equal it (the equality
+/// arm catches what `hash_state` skips): the restored state, or the mismatch. A test plants a lossy
+/// restore.
 pub(crate) fn verify_round_trip<S: Serialize + for<'de> Deserialize<'de> + PartialEq>(
     state: &S,
     hash: impl Fn(&S) -> String,
@@ -2152,16 +2155,13 @@ pub(crate) fn verify_round_trip<S: Serialize + for<'de> Deserialize<'de> + Parti
     Ok(restored)
 }
 
-/// What one game's checkpoint crossed and what it cost: whether it restarted from paused work and
-/// its round trip's cost in milliseconds.
 struct CheckpointReport {
     paused: bool,
     ms: u128,
 }
 
-/// Assertion 4 (#1387): state survives serialized restart at checkpoint step.
-/// Fails in "checkpoint" stage, or when its round trip takes longer than `CHECKPOINT_TIME_BOUND_MS`
-/// (#1803, #3712).
+/// Assertion 4: state survives a serialized restart at the checkpoint step. Fails in the "checkpoint"
+/// stage, or when its round trip takes over `CHECKPOINT_TIME_BOUND_MS`.
 fn check_serial_restart(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2172,8 +2172,8 @@ fn check_serial_restart(
     check_serial_restart_with(setup, decks, log, live, paused, reduce)
 }
 
-/// `check_serial_restart`, the rest of the log applied to the restored state through `continue_with`
-/// (`reduce`; a test plants a slow one, #3712).
+/// `check_serial_restart` with the rest of the log applied through `continue_with` (`reduce`; a test
+/// plants a slow one).
 fn check_serial_restart_with(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2192,7 +2192,6 @@ fn check_serial_restart_with(
     )
 }
 
-/// `check_serial_restart` from the same literal setup options that created the live game.
 fn check_serial_restart_with_options(
     setup: &GameSetup,
     options: &CreateGameOptions,
@@ -2223,8 +2222,7 @@ fn check_serial_restart_with_options(
     let started_at = Instant::now();
     let mut state = verify_round_trip(&prefix.state, hash_state, round_trip)
         .map_err(|message| FuzzFailure::new(FailureStage::Checkpoint, message, at))?;
-    // #3712: the restart's cost ends here. The continuation below is the game's own `reduce`, checked
-    // for the live hash and ending but not timed: its cost grows with the game, as the prefix fold's does.
+    // The restart's cost ends here; the continuation is held to the live hash and ending, untimed.
     let ms = started_at.elapsed().as_millis();
     for action in &log[step..] {
         let result = continue_with(&state, action);
@@ -2262,8 +2260,8 @@ fn check_serial_restart_with_options(
             at,
         ));
     }
-    // The restored game must resume to the live state whole, not only to its hash: a loss in
-    // `applied`, `opening` or `generators` survives the round trip and the continuation (§9.3).
+    // The restored game must resume to the live state whole: a loss in `applied`, `opening` or `generators`
+    // survives the round trip (§9.3).
     if state != *live {
         return Err(FuzzFailure::new(
             FailureStage::Checkpoint,
@@ -2291,62 +2289,49 @@ fn check_serial_restart_with_options(
 
 // Growth inside one action (#1254)
 
-/// The most wall-clock time one game's serialized restart may take (#1387): the state's round trip
-/// through JSON and its two hashes. It times neither the prefix fold that rebuilds the checkpoint state
-/// from turn 0 nor the continuation from the restored state: both are the game's own `fold` and
-/// `reduce`, which grow with its length and board, and a loaded runner stretched each past the bound
-/// (#1803: seed 1557 handicapped, the fold; #3712: seed 247, a Zephrys dry run on a 300-instance
-/// board, the continuation). The continuation is still held to the live hash, the ending and
-/// the whole live state.
+/// The most wall-clock time one game's serialized restart may take: the round trip through JSON and its
+/// two hashes. Neither the prefix fold nor the continuation is timed (both grow with the game); the
+/// continuation is still held to the live hash, ending and whole state.
 pub const CHECKPOINT_TIME_BOUND_MS: u128 = 5_000;
 
-/// The most events one turn of one action may emit. Bounds runaway growth before settle cap (§10.3),
-/// leaving margin for R58's full-library draw chain. An action that plays several turns, nobody asked
-/// anything between them (S+ T-the-enigmata's self-playing turns, R3569004), is weighed a turn at a
-/// time (`most_events_in_a_turn`, #4375).
+/// The most events one turn of one action may emit: bounds runaway growth before the settle cap (§10.3),
+/// with margin for R58's full-library draw chain. An action playing several turns unasked (R3569004) is
+/// weighed a turn at a time (`most_events_in_a_turn`).
 pub const GROWTH_EVENTS_BOUND: i64 = 10_000;
 
-/// The most events of one step a failure's trace prints (#5154): the first `TRACE_EVENTS_HEAD` and the
-/// rest of this count from the end, with a `… K more` line between them when the step emitted more.
+/// The most events of one step a failure's trace prints: the first `TRACE_EVENTS_HEAD` and the
+/// rest from the end, a `… K more` line between.
 const TRACE_EVENTS_SHOWN: usize = 200;
 
-/// How many of `TRACE_EVENTS_SHOWN` come from the start of the step's events.
+/// How many of `TRACE_EVENTS_SHOWN` come from the start of the step.
 const TRACE_EVENTS_HEAD: usize = TRACE_EVENTS_SHOWN / 2;
 
-/// How many of the steps before the failing one a trace lists the action of.
+/// How many steps before the failing one a trace lists the action of.
 const TRACE_EARLIER_ACTIONS: usize = 4;
 
-/// The longest an action's or an event's line in a trace may be, in characters; a longer one ends in `…`.
+/// The longest an action's or an event's line in a trace, in characters; a longer one ends in `…`.
 const TRACE_LINE_CHARS: usize = 600;
 
-/// The largest number any card instance may carry after one action (attack, health, cost, counter),
-/// catching runaway scaling (e.g. R884000 University).
+/// The largest number any card instance may carry after one action, catching runaway scaling (R884000
+/// University).
 pub const GROWTH_NUMBER_BOUND: i64 = 2_000;
 
-/// The most card instances both sides may hold after one action in every zone,
-/// catching chains adding unbounded cards (fusions bounded by R874000 `FUSED_CARDS_CAP`).
+/// The most card instances both sides may hold after one action, catching chains adding unbounded cards
+/// (fusions bounded by R874000 `FUSED_CARDS_CAP`).
 pub const GROWTH_INSTANCES_BOUND: i64 = 2_000;
 
-/// The most events one Duos action may emit. Measured 2026-10-20 over the release Duos wave
-/// (seeds 1–200): the most one passing game's action emitted was 157 (seed 63, step 263), so this
-/// keeps a margin of about 63×. A round-close legitimately settles two duels, so expect about twice
-/// the solo traffic here; no bound/6 breach, so the solo-matching starting value stands.
+/// The most events one Duos action may emit; a round-close settles two duels.
 pub const DUOS_GROWTH_EVENTS_BOUND: i64 = 10_000;
 
-/// The largest number any card instance may carry after one Duos action, in either duel. Measured
-/// 2026-10-20 over the same wave: the largest was 54 (seed 29, step 305), so this keeps a margin of
-/// about 37×; no bound/6 breach, so the solo-matching starting value stands.
+/// The largest number any card instance may carry after one Duos action, in either duel.
 pub const DUOS_GROWTH_NUMBER_BOUND: i64 = 2_000;
 
-/// The most card instances both duels may hold after one Duos action, in every zone. Measured
-/// 2026-10-20 over the same wave: the most was 275 (seed 63, step 271), so this keeps a margin of
-/// about 7×; no bound/6 breach, so the solo-matching starting value stands.
+/// The most card instances both duels may hold after one Duos action, in every zone.
 pub const DUOS_GROWTH_INSTANCES_BOUND: i64 = 2_000;
 
 /// How many of a measure's heaviest actions the summary and `--json` list.
 pub const HEAVIEST_SHOWN: usize = 5;
 
-/// What one action is weighed by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Measure {
     Events,
@@ -2354,7 +2339,6 @@ pub(crate) enum Measure {
     Instances,
 }
 
-/// Every measure, in the order `weigh` returns them.
 pub(crate) const MEASURES: [Measure; 3] = [Measure::Events, Measure::Largest, Measure::Instances];
 
 impl Measure {
@@ -2382,7 +2366,6 @@ impl Measure {
         }
     }
 
-    /// The Duos wave's bound for this measure (`DUOS_GROWTH_*_BOUND`).
     fn duos_bound(self) -> i64 {
         match self {
             Measure::Events => DUOS_GROWTH_EVENTS_BOUND,
@@ -2392,21 +2375,17 @@ impl Measure {
     }
 }
 
-/// One action's weight by one measure.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Heavy {
     pub(crate) seed: u32,
-    /// The action's 1-based place in the game's log.
     pub(crate) step: usize,
-    /// The action's wire name (`ActionType`).
     pub(crate) action: String,
-    /// The def id of the card that acted, for an action with one.
     pub(crate) card: Option<String>,
     pub(crate) value: i64,
 }
 
-/// The heaviest actions by each measure, heaviest first, ties to the lower seed and then the lower step.
+/// The heaviest actions by each measure, heaviest first, ties to the lower seed, then the lower step.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct Heaviest {
     events: Vec<Heavy>,
@@ -2439,7 +2418,6 @@ impl Heaviest {
         list.truncate(limit);
     }
 
-    /// Folds one game's heaviest actions in, keeping HEAVIEST_SHOWN of each measure.
     pub(crate) fn merge(&mut self, game: &Heaviest) {
         for measure in MEASURES {
             for heavy in game.list(measure) {
@@ -2449,18 +2427,24 @@ impl Heaviest {
     }
 }
 
-/// The largest absolute number a card instance carries: its damage, buffs, cost changes, X, exertion
-/// count, overridden stats, counters, Brittle count, play count, tuned numbers and every number in its
-/// memory. Turn stamps (`summoned_turn`, `frozen`, Brittle's `since`) are left out: they count turns,
-/// which the game's own cap bounds.
-pub(crate) fn largest_number(card: &CardInstance) -> i64 {
-    let mut most = 0_i64;
+/// The largest absolute number a card instance carries, on its fields and in its memory. Turn stamps
+/// (`summoned_turn`, `frozen`, Brittle's `since`) are left out: the game's own cap bounds them. A cost change
+/// or override is read as a price (R5344002), by `from_a_price`; `state` resolves a fused card's definitions.
+pub(crate) fn largest_number(state: Option<&GameState>, card: &CardInstance) -> i64 {
+    let printed = printed_costs(state, card);
+    let change = i64::from(card.cost_mod);
+    let changed = printed
+        .iter()
+        .map(|cost| from_a_price(&printed, cost + change))
+        .fold(change.abs(), i64::min);
+    let overridden = card
+        .cost_override
+        .map_or(0, |cost| from_a_price(&printed, i64::from(cost)));
+    let mut most = changed.max(overridden);
     let mut see = |n: i32| most = most.max(i64::from(n).abs());
     see(card.damage);
     see(card.buffs.attack);
     see(card.buffs.health);
-    see(card.cost_mod);
-    card.cost_override.into_iter().for_each(&mut see);
     card.x.into_iter().for_each(&mut see);
     card.exertion.attacks.into_iter().for_each(&mut see);
     if let Some(stats) = &card.stats_override {
@@ -2479,15 +2463,43 @@ pub(crate) fn largest_number(card: &CardInstance) -> i64 {
             numbers.values().for_each(|n| see(*n));
         }
     }
-    card.memory.values().map(largest_in_json).fold(most, i64::max)
+    card.memory
+        .iter()
+        .filter(|(key, _)| !NOTED_COST_KEYS.contains(&key.as_str()))
+        .map(|(_, value)| largest_in_json(value))
+        .fold(most, i64::max)
 }
 
-/// The turn stamps `largest_number` leaves out, by their JSON names, left out of a card record a
-/// memory holds as well: S+ #84 Bogos Binted keeps its side's cards on its memory (R3550007), and a
-/// Unit frozen forever there carries `FROZEN_FOREVER` (R1848000), a turn, not a growth (issue #3800).
-/// So is a launched Starship's `launched`, its launch order (`GameState.next_seq` as it launched,
-/// R1852005), which `largest_number` never reads on the live card (issue #4816).
+/// R5344002: the costs `card`'s own definitions print (`query_cost`), every ingredient's if fused.
+fn printed_costs(state: Option<&GameState>, card: &CardInstance) -> Vec<i64> {
+    std::iter::once(card.def_id.clone())
+        .chain(jackioh_engine::catalog::self_def_ids(state, &card.def_id))
+        .filter_map(|id| jackioh_engine::catalog::find_def(state, &id))
+        .map(|def| i64::from(jackioh_engine::catalog::query_cost(def)))
+        .collect()
+}
+
+/// R5344002: how far `cost`, from a cost change or override, lies from the nearer of zero and one of
+/// `printed`. FvH #16.1 Travertine Stack prints (9999), the price of a card played only at a lowered
+/// price: C+ #31 Fusion Lab keeps it at (9999), C+ #41 KY's Constant lowers it to (3); prices, not growths.
+/// On a card printed at (10) or less this is at most 10 less than `cost`'s size.
+fn from_a_price(printed: &[i64], cost: i64) -> i64 {
+    printed
+        .iter()
+        .map(|price| (cost - price).abs())
+        .fold(cost.abs(), i64::min)
+}
+
+/// The stamps `largest_number` leaves out, by JSON name, also out of a card record in a memory: S+ #84 Bogos
+/// Binted keeps its side's cards there (R3550007), a Unit frozen forever carries `FROZEN_FOREVER` (R1848000),
+/// a turn; a launched Starship's `launched` is its launch order (`GameState.next_seq` then, R1852005).
 const TURN_STAMP_KEYS: [&str; 4] = ["summonedTurn", "frozen", "since", "launched"];
+
+/// R5344002: the costs a memory notes, left out too: S #112 Job Application's resume cost (R1854002),
+/// (9997) for a Travertine Stack lowered by 2; R5575001: a `differentCostsInTurn` goal's per-play prices
+/// (`memory.quest.costs`, R1854002), (9999) played on infinite mana (R3548004). Only the quest memory
+/// names a key `costs`.
+const NOTED_COST_KEYS: [&str; 2] = ["resumeCost", "costs"];
 
 pub(crate) fn largest_in_json(value: &Value) -> i64 {
     match value {
@@ -2499,7 +2511,9 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
         Value::Array(items) => items.iter().map(largest_in_json).max().unwrap_or(0),
         Value::Object(fields) => fields
             .iter()
-            .filter(|(key, _)| !TURN_STAMP_KEYS.contains(&key.as_str()))
+            .filter(|(key, _)| {
+                !TURN_STAMP_KEYS.contains(&key.as_str()) && !NOTED_COST_KEYS.contains(&key.as_str())
+            })
             .map(|(_, value)| largest_in_json(value))
             .max()
             .unwrap_or(0),
@@ -2507,12 +2521,12 @@ pub(crate) fn largest_in_json(value: &Value) -> i64 {
     }
 }
 
-/// One action's weights, in `MEASURES`' order: the events `reduce` returned, the largest number on
-/// any instance of `state` (the state it produced) and the instances in it.
+/// One action's weights, in `MEASURES`' order: the events `reduce` returned, the largest number on any
+/// instance and the instances, in the state it produced.
 pub(crate) fn weigh(events: &[GameEvent], state: &GameState) -> [i64; 3] {
     let (largest, instances) = jackioh_engine::every_instance(state)
         .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+            (largest.max(largest_number(Some(state), card)), count + 1)
         });
     [
         i64::try_from(most_events_in_a_turn(events)).unwrap_or(i64::MAX),
@@ -2521,10 +2535,8 @@ pub(crate) fn weigh(events: &[GameEvent], state: &GameState) -> [i64; 3] {
     ]
 }
 
-/// The most of one action's events that fall within one turn: the stretches between its `turnStarted`
-/// events. Runaway growth is growth inside a turn; an action that plays turn after turn with nobody
-/// asked anything (R3569004) emits each turn's events in it, and no one of those turns is runaway
-/// (#4375: seed 2096 played The Enigmata's turns past 10,000 events in one action).
+/// The most of one action's events within one turn (between `turnStarted` events): runaway growth is
+/// growth inside a turn, and an action playing turn after turn unasked (R3569004) is none.
 fn most_events_in_a_turn(events: &[GameEvent]) -> usize {
     events
         .split(|event| matches!(event, GameEvent::TurnStarted { .. }))
@@ -2533,8 +2545,7 @@ fn most_events_in_a_turn(events: &[GameEvent]) -> usize {
         .unwrap_or(0)
 }
 
-/// The def id of the card an action is by, read in the state it was chosen in: the instance a
-/// play, switch or activation names, or the attacker. Any other action has none.
+/// The def id of the card an action is by, read in the state it was chosen in.
 pub(crate) fn acting_card(state: &GameState, body: &ActionBody) -> Option<String> {
     let id = match body {
         ActionBody::Play { instance_id, .. }
@@ -2547,16 +2558,13 @@ pub(crate) fn acting_card(state: &GameState, body: &ActionBody) -> Option<String
     find_instance(state, id).map(|card| card.def_id.clone())
 }
 
-/// The def id of the first instance carrying `value` as its largest number.
 fn holder_of_largest(state: &GameState, value: i64) -> String {
     jackioh_engine::every_instance(state)
-        .find(|card| largest_number(card) == value)
+        .find(|card| largest_number(Some(state), card) == value)
         .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
 }
 
-/// The shared wording of a growth failure: the step, the action and the card that grew, what
-/// one measure reached and whose bound it passed. Every arm names its measure (`events`,
-/// `largest`, `instances`), so the report says what grew, not just how much.
+/// The wording of a growth failure.
 fn growth_message(
     measure: Measure,
     value: i64,
@@ -2578,7 +2586,7 @@ fn growth_message(
     )
 }
 
-/// The failure message of the first measure past its bound, when one is: a value at the bound passes.
+/// The failure message of the first measure past its bound (a value at the bound passes).
 pub(crate) fn growth_breach(
     weights: &[i64; 3],
     state: &GameState,
@@ -2609,15 +2617,15 @@ pub(crate) fn growth_breach(
     ))
 }
 
-/// One Duos action's weights, in `MEASURES`' order: the `duos_reduce` events, the largest number on
-/// any instance of either duel afterwards and the instances in both.
+/// One Duos action's weights, in `MEASURES`' order: the `duos_reduce` events, the largest number on any
+/// instance of either duel and the instances in both.
 pub(crate) fn weigh_duos(events: &[DuosEvent], state: &DuosState) -> [i64; 3] {
     let (largest, instances) = state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .fold((0_i64, 0_i64), |(largest, count), card| {
-            (largest.max(largest_number(card)), count + 1)
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .fold((0_i64, 0_i64), |(largest, count), (duel, card)| {
+            (largest.max(largest_number(Some(duel), card)), count + 1)
         });
     [
         i64::try_from(events.len()).unwrap_or(i64::MAX),
@@ -2626,8 +2634,7 @@ pub(crate) fn weigh_duos(events: &[DuosEvent], state: &DuosState) -> [i64; 3] {
     ]
 }
 
-/// The def id of the card a Duos action is by, read in the state it was chosen in: a `Duel` action
-/// delegates to `acting_card` in the seat's own duel; a pass or a concede names none.
+/// The def id of the card a Duos action is by, read in the state it was chosen in.
 pub(crate) fn duos_acting_card(state: &DuosState, seat: DuosSeat, body: &DuosActionBody) -> Option<String> {
     match body {
         DuosActionBody::Duel { body } => acting_card(&state.duels[seat.duel()], body),
@@ -2635,17 +2642,16 @@ pub(crate) fn duos_acting_card(state: &DuosState, seat: DuosSeat, body: &DuosAct
     }
 }
 
-/// The def id of the first instance carrying `value` as its largest number, across both duels.
 fn duos_holder_of_largest(state: &DuosState, value: i64) -> String {
     state
         .duels
         .iter()
-        .flat_map(jackioh_engine::every_instance)
-        .find(|card| largest_number(card) == value)
-        .map_or_else(|| "no card".to_string(), |card| card.def_id.clone())
+        .flat_map(|duel| jackioh_engine::every_instance(duel).map(move |card| (duel, card)))
+        .find(|(duel, card)| largest_number(Some(duel), card) == value)
+        .map_or_else(|| "no card".to_string(), |(_, card)| card.def_id.clone())
 }
 
-/// `growth_breach` over the Duos wave: the message of the first measure past its `DUOS_GROWTH_*_BOUND`.
+/// `growth_breach` over the Duos wave: the first measure past its `DUOS_GROWTH_*_BOUND`.
 pub(crate) fn duos_growth_breach(
     weights: &[i64; 3],
     state: &DuosState,
@@ -2685,8 +2691,8 @@ pub(crate) fn duos_growth_breach(
 
 // Forged-action probes (#1386)
 
-/// Probes under the gate, the handicapped wave and `--duos`: every this-many-th state (#1386, #1694);
-/// the test sweep probes every state.
+/// Probes under the gate, the handicapped wave and `--duos`: every this-many-th state; the test sweep
+/// probes every state.
 pub const PROBE_GATE_STRIDE: usize = 10;
 
 pub(crate) const WRONG_SEAT_PROBE: &str = "wrong-seat";
@@ -2699,7 +2705,6 @@ pub(crate) const MALFORMED_ACTION_PROBE: &str = "malformed-action";
 
 pub(crate) const PROMPT_OPEN_PROBE: &str = "prompt-open";
 
-/// The probes' stride: every state in the test sweep, every PROBE_GATE_STRIDE-th otherwise.
 pub fn probe_stride() -> usize {
     if is_whole_suite_sweep() {
         1
@@ -2708,13 +2713,12 @@ pub fn probe_stride() -> usize {
     }
 }
 
-/// What a probe's forged action, or a checkpoint's continuation (#3712), goes through: `reduce`, or in
-/// a test a broken or slow one it must catch.
+/// What a probe's forged action or a checkpoint's continuation goes through: `reduce`, or a test's broken
+/// or slow one.
 type Reducer = fn(&GameState, &Action) -> ReduceResult;
 
-/// What a probe's `result` did wrong (§9.3, §10.2): with `owed` `None` it owed a refusal with no
-/// events, with `Some` its nonce's first answer; either way `state` exactly, the nonce memory that
-/// `hash_state` leaves out included. `None` when it held.
+/// What a probe's `result` did wrong (§9.3, §10.2): `owed` `None` is a refusal with no events, `Some` its
+/// nonce's first answer; either way `state` exactly, nonce memory included.
 fn judge_probe(state: &GameState, result: &ReduceResult, owed: Option<&[GameEvent]>) -> Option<String> {
     let mut wrong: Vec<String> = Vec::new();
     match (owed, &result.error) {
@@ -2742,9 +2746,9 @@ fn judge_probe(state: &GameState, result: &ReduceResult, owed: Option<&[GameEven
     (!wrong.is_empty()).then(|| wrong.join(" and "))
 }
 
-/// Probes on one state (#1386), never logged: reused nonce, wrong seat (unless answering mulligan, R265),
-/// malformed prompt answers (#1574), a non-answer action while a non-mulligan prompt is open (#2829),
-/// and malformed actions (#1694), each owed a refusal.
+/// Probes on one state, never logged, each owed a refusal: reused nonce, wrong seat (unless answering
+/// mulligan, R265), malformed prompt answers, a non-answer action while a non-mulligan prompt is open and
+/// malformed actions.
 fn probe_state(
     state: &GameState,
     player: PlayerId,
@@ -2780,8 +2784,8 @@ fn probe_state(
             ));
         }
     }
-    // #2829: while a non-mulligan prompt is open the seat's non-answer action is owed the same
-    // refusal (§9.3, R79); the mulligan path stays as it is (R265-R266).
+    // While a non-mulligan prompt is open a non-answer action is owed the same refusal (§9.3, R79); the
+    // mulligan path stays (R265-R266).
     if let Some((variant, seat, body)) = prompt_blocked_action(state, player) {
         let forged = Action::new(body, seat, format!("fuzz-probe-{step}"));
         if let Some(wrong) = judge_probe(state, &probe(state, &forged), None) {
@@ -2808,31 +2812,24 @@ fn probe_state(
 #[derive(Clone, Debug)]
 struct Failure {
     seed: u32,
-    /// The handicapped wave's tier and seat for `seed`; `None` in the gate's. Kept out of
-    /// `signature`, so one bug stays one group across the rotation's four slots.
+    /// The handicapped wave's tier and seat for `seed`, `None` in the gate's; outside `signature`.
     rotation: Option<(Difficulty, PlayerId)>,
-    /// What the seed's game started from (#1503). Kept out of `signature` as the rotation is.
+    /// What the seed's game started from; outside `signature`.
     start: StartKind,
-    /// Whether the failing game took the endings channel (#1572).
     endings: bool,
     stage: FailureStage,
     signature: String,
     message: String,
-    /// The two decks the seed was dealt, p1's then p2's: a handicapped seat's is longer than
-    /// `DECK_SIZE`, so the report cannot split one flat list. Boxed: `Failure` rides in every
-    /// `Result<Passed, Failure>`, so it stays under clippy's `result_large_err` threshold.
+    /// The two decks the seed was dealt, p1's then p2's. Boxed for clippy's `result_large_err`.
     decks: Box<(Vec<String>, Vec<String>)>,
-    /// The cards `--cards` forced into both decks of this seed (#2387); empty without it.
     forced: Vec<String>,
-    /// How many leading deck indices the failing game pinned Radiant (#4161); 0 outside the Radiant
-    /// rotation. Kept out of `signature`, like `start`.
+    /// How many leading deck indices the game pinned Radiant, 0 outside the Radiant rotation; outside
+    /// `signature`.
     radiant: usize,
-    /// An `i32` like `GameState.turn`, with `-1` for a panic before the game began; it and the boxed trace
-    /// keep `Failure` under clippy's `result_large_err` threshold.
+    /// An `i32` like `GameState.turn`; `-1` for a panic before the game began.
     turn: i32,
     actions: i64,
-    /// The step behind the failure (#5154), printed under `message:`. Kept out of `signature`, like
-    /// `start`; boxed like `decks`.
+    /// The step behind the failure, under `message:`; outside `signature`; boxed.
     trace: Option<Box<StepTrace>>,
 }
 
@@ -2841,8 +2838,8 @@ impl Failure {
         self.decks.0.iter().chain(&self.decks.1)
     }
 
-    /// The exact optional setup inputs the failing wave drew from this seed and these decks. `start`
-    /// and `endings` come from the failure rather than being redrawn, so the text report is record-ready.
+    /// The optional setup inputs the wave drew from this seed and decks; `start` and `endings` come from
+    /// the failure, so the text report is record-ready.
     fn start_options(&self) -> CreateGameOptions {
         let drawn = if self.rotation.is_some() {
             GameSetup::handicapped(self.seed)
@@ -2859,7 +2856,6 @@ impl Failure {
     }
 }
 
-/// The name of the gate's wave or of the handicapped one, in the report's heading and the exit message.
 fn wave_name(handicapped: bool) -> &'static str {
     if handicapped {
         "fuzz-handicap"
@@ -2868,8 +2864,7 @@ fn wave_name(handicapped: bool) -> &'static str {
     }
 }
 
-/// The command that plays `seed` of this wave alone, as a stalled seed's report gives it (#3158): its
-/// forced cards as the seed's ids, as a failure's `reproduce:` line names them.
+/// The command that plays `seed` of this wave alone.
 fn reproduce_command(seed: u32, handicapped: bool, forcing: &Forcing) -> String {
     let forced = forcing.for_seed(seed);
     format!(
@@ -2934,7 +2929,6 @@ fn blank_card_ids(text: &str) -> String {
             while end < chars.len() && in_class(chars[end]) {
                 end += 1;
             }
-            // `+` is greedy and gives characters back until `\b` holds.
             if let Some(stop) = (from + 1..=end).rev().find(|stop| boundary_at(&chars, *stop)) {
                 out.push_str("<card>");
                 at = stop;
@@ -2990,7 +2984,7 @@ fn blank_hashes(text: &str) -> String {
     out
 }
 
-/// One pass, in which a §x.y or Rn reference is kept whole and any other run of digits becomes N.
+/// One pass: a §x.y or Rn reference is kept whole, any other run of digits becomes N.
 fn blank_numbers(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let digits_from = |from: usize| {
@@ -3032,8 +3026,7 @@ fn blank_numbers(text: &str) -> String {
     out
 }
 
-/// A stable bug signature blanking varying values (ids, hashes, numbers) while preserving
-/// identifying citations ("§9.3", "R81").
+/// A stable bug signature blanking varying values (ids, hashes, numbers) but keeping citations (R81).
 fn signature_of(stage: FailureStage, message: &str) -> String {
     let shape = blank_numbers(&blank_hashes(&blank_instance_ids(&blank_card_ids(
         &blank_quoted(message),
@@ -3048,8 +3041,8 @@ thread_local! {
 
 static PANIC_HOOK: Once = Once::new();
 
-/// Installs, once per process, a panic hook that records where each panic was raised for
-/// `origin_of`, then hands the panic to the hook that was there before (which prints it).
+/// Installs, once, a panic hook that records where each panic was raised for `origin_of`, then calls the
+/// previous hook.
 fn record_panic_locations() {
     PANIC_HOOK.call_once(|| {
         let previous = panic::take_hook();
@@ -3073,7 +3066,6 @@ fn origin_of(location: Option<&str>) -> String {
     }
 }
 
-/// Counts in first-seen order.
 fn count_by<'a>(values: impl IntoIterator<Item = &'a str>) -> IndexMap<String, usize> {
     let mut counts: IndexMap<String, usize> = IndexMap::new();
     for value in values {
@@ -3087,7 +3079,6 @@ fn round(x: f64) -> i64 {
     (x + 0.5).floor() as i64
 }
 
-/// Failure report grouping seeds by bug signature, listing suspects and reproduction info.
 fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
     let mut groups: IndexMap<String, Vec<&Failure>> = IndexMap::new();
     for failure in failures {
@@ -3165,6 +3156,13 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
                 lines.push(format!("  \"handicaps\": {},", json!(start_options.handicaps)));
                 lines.push(format!("  \"deckMarks\": {},", json!(start_options.deck_marks)));
             }
+        }
+        if first.rotation.is_some() {
+            // A handicapped record pins the seat's handicap whatever the start.
+            if first.start != StartKind::Run {
+                lines.push(format!("  \"handicaps\": {},", json!(start_options.handicaps)));
+            }
+            lines.push("  \"handicapped\": true,".to_string());
         }
         lines.push(format!("  \"endings\": {},", first.endings));
         if !first.forced.is_empty() {
@@ -3256,11 +3254,10 @@ fn report(failures: &[Failure], ran: u32, elapsed_ms: f64) -> String {
 
 // Pool coverage (#2426)
 
-/// How many never-played ids the summary's `coverage:` line names before it counts the rest;
-/// `--json` lists them all (#2426).
+/// How many never-played ids the summary's `coverage:` line names before counting the rest; `--json` lists
+/// all.
 pub const COVERAGE_SHOWN: usize = 20;
 
-/// Adds to `played` the def id of every card `events` show played, set, fired or announced (#2426).
 fn note_played(played: &mut IndexSet<String>, events: &[GameEvent]) {
     for event in events {
         if let GameEvent::CardPlayed { def_id, .. }
@@ -3272,7 +3269,6 @@ fn note_played(played: &mut IndexSet<String>, events: &[GameEvent]) {
     }
 }
 
-/// Adds to `radiant` the def id of every card `events` show resolved on its Radiant face (#3283).
 fn note_radiant(radiant: &mut IndexSet<String>, events: &[GameEvent]) {
     for event in events {
         if let GameEvent::CardResolved {
@@ -3286,27 +3282,20 @@ fn note_radiant(radiant: &mut IndexSet<String>, events: &[GameEvent]) {
     }
 }
 
-/// Which cards a wave's passing games dealt and which either seat played (#2426): a report, never
-/// a failure. Played means an event named the card, so a card whose Death or trigger never fired
-/// counts as played and the list understates what the games missed.
+/// Which cards a wave's passing games dealt and which either seat played: a report, never a failure;
+/// played means an event named the card, so it understates.
 #[derive(Debug, Default)]
 struct Coverage {
-    /// Every id dealt into either deck.
     dealt: IndexSet<String>,
-    /// Every id `note_played` found, cards no deck held (a token, a copy an effect made) included.
     played: IndexSet<String>,
-    /// Every id `note_radiant` found: cards that resolved on their Radiant face (#3283), tokens
-    /// and made copies included.
+    /// Ids `note_radiant` found: cards that resolved on their Radiant face.
     radiant: IndexSet<String>,
-    /// For each id dealt, how many games dealt it into either deck (#3113), once a game however many
-    /// copies or decks held it.
+    /// For each id dealt, the games that dealt it into either deck, once per game.
     deals: IndexMap<String, u32>,
-    /// I18: the attacks the monitor held to their forecast (#4111), so a filter that judges nothing shows.
     forecast_judged: usize,
 }
 
 impl Coverage {
-    /// One game's coverage: its two decks and the ids its events show played.
     fn of_game(decks: &(Vec<String>, Vec<String>), played: IndexSet<String>) -> Coverage {
         let dealt: IndexSet<String> = decks.0.iter().chain(&decks.1).cloned().collect();
         Coverage {
@@ -3318,12 +3307,10 @@ impl Coverage {
         }
     }
 
-    /// `self` with the ids its game's events show resolved Radiant (#3283).
     fn with_radiant(self, radiant: IndexSet<String>) -> Coverage {
         Coverage { radiant, ..self }
     }
 
-    /// `self` with the attacks its game's monitor held to their forecast (I18, #4111).
     fn with_forecast_judged(self, forecast_judged: usize) -> Coverage {
         Coverage {
             forecast_judged,
@@ -3331,7 +3318,6 @@ impl Coverage {
         }
     }
 
-    /// Adds another game's coverage; the wave adds them in seed order.
     fn merge(&mut self, other: Coverage) {
         self.dealt.extend(other.dealt);
         self.played.extend(other.played);
@@ -3342,8 +3328,8 @@ impl Coverage {
         self.forecast_judged += other.forecast_judged;
     }
 
-    /// The pool card dealt in the fewest games and the one dealt in the most, each with its count; a
-    /// card no game dealt counts 0, and a tie goes to the smaller id (#3113).
+    /// The pool card dealt in the fewest games and the one dealt in the most, each with its count; ties go
+    /// to the smaller id.
     fn fewest_and_most(&self) -> ((&str, u32), (&str, u32)) {
         let mut cards = FUZZ_POOL
             .iter()
@@ -3359,20 +3345,15 @@ impl Coverage {
         })
     }
 
-    /// The summary's line of how often the pool's cards were dealt: the fewest games and the most,
-    /// with the card each (#3113). The daily run's log shows what each card got.
     fn deals_line(&self) -> String {
         let ((least_id, least), (most_id, most)) = self.fewest_and_most();
         format!("  deals per pool card: fewest {least} ({least_id}), most {most} ({most_id})\n")
     }
 
-    /// The summary's line of how many attacks I18 held to their forecast (#4111): 0 says its filter
-    /// judged nothing.
     fn forecast_line(&self) -> String {
         format!("  forecast attacks judged: {}\n", self.forecast_judged)
     }
 
-    /// The dealt ids no game played, sorted by id.
     fn never_played(&self) -> Vec<&str> {
         let mut never: Vec<&str> = self
             .dealt
@@ -3384,7 +3365,6 @@ impl Coverage {
         never
     }
 
-    /// The dealt ids no game resolved on their Radiant face (#3283), sorted by id.
     fn never_radiant(&self) -> Vec<&str> {
         let mut never: Vec<&str> = self
             .dealt
@@ -3396,8 +3376,6 @@ impl Coverage {
         never
     }
 
-    /// `ids` as a summary line names them: the first `COVERAGE_SHOWN`, then a count of the rest, or
-    /// `none`.
     fn shown(ids: &[&str]) -> String {
         if ids.is_empty() {
             "none".to_string()
@@ -3412,8 +3390,7 @@ impl Coverage {
         }
     }
 
-    /// The summary's line: the dealt cards never played, of those dealt, of the pool, then the
-    /// first `COVERAGE_SHOWN` never-played ids.
+    /// The summary's `coverage:` line.
     fn line(&self) -> String {
         let never = self.never_played();
         let shown = Coverage::shown(&never);
@@ -3426,8 +3403,6 @@ impl Coverage {
         )
     }
 
-    /// The summary's second line (#3283): the dealt cards no game resolved on their Radiant face, of
-    /// those dealt, then the first `COVERAGE_SHOWN` of them.
     fn radiant_line(&self) -> String {
         let never = self.never_radiant();
         format!(
@@ -3438,9 +3413,7 @@ impl Coverage {
         )
     }
 
-    /// `--json`'s `coverage`: the pool's size, the ids dealt, the dealt ids played and every
-    /// never-played id, sorted; and (#3283) the dealt ids that resolved Radiant and every one that
-    /// never did, sorted.
+    /// `--json`'s `coverage`, its id lists sorted.
     fn json(&self) -> Value {
         let never = self.never_played();
         let never_radiant = self.never_radiant();
@@ -3458,7 +3431,6 @@ impl Coverage {
 // The gate
 
 struct Passed {
-    /// The final state's hash (§9.3), for --regress's lines.
     hash: String,
     reason: String,
     actions: usize,
@@ -3470,32 +3442,27 @@ struct Passed {
     coverage: Coverage,
 }
 
-/// One seed through the four assertions: never panic, always terminate by hero death or the R2 cap,
-/// and fold `(seed, log)` to the same hash; a failure names every card in this seed's decks.
+/// One seed through the four assertions: no panic, termination by hero death or the R2 cap, and
+/// `(seed, log)` folding to the same hash; a failure names every card in the seed's decks.
 fn fuzz_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
     let decks = GameSetup::gate(seed).decks(forcing.for_seed(seed).len());
     forcing.play(seed, decks, |decks| fuzz_deal(seed, decks))
 }
 
-/// One game through the four assertions: `seed` names the game's and the policy's streams, `decks` the
-/// deal.
 fn fuzz_deal(seed: u32, decks: (Vec<String>, Vec<String>)) -> Result<Passed, Failure> {
     fuzz_deal_probed(seed, decks, reduce)
 }
 
-/// `fuzz_deal` with the probes' forged actions going through `probe` (#1386).
 fn fuzz_deal_probed(seed: u32, decks: (Vec<String>, Vec<String>), probe: Reducer) -> Result<Passed, Failure> {
     run_seed(&GameSetup::gate(seed), decks, probe)
 }
 
-/// One seed of the handicapped wave through the same checks as the gate's: its rotation's tier and
-/// seat (`handicap_for_seed`), its decks (`GameSetup::decks`), its own streams.
+/// One seed of the handicapped wave through the gate's checks (`handicap_for_seed`, `GameSetup::decks`).
 fn fuzz_handicap_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
     let decks = GameSetup::handicapped(seed).decks(forcing.for_seed(seed).len());
     forcing.play(seed, decks, |decks| fuzz_handicap_deal(seed, decks, reduce))
 }
 
-/// `decks` played as `seed`'s handicapped game, the probes' forged actions going through `probe`.
 fn fuzz_handicap_deal(
     seed: u32,
     decks: (Vec<String>, Vec<String>),
@@ -3504,8 +3471,7 @@ fn fuzz_handicap_deal(
     run_seed(&GameSetup::handicapped(seed), decks, probe)
 }
 
-/// One seed of the Radiant rotation (#4161) through the same checks: a dungeon-fight start with the
-/// seed's forced cards (first in each deck) pinned Radiant.
+/// One seed of the Radiant rotation: a dungeon-fight start with the forced cards pinned Radiant.
 fn fuzz_radiant_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
     let pinned = forcing.for_seed(seed).len();
     let decks = GameSetup::radiant(seed, pinned).decks(pinned);
@@ -3514,8 +3480,6 @@ fn fuzz_radiant_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
     })
 }
 
-/// `decks` played as `seed`'s Radiant game with `pinned` indices marked, the probes' forged actions
-/// going through `probe`.
 fn fuzz_radiant_deal(
     seed: u32,
     pinned: usize,
@@ -3525,19 +3489,15 @@ fn fuzz_radiant_deal(
     run_seed(&GameSetup::radiant(seed, pinned), decks, probe)
 }
 
-/// One game through the four assertions, whichever wave `setup` is of.
 fn run_seed(setup: &GameSetup, decks: (Vec<String>, Vec<String>), probe: Reducer) -> Result<Passed, Failure> {
     run_seed_with_options(setup, &setup.create_options(decks), probe)
 }
 
-/// `run_seed` from one literal setup shape, shared by live creation, full fold and checkpoint fold.
 fn run_seed_with_options(
     setup: &GameSetup,
     options: &CreateGameOptions,
     probe: Reducer,
 ) -> Result<Passed, Failure> {
-    // R1420: the fuzz pool is the whole catalog, every set shipped or not, so this worker thread
-    // previews every set for the game, its checks and its replay.
     let _preview = preview_every_set();
     let mut reached: Option<At> = None;
     let caught = panic::catch_unwind(AssertUnwindSafe(|| -> Result<Passed, FuzzFailure> {
@@ -3585,8 +3545,6 @@ fn run_seed_with_options(
             failure.trace,
         ),
         Err(payload) => {
-            // A raw panic out of the engine or a card script: the message alone rarely says which file
-            // it came from, so carry where it was raised into the report.
             let location = PANIC_AT.with(|cell| cell.borrow_mut().take());
             (
                 FailureStage::Play,
@@ -3618,7 +3576,6 @@ fn run_seed_with_options(
     })
 }
 
-/// A whole wave's results, in seed order.
 struct Wave {
     handicapped: bool,
     from: u32,
@@ -3628,37 +3585,29 @@ struct Wave {
     actions_total: usize,
     actions_max: usize,
     turn_max: i32,
-    /// The heaviest actions of the games that passed, one per game (#1254): a failed seed adds nothing.
     heaviest: Heaviest,
     elapsed_ms: f64,
     checkpoint_paused: usize,
     checkpoint_mid: usize,
     checkpoint_max_ms: u128,
-    /// How many seeds, passed or failed, started from each kind of start (#1503).
     starts: IndexMap<&'static str, usize>,
-    /// How many seeds, passed or failed, took the endings channel (#1572).
     endings: usize,
     forcing: Forcing,
-    /// Which cards the passing games dealt and played (#2426): a failed seed adds nothing.
     coverage: Coverage,
 }
 
-/// Plays the gate's seeds `from..from + ran`, in parallel, and gathers them back in seed order.
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
     play_seeds(false, from, ran, forcing, |seed| fuzz_seed(seed, forcing))
 }
 
-/// Plays the handicapped wave's seeds `from..from + ran` the same way.
 fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
     play_seeds(true, from, ran, forcing, |seed| fuzz_handicap_seed(seed, forcing))
 }
 
-/// Plays the Radiant rotation's seeds `from..from + ran` the same way (#4161).
 fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
     play_seeds(false, from, ran, forcing, |seed| fuzz_radiant_seed(seed, forcing))
 }
 
-/// `seed` over `from..from + ran`, in parallel, gathered back in seed order into one wave's numbers.
 fn play_seeds(
     handicapped: bool,
     from: u32,
@@ -3730,7 +3679,6 @@ fn play_seeds(
 }
 
 impl Wave {
-    /// How many seeds started from each of `START_KINDS`, in that order, none counted as 0 (#1503).
     fn start_counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
         START_KINDS.into_iter().map(|start| {
             let name = start.as_str();
@@ -3738,8 +3686,6 @@ impl Wave {
         })
     }
 
-    /// REVIEW B8 asks the fuzz run to REPORT its numbers — seeds, panics, hash mismatches, games
-    /// over the cap — and not merely to pass: a green gate with no numbers is not evidence.
     fn summary(&self) -> String {
         let passed = self.ran as usize - self.failures.len();
         let by_stage = count_by(self.failures.iter().map(|failure| failure.stage.as_str()));
@@ -3819,9 +3765,7 @@ impl Wave {
         text
     }
 
-    /// `--json`: the wave's failures (the handicapped wave's with their tier and seat, `null` in the
-    /// gate's), each seed's start counted (#1503), the forced cards (#2387), the pool coverage
-    /// (#2426), each measure's heaviest actions and the growth bounds (#1254).
+    /// `--json`: the wave as one object.
     fn json(&self) -> Value {
         json!({
             "from": self.from,
@@ -3835,6 +3779,7 @@ impl Wave {
                     "seat": failure.rotation.map(|(_, seat)| seat.to_string()),
                     "start": failure.start.as_str(),
                     "stage": failure.stage.as_str(),
+                    "signature": failure.signature,
                     "turn": failure.turn,
                     "step": failure.actions,
                     "message": failure.message,
@@ -3864,8 +3809,7 @@ impl Wave {
     }
 }
 
-/// The summary's lines for each measure's heaviest actions (#1254), with each bound read off
-/// `bound_of`: the gate's below, the Duos wave's in `duos_heaviest_lines`.
+/// The summary's lines for each measure's heaviest actions, each bound read off `bound_of`.
 fn heaviest_lines_with(heaviest: &Heaviest, bound_of: impl Fn(Measure) -> i64) -> String {
     let mut text = "  heaviest actions, one per game (seed/step action card: weight):\n".to_string();
     for measure in MEASURES {
@@ -3898,8 +3842,6 @@ fn heaviest_lines(heaviest: &Heaviest) -> String {
     heaviest_lines_with(heaviest, Measure::bound)
 }
 
-/// The Duos summary's lines for each measure's heaviest actions (#1364): the same shape as the
-/// gate's, with the `DUOS_GROWTH_*_BOUND` values.
 pub(crate) fn duos_heaviest_lines(heaviest: &Heaviest) -> String {
     heaviest_lines_with(heaviest, Measure::duos_bound)
 }
@@ -3909,39 +3851,39 @@ pub(crate) fn duos_heaviest_lines(heaviest: &Heaviest) -> String {
 /// Where the kept failures live: one JSON file per record (`fuzz-corpus/README.md`).
 pub const CORPUS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fuzz-corpus");
 
-/// One kept fuzz failure: the seed, decks and literal optional setup inputs it was dealt, so a later
-/// card in `FUZZ_POOL` or `BOARD_POOL` cannot redraw it as another game.
+/// One kept fuzz failure: its seed, decks and literal optional setup inputs, so a later card in
+/// `FUZZ_POOL` or `BOARD_POOL` cannot redraw it as another game.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CorpusRecord {
-    /// Names the game's and the policy's streams (`jackioh-fuzz-<seed>`).
     pub seed: u32,
-    /// What `cargo jackioh catalog-version` printed on the day it failed.
     pub catalog_version: String,
-    /// p1's deck then p2's, as the report's `seed N p1 deck:` / `p2 deck:` lines print them.
     pub decks: (Vec<String>, Vec<String>),
-    /// What the failure's game started from. Omitted legacy records replay the plain start.
     #[serde(default)]
     pub start: StartKind,
-    /// R433: the seats whose decks were dealt, for a `Dealt` start.
+    /// R433: the seats whose decks were dealt (`Dealt`).
     #[serde(default)]
     pub dealt: Option<Vec<PlayerId>>,
-    /// R417, R564: both literal last boards, for a `LastBoards` start.
+    /// R417, R564: both literal last boards (`LastBoards`).
     #[serde(default)]
     pub last_boards: Option<LastBoardInput>,
-    /// R678: both literal Glitch boards, for a `GlitchBoards` start.
+    /// R678: both literal Glitch boards (`GlitchBoards`).
     #[serde(default)]
     pub glitch_boards: Option<LastBoardInput>,
-    /// R180: both dungeon-fight handicaps, for a `Run` start.
+    /// R180: both dungeon-fight handicaps (`Run`); for a `handicapped` record of another start, the one
+    /// handicapped seat's.
     #[serde(default)]
     pub handicaps: Option<PerPlayerOpt<Handicap>>,
-    /// R2702000: both dungeon-fight decks' marks, for a `Run` start.
+    /// R2702000: both dungeon-fight decks' marks (`Run`).
     #[serde(default)]
     pub deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
-    /// Whether the failure took the endings channel. Omitted legacy records did not.
     #[serde(default)]
     pub endings: bool,
-    /// Which run failed, how, and the issue that fixed or filed it.
+    /// Whether the failure came from the handicapped wave (`--handicap`, R180): the record replays
+    /// on that wave's streams (`jackioh-fuzz-handicap-<kind><seed>`) with its pinned `handicaps`, never the
+    /// live `AI_DIFFICULTY`. Legacy records omit it: the gate's.
+    #[serde(default)]
+    pub handicapped: bool,
     pub found: String,
     /// Which ids left the catalog: a retired record is listed and not replayed, never edited.
     #[serde(default)]
@@ -3949,10 +3891,21 @@ pub struct CorpusRecord {
 }
 
 impl CorpusRecord {
-    /// The literal game setup this record pins. No board or dungeon input is redrawn from its seed.
+    /// The game this record replays as (R1705003): its seed's streams (the handicapped wave's if
+    /// `handicapped`), start and endings choice; every input comes from `create_options`.
+    fn setup(&self) -> GameSetup {
+        GameSetup {
+            rotation: self.handicapped.then(|| handicap_for_seed(self.seed)),
+            start: self.start,
+            endings: self.endings,
+            recorded: true,
+            ..GameSetup::plain(self.seed)
+        }
+    }
+
     fn create_options(&self) -> CreateGameOptions {
         CreateGameOptions {
-            seed: GameSetup::plain(self.seed).stream(""),
+            seed: self.setup().stream(""),
             decks: self.decks.clone(),
             handicaps: self.handicaps.clone(),
             dealt: self.dealt.clone(),
@@ -3964,12 +3917,11 @@ impl CorpusRecord {
     }
 }
 
-/// Engine validation of a record's handicaps, deck sizes and marks. A retired record may name a
-/// deck id the live catalog no longer has, so give only those missing ids a non-token stand-in: the
-/// lint below still reports them for a live record, while every catalog-independent setup check runs
-/// for both live and retired records.
+/// Engine validation of a record's handicaps, deck sizes and marks. A retired record may name a deck id
+/// the live catalog lacks, so only those ids get a non-token stand-in; the lint below still reports them
+/// for a live record.
 fn validate_record_setup(record: &CorpusRecord) -> Result<(), String> {
-    // R1420: validate against the live catalog with every set previewed, the way `fuzz_deal` deals.
+    // R1420: validate with every set previewed, as `fuzz_deal` deals.
     let _preview = preview_every_set();
     let Some(stand_in) = FUZZ_POOL.iter().find_map(|id| CATALOG.get(id)).cloned() else {
         return Err("the fuzz pool has no non-token card to validate a retired record with".to_string());
@@ -3983,7 +3935,6 @@ fn validate_record_setup(record: &CorpusRecord) -> Result<(), String> {
     validate_setup(&record.create_options(), &catalog, SetupKind::Recorded).map_err(|error| error.message)
 }
 
-/// One line per problem with `record`: its shape, then its ids against the live catalog.
 fn lint_record(record: &CorpusRecord) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if record.seed == 0 {
@@ -4007,18 +3958,36 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
         ("deckMarks", record.deck_marks.is_some()),
     ];
     for (name, present) in inputs {
-        let required = match record.start {
+        let by_start = match record.start {
             StartKind::Plain => false,
             StartKind::Dealt => name == "dealt",
             StartKind::LastBoards => name == "lastBoards",
             StartKind::GlitchBoards => name == "glitchBoards",
             StartKind::Run => matches!(name, "handicaps" | "deckMarks"),
         };
-        if required && !present {
+        let by_wave = record.handicapped && name == "handicaps";
+        if by_wave && !present {
+            problems.push(format!("a handicapped record requires {name}"));
+        } else if by_start && !present {
             problems.push(format!("{} start requires {name}", record.start.as_str()));
-        } else if !required && present {
+        } else if !by_start && !by_wave && present {
             problems.push(format!("{} start cannot set {name}", record.start.as_str()));
         }
+    }
+    // R180, R183: outside a dungeon fight, the handicapped wave handicaps its rotation's seat alone.
+    let rotation_seat = handicap_for_seed(record.seed).seat;
+    if record.handicapped
+        && record.start != StartKind::Run
+        && record.handicaps.as_ref().is_some_and(|handicaps| {
+            PLAYER_IDS
+                .into_iter()
+                .any(|player| handicaps.get(player).is_some() != (player == rotation_seat))
+        })
+    {
+        problems.push(format!(
+            "a handicapped record of a {} start handicaps its seed's seat ({rotation_seat}) alone",
+            record.start.as_str()
+        ));
     }
     if let Some(dealt) = &record.dealt
         && !DEALT_SEATS.contains(&dealt.as_slice())
@@ -4055,8 +4024,23 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
                 ));
             }
         }
+    } else if record.handicapped {
+        // R184: the handicapped seat's deck holds its handicap's deckSize cards, the other DECK_SIZE.
+        for (player, (label, deck)) in PLAYER_IDS.into_iter().zip(decks) {
+            let handicap = record
+                .handicaps
+                .as_ref()
+                .and_then(|handicaps| handicaps.get(player));
+            let size = handicap.map_or(DECK_SIZE, |handicap| handicap.deck_size);
+            if usize::try_from(size).ok() != Some(deck.len()) {
+                problems.push(format!(
+                    "{label} deck holds {} ids, not {size} (its handicap's deckSize, or DECK_SIZE {DECK_SIZE} \
+                     for the seat without one)",
+                    deck.len()
+                ));
+            }
+        }
     } else {
-        // R1705003: a record found before #1705 holds EARLIER_DECK_SIZE-card decks and replays as made.
         let sizes = [DECK_SIZE, EARLIER_DECK_SIZE].map(|size| usize::try_from(size).unwrap_or(0));
         let deck_size = if sizes.contains(&record.decks.0.len()) {
             record.decks.0.len()
@@ -4113,12 +4097,10 @@ fn lint_record(record: &CorpusRecord) -> Vec<String> {
 
 type NamedRecord = (String, CorpusRecord);
 
-/// A corpus as `read_named_records` reads it: each record led by its file's name, and every problem.
 pub(crate) type NamedRecords<T> = (Vec<(String, T)>, Vec<String>);
 
-/// Every `.json` file of `dir`, sorted by name, parsed as a `T` and linted by `lint`; with every problem
-/// found, a file that is no `what` included, one line each, led by the file's name. The fuzz corpus's
-/// and the perf corpus's reader.
+/// Every `.json` file of `dir`, sorted by name, parsed as a `T` and linted by `lint`; each problem (a file
+/// that is no `what` included) is a line led by the file's name. The fuzz and perf corpora's reader.
 pub(crate) fn read_named_records<T: DeserializeOwned>(
     dir: &Path,
     what: &str,
@@ -4153,32 +4135,21 @@ pub(crate) fn read_named_records<T: DeserializeOwned>(
     Ok((records, problems))
 }
 
-/// Every `.json` file of `dir`, sorted by name, parsed; with every problem found, a file that is no
-/// record included, one line each, led by the file's name.
+/// `read_named_records` for the fuzz corpus.
 fn read_corpus(dir: &Path) -> anyhow::Result<(Vec<NamedRecord>, Vec<String>)> {
     read_named_records(dir, "corpus record", lint_record)
 }
 
-/// `record` through the gate's checks with its pinned decks and literal optional start inputs.
 fn replay_record(record: &CorpusRecord) -> Result<Passed, Failure> {
-    // R1705003: replay as the game it was, dealt the decks of the size it was found with. Its boards,
-    // dungeon inputs and endings choice come from the record, never the live draw pools.
-    let setup = GameSetup {
-        start: record.start,
-        endings: record.endings,
-        recorded: true,
-        ..GameSetup::plain(record.seed)
-    };
-    run_seed_with_options(&setup, &record.create_options(), reduce)
+    // R1705003: replay as the game it was, decks of the size it was found with; the rest is the record's.
+    run_seed_with_options(&record.setup(), &record.create_options(), reduce)
 }
 
-/// What `--regress` found: a line per record that passed or is retired, and every problem.
 struct Regress {
     lines: Vec<String>,
     failed: Vec<String>,
 }
 
-/// Lints every record of `dir`, then, when all are sound, replays each unretired one in parallel.
 fn regress(dir: &Path) -> anyhow::Result<Regress> {
     record_panic_locations();
     register_all();
@@ -4222,8 +4193,7 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
     Ok(out)
 }
 
-/// A failing record's line: its message, the failing step's trace when there is one (#5154), then what
-/// the record found.
+/// A failing record's line: its message, the step's trace, then what the record found.
 fn regress_failure_line(name: &str, record: &CorpusRecord, failure: &Failure) -> String {
     let trace = failure
         .trace
@@ -4261,8 +4231,7 @@ fn run_regress() -> anyhow::Result<()> {
 
 // The handicapped wave
 
-/// Every deck-legal card, sorted, as the gate's FUZZ_POOL (its exclusion list is empty): every set,
-/// shipped or not (R1420), and no card only a rule makes (R1857001).
+/// Every deck-legal card, sorted, as `FUZZ_POOL`: every set (R1420), no card only a rule makes (R1857001).
 static HANDICAP_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
@@ -4273,7 +4242,6 @@ static HANDICAP_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     pool
 });
 
-/// R1420: `HANDICAP_POOL` with the sets that have not shipped left out, for the golden traces.
 pub static SHIPPED_HANDICAP_POOL: LazyLock<Vec<String>> = LazyLock::new(|| shipped_only(&HANDICAP_POOL));
 
 #[derive(Clone, Copy, Debug)]
@@ -4284,7 +4252,6 @@ pub struct SeedHandicap {
 }
 
 impl SeedHandicap {
-    /// The tier and seat, which a failure names.
     fn who(self) -> (Difficulty, PlayerId) {
         (self.tier, self.seat)
     }
@@ -4309,8 +4276,6 @@ pub fn handicap_for_seed(seed: u32) -> SeedHandicap {
     }
 }
 
-/// One shuffle of the pool: the handicapped seat takes its deckSize cards, the other the next
-/// `DECK_SIZE`.
 pub(crate) fn handicap_decks_for_seed(
     seed: u32,
     seat: PlayerId,
@@ -4319,7 +4284,6 @@ pub(crate) fn handicap_decks_for_seed(
     handicap_decks_for_seed_from(seed, seat, handicap, &HANDICAP_POOL)
 }
 
-/// `handicap_decks_for_seed` over another pool: the golden traces deal from `SHIPPED_HANDICAP_POOL`.
 pub(crate) fn handicap_decks_for_seed_from(
     seed: u32,
     seat: PlayerId,
@@ -4360,14 +4324,13 @@ pub(crate) mod tests {
                 );
                 assert_eq!(p1.len(), deck_size);
                 assert_eq!(p2.len(), deck_size);
-                // §2.6 L3: no duplicate ids inside a deck, and one shuffle keeps the pair disjoint too.
+                // §2.6 L3: no duplicate ids in a deck; one shuffle keeps the pair disjoint too.
                 let distinct: IndexSet<&String> = p1.iter().chain(p2.iter()).collect();
                 assert_eq!(distinct.len(), deck_size * 2);
                 for id in p1.iter().chain(p2.iter()) {
                     assert!(FUZZ_POOL.contains(id), "{id}");
                 }
             }
-            // Different seeds must give different decks, or the "random decks" of the gate are a fiction.
             assert_ne!(decks_for_seed(1), decks_for_seed(2));
         }
 
@@ -4399,7 +4362,6 @@ pub(crate) mod tests {
                     None
                 );
             }
-            // A fixture held card, dealt first into both decks, so the path runs whatever ships.
             let held_set = jackioh_engine::wire::CATALOG_SETS
                 .iter()
                 .copied()
@@ -4428,8 +4390,7 @@ pub(crate) mod tests {
         /// R1857000: the fixture held card the preview test deals.
         const HELD_FIXTURE: &str = "fuzz-held";
 
-        /// BUILD M13's foundation gate, "the fuzz tool previews it" (R2194000): the Training Grounds
-        /// set ships (#2204), so both pools deal its cards.
+        /// BUILD M13's foundation gate (R2194000): Training Grounds ships (#2204), so both pools deal it.
         #[test]
         fn r2194000_the_fuzz_pool_and_the_golden_pool_hold_the_shipped_training_grounds_set() {
             register_all();
@@ -4564,8 +4525,7 @@ pub(crate) mod tests {
             assert_eq!(origin_of(None), "");
         }
 
-        /// A token's id holds letters where a card's holds digits (`core-t-rush`), and the signature blanks
-        /// it whole, so two seeds that deal different tokens twice share one signature.
+        /// A token's id holds letters where a card's holds digits (`core-t-rush`).
         #[test]
         fn a_failure_signature_blanks_a_tokens_id_whole() {
             assert_eq!(
@@ -4580,7 +4540,6 @@ pub(crate) mod tests {
         #[test]
         fn r679_a_glitch_that_voids_the_match_is_a_real_ending() {
             register_all();
-            // R1420: the fuzz pool holds unshipped sets: its decks are legal only under a preview.
             let _preview = preview_every_set();
             let decks = decks_for_seed(1);
             let mut state = create_game(&CreateGameOptions {
@@ -4614,7 +4573,6 @@ pub(crate) mod tests {
         #[test]
         fn r1843002_a_flight_is_a_real_ending() {
             register_all();
-            // R1420: the fuzz pool holds unshipped sets: its decks are legal only under a preview.
             let _preview = preview_every_set();
             let decks = decks_for_seed(1);
             for reason in [GameOverReason::Fled, GameOverReason::FledDecisive] {
@@ -4665,9 +4623,6 @@ pub(crate) mod tests {
                 "generators": {"card-a": "root-changed", "card-c": "root-c"},
                 "opening": null,
             });
-            // One entry per differing top-level key, in key order: the changed generator's card
-            // id is named, the missing `card-b` and the extra `card-c` add no second entry, and
-            // the equal `opening` is never named.
             assert_eq!(
                 state_diff(&live, &other),
                 [
@@ -4681,26 +4636,22 @@ pub(crate) mod tests {
         #[test]
         fn state_diff_names_the_first_applied_entry_that_differs() {
             let live = json!({ "applied": [{"nonce": "n1"}, {"nonce": "n2"}] });
-            // Same length, one entry's body changed: the live entry's nonce names it.
             let changed = json!({ "applied": [{"nonce": "n1"}, {"nonce": "n2", "events": [1]}] });
             assert_eq!(
                 state_diff(&live, &changed),
                 ["applied differs (first at n2)".to_string()]
             );
-            // No nonce to name: the index names it.
             let anonymous = json!({ "applied": [1, 2] });
             let anonymous_changed = json!({ "applied": [1, 3] });
             assert_eq!(
                 state_diff(&anonymous, &anonymous_changed),
                 ["applied differs (first at #1)".to_string()]
             );
-            // The other log is a strict prefix of the live one: the first missing index.
             let prefix = json!({ "applied": [{"nonce": "n1"}] });
             assert_eq!(
                 state_diff(&live, &prefix),
                 ["applied differs (first at #1)".to_string()]
             );
-            // A shape that is not an array on both sides names no entry.
             let not_a_log = json!({ "applied": {"nonce": "n1"} });
             assert_eq!(state_diff(&live, &not_a_log), ["applied differs".to_string()]);
         }
@@ -4715,32 +4666,26 @@ pub(crate) mod tests {
         fn checkpoint_step_prefers_a_paused_step_and_is_deterministic() {
             let stream = "jackioh-fuzz-checkpoint-1";
             let paused = vec![3, 7, 11];
-            // The same seed draws the same step twice, and a non-empty paused list always wins
-            // over the mid-game fallback.
             let first = checkpoint_step(stream, &paused, 20);
             assert_eq!(first, checkpoint_step(stream, &paused, 20));
             assert!(first.1, "{first:?}");
             assert!(paused.contains(&first.0), "{first:?}");
-            // No paused state: the fallback halves the game, and the empty game checkpoints setup.
             assert_eq!(checkpoint_step(stream, &[], 20), (10, false));
             assert_eq!(checkpoint_step(stream, &[], 21), (10, false));
             assert_eq!(checkpoint_step(stream, &[], 0), (0, false));
         }
 
-        /// A planted lossy restore: the JSON round trip, then one hero health point added.
         fn lossy(state: &GameState) -> Result<GameState, String> {
             let mut restored = round_trip(state)?;
             restored.players[PlayerId::P1].hero.health += 1;
             Ok(restored)
         }
 
-        /// Seed 1's game, played and checked as the gate plays it (under the caller's preview).
         fn seed_one() -> GameRun {
             play_game(&GameSetup::gate(1), decks_for_seed(1), reduce)
                 .unwrap_or_else(|failure| panic!("{}", failure.message))
         }
 
-        /// Seed 1's checkpoint over `log` against `live`, as `fuzz_deal` checks it.
         fn seed_one_checkpoint(
             run: &GameRun,
             log: &[Action],
@@ -4766,16 +4711,12 @@ pub(crate) mod tests {
             assert!(error.contains("the round trip changed the state"), "{error}");
         }
 
-        /// A planted lossy restore: the JSON round trip, then the Created cards' record dropped.
-        /// `hash_state` skips `generators` by design, so the hash cannot see the loss.
         fn lossy_without_generators(state: &GameState) -> Result<GameState, String> {
             let mut restored = round_trip(state)?;
             restored.generators.clear();
             Ok(restored)
         }
 
-        /// A planted lossy restore: the JSON round trip, then the applied-action record emptied.
-        /// `hash_state` skips `applied` by design, so the hash cannot see the loss.
         fn lossy_without_applied(state: &GameState) -> Result<GameState, String> {
             let mut restored = round_trip(state)?;
             restored.applied.clear();
@@ -4902,7 +4843,6 @@ pub(crate) mod tests {
             let _preview = preview_every_set();
             let run = seed_one();
             let mut log = run.log.clone();
-            // A fresh nonce: a repeated one is answered as before, never refused (§9.3).
             let mut after = log.last().cloned().expect("seed 1 played an action");
             after.nonce = "planted-after-the-ending".to_string();
             log.push(after);
@@ -4922,16 +4862,12 @@ pub(crate) mod tests {
             );
         }
 
-        /// How long the planted continuation sleeps before its first action: far over seed 1's round
-        /// trip, so a clock that still counted the continuation would report at least this much.
         const PLANTED_CONTINUATION_MS: u64 = 300;
 
         thread_local! {
-            /// Whether the planted continuation has slept yet on this thread.
             static PLANTED_SLEPT: Cell<bool> = const { Cell::new(false) };
         }
 
-        /// `reduce`, after sleeping `PLANTED_CONTINUATION_MS` before the first action on this thread.
         fn slow_continuation(state: &GameState, action: &Action) -> ReduceResult {
             if !PLANTED_SLEPT.with(|slept| slept.replace(true)) {
                 std::thread::sleep(std::time::Duration::from_millis(PLANTED_CONTINUATION_MS));
@@ -4939,8 +4875,7 @@ pub(crate) mod tests {
             reduce(state, action)
         }
 
-        /// #3712: the bound times the restart, the round trip and its hashes, never the continuation's
-        /// own `reduce`: one planted slow still passes, and the report carries the round trip's cost.
+        /// One planted slow continuation passes, and the report carries the round trip's cost.
         #[test]
         fn the_checkpoint_clock_times_the_round_trip_and_not_the_continuation() {
             let _preview = preview_every_set();
@@ -5000,15 +4935,11 @@ pub(crate) mod tests {
         };
         use jackioh_engine::{CardDef, Effect, Tuning};
 
-        /// A fixture Unit that Buffs itself at the start of every turn, University's mistake before
-        /// R884000.
+        /// A fixture Unit that Buffs itself at the start of every turn, University's old mistake (R884000).
         const GROWER: &str = "fuzz-grower";
-        /// Each trigger adds this many times the Buffs it already holds, so they run 9, 90, 900, 9,000.
         const GROWER_FACTOR: i32 = 9;
-        /// Seeds the planted test tries; the grower is dealt into both decks of each.
         const PLANTED_SEEDS: u32 = 20;
 
-        /// Puts the grower in this thread's catalog and scripts; `clear_overrides` takes it out.
         fn install_grower() {
             let grow = TriggerDef::new(
                 "fuzz-grower-grow",
@@ -5029,7 +4960,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// Puts a Unit `id` that can't attack and runs `trigger` in this thread's catalog and scripts.
         fn install_planted(id: &str, text: &str, trigger: TriggerDef) {
             register_all();
             let face = json!({ "attack": 1, "health": 1, "keywords": [{ "kind": "Can't attack" }],
@@ -5055,7 +4985,6 @@ pub(crate) mod tests {
             register_scripts(scripts);
         }
 
-        /// `seed`'s deal with the grower first in both decks.
         fn planted_decks(seed: u32) -> (Vec<String>, Vec<String>) {
             let (mut p1, mut p2) = decks_for_seed(seed);
             p1[0] = GROWER.to_string();
@@ -5066,12 +4995,10 @@ pub(crate) mod tests {
         #[test]
         fn a_planted_card_that_buffs_itself_each_turn_fails_in_the_growth_stage_naming_seed_and_step() {
             install_grower();
-            // The overrides are this thread's, so the seeds run here and not under rayon.
             let failure = (1..=PLANTED_SEEDS)
                 .find_map(|seed| fuzz_deal(seed, planted_decks(seed)).err())
                 .expect("a card that grows without end must fail one of the planted seeds");
             clear_overrides();
-            // The growth stage, so no settle cap or arithmetic overflow panicked first.
             assert_eq!(failure.stage, FailureStage::Growth, "{}", failure.message);
             assert!(
                 failure.message.contains(&format!("step {}", failure.actions)),
@@ -5093,7 +5020,6 @@ pub(crate) mod tests {
                 "{text}"
             );
             assert!(text.contains("[growth]"), "{text}");
-            // #5154: the step behind it is printed under `message:`, capped, and kept out of the signature.
             let trace = failure.trace.as_ref().expect("a growth failure carries its step");
             assert_eq!(trace.label, format!("step {}", failure.actions));
             assert!(
@@ -5109,12 +5035,10 @@ pub(crate) mod tests {
             assert_eq!(failure.signature, signature_of(failure.stage, &failure.message));
         }
 
-        /// The planted Unit that writes P1's mana below nothing each turn (I17).
         const DRAINER: &str = "fuzz-drainer";
 
         #[test]
         fn a_planted_step_that_breaks_an_invariant_prints_its_events_in_the_trace() {
-            // The engine's mana verbs floor at 0, so the fixture writes below it directly.
             let drain = TriggerDef::new("fuzz-drainer-drain", &[GameEventType::TurnStarted], |_, _| {
                 vec![Effect::new("fuzz-drain", |ctx| {
                     ctx.sink.state.players[PlayerId::P1].mana.current = -1;
@@ -5157,7 +5081,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// `seed`'s handicapped deal with the grower first in both decks.
         fn planted_handicap_decks(seed: u32) -> (Vec<String>, Vec<String>) {
             let SeedHandicap { seat, handicap, .. } = handicap_for_seed(seed);
             let (mut p1, mut p2) = handicap_decks_for_seed(seed, seat, &handicap);
@@ -5169,10 +5092,6 @@ pub(crate) mod tests {
         #[test]
         fn a_planted_grower_in_handicapped_decks_fails_in_the_growth_stage() {
             install_grower();
-            // The overrides are this thread's, so the seeds run here and not under rayon. The first seed
-            // whose failure names the grower: a seed may fuse it into another card before it grows, whose
-            // fused definition goes by its hash, and which seeds do moves with every card joining a pool
-            // (#848).
             let failure = (1..=PLANTED_SEEDS)
                 .filter_map(|seed| fuzz_handicap_deal(seed, planted_handicap_decks(seed), reduce).err())
                 .find(|failure| failure.message.contains(GROWER))
@@ -5219,39 +5138,116 @@ pub(crate) mod tests {
             let mut state = begun.state.clone();
             let card = &mut state.players[PlayerId::P1].library[0];
             card.buffs.health = -700;
-            assert_eq!(largest_number(card), 700);
+            assert_eq!(largest_number(None, card), 700);
             card.buffs.health = 0;
             card.memory
                 .insert("activations".to_string(), json!({ "turn": 3, "count": 4100 }));
-            assert_eq!(largest_number(card), 4100);
+            assert_eq!(largest_number(None, card), 4100);
             card.memory.clear();
-            // Issue #3800: a card record on a memory (R3550007's side snapshot) counts no turn stamp.
+            // A card record on a memory (R3550007's side snapshot) counts no turn stamp.
             card.memory.insert(
                 SIDE_SNAPSHOT_KEY.to_string(),
                 json!({ "turn": 12, "side": { "units": [[{ "frozen": FROZEN_FOREVER, "summonedTurn": 9,
                     "brittle": [{ "count": 2, "since": 11 }], "buffs": { "attack": 1, "health": 30 } }]] } }),
             );
-            assert_eq!(largest_number(card), 30);
-            // Issue #4816: nor a launched Starship's launch order there (R1852005).
+            assert_eq!(largest_number(None, card), 30);
+            // Nor a launched Starship's launch order there (R1852005).
             card.memory.insert(
                 SIDE_SNAPSHOT_KEY.to_string(),
                 json!({ "turn": 12, "side": { "backrow": [{ "starship": { "launched": 2542, "pieces": [] },
                     "buffs": { "attack": 0, "health": 30 } }] } }),
             );
-            assert_eq!(largest_number(card), 30);
+            assert_eq!(largest_number(None, card), 30);
             card.memory.clear();
             card.tuning = Some(Tuning {
                 numbers: Some(IndexMap::from([("times".to_string(), 33_724)])),
                 ..Tuning::default()
             });
-            assert_eq!(largest_number(card), 33_724);
+            assert_eq!(largest_number(None, card), 33_724);
             assert_eq!(weigh(&[], &state)[1], 33_724);
+        }
+
+        /// R5344002: a cost number is read by how far it lies from the nearer of zero and a cost the card's
+        /// own definitions print: C+ #31 Fusion Lab's (9999) override on a fused FvH #16.1 Travertine Stack,
+        /// C+ #41 KY's Constant's (3) and S #112 Job Application's noted resume cost are no growth; the same
+        /// numbers on a card printing no such cost are.
+        #[test]
+        fn r5344002_a_cost_number_is_read_as_a_price_from_the_card_s_printed_costs() {
+            register_all();
+            let _preview = preview_every_set();
+            let begun = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }));
+            let mut state = begun.state.clone();
+            let card = &mut state.players[PlayerId::P1].library[0];
+            let turtinator = i64::from(jackioh_engine::catalog::query_cost(
+                jackioh_engine::catalog::find_def(None, "classic-021").expect("C #21"),
+            ));
+            *card = CardInstance {
+                def_id: "t-4:classic-021+felinorsvshumans-016-1".to_string(),
+                cost_override: Some(9999),
+                ..card.clone()
+            };
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_override = Some(9996);
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.def_id = "classic-021".to_string();
+            card.cost_override = Some(9999);
+            assert_eq!(largest_number(None, card), 9999 - turtinator);
+            card.cost_override = None;
+            card.cost_mod = -9996;
+            assert_eq!(largest_number(None, card), 9996 - turtinator);
+            card.def_id = "felinorsvshumans-016-1".to_string();
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.cost_mod = 0;
+            card.memory.insert("resumeCost".to_string(), json!(9997));
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            card.memory.insert("times".to_string(), json!(9997));
+            assert_eq!(largest_number(None, card), 9997);
+        }
+
+        /// R5575001: S #112 Job Application's Interview goal notes each play's price in its quest memory
+        /// (R1854002), (9999) for a Travertine Stack played on infinite mana (R3548004): a price, not growth.
+        #[test]
+        fn r5575001_the_costs_a_quest_notes_of_this_turn_s_plays_are_prices() {
+            register_all();
+            let _preview = preview_every_set();
+            let begun = begin_game(&create_game(&CreateGameOptions {
+                seed: "jackioh-fuzz-1".to_string(),
+                decks: decks_for_seed(1),
+                ..CreateGameOptions::default()
+            }));
+            let mut state = begun.state.clone();
+            let card = &mut state.players[PlayerId::P1].library[0];
+            *card = CardInstance {
+                def_id: "stinkyscape-112".to_string(),
+                ..card.clone()
+            };
+            let quest = |progress: i64| {
+                json!({
+                    "active": ["behavioral"],
+                    "auras": [],
+                    "costs": { "behavioral": { "costs": [9999], "turn": 12 } },
+                    "done": ["resume"],
+                    "progress": { "behavioral": progress, "resume": 0 },
+                    "stage": 2,
+                    "waiting": [],
+                })
+            };
+            card.memory.insert("quest".to_string(), quest(0));
+            assert!(largest_number(None, card) < GROWTH_NUMBER_BOUND, "{card:?}");
+            assert!(weigh(&[], &state)[1] < GROWTH_NUMBER_BOUND);
+            let card = &mut state.players[PlayerId::P1].library[0];
+            card.memory.insert("quest".to_string(), quest(9999));
+            assert_eq!(largest_number(None, card), 9999);
         }
 
         #[test]
         fn an_action_that_plays_several_turns_is_weighed_a_turn_at_a_time() {
-            // #4375, R3569004: The Enigmata's turns play themselves inside one action; each turn's
-            // events are weighed alone, and one turn past the bound still fails.
+            // R3569004: The Enigmata's turns play inside one action; each is weighed alone, and one turn
+            // past the bound still fails.
             let ended = |turn: i32| GameEvent::TurnEnded {
                 player: PlayerId::P1,
                 turn,
@@ -5378,8 +5374,8 @@ pub(crate) mod tests {
             UNDEALT_KEEP_ACTION,
         };
 
-        /// A reducer that ignores who sent a probe's forged action and answers for the seat the game waits on.
-        /// Any other action (I14's listed ones, each sent as its own seat) reduces as sent.
+        /// A reducer that answers a probe's forged action for the seat the game waits on, whoever sent it;
+        /// any other action (I14's) reduces as sent.
         pub(super) fn seatless(state: &GameState, action: &Action) -> ReduceResult {
             if !action.nonce.starts_with("fuzz-probe-") {
                 return reduce(state, action);
@@ -5391,14 +5387,12 @@ pub(crate) mod tests {
             )
         }
 
-        /// A reducer that forgets every nonce it has applied.
         fn forgetful(state: &GameState, action: &Action) -> ReduceResult {
             let mut fresh = state.clone();
             fresh.applied.clear();
             reduce(&fresh, action)
         }
 
-        /// `probe` fails `seed` in the probe stage, naming the probe called `name` and its step.
         fn assert_caught(seed: u32, probe: Reducer, name: &str) {
             register_all();
             let Some(failure) = fuzz_deal_probed(seed, decks_for_seed(seed), probe).err() else {
@@ -5441,7 +5435,6 @@ pub(crate) mod tests {
             assert!(text.contains("    earlier actions:"), "{text}");
         }
 
-        /// A reducer that takes any answer from the prompt's holder as the prompt's first listed answer.
         fn lenient(state: &GameState, action: &Action) -> ReduceResult {
             if let (ActionBody::Answer { .. }, Some(pending)) = (&action.body, &state.pending)
                 && pending.player_id == action.player_id
@@ -5452,8 +5445,6 @@ pub(crate) mod tests {
             reduce(state, action)
         }
 
-        /// A reducer that refuses the concede I14 sends: every listing holds one, so the planted refusal is
-        /// reached whatever the game's deal is.
         fn refuses_the_listed_concede(state: &GameState, action: &Action) -> ReduceResult {
             if action.nonce == I14_NONCE && matches!(action.body, ActionBody::Concede) {
                 return ReduceResult {
@@ -5465,7 +5456,6 @@ pub(crate) mod tests {
             reduce(state, action)
         }
 
-        /// A reducer that takes any play its seat is not listed as the seat's first listed play.
         fn forgiving(state: &GameState, action: &Action) -> ReduceResult {
             if matches!(action.body, ActionBody::Play { .. }) {
                 let listed = legal_actions(state, action.player_id);
@@ -5485,7 +5475,6 @@ pub(crate) mod tests {
             let cases: [(u32, Reducer, &str); 4] = [
                 (1, seatless, WRONG_SEAT_PROBE),
                 (1, forgetful, REUSED_NONCE_PROBE),
-                // Seed 1's game opens no prompt under #1705's 25-card decks; seed 2's does.
                 (2, lenient, MALFORMED_ANSWER_PROBE),
                 (1, forgiving, MALFORMED_ACTION_PROBE),
             ];
@@ -5516,7 +5505,6 @@ pub(crate) mod tests {
             let text = report(std::slice::from_ref(&failure), 1, 0.0);
             assert!(text.contains("example: seed 1 ("), "{text}");
             assert!(text.contains("[invariant]"), "{text}");
-            // #5154: the branch's action is printed, and a replay prints the same bytes.
             assert!(text.contains("  trace: I14 branch after step "), "{text}");
             assert!(text.contains("\"type\":\"concede\""), "{text}");
             assert!(text.contains(&format!("\"nonce\":\"{I14_NONCE}\"")), "{text}");
@@ -5526,8 +5514,8 @@ pub(crate) mod tests {
             assert_eq!(report(std::slice::from_ref(&again), 1, 0.0), text);
         }
 
-        /// A reducer that accepts one listed action (I14) but returns a state with a Unit token in a
-        /// graveyard (#4057): the played game stays clean, but the branch check catches it.
+        /// A reducer that accepts one listed action (I14) but returns a Unit token in a graveyard:
+        /// only the branch check catches it.
         fn plants_branch_token_in_graveyard(state: &GameState, action: &Action) -> ReduceResult {
             let mut result = reduce(state, action);
             if action.nonce == I14_NONCE && matches!(action.body, ActionBody::Concede) {
@@ -5580,7 +5568,6 @@ pub(crate) mod tests {
             let text = report(std::slice::from_ref(&failure), 1, 0.0);
             assert!(text.contains("example: seed 1 ("), "{text}");
             assert!(text.contains("[invariant]"), "{text}");
-            // #5154: the branch's action and the events it emitted are printed.
             let trace = failure
                 .trace
                 .as_ref()
@@ -5596,9 +5583,8 @@ pub(crate) mod tests {
             assert!(text.contains("events of the branch: "), "{text}");
         }
 
-        /// A reducer that accepts one listed action (I14) but leaves work owed with no prompt open (I7)
-        /// on the branch only (#4057): the played action stays clean, which proves the finding comes
-        /// from the branch.
+        /// A reducer that accepts one listed action (I14) but, on the branch only, leaves work owed with no
+        /// prompt open (I7).
         fn leaves_branch_work_owed(state: &GameState, action: &Action) -> ReduceResult {
             let mut result = reduce(state, action);
             if action.nonce == I14_NONCE
@@ -5663,8 +5649,8 @@ pub(crate) mod tests {
             assert!(text.contains("[invariant]"), "{text}");
         }
 
-        /// A reducer that accepts the prompt-open probe's forged actions, which the real game
-        /// refuses (§9.3, R79): a `Play` or `EndTurn` sent while a non-mulligan prompt is open.
+        /// A reducer that accepts the prompt-open probe's forged actions, which the engine refuses (§9.3,
+        /// R79).
         fn takes_prompt_open_plays(state: &GameState, action: &Action) -> ReduceResult {
             if state
                 .pending
@@ -5684,7 +5670,6 @@ pub(crate) mod tests {
 
         #[test]
         fn a_reducer_that_accepts_a_play_while_a_prompt_is_open_fails_the_prompt_open_probe() {
-            // Seed 2's game opens a prompt, as the malformed-answer test above relies on.
             assert_caught(2, takes_prompt_open_plays, PROMPT_OPEN_PROBE);
         }
 
@@ -5692,7 +5677,6 @@ pub(crate) mod tests {
         fn a_play_or_end_turn_sent_while_a_prompt_is_open_is_refused_with_the_state_kept() {
             register_all();
             let _preview = preview_every_set();
-            // Drive real games to an open non-mulligan prompt, tracking the last logged action.
             let mut found = None;
             for seed in 2..=20 {
                 let mut state = begin_game(&create_game(&CreateGameOptions {
@@ -5741,7 +5725,6 @@ pub(crate) mod tests {
             let holder = state.pending.as_ref().expect("a prompt is open").player_id;
             assert_eq!(player, holder);
 
-            // The helper forges a play naming a held card when the holder holds one, else end turn.
             let (variant, seat, _) =
                 prompt_blocked_action(&state, player).expect("a non-mulligan prompt is open");
             assert_eq!(seat, holder);
@@ -5751,7 +5734,6 @@ pub(crate) mod tests {
                 assert_eq!(variant, PROMPT_OPEN_PLAY_ACTION);
             }
 
-            // Both bodies are refused with no events and a byte-identical state, prompt or no card.
             let play = ActionBody::Play {
                 instance_id: state.players[holder]
                     .hand
@@ -5779,7 +5761,6 @@ pub(crate) mod tests {
                 assert_eq!(judge_probe(&state, &result, None), None);
             }
 
-            // And the real engine passes the extended gate at that step.
             let last = last.as_ref().map(|logged| (logged, last_events.as_slice()));
             assert_eq!(probe_state(&state, player, &chosen, last, step, reduce), None);
         }
@@ -5807,10 +5788,8 @@ pub(crate) mod tests {
                     .collect::<Vec<_>>()
             };
 
-            // 1. Before anyone has answered, a keep the seat was not dealt is the only variant.
             assert_eq!(names(&state, PlayerId::P1), [(UNDEALT_KEEP_ACTION, PlayerId::P1)]);
 
-            // 2. Once P1 has answered, P2's list adds P1's second answer.
             let kept = reduce(
                 &state,
                 &Action::new(
@@ -5828,7 +5807,6 @@ pub(crate) mod tests {
                 ]
             );
 
-            // 3. Every one is refused, with no events and the state kept.
             for (state, seat) in [(&state, PlayerId::P1), (&kept.state, PlayerId::P2)] {
                 for (name, sender, body) in malformed_actions(state, seat, &first_mulligan(state, seat)) {
                     let result = reduce(state, &Action::new(body, sender, "probe-test-2".to_string()));
@@ -5840,7 +5818,6 @@ pub(crate) mod tests {
         #[test]
         fn a_handicapped_probe_failure_reports_tier_seat_stage_signature_and_both_decks() {
             register_all();
-            // Seed 1 is Hard on p1, whose deck is longer than the other seat's.
             let SeedHandicap { seat, tier, handicap } = handicap_for_seed(1);
             let decks = handicap_decks_for_seed(1, seat, &handicap);
             let failure = fuzz_handicap_deal(1, decks.clone(), seatless)
@@ -5879,7 +5856,6 @@ pub(crate) mod tests {
                 "{text}"
             );
 
-            // The rotation is not in the signature: the same bug on another tier and seat is one group.
             let other = Failure {
                 seed: 2,
                 rotation: Some(handicap_for_seed(2).who()),
@@ -5889,7 +5865,6 @@ pub(crate) mod tests {
             assert!(both.contains("(1 distinct failure signature(s)"), "{both}");
             assert!(both.contains("seeds: 1, 2"), "{both}");
 
-            // The gate's failure has no tier or seat to name.
             let gate = fuzz_deal_probed(1, decks_for_seed(1), seatless)
                 .err()
                 .expect("the gate's seed 1 fails under the same reducer");
@@ -5914,12 +5889,10 @@ pub(crate) mod tests {
                 reduce(state, &Action::new(body, player, nonce.to_string()))
             };
 
-            // 1. The mulligans are open, so End turn is refused with the state kept.
             let refused = act(&state, ActionBody::EndTurn, PlayerId::P1, "probe-test-1");
             assert!(refused.error.is_some());
             assert_eq!(judge_probe(&state, &refused, None), None);
 
-            // 2. A nonce answers with its first action's events whatever came under it the second time.
             let kept = act(
                 &state,
                 ActionBody::Mulligan { keep: Vec::new() },
@@ -5933,13 +5906,11 @@ pub(crate) mod tests {
                 None
             );
 
-            // 3. An action that is accepted where a refusal was owed moves the state.
             let accepted = act(&state, ActionBody::Concede, PlayerId::P1, "probe-test-3");
             let wrong = judge_probe(&state, &accepted, None).expect("an accepted concede is no refusal");
             assert!(wrong.contains("was accepted"), "{wrong}");
             assert!(wrong.contains("moved the state"), "{wrong}");
 
-            // 4. A refusal that remembered its nonce hashes as the state it refused, yet is not it.
             let mut remembered = refused.clone();
             remembered.state.applied = kept.state.applied.clone();
             assert_eq!(hash_state(&remembered.state), hash_state(&state));
@@ -6044,7 +6015,6 @@ pub(crate) mod tests {
                 "{:?}",
                 trace.earlier
             );
-            // The offending event is in the trace.
             assert!(text.contains(&json_of(&ended(3))), "{text}");
 
             let refused = StepTrace::before_step(&log, &log[0], &[ended(3)], true);
@@ -6110,6 +6080,23 @@ pub(crate) mod tests {
         }
 
         #[test]
+        fn json_carries_the_failure_signature_matching_the_text_report_grouping() {
+            let failure = failure_with(None);
+            let wave = Wave {
+                failures: vec![failure.clone()],
+                ..play_handicap_wave(1, 1, &Forcing::default())
+            };
+            let json = wave.json();
+            assert_eq!(json["failures"][0]["signature"], json!(failure.signature));
+            assert_eq!(
+                json["failures"][0]["signature"],
+                json!(signature_of(failure.stage, &failure.message))
+            );
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
+        }
+
+        #[test]
         fn the_regress_failure_line_prints_the_trace_when_there_is_one() {
             let record = sound(1);
             let trace = StepTrace::after_step(&log_of(7), &[ended(3)]);
@@ -6134,7 +6121,6 @@ pub(crate) mod tests {
         use super::*;
         use jackioh_cards::CATALOG_VERSION;
 
-        /// A record that lints clean: seed `seed`'s deal from the live pool.
         pub(super) fn sound(seed: u32) -> CorpusRecord {
             CorpusRecord {
                 seed,
@@ -6147,12 +6133,12 @@ pub(crate) mod tests {
                 handicaps: None,
                 deck_marks: None,
                 endings: false,
+                handicapped: false,
                 found: "a test's record".to_string(),
                 retired: None,
             }
         }
 
-        /// A sound pinned dungeon-fight start, including its run-sized decks and literal inputs.
         fn sound_run(seed: u32) -> CorpusRecord {
             let setup = GameSetup {
                 start: StartKind::Run,
@@ -6169,10 +6155,120 @@ pub(crate) mod tests {
             }
         }
 
+        /// The record a handicapped-wave failure of `seed` prints, with its live deal.
+        fn sound_handicapped(seed: u32) -> CorpusRecord {
+            let setup = GameSetup::handicapped(seed);
+            let decks = setup.decks(0);
+            let options = setup.create_options(decks.clone());
+            CorpusRecord {
+                decks,
+                start: setup.start,
+                dealt: options.dealt,
+                last_boards: options.last_boards,
+                glitch_boards: options.glitch_boards,
+                handicaps: options.handicaps,
+                deck_marks: options.deck_marks,
+                endings: setup.endings,
+                handicapped: true,
+                ..sound(seed)
+            }
+        }
+
+        fn first_handicapped_seed_drawing(start: StartKind) -> u32 {
+            const SEARCHED: u32 = 200;
+            (1..=SEARCHED)
+                .find(|seed| GameSetup::handicapped(*seed).start == start)
+                .unwrap_or_else(|| panic!("no handicapped seed of 1..={SEARCHED} draws {}", start.as_str()))
+        }
+
+        #[test]
+        fn a_handicapped_record_replays_the_handicapped_wave_s_own_game() {
+            register_all();
+            let seed = first_handicapped_seed_drawing(StartKind::Plain);
+            let record = sound_handicapped(seed);
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            assert_eq!(
+                lint_record(&sound_handicapped(first_handicapped_seed_drawing(StartKind::Run))),
+                Vec::<String>::new()
+            );
+
+            let rotation = handicap_for_seed(seed);
+            let failure = Failure {
+                seed,
+                rotation: Some(rotation.who()),
+                start: record.start,
+                endings: record.endings,
+                stage: FailureStage::Replay,
+                signature: String::new(),
+                message: "it broke".into(),
+                decks: Box::new(record.decks.clone()),
+                forced: Vec::new(),
+                turn: 2,
+                radiant: 0,
+                actions: 1,
+                trace: None,
+            };
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains("\n  \"handicapped\": true,\n"), "{text}");
+            assert!(
+                text.contains(&format!("\n  \"handicaps\": {},\n", json!(record.handicaps))),
+                "{text}"
+            );
+
+            let replayed = replay_record(&record).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let live = fuzz_handicap_seed(seed, &Forcing::default())
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert_eq!(replayed.hash, live.hash);
+
+            let cases: Vec<(CorpusRecord, &str)> = vec![
+                (
+                    CorpusRecord {
+                        handicapped: false,
+                        ..record.clone()
+                    },
+                    "plain start cannot set handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: None,
+                        ..record.clone()
+                    },
+                    "a handicapped record requires handicaps",
+                ),
+                (
+                    CorpusRecord {
+                        handicaps: record.handicaps.clone().map(|mut handicaps| {
+                            let other = PLAYER_IDS
+                                .into_iter()
+                                .find(|player| *player != rotation.seat)
+                                .expect("two seats");
+                            *handicaps.slot(other) = Some(rotation.handicap);
+                            handicaps
+                        }),
+                        ..record.clone()
+                    },
+                    "alone",
+                ),
+                (
+                    CorpusRecord {
+                        decks: decks_for_seed(seed),
+                        ..record.clone()
+                    },
+                    "its handicap's deckSize",
+                ),
+            ];
+            for (case, expected) in cases {
+                let problems = lint_record(&case);
+                assert!(
+                    problems.iter().any(|problem| problem.contains(expected)),
+                    "{expected}: {problems:?}"
+                );
+            }
+        }
+
         #[test]
         fn a_record_replays_its_pinned_decks_whatever_cards_join_the_live_pool() {
             register_all();
-            // The pool before its last cards landed: the grown pool redeals seed 1.
             const EXTRA_CARDS: usize = 3;
             let before = FUZZ_POOL[..FUZZ_POOL.len() - EXTRA_CARDS].to_vec();
             let record = CorpusRecord {
@@ -6399,7 +6495,6 @@ pub(crate) mod tests {
                     "expected \"{phrase}\" in: {problems:?}"
                 );
             }
-            // A retired record keeps its unknown ids: it is listed, not linted for them.
             let mut retired = sound(1);
             retired.decks.0[0] = "core-gone".to_string();
             retired.retired = Some("core-gone left the catalog".to_string());
@@ -6593,12 +6688,8 @@ pub(crate) mod tests {
             without_record.endings = false;
             let without =
                 replay_record(&without_record).unwrap_or_else(|failure| panic!("{}", failure.message));
-            // No assertion on the terminal reason: whether this seed's channel game ends
-            // through the channel is chance (ENDINGS_END_CHANCE per step), so any
-            // game-altering card, engine or policy change can flip it; the second
-            // half was vacuous besides (check_termination already refuses those
-            // reasons without the channel). The hash comparison below is the
-            // property of the change: it proves replay_record uses record.endings.
+            // No assertion on the terminal reason: a channel game ending through the channel is chance
+            // (ENDINGS_END_CHANCE per step). The hash comparison proves replay_record uses record.endings.
             assert_ne!(with.hash, without.hash, "replay_record ignored record.endings");
         }
 
@@ -6743,7 +6834,7 @@ pub(crate) mod tests {
             assert_eq!(json["bounds"]["events"], json!(GROWTH_EVENTS_BOUND));
             assert!(json["heaviest"]["events"].is_array(), "{json}");
             assert_eq!(json["failures"], json!([]), "{json}");
-            // #2426: the handicapped wave reports its coverage as the gate does.
+            // The handicapped wave reports its coverage as the gate does.
             assert!(
                 json["coverage"]["dealt"].as_u64().is_some_and(|dealt| dealt > 0),
                 "{json}"
@@ -6785,7 +6876,7 @@ pub(crate) mod tests {
 
         #[test]
         fn r679_seed_4679_whose_glitch_voids_the_match_passes() {
-            // The daily run's handicapped seed that a Glitch voided at 96b68c9 (#1055).
+            // The daily run's handicapped seed a Glitch voided at 96b68c9 (#1055).
             if let Err(failure) = fuzz_handicap_seed(4679, &Forcing::default()) {
                 panic!("[{}] {}", failure.stage.as_str(), failure.message);
             }
@@ -6958,7 +7049,7 @@ pub(crate) mod tests {
                 start: StartKind::LastBoards,
                 ..GameSetup::plain(seed)
             };
-            // A deck takes no duplicate card, so p1's first card gives way only when it is not Portal.
+            // A deck takes no duplicate, so p1's first card gives way only when it is not Portal.
             let planted = |seed: u32| {
                 let (mut p1, p2) = decks_for_seed(seed);
                 if !p1.iter().any(|id| id == PORTAL) {
@@ -7150,7 +7241,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// #3283: the dungeon-fight start `StartKind::Run`.
+    /// The dungeon-fight start `StartKind::Run`.
     mod fuzz_run_starts {
         use super::*;
         use jackioh_engine::testkit::json_as;
@@ -7192,8 +7283,8 @@ pub(crate) mod tests {
             let names = |setup_of: SetupOf| -> Vec<&'static str> {
                 (1..=20).map(|seed| setup_of(seed).start.as_str()).collect()
             };
-            // Pinned: the draws of `run-start-` and `start-` for the first twenty seeds. A seed that is
-            // not `run` keeps the start the `start-` stream alone gave it before #3283.
+            // Pinned: the `run-start-` and `start-` draws for the first twenty seeds; a non-`run` seed keeps
+            // the start the `start-` stream alone gave it before #3283.
             assert_eq!(
                 names(GameSetup::gate),
                 [
@@ -7563,8 +7654,7 @@ pub(crate) mod tests {
         };
         use jackioh_engine::{ActionType, CardDef, StaticFlags};
 
-        /// The seeds the channel tests search: wide enough that a card joining the pool cannot leave
-        /// a kind of action out of the games they play.
+        /// The seeds the channel tests search: wide enough that a card joining the pool cannot drop a kind.
         const CHANNEL_SEEDS: u32 = 400;
 
         /// What the endings channel sends, by wire name: each must reach a log in the gate's waves.
@@ -7578,8 +7668,8 @@ pub(crate) mod tests {
             "ceilingReached",
         ];
 
-        /// A fixture Unit whose owner's opponent's emotes reach the board (Radiant M#71's flag), the
-        /// only card that makes an emote legal (R1127).
+        /// A fixture Unit whose owner's opponent's emotes reach the board (Radiant M#71's flag), the only
+        /// card that makes an emote legal (R1127).
         pub(crate) const LISTENER: &str = "fuzz-listener";
 
         /// `failure` as a panic that names its seed and stage, the report's own order.
@@ -7587,8 +7677,8 @@ pub(crate) mod tests {
             panic!("seed {seed}: [{}] {}", failure.stage.as_str(), failure.message)
         }
 
-        /// `setup`'s game played and held to termination, replay and the serialized restart, a
-        /// failure of any panicking with its seed and stage.
+        /// `setup`'s game held to termination, replay and the serialized restart; a failure panics with its
+        /// seed and stage.
         fn checked_run(setup: &GameSetup, decks: (Vec<String>, Vec<String>)) -> GameRun {
             let seed = setup.seed;
             let run = play_game(setup, decks, reduce).unwrap_or_else(|failure| fail(seed, failure));
@@ -7692,7 +7782,7 @@ pub(crate) mod tests {
         fn a_planted_listener_s_opponent_emotes_through_the_channel_and_the_game_folds_back() {
             install_listener();
             let _preview = preview_every_set();
-            // The overrides are this thread's, so the seeds run here and not under rayon.
+            // The overrides are this thread's, so the seeds run here.
             let emoted = (1..=CHANNEL_SEEDS)
                 .filter(|seed| GameSetup::gate(*seed).endings)
                 .find(|seed| {
@@ -7765,8 +7855,8 @@ pub(crate) mod tests {
             }
         }
 
-        /// R1843001: the Brains (Stinkyscape #18) vote by their own start-of-turn hooks, so a policy
-        /// game reaches both vote endings with no channel.
+        /// R1843001: the Brains (Stinkyscape #18) vote by their own start-of-turn hooks, so a policy game
+        /// reaches both vote endings with no channel.
         #[test]
         fn a_game_without_the_channel_may_end_by_a_vote() {
             register_all();
@@ -7847,8 +7937,7 @@ pub(crate) mod tests {
             Forcing::from_cards(&named.iter().map(|id| id.to_string()).collect::<Vec<_>>())
         }
 
-        /// The deck holds every forced id at `size` cards, and passes the checks a dealt deck does:
-        /// the size and no id twice (`validate_deck`).
+        /// The deck holds every forced id at `size` cards and passes a dealt deck's checks (`validate_deck`).
         fn assert_forced(deck: &[String], forced: &[String], size: usize) {
             assert_eq!(deck.len(), size, "{deck:?}");
             for id in forced {
@@ -8022,8 +8111,7 @@ pub(crate) mod tests {
             }
         }
 
-        /// #3158: a stalled seed's command plays that seed of its wave alone, its forced cards as the
-        /// seed's ids (a token's carrier, a set's slice), as a failure's `reproduce:` line has them.
+        /// A stalled seed's command plays that seed alone.
         #[test]
         fn a_stalled_seeds_command_names_its_wave_and_forced_cards() {
             assert_eq!(
@@ -8082,7 +8170,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// #4369: `--cards` forces into Duos seeds too, while `--radiant` still refuses them.
         #[test]
         fn cards_force_into_duos_seeds_but_radiant_still_refuses_them() {
             use clap::Parser;
@@ -8111,7 +8198,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// #3113: the pull request's gate also plays the cards its change touches.
+    /// The pull request's gate also plays the cards its change touches.
     mod fuzz_changed_cards {
         use super::fuzz_probe_stage::seatless;
         use super::*;
@@ -8130,12 +8217,12 @@ pub(crate) mod tests {
                 radiant: false,
                 regress: false,
                 json: false,
+                daily: None,
+                minutes: None,
             }
         }
 
-        /// #3113: after `rotation_seeds` seeds the windows have dealt every one of `count` cards the same
-        /// number of times, and at least the asked number, for counts that divide by the window and counts
-        /// that do not.
+        /// After `rotation_seeds` seeds, for counts that divide by the window and counts that do not.
         #[test]
         fn a_rotation_deals_every_card_equally_and_at_least_the_asked_times() {
             for (count, per_seed) in [
@@ -8153,6 +8240,7 @@ pub(crate) mod tests {
                     cards: (0..count).map(|n| format!("card-{n}")).collect(),
                     per_seed: per_seed.min(count),
                     radiant: false,
+                    passed_over: Vec::new(),
                 };
                 let seeds = rotation_seeds(count, per_seed, CHANGED_DEALS_PER_CARD);
                 let mut dealt: IndexMap<String, u32> = IndexMap::new();
@@ -8184,8 +8272,7 @@ pub(crate) mod tests {
             );
         }
 
-        /// #3113: what a deck can hold is forced, a token through its carrier, once; an id the catalog
-        /// lacks is passed over.
+        /// A token through its carrier, once; an unknown id is passed over.
         #[test]
         fn the_changed_wave_forces_what_a_deck_can_hold_and_passes_over_the_rest() {
             register_all();
@@ -8198,8 +8285,85 @@ pub(crate) mod tests {
             assert!(Forcing::from_changed(&[]).for_seed(1).is_empty());
         }
 
-        /// #4369: the changed-Duos rotation deals each card `CHANGED_DUOS_DEALS_PER_CARD` times in
-        /// at most `CHANGED_DUOS_MAX_SEEDS` seeds, a smaller wave than the 1v1 one.
+        /// #6150: each id left out is kept once, sorted, with its reason.
+        #[test]
+        fn the_changed_wave_names_each_id_it_passes_over_with_its_reason() {
+            register_all();
+            let forcing = Forcing::from_changed(&ids(&[
+                "core-090",
+                "core-t-felinor",
+                "no-such-card",
+                "classic-t-glitch",
+                "stinkyscape-t-dormant-starship",
+                "core-090",
+            ]));
+            assert_eq!(forcing.cards, ["classic-032", "core-090"]);
+            let passed = |id: &str, reason: &'static str| PassedOver {
+                id: id.to_string(),
+                reason,
+            };
+            assert_eq!(
+                forcing.passed_over,
+                [
+                    passed("classic-t-glitch", "token no deckable card names, R279"),
+                    passed("no-such-card", PASSED_OVER_UNKNOWN),
+                    passed("stinkyscape-t-dormant-starship", "rule-made, R1857001"),
+                ]
+            );
+            assert!(Forcing::from_changed(&ids(&["core-090"])).passed_over.is_empty());
+        }
+
+        /// #6150: a rule-made card prints the line and plays no wave.
+        #[test]
+        fn the_passed_over_line_is_absent_for_ordinary_cards_and_a_rule_made_card_plays_no_wave() {
+            register_all();
+            assert_eq!(
+                Forcing::from_changed(&ids(&["core-090"])).passed_over_line(),
+                None
+            );
+            let starship = Forcing::from_changed(&ids(&["stinkyscape-t-dormant-starship"]));
+            assert!(starship.cards.is_empty());
+            assert_eq!(
+                starship.passed_over_line().as_deref(),
+                Some("changed cards passed over: stinkyscape-t-dormant-starship (rule-made, R1857001)")
+            );
+            assert_eq!(
+                rotation_seeds(starship.cards.len(), starship.per_seed, CHANGED_DEALS_PER_CARD),
+                0
+            );
+            assert_eq!(
+                Forcing::from_changed(&ids(&["core-090", "no-such-card"]))
+                    .passed_over_line()
+                    .as_deref(),
+                Some("changed cards passed over: no-such-card (unknown to the catalog)")
+            );
+            let many: Vec<String> = (0..CHANGED_IDS_SHOWN + 2)
+                .map(|n| format!("no-such-card-{n:03}"))
+                .collect();
+            let line = Forcing::from_changed(&many).passed_over_line().unwrap();
+            assert!(
+                line.ends_with("no-such-card-039 (unknown to the catalog), … (+2 more)"),
+                "{line}"
+            );
+        }
+
+        /// #6150: a card outside the pool is passed over as such.
+        #[test]
+        fn an_id_outside_the_pool_is_passed_over_as_outside_fuzz_pool() {
+            register_all();
+            let forcing = Forcing::from_changed_in(&ids(&["core-090", "core-041"]), &ids(&["core-090"]));
+            assert_eq!(forcing.cards, ["core-090"]);
+            assert_eq!(
+                forcing.passed_over,
+                [PassedOver {
+                    id: "core-041".to_string(),
+                    reason: PASSED_OVER_OUTSIDE_POOL
+                }]
+            );
+        }
+
+        /// The changed-Duos rotation deals each card `CHANGED_DUOS_DEALS_PER_CARD` times in at most
+        /// `CHANGED_DUOS_MAX_SEEDS` seeds, a smaller wave than the 1v1 one.
         #[test]
         fn the_changed_duos_rotation_is_bounded_and_smaller_than_the_1v1_wave() {
             assert!(rotation_seeds(1, 1, CHANGED_DUOS_DEALS_PER_CARD) > 0);
@@ -8211,8 +8375,6 @@ pub(crate) mod tests {
             const { assert!(CHANGED_DUOS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD) };
         }
 
-        /// #3113: a changed card is in both decks of every seed of its wave, and the summary counts the
-        /// games that dealt each pool card.
         #[test]
         fn a_changed_card_is_dealt_in_every_seed_of_its_wave_and_the_summary_counts_its_deals() {
             let wave = play_wave(1, 3, &Forcing::from_changed(&ids(&["core-090"])));
@@ -8240,8 +8402,8 @@ pub(crate) mod tests {
                 .expect("a run start sets deck marks")
         }
 
-        /// #4161: a Radiant game is a dungeon fight whose forced cards, first in both decks, are marked
-        /// Radiant; pinning none leaves the marks the run start drew.
+        /// A Radiant game is a dungeon fight whose forced cards, first in both decks, are marked
+        /// Radiant; pinning none leaves the drawn marks.
         #[test]
         fn a_radiant_game_pins_its_forced_cards_radiant_in_both_decks() {
             register_all();
@@ -8278,13 +8440,12 @@ pub(crate) mod tests {
             );
         }
 
-        /// How many windows of `CHANGED_RADIANT_DEALS_PER_CARD` seeds the Radiant rotation's test tries
-        /// for one whose plain games never resolve core-090 Radiant by chance.
+        /// How many windows the Radiant rotation's test tries for one where plain games never resolve
+        /// core-090 Radiant by chance.
         const PLAIN_WINDOWS: u32 = 8;
 
-        /// #4161: the Radiant rotation plays the changed card Radiant-resolved, which its plain wave over
-        /// the same seeds does not. The seeds are the first window where core-090 resolves Radiant by
-        /// chance in no plain game, since which games do moves with every card joining a pool (#848).
+        /// The rotation plays the changed card Radiant-resolved, which the plain wave over the same
+        /// seeds does not: the first window where core-090 resolves Radiant in no plain game (#848).
         #[test]
         fn a_radiant_rotation_resolves_the_changed_card_radiant() {
             let forcing = Forcing::from_changed(&ids(&["core-090"]));
@@ -8312,7 +8473,7 @@ pub(crate) mod tests {
             );
         }
 
-        /// #4161: the rotation stays within its caps, which sit at or under the changed wave's.
+        /// The caps sit at or under the changed wave's.
         #[test]
         fn the_radiant_rotation_is_sized_within_its_caps() {
             const {
@@ -8330,8 +8491,8 @@ pub(crate) mod tests {
             }
         }
 
-        /// #4161: a failing Radiant seed's report has a `reproduce:` line with `--radiant`, its marks pin
-        /// the card, and `--cards ... --radiant` replays the identical game.
+        /// A failing Radiant seed's report has a `reproduce:` line with `--radiant`, its marks pin the
+        /// card, and `--cards ... --radiant` replays the identical game.
         #[test]
         fn a_radiant_failure_prints_a_reproduce_line_that_replays_it() {
             register_all();
@@ -8384,8 +8545,8 @@ pub(crate) mod tests {
             assert_eq!(again.radiant, failure.radiant);
         }
 
-        /// #4161: `--radiant` replays one seed, needs `--cards`, excludes the other waves, and changes
-        /// nothing in a run without it.
+        /// `--radiant` replays one seed, needs `--cards`, excludes the other waves, and changes
+        /// nothing without it.
         #[test]
         fn the_radiant_flag_replays_one_seed_and_stays_out_of_the_other_runs() {
             assert!(!plays_changed(&Args {
@@ -8418,7 +8579,6 @@ pub(crate) mod tests {
             assert!(parse(&["--radiant", "--regress", "--cards", "x"]).is_err());
         }
 
-        /// #4161: no deckable changed card forces nothing, so the rotation plays no seed.
         #[test]
         fn the_empty_changed_forcing_plays_no_radiant_games() {
             let forcing = Forcing::from_changed(&ids(&["no-such-card"]));
@@ -8433,7 +8593,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// #3113: only the bare gate plays the changed cards.
         #[test]
         fn the_gate_plays_the_changed_wave_only_when_nothing_else_is_asked() {
             assert!(plays_changed(&args()));
@@ -8456,8 +8615,8 @@ pub(crate) mod tests {
             assert!(!plays_changed(&Args { json: true, ..args() }));
         }
 
-        /// #3113: a change with no card, or a base that cannot be read, plays and prints nothing extra;
-        /// the long id list is cut.
+        /// A change with no card, or an unreadable base, plays and prints nothing extra; the long id
+        /// list is cut.
         #[test]
         fn a_change_with_no_card_plays_nothing_and_a_long_list_is_cut() {
             let nowhere = std::env::temp_dir().join(format!("jackioh-fuzz-changed-{}", std::process::id()));
@@ -8473,155 +8632,158 @@ pub(crate) mod tests {
         }
     }
 
-    /// #3113: the daily run's seeds grow with the pool, so a card's deals do not fall as cards join it.
-    mod fuzz_daily_top_up {
+    /// #3113, R6079000: the daily run's seeds grow with the pool.
+    mod fuzz_daily_size {
         use super::*;
 
-        /// The floor super.yml's `FUZZ_SEEDS` (the seeds the daily 1v1 run plays) never drops under, sized
-        /// for the 633-card pool: `daily_seeds` is what the pool needs, and a test holds the two together.
-        const DAILY_FUZZ_SEEDS: u32 = 10_000;
-
-        /// The deck slots each pool card gets over the daily run's seeds, kept as the pool grows: the
-        /// run's `DAILY_FUZZ_SEEDS` seeds deal two decks of `DECK_SIZE` each from `FUZZ_POOL`, which at
-        /// 633 cards is 790 slots a card, rounded down.
-        const DAILY_DEALS_PER_CARD: u64 = 780;
-
-        /// The most seeds past super.yml's `FUZZ_SEEDS` the daily test plays, about 15 minutes of both
-        /// waves in the test profile on the daily run's four cores. On 2026-11-16 the plain wave played
-        /// about 50 seeds a minute there and the handicapped wave is about a third slower (release: 921 s
-        /// against 697 s), so the 4,000 this was first set to took nearly two hours and the daily-tests
-        /// job's 60-minute timeout cancelled it (#4035). A pool that needs more has outgrown super.yml's
-        /// `FUZZ_SEEDS`, which a person edits (the bot may not change `.github/`).
-        const DAILY_TOP_UP_MAX: u32 = 300;
-
-        /// The seeds that deal each pool card `DAILY_DEALS_PER_CARD` deck slots when the pool holds
-        /// `pool` cards.
-        fn daily_seeds(pool: usize) -> u32 {
-            let slots_a_seed = 2 * u64::try_from(DECK_SIZE).unwrap_or(1);
-            let needed = (DAILY_DEALS_PER_CARD * pool as u64).div_ceil(slots_a_seed);
-            u32::try_from(needed).unwrap_or(u32::MAX)
+        /// scripts/super-limits.toml's whole number `key` under `[table]`.
+        fn limit(table: &str, key: &str) -> u32 {
+            let path = crate::patches::repo_root().join("scripts/super-limits.toml");
+            let text =
+                fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+            let mut inside = false;
+            for line in text.lines() {
+                let line = line.trim();
+                if line.starts_with('[') {
+                    inside = line == format!("[{table}]");
+                } else if inside
+                    && let Some((name, value)) = line.split_once('=')
+                    && name.trim() == key
+                {
+                    return value.trim().parse().unwrap_or_else(|_| {
+                        panic!("{}: [{table}] {key} is no whole number", path.display())
+                    });
+                }
+            }
+            panic!("{}: no `{key}` under [{table}]", path.display());
         }
 
-        /// The seeds `pool` cards need past the `played` seeds super.yml plays: 0 while those are enough.
-        fn extra_daily_seeds(pool: usize, played: u32) -> u32 {
-            daily_seeds(pool).saturating_sub(played)
+        #[test]
+        fn daily_seeds_grow_with_the_pool_from_the_floor() {
+            // The pool the floor was sized for needs no more, and the first card past it does.
+            assert_eq!(daily_seeds(0), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(633), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(641), DAILY_FUZZ_SEEDS_FLOOR);
+            assert_eq!(daily_seeds(642), DAILY_FUZZ_SEEDS_FLOOR + 16);
+            assert_eq!(daily_seeds(1_096), 17_098);
+            assert_eq!(daily_seeds(1_097), 17_114);
+            assert_eq!(daily_seeds(1_279), 19_953);
+            assert!(
+                daily_seeds(2 * 1_279).abs_diff(2 * daily_seeds(1_279)) <= 1,
+                "twice the pool, twice the seeds"
+            );
         }
 
-        /// super.yml's `FUZZ_SEEDS`, the 1v1 daily run's seeds.
-        fn workflow_seeds() -> u32 {
+        #[test]
+        fn the_shards_of_a_plan_play_every_seed_once_and_in_order() {
+            for shards in 1..=9 {
+                let mut next = 1;
+                let mut duos_next = 1;
+                for shard in 1..=shards {
+                    let plan = daily_plan(1_279, shard, shards, u32::MAX).expect("no time limit");
+                    assert_eq!((plan.from, plan.duos_from), (next, duos_next), "{shard}/{shards}");
+                    next += plan.seeds;
+                    duos_next += plan.duos_seeds;
+                }
+                assert!(
+                    (19_953..19_953 + shards).contains(&(next - 1)),
+                    "{shards}: {next}"
+                );
+                assert!(
+                    (DAILY_DUOS_SEEDS..DAILY_DUOS_SEEDS + shards).contains(&(duos_next - 1)),
+                    "{shards}: {duos_next}"
+                );
+            }
+            assert_eq!(
+                daily_plan(1_279, 2, 4, 90).expect("four shards fit").lines(),
+                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
+            );
+            assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
+            for bad in ["", "2", "a/4", "2/"] {
+                assert!(daily_shard(bad).is_err(), "{bad}");
+            }
+            for (shard, shards) in [(0, 4), (5, 4), (1, 0)] {
+                assert!(daily_plan(1_279, shard, shards, 90).is_err(), "{shard}/{shards}");
+            }
+        }
+
+        /// R6079000, #5265: a change that outgrows the daily shards fails its own pull request.
+        #[test]
+        fn r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool() {
+            let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
+            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes) {
+                panic!("{message}");
+            }
+        }
+
+        /// R6079000: fifty more cards grow the size and fail nothing.
+        #[test]
+        fn r6079000_fifty_more_cards_change_the_size_the_tool_reports_and_fail_nothing() {
+            let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
+            let pool = FUZZ_POOL.len();
+            let today = daily_plan(pool, shards, shards, minutes).expect("today's pool fits");
+            let grown = daily_plan(pool + 50, shards, shards, minutes).expect("fifty more cards fit");
+            assert_eq!(daily_seeds(pool + 50) - daily_seeds(pool), 780);
+            assert!(
+                grown.seeds > today.seeds,
+                "each shard plays more: {today:?} {grown:?}"
+            );
+            assert!(
+                grown.from > today.from,
+                "the last shard starts later: {today:?} {grown:?}"
+            );
+            assert_eq!(grown.duos_seeds, today.duos_seeds, "the Duos wave does not grow");
+        }
+
+        /// R6079000: no file states the day's size.
+        #[test]
+        fn r6079000_super_yml_asks_the_tool_for_the_days_seeds_and_states_no_size() {
             let path = crate::patches::repo_root().join(".github/workflows/super.yml");
             let text =
                 fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-            text.lines()
-                .find_map(|line| {
-                    line.trim_start()
-                        .strip_prefix("FUZZ_SEEDS: \"")?
-                        .strip_suffix('"')?
-                        .parse()
-                        .ok()
-                })
-                .expect("super.yml sets FUZZ_SEEDS: \"<seeds>\"")
-        }
-
-        /// The message that names what a person must do when `pool` cards need more than
-        /// `DAILY_TOP_UP_MAX` seeds past the `played` super.yml plays, or None while the top-up covers it.
-        /// The per-pull-request test and the daily one both fail with it (#5265).
-        fn top_up_overrun(pool: usize, played: u32) -> Option<String> {
-            let extra = extra_daily_seeds(pool, played);
-            (extra > DAILY_TOP_UP_MAX).then(|| {
-                format!(
-                    "the pool of {pool} cards needs {extra} seeds past super.yml's {played}, over the {DAILY_TOP_UP_MAX} the daily test plays: a person must widen FUZZ_SEEDS in .github/workflows/super.yml to at least {} (and check its fuzz job's shards and timeout)",
-                    daily_seeds(pool)
-                )
-            })
-        }
-
-        #[test]
-        fn daily_seeds_grow_with_the_pool_and_super_yml_plays_the_baseline() {
+            assert!(!text.contains("FUZZ_SEEDS"), "super.yml states a fuzz size");
             assert!(
-                workflow_seeds() >= DAILY_FUZZ_SEEDS,
-                "super.yml's FUZZ_SEEDS fell under the baseline"
+                text.contains(r#"target/release/jackioh fuzz --daily "$SHARD" --minutes "$MINUTES""#),
+                "super.yml's fuzz job asks `jackioh fuzz --daily` for its seeds"
             );
-            // The pool super.yml's count was sized for needs no top-up, and the first card past it does.
-            assert_eq!(extra_daily_seeds(633, DAILY_FUZZ_SEEDS), 0);
-            assert_eq!(extra_daily_seeds(641, DAILY_FUZZ_SEEDS), 0);
-            assert_eq!(extra_daily_seeds(642, DAILY_FUZZ_SEEDS), 16);
-            assert_eq!(
-                extra_daily_seeds(799, 12_500),
-                0,
-                "a wider FUZZ_SEEDS covers a bigger pool"
-            );
-            let today = daily_seeds(633);
-            assert!(today <= DAILY_FUZZ_SEEDS, "{today}");
-            assert!(
-                daily_seeds(2 * 633).abs_diff(2 * today) <= 1,
-                "twice the pool, twice the seeds"
-            );
-            assert!(daily_seeds(0) == 0 && daily_seeds(1) >= 1);
         }
 
-        /// #5265: free arithmetic, so a card change that outgrows the daily run's seeds fails its own
-        /// pull request.
+        /// R6079000: passing the time limit asks for a shard.
         #[test]
-        fn the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds() {
-            if let Some(message) = top_up_overrun(FUZZ_POOL.len(), workflow_seeds()) {
-                panic!("{message}");
-            }
-        }
-
-        #[test]
-        fn the_top_up_overrun_starts_one_card_past_what_16_800_seeds_cover() {
-            assert_eq!(daily_seeds(1_096), 17_098);
-            assert_eq!(extra_daily_seeds(1_096, 16_800), 298);
-            assert_eq!(top_up_overrun(1_096, 16_800), None);
-            assert_eq!(daily_seeds(1_097), 17_114);
-            assert_eq!(extra_daily_seeds(1_097, 16_800), 314);
-            let message = top_up_overrun(1_097, 16_800).expect("1,097 cards outgrow 16,800 seeds");
-            for part in ["1097 cards", "314 seeds", "super.yml's 16800", "at least 17114"] {
+        fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
+            // 4,989 seeds at 760 ms, 500 Duos seeds at 930 ms and the setup: 73 minutes.
+            assert_eq!(daily_shard_minutes(19_953, 4), 73);
+            assert!(daily_plan(1_279, 1, 4, 73).is_ok());
+            let message = daily_plan(1_279, 1, 4, 72).expect_err("72 minutes are one short");
+            for part in [
+                "1279 cards",
+                "19953 seeds",
+                "one of 4 shards",
+                "4989 of them",
+                "500 Duos seeds",
+                "about 73 minutes of its job's 72",
+                "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
+            ] {
                 assert!(message.contains(part), "{part}: {message}");
             }
-        }
-
-        /// The seeds past super.yml's, in both waves: a card the pool gained since is dealt as often as
-        /// before it.
-        #[test]
-        #[ignore = "daily: the seeds the pool needs past super.yml's FUZZ_SEEDS, in both waves; the per-pull-request test the_pool_needs_no_more_than_the_daily_top_up_past_super_yml_s_seeds holds the rule that the top-up stays within DAILY_TOP_UP_MAX"]
-        fn the_days_extra_seeds_keep_every_pool_card_s_deals_as_the_pool_grows() {
-            let played = workflow_seeds();
-            if let Some(message) = top_up_overrun(FUZZ_POOL.len(), played) {
-                panic!("{message}");
-            }
-            let extra = extra_daily_seeds(FUZZ_POOL.len(), played);
-            if extra == 0 {
-                return;
-            }
-            let from = played + 1;
-            for wave in [
-                play_wave(from, extra, &Forcing::default()),
-                play_handicap_wave(from, extra, &Forcing::default()),
-            ] {
-                println!("{}", wave.summary());
-                assert!(
-                    wave.failures.is_empty(),
-                    "{}",
-                    report(&wave.failures, extra, wave.elapsed_ms)
-                );
-            }
+            let message = daily_plan(1_279, 1, 4, 2).expect_err("two minutes fit no count");
+            assert!(
+                message.contains("no count up to 64 fits: raise its `minutes` too"),
+                "{message}"
+            );
         }
     }
 
     mod fuzz_coverage {
         use super::*;
 
-        /// A fixture Unit no mana pays for, dealt into both decks of seed 1's game.
+        /// A fixture Unit no mana pays for, dealt into both decks of seed 1.
         const UNCASTABLE_FIXTURE: &str = "fuzz-uncastable";
-        /// Ten times the catalog's dearest card, Core #100 Ceaseless Void's 100.
+        /// Ten times the catalog's dearest card (Core #100 Ceaseless Void, 100).
         const UNCASTABLE_COST: i32 = 1_000;
         /// The seeds the thread-count test plays on each pool.
         const THREAD_TEST_SEEDS: u32 = 4;
 
-        /// #2426: a card dealt into the game that no mana can pay for is in the never-played list,
-        /// and a card the game did play is not.
         #[test]
         fn an_uncastable_dealt_card_is_never_played_and_a_card_its_game_played_is_not() {
             register_all();
@@ -8657,7 +8819,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// #2426: the report is the same whatever the thread count, over the same seeds.
         #[test]
         #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
         fn the_coverage_is_the_same_on_one_thread_and_on_four() {
@@ -8690,8 +8851,7 @@ pub(crate) mod tests {
             );
         }
 
-        /// #2426: the line and the object count the dealt cards no game played, sorted by id, and the
-        /// line names only the first `COVERAGE_SHOWN` of them.
+        /// The line names only the first `COVERAGE_SHOWN`.
         #[test]
         fn the_summary_line_and_the_json_count_the_dealt_cards_never_played_sorted_by_id() {
             let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<IndexSet<String>>();
@@ -8742,9 +8902,8 @@ pub(crate) mod tests {
             );
         }
 
-        /// #3113: a card counts once for each game that dealt it, whichever deck or both held it, and the
-        /// line names the pool's fewest and most dealt, an undealt card counting 0 and a tie going to the
-        /// smaller id.
+        /// A card counts once per game that dealt it, whichever deck held it; the line names the pool's
+        /// fewest and most dealt, an undealt card counting 0 and a tie going to the smaller id.
         #[test]
         fn the_deals_line_counts_the_games_that_dealt_each_pool_card() {
             let deck = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<String>>();
@@ -8785,8 +8944,7 @@ pub(crate) mod tests {
             );
         }
 
-        /// I18 (#4111): the summary counts the attacks the monitor held to their forecast, summed over
-        /// the wave's games.
+        /// I18: summed over the wave.
         #[test]
         fn the_summary_counts_the_attacks_held_to_their_forecast() {
             assert_eq!(
@@ -8803,8 +8961,7 @@ pub(crate) mod tests {
             );
         }
 
-        /// I18 (#4111): a wave's games hold their plain attacks to the forecast, and the summary and
-        /// `--json` say how many they judged, so a filter that judges nothing shows.
+        /// I18: plain attacks are held to the forecast; the summary and `--json` say how many were judged.
         #[test]
         fn a_wave_holds_its_attacks_to_their_forecast() {
             let wave = play_wave(1, 1, &Forcing::default());

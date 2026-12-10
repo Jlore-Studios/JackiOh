@@ -25,15 +25,15 @@ import {
 } from "../../../test/signaturePass.ts";
 import { frac } from "../../build.ts";
 import { FX_CENTER, FX_INTENSITY_SCALE, SIGNATURE_SPELL_MAX_TRAUMA } from "../../constants.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { narcorDustFixture, redNarcorHumFixture } from "./narcor.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const NARCOR = "stinkyscape-t-narcor";
 const RED = "stinkyscape-t-red-narcor";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const played = (player: PlayerId, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId: "narcor", defId, costPaid: 0 });
 const resolved = (player: PlayerId, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId: "narcor", defId, permanent: false, costPaid: 0 });

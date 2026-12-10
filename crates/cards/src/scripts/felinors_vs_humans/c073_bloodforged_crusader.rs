@@ -1,24 +1,16 @@
-//! FvH #73 Bloodforged Crusader (SPEC §8.14 row 73): (1) Unit, Human, Quickdraw, Mythic, 3/2 → 6/4.
-//! Built by S08 (#5258).
-//!   Base:    "Cry: Exile every non-Human Unit on your board and in your hand, deck and graveyard. For the
-//!            rest of the game, your Humans have +{stats}/+{stats}. Shuffle {humans} random Human Units
-//!            into your deck." — stats 2, humans 5
-//!   Radiant: the same with +{stats}/+{stats} 4 and {humans} random Radiant Human Units.
-//!
-//! Quickdraw is the tag (R225, R640). The Cry, in the text's order: one `exile` per non-Human Unit (the
-//! type it has now, tags now with granted ones, R923) on its controller's field and in their hand, deck
-//! and graveyard, read as the Cry runs (S #163 Swear Loyalities' loop; a Dormant card is not reached,
-//! R1839000); then `give_units_stats` with tags Human, a never-expiring player modifier on its
-//! controller's Human Units on the field, itself and later arrivals included, which outlasts the
-//! Crusader (R5237007); then `shuffle_random_from_catalog` of `humans` non-token Human Units of the
-//! sets that ship (R5235000), no repeat until the pool runs out (R3563000), Radiant on the Radiant
-//! face, turned away at the deck cap (R80).
+//! FvH #73 Bloodforged Crusader (SPEC §8.14 row 73; R225, R640, R923, R1839000, R5237007, R5235000, R3563000, R80).
+//! Quickdraw is the tag (R225, R640). The Cry, in the text's order: one `exile` per non-Human Unit (type
+//! and tags as now, granted included, R923) on its controller's field and in hand, deck and graveyard,
+//! read as the Cry runs (S #163's loop; a Dormant card is not reached, R1839000); then `give_units_stats`
+//! with tags Human, a never-expiring player modifier on its Human Units on the field, itself and later
+//! arrivals included, which outlasts the Crusader (R5237007); then `shuffle_random_from_catalog` of
+//! `humans` non-token Human Units of the sets that ship (R5235000), no repeat until the pool runs out
+//! (R3563000), turned away at the deck cap (R80).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-073";
 
-/// "Your hand, deck and graveyard", after the board.
 const PILES: [OffFieldZone; 3] = [OffFieldZone::Hand, OffFieldZone::Library, OffFieldZone::Graveyard];
 
 fn non_human_unit(state: &GameState, card: &CardInstance) -> bool {
@@ -82,21 +74,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
     const SPELL: &str = "stand-in (0) Spell";
-    const KILL: &str = "core-016"; // Hit Job: the removal
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const KILL: &str = "core-016";
 
-    /// The Crusader in p1's hand, a non-Human Unit in each of p1's places and a Human on p1's field
-    /// (lane 2) and in p1's hand and deck; p2 holds a non-Human Unit and a Human on the field.
     fn crusade_game(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -110,7 +94,6 @@ mod tests {
         }))
     }
 
-    /// p1's non-Human Units, wherever they are.
     fn others_of_p1(s: &Scenario) -> Vec<String> {
         let mut out = vec![s.unit_at(P1, 1).id];
         for pile in ["hand", "library", "graveyard"] {
@@ -127,6 +110,59 @@ mod tests {
     fn is_human_unit(s: &Scenario, card: &CardInstance) -> bool {
         crate::card_def(&card.def_id).type_ == CardType::Unit
             && tags_of(s.state(), card).contains(&Tag::Human)
+    }
+
+    /// R923: a non-Human granted the Human tag, on the field and in the hand, is no exile, and the one on
+    /// the field has the +`stats`/+`stats`.
+    fn a_granted_human_tag_counts(radiant: bool, stats: i32) {
+        let mut s = crusade_game(radiant);
+        let on_field = s.unit_at(P1, 1).id;
+        let in_hand = must(
+            s.hand(P1).into_iter().find(|card| card.def_id == OTHER),
+            "the hand's 3/3",
+        )
+        .id;
+        for id in [&on_field, &in_hand] {
+            s.card_mut(id).granted_tags = Some(vec![Tag::Human]);
+        }
+        let before = s.stats(on_field.as_str());
+        s.play(ID, json!({}));
+        s.expect_in_zone(on_field.as_str(), "field");
+        s.expect_in_zone(in_hand.as_str(), "hand");
+        let after = s.stats(on_field.as_str());
+        assert_eq!(
+            (after.attack, after.max_health),
+            (before.attack + stats, before.max_health + stats)
+        );
+    }
+
+    #[test]
+    fn r923_a_granted_human_tag_counts() {
+        a_granted_human_tag_counts(false, 2);
+        a_granted_human_tag_counts(true, 4);
+    }
+
+    #[test]
+    fn r3563000_no_shuffled_human_repeats_while_the_pool_lasts() {
+        for radiant in [false, true] {
+            let mut s = crusade_game(radiant);
+            let held = s
+                .pile(P1, "library")
+                .into_iter()
+                .map(|card| card.id)
+                .collect::<Vec<_>>();
+            s.play(ID, json!({}));
+            let mut fresh: Vec<String> = s
+                .pile(P1, "library")
+                .into_iter()
+                .filter(|card| !held.contains(&card.id))
+                .map(|card| card.def_id)
+                .collect();
+            assert_eq!(fresh.len(), 5, "radiant {radiant}");
+            fresh.sort();
+            fresh.dedup();
+            assert_eq!(fresh.len(), 5, "radiant {radiant}: five different Humans");
+        }
     }
 
     mod base {

@@ -11,25 +11,26 @@ One JSON file per record, named `seed-<seed>-<catalogVersion>.json` (one file ea
 
 | Field | Holds |
 | --- | --- |
-| `seed` | Names the game's and the policy's streams (`jackioh-fuzz-<seed>`); 1 or more. |
+| `seed` | Names the game's and the policy's streams (`jackioh-fuzz-<seed>`, or `jackioh-fuzz-handicap-<seed>` for a `handicapped` record); 1 or more. |
 | `catalogVersion` | What `cargo jackioh catalog-version` printed on the day it failed; a version in `crates/cards/patches/patches.json`. |
-| `decks` | p1's deck then p2's, as the report's `seed N p1 deck:` / `p2 deck:` lines print them. An ordinary record holds `DECK_SIZE` (25) distinct ids each; one found before #1705 may hold 20 each (R1705003). A `run` record holds each deck independently between `RUN_START_DECK_MIN` and `RUN_START_DECK_MAX`. |
+| `decks` | p1's deck then p2's, as the report's `seed N p1 deck:` / `p2 deck:` lines print them. An ordinary record holds `DECK_SIZE` (25) distinct ids each; one found before #1705 may hold 20 each (R1705003). A `run` record holds each deck independently between `RUN_START_DECK_MIN` and `RUN_START_DECK_MAX`. Any other `handicapped` record holds its handicap's `deckSize` ids for the handicapped seat and `DECK_SIZE` for the other (R184). |
 | `start` | Optional: `plain`, `dealt`, `last-boards`, `glitch-boards` or `run`. Omitted means `plain`, preserving every legacy record. |
 | `dealt` | Required only for `dealt`: `["p1"]`, `["p2"]` or `["p1", "p2"]` (R433). |
 | `lastBoards` | Required only for `last-boards`: p1's literal entries then p2's, each entry `{ "defId", "radiant" }` (R417, R564). |
 | `glitchBoards` | Required only for `glitch-boards`: the two literal boards in the same shape (R678). |
-| `handicaps` | Required only for `run`: an explicit dungeon-fight handicap for each seat (R180, R2922000, R2922001). |
+| `handicaps` | Required for `run`: an explicit dungeon-fight handicap for each seat (R180, R2922000, R2922001). Required for a `handicapped` record of any other start too: the one handicapped seat's, the other seat left out (R180, R183). |
 | `deckMarks` | Required only for `run`: an explicit per-seat list of `{ "index", "radiant", "upgrades" }` (R2702000); use an empty list when a seat has no marks. |
 | `endings` | Optional boolean: whether the seed took the endings channel. Omitted means `false`, preserving every legacy record. |
+| `handicapped` | Optional boolean: whether the failure came from the handicapped wave (`--handicap`, issue #5344). Such a record replays on that wave's streams with its literal `handicaps`, never the live `AI_DIFFICULTY`. Omitted means `false`, the gate's. |
 | `found` | Which run failed, how, and the issue that fixed or filed it. |
 | `retired` | Optional: which ids left the catalog, and in which patch. |
 
-Only the fields belonging to `start` may be present. The report prints them as JSON lines ready to copy beside the decks. It prints no
+Only the fields belonging to `start` may be present, and `handicaps` on a `handicapped` record. The report prints them as JSON lines ready to copy beside the decks. It prints no
 log: the seed, decks, literal setup inputs and endings choice rebuild the game (§9.3).
 
 ## Adding a record
 
-In the same change that fixes or files a failure, copy the report's JSON `start`, applicable start-input and `endings` lines, its
+In the same change that fixes or files a failure, copy the report's JSON `start`, applicable start-input, `handicapped` and `endings` lines, its
 `seed N p1 deck:` and `p2 deck:` lines, and the output of `cargo jackioh catalog-version` into `seed-<n>-<version>.json`. Run
 `cargo jackioh fuzz --regress`: a record must pass once its bug is fixed. A record of a bug that is only filed stays out until the fix,
 which adds it.
@@ -57,5 +58,6 @@ tests, so a pull request does not replay the corpus; the daily run does.
 
 ## Scope
 
-The unhandicapped gate's 1v1 games only, with their pinned plain, dealt, board or dungeon-fight start. The handicap-prefixed wave and
-Duos deal other decks (`handicap_decks_for_seed`, `duos_fuzz.rs`) and have no corpus.
+The gate's 1v1 games, with their pinned plain, dealt, board or dungeon-fight start, and since issue #5344 the handicapped wave's, whose
+records say `"handicapped": true` and pin the decks `handicap_decks_for_seed` dealt and the seat's handicap. Duos deals other games
+(`duos_fuzz.rs`) and has no corpus.

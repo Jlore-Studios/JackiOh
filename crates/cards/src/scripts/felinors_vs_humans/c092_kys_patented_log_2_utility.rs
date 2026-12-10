@@ -1,15 +1,9 @@
-//! SPEC §8.14 FvH #92 KY's Patented Log 2 Utility ((2) Field Spell, KY, Mythic), a card of the Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Aura: Every card's Attack, Health and Cost count as the number of digits they have in binary."
-//!   Radiant: "Aura: Your cards' Costs and your opponent's cards' Attack and Health count as the number of
-//!            digits they have in binary."
-//!
+//! SPEC §8.14 FvH #92 KY's Patented Log 2 Utility (R5235000).
 //! The engine's flag, nothing to run (FV3 E2): `StaticFlags.log2_utility`, `All` on the base face and
-//! `Helpful` on the Radiant. While it acts on the field a card's Attack and maximum Health and its own
-//! cost (never an X) count as `log2_utility(n)`, ⌊log₂n⌋ + 1, n ≤ 0 unchanged (R5237011); the Radiant
-//! face only its controller's costs and the enemy's Attack and Health (R5237012). Two do not stack, and
-//! damage stays on a Unit, so one whose Health falls to 0 under it dies at the state check (R59, FV2
-//! #92). Declares no numbers: the base 2 is the engine's.
+//! `Helpful` on the Radiant. While on the field a card's Attack, maximum Health and own cost (never an X)
+//! count as `log2_utility(n)`, ⌊log₂n⌋ + 1, n ≤ 0 unchanged (R5237011); Radiant only its controller's costs
+//! and the enemy's Attack and Health (R5237012). Damage stays on a Unit, so one whose Health falls to 0
+//! under it dies at the state check (R59).
 
 use jackioh_engine::prelude::*;
 
@@ -33,21 +27,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #92 KY's Patented Log 2 Utility — SPEC §8.14 row 92 (R5237011, R5237012, R59).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     /// A (4) 5/8 to hold: (3) and 3/4 in binary digits.
     const BIG: &str = "stand-in (4) 5/8";
-    /// The same stats on the field.
     const BIG_ON_FIELD: &str = "stand-in (1) 5/8";
 
-    /// The price of `player`'s first BIG in hand now.
     fn big_price(s: &Scenario, player: PlayerId) -> i32 {
         let held = must(
             s.hand(player).into_iter().find(|card| card.def_id == BIG),
@@ -125,6 +113,21 @@ mod tests {
             s.expect_stats(theirs.as_str(), json!({ "attack": 3, "health": 4, "maxHealth": 4 }));
             s.expect_stats(mine.as_str(), json!({ "attack": 5, "health": 8, "maxHealth": 8 }));
             assert_eq!((big_price(&s, P1), big_price(&s, P2)), (3, 4));
+        }
+
+        #[test]
+        fn r5237012_two_do_not_stack() {
+            let mut s = weapon_board(
+                "fvh092-two-helpful",
+                json!({ "hand": [{ "def": ID, "radiant": true }, { "def": ID, "radiant": true }, BIG] }),
+                json!({ "hand": [BIG], "field": [BIG_ON_FIELD] }),
+            );
+            let theirs = s.unit_at(P2, 1).id;
+            s.play(ID, json!({}));
+            s.play(ID, json!({}));
+            // 5/8 count as 3/4 once, never as f(f(n)) = 2/3; the (4) as (3), never (2).
+            s.expect_stats(theirs.as_str(), json!({ "attack": 3, "maxHealth": 4 }));
+            assert_eq!(big_price(&s, P1), 3);
         }
     }
 }

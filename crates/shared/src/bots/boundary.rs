@@ -2,9 +2,9 @@
 //! `crates/shared/README.md`). `jackioh-wasm-core`'s `bots(call)` parses a [`BotCall`], runs [`apply`] and
 //! writes the [`BotAnswer`]; it decides nothing. A bot at a seat is the match host's machine's
 //! (`host::boundary`); these are the decisions around it, over plain records the host read from its store
-//! ([`BotFacts`], [`TicketFacts`], [`GameFacts`]): the pool's size, who grinds, a new bot, its decks and
-//! trio, the empty-queue pairing, a series pick and the cosmetics it wears. The decision a bot's move is
-//! (`bots::decide`) is a call of its own, `jackioh-wasm-core`'s `bot_decide`, since it may be given a clock.
+//! ([`BotFacts`], [`TicketFacts`], [`GameFacts`]). The decision a bot's move is (`bots::decide`) is a call
+//! of its own, `jackioh-wasm-core`'s `bot_decide`, since it may be given a clock. Cited rows: grinding
+//! (R1555000), strength (R750000), the series pick (R331).
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,6 @@ use crate::cosmetics::registry;
 use crate::deck::FrozenTrio;
 use crate::series::{SeriesRefusal, SeriesRow, SeriesSeat};
 
-/// A waiting ticket as a plain record (what the fallback reads of it).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -39,7 +38,6 @@ use crate::series::{SeriesRefusal, SeriesRow, SeriesSeat};
 #[serde(rename_all = "camelCase")]
 pub struct TicketFacts {
     pub id: String,
-    /// Its player's rating on the ladder of its mode.
     pub rating: f64,
     pub mode: BotMode,
     /// Epoch ms it was queued.
@@ -62,7 +60,6 @@ impl TicketRecord for TicketFacts {
     }
 }
 
-/// A finished rated game as a plain record (what the bots' kickoff reads of it).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -71,7 +68,6 @@ impl TicketRecord for TicketFacts {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct GameFacts {
-    /// Whether both sides were bots.
     pub between_bots: bool,
     /// Epoch ms it ended.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -87,7 +83,6 @@ impl RatedGameRecord for GameFacts {
     }
 }
 
-/// One call of the ladder bots' decisions.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -96,21 +91,19 @@ impl RatedGameRecord for GameFacts {
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum BotCall {
-    /// R1454: the pool's size for `weekly` people who finished a live game in the window.
     PoolTarget {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         weekly: i64,
     },
     /// R1454: what brings the pool's active bots to `target`.
     PlanPool { bots: Vec<BotFacts>, target: u32 },
-    /// R1555000: the bots that grind, given the people's ratings on `ladder`.
     PlanGrind {
         bots: Vec<BotFacts>,
         people: Vec<f64>,
         ladder: BotLadder,
     },
     /// R1454: a new bot drawn from `seed`. Its username is the host's to give (the answer's name is
-    /// always none): the account filter is the host's.
+    /// always none).
     NewBot {
         seed: String,
         profile_id: String,
@@ -119,20 +112,17 @@ pub enum BotCall {
     },
     /// R750000: how far the strength at index `strength` leans its decks on winning cards.
     BotTargetStrength { strength: u32 },
-    /// R1454: legal Best-of-1 decks for a bot, from human decklists first.
     DrawDecks {
         seed: String,
         #[cfg_attr(feature = "ts", ts(type = "unknown"))]
         lists: Vec<ListTotal>,
         catalog: Box<CatalogSnapshot>,
         strength: f64,
-        /// R3049002: the win-rate table the random decks lean on, as the server hands its snapshot of
-        /// its cached card stats; omitted, they lean on nothing.
+        /// R3049002: the win-rate table the random decks lean on; omitted, they lean on nothing.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         win_rates: Option<WinRateTable>,
     },
-    /// R641000: a Conquest trio for a bot, from its Best-of-1 decks first.
     DrawTrio {
         seed: String,
         own: Vec<BotDeck>,
@@ -145,8 +135,7 @@ pub enum BotCall {
     },
     /// R1453: the ticket's fallback time under the host's secret `key`.
     FallbackSeconds { key: String, ticket_id: String },
-    /// R1453, R641000: whether the ticket may pair with a bot at `now`. `hidden`: the bots pass for
-    /// people (`BotSeat.hidden`); if not, every ticket is due.
+    /// R1453, R641000: whether the ticket may pair with a bot at `now`; `hidden` off: always.
     FallbackDue {
         key: String,
         ticket: TicketFacts,
@@ -154,12 +143,10 @@ pub enum BotCall {
         now: i64,
         hidden: bool,
     },
-    /// The hour of the day (UTC) a bot's schedule is read at.
     HourOf {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R1453: the bot the ticket pairs with.
     ChooseBot {
         ticket: TicketFacts,
         bots: Vec<BotFacts>,
@@ -168,7 +155,6 @@ pub enum BotCall {
         hour: i32,
         catalog_version: String,
     },
-    /// R1555000: the two bots a match between two bots seats; `recent` is each bot's recent opponents.
     ChooseBotPair {
         bots: Vec<BotFacts>,
         recent: Vec<(String, Vec<String>)>,
@@ -178,45 +164,37 @@ pub enum BotCall {
     },
     /// R1555000: the matches two or more bots are in, from each bot's match id.
     BotMatches { in_match: Vec<Option<String>> },
-    /// R1555000: whether the gap since the last game between two bots has passed.
     BotMatchGapPassed {
         games: Vec<GameFacts>,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R641000: when the bot in `seat` makes its pick.
     PickDueAt {
         series: Box<SeriesRow>,
         seat: SeriesSeat,
     },
-    /// R641000: whether the bot in `seat` picks at `now`.
     PickIsDue {
         series: Box<SeriesRow>,
         seat: SeriesSeat,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R641000: the deck the bot in `seat` picks for the next game, by the registered catalog.
     PickSlot {
         series: Box<SeriesRow>,
         seat: SeriesSeat,
     },
-    /// R641000: the bot's pick as a series transition (R331).
     BotPick {
         series: Box<SeriesRow>,
         seat: SeriesSeat,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R1834005: the non-starter cosmetics a bot may own as of `now`, from how many people own each and
-    /// when it was first granted to one, judged against the shipped registry.
     EligibleCosmetics {
         owners: Vec<CosmeticOwners>,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R1834005: what `bot` draws of its cosmetics at a refresh at `now` from the pool's `seed`, over the
-    /// `eligible` holdings, by the compiled-in fits (`BOT_COSMETIC_FITS`) and the shipped registry; none when
+    /// R1834005: what `bot` draws of its cosmetics at a refresh at `now` from the pool's `seed`; none when
     /// nothing is due.
     RedrawCosmetics {
         seed: String,
@@ -226,15 +204,13 @@ pub enum BotCall {
         now: i64,
     },
     /// R645, R5269000: the practice AI's persona for `seat`, choosing within `hand` (R1344), dealt on
-    /// `seed`'s own stream; Silent for a lesson. The page holds what it answers and hands it back on
-    /// each of the three calls below.
+    /// `seed`'s own stream; Silent for a lesson.
     DealPersona {
         seed: String,
         seat: PlayerId,
         hand: Vec<EmoteId>,
         lesson: bool,
     },
-    /// R645: what `persona` sends across one view step, `prev` to `view` (`EmotePersona::on_events`).
     PersonaEvents {
         persona: Box<PersonaStream>,
         fresh: Vec<GameEvent>,
@@ -243,15 +219,12 @@ pub enum BotCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R645: the reply `persona` may send to the player's `emote` (`EmotePersona::on_player_emote`).
     PersonaPlayerEmote {
         persona: Box<PersonaStream>,
         emote: EmoteId,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// R645: what `persona` sends once the player's turn has run `AI_EMOTE.long_turn_ms`
-    /// (`EmotePersona::on_player_turn_long`).
     PersonaTurnLong {
         persona: Box<PersonaStream>,
         view: Box<PlayerView>,
@@ -260,7 +233,6 @@ pub enum BotCall {
     },
 }
 
-/// What a [`BotCall`] answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -300,11 +272,9 @@ pub enum BotAnswer {
     Hour {
         hour: i32,
     },
-    /// The id of the bot chosen, or none.
     Chosen {
         bot: Option<String>,
     },
-    /// The ids of the pair chosen, or none.
     Pair {
         pair: Option<(String, String)>,
     },
@@ -318,20 +288,15 @@ pub enum BotAnswer {
     Slot {
         slot: Option<u32>,
     },
-    /// The series row to write back.
     Row {
         row: Box<SeriesRow>,
     },
-    /// R331: the pick the series refuses, as data.
     Refused {
         refused: SeriesRefusal,
     },
-    /// The holdings a bot may own, sorted: a cosmetic id, and the card for a per-card one.
     Holdings {
         holdings: Vec<Holding>,
     },
-    /// What a refresh changes of a bot's cosmetics (and of its decks and trio, when a deck was given its
-    /// slots), or none when nothing is due.
     Dressed {
         draw: Option<Box<BotDraw>>,
     },

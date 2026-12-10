@@ -23,6 +23,7 @@ import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { blobDrumFixture, dataPacketFixture, primeConductFixture } from "./in33dh3.ts";
 import { landMsAfter } from "./signature.ts";
+import { played } from "../../../test/fxPlan.ts";
 
 const IN33DH3 = "stinkyscape-147";
 const PRIME = "stinkyscape-147-1";
@@ -36,7 +37,6 @@ const HOLOGRAM = paletteLook("Tech/hologram")?.colors;
 type Planned = { cues: FxCue[]; row: string | undefined };
 
 const beats = (cues: readonly FxCue[]): string[] => cues.map((cue) => `${cue.kind}@${String(cue.delayMs)}`);
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: true, costPaid: 1 });
 const unitLanding = (player: PlayerId, instanceId: string, defId: string): Extract<GameEvent, { type: "summoned" }> => ({ type: "summoned", player, instanceId, defId, row: "units", lane: 3 });
 const fieldLanding = (player: PlayerId, instanceId: string, defId: string, lane = 1): Extract<GameEvent, { type: "summoned" }> => ({ type: "summoned", player, instanceId, defId, row: "backrow", lane });

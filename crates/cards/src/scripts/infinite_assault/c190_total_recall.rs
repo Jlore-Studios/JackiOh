@@ -1,8 +1,4 @@
-//! SPEC §8.13 IA #190 Total Recall ((4) Unit, Legendary, 6/8 → 12/16), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Add copies of the last five cards your opponent played to your hand."
-//!   Radiant: "Cry: Add copies of the last five cards your opponent played to your hand. They cost ({discount}) less."
-//!
-//! Built by C8 (#4592). R4592000, R4592002.
+//! SPEC §8.13 IA #190 Total Recall (R4577000, R4592000, R4592002).
 
 use jackioh_engine::effects::{AddPlayCopiesArgs, add_play_copies};
 use jackioh_engine::prelude::*;
@@ -36,16 +32,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #190 Total Recall — SPEC §8.13 row 190.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
     const SPELL: &str = "core-016";
 
     fn board(radiant: bool) -> Scenario {
@@ -69,6 +60,9 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 8 }));
             let hand = s.hand(P1);
             assert_eq!(hand.iter().filter(|c| c.def_id == SPELL).count(), 2);
+            for copy in hand.iter().filter(|c| c.def_id == SPELL) {
+                assert_eq!(copy.cost_mod, 0, "the discount is the Radiant face's alone");
+            }
         }
     }
 

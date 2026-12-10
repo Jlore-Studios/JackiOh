@@ -1,10 +1,6 @@
-// Play room links (SPEC §9.5, R767), co-op room links (R2094000) and private lobby links (R3730006).
-// Every one opens the lobby screen, `/lobby/:code`, which shows a lobby or the classic room under the
-// code; the server validates the mode (R264, CLAUDE.md rule 7).
-// At boot, valid `room` and `mode` leave the URL for per-tab storage (R632), as a lobby path's code does,
-// so the link survives the sign-in and the invite page; `useKeptLinkOpensLobby` opens its lobby once the
-// account is active.
-// Sign-in keeps only code and mode (B35); unavailable storage means no link.
+// Room (§9.5, R767), co-op (R2094000) and lobby (R3730006) links, all opening `/lobby/:code`; the server
+// validates the mode (R264, rule 7). At boot the link moves to per-tab storage (R632) to survive sign-in
+// and the invite page. Sign-in keeps only code and mode (B35); no storage means no link.
 
 import { useEffect } from "react";
 import { canonicalCode } from "@jackioh/shared";
@@ -30,7 +26,7 @@ export function roomLinkPath(code: string, mode: QueueMode): string {
   return `${paths.play}?${query.toString()}`;
 }
 
-/** R3730006: a private lobby's link, the one Copy link shares. */
+/** R3730006 */
 export function lobbyLinkPath(code: string): string {
   return paths.lobby(code);
 }
@@ -39,7 +35,7 @@ export function lobbyLinkUrl(code: string): string {
   return `${window.location.origin}${lobbyLinkPath(code)}`;
 }
 
-/** R3730006: the code a lobby path names, canonical, or null for none. */
+/** R3730006: canonical, or null. */
 function lobbyCodeOfPath(pathname: string): string | null {
   const raw = lobbyCodeOf(stripTrailingSlashes(pathname) || "/");
   return raw === null ? null : canonicalCode(raw, ROOM_CODE_FORMAT);
@@ -56,11 +52,7 @@ export function roomLinkOf(search: string): RoomLink | null {
   return { code, mode: isQueueMode(mode) ? mode : null };
 }
 
-/**
- * Before routing, adopt a `/play` link and remove its room parameters without touching others; a lobby
- * path's code is kept the same way, signed in or not, so it waits through the sign-in and the invite
- * page (R3730006).
- */
+/** Before routing: keep a `/play` link and drop only its room parameters; a lobby path's code too (R3730006). */
 export function adoptRoomLink(): boolean {
   if (typeof window === "undefined") return false;
   const lobby = lobbyCodeOfPath(currentPath());
@@ -85,7 +77,7 @@ export function adoptRoomLink(): boolean {
   return true;
 }
 
-/** Read URL then untrusted tab storage without consuming either, so StrictMode gets the same result. */
+/** Consumes neither, so StrictMode gets the same result. */
 export function readRoomLink(): RoomLink | null {
   adoptRoomLink();
   try {
@@ -108,13 +100,13 @@ export function forgetRoomLink(): void {
 
 export const COOP_LINK_STORAGE_KEY = "jackioh.together.coopLink";
 
-/** R2094000: the co-op room link, R767's twin for a co-op room: `/together?coop=<CODE>`. */
+/** R2094000: R767's twin, `/together?coop=<CODE>`. */
 export function coopLinkPath(code: string): string {
   const query = new URLSearchParams({ [COOP_PARAM]: code });
   return `${paths.together}?${query.toString()}`;
 }
 
-/** R2094000: R191-style: an invalid co-op code yields no link. */
+/** R2094000, R191 */
 export function coopLinkOf(search: string): string | null {
   const params = new URLSearchParams(search);
   const raw = params.get(COOP_PARAM);
@@ -160,12 +152,7 @@ export function forgetCoopLink(): void {
   removeStored(COOP_LINK_STORAGE_KEY, sessionStorageOrNull());
 }
 
-/**
- * R767, R2094000, R3730006: a room, co-op or lobby link kept in this tab opens its lobby once, and only
- * when the account reading it is active. A signed-out, expired or pending one keeps it: the gate sends
- * that one to sign in or to the invite page, and the link waits for the first screen it reaches active.
- * Called by the gate of every gated screen and by the main menu, where a sign-in lands.
- */
+/** R767, R2094000, R3730006: opens a kept link once, only for an active account; otherwise it waits. */
 export function useKeptLinkOpensLobby(account: Account): void {
   const active = account.kind === "ready" && account.me.profile.status === "active";
   useEffect(() => {
@@ -178,26 +165,18 @@ export function useKeptLinkOpensLobby(account: Account): void {
   }, [active]);
 }
 
-/**
- * A link candidate without the sentence's trailing punctuation (`.`, `,`, `)`, …). A character
- * scan, not `/[.,;:!?)\]]+$/`: a message is another player's text, and the class-plus-anchor scans
- * super-linearly on a long punctuation run (#4009).
- */
+/** Not `/[.,;:!?)\]]+$/`: another player's text could make it scan super-linearly (#4009). */
 export function stripTrailingPunct(candidate: string): string {
   let end = candidate.length;
   while (end > 0 && ".,;:!?)]".includes(candidate.charAt(end - 1))) end--;
   return candidate.slice(0, end);
 }
 
-/**
- * R2094000, R3730006: the first room link of this site (`/play?room=…`, `/together?coop=…` or
- * `/lobby/CODE`) a message holds, as the path of the lobby it opens, built as a path, never markup.
- */
+/** R2094000, R3730006: a message's first room link as a lobby path, never markup. */
 export function findRoomLinkInText(text: string, origin: string): { path: string } | null {
   const candidates = text.match(/https?:\/\/[^\s"'<>]+|\/(?:play\?room=|together\?coop=|lobby\/)[^\s"'<>]*/g);
   if (candidates === null) return null;
   for (let candidate of candidates) {
-    // Trailing punctuation the sentence added is not the link's: "here: <link> (room code …)."
     candidate = stripTrailingPunct(candidate);
     let url: URL;
     try {

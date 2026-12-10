@@ -1,6 +1,5 @@
-//! Test-only cards for ME-TRIG (docs/meditative-set.md M5; R820–R824): the trigger multipliers of
-//! Meditative #9 Joint Filing and #10 Double Counting, and #12 Fear Mongerer's "trigger your End of turn
-//! effects", through the script hooks and effects library, so the engine is proved without `crates/cards`.
+//! Cards for ME-TRIG (docs/meditative-set.md M5; R820–R824): Meditative #9's and #10's trigger
+//! multipliers and #12's "trigger your End of turn effects", proving the engine without `crates/cards`.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -49,24 +48,24 @@ fn hit_chosen(amount: i32) -> Effect {
     effects::damage(json_as(json!({ "to": { "of": "chosen" }, "amount": amount })))
 }
 
-/// A Field Spell whose aura makes its controller's start- and end-of-turn hooks run 1 more time.
+/// A Field Spell: your start- and end-of-turn hooks run 1 more time.
 pub const JOINT: &str = "tm-joint";
 /// The same, 2 more times.
 pub const JOINT_TWO: &str = "tm-joint-two";
-/// A Field Spell whose aura makes its controller's Cries and Deaths run 1 more time.
+/// A Field Spell: your Cries and Deaths run 1 more time.
 pub const DOUBLE: &str = "tm-double";
-/// R4589003: a Field Spell whose aura makes its controller's Deaths run 1 more time.
+/// R4589003: a Field Spell: your Deaths run 1 more time.
 pub const DEATHS: &str = "tm-deaths";
-/// R4589003: a Field Spell whose aura makes its controller's Reborns happen twice.
+/// R4589003: a Field Spell: your Reborns happen twice.
 pub const REBORNS: &str = "tm-reborns";
 /// R4589003: a 1/1 Unit that prints Reborn.
 pub const REBORNER: &str = "tm-reborner";
-/// Units carrying a turn-hook multiplier of 1 and of 2, for a Fuse.
+/// Units with turn-hook multipliers 1 and 2, for a Fuse.
 pub const EXTRA_UNIT_ONE: &str = "tm-extra-unit-one";
 pub const EXTRA_UNIT_TWO: &str = "tm-extra-unit-two";
 pub const TICKER: &str = "tm-ticker";
 pub const LEAVER: &str = "tm-leaver";
-/// A Field Spell: at the start of your opponent's turn, 1 damage to the enemy hero (C #62's hook).
+/// A Field Spell: 1 damage to the enemy hero at their start of turn (C #62's hook).
 pub const LIVING: &str = "tm-living";
 pub const SPAWNER: &str = "tm-spawner";
 pub const AIMER: &str = "tm-aimer";
@@ -74,14 +73,14 @@ pub const BOLT: &str = "tm-bolt";
 pub const PAWN: &str = "tm-pawn";
 pub const DIER: &str = "tm-dier";
 pub const NUKE: &str = "tm-nuke";
-/// A Unit whose Cry deals 1, asks a mode (its answer deals 4), then deals 2: a list that parks its tail.
+/// A Unit whose Cry deals 1, asks a mode (deals 4), then deals 2: a list parking its tail.
 pub const ASKER: &str = "tm-asker";
 /// A Spell: trigger the Cry of a declared Unit of yours (C #54 Rewind's shape).
 pub const TRIGGERER: &str = "tm-triggerer";
 pub const FEAR: &str = "tm-fear";
-/// A Spell that grants the Death `tm-giver#hit`: 1 damage to the enemy hero (R1107's shape).
+/// A Spell granting the Death `tm-giver#hit` (1 to the enemy hero, R1107's shape).
 pub const GIVER: &str = "tm-giver";
-/// A Field Spell whose aura makes its controller's Cries and Deaths run 2 more times.
+/// A Field Spell: your Cries and Deaths run 2 more times.
 pub const DOUBLE_TWO: &str = "tm-double-two";
 
 fn field_spell(index: u32, name: &str) -> CardDef {
@@ -302,7 +301,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         .collect()
 }
 
-/// The real catalog, for anchors, and these fixtures with their scripts, on this test's thread.
+/// The real catalog (for anchors) plus these fixtures, on this thread.
 pub fn register() {
     let mut defs: CardDefs = serde_json::from_str(include_str!("../../../../cards/catalog.json"))
         .expect("crates/cards/catalog.json parses as CardDefs");

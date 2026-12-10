@@ -1,6 +1,6 @@
 //! Test-only cards for Dormant (SPEC §6.1, §6.2 "When this awakens", §6.3 Awaken, R1839000–R1839003):
-//! the Dormant Units Stinkyscape will print, in their shapes, and the cards that try to reach them.
-//! Ids `sl-…` from 18389, so they collide with no other fixture file's.
+//! Stinkyscape's Dormant Units and cards that try to reach them. Ids `sl-…` from 18389, unique among
+//! fixtures.
 
 #![expect(
     non_upper_case_globals,
@@ -10,7 +10,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs and reads as a card script names them, through the prelude (CLAUDE.md rule 5).
+// Names as a card script uses them, via the prelude (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{active_units_of, awaken, units_on_field_of, when_this_awakens};
 use jackioh_engine::testkit::*;
 
@@ -45,8 +45,8 @@ fn def(index: u32, name: &str, type_: &str, cost: i32, stats: (i32, i32), keywor
     }))
 }
 
-/// Stinkyscape's Imprisoned: "Dormant for 2 turns. Aura: your other Units have +1 Attack. Start of
-/// turn: deal 1 damage to the enemy hero. When this awakens, deal 3 damage to the enemy hero."
+/// Stinkyscape's Imprisoned: Dormant 2 turns; Aura: other allies +1 Attack; start of turn: 1 to the
+/// enemy hero; on awakening, 3.
 pub static imprisoned: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         18390,
@@ -57,21 +57,21 @@ pub static imprisoned: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Taunt" }]),
     )
 });
-/// The Dormant Starship: "Dormant. Activate: pay (3) to awaken. Activate: deal 1 damage to the enemy hero."
+/// The Dormant Starship: Activate (3): awaken; Activate: 1 damage to the enemy hero.
 pub static starship: LazyLock<CardDef> =
     LazyLock::new(|| def(18391, "starship", "Unit", 0, (4, 4), json!([])));
-/// "Dormant for 1 turn. Cry: deal 2 damage to the enemy hero, then give this +2/+2."
+/// Dormant 1 turn; Cry: 2 to the enemy hero, then +2/+2 to this.
 pub static napper: LazyLock<CardDef> = LazyLock::new(|| def(18392, "napper", "Unit", 0, (2, 2), json!([])));
-/// R3556000: a Dormant Field Spell — "Dormant for 2 turns. Start of turn: deal 1 damage to the enemy
-/// hero. Aura: every Unit has +1/+1."
+/// R3556000: a Dormant Field Spell: Dormant 2 turns; start of turn, 1 to the enemy hero; Aura: every
+/// Unit +1/+1.
 pub static dozer: LazyLock<CardDef> =
     LazyLock::new(|| def(18409, "dozer", "Field Spell", 0, (0, 0), json!([])));
-/// A Field Spell with no text: what a Transform turns into a Dormant one (R4816000).
+/// A textless Field Spell a Transform makes of a Dormant one (R4816000).
 pub static lamp: LazyLock<CardDef> =
     LazyLock::new(|| def(18389, "lamp", "Field Spell", 0, (0, 0), json!([])));
 /// "Aura: every Unit has +1/+1."
 pub static banner: LazyLock<CardDef> = LazyLock::new(|| def(18393, "banner", "Unit", 0, (1, 1), json!([])));
-/// "Stack. Cry: the cards beneath this become copies of it" (Classic+ #4).
+/// Stack; Cry: the cards beneath become copies of this (Classic+ #4).
 pub static copycat: LazyLock<CardDef> =
     LazyLock::new(|| def(18394, "copycat", "Unit", 0, (1, 1), json!([{ "kind": "Stack" }])));
 
@@ -83,37 +83,37 @@ pub static quake: LazyLock<CardDef> = LazyLock::new(|| def(18396, "quake", "Spel
 pub static wipe: LazyLock<CardDef> = LazyLock::new(|| def(18397, "wipe", "Spell", 0, (0, 0), json!([])));
 /// "Exile every Unit."
 pub static void: LazyLock<CardDef> = LazyLock::new(|| def(18398, "void", "Spell", 0, (0, 0), json!([])));
-/// "Return every Unit to its controller's hand."
+/// "Return every Unit to hand."
 pub static flood: LazyLock<CardDef> = LazyLock::new(|| def(18399, "flood", "Spell", 0, (0, 0), json!([])));
 /// "Freeze every Unit."
 pub static frost: LazyLock<CardDef> = LazyLock::new(|| def(18400, "frost", "Spell", 0, (0, 0), json!([])));
 /// "Give every Unit +1/+1."
 pub static cheer: LazyLock<CardDef> = LazyLock::new(|| def(18401, "cheer", "Spell", 0, (0, 0), json!([])));
-/// "Take control of every enemy Unit" — each named by its id, read off the board.
+/// "Take control of every enemy Unit", each by id.
 pub static heist: LazyLock<CardDef> = LazyLock::new(|| def(18402, "heist", "Spell", 0, (0, 0), json!([])));
-/// "Transform each enemy Unit into a Big Body" — each named by its id, read off the board.
+/// "Transform each enemy Unit into a Big Body", each by id.
 pub static morph: LazyLock<CardDef> = LazyLock::new(|| def(18403, "morph", "Spell", 0, (0, 0), json!([])));
-/// "Allure: steal the enemy Units at the start of your next turn" (§6.3 Allure).
+/// Allure: steal the enemy Units at your next turn's start (§6.3).
 pub static lure: LazyLock<CardDef> = LazyLock::new(|| def(18404, "lure", "Spell", 0, (0, 0), json!([])));
-/// "Deal damage to the enemy hero equal to the number of Units you control."
+/// Damage to the enemy hero equal to your Unit count.
 pub static census: LazyLock<CardDef> = LazyLock::new(|| def(18405, "census", "Spell", 0, (0, 0), json!([])));
 /// "Fill your board with Plain Bodies."
 pub static swarm: LazyLock<CardDef> = LazyLock::new(|| def(18406, "swarm", "Spell", 0, (0, 0), json!([])));
-/// "Awaken every card on your field" — the `awaken` verb from another card, each named by id.
+/// Awakens your whole field: `awaken` from another card, by id.
 pub static rouse: LazyLock<CardDef> = LazyLock::new(|| def(18407, "rouse", "Spell", 0, (0, 0), json!([])));
-/// "Summon an Imprisoned" — a Dormant card arriving by a summon.
+/// Summons an Imprisoned: a Dormant card by summon.
 pub static call: LazyLock<CardDef> = LazyLock::new(|| def(18408, "call", "Spell", 0, (0, 0), json!([])));
 
-/// The ability the Starship keeps while it is Dormant (R1839002).
+/// The Starship's ability kept while Dormant (R1839002).
 pub const LAUNCH: &str = "launch";
-/// The Starship's other ability, off while it is Dormant.
+/// The Starship's other ability, off while Dormant.
 pub const ZAP: &str = "zap";
 pub const LAUNCH_MANA: i32 = 3;
-/// What the Imprisoned's awakening deals the enemy hero.
+/// The Imprisoned's awakening damage.
 pub const AWAKENING_DAMAGE: i32 = 3;
-/// What the Imprisoned's start-of-turn hook deals the enemy hero.
+/// The Imprisoned's start-of-turn damage.
 pub const START_OF_TURN_DAMAGE: i32 = 1;
-/// What the Napper's Cry deals the enemy hero.
+/// The Napper's Cry damage.
 pub const CRY_DAMAGE: i32 = 2;
 
 fn slumber_text(turns: Option<i32>, wakes_by: Option<&str>) -> Option<StaticFlags> {
@@ -297,8 +297,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             heist.id.clone(),
             spell(hook(|ctx| {
-                // One `steal` for every card topping an enemy unit zone, in lane order, the Dormant one
-                // included, named by its id: `steal` is what passes the Dormant one by (R1839000).
+                // One `steal` per enemy unit, Dormant included: `steal` passes the Dormant one by (R1839000).
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| effects::steal(json_as(json!({ "instanceId": unit.id }))))
@@ -308,8 +307,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             morph.id.clone(),
             spell(hook(|ctx| {
-                // Every card topping an enemy unit zone, the Dormant one included, named by its id:
-                // `transform` is what passes the Dormant one by (R1839000).
+                // The same cards: `transform` passes the Dormant one by (R1839000).
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| {

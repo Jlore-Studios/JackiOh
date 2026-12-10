@@ -1,13 +1,8 @@
-//! SPEC §8.14 FvH #97 Paltry Felinor ((1) Unit, Felinor, Rare, 1/1 → 2/2), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Death: Summon a random (3) Cost Unit. It is Dormant for {dormant|turn|turns}." (dormant 2)
-//!   Radiant: "Death: Summon a random (4) Cost Unit. It is Dormant for {dormant|turn|turns}." (dormant 2)
-//!
+//! SPEC §8.14 FvH #97 Paltry Felinor (R5235000, R5239001, R3541002, R1839001, R1, R129).
 //! The Death is `summon_random_with` of a random non-token Unit printed at (3) (Radiant (4)) with
 //! `dormant_turns` the declared `dormant` (R5239001, R3541002): it sleeps through that many of its
-//! controller's turns and awakens at the start of the last (R1839001); a summon runs no Cry (R1), and with no
-//! open unit zone nothing is drawn (R129). The Unit is not Radiant on the Radiant face, as the text names no
-//! Radiant one. The prices are a filter's, no declared number. Built by S07 (#5257).
+//! controller's turns and wakes at the start of the last (R1839001); no Cry (R1), and with no open unit
+//! zone nothing is drawn (R129). The Unit is not Radiant on the Radiant face. The prices are a filter's.
 
 use jackioh_engine::prelude::*;
 
@@ -36,17 +31,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #97 Paltry Felinor — SPEC §8.14 row 97.
 #[cfg(test)]
 mod tests {
     use super::{ID, RADIANT_UNIT_COST, UNIT_COST};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
-    const FILLER: &str = "core-005"; // Stockpile: a card to hold
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, company: usize) -> Scenario {
@@ -64,7 +53,6 @@ mod tests {
         s.play(HIT_JOB, pick::targets(pick::instance(&me)));
     }
 
-    /// The Unit the Death summoned, by its `summoned` event.
     fn summoned(s: &Scenario) -> CardInstance {
         let ids: Vec<String> = s
             .last_events_of(GameEventType::Summoned)
@@ -91,6 +79,26 @@ mod tests {
         assert_eq!(slumber_turns_of(s.card(&unit)), Some(2), "for 2 turns");
     }
 
+    /// R1839001: the summoned Unit sleeps through two of its controller's turns, waking at the second's start.
+    fn sleeps_through_two_turns(radiant: bool) {
+        let mut s = board(radiant, 0);
+        kill(&mut s);
+        let unit = summoned(&s);
+        s.end_turn();
+        assert!(is_slumbering(s.card(&unit)), "the opponent's turn does not count");
+        s.end_turn();
+        assert!(
+            is_slumbering(s.card(&unit)),
+            "one of its controller's turns has started"
+        );
+        s.end_turn();
+        s.end_turn();
+        assert!(
+            !is_slumbering(s.card(&unit)),
+            "it awakens at the start of the second"
+        );
+    }
+
     mod base {
         use super::*;
 
@@ -101,16 +109,7 @@ mod tests {
 
         #[test]
         fn r1839001_the_unit_sleeps_through_two_of_its_controllers_turns() {
-            let mut s = board(false, 0);
-            kill(&mut s);
-            let unit = summoned(&s);
-            s.end_turn();
-            assert!(is_slumbering(s.card(&unit)), "the opponent's turn does not count");
-            s.end_turn();
-            assert!(is_slumbering(s.card(&unit)), "one of its controller's turns has started");
-            s.end_turn();
-            s.end_turn();
-            assert!(!is_slumbering(s.card(&unit)), "it awakens at the start of the second");
+            sleeps_through_two_turns(false);
         }
     }
 
@@ -120,6 +119,11 @@ mod tests {
         #[test]
         fn r5239001_its_death_summons_a_random_4_cost_unit_dormant_for_2_turns_not_radiant() {
             summons_a_dormant_unit_of(true, RADIANT_UNIT_COST);
+        }
+
+        #[test]
+        fn r1839001_the_unit_sleeps_through_two_of_its_controllers_turns() {
+            sleeps_through_two_turns(true);
         }
     }
 }

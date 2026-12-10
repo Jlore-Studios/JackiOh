@@ -1,9 +1,6 @@
-//! SPEC §8.13 IA #139 Admin Override ((4) Spell, Epic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Steal an enemy Unit."
-//!   Radiant: "Steal an enemy Unit. It has Rush."
-//!
-//! #49 Snom Bunny's shape without a cap (R15): a declared enemy Unit is stolen as it is picked; on
-//! the Radiant face it is granted Rush as well, so it may attack a Unit this turn (§4.2, R83).
+//! SPEC §8.13 IA #139 Admin Override (R4577000).
+//! #49 Snom Bunny's shape without a cap (R15): a declared enemy Unit stolen as picked; Radiant also
+//! grants Rush, so it may attack a Unit this turn (§4.2, R83).
 
 use jackioh_engine::effects::{grant_keyword, steal};
 use jackioh_engine::prelude::*;
@@ -41,16 +38,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #139 Admin Override — SPEC §8.13 row 139.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

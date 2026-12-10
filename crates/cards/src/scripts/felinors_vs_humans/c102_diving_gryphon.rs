@@ -1,23 +1,16 @@
-//! SPEC §8.14 FvH #102 Diving Gryphon ((1) Unit, Rare, 3/1 → 6/2), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Rush / Death: Draw a random Rush card from your deck."
-//!   Radiant: "Rush / Death: Draw a random Rush card from your deck. Make it Radiant."
-//!
-//! Rush is catalog data. Death: one uniform pick of the match rng (R60) among its owner's library cards
-//! whose keywords, printed or given, hold Rush (read through the layers, §10.4; R5261006), then
-//! `draw_from_library` of it (§6.3 Draw: R55's counter, the hand cap, a cast on draw). The pick is made
-//! as the effect applies (`for_each_card`'s read, memoized), never as the hook builds it, so a list a
-//! drawn card's question pauses resumes on the same card. A deck with no Rush card draws nothing and
-//! fatigues nothing (R129). Radiant: the `radiant` rider makes the drawn card Radiant once it is in the
-//! hand; one cast on draw or burned stays as it was (R1061). Built by S11 (#5261).
+//! SPEC §8.14 FvH #102 Diving Gryphon (R5235000, R60, R5261006, R55, R129, R1061, §10.4, §6.3).
+//! Death: one uniform pick of the match rng (R60) among its controller's library cards whose keywords, printed
+//! or given, hold Rush (§10.4; R5261006), then `draw_from_library` of it (§6.3 Draw: R55, hand cap, cast on
+//! draw). The pick is made as the effect applies (`for_each_card`'s read, memoized), so a list a drawn
+//! card's question pauses resumes on the same card. No Rush card draws and fatigues nothing (R129).
+//! Radiant: the `radiant` rider makes the drawn card Radiant in hand; one cast on draw or burned stays (R1061).
 
 use jackioh_engine::effects::draw_from_library;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-102";
 
-/// R5261006: one of the library's Rush cards, picked uniformly by the match rng; a lone one is taken
-/// with no draw (R129), none leaves nothing.
+/// R5261006: one of the library's Rush cards, picked uniformly by the match rng (R129).
 fn random_rush_card(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let rush: Vec<CardInstance> = zone_cards(ctx.state, ctx.controller, OffFieldZone::Library)
         .into_iter()
@@ -52,28 +45,24 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #102 Diving Gryphon — SPEC §8.14 row 102 (R5261006).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself
     const RUSHER: &str = "stand-in (1) 3/3 Rush";
+    const OTHER_RUSHER: &str = "stand-in (1) 4/4 Rush";
     const PLAIN: &str = "stand-in (1) 2/2";
-    /// What the Gryphon attacks: it strikes back for 1, which kills the 3/1 (Radiant 6/2 lives).
     const WALL: &str = "stand-in (1) 1/20";
-    /// What the Radiant Gryphon attacks: it strikes back for 2.
     const BIG_WALL: &str = "stand-in (1) 2/20";
 
     fn board(radiant: bool, library: Value) -> Scenario {
+        seeded(radiant, "diving-gryphon", library)
+    }
+
+    fn seeded(radiant: bool, seed: &str, library: Value) -> Scenario {
         scenario(json!({
-            "seed": "diving-gryphon",
+            "seed": seed,
             "p1": {
                 "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
                 "hand": [FILLER],
@@ -83,7 +72,6 @@ mod tests {
         }))
     }
 
-    /// The Gryphon attacks the wall that kills it.
     fn dives(s: &mut Scenario, radiant: bool) {
         let gryphon = s.unit_at(P1, 1);
         let wall = if radiant { s.unit_at(P2, 2) } else { s.unit_at(P2, 1) };
@@ -129,7 +117,8 @@ mod tests {
 
         #[test]
         fn r5261006_a_rush_card_is_one_of_the_deck_s_rush_cards_at_random() {
-            for seed in 0..6 {
+            let mut radiant_drawn: Vec<bool> = Vec::new();
+            for seed in 0..12 {
                 let mut s = scenario(json!({
                     "seed": format!("diving-gryphon-{seed}"),
                     "p1": {
@@ -144,8 +133,18 @@ mod tests {
                 assert_eq!(library.len(), 3, "one card is drawn");
                 let left: Vec<&CardInstance> = library.iter().filter(|card| card.def_id == RUSHER).collect();
                 assert_eq!(left.len(), 1, "one of the two Rush cards is drawn");
-                assert_eq!(drawn(&s, RUSHER).len(), 1);
+                let got = drawn(&s, RUSHER);
+                assert_eq!(got.len(), 1);
+                // The base face leaves the drawn card's face as it was: the Radiant one tells the two apart.
+                if !radiant_drawn.contains(&got[0].radiant) {
+                    radiant_drawn.push(got[0].radiant);
+                }
             }
+            assert_eq!(
+                radiant_drawn.len(),
+                2,
+                "either Rush card is drawn, by the seed: {radiant_drawn:?}"
+            );
         }
 
         #[test]
@@ -203,6 +202,46 @@ mod tests {
             assert_eq!(got.len(), 1, "the Rush card is drawn");
             assert!(got[0].radiant, "and made Radiant");
             assert!(s.hand(P1).iter().filter(|card| card.def_id != RUSHER).all(|card| !card.radiant));
+        }
+
+        #[test]
+        fn r5261006_the_card_drawn_is_one_of_the_deck_s_rush_cards_at_random() {
+            let mut seen: Vec<String> = Vec::new();
+            for seed in 0..12 {
+                let mut s = seeded(
+                    true,
+                    &format!("diving-gryphon-radiant-{seed}"),
+                    json!([RUSHER, PLAIN, OTHER_RUSHER, FILLER]),
+                );
+                dives(&mut s, true);
+                let got: Vec<CardInstance> = s
+                    .hand(P1)
+                    .into_iter()
+                    .filter(|card| [RUSHER, OTHER_RUSHER].contains(&card.def_id.as_str()))
+                    .collect();
+                assert_eq!(got.len(), 1, "{seed}: one of the two Rush cards is drawn");
+                assert!(got[0].radiant, "{seed}: and made Radiant");
+                assert_eq!(s.pile(P1, "library").len(), 3, "{seed}: the rest stay");
+                if !seen.contains(&got[0].def_id) {
+                    seen.push(got[0].def_id.clone());
+                }
+            }
+            assert_eq!(seen.len(), 2, "either Rush card is drawn, by the seed: {seen:?}");
+        }
+
+        #[test]
+        fn r5261006_a_given_rush_counts() {
+            let mut s = board(true, json!([FILLER, PLAIN, FILLER]));
+            let plain = must(
+                s.pile(P1, "library")
+                    .into_iter()
+                    .find(|card| card.def_id == PLAIN),
+                "the plain card",
+            );
+            s.card_mut(&plain).granted_keywords.push(Keyword::Rush);
+            dives(&mut s, true);
+            s.expect_in_zone(&plain, "hand");
+            assert!(s.card(&plain).radiant, "made Radiant");
         }
     }
 }

@@ -1,13 +1,6 @@
-//! Meditative #39.3 Dud (SPEC §8.8 row 39.3). (0) Spell, CN, Token (printed Common).
-//!
-//!   Base:    "Deal {damage} damage." — damage 2
-//!   Radiant: "Deal {damage} damage." — damage 4
-//!
-//! Engine: the target is declared with the play (any unit or hero, B1's convention for "Deal N
-//! damage"), and `damage` is one instance through §4.4.
-//! Tunes: damage 2 ↑.
-//!
-//! The shape is Classic #16 Book of Flame's, read at this card's numbers.
+//! Meditative #39.3 Dud (SPEC §8.8 row 39.3, §4.4).
+//! Target declared with the play (any unit or hero, B1), one `damage` instance through §4.4, as Classic #16
+//! Book of Flame.
 
 use jackioh_engine::prelude::*;
 
@@ -27,22 +20,16 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face's 4 is its declared `damage`, which `param` reads off the running face.
+    // Same script: the Radiant face's 4 is its declared `damage`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Meditative #39.3 Dud — SPEC §8.8 row 39.3, BUILD M10 row M 39.3.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P2: PlayerId = PlayerId::P2;
-
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const FILLER: &str = "core-008";
 
     #[test]
@@ -53,7 +40,6 @@ mod tests {
             "p2": { "hand": [FILLER] },
         }));
         s.expect_refused(|s| s.play(ID, json!({})));
-        // Both faces run the one script: the Radiant face's 4 is its declared `damage`.
         let CardScripts { base, radiant } = script();
         assert!(Arc::ptr_eq(base.cry.as_ref().unwrap(), radiant.cry.as_ref().unwrap()));
         assert_eq!(radiant.targets, base.targets);

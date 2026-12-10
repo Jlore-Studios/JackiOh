@@ -1,49 +1,53 @@
-//! FvH #74.1 Yile, Acceleration Supremacist Prime (SPEC §8.14 row 74.1): (2) Unit, Human, Prime, Acclaimed,
-//! Token (printed Mythic), 9/5 → 18/10; the card FvH #74's Death shuffles in. Built by S08 (#5258).
-//!   Base:    "Cry: Overload ({mana}). Discover 2 Human Units and 2 Felinor Units. Fuse the four and add
-//!            the result to your hand. It costs ({setCost})." — mana 4, setCost 2
-//!   Radiant: the same with "Discover 2 Radiant Human Units and 2 Radiant Felinor Units".
-//!
-//! The list's "Overload 4" line is folded into the Cry (FV2, R4353021, R4751000), paid first, whatever
-//! the Discovers find: `next_turn_mana` of −`mana`. Then four Discovers in turn (Core #99 Craft a Card's
-//! chain, the picks carried in the step data): two of non-token Human Units, then two of non-token
-//! Felinor Units, of the sets that ship (R5235000); a Unit with both tags may be offered in either, and
-//! repeats across the Discovers are allowed (R60). The last answer fuses the four into one hand card
-//! (`fuse_cards` to its controller's hand, R77), the ingredients on their Radiant faces on the Radiant
-//! face, and so the product is Radiant there too (R469, as R1183001's); then its price is set to
-//! `setCost` (`set_cost_override` on the card the fusion put into the hand, read with
-//! `added_to_hand_so_far`, R5239000). A full hand burns it and no price is set (R4).
+//! FvH #74.1 Yile, Acceleration Supremacist Prime (SPEC §8.14 row 74.1; §10.6, R4353021, R4751000, R5235000, R60, R77, R469, R1183001, R5239000, R4).
+//! The list's "Overload 4" is folded into the Cry (FV2, R4353021, R4751000), paid first, whatever the
+//! Discovers find. Then four Discovers in turn (Core #99's chain, picks carried in the step data): two of
+//! non-token Human Units, two of Felinor Units, of the sets that ship (R5235000); a Unit with both tags
+//! may be offered in either, repeats allowed (R60). The last answer fuses the four into one hand card
+//! (`fuse_cards`, R77), Radiant on Radiant since the ingredients are (R469, as R1183001's); its price is
+//! then set (`set_cost_override` on the card the fusion put into the hand, via `added_to_hand_so_far`,
+//! R5239000). A full hand burns it and no price is set (R4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-074-1";
 
-/// The resume step each Discover's answer re-enters (§10.6).
 const PICKED: &str = "picked";
 
-/// The data key the picks so far travel in.
 const PICKS_KEY: &str = "picks";
 
-/// The four Discovers in order, each its tag and its prompt.
-const DISCOVERS: [(Tag, &str); 4] = [
-    (Tag::Human, "Discover a Human Unit"),
-    (Tag::Human, "Discover a Human Unit"),
-    (Tag::Felinor, "Discover a Felinor Unit"),
-    (Tag::Felinor, "Discover a Felinor Unit"),
-];
+const DISCOVER_TAGS: [Tag; 4] = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
 
-/// The Discover after `picks`, or none once all four are made.
-fn next_discover(picks: &[String]) -> Option<Effect> {
-    let (tag, prompt) = DISCOVERS.get(picks.len())?;
-    Some(discover_from_catalog(json_as(json!({
-        "step": PICKED,
-        "query": { "type": "Unit", "tags": [tag] },
-        "prompt": prompt,
-        "data": { PICKS_KEY: picks },
-    }))))
+/// The Discover after `picks`, or none once all four are made. Each arm keeps its own
+/// `let prompt = if radiant …` so the R711000 prompt scan still reads every title.
+fn next_discover(picks: &[String], radiant: bool) -> Option<Effect> {
+    let tag = DISCOVER_TAGS.get(picks.len())?;
+    if *tag == Tag::Human {
+        let prompt = if radiant {
+            "Discover a Radiant Human Unit"
+        } else {
+            "Discover a Human Unit"
+        };
+        Some(discover_from_catalog(json_as(json!({
+            "step": PICKED,
+            "query": { "type": "Unit", "tags": [tag] },
+            "prompt": prompt,
+            "data": { PICKS_KEY: picks },
+        }))))
+    } else {
+        let prompt = if radiant {
+            "Discover a Radiant Felinor Unit"
+        } else {
+            "Discover a Felinor Unit"
+        };
+        Some(discover_from_catalog(json_as(json!({
+            "step": PICKED,
+            "query": { "type": "Unit", "tags": [tag] },
+            "prompt": prompt,
+            "data": { PICKS_KEY: picks },
+        }))))
+    }
 }
 
-/// The picks a paused Cry has made so far, read back out of the prompt's data.
 fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     match ctx.data.get(PICKS_KEY).and_then(Value::as_array) {
         Some(stored) => stored
@@ -54,7 +58,6 @@ fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-/// "Fuse the four and add the result to your hand. It costs ({setCost})."
 fn fuse_to_hand(picks: &[String], radiant: bool, set_cost: i32) -> Vec<Effect> {
     vec![
         fuse_cards(json_as(json!({
@@ -76,9 +79,9 @@ fn fuse_to_hand(picks: &[String], radiant: bool, set_cost: i32) -> Vec<Effect> {
 
 fn prime(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let mut effects = vec![next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") })))];
-            effects.extend(next_discover(&[]));
+            effects.extend(next_discover(&[], radiant));
             effects
         })),
         resume: IndexMap::from([(
@@ -90,7 +93,7 @@ fn prime(radiant: bool) -> Script {
                 };
                 let mut picks = picks_so_far(ctx);
                 picks.push(picked);
-                if let Some(discover) = next_discover(&picks) {
+                if let Some(discover) = next_discover(&picks, radiant) {
                     return vec![discover];
                 }
                 fuse_to_hand(&picks, radiant, param(ctx, "setCost"))
@@ -111,13 +114,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    use crate::testing::*;
 
     fn prime_game(radiant: bool) -> Scenario {
         scenario(json!({
@@ -127,7 +124,6 @@ mod tests {
         }))
     }
 
-    /// Answers the open Discover with its first option, checking each offered card holds `tag`.
     fn answer_first(s: &mut Scenario, tag: Tag) -> String {
         let offered = nonempty(s.prompt_modes(), "the Discover's options");
         for id in &offered {
@@ -141,13 +137,12 @@ mod tests {
         first
     }
 
-    /// Plays the Prime and answers the four Discovers: the picks, and the hand card made.
     fn crafted(radiant: bool) -> (Scenario, Vec<String>, CardInstance) {
         let mut s = prime_game(radiant);
         s.play(ID, json!({}));
         let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
         let mut picks = Vec::new();
-        for (tag, _) in DISCOVERS {
+        for tag in DISCOVER_TAGS {
             picks.push(answer_first(&mut s, tag));
         }
         assert!(s.state().pending.is_none(), "four Discovers, no more");
@@ -197,6 +192,26 @@ mod tests {
         }
 
         #[test]
+        fn the_four_discovers_name_human_human_felinor_felinor() {
+            let mut s = prime_game(false);
+            s.play(ID, json!({}));
+            let expected = [
+                "Discover a Human Unit",
+                "Discover a Human Unit",
+                "Discover a Felinor Unit",
+                "Discover a Felinor Unit",
+            ];
+            let tags = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
+            for (want, tag) in expected.into_iter().zip(tags) {
+                let pending = must(s.state().pending.clone(), "an open Discover");
+                assert_eq!(pending.kind, PromptKind::Discover);
+                assert_eq!(pending.prompt, want);
+                answer_first(&mut s, tag);
+            }
+            assert!(s.state().pending.is_none(), "four Discovers, no more");
+        }
+
+        #[test]
         fn the_numbers_tune() {
             let mut s = prime_game(false);
             set_param(s.card_mut(ID), "mana", 3);
@@ -204,7 +219,7 @@ mod tests {
             s.play(ID, json!({}));
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -3);
             let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
-            for (tag, _) in DISCOVERS {
+            for tag in DISCOVER_TAGS {
                 answer_first(&mut s, tag);
             }
             let made = nonempty(
@@ -242,6 +257,26 @@ mod tests {
             let mut s = prime_game(true);
             s.play(ID, json!({}));
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -4);
+        }
+
+        #[test]
+        fn the_four_discovers_name_radiant_human_human_felinor_felinor() {
+            let mut s = prime_game(true);
+            s.play(ID, json!({}));
+            let expected = [
+                "Discover a Radiant Human Unit",
+                "Discover a Radiant Human Unit",
+                "Discover a Radiant Felinor Unit",
+                "Discover a Radiant Felinor Unit",
+            ];
+            let tags = [Tag::Human, Tag::Human, Tag::Felinor, Tag::Felinor];
+            for (want, tag) in expected.into_iter().zip(tags) {
+                let pending = must(s.state().pending.clone(), "an open Discover");
+                assert_eq!(pending.kind, PromptKind::Discover);
+                assert_eq!(pending.prompt, want);
+                answer_first(&mut s, tag);
+            }
+            assert!(s.state().pending.is_none(), "four Discovers, no more");
         }
     }
 }

@@ -128,6 +128,14 @@ type Candidate struct {
 	AskedModel string
 }
 
+// ReadsFirst is: a person reads this item's plan before it is built (`config.LabelPlanFirst`, #6046), and
+// its plan is written and may be built from (`planned`, `PlanMeets`): it is not built while the label is
+// on. One with no such plan yet is planned as any other, in a run that stops at its plan
+// (`work.Worker.readFirst`).
+func ReadsFirst(names map[string]bool, planned bool) bool {
+	return names[config.LabelPlanFirst] && planned
+}
+
 func NewCandidate(number int, kind string, title string, forced bool, queuedAt string) *Candidate {
 	return &Candidate{Number: number, Kind: kind, Title: title, Forced: forced, QueuedAt: queuedAt,
 		Difficulty: config.DefaultDifficulty, Priority: NoPriority, Approved: []string{},
@@ -525,6 +533,7 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 	human := map[int]string{}  // number -> the label that keeps it from the bot
 	others := map[int]string{} // number -> the other bot's name
 	parted := map[int][]int{}  // number -> its open parts
+	unread := map[int]bool{}   // planned, and a person reads the plan before it is built (`ReadsFirst`)
 	var builds []*pyjson.Object
 	labelPR := config.LabelPR
 	labelCross := config.LabelCross
@@ -536,7 +545,7 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			_, isHuman := human[number]
 			_, isOther := others[number]
 			_, isParted := parted[number]
-			if config.IsLive(names) || isFound || isHuman || isOther || isParted {
+			if config.IsLive(names) || isFound || isHuman || isOther || isParted || unread[number] {
 				continue
 			}
 			isPR := thread.Has("pull_request")
@@ -607,12 +616,16 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			}
 			plan := PlanOf(record, thread, kind, mode)
 			c.Planned, c.PlanTier, c.PlannedBy = plan.Bool("planned"), plan.Str("plan_tier"), plan.Str("planned_by")
+			c.Rated = kind != "build" || Rated(names, record)
+			if kind == "build" && mode == "" && !c.Forced && ReadsFirst(names, PlanMeets(c)) {
+				unread[number] = true // planned: it waits for a person to take the label off (#6046)
+				continue
+			}
 			for _, family := range pyjson.List(votes.Get("approvals")) {
 				c.Approved = append(c.Approved, py.Str(family))
 			}
 			c.ReviewTiers = reviewrule.Tiers(votes, c.Difficulty)
 			c.BotPR = names[labelPR]
-			c.Rated = kind != "build" || Rated(names, record)
 			c.Conflict = kind == "revise" && record.Get("source") == "conflict"
 			if kind == "review" {
 				c.ReviewFloor = py.OrStr(record.Get("review_floor"), "")
@@ -704,6 +717,10 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 		for number, blockers := range waiting {
 			heldBack[number] = fmt.Sprintf("waits for %s to close", refs(blockers))
 		}
+		for number := range unread {
+			heldBack[number] = fmt.Sprintf("planned; a person reads its plan, then takes `%s` off",
+				config.LabelPlanFirst)
+		}
 	}
 	if skipped != nil {
 		for _, number := range sortedNumbers(human) {
@@ -720,6 +737,10 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 		for _, number := range sortedNumbers(waiting) {
 			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: it waits for %s to close first",
 				number, refs(waiting[number])))
+		}
+		for _, number := range sortedNumbers(unread) {
+			*skipped = append(*skipped, fmt.Sprintf("#%d skipped: it is planned, and a person reads its plan "+
+				"before it is built (labelled `%s`)", number, config.LabelPlanFirst))
 		}
 	}
 	queue := []*Candidate{}

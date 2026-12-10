@@ -1,6 +1,6 @@
-// The audio engine against a fake Web Audio context (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B1 and B3 to B11).
-// `elapse`/`tick` move every clock the engine may read together (the injected `now`, each fake context's
-// `currentTime` and vitest's fake timers), so a test holds whichever one an implementation uses.
+// The audio engine against a fake Web Audio context (docs/polish/2-sound.md, B1 and B3 to B11).
+// `elapse`/`tick` move every clock together (`now`, each fake `currentTime`, vitest's timers), so a test
+// holds whichever one an implementation reads.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,7 @@ import {
   MUSIC_DUCK_SFX,
   PICKUP_MIN_GAP_MS,
   QUIET_SFX_GAIN,
+  SCOPE_CLOSE_FADE_S,
   SFX_MAX_VOICES,
   SFX_RETRIGGER_MS,
   VOICE_DECODED_MAX,
@@ -229,8 +230,7 @@ beforeEach(() => {
   localStorage.clear();
   resetAudioSettingsForTests();
   writeAudioSettings({ ...LEVELS, muted: false, voiceOn: true });
-  // #4428: the setup installed the recipes, and the last test may have emptied them: every test
-  // starts with them loaded, the way the client has them after the first paint.
+  // #4428: every test starts with the recipes loaded (the last may have emptied them), as after first paint.
   setSfxForTests(sfxRecipes);
 });
 
@@ -488,8 +488,7 @@ describe("B5 the acceptance gate", () => {
     // The alarm's own beats carry the caller-scoped exemption (stepClockAlarm's `{ alarm: true }`).
     expect(r.engine.playSfx("heartbeat", undefined, undefined, { alarm: true })).toBe(true);
     expect(r.engine.playSfx("clockTick", { amount: 3 }, undefined, { alarm: true })).toBe(true);
-    // The same ids without the flag stay silent: a set-piece bed's `clockTick` (eventHorizon)
-    // through the director never carries it, so a hidden board clear stays silent.
+    // Without the flag they stay silent, as a set-piece bed's `clockTick` through the director does.
     expect(r.engine.playSfx("heartbeat")).toBe(false);
     expect(r.engine.playSfx("clockTick", { amount: 5 })).toBe(false);
     expect(r.engine.playSfx("draw")).toBe(false);
@@ -593,7 +592,7 @@ describe("B5 the acceptance gate", () => {
       deferred.resolve(sfxRecipes);
       await settle();
 
-      // Past the unlock's silent frame: only the recipe's own sources count, as in the B5 test above.
+      // Past the unlock's silent frame: only the recipe's sources count, as in B5 above.
       const before = audio.nodes.length;
       expect(r.engine.playSfx("impact", { amount: 4 }, 250)).toBe(true);
       expect(r.engine.log().at(-1)).toMatchObject({ kind: "sfx", id: "impact", params: { amount: 4 }, delayMs: 250 });
@@ -684,7 +683,7 @@ describe("B6 SFX limits", () => {
     const extra = must(ids.at(-1), "one id beyond the cap");
 
     for (const id of ids.slice(0, SFX_MAX_VOICES)) expect(r.engine.playSfx(id, {}, 5_000), id).toBe(true);
-    // Every recipe would have finished by now had it started at once; each was delayed by 5 s.
+    // Each was delayed by 5 s; started at once, all would have finished.
     tick(r, longest + 50);
     expect(r.engine.playSfx(extra)).toBe(false);
 
@@ -700,7 +699,7 @@ describe("B6 SFX limits", () => {
     expect(r.engine.playSfx("starshipDock", { amount: 1 }, 0)).toBe(true);
     expect(r.engine.playSfx("starshipDock", { amount: 2 }, beat)).toBe(true);
     expect(r.engine.playSfx("starshipDock", { amount: 3 }, beat * 2)).toBe(true);
-    // Two docks at one beat stack as one, and a dock earlier than the last but too close to it is refused.
+    // Two docks at one beat stack as one; one earlier than the last but too close is refused.
     expect(r.engine.playSfx("starshipDock", { amount: 4 }, beat * 2)).toBe(false);
     expect(r.engine.playSfx("starshipDock", { amount: 4 }, beat * 2 - SFX_RETRIGGER_MS + 1)).toBe(false);
     // Every other id still reads the time it is sent (B6).
@@ -1173,7 +1172,7 @@ describe("B48 the queue", () => {
     await settle();
     expect(r.engine.playVoice("core-008", "play", 0, VOICE_PRIORITY.summon)).toBe(true);
     expect(r.engine.playVoice("core-008", "death", 0, VOICE_PRIORITY.react)).toBe(true);
-    // Two steps, so the second line's own end timer is not swept up in the jump that ends the first.
+    // Two steps, so the jump ending the first does not sweep up the second's end timer.
     await elapse(r, 900);
     await elapse(r, 150);
 
@@ -1683,7 +1682,7 @@ describe("speaking: a line holds the voice channel from its request until it end
 
 // R655: card effects and the pick-up
 describe("R655 a card's effect and a Unit picked up to attack", () => {
-  /** #66 The Rock: effects alone on play and attack, an effect and a line on death; #4: both on attack; #8: no attack. */
+  /** #66: effects on play and attack, both on death; #4: both on attack; #8: no attack. */
   const FX_LINES: CardAudioTable = {
     voices: LINES.voices,
     effects: {
@@ -1818,7 +1817,7 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     const music = audio.nodeOf(must(r.engine.musicOutput(), "the music bus").input);
     const duck = must(music.connections.find((c): c is FakeNode => "kind" in c && c.kind === "gain"), "the duck");
 
-    // `death` is not one of MUSIC_DUCK_SFX: the plain sound leaves the music alone, the effect dips it.
+    // `death` is not in MUSIC_DUCK_SFX: the plain sound leaves the music, the effect dips it.
     expect(r.engine.playSfx("death")).toBe(true);
     expect(duck.param("gain").targets()).toEqual([]);
     expect(r.engine.playEffect("core-066", "attack")).toBe(true);
@@ -2030,7 +2029,7 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     });
     expect(audio.violations).toEqual([]);
 
-    // The list is guarded as one, by its first effect: at once again, all of it is refused.
+    // The list is guarded as one by its first: repeated at once, all is refused.
     expect(r.engine.playEffect("core-091", "whenever")).toBe(false);
     expect(effectEntries(r)).toHaveLength(2);
   });
@@ -2066,7 +2065,7 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
       `attack3!${String(VOICE_PRIORITY.pickup)}`,
     ]);
     expect(draws, "one draw per pick-up, none for a pitch it has no effect to vary").toEqual([]);
-    // A single line draws nothing: #4's attack speaks with its effect's one pitch draw alone.
+    // A single line draws nothing: only #4's effect pitch draws.
     let calls = 0;
     const single = rig({
       engine: {
@@ -2083,6 +2082,78 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     await settle();
     expect(voiceEntries(single).map((e) => e.line)).toEqual(["attack"]);
     expect(calls, "the effect's pitch alone").toBe(1);
+  });
+
+  it("R5633000 a pick-up through a board's scope: its speaking line fades out on close and speaking() turns false", async () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    await settle();
+    await elapse(r, PICKUP_MIN_GAP_MS);
+    expect(r.engine.speaking()).toBe(true);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(1);
+    const trims = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.voice));
+
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    expect(must(trims[0], "the line's trim gain").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    await elapse(r, 2_000);
+    expect(r.engine.speaking()).toBe(false);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file"]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up line delayed behind its effect never starts once the board's scope closes", async () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    expect(r.engine.speaking()).toBe(true);
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    await elapse(r, 1_000);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(0);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["dropped"]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up's effect cue through a board's scope ramps to silence when the scope closes", () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    const [cue] = cueGains(audio, bus.sfx, before);
+    board.close();
+    expect(must(cue, "the pick-up's effect cue").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up through a closed scope is refused and holds no gap", () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const board = r.engine.scope();
+
+    board.close();
+    expect(board.playPickup("core-004")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+    expect(r.engine.speaking()).toBe(false);
+    expect(r.engine.playPickup("core-004"), "the next board's pick-up is not inside a gap").toBe(true);
+    expect(audio.violations).toEqual([]);
   });
 });
 
@@ -2368,5 +2439,135 @@ describe("R3346000 a play's impact on the effects bus", () => {
       expect(r.engine.playPickup("core-004")).toBe(false);
       expect(r.engine.log()).toEqual([]);
     });
+  });
+});
+
+// R5633000: a board's scope — a board that leaves cuts what it started
+describe("R5633000 a board's scope cuts what it started", () => {
+  it("R5633000 a scope's speaking file line fades out when it closes, and its speech line is cancelled", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+
+    const board = r.engine.scope();
+    expect(board.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.speaking()).toBe(true);
+    expect(lastVoice(r)?.outcome).toBe("file");
+    const started = voiceSources(audio, bus.voice);
+    expect(started).toHaveLength(1);
+    // The trim gain between the source and the voice bus.
+    const trims = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.voice));
+    expect(trims.length).toBeGreaterThan(0);
+
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    expect(must(trims[0], "the line's trim gain").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    await elapse(r, 2_000);
+    expect(r.engine.speaking()).toBe(false);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file"]);
+
+    // The speech fallback: a line with no file holds the channel until the port ends it.
+    const speechBoard = r.engine.scope();
+    expect(speechBoard.playVoice("core-005", "cast", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(r.speech.spoken).toHaveLength(1);
+    expect(r.engine.speaking()).toBe(true);
+    speechBoard.close();
+    expect(r.speech.cancel).toHaveBeenCalled();
+    expect(r.engine.speaking()).toBe(false);
+    await elapse(r, VOICE_SPEECH_MAX_MS);
+    expect(r.speech.spoken).toHaveLength(1);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a scope's waiting and delayed lines never start; an unscoped line plays on", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+
+    // Unscoped, as the Collection's voice preview plays: straight to the engine.
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.speaking()).toBe(true);
+
+    const board = r.engine.scope();
+    expect(board.playVoice("core-008", "play", 0)).toBe(true);
+    expect(board.playVoice("core-008", "death", 500)).toBe(true);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "pending", "pending"]);
+
+    board.close();
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped", "dropped"]);
+    expect(r.engine.speaking()).toBe(true);
+    await elapse(r, 500);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped", "dropped"]);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(1);
+    expect(audio.violations).toEqual([]);
+
+    // A line booked with a delay on a free channel never starts once its scope closes.
+    const r2 = rig();
+    const audio2 = unlocked(r2);
+    const bus2 = buses(audio2);
+    const board2 = r2.engine.scope();
+    expect(board2.playVoice("core-004", "play", 500)).toBe(true);
+    expect(r2.engine.speaking()).toBe(true);
+    board2.close();
+    expect(r2.engine.speaking()).toBe(false);
+    await elapse(r2, 1_000);
+    expect(voiceSources(audio2, bus2.voice)).toHaveLength(0);
+    expect(voiceEntries(r2).map((e) => e.outcome)).toEqual(["dropped"]);
+    expect(audio2.violations).toEqual([]);
+  });
+
+  it("R5633000 a scope's booked effect cue is silenced on close; an unscoped effect is not", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+
+    const board = r.engine.scope();
+    // Booked ahead, as a set piece's bed is (director.ts): built on the context clock at once.
+    expect(board.playSfx("impact", { amount: 4 }, 500)).toBe(true);
+    expect(r.engine.playSfx("draw")).toBe(true);
+    const cues = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.sfx));
+    expect(cues).toHaveLength(2);
+    const [scoped, plain] = cues as [FakeNode, FakeNode];
+
+    board.close();
+    expect(must(scoped, "the scope's cue").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    expect(
+      must(plain, "the unscoped cue").param("gain").targets().filter((t) => t.value === 0),
+      "the unscoped cue is never ramped to silence",
+    ).toEqual([]);
+    await elapse(r, 1_000);
+    expect(must(scoped, "the scope's cue").disconnects).toBeGreaterThan(0);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5284000 R5633000 a scope's voice line nobody can hear is refused as an unscoped one is: locked, muted, Voice lines off or a hidden card", async () => {
+    const locked = rig();
+    expect(locked.engine.scope().playVoice("core-004", "play", 0), "no gesture yet").toBe(false);
+    expect(locked.engine.log()).toEqual([]);
+
+    const r = rig();
+    unlocked(r);
+    const board = r.engine.scope();
+    writeAudioSettings({ muted: true });
+    expect(board.playVoice("core-004", "play", 0)).toBe(false);
+    writeAudioSettings({ muted: false, voiceOn: false });
+    expect(board.playVoice("core-004", "play", 0)).toBe(false);
+    writeAudioSettings({ voiceOn: true });
+    expect(board.playVoice(HIDDEN_DEF_ID, "play", 0)).toBe(false);
+    await elapse(r, 1_000);
+    expect(voiceEntries(r)).toEqual([]);
+    expect(r.engine.speaking()).toBe(false);
+    expect(board.playVoice("core-004", "play", 0), "heard again, the scope's line plays").toBe(true);
   });
 });

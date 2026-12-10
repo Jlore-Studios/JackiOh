@@ -1,12 +1,11 @@
-//! The face in play of a card the view lists, and of one it only names (SPEC §10.10): the one the board
-//! draws for a card the view lists, and the one the showcase, a log line, a pile and a prompt draw for a card
-//! the view names.
+//! The face in play of a card the view lists (the board's) and of one it only names (the showcase's, a log
+//! line's, a pile's, a prompt's) (SPEC §10.10).
 //!
-//! A face in play is the card as the view says it stands (R243). Everything is read off the view — never
-//! worked out — so none of it is a rule (CLAUDE.md rule 7). The collection's faces, the card as printed, are
-//! `FaceSource`s with no `in_play`. The definition comes from the public catalog (§5.1), else from the
-//! match-made definitions the view carries (R243), else from nothing: the card is drawn by its id. The R97
-//! sentinel names no card, so it has no face, and the callers draw a back.
+//! A face in play is the card as the view says it stands (R243). Everything is read off the view, never
+//! worked out, so none of it is a rule (CLAUDE.md rule 7). The collection's faces are `FaceSource`s with no
+//! `in_play`. The definition comes from the public catalog (§5.1), else from the match-made definitions the
+//! view carries (R243), else from nothing: the card is drawn by its id. The R97 sentinel names no card, so it
+//! has no face, and the callers draw a back.
 
 use indexmap::IndexMap;
 use jackioh_engine::state::{Slumber, StarshipMemory};
@@ -27,8 +26,8 @@ use super::words::Words;
 /// R97: the id and definition an event or a prompt carries in place of a card the viewer may not read.
 pub const HIDDEN_CARD: &str = "hidden";
 
-/// A card the view lists as far as a face reads it: a `CardView`, a `UnitView` or a face-up backrow card,
-/// whichever the view gave. A field the view does not carry is absent.
+/// A card the view lists as far as a face reads it: a `CardView`, a `UnitView` or a face-up backrow card. A
+/// field the view does not carry is absent.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -68,7 +67,6 @@ pub struct LiveCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
-    /// A unit's, and what makes the card one (with `keywords`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub max_health: Option<i32>,
@@ -231,7 +229,6 @@ impl From<&UnitView> for LiveCard {
 }
 
 impl LiveCard {
-    /// A face-up backrow card (`BackrowView` with `faceDown` false), or `None` for a face-down one.
     pub fn from_backrow(backrow: &BackrowView) -> Option<LiveCard> {
         let BackrowView::Public(card) = backrow else {
             return None;
@@ -266,7 +263,6 @@ impl LiveCard {
         })
     }
 
-    /// A unit on the field, as against a card in a pile, a hand or the backrow.
     fn is_unit(&self) -> bool {
         self.max_health.is_some() && self.keywords.is_some()
     }
@@ -281,7 +277,6 @@ impl LiveCard {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct LiveFacts {
-    /// A face-up backrow card's type, straight off `BackrowView`.
     #[serde(default, rename = "type", skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub type_: Option<CardType>,
@@ -289,11 +284,9 @@ pub struct LiveFacts {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub field_power: Option<RolledPower>,
-    /// B5 E14: the definition of the Spell a copier's `copies` names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copied: Option<CardDef>,
-    /// R2321000: the counts cards on the field keep on a unit, by their keepers' names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tallies: Option<Vec<NamedTally>>,
@@ -303,7 +296,9 @@ pub struct LiveFacts {
     pub in_hand: Option<bool>,
 }
 
-/// The face in play of a card the view lists: its live cost, and whatever else the view says about it (R243).
+/// The face in play of a card the view lists (R243), each fact read off the view: R280 preview, R383
+/// Animated, R437 marks, R849000 attack reason, R923 tags, R980 element, R1107 grants, R1174000 and
+/// R1848000 Frozen, R2247000 label, R2321000 tallies.
 pub fn live_source(
     card: &LiveCard,
     def: Option<CardDef>,
@@ -316,7 +311,7 @@ pub fn live_source(
         if let (Some(attack), Some(health)) = (card.attack, card.health) {
             in_play.hand_stats = Some(super::types::HandStats { attack, health });
         }
-        // B5 E38, R1438: a hand card's keywords as the view gives them, a given Lucky included.
+        // B5 E38, R1438: a hand card's keywords as the view gives them.
         in_play.hand_keywords = card.keywords.clone();
     }
     // R43, R243: in hand the power rides on the card; on the field the hero's power list names it.
@@ -325,42 +320,36 @@ pub fn live_source(
         .as_ref()
         .map(|name| RolledPower { name: name.clone() })
         .or_else(|| facts.field_power.clone());
-    // R2247000: the word the card shows in place of its text (Anomaly Found!'s board code).
     in_play.label = card.label.clone();
-    // R243, §6.3 Vanilla: a backrow card's text can be gone too (`BackrowView.vanilla`).
+    // R243, §6.3 Vanilla: a backrow card's text can be gone too.
     if card.vanilla == Some(true) {
         in_play.vanilla = Some(true);
     }
-    // R280: what the card's formula comes to now, where the view says (never in the collection).
     in_play.preview = card.preview.clone().filter(|preview| !preview.is_empty());
     // B3.4, R386: the numbers the card has now fill its text's `{key}`s, and what changed is marked.
     in_play.params = card.params.clone();
     in_play.tuning = card.tuning.clone();
-    // B3.3, R385: the Brittle count; B5 E39: the enchantments riding the card.
+    // B3.3, R385: the Brittle count; B5 E39: the enchantments.
     in_play.brittle = card.brittle;
-    // #2437: a hand card's face carries the count its Temporary has left (R2179001).
+    // #2437: a hand card's face carries its Temporary count left (R2179001).
     if !unit && facts.in_hand == Some(true) {
         in_play.in_hand = Some(true);
     }
-    // R980: the card's element, while a Feng Shui acts.
     in_play.element = card.element;
     in_play.enchantments = card.enchantments.clone().filter(|list| !list.is_empty());
-    // R437: the marks on it, which the inspect overlays spell out.
     in_play.marks = card.marks.clone().filter(|list| !list.is_empty());
-    // B3.1, R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit.
     in_play.animated = card
         .animated
         .filter(|_| unit)
         .map(|animated| AnimatedFace { home: animated.home });
-    // B5 E35: a Berserk unit. R1174000: a Frozen unit; R1848000: one Frozen forever.
     in_play.berserk = (unit && card.berserk == Some(true)).then_some(true);
     in_play.frozen = (unit && card.frozen == Some(true)).then_some(true);
-    // R1839000, R1839001: a Dormant card, with its countdown.
-    // R3556000: a Dormant Field Spell in the backrow too.
+    // R1839000, R1839001: a Dormant card, with its countdown; R3556000: a Dormant Field Spell in the backrow
+    // too.
     in_play.dormant = card.slumber.map(|slumber| DormantFace { turns: slumber.turns });
     in_play.frozen_forever = (unit && card.frozen_forever == Some(true)).then_some(true);
-    // R1852000, R1852004: a Starship, with the pieces fused into it and the name it launched under.
-    // R2249000: and the pieces themselves, which its face lists in place of its text.
+    // R1852000, R1852004: a Starship, with its fused pieces and launch name; R2249000: its face lists the
+    // pieces.
     if let (true, Some(ship)) = (unit, &card.starship) {
         in_play.starship = Some(StarshipIn {
             pieces: ship.pieces.len() as i32,
@@ -380,26 +369,21 @@ pub fn live_source(
     if card.created == Some(true) {
         in_play.created = Some(true);
     }
-    // R3536005: an Evolved card, wherever the view carries the mark.
     if card.evolved == Some(true) {
         in_play.evolved = Some(true);
     }
     in_play.created_by = card.created_by.clone();
-    // ME-GRANT, R1107: the Death abilities other cards granted the unit, as its lines read them.
     if unit {
         in_play.grants = card.grants.clone().filter(|list| !list.is_empty());
-        // R849000: the inspect notes spell it out.
         in_play.attack_reason = card.attack_reason.clone();
-        // R3821000: and why it cannot switch now, said once where it repeats the attack reason (a Frozen
-        // unit's is both).
+        // R3821000: and why it cannot switch, said once where it repeats the attack reason.
         in_play.switch_reason = card
             .switch_reason
             .clone()
             .filter(|reason| card.attack_reason.as_ref() != Some(reason));
     }
-    // R2321000: and the counts the field keeps on the unit.
     in_play.tallies = facts.tallies.clone().filter(|list| !list.is_empty());
-    // R979000: a hand card, or (R1571000) one in the viewer's own graveyard, says why it cannot be played.
+    // R979000: a hand card, or (R1571000) one in the viewer's graveyard, says why it cannot be played.
     if !unit {
         in_play.play_reason = card.play_reason.clone();
     }
@@ -416,7 +400,7 @@ pub fn live_source(
         def_id: card.def_id.clone(),
         def,
         name,
-        // B2.7: the type the card has now, where it differs from its definition's (Blood Moon's Radiant face).
+        // B2.7: the type the card has now, where it differs from its definition's.
         type_: card.type_.or(facts.type_),
         radiant: card.radiant,
         live_cost: card.cost,
@@ -435,12 +419,10 @@ pub fn live_source(
         in_play: Some(in_play),
         // R1301: the view says the card is shown in Chinese; never a card the viewer may not read.
         chinese: Some(card.chinese == Some(true)),
-        // MD-B15, R923: the view's tags where they differ from the definition's (a granted tag).
         tags: card.tags.clone(),
     }
 }
 
-/// The face in play of a card the view lists.
 pub fn live_face(
     words: Words,
     card: &LiveCard,
@@ -452,7 +434,7 @@ pub fn live_face(
     face_model(words, &live_source(card, def, name, facts), &Lookup { defs })
 }
 
-/// A card an event or a prompt names (R243): its definition as the game shows it, at `cost` when one is given.
+/// A card an event or a prompt names (R243): its definition as the game shows it, at `cost` if given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -463,11 +445,9 @@ pub fn live_face(
 pub struct NamedCard {
     pub def_id: String,
     pub radiant: bool,
-    /// The instance, so a card the view still lists is drawn as it stands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub instance_id: Option<String>,
-    /// A cost to show when the view lists the card nowhere (a play's `costPaid`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cost: Option<i32>,
@@ -477,7 +457,6 @@ fn sides(view: &PlayerView) -> [&SideView; 2] {
     [&view.you, &view.opponent]
 }
 
-/// Every card the view shows face up, with whether it lies in a hand.
 fn listed(view: &PlayerView) -> Vec<(LiveCard, bool)> {
     let mut out: Vec<(LiveCard, bool)> = Vec::new();
     for side in sides(view) {
@@ -508,8 +487,7 @@ fn listed(view: &PlayerView) -> Vec<(LiveCard, bool)> {
     out
 }
 
-/// The card the view shows face up under this instance id, or `None` when it shows it nowhere (which is also
-/// what a hidden card gives).
+/// The card the view shows face up under this instance id, or `None` when it shows it nowhere.
 fn card_in_view(view: &PlayerView, instance_id: &str) -> Option<LiveCard> {
     if instance_id == HIDDEN_CARD {
         return None;
@@ -520,7 +498,6 @@ fn card_in_view(view: &PlayerView, instance_id: &str) -> Option<LiveCard> {
         .find(|card| card.instance_id == instance_id)
 }
 
-/// The powers the heroes' lists name, by instance id (`HeroView.powers`, R243).
 fn field_power(view: &PlayerView, instance_id: &str) -> Option<RolledPower> {
     sides(view)
         .iter()
@@ -531,13 +508,11 @@ fn field_power(view: &PlayerView, instance_id: &str) -> Option<RolledPower> {
         })
 }
 
-/// A card's definition: the catalog's, else the view's match-made ones (R243).
 fn def_for(view: &PlayerView, id: &str) -> Option<CardDef> {
     let defs = view.defs.clone().unwrap_or_default();
     Lookup { defs: &defs }.def(id)
 }
 
-/// The face of a card the view lists, with the facts the view puts elsewhere read from it.
 fn listed_face(words: Words, view: &PlayerView, card: &LiveCard, in_hand: bool, defs: &DefMap) -> FaceModel {
     let lookup = Lookup { defs };
     let tallies: Vec<NamedTally> = card
@@ -564,8 +539,8 @@ fn listed_face(words: Words, view: &PlayerView, card: &LiveCard, in_hand: bool, 
     live_face(words, card, def, name, &facts, defs)
 }
 
-/// Every face the view shows, by instance id: the cards it lists face up on the field, in the piles and in the
-/// viewer's own hand. A card the viewer may not read (the sentinel) has none.
+/// Every face the view shows, by instance id: face-up cards on the field, in the piles and in the viewer's
+/// own hand. A card the viewer may not read (the sentinel) has none.
 pub fn view_faces(words: Words, view: &PlayerView) -> IndexMap<String, FaceModel> {
     let defs: DefMap = view.defs.clone().unwrap_or_default();
     let mut out = IndexMap::new();
@@ -581,8 +556,8 @@ pub fn view_faces(words: Words, view: &PlayerView) -> IndexMap<String, FaceModel
     out
 }
 
-/// The face in play of a card an event names, or `None` for the sentinel. A card the view still lists is drawn
-/// as it stands there; one it no longer lists is its definition as the game shows it.
+/// The face in play of a card an event names, or `None` for the sentinel: as the view lists it, else its
+/// definition as the game shows it.
 pub fn named_face(words: Words, view: &PlayerView, named: &NamedCard) -> Option<FaceModel> {
     if named.def_id == HIDDEN_CARD || named.def_id.is_empty() {
         return None;
@@ -609,8 +584,12 @@ pub fn named_face(words: Words, view: &PlayerView, named: &NamedCard) -> Option<
         type_: face_type,
         radiant: named.radiant,
         live_cost: named.cost,
+        live_embiggen_cost: None,
+        fixed_x: None,
+        live: None,
         in_play: Some(InPlay::default()),
-        ..FaceSource::default()
+        chinese: None,
+        tags: None,
     };
     Some(face_model(words, &source, &Lookup { defs: &defs }))
 }
@@ -624,7 +603,6 @@ mod tests {
         serde_json::from_value(value).expect("a view's JSON")
     }
 
-    /// A card as every view gives one, each field a conversion copies set to something other than its default.
     fn shared_fields() -> Value {
         json!({
             "instanceId": "c1",
@@ -677,7 +655,6 @@ mod tests {
         "copies",
     ];
 
-    /// `shared_fields()` with `more` laid over it.
     fn view_json(more: Value) -> Value {
         let mut out = shared_fields();
         for (key, value) in more.as_object().expect("an object") {
@@ -686,7 +663,7 @@ mod tests {
         out
     }
 
-    /// R243: the face reads `keys` as the view gave them: each the view sets reaches its `LiveCard` unchanged.
+    /// R243: each key the view sets reaches its `LiveCard` unchanged.
     fn carries(view: &impl Serialize, live: &LiveCard, keys: &[&str]) {
         let view = serde_json::to_value(view).expect("a view");
         let live = serde_json::to_value(live).expect("a live card");
@@ -696,7 +673,7 @@ mod tests {
         }
     }
 
-    /// R243: a card the view lists as a `CardView` (a hand's, a pile's) stands as the view gave it.
+    /// R243: a `CardView` card stands as the view gave it.
     #[test]
     fn r243_a_card_view_reaches_its_face_as_the_view_gave_it() {
         let card: CardView = from_json(view_json(json!({
@@ -713,7 +690,6 @@ mod tests {
         carries(&card, &LiveCard::from(&card), &keys);
     }
 
-    /// R243: a unit on the field stands as its `UnitView` gives it, its statuses with it.
     #[test]
     fn r243_a_unit_view_reaches_its_face_as_the_view_gave_it() {
         let unit: UnitView = from_json(view_json(json!({
@@ -758,7 +734,6 @@ mod tests {
         );
     }
 
-    /// R243: a face-up backrow card stands as its `BackrowView` gives it; a face-down one has no face.
     #[test]
     fn r243_a_face_up_backrow_card_reaches_its_face_and_a_face_down_one_has_none() {
         let backrow: BackrowView = from_json(view_json(json!({
@@ -774,9 +749,8 @@ mod tests {
         assert_eq!(LiveCard::from_backrow(&face_down), None);
     }
 
-    /// R243: a unit on the field (one the view gives a max health and keywords) wears its field statuses, the pieces
-    /// of its Starship and its grants, and none of a hand card's facts: no hand stats or keywords, no Temporary
-    /// count, no reason it cannot be played. Empty lists are no lists.
+    /// R243: a unit on the field wears its field statuses, its Starship pieces and grants, and none of a hand
+    /// card's facts. Empty lists are no lists.
     #[test]
     fn r243_a_unit_wears_its_field_statuses_and_no_hand_cards_facts() {
         let unit = LiveCard {
@@ -824,9 +798,8 @@ mod tests {
         assert!(in_play.marks.is_none() && in_play.tallies.is_none());
     }
 
-    /// R3821000: a unit's switch refusal reaches its face for the inspect notes, said once: where it is the
-    /// attack reason word for word (a Frozen unit's is both) only the attack reason stands. A card off the field
-    /// carries none.
+    /// R3821000: a unit's switch refusal reaches its face, said once: where it equals the attack reason only
+    /// the attack reason stands. A card off the field carries none.
     #[test]
     fn r3821000_a_units_switch_reason_reaches_its_face_unless_it_repeats_its_attack_reason() {
         let in_play_of = |card: &LiveCard| {
@@ -872,9 +845,8 @@ mod tests {
         assert_eq!(in_play_of(&off_the_field).switch_reason, None);
     }
 
-    /// R243, #2437, R979000: a card off the field (keywords but no max health) wears a hand card's facts, its stats
-    /// and keywords, its Temporary count where it lies in a hand and the reason it cannot be played, and none of a
-    /// unit's statuses.
+    /// R243, #2437, R979000: a card off the field wears a hand card's facts (stats, keywords, Temporary count
+    /// in a hand, why it cannot be played) and none of a unit's statuses.
     #[test]
     fn r243_a_card_off_the_field_wears_its_hand_facts_and_no_field_statuses() {
         let card = LiveCard {
@@ -915,7 +887,6 @@ mod tests {
         assert!(in_play.marks.is_some() && in_play.tallies.is_some());
         assert!(in_play.berserk.is_none() && in_play.frozen.is_none());
         assert!(in_play.frozen_forever.is_none() && in_play.grants.is_none());
-        // Where it lies outside a hand, it carries no Temporary count.
         let elsewhere = live_source(&card, None, None, &LiveFacts::default());
         assert!(elsewhere.in_play.expect("in play").in_hand.is_none());
     }

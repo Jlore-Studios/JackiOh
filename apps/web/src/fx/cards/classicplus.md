@@ -121,7 +121,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-070` | Chaos Machine | Field Spell | cast bless; trigger bless; aura storm board | 1.36 | bolt | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which bless reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-071` | Book of Buff | Spell | cast bless Nerd/ink | 1.35 | none: no motif reads upgraded | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-072` | Book of Nerf | Spell | cast curse Nerd/ink | 1.35 | bolt | the census predates the motifs of #2786 and #2793; curse reads the hook's commonest own event |
-| `classicplus-073` | Call to Chaos (Classic+ Edition) | Spell | signature; bespoke chaosLever | 1.85 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-073` | Call to Chaos (Classic Edition) | Spell | signature; bespoke chaosLever | 1.85 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-073-1` | Classic Golem | Unit | signature; entrance templeStack; aura stoneFaces tile | 1.19 | not in census | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-074` | Twice Forward One Step Backwards | Field Trap | signature; bespoke stairGlue; aura stairCracks zone; takeover stair | 1.86 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-075` | J-lease J-Jungle EX-plorer | Unit | signature; entrance vineSwing; bespoke packLob; aura jungleLeaves tile Nature | 1.74 | none: no motif reads shuffledIn | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
@@ -151,7 +151,8 @@ in `classicplus/` and each concept the issue's. `classicplus.test.ts` holds each
 - **Text beat**: the recipe that draws what its text does, on the events the view carries; `—` for a card whose
   text emits nothing a recipe could key (its beat stands in its entrance or its tile).
 - **Tile**: the aura of its own its tile wears (R3399001), `—` for a Spell.
-- **Sound**: the effect its play or cast names in `card-audio.json5` (R3399004).
+- **Sound**: the effect of its own its play or cast names in `card-audio.json5` (R3399004), alone or inside a
+  sequence of spell-verb effects (R5193000).
 - **Verdict**: `as concept`, or `moved: <why>` where a beat moved to fit the budgets or the events the view carries.
 
 | Card | Name | Type | First beat | Text beat | Tile | Sound | Verdict |
@@ -185,7 +186,7 @@ in `classicplus/` and each concept the issue's. `classicplus.test.ts` holds each
 | `classicplus-048` | Jlockeed's Lobbyist | Unit | entrance briefcaseStride | sealedEnvelope | aura laserDot | jlockeedsLobbyistSound | as concept |
 | `classicplus-065-4` | Golden Grape | Spell | cast grapeBounce | grapeBounce | — | goldenGrapeSound | as concept |
 | `classicplus-065-5` | Mythic Grape | Spell | cast vineRipen | vineRipen | — | mythicGrapeSound | moved: the old hand withers at each `enteredGraveyard`, since the engine replaces the hand with no `discarded` |
-| `classicplus-073` | Call to Chaos (Classic+ Edition) | Spell | cast chaosLever | chaosLever | — | callToChaosSound | as concept |
+| `classicplus-073` | Call to Chaos (Classic Edition) | Spell | cast chaosLever | chaosLever | — | callToChaosSound | as concept |
 | `classicplus-073-1` | Classic Golem | Unit | entrance templeStack | — | aura stoneFaces | classicGolemSound | moved: its attack's reshape is unmarked in the event stream, so its rows play as they are; its carved faces and dust stand in its tile's aura |
 | `classicplus-074` | Twice Forward One Step Backwards | Field Trap | cast stairGlue | stairGlue | aura stairCracks | twiceForwardSound | as concept |
 | `classicplus-075` | J-lease J-Jungle EX-plorer | Unit | entrance vineSwing | packLob | aura jungleLeaves | jleaseExplorerSound | as concept |

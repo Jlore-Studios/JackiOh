@@ -2,27 +2,26 @@
 //! frozen corpus of states and each median held to a budget.
 //!
 //! The corpus is the hotseat fixture's states (its opening and the state after each action of its log),
-//! the AI gate's two wide boards (`gate::wide_boards`), the heaviest states by the fuzz's growth
-//! measures (`fuzz::weigh`, #1254) of the pinned games of `perf-corpus/` (#4924): plain golden seeds
+//! the AI gate's two wide boards (`gate::wide_boards`), the heaviest states by the fuzz's growth measures
+//! (`fuzz::weigh`, #1254) of the pinned games of `perf-corpus/` (#4924): plain golden seeds
 //! PERF_SEED_FIRST..=PERF_SEED_LAST, handicapped golden seeds
-//! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), and one seeded Duos
-//! co-op game (§13). Each game is played from its record's decks under fixed streams, never dealt from
-//! the live pools, so the corpus is the same on every run of a build and a new card re-deals none of it;
-//! `--pin` writes a missing record, the only deal from the live pools. On each 1v1 state a pass times
-//! `legal_actions`, `view_for` and `combat_forecast` for each seat, `hash_state`, and `reduce` of
-//! PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for
-//! all four seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of
-//! PERF_ACTIONS_PER_SEAT evenly spread listed actions; then it folds the longest 1v1 game and the Duos
-//! game from their logs and hashes the results. After PERF_WARMUP_PASSES passes whose samples are
-//! dropped, PERF_PASSES passes are timed (one under `--smoke`). One work measure needs no clock and
-//! cannot flake: the bytes of each `view_for`. `--smoke` judges only its budget, so every pull request
-//! holds it (#4196), and leaves the eleven timings to the daily run: one pass on a shared runner is too
-//! noisy to judge a time.
+//! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), and one seeded Duos co-op
+//! game (§13). Each game is played from its record's decks under fixed streams, never dealt from the live
+//! pools, so a new card re-deals none of it; `--pin` writes a missing record, the only deal from the live
+//! pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
+//! `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each
+//! Duos state it times `duos_legal_actions` and `duos_view_for` for all four seats, `combat_forecast` on
+//! each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions;
+//! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results. After
+//! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
+//! `--smoke`). One work measure needs no clock and cannot flake: the bytes of each `view_for`. `--smoke`
+//! judges only it, so every pull request holds it (#4196), and leaves the eleven timings to the daily run:
+//! one pass on a shared runner is too noisy to judge a time.
 //!
-//! Each budget bounds a measure's median (the p95 is shown, not judged), at the profile the binary
-//! was built at: `cargo test`'s (`*_TEST`, debug assertions on) or release (`*_RELEASE`). No
-//! yardstick divides the clock, as the AI's perf gate's does (`gate.rs`): that yardstick is engine
-//! work, so an engine slowdown would slow it as much and hide itself.
+//! Each budget bounds a measure's median (the p95 is shown, not judged), at the profile the binary was
+//! built at: `cargo test`'s (`*_TEST`, debug assertions on) or release (`*_RELEASE`). No yardstick divides
+//! the clock, as the AI's perf gate's does (`gate.rs`): that is engine work, so an engine slowdown would
+//! slow it as much and hide itself.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -56,25 +55,22 @@ use crate::golden::{STEP_CAP, spec_for_seed};
 
 /// The first golden seed whose game the corpus pins (§13.1: 1–200 are the plain fuzz's games).
 pub const PERF_SEED_FIRST: u32 = 1;
-/// The last golden seed whose game the corpus pins. Forty games keep the smoke test to seconds.
+/// The last golden seed whose game the corpus pins.
 pub const PERF_SEED_LAST: u32 = 40;
 /// The first golden seed whose game the handicapped wave sample pins (§13.1: 201–240 are handicapped).
 pub const PERF_HANDICAP_SEED_FIRST: u32 = 201;
-/// Ten seeds keep the handicapped sample bounded.
+/// Ten seeds keep the sample bounded.
 pub const PERF_HANDICAP_SEED_LAST: u32 = 210;
-/// How many of the games' heaviest states each growth measure adds to the corpus.
 pub const PERF_HEAVIEST_PER_MEASURE: usize = 5;
-/// The run-start game's record seed: a label (its streams are `perf-run-start`'s own), 0 so no golden
-/// seed shares it.
+/// The run-start game's record seed: a label (its streams are `perf-run-start`'s own); 0 shares no
+/// golden seed.
 pub const PERF_RUN_START_SEED: u32 = 0;
-/// The Duos co-op game's seed: its deal's and its streams' (`perf-duos-<seed>`).
 pub const PERF_COOP_SEED: u32 = 1;
 /// The pinned games' records (#4924; `perf-corpus/README.md`).
 pub const PERF_CORPUS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/perf-corpus");
-/// How many of each seat's listed actions `reduce` is timed on in each state, evenly spread over the
-/// list: the wide boards list hundreds, so all of them would make the pass the wide boards' alone.
+/// How many of each seat's listed actions `reduce` is timed on per state, evenly spread: the wide boards
+/// list hundreds, which would make the pass theirs alone.
 pub const PERF_ACTIONS_PER_SEAT: usize = 4;
-/// The timed passes over the corpus a judged run makes.
 pub const PERF_PASSES: usize = 10;
 /// The passes before them whose samples are dropped: the first touches cold caches and pages.
 pub const PERF_WARMUP_PASSES: usize = 1;
@@ -83,87 +79,62 @@ const US_PER_SECOND: f64 = 1_000_000.0;
 const MEDIAN: f64 = 0.5;
 const P95: f64 = 0.95;
 
-// The time budgets, measured on 2026-11-22 on 4-vCPU GitHub Actions ubuntu runners by twelve runs of
-// each profile: `cargo test -p jackioh-tools --test perf perf_holds_every_budget -- --ignored` for
-// `cargo test`'s, `target/release/jackioh perf` for release's. Six ran on #4501's branch, over main's
-// corpus at v0.6.9l (99a9c84d), and six on main at 98bb1823, after v0.6.9m, v0.6.9n and #4465: a card
-// change dealt the corpus's games again until #4924 pinned them in `perf-corpus/`, and between those two
-// corpora the 1v1 medians moved by up to 1.8x and the Duos ones, three states of one co-op game, by up
-// to 5.6x. The runners' CPUs (Intel Xeon 6975P-C, 8370C and 8573C, AMD EPYC 7763 and 9V74) moved them
-// by up to 1.3x more. Each time budget is 5x the largest of its twelve medians, rounded up to two
-// significant figures, so a runner several times slower still passes and a slowdown of that size fails;
-// each work budget is 2x its value, rounded up the same way. A budget crossed by a change that meant to
-// cost more is measured again the same way.
+// The time budgets, from twelve runs of each profile on 4-vCPU GitHub Actions ubuntu runners
+// (`cargo test -p jackioh-tools --test perf perf_holds_every_budget -- --ignored` for `cargo test`'s,
+// `target/release/jackioh perf` for release's). Each time budget is 5x the largest of its twelve medians,
+// rounded up to two significant figures, so a runner several times slower still passes and a slowdown of
+// that size fails; each work budget is 2x its value, rounded up the same way. A budget crossed by a
+// change that meant to cost more is measured again the same way.
 
-/// `reduce` of one listed action, in microseconds, at `cargo test`'s profile: twelve medians from 185.6 to
-/// 298.3, 5x headroom.
+/// `reduce` of one listed action, in microseconds, at `cargo test`'s profile.
 pub const REDUCE_US_BUDGET_TEST: f64 = 1_500.0;
-/// `view_for` of one seat, in microseconds, at `cargo test`'s profile: twelve medians from 268.7 to 438.5, 5x
-/// headroom.
+/// `view_for` of one seat, in microseconds, at `cargo test`'s profile.
 pub const VIEW_FOR_US_BUDGET_TEST: f64 = 2_200.0;
-/// `combat_forecast` of one seat, in microseconds, at `cargo test`'s profile: twelve medians from 7.3 to
-/// 11.7, 5x headroom.
+/// `combat_forecast` of one seat, in microseconds, at `cargo test`'s profile.
 pub const COMBAT_FORECAST_US_BUDGET_TEST: f64 = 59.0;
-/// `legal_actions` of one seat, in microseconds, at `cargo test`'s profile: twelve medians from 9.3 to 13.5,
-/// 5x headroom.
+/// `legal_actions` of one seat, in microseconds, at `cargo test`'s profile.
 pub const LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 68.0;
-/// `hash_state`, in microseconds, at `cargo test`'s profile: twelve medians from 176.9 to 236.3, 5x headroom.
+/// `hash_state`, in microseconds, at `cargo test`'s profile.
 pub const HASH_STATE_US_BUDGET_TEST: f64 = 1_200.0;
-/// The fold of the longest corpus game and its hash, per folded action, in microseconds per action, at
-/// `cargo test`'s profile: twelve medians from 1002.0 to 1533.6, 5x headroom.
+/// The fold of the longest corpus game and its hash, in microseconds per folded action, at `cargo test`'s
+/// profile.
 pub const FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 7_700.0;
-/// `reduce` of one listed action, in microseconds, at release: twelve medians from 233.7 to 252.3, 5x
-/// headroom.
+/// `reduce` of one listed action, in microseconds, at release.
 pub const REDUCE_US_BUDGET_RELEASE: f64 = 1_300.0;
-/// `view_for` of one seat, in microseconds, at release: twelve medians from 311.3 to 349.1, 5x headroom.
+/// `view_for` of one seat, in microseconds, at release.
 pub const VIEW_FOR_US_BUDGET_RELEASE: f64 = 1_800.0;
-/// `combat_forecast` of one seat, in microseconds, at release: twelve medians from 7.7 to 10.2, 5x headroom.
+/// `combat_forecast` of one seat, in microseconds, at release.
 pub const COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 51.0;
-/// `legal_actions` of one seat, in microseconds, at release: twelve medians from 10.0 to 12.4, 5x headroom.
+/// `legal_actions` of one seat, in microseconds, at release.
 pub const LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 62.0;
-/// `hash_state`, in microseconds, at release: twelve medians from 203.2 to 212.4, 5x headroom.
+/// `hash_state`, in microseconds, at release.
 pub const HASH_STATE_US_BUDGET_RELEASE: f64 = 1_100.0;
-/// The fold of the longest corpus game and its hash, per folded action, in microseconds per action, at
-/// release: twelve medians from 916.5 to 1677.4, 5x headroom.
+/// The fold of the longest corpus game and its hash, in microseconds per folded action, at release.
 pub const FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 8_400.0;
-/// `duos_reduce` of one listed action, in microseconds, at `cargo test`'s profile: twelve medians from 289.1
-/// to 1089.8, 5x headroom.
+/// `duos_reduce` of one listed action, in microseconds, at `cargo test`'s profile.
 pub const DUOS_REDUCE_US_BUDGET_TEST: f64 = 5_500.0;
-/// `duos_reduce` of one listed action, in microseconds, at release: twelve medians from 256.9 to 1209.7, 5x
-/// headroom.
+/// `duos_reduce` of one listed action, in microseconds, at release.
 pub const DUOS_REDUCE_US_BUDGET_RELEASE: f64 = 6_100.0;
-/// `duos_view_for` of one seat, in microseconds, at `cargo test`'s profile: twelve medians from 2037.9 to
-/// 2729.7, 5x headroom.
+/// `duos_view_for` of one seat, in microseconds, at `cargo test`'s profile.
 pub const DUOS_VIEW_FOR_US_BUDGET_TEST: f64 = 14_000.0;
-/// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at `cargo test`'s profile: twelve
-/// medians from 11.1 to 33.7, 5x headroom.
+/// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at `cargo test`'s profile.
 pub const DUOS_COMBAT_FORECAST_US_BUDGET_TEST: f64 = 170.0;
-/// `duos_view_for` of one seat, in microseconds, at release: twelve medians from 2214.0 to 2568.7, 5x
-/// headroom.
+/// `duos_view_for` of one seat, in microseconds, at release.
 pub const DUOS_VIEW_FOR_US_BUDGET_RELEASE: f64 = 13_000.0;
-/// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at release: twelve medians from 9.0
-/// to 25.9, 5x headroom.
+/// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at release.
 pub const DUOS_COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 130.0;
-/// `duos_legal_actions` of one seat, in microseconds, at `cargo test`'s profile: twelve medians from 6.8 to
-/// 24.9, 5x headroom.
+/// `duos_legal_actions` of one seat, in microseconds, at `cargo test`'s profile.
 pub const DUOS_LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 130.0;
-/// `duos_legal_actions` of one seat, in microseconds, at release: twelve medians from 5.8 to 33.8, 5x
-/// headroom.
+/// `duos_legal_actions` of one seat, in microseconds, at release.
 pub const DUOS_LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 170.0;
-/// The fold of the Duos co-op game, per folded action, in microseconds per action, at `cargo test`'s profile:
-/// twelve medians from 660.5 to 866.9, 5x headroom.
+/// The fold of the Duos co-op game, in microseconds per folded action, at `cargo test`'s profile.
 pub const DUOS_FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 4_400.0;
-/// The fold of the Duos co-op game, per folded action, in microseconds per action, at release: twelve medians
-/// from 739.6 to 772.8, 5x headroom.
+/// The fold of the Duos co-op game, in microseconds per folded action, at release.
 pub const DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 3_900.0;
-/// The JSON size of one seat's `view_for`, in bytes, at either profile: a median of 7,381 over v0.6.9l's
-/// corpus and 7,386 over 98bb1823's, in every run, 2x headroom.
+/// The JSON size of one seat's `view_for`, in bytes, at either profile, with 2x headroom.
 pub const VIEW_FOR_BYTES_BUDGET: f64 = 15_000.0;
 
-/// The profile this binary was built at, which picks the time budgets.
 const PROFILE: &str = if cfg!(debug_assertions) { "test" } else { "release" };
-
-// The command line
 
 /// `perf [--smoke] [--json]` and `perf --pin`.
 #[derive(clap::Args, Debug)]
@@ -179,8 +150,8 @@ pub struct Args {
     pub pin: bool,
 }
 
-/// `cargo jackioh perf`: the table (or `--json`'s object) on stdout, exit 1 when a median passes its
-/// budget; `--pin` prints each record it writes instead.
+/// `cargo jackioh perf`: the table (or `--json`'s object) on stdout, exit 1 when a median passes its budget;
+/// `--pin` prints each record it writes instead.
 pub fn run(args: Args) -> Result<()> {
     register_all();
     if args.pin {
@@ -209,7 +180,6 @@ pub fn run(args: Args) -> Result<()> {
 
 // The measures
 
-/// What a row of the report measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Measure {
     Reduce,
@@ -226,7 +196,6 @@ enum Measure {
     ViewForBytes,
 }
 
-/// Every measure, in the report's order.
 const MEASURES: [Measure; 12] = [
     Measure::Reduce,
     Measure::ViewFor,
@@ -276,8 +245,8 @@ impl Measure {
         }
     }
 
-    /// Whether the measure is a time, which only a judged run's passes are enough to judge; the work
-    /// measure comes out the same on every run, so `--smoke` judges it too.
+    /// Whether the measure is a time, which only a judged run can judge; the work measure is the same on
+    /// every run, so `--smoke` judges it too.
     fn needs_clock(self) -> bool {
         match self {
             Measure::Reduce
@@ -352,20 +321,17 @@ impl Measure {
     }
 }
 
-/// The value at nearest rank `p` (0 < p <= 1) of a sorted, non-empty list.
 fn nearest_rank(sorted: &[f64], p: f64) -> f64 {
     let len = sorted.len();
     sorted[((p * len as f64).ceil() as usize).clamp(1, len) - 1]
 }
 
-/// `take` indices spread evenly over a list of `len`, the first among them; all of them when the list
-/// is no longer.
+/// `take` indices spread evenly over a list of `len`, the first among them; all if the list is no longer.
 fn spread(len: usize, take: usize) -> Vec<usize> {
     let take = take.min(len);
     (0..take).map(|i| i * len / take).collect()
 }
 
-/// How long `work` takes, in seconds, and its result, kept from the optimizer.
 fn seconds_with_result<T>(work: impl FnOnce() -> T) -> (f64, T) {
     let started = Instant::now();
     let done = std::hint::black_box(work());
@@ -373,31 +339,24 @@ fn seconds_with_result<T>(work: impl FnOnce() -> T) -> (f64, T) {
     (took, done)
 }
 
-/// How long `work` takes, in seconds; its result is dropped untimed.
 fn seconds<T>(work: impl FnOnce() -> T) -> f64 {
     let (took, done) = seconds_with_result(work);
     drop(done);
     took
 }
 
-/// The fold's time per folded action, in microseconds per action.
 fn fold_us_per_action(elapsed_secs: f64, actions: usize) -> f64 {
     elapsed_secs * US_PER_SECOND / actions.max(1) as f64
 }
 
 // The pinned corpus (#4924)
 
-/// Which of the corpus's games a record pins, and so which inputs it holds.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 enum PerfKind {
-    /// A plain golden seed, PERF_SEED_FIRST..=PERF_SEED_LAST.
     Plain,
-    /// A handicapped golden seed, PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST.
     Handicapped,
-    /// The run-start game (§15), PERF_RUN_START_SEED.
     RunStart,
-    /// The Duos co-op game (§13), PERF_COOP_SEED.
     Coop,
 }
 
@@ -413,16 +372,14 @@ impl PerfKind {
 }
 
 /// One pinned game (`perf-corpus/README.md`): what its deal drew from the live pools the day it was
-/// pinned, kept literally, so a new card re-deals none of it.
+/// pinned, kept literally.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PerfRecord {
-    /// Which game it is.
     kind: PerfKind,
-    /// A plain or handicapped game's golden seed, which names its streams; the co-op game's, which
-    /// names its streams too; the run-start game's label, PERF_RUN_START_SEED.
+    /// A plain or handicapped game's golden seed, which names its streams; the co-op game's likewise; the
+    /// run-start game's label, PERF_RUN_START_SEED.
     seed: u32,
-    /// What `cargo jackioh catalog-version` printed the day it was pinned.
     catalog_version: String,
     /// p1's deck then p2's: every kind but co-op.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -436,16 +393,13 @@ struct PerfRecord {
     /// R2702000: the decks' marks: run-start alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
-    /// Which ids left the catalog, and in which patch: a retired record is listed and not played,
-    /// never edited.
+    /// Which ids left the catalog, and in which patch: a retired record is listed, not played or edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retired: Option<String>,
 }
 
-/// A record and its file's name.
 type NamedRecord = (String, PerfRecord);
 
-/// The games the PERF_* constants name, in the order the corpus plays them.
 fn wanted() -> Vec<(PerfKind, u32)> {
     (PERF_SEED_FIRST..=PERF_SEED_LAST)
         .map(|seed| (PerfKind::Plain, seed))
@@ -475,15 +429,14 @@ fn golden_streams(kind: PerfKind, seed: u32) -> (String, String, String) {
     }
 }
 
-/// The first record of `records` pinning `kind`'s game `seed` that is not retired.
 fn live_record(records: &[NamedRecord], kind: PerfKind, seed: u32) -> Option<&NamedRecord> {
     records
         .iter()
         .find(|(_, record)| record.retired.is_none() && record.kind == kind && record.seed == seed)
 }
 
-/// One line per problem with `record`: its shape, then its ids against the live catalog. Deck sizes
-/// and handicaps are the engine's to refuse (`begin_game`), which fails the run.
+/// One line per problem with `record`: its shape, then its ids against the live catalog. Deck sizes and
+/// handicaps are the engine's to refuse (`begin_game`).
 fn lint_record(record: &PerfRecord) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if !shipped_versions().contains(&record.catalog_version.as_str()) {
@@ -541,9 +494,9 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
     problems
 }
 
-/// Every `.json` file of `dir`, sorted by name, parsed; with every problem found, one line each, led by
-/// the file's name: a file that is no record, a record's lint, a live record of no game the PERF_*
-/// constants name, and a second live record of one game.
+/// Every `.json` file of `dir`, sorted by name, parsed, with every problem found, one line each, led by the
+/// file's name: a file that is no record, a record's lint, a live record of no game the PERF_* constants
+/// name, and a second live record of one game.
 fn read_corpus(dir: &Path) -> Result<(Vec<NamedRecord>, Vec<String>)> {
     let (records, mut problems) = crate::fuzz::read_named_records(dir, "perf record", lint_record)?;
     let wanted = wanted();
@@ -567,15 +520,12 @@ fn read_corpus(dir: &Path) -> Result<(Vec<NamedRecord>, Vec<String>)> {
     Ok((records, problems))
 }
 
-/// The corpus's games: each wanted game's one live record, in play order, and the retired records'
-/// names.
 struct Pinned {
     games: Vec<NamedRecord>,
     retired: Vec<String>,
 }
 
 impl Pinned {
-    /// The games of `kind`, in play order.
     fn of(&self, kind: PerfKind) -> Vec<&PerfRecord> {
         self.games
             .iter()
@@ -585,8 +535,6 @@ impl Pinned {
     }
 }
 
-/// `dir`'s records as the corpus plays them, or every problem with them, a wanted game with no live
-/// record among them.
 fn pinned_games(dir: &Path) -> Result<Pinned> {
     let (records, mut problems) = read_corpus(dir)?;
     let mut games = Vec::new();
@@ -617,9 +565,8 @@ fn pinned_games(dir: &Path) -> Result<Pinned> {
 
 // Dealing: `perf --pin` alone reads the live pools
 
-/// The run-start game's inputs, as the corpus dealt them live before #4924: seed 1's fuzz decks, hero
-/// health, armor, an extra opening card and a mana bonus, and a deck mark dealing each deck's first card
-/// Radiant with an upgrade.
+/// The run-start game's inputs: seed 1's fuzz decks, hero health, armor, an extra opening card and a mana
+/// bonus, and a deck mark dealing each deck's first card Radiant with an upgrade.
 fn run_start_inputs() -> PerfRecord {
     let decks = decks_for_seed_from(1, &SHIPPED_FUZZ_POOL);
     let mut handicaps = PerPlayerOpt::default();
@@ -645,7 +592,6 @@ fn run_start_inputs() -> PerfRecord {
     }
 }
 
-/// A record of `kind`'s game `seed` holding no inputs yet.
 fn unpinned(kind: PerfKind, seed: u32) -> PerfRecord {
     PerfRecord {
         kind,
@@ -659,7 +605,6 @@ fn unpinned(kind: PerfKind, seed: u32) -> PerfRecord {
     }
 }
 
-/// `kind`'s game `seed` dealt from the shipped pools, as the corpus dealt it live before #4924.
 fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
     Ok(match kind {
         PerfKind::Plain | PerfKind::Handicapped => {
@@ -682,8 +627,8 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
 }
 
 /// `perf --pin`: for each wanted game with no live record, its `deal`, written to the first free name of
-/// `<kind>-<seed>-<catalogVersion>.json`, `…-2.json`, `…-3.json` and on. It never rewrites a file, and
-/// writes nothing while `dir` has a problem. The names written.
+/// `<kind>-<seed>-<catalogVersion>.json`, `…-2.json`, `…-3.json` and on. It never rewrites a file and
+/// writes nothing while `dir` has a problem. Returns the names written.
 fn pin(dir: &Path) -> Result<Vec<String>> {
     fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     let (records, problems) = read_corpus(dir)?;
@@ -730,7 +675,6 @@ fn pin(dir: &Path) -> Result<Vec<String>> {
 
 // The corpus
 
-/// The hotseat fixture's states: the opening, then the state after each action of its log.
 fn hotseat_states() -> Result<Vec<GameState>> {
     let input: FoldArgs = serde_json::from_str(HOTSEAT)?;
     let begun = begin_game(&create_recorded_game(&CreateGameOptions {
@@ -756,21 +700,18 @@ fn hotseat_states() -> Result<Vec<GameState>> {
     Ok(states)
 }
 
-/// One golden seed's game, played as the fuzz plays it.
 struct Played {
     seed: u32,
-    /// What its fold reads: the setup and every action taken.
     input: FoldArgs,
-    /// The live game's final hash.
     hash: String,
     /// For each growth measure (`fuzz::weigh`'s order), the first state that weighed the most by it:
     /// the weight, the step it followed (1-based) and the state.
     heaviest: [Option<(i64, usize, GameState)>; 3],
 }
 
-/// `golden::record_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), its seats
-/// answering in the order `order` draws and acting as `policy` draws, with no hashing on the way: `label`
-/// names the game in a refusal, and each action's nonce is `<nonce>-<n>`.
+/// `golden::record_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
+/// in the order `order` draws and acting as `policy` draws, with no hashing: `label` names the game in a
+/// refusal, and each action's nonce is `<nonce>-<n>`.
 fn play_out(
     seed: u32,
     label: &str,
@@ -817,9 +758,6 @@ fn play_out(
     })
 }
 
-/// A plain or handicapped record's golden seed's game: `golden::record_game`'s loop (nonce `perf-<n>`,
-/// stopped at the game's end or STEP_CAP) on the record's pinned decks and handicaps, with no hashing on
-/// the way.
 fn play_seed(record: &PerfRecord) -> Result<Played> {
     let (game, policy_stream, order_stream) = golden_streams(record.kind, record.seed);
     let decks = record
@@ -892,7 +830,6 @@ struct PlayedDuos {
     heaviest: [Option<(i64, usize, DuosState)>; 3],
 }
 
-/// The Duos co-op game on its record's pinned decks.
 fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
     let seed = record.seed;
     let options = DuosCreateOptions {
@@ -1006,7 +943,6 @@ fn take_heaviest_duos(games: &[PlayedDuos]) -> Vec<DuosState> {
     states
 }
 
-/// The states every pass walks, and the game the fold replays.
 struct Corpus {
     states: Vec<GameState>,
     coop_states: Vec<DuosState>,
@@ -1021,9 +957,7 @@ struct Corpus {
     fold_hash: String,
     duos_fold: DuosReplayInput,
     duos_fold_hash: String,
-    /// The pinned games' records played, by file name, in play order.
     games: Vec<String>,
-    /// The retired records, listed and not played.
     retired: Vec<String>,
 }
 
@@ -1111,7 +1045,6 @@ fn corpus() -> Result<Corpus> {
 
 // The passes
 
-/// One pass's samples of the timed measures.
 #[derive(Default)]
 struct Samples {
     reduce: Vec<f64>,
@@ -1149,9 +1082,8 @@ impl Samples {
     }
 }
 
-/// One pass: every state in order (each seat's `legal_actions`, `view_for`, then `combat_forecast`,
-/// then `hash_state`, then `reduce` of each of `kept`'s actions for that state), then the fold and its
-/// hash.
+/// One pass: every state in order (each seat's `legal_actions`, `view_for`, `combat_forecast`, then
+/// `hash_state`, then `reduce` of each of `kept`'s actions), then the fold and its hash.
 fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction>]) -> Result<Samples> {
     let mut samples = Samples::default();
     for (state, actions) in corpus.states.iter().zip(kept) {
@@ -1447,8 +1379,8 @@ fn measure(smoke: bool) -> Result<Report> {
 
 // The verdict and the table
 
-/// One message per row whose median is past its budget, naming the measure, the median, the p95 and
-/// the budget's value and constant.
+/// One message per row whose median is past its budget: the measure, median, p95 and the budget's value
+/// and constant.
 fn judge(rows: &[Row]) -> Vec<String> {
     rows.iter()
         .filter(|row| row.median > row.budget)

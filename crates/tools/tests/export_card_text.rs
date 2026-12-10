@@ -1,10 +1,10 @@
-//! Writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and
-//! `apps/web/src/audio/voice-text.json` from `crates/cards/card-text.yaml` (#2498), the one file a
-//! person edits for a card's words other than its rules: its flavour line and artist (R660), its voice
-//! lines (R655, R1088, R1448), its Chinese (R1303) and the portraits' emote lines (R644). No pure crate
-//! parses YAML (CLAUDE.md rule 4), so `jackioh-cards` compiles in the two JSON files beside it and the
-//! client bundles all three. The export fails when a file differed from what the YAML makes, having
-//! rewritten it: commit the result. Each file's `"//"` key says where it comes from; its readers skip it.
+//! Writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and `apps/web/src/audio/voice-text.json`
+//! from `crates/cards/card-text.yaml` (#2498), the one file a person edits for a card's words other than
+//! its rules: flavour and artist (R660), voice lines (R655, R1088, R1448), Chinese (R1303) and the
+//! portraits' emote lines (R644). No pure crate parses YAML (CLAUDE.md rule 4), so `jackioh-cards`
+//! compiles in the two JSON files and the client bundles all three. The export fails when a file differed
+//! from what the YAML makes, having rewritten it: commit the result. Each file's `"//"` key says where it
+//! comes from; its readers skip it.
 
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
@@ -13,17 +13,15 @@ use serde::{Deserialize, Serialize};
 #[path = "../src/json_layout.rs"]
 mod json_layout;
 
-/// The file a person edits, relative to this crate.
 const YAML: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/card-text.yaml");
 
-/// R660: the flavour sidecar `jackioh-cards` compiles in and the client's `flavour.ts` reads.
+/// R660: the flavour sidecar, read by the client's `flavour.ts`.
 const FLAVOUR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/flavour.json");
 
-/// R1303: the Chinese sidecar, read the same way by the client's `chinese.ts`.
+/// R1303: the Chinese sidecar, read by the client's `chinese.ts`.
 const CHINESE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/chinese.json");
 
-/// R655, R644: the voice lines, which the client's `voiceData.ts` and `gen-voice.mjs` join to the
-/// voices and effects of `card-audio.json5` beside it.
+/// R655, R644: the voice lines, which the client's `voiceData.ts` and `gen-voice.mjs` read.
 const VOICE_TEXT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/web/src/audio/voice-text.json"
@@ -31,10 +29,21 @@ const VOICE_TEXT: &str = concat!(
 
 const HEADER: &str = "Generated from crates/cards/card-text.yaml by crates/tools/tests/export_card_text.rs. Do not edit: change the YAML, then run cargo test -p jackioh-tools --test export_card_text.";
 
-/// The YAML key of the portraits' section; every other top-level key is a catalog id.
 const EMOTES: &str = "emotes";
 
-/// One card's entry. A field the struct does not name is refused, so a misspelled one is never dropped.
+/// R5194002: the cards' sounds, whose `whenever` hooks are held to the scripts' triggers.
+const CARD_AUDIO: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../apps/web/src/audio/card-audio.json5"
+);
+/// R5194002: the line that opens `card-audio.json5`'s cards section, and the prefix of the one closing it.
+const CARD_AUDIO_OPEN: &str = "  cards: {";
+const CARD_AUDIO_CLOSE: &str = "  }";
+/// R5194002: an entry's opening line, and its `whenever` hook.
+const CARD_AUDIO_ENTRY: &str = "    \"";
+const CARD_AUDIO_WHENEVER: &str = "      whenever:";
+
+/// One card's entry; an unknown field is refused, so a misspelling is never dropped.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CardText {
@@ -44,8 +53,9 @@ struct CardText {
     zh: Option<Chinese>,
 }
 
-/// A card's voice lines by hook, a trigger's a list (R1088), and since R5188000 the recurring hooks'
-/// (`apps/web/src/audio/constants.ts` CARD_HOOKS), any hook's a pool when it is a list.
+/// A card's voice lines by hook: a trigger's a list (R1088), the recurring hooks' (CARD_HOOKS in
+/// `apps/web/src/audio/constants.ts`) a pool when a list (R5188000); the hooks R5189000 marks are keyed by
+/// `hookResolving` name (R5189001).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Voice {
@@ -71,9 +81,27 @@ struct Voice {
     hurt: Option<Line>,
     #[serde(skip_serializing_if = "Option::is_none")]
     hit: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    on_play_hook: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    when_attacks: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_attack: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_attacked: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ally_attacked: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ally_attack: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    start_of_game: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    enters_hand: Option<Line>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delayed: Option<Line>,
 }
 
-/// R5188000: a hook's words: one line, or a pool of them that the client picks one of each time.
+/// R5188000: a hook's words: one line, or a pool the client picks from.
 #[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum Line {
@@ -81,7 +109,7 @@ enum Line {
     Pool(Vec<String>),
 }
 
-/// A card's name and faces in Chinese, and its preview labels' templates (R280).
+/// A card's Chinese text, with its preview labels' templates (R280).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Chinese {
@@ -92,7 +120,6 @@ struct Chinese {
     previews: Option<IndexMap<String, String>>,
 }
 
-/// A portrait's five emote lines (R644).
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Emote {
@@ -103,7 +130,6 @@ struct Emote {
     threaten: String,
 }
 
-/// One card's entry in `flavour.json`.
 #[derive(Serialize)]
 struct Flavour<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -112,7 +138,6 @@ struct Flavour<'a> {
     artist: Option<&'a String>,
 }
 
-/// `flavour.json` and `chinese.json`: the header, then one entry per card in the YAML's order.
 #[derive(Serialize)]
 struct Sidecar<'a, T> {
     #[serde(rename = "//")]
@@ -121,7 +146,6 @@ struct Sidecar<'a, T> {
     entries: IndexMap<&'a str, T>,
 }
 
-/// `voice-text.json`.
 #[derive(Serialize)]
 struct VoiceText<'a> {
     #[serde(rename = "//")]
@@ -133,8 +157,7 @@ struct VoiceText<'a> {
 type Cards = IndexMap<String, CardText>;
 type Emotes = IndexMap<String, Emote>;
 
-/// The YAML's cards, by id in its order, and its portraits. A key written twice, a key that is not a
-/// string or an entry of the wrong shape is an error naming the file and the key.
+/// The YAML's cards, by id in its order, and its portraits; a bad key or entry is an error naming both.
 fn parse(text: &str) -> Result<(Cards, Emotes), String> {
     let root: yaml_serde::Mapping =
         yaml_serde::from_str(text).map_err(|error| format!("card-text.yaml: {error}"))?;
@@ -165,18 +188,15 @@ fn shipped() -> (Cards, Emotes) {
     parse(&text).unwrap_or_else(|error| panic!("{error}"))
 }
 
-/// R5289000: the sidecars' records, each card's entry under its id: `format_json.rs`'s `SIDECAR_DEPTH`,
-/// which `cargo jackioh format-json --check` holds both files to.
+/// R5289000: the sidecars' record depth, `format_json.rs`'s `SIDECAR_DEPTH`, held by `format-json --check`.
 const SIDECAR_DEPTH: usize = 1;
 
-/// `value` as `voice-text.json` holds it: pretty JSON with a final newline.
 fn pretty(value: &impl Serialize) -> String {
     let text = serde_json::to_string_pretty(value).unwrap_or_else(|error| panic!("card-text.yaml: {error}"));
     format!("{text}\n")
 }
 
-/// `value` as `flavour.json` and `chinese.json` hold it: a record per line, its records `depth` levels
-/// down, with a final newline (R5289000).
+/// `value` as `flavour.json` and `chinese.json` hold it: a record per line, `depth` down (R5289000).
 fn records(value: &impl Serialize, depth: usize) -> String {
     let text = serde_json::to_string(value).unwrap_or_else(|error| panic!("card-text.yaml: {error}"));
     json_layout::layout(&text, depth)
@@ -325,9 +345,20 @@ fn r5188000_a_voice_takes_a_pool_on_any_hook_and_the_new_hooks() {
 }
 
 #[test]
+fn r5189001_a_voice_takes_each_marked_hook_by_its_name() {
+    let yaml = "onPlayHook: a\nwhenAttacks: b\nafterAttack: c\nafterAttacked: d\nallyAttacked: e\nallyAttack: f\nstartOfGame: g\nentersHand: h\ndelayed: [i, j]\n";
+    let voice: Voice = yaml_serde::from_str(yaml)
+        .unwrap_or_else(|error| panic!("R5189001: every marked hook parses by its name: {error}"));
+    assert_eq!(
+        serde_json::to_string(&voice).unwrap_or_default(),
+        r#"{"onPlayHook":"a","whenAttacks":"b","afterAttack":"c","afterAttacked":"d","allyAttacked":"e","allyAttack":"f","startOfGame":"g","entersHand":"h","delayed":["i","j"]}"#,
+        "R5189001: each keeps its name and a pool stays a list"
+    );
+}
+
+#[test]
 fn r4996000_pip_names_the_plan_in_every_locale() {
-    // R4996000: S+ #94 PIP names a performance improvement plan on every face,
-    // in English and in every locale card-text.yaml shows (`zh` today).
+    // R4996000: S+ #94 PIP.
     const ID: &str = "stinkyscapeplus-094";
     const TERMS: &[(&str, &str)] = &[("en", "performance improvement plan"), ("zh", "绩效改进计划")];
     const NOT_WORDS: &[&str] = &["enhancement", "PEP", "performance plan"];
@@ -385,4 +416,164 @@ fn r4996000_pip_names_the_plan_in_every_locale() {
     seen.sort_unstable();
     want.sort_unstable();
     assert_eq!(seen, want, "R4996000: locales shown and locales in TERMS differ");
+}
+
+/// R5194002: the ids of `audio`'s cards that give `whenever` a sound.
+fn whenever_cards(audio: &str) -> Vec<String> {
+    let mut inside = false;
+    let mut id: Option<String> = None;
+    let mut out: Vec<String> = Vec::new();
+    for line in audio.lines() {
+        if !inside {
+            inside = line == CARD_AUDIO_OPEN;
+            continue;
+        }
+        if line.starts_with(CARD_AUDIO_CLOSE) && !line.starts_with(CARD_AUDIO_ENTRY) {
+            break;
+        }
+        if let Some(rest) = line.strip_prefix(CARD_AUDIO_ENTRY) {
+            id = rest.split('"').next().map(str::to_string);
+        } else if line.starts_with(CARD_AUDIO_WHENEVER) {
+            out.extend(id.clone());
+        }
+    }
+    out
+}
+
+/// R5194002: one entry per trigger of a card with a `whenever` sound but no `when`, or per such card
+/// with no script registered.
+fn whenever_without_condition(audio: &str) -> Vec<String> {
+    jackioh_cards::register_all();
+    let mut problems: Vec<String> = Vec::new();
+    for id in whenever_cards(audio) {
+        let Some(scripts) = jackioh_engine::scripts::registered_entry(&id) else {
+            problems.push(format!("{id}: no script is registered"));
+            continue;
+        };
+        for (face, script) in [("base", &scripts.base), ("radiant", &scripts.radiant)] {
+            let triggers = script
+                .triggers
+                .iter()
+                .chain(&script.hand_triggers)
+                .chain(&script.deck_triggers)
+                .chain(&script.graveyard_triggers);
+            for trigger in triggers.filter(|trigger| trigger.when.is_none()) {
+                problems.push(format!("{id} ({face}): trigger {} has no when", trigger.id));
+            }
+        }
+    }
+    problems
+}
+
+#[test]
+fn r5194002_a_whenever_sound_sits_only_on_triggers_that_declare_their_condition() {
+    let fixture = format!(
+        "{CARD_AUDIO_OPEN}\n    \"meditative-069\": {{ // The Maestro\n{CARD_AUDIO_WHENEVER} {{ effect: \"tickTock\" }},\n    }},\n    \"meditative-002\": {{ // Rampaging Rhino\n{CARD_AUDIO_WHENEVER} {{ effect: \"discardRelease\" }},\n    }},\n{CARD_AUDIO_CLOSE},\n    \"core-091\": {{\n{CARD_AUDIO_WHENEVER} {{ effect: \"sporePuff\" }},\n"
+    );
+    assert_eq!(
+        whenever_cards(&fixture),
+        ["meditative-069", "meditative-002"],
+        "R5194002: the scan reads each entry's whenever within the cards section alone"
+    );
+    assert_eq!(
+        whenever_without_condition(&fixture),
+        [
+            "meditative-069 (base): trigger maestro-mana-spent has no when",
+            "meditative-069 (radiant): trigger maestro-mana-spent has no when",
+        ],
+        "R5194002: The Maestro checks its spender inside its handler, so a whenever sound would play on every ManaSpent"
+    );
+    let audio = std::fs::read_to_string(CARD_AUDIO).unwrap_or_else(|error| panic!("{CARD_AUDIO}: {error}"));
+    assert!(
+        whenever_cards(&audio).iter().any(|id| id == "core-091"),
+        "R5194002: the scan finds Fed Fauci's whenever in card-audio.json5"
+    );
+    assert_eq!(
+        whenever_without_condition(&audio),
+        Vec::<String>::new(),
+        "R5194002: a whenever sound plays as its trigger's marker does, so each trigger of its card declares its condition in `when`"
+    );
+}
+
+const SCRIPTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/src/scripts");
+
+/// R5191001: the effect builders whose summons carry their source card as `sourceId`
+/// (`crates/engine/src/effects/summon.rs`, `anomaly.rs`, `starships.rs`); the client speaks a trigger line
+/// only for a summon that names its source (R1088, `apps/web/src/audio/cues.ts` `summonCues`).
+const SOURCED_SUMMONS: [&str; 4] = [
+    "summon_pile",
+    "summon_random_from_hand",
+    "replace_board",
+    "summon_starships",
+];
+
+fn script_files(dir: &std::path::Path, out: &mut Vec<String>) {
+    let entries = std::fs::read_dir(dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()));
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            script_files(&path, out);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            out.push(
+                std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display())),
+            );
+        }
+    }
+}
+
+/// R5191001: each id of `voiced` whose script calls none of `SOURCED_SUMMONS` outside a line comment, or
+/// that has no script.
+fn unsourced_triggers(voiced: &[&str], scripts: &[String]) -> Vec<String> {
+    voiced
+        .iter()
+        .filter(|id| {
+            let marker = format!("pub const ID: &str = \"{id}\";");
+            let Some(script) = scripts.iter().find(|text| text.contains(&marker)) else {
+                return true;
+            };
+            let code: String = script
+                .lines()
+                .map(|line| line.split("//").next().unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join("\n");
+            !SOURCED_SUMMONS
+                .iter()
+                .any(|name| code.contains(&format!("{name}(")))
+        })
+        .map(|id| (*id).to_string())
+        .collect()
+}
+
+#[test]
+fn r5191001_a_trigger_line_belongs_only_to_a_card_whose_summons_name_their_source() {
+    let (cards, _) = shipped();
+    let voiced: Vec<&str> = cards
+        .iter()
+        .filter(|(_, card)| card.voice.as_ref().is_some_and(|voice| voice.trigger.is_some()))
+        .map(|(id, _)| id.as_str())
+        .collect();
+    assert!(
+        !voiced.is_empty(),
+        "R5191001: some card still speaks a trigger line (meditative-063)"
+    );
+    let mut scripts = Vec::new();
+    script_files(std::path::Path::new(SCRIPTS), &mut scripts);
+    assert_eq!(
+        unsourced_triggers(&voiced, &scripts),
+        Vec::<String>::new(),
+        "R5191001: these cards' trigger lines can never play, since none of their summons names its source ({SOURCED_SUMMONS:?}): give the words to a hook the card has"
+    );
+}
+
+#[test]
+fn r5191001_the_scan_finds_a_trigger_line_on_a_summon_with_no_source() {
+    let scripts = vec![
+        "pub const ID: &str = \"x-001\";\nfn s() { summon_random_from_hand(args) }\n".to_string(),
+        "pub const ID: &str = \"x-002\";\nfn s() { summon(args) }\n// not summon_pile(args)\n".to_string(),
+    ];
+    assert_eq!(
+        unsourced_triggers(&["x-001", "x-002", "x-003"], &scripts),
+        vec!["x-002".to_string(), "x-003".to_string()],
+        "R5191001: a plain summon, a builder named only in a comment and a card with no script are named"
+    );
 }

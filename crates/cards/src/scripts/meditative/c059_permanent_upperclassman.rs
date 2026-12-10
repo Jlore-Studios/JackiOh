@@ -1,25 +1,18 @@
-//! M #59 Permanent Upperclassman (SPEC §8.8 row 59): (4) Unit, Human, Rare, 3/3 → 6/6.
-//!
-//! Base:    "Cry: Summon a random (4) Cost Unit. It gains "Death: Fuse a random Book and a random AI
-//!          generated card into your hand.""
-//! Radiant: "Cry: Summon a random Radiant (4) Cost Unit. It gains "Death: Fuse a random Radiant Book
-//!          and a random Radiant AI generated card into your hand."" (the granted Death quoted in its
-//!          sentence, R1445)
-//! Engine: ME-GRANT (docs/meditative-set.md M5, MD-D13) plus multi-pool fusion (MD-D14) — the
-//! summoned Unit is granted `meditative-059#fusedBookDeath` as plain data; the hook fuses one pick
-//! from each pool, the Book first so the fused type falls back to it, into the controller's hand at
-//! (min(sum,4)) (R469).
+//! M #59 Permanent Upperclassman (SPEC §8.8 row 59, R1445, R1420).
+//! ME-GRANT (docs/meditative-set.md M5, MD-D13) plus multi-pool fusion (MD-D14): the summoned Unit is
+//! granted `meditative-059#fusedBookDeath` as data; the hook fuses one pick from each pool, the Book
+//! first so the fused type falls back to it, into the controller's hand at min(sum,4) (R469).
+//! Each pick is of its own pool's simplest level (`simplest`, R5560000); `script_before_5560` drew the
+//! whole pools (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-059";
 
-/// The granted Death, as both faces quote it and the grant map keys it.
 pub const FUSED_BOOK_DEATH: &str = "meditative-059#fusedBookDeath";
 
-/// Summon a random (4) Unit, then grant every Unit this Cry summoned the fused Book Death (one
-/// summon, read off `summoned_so_far` as C+ #19 does).
-fn upperclassman(radiant: bool) -> Script {
+/// Summon a random (4) Unit and grant it the fused Book Death (one summon, read off `summoned_so_far`).
+fn upperclassman(radiant: bool, simplest: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![
@@ -47,6 +40,7 @@ fn upperclassman(radiant: bool) -> Script {
                     "pools": [{ "tags": ["Book"] }, { "tags": ["AI"] }],
                     "radiant": radiant,
                     "handPrice": "fused",
+                    "simplest": simplest,
                 })))]
             }),
         )]),
@@ -56,26 +50,27 @@ fn upperclassman(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: upperclassman(false),
-        radiant: upperclassman(true),
+        base: upperclassman(false, true),
+        radiant: upperclassman(true, true),
     }
 }
 
-// M #59 Permanent Upperclassman — SPEC §8.8 row 59, BUILD M10 row M 59 (R1420).
+/// R767000: before issue #5560 the picks were any of their pools (R5560000); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_5560() -> CardScripts {
+    CardScripts {
+        base: upperclassman(false, false),
+        radiant: upperclassman(true, false),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UPPERCLASSMAN: &str = "meditative-059";
-    const FILLER: &str = "core-005";
 
-    /// p1 holds the Upperclassman (base unless `radiant_face`); both sides keep cards in hand, and p1
-    /// the mana to play its spare one once the (4) is paid, so no turn auto-ends.
+    /// p1 holds the Upperclassman; both sides keep cards in hand, p1 the mana for a spare card, so no turn auto-ends.
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
@@ -88,8 +83,6 @@ mod tests {
         }))
     }
 
-    /// Destroy the unit through the real death pass (marked, then `state_check`), returning the
-    /// pass's events.
     fn kill(s: &mut Scenario, unit: &CardInstance) -> Vec<GameEvent> {
         s.card_mut(&unit.id).marked_destroyed = Some(true);
         let mut events = Vec::new();
@@ -103,7 +96,6 @@ mod tests {
         events
     }
 
-    /// Apply `effects` as `controller`'s, outside any card (a steal).
     fn run_as(s: &mut Scenario, effects: &[Effect], controller: PlayerId) {
         let mut events = Vec::new();
         let (seed, cursor) = (s.state().seed.clone(), s.state().rng_cursor);
@@ -130,7 +122,6 @@ mod tests {
             .collect()
     }
 
-    /// p1 plays the Upperclassman (`radiant_face`) into lane 1; the summoned Unit stands in lane 2.
     fn summoned(seed: &str, radiant_face: bool) -> (Scenario, CardInstance) {
         let mut s = casting(seed, radiant_face);
         s.play(UPPERCLASSMAN, json!({ "zone": 1 }));
@@ -138,14 +129,15 @@ mod tests {
         (s, unit)
     }
 
-    /// Like `summoned`, from the first seed after `seed` whose pick the death pass can destroy (not
-    /// Indestructible, no Divine Shield, no Reborn) and the grant can reach (not Dormant: R1839000, S+ #157
-    /// Phantom Shipyard, which no effect reaches until it awakens), so its granted Death fires.
+    /// Like `summoned`, from the first seed whose pick the death pass can destroy (no Indestructible,
+    /// Divine Shield or Reborn) and the grant can reach (not Dormant, R1839000, nor Immutable, R5653000),
+    /// so its Death fires.
     fn mortal(seed: &str, radiant_face: bool) -> (Scenario, CardInstance) {
         (0..200)
             .map(|n| summoned(&format!("{seed}-{n}"), radiant_face))
             .find(|(s, unit)| {
                 !is_slumbering(unit)
+                    && !is_immutable(s.state(), unit)
                     && !keywords_of(s.state(), unit).iter().any(|keyword| {
                         matches!(
                             keyword.kind(),
@@ -156,7 +148,6 @@ mod tests {
             .expect("a seed summons a mortal (4) Unit")
     }
 
-    /// The fused card's definition and its two ingredients' definitions.
     fn fused_parts(s: &Scenario, card: &CardInstance) -> (CardDef, Vec<(CardDef, bool)>) {
         let def = def_of(Some(s.state()), &card.def_id).clone();
         let parts = def
@@ -174,7 +165,6 @@ mod tests {
         (def, parts)
     }
 
-    /// The fused cards in p1's hand (transient `t-` definitions).
     fn fused(s: &Scenario) -> Vec<CardInstance> {
         s.hand("p1")
             .into_iter()
@@ -182,7 +172,38 @@ mod tests {
             .collect()
     }
 
-    /// The granted lines on p1's Unit in `lane`, as the client reads them.
+    /// R5560000: the simplest level of each pool, the Books' and the AI generated cards', each its own.
+    fn simplest() -> Vec<Option<Complexity>> {
+        crate::register_all();
+        [json!({ "tags": ["Book"] }), json!({ "tags": ["AI"] })]
+            .into_iter()
+            .map(|pool| simplest_level(&crate::query::pool(UPPERCLASSMAN, &json_as(pool))))
+            .collect()
+    }
+
+    /// The two ingredients, the Book and the AI generated card, the summoned Unit of a `radiant_face`
+    /// Upperclassman fuses at its death, from the first mortal summon after `seed`.
+    fn picks(seed: &str, radiant_face: bool) -> Vec<String> {
+        let (mut s, unit) = mortal(seed, radiant_face);
+        kill(&mut s, &unit);
+        let made = fused(&s);
+        assert_eq!(made.len(), 1);
+        fused_parts(&s, &made[0]).1.into_iter().map(|(part, _)| part.id).collect()
+    }
+
+    /// R5560000: six seeds' picks on the `radiant_face`, each of its own pool's simplest level, Simple.
+    fn all_simplest(radiant_face: bool) {
+        let levels = simplest();
+        assert_eq!(levels, [Some(Complexity::Simple); 2]);
+        for n in 0..6 {
+            let picks = picks(&format!("upperclassman-simplest-{n}"), radiant_face);
+            assert_eq!(picks.len(), 2);
+            for (pick, level) in picks.iter().zip(&levels) {
+                assert_eq!(complexity_of(pick), *level, "upperclassman-simplest-{n}: {pick}");
+            }
+        }
+    }
+
     fn granted_lines(s: &Scenario, lane: usize) -> Vec<String> {
         let view: Value = js(&view_for(s.state(), PlayerId::P1));
         view["you"]["units"][lane - 1]["grants"]
@@ -243,6 +264,33 @@ mod tests {
             );
         }
 
+        /// R5560000: since issue #5560 the Book and the AI generated card are each of its pool's simplest
+        /// level, each pool narrowed on its own.
+        #[test]
+        fn r5560000_its_picks_are_of_the_simplest_level() {
+            all_simplest(false);
+        }
+
+        /// R5560000: the Radiant face's two picks are of their pools' simplest levels too.
+        #[test]
+        fn r5560000_radiant_picks_are_of_the_simplest_level() {
+            all_simplest(true);
+        }
+
+        /// R767000, R5560000: the script kept before issue #5560 draws the whole pools, past their simplest
+        /// levels, so the games played on it fold as they were.
+        #[test]
+        fn r5560000_the_script_kept_before_issue_5560_draws_past_the_simplest_level() {
+            let levels = simplest();
+            crate::under_kept(UPPERCLASSMAN, super::super::script_before_5560(), || {
+                let picks: Vec<Vec<String>> = (0..8).map(|n| picks(&format!("upperclassman-kept-{n}"), false)).collect();
+                let above = picks
+                    .iter()
+                    .any(|pair| pair.iter().zip(&levels).any(|(pick, level)| complexity_of(pick) > *level));
+                assert!(above, "{picks:?}");
+            });
+        }
+
         #[test]
         fn the_summoned_unit_runs_no_cry() {
             // Find a seed whose (4) pick prints a Cry: the summon runs none of it (§6.3 Summon).
@@ -273,7 +321,6 @@ mod tests {
                 assert_eq!(made.len(), 1);
                 let (def, parts) = fused_parts(&s, &made[0]);
                 assert!(!def.token, "not a Token");
-                // Books are all Spells, so the shared type (or the Book's fallback) is a Spell.
                 assert_eq!(def.type_, CardType::Spell);
                 let sum: i32 = parts
                     .iter()
@@ -326,13 +373,7 @@ mod tests {
             let events = kill(&mut s, &unit);
             assert!(fused(&s).is_empty(), "nothing fused reaches the full hand");
             assert_eq!(s.hand("p1").len(), HAND_CAP as usize);
-            let burned: Vec<&String> = events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<&String> = collect_events!(events, GameEvent::Burned { def_id, .. } => def_id);
             assert_eq!(burned.len(), 1, "{events:?}");
             assert!(burned[0].starts_with("t-"), "the fused card burned: {burned:?}");
         }
@@ -368,7 +409,6 @@ mod tests {
                 parts.iter().all(|(_, radiant)| *radiant),
                 "both ingredients Radiant"
             );
-            // Each went in on its Radiant face, so the fused text is both Radiant texts.
             let joined: Vec<&str> = parts.iter().map(|(part, _)| part.radiant.text.as_str()).collect();
             assert_eq!(def.radiant.text, joined.join("\n"));
             assert!(made[0].radiant, "the fused card is Radiant");
@@ -378,8 +418,7 @@ mod tests {
         fn the_radiant_face_summons_radiant_and_fuses_radiant() {
             crate::register_all();
             use jackioh_engine::prelude::keywords_of;
-            // The first seed whose summon can die and run the Death it gained: Core #66 The Rock is
-            // Indestructible (#1884), and S+ #157 Phantom Shipyard is Dormant until launched, its text asleep.
+            // The first seed whose summon can die and run its Death: not Indestructible (#1884), not Dormant.
             let scene = |n: usize| {
                 let mut s = casting(&format!("upperclassman-radiant-{n}"), true);
                 s.play(UPPERCLASSMAN, json!({ "zone": 1 }));

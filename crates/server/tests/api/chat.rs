@@ -10,27 +10,16 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHAT_MAX_CHARS, CHAT_MESSAGES_PER_MINUTE, CHAT_PAGE, CHAT_RETENTION_DAYS};
 use jackioh_server::db::store::{ChatMessageRow, StoreError};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, count};
+use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake};
 
-/// Unit conversions, not configuration.
 const MINUTE_MS: u64 = 60_000;
 const DAY_MS: u64 = 86_400_000;
-/// The gap the paged tests leave between two messages, so no two share a `createdAt`.
 const BETWEEN_MESSAGES_MS: u64 = 10;
-/// How many messages past one page the paging test sends.
 const PAST_THE_PAGE: usize = 5;
 
-/// How many times `settle` yields: enough for a spawned loop's first pass over the fake store.
 const SETTLE_YIELDS: usize = 256;
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
 
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
@@ -38,7 +27,6 @@ async fn settle() {
     }
 }
 
-/// A query value, percent-encoded.
 fn encode_query(raw: &str) -> String {
     raw.bytes()
         .map(|byte| match byte {
@@ -48,60 +36,29 @@ fn encode_query(raw: &str) -> String {
         .collect()
 }
 
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
-}
-
 async fn send(app: &Arc<App>, from: &Account, to: &Account, body: &str) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        &format!("/api/chat/{}", to.id),
-        &from.token,
-        json!({ "body": body }),
-    )
-    .await
+    api(app, "POST", &format!("/api/chat/{}", to.id), &from.token, json!({ "body": body })).await
 }
 
-/// Sends and answers the stored message.
 async fn sent(app: &Arc<App>, from: &Account, to: &Account, body: &str) -> Value {
     let (status, answer) = send(app, from, to, body).await;
     assert_eq!(status, 201, "{answer}");
     answer["message"].clone()
 }
 
-/// `GET /api/chat/:friendId` for `who`, optionally before a cursor: the whole answer.
 async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Value {
     let path = match before {
         Some(cursor) => format!("/api/chat/{}?before={}", friend.id, encode_query(cursor)),
         None => format!("/api/chat/{}", friend.id),
     };
-    let (status, body) = api(app, "GET", &path, &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body
+
+    api_expect(200, app, "GET", &path, &who.token, Value::Null).await
 }
 
-/// `read`'s messages.
 async fn page(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Vec<Value> {
-    read(app, who, friend, before).await["messages"]
-        .as_array()
-        .expect("messages")
-        .clone()
+    read(app, who, friend, before).await["messages"].as_array().expect("messages").clone()
 }
 
-/// An answer's message ids, in the order it holds them.
 fn ids_in(answer: &Value) -> Vec<String> {
     answer["messages"]
         .as_array()
@@ -112,25 +69,17 @@ fn ids_in(answer: &Value) -> Vec<String> {
 }
 
 fn bodies(messages: &[Value]) -> Vec<String> {
-    messages
-        .iter()
-        .map(|message| message["body"].as_str().unwrap_or_default().to_string())
-        .collect()
+    messages.iter().map(|message| message["body"].as_str().unwrap_or_default().to_string()).collect()
 }
 
-/// `GET /api/chat/unread` for `who`: the count from `friend`, 0 when absent.
 async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
-    let (status, body) = api(app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
     assert!(body["unread"].is_object(), "{body}");
     body["unread"][friend.id.as_str()].as_i64().unwrap_or(0)
 }
 
-/// Two friends.
 async fn friends() -> (Arc<App>, Account, Account) {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let bea = account(&app, 2, "Bea").await;
+    let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
     befriend(&app, &ada, &bea).await;
     (app, ada, bea)
 }
@@ -171,15 +120,7 @@ mod b53_sending {
     #[tokio::test]
     async fn b53_b46_a_block_stops_chat_in_both_directions() {
         let (app, ada, bea) = friends().await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/blocks",
-            &bea.token,
-            json!({ "profileId": ada.id }),
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &bea.token, json!({ "profileId": ada.id })).await;
 
         assert_eq!(send(&app, &ada, &bea, "hello").await.0, 404);
         assert_eq!(send(&app, &bea, &ada, "hello").await.0, 404);
@@ -228,12 +169,8 @@ mod b53_sending {
         let text = masked["body"].as_str().expect("a body");
         assert!(!text.to_lowercase().contains("bitch"), "{text}");
         assert!(text.contains('*'), "{text}");
-        assert!(
-            text.starts_with("you are a "),
-            "only the blocked word is masked: {text}"
-        );
+        assert!(text.starts_with("you are a "), "only the blocked word is masked: {text}");
         assert_eq!(clean["body"], "well played");
-        // What the friend reads is what was stored.
         let read = page(&app, &bea, &ada, None).await;
         assert_eq!(bodies(&read), vec![text.to_string(), "well played".to_string()]);
     }
@@ -249,10 +186,7 @@ mod b53_sending {
 
         let (status, body) = send(&app, &ada, &bea, "one too many").await;
         assert_eq!(status, 429, "{body}");
-        assert_eq!(
-            unread_from(&app, &bea, &ada).await,
-            i64::try_from(limit).expect("a count")
-        );
+        assert_eq!(unread_from(&app, &bea, &ada).await, i64::try_from(limit).expect("a count"));
         // The allowance is the sender's: Bea may still answer.
         assert_eq!(send(&app, &bea, &ada, "slow down").await.0, 201);
 
@@ -281,7 +215,6 @@ mod b53_reading {
         assert_eq!(read[0]["from"], json!(ada.id));
         assert_eq!(read[1]["from"], json!(bea.id));
         assert_eq!(unread_from(&app, &bea, &ada).await, 0);
-        // The sender sees the messages Bea read as read.
         let theirs = page(&app, &ada, &bea, None).await;
         for message in theirs.iter().filter(|message| message["from"] == ada.id.as_str()) {
             assert_eq!(message["read"], json!(true), "{message}");
@@ -304,28 +237,17 @@ mod b53_reading {
         let all: Vec<String> = (0..total).map(|n| format!("m{n}")).collect();
 
         let newest = read(&app, &bea, &ada, None).await;
-        assert_eq!(
-            bodies(newest["messages"].as_array().expect("messages")),
-            all[PAST_THE_PAGE..].to_vec()
-        );
+        assert_eq!(bodies(newest["messages"].as_array().expect("messages")), all[PAST_THE_PAGE..].to_vec());
 
-        let cursor = newest["nextCursor"]
-            .as_str()
-            .expect("a full page answers a nextCursor");
+        let cursor = newest["nextCursor"].as_str().expect("a full page answers a nextCursor");
         let older = read(&app, &bea, &ada, Some(cursor)).await;
-        assert_eq!(
-            bodies(older["messages"].as_array().expect("messages")),
-            all[..PAST_THE_PAGE].to_vec()
-        );
+        assert_eq!(bodies(older["messages"].as_array().expect("messages")), all[..PAST_THE_PAGE].to_vec());
         assert_eq!(older["nextCursor"], Value::Null);
     }
 
     #[tokio::test]
     async fn b53_unread_counts_each_friends_messages_apart() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         befriend(&app, &ada, &bea).await;
         befriend(&app, &cy, &bea).await;
         sent(&app, &ada, &bea, "from ada").await;
@@ -367,9 +289,7 @@ mod r1384000_paging {
         expected.sort();
 
         let newest = read(&app, &bea, &ada, None).await;
-        let cursor = newest["nextCursor"]
-            .as_str()
-            .expect("a full page answers a nextCursor");
+        let cursor = newest["nextCursor"].as_str().expect("a full page answers a nextCursor");
         let older = read(&app, &bea, &ada, Some(cursor)).await;
 
         assert_eq!(older["nextCursor"], Value::Null);
@@ -400,17 +320,11 @@ mod r1384000_paging {
             let path = format!("/api/chat/{}?before={}", ada.id, encode_query(malformed));
             let (status, body) = api(&app, "GET", &path, &bea.token, Value::Null).await;
             assert_eq!(status, 400, "{malformed}: {body}");
-            assert_eq!(
-                body["error"]["message"],
-                "\"before\" must be the nextCursor a page answered"
-            );
+            assert_eq!(body["error"]["message"], "\"before\" must be the nextCursor a page answered");
         }
 
         let calls = methods.lock().expect("the call log").clone();
-        assert!(
-            calls.iter().all(|method| !method.starts_with("chat.")),
-            "{calls:?}"
-        );
+        assert!(calls.iter().all(|method| !method.starts_with("chat.")), "{calls:?}");
         fake(&app).lock().await.on_call = None;
         assert_eq!(unread_from(&app, &bea, &ada).await, 1);
     }
@@ -418,19 +332,11 @@ mod r1384000_paging {
     #[tokio::test]
     async fn chat_post_refuses_nul_body_with_bad_request() {
         let (app, ada, bea) = friends().await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            &format!("/api/chat/{}", bea.id),
-            &ada.token,
-            json!({ "body": "a\u{0000}" }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", &format!("/api/chat/{}", bea.id), &ada.token, json!({ "body": "a\u{0000}" }))
+                .await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a request value may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a request value may not contain a NUL character");
     }
 }
 
@@ -460,8 +366,7 @@ mod b53_retention_and_reports {
         let id = message["id"].as_str().expect("a message id").to_string();
         let path = format!("/api/chat/messages/{id}/report");
 
-        let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
 
         // Stored once per reporter: the second is not a new row, and not a server fault.
         let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;

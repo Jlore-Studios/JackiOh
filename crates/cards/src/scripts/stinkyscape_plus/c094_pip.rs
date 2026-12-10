@@ -1,13 +1,8 @@
-//! SPEC §8.12 S+ #94 PIP, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Rare.
-//!   Base:    "Put a Unit on a performance improvement plan, they have {count} turn to get a kill
-//!            otherwise they are destroyed."
-//!   Radiant: the same with {count2} turn, "If they fail, add {the} The Coins to your hand."
-//!
+//! SPEC §8.12 S+ #94 PIP (R1420, R3535000, R3550006, R3557006).
 //! A declared target: any Unit on either side (R81). `kill_deadline` (R3550006, E6) holds it to the end of
-//! its controller's `count`th turn from now (R3557006): a Unit that destroys a Unit by then keeps its
-//! life, and one that does not is destroyed (an Indestructible one is not, R46). The Radiant face adds
-//! `the` The Coins (§7) to the caster's hand on a failure, a full hand burning what does not fit (§2.4).
-//! The base face adds none.
+//! its controller's `count`th turn from now (R3557006): a Unit that destroys a Unit by then keeps its life,
+//! one that does not is destroyed (an Indestructible one is not, R46). On a failure the Radiant face adds
+//! `the` The Coins (§7) to the caster's hand, a full hand burning the rest (§2.4).
 
 use jackioh_engine::effects::kill_deadline;
 use jackioh_engine::prelude::*;
@@ -40,17 +35,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #94 PIP — SPEC §8.12 row 94 (R3550006, R3557006).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const COIN: &str = "core-t-coin";
     const FIGHTER: &str = "stand-in (1) 5/5";
     const PREY: &str = "stand-in (1) 1/1";
@@ -63,8 +53,8 @@ mod tests {
         }))
     }
 
-    fn coins(s: &Scenario) -> usize {
-        s.hand(P1).iter().filter(|card| card.def_id == COIN).count()
+    fn coins(s: &Scenario, player: PlayerId) -> usize {
+        s.hand(player).iter().filter(|card| card.def_id == COIN).count()
     }
 
     #[test]
@@ -77,7 +67,7 @@ mod tests {
         s.attack(fighter.as_str(), prey.as_str());
         s.end_turn().end_turn().end_turn();
         s.expect_in_zone(fighter.as_str(), "field");
-        assert_eq!(coins(&s), 0);
+        assert_eq!(coins(&s, P1), 0);
     }
 
     #[test]
@@ -88,7 +78,7 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&fighter)));
         s.end_turn().end_turn().end_turn();
         s.expect_in_zone(fighter.as_str(), "graveyard");
-        assert_eq!(coins(&s), 0);
+        assert_eq!(coins(&s, P1), 0);
     }
 
     #[test]
@@ -99,7 +89,61 @@ mod tests {
         s.play(ID, pick::targets(pick::id(&fighter)));
         s.end_turn().end_turn().end_turn();
         s.expect_in_zone(fighter.as_str(), "graveyard");
-        assert_eq!(coins(&s), 3);
+        assert_eq!(coins(&s, P1), 3);
+    }
+
+    // The usual play: the plan goes on an enemy Unit, so its deadline runs on the enemy's turns and a
+    // Radiant failure pays the caster, not the target's controller (R3550006).
+    #[test]
+    fn an_enemy_unit_without_a_kill_is_destroyed_at_the_end_of_its_controllers_turn() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = board(radiant);
+            let fighter = s.unit_at(P1, 1).id;
+            let prey = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&prey)));
+            s.end_turn();
+            s.expect_in_zone(prey.as_str(), "field");
+            s.end_turn();
+            s.expect_in_zone(prey.as_str(), "graveyard");
+            s.expect_in_zone(fighter.as_str(), "field");
+            assert_eq!(coins(&s, P1), if radiant { 3 } else { 0 }, "radiant {radiant}");
+            assert_eq!(coins(&s, P2), 0, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn an_enemy_unit_that_gets_a_kill_in_time_lives_and_pays_no_coin() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "pip-enemy",
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [PREY], "library": filler(8), "mana": 10 },
+                "p2": { "hand": [FILLER], "field": [FIGHTER], "library": filler(8) },
+            }));
+            let prey = s.unit_at(P1, 1).id;
+            let fighter = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&fighter)));
+            s.end_turn();
+            s.attack(fighter.as_str(), prey.as_str());
+            s.end_turn().end_turn();
+            s.expect_in_zone(fighter.as_str(), "field");
+            assert_eq!(coins(&s, P1), 0, "radiant {radiant}");
+            assert_eq!(coins(&s, P2), 0, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3557006_two_turns_on_an_enemy_unit_give_two_of_its_controllers_turns() {
+        crate::register_all();
+        let mut s = board(false);
+        let prey = s.unit_at(P2, 1).id;
+        set_param(s.card_mut(ID), "count", 2);
+        s.play(ID, pick::targets(pick::id(&prey)));
+        s.end_turn().end_turn();
+        s.expect_in_zone(prey.as_str(), "field");
+        s.end_turn().end_turn();
+        s.expect_in_zone(prey.as_str(), "graveyard");
     }
 
     #[test]

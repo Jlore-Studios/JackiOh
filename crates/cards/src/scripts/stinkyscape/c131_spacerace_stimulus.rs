@@ -1,30 +1,20 @@
-//! S #131 Spacerace Stimulus (SPEC §8.10 row 131; R17, R64, R383, R831007, R1852000, R1852003,
-//! R1859003): (1) Field Trap, Common, 6/6 → 12/12 (its unit face), Animated, Starship Piece, a card of
-//! the Stinkyscape set.
-//!
-//! Base:    "Animated, Starship Piece\nReveals when either player launches a Starship."
-//! Radiant: "Animated, Starship Piece\nReveals when either player launches a Starship or plays a
-//!          Starship Piece."
-//! Engine: set face-down in its backrow zone, it answers `starshipLaunched` of either player's Starship
-//! (R1852003) and, on the Radiant face, `cardPlayed` of a card that is a Starship Piece as it is played
-//! (`is_starship_piece`), either player's, its own play left out; a card set face-down has no text in
-//! force, so it is no piece played (R1859003) and its play reveals nothing (CLAUDE.md rule 7). It fires
-//! as any Trap does (R17), its reveal being the animation and nothing more: `animate` into its own
-//! lane's unit zone or the leftmost open one (Animated, R64, R383), a 6/6 Unit with Starship Piece whose
-//! death fuses a copy into its owner's Dormant Starship (R1852000); with no open unit zone it stays
-//! face-up.
+//! S #131 Spacerace Stimulus (SPEC §8.10 row 131; R17, R64, R383, R831007, R1852000, R1852003, R1859003, R2249000, CLAUDE.md rule 7).
+//! Set face-down, it answers `starshipLaunched` of either player's Starship and, Radiant, `cardPlayed` of
+//! a Starship Piece as it is played (`is_starship_piece`), its own play left out; a card set face-down
+//! has no text in force, so it is no piece played and its play reveals nothing. It fires as any Trap
+//! does, its reveal being the animation: `animate` into its own lane's unit zone or the leftmost open
+//! one (Animated); with no open unit zone it stays face-up.
 
 use jackioh_engine::effects::{animate, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-131";
 
-/// What it keeps once it has revealed: it reveals once (R831007).
+/// It reveals once (R831007).
 const REVEALED: &str = "revealed";
 
-/// Whether `event` reveals it: a Starship's launch, either player's, or on the Radiant face a card
-/// played that is a Starship Piece as it is played, not this one — while it stands in its backrow zone
-/// and has not revealed yet.
+/// Whether `event` reveals it: a Starship's launch, or on the Radiant face a Starship Piece played, not
+/// this one, while it stands in its backrow zone and has not revealed yet.
 fn answers(ctx: &EffectContext<'_>, event: &GameEvent, radiant: bool) -> bool {
     let Some(this) = ctx.live_self() else {
         return false;
@@ -75,22 +65,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #131 Spacerace Stimulus — SPEC §8.10 row 131, BUILD M12 row S 131.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
     use jackioh_engine::prelude::{dormant_starship_of, starship_pieces_of};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // no piece.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-
-    /// p1's Starship (one AP Rounds) and, in p2's backrow lane 2, a set Stimulus (Radiant if `radiant`);
-    /// p1 holds `hand` beside it. Returns the scenario, the Starship's id and the Stimulus's.
+    /// p1's Starship (one AP Rounds) and, in p2's backrow lane 2, a set Stimulus; p1 holds `hand`.
+    /// Returns the scenario, the Starship's id and the Stimulus's.
     fn setup(seed: &str, radiant: bool, hand: Value) -> (Scenario, String, String) {
         let (s, ship) = built_starship(
             seed,
@@ -118,6 +100,36 @@ mod tests {
         assert_eq!((stats.attack, stats.health), (6, 6));
         assert!(stats.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece));
         assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::Animated));
+    }
+
+    /// "Either player": its own controller's launch reveals it too.
+    #[test]
+    fn r1859003_its_own_controllers_launch_reveals_it() {
+        let (mut s, ship) = built_starship(
+            "r1859003-own-launch",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "backrow": [{ "def": ID, "lane": 3, "faceUp": false }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        launch_starship(&mut s, &ship);
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
+    }
+
+    /// "Either player": on the Radiant face, its own controller's piece played reveals it too.
+    #[test]
+    fn r1859003_radiant_its_own_controllers_piece_played_reveals_it() {
+        let (mut s, _ship) = built_starship(
+            "r1859003-own-piece",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "hand": [AP_ROUNDS], "backrow": [{ "def": ID, "lane": 3, "faceUp": false, "radiant": true }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        s.play(AP_ROUNDS, json!({ "zone": 4 }));
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
     }
 
     #[test]

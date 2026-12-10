@@ -1,13 +1,7 @@
-//! Steal (SPEC §6.3): take control of a card on the field. Control is a field-only notion, so the
-//! card keeps its owner and still goes to that owner's library or exile when it later leaves the field
-//! (R12, §3.2); to its controller's hand when bounced (R747) and to its controller's graveyard when it
-//! dies, as theirs (R2618000). Where it lands is R15, and it keeps its damage, buffs,
-//! counters and position because it never leaves the field, which is what R78's reset is about.
-//! What a steal does change besides `controller` is R171's: the card has entered its new
-//! controller's side on this turn, so it takes the turn as its `summonedTurn` (summoning sick, §4.1)
-//! and a fresh exertion. A steal that does nothing (R13, R76) changes neither; one that reaches the card
-//! but has no room for it destroys it where it stands instead, and nothing prevents that destroy
-//! (R15, R4205000).
+//! Steal (SPEC §6.3): control is field-only, so the card keeps its owner's library or exile (R12, §3.2), but
+//! goes to its controller's hand when bounced (R747) and graveyard when it dies (R2618000). It lands by R15,
+//! keeping damage, buffs, counters and position (R78). R171: summoning sick (§4.1) with a fresh exertion. A
+//! no-op steal (R13, R76) changes neither; one with no room destroys the card, unpreventably (R15, R4205000).
 
 use serde::{Deserialize, Serialize};
 
@@ -23,9 +17,8 @@ use crate::zones::{
     place_on_field, place_standing_on_field, remove_from_field, slot_of,
 };
 
-/// Which card to steal: the pick the play or a prompt carried (R81), or an instance id a script
-/// captured earlier — K-Pop Fanatic's delayed steal names its target that way (R76). Both are plain
-/// data, so a card file never holds a closure over state (CLAUDE.md rule 5).
+/// Which card: a pick (R81) or a captured id (K-Pop Fanatic's delayed steal, R76); plain data (CLAUDE.md rule
+/// 5).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -34,9 +27,8 @@ pub struct StealTarget {
     pub target: Option<TargetSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
-    /// R282, R4205000: `steal` makes the card Radiant once it has taken it ("Steal an enemy card. Make it
-    /// Radiant.", #49's and M #97.4's Radiant faces); a card it destroyed for want of room, or did not
-    /// reach, is made nothing. `give_control` reads none.
+    /// R282, R4205000: `steal` makes the card it took Radiant (#49's, M #97.4's Radiant faces).
+    /// `give_control` ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
 }
@@ -46,19 +38,15 @@ pub struct StealTarget {
 enum MoveOutcome {
     /// It changed sides.
     Moved,
-    /// No steal or give reaches it: off the field, beneath a Stack pile or Dormant (R13, R1839000), or
-    /// already the receiver's (R76).
+    /// Off the field, beneath a Stack pile or Dormant (R13, R1839000), or already the receiver's (R76).
     Unreached,
-    /// Reached, but the receiver's side has no destination for it (R15, R3546003).
+    /// No destination on the receiver's side (R15, R3546003).
     NoRoom,
 }
 
-/// R15: the same lane on the stealer's side when that zone is free, else its first free zone.
-/// R3546003: a GIGA takes the same lane whole when all four zones are free (R64), else the
-/// leftmost fit (R64, R688), else nothing (the card is then destroyed by a steal, R4205000).
-/// R4599016: a Unit a carrier held (`carried`, read before it left) crosses to the unit row, the row
-/// its type takes (§5.1): the carrier stays where it stood, and no zone of the backrow holds a Unit
-/// on its own but one standing there.
+/// R15: the same lane on the stealer's side if free, else its first free zone. R3546003: a GIGA takes the
+/// same lane whole if all four are free (R64), else the leftmost fit (R64, R688), else nothing (destroyed,
+/// R4205000). R4599016: a carried Unit (`carried`) crosses to the unit row (§5.1).
 fn destination_for(
     ctx: &EffectContext<'_>,
     thief: PlayerId,
@@ -84,9 +72,8 @@ fn destination_for(
     first_entry_zone(ctx.state, thief, row)
 }
 
-/// One card to `ctx.controller`'s side, by `move_control`'s rules; a card it reaches but has no room for
-/// is destroyed where it stands, and nothing prevents that destroy (R4205000): no `controlChanged`, no
-/// R171 entry, no R1854002 quest step, and R59's state check collects it with the rest.
+/// One card to `ctx.controller`'s side; with no room destroyed in place, unpreventably (R4205000): no
+/// `controlChanged`, R171 entry or R1854002 step; R59's check collects it.
 fn take_control(ctx: &mut EffectContext<'_>, card: &CardInstance) -> MoveOutcome {
     let receiver = ctx.controller;
     let moved = move_control(ctx, card, receiver, ControlHow::Steal);
@@ -96,9 +83,8 @@ fn take_control(ctx: &mut EffectContext<'_>, card: &CardInstance) -> MoveOutcome
     moved
 }
 
-/// One card to `receiver`'s side: R15's zone, R171's entry and `controlChanged` (`how`, R1366: a steal
-/// or a give). Nothing moves when the card is off the field, dormant (R13), already `receiver`'s (R76),
-/// or finds no free zone (R15), which the caller tells apart: a steal destroys a card it had no room for
+/// One card to `receiver`'s side: R15's zone, R171's entry and `controlChanged` (`how`, R1366). Nothing moves
+/// when off the field, dormant (R13), already `receiver`'s (R76) or roomless (R15): a steal destroys
 /// (R4205000), a give leaves it (R803).
 fn move_control(
     ctx: &mut EffectContext<'_>,
@@ -109,7 +95,7 @@ fn move_control(
     let Some(from) = slot_of(ctx.state, card) else {
         return MoveOutcome::Unreached;
     };
-    // R13: only the top of a Stack pile is on the field; a card dormant under one (#50's) is not taken.
+    // R13: a card dormant under a pile (#50's) is not taken.
     if !is_active_on_field(ctx.state, card) {
         return MoveOutcome::Unreached;
     }
@@ -133,7 +119,7 @@ fn move_control(
         place_on_field(ctx.state, &mut moving, to, Default::default())
     };
     if !landed {
-        // Cannot happen (`to` was open); putting the card back keeps the board legal, not losing it.
+        // Cannot happen (`to` was open); putting it back keeps the board legal.
         let options = PlaceOnFieldOptions { stack: Some(true) };
         if stands {
             place_standing_on_field(ctx.state, &mut moving, from, options);
@@ -143,11 +129,11 @@ fn move_control(
         return MoveOutcome::Unreached;
     }
 
-    // R171: the card has entered its new controller's side on this turn.
+    // R171: entered its new side this turn.
     let placed = find_instance(ctx.state, &moving.id).cloned().unwrap_or(moving);
     enter_new_side(ctx, &placed, previous);
 
-    // R33: a stolen face-down trap stays face-down, readable by its new controller: `faceUp` is untouched.
+    // R33: a stolen face-down trap stays face-down, read by its new controller.
     ctx.events.push(GameEvent::ControlChanged {
         instance_id: placed.id.clone(),
         controller: to.player,
@@ -156,16 +142,15 @@ fn move_control(
         former_id: None,
         how: Some(how),
     });
-    // R1854002: a steal moves its thief's "steal an enemy card" quests; a give is no steal.
+    // R1854002: a steal moves the thief's steal quests; a give does not.
     if how == ControlHow::Steal {
         crate::subsystems::quests::note_steal(ctx, to.player);
     }
     MoveOutcome::Moved
 }
 
-/// §6.3 Steal: take control of one card on the field (#36 radiant, #49, #50), or destroy it where it
-/// stands when the taker's side has no room for it (R4205000; R963's Allure); with `radiant`, then make
-/// the card it took Radiant (R282).
+/// §6.3 Steal (#36 radiant, #49, #50): with no room, destroy it in place (R4205000; R963's Allure); `radiant`
+/// makes it Radiant (R282).
 pub fn steal(args: StealTarget) -> Effect {
     Effect::new("steal", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -182,9 +167,8 @@ pub fn steal(args: StealTarget) -> Effect {
     })
 }
 
-/// R1423: give a card on the field to its controller's opponent, the mirror of `steal`, with the same
-/// placing and no-ops (R13, R15, R171; Meditative #6, #30), except that a card the receiver has no room
-/// for stays where it is (R803), where a steal destroys it (R4205000).
+/// R1423: `steal`'s mirror to the opponent (R13, R15, R171; Meditative #6, #30), but a roomless card stays
+/// (R803), not destroyed (R4205000).
 pub fn give_control(args: StealTarget) -> Effect {
     Effect::new("giveControl", move |ctx| {
         let Some(card) = instance_by_id_or_spec(ctx, args.instance_id.as_deref(), args.target.as_ref())
@@ -201,15 +185,13 @@ pub fn give_control(args: StealTarget) -> Effect {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SwapControlArgs {
-    /// The enemy Unit to take, on its stay (R174): the running card is the other half of the swap.
+    /// The enemy Unit, on its stay (R174).
     pub instance_id: String,
 }
 
-/// R4590003 (IA #138 Social Engineer): "Swap control of this and" the named enemy Unit. Both cards
-/// move at once, each placed by R15 with the zones they left counted free, so nothing is destroyed;
-/// both are summoning sick (R171). It does nothing unless both are on the field, both are active on
-/// it (R13) and their controllers differ. The taken Unit is the thief's steal (`ControlHow::Steal`,
-/// a quest step), the given one their give (`ControlHow::Give`).
+/// R4590003 (IA #138 Social Engineer): both move at once, placed by R15 with their old zones counted free, so
+/// nothing is destroyed; both sick (R171). Both must be active on the field (R13), controllers differing. The
+/// taken is a `ControlHow::Steal`, the given a `ControlHow::Give`.
 pub fn swap_control(args: SwapControlArgs) -> Effect {
     Effect::new("swapControl", move |ctx| {
         let Some(mine) = ctx
@@ -236,19 +218,18 @@ pub fn swap_control(args: SwapControlArgs) -> Effect {
         }
         let mine_stands = crate::zones::stands_in_backrow(ctx.state, mine);
         let theirs_stands = crate::zones::stands_in_backrow(ctx.state, &theirs);
-        // R4599016: read before both leave, as `destination_for` places a carried Unit by it.
+        // R4599016: read before both leave, for `destination_for`.
         let mine_carried = crate::zones::is_carried(ctx.state, mine);
         let theirs_carried = crate::zones::is_carried(ctx.state, &theirs);
         let mut mine = mine.clone();
         let mut theirs = theirs.clone();
         remove_from_field(ctx.state, &mine, Default::default());
         remove_from_field(ctx.state, &theirs, Default::default());
-        // Both are off the field, so each destination is read with both zones free (R15, R4590003).
+        // Both zones counted free (R15, R4590003).
         let mine_to = destination_for(ctx, theirs.controller, &mine, &my_slot, mine_carried);
         let theirs_to = destination_for(ctx, mine.controller, &theirs, &their_slot, theirs_carried);
         let (Some(mine_to), Some(theirs_to)) = (mine_to, theirs_to) else {
-            // Cannot happen (`to` was open); putting both cards back keeps the board legal, not
-            // losing them.
+            // Cannot happen (`to` was open); putting both back keeps the board legal.
             let options = PlaceOnFieldOptions { stack: Some(true) };
             if mine_stands {
                 place_standing_on_field(ctx.state, &mut mine, my_slot, options);
@@ -274,7 +255,7 @@ pub fn swap_control(args: SwapControlArgs) -> Effect {
         } else {
             place_on_field(ctx.state, &mut theirs, theirs_to, Default::default());
         }
-        // R171: each card has entered its new controller's side on this turn.
+        // R171: entered their new sides this turn.
         let placed_mine = find_instance(ctx.state, &mine.id).cloned().unwrap_or(mine);
         enter_new_side(ctx, &placed_mine, mine_previous);
         let placed_theirs = find_instance(ctx.state, &theirs.id).cloned().unwrap_or(theirs);
@@ -295,12 +276,12 @@ pub fn swap_control(args: SwapControlArgs) -> Effect {
             former_id: None,
             how: Some(ControlHow::Steal),
         });
-        // R1854002: the taken Unit is its new controller's steal, for the quests.
+        // R1854002: the taken Unit is a steal.
         crate::subsystems::quests::note_steal(ctx, theirs_to.player);
     })
 }
 
-/// MD-F16, R1284: capture an opponent's card, moving it dormant beneath the holder under the holder's controller.
+/// MD-F16, R1284: capture an opponent's card, dormant beneath the holder under its controller.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -316,14 +297,14 @@ pub fn capture(args: CaptureArgs) -> Effect {
         let Some(holder_slot) = slot_of(ctx.state, holder_live) else {
             return;
         };
-        // R1081000: a captor standing in a backrow zone captures as one in a unit zone does.
+        // R1081000: a captor standing in the backrow counts.
         if !in_units_row_or_standing(ctx.state, holder_live) || !is_active_on_field(ctx.state, holder_live) {
             return;
         }
         let Some(target_card) = instance_on_its_stay(ctx, &args.instance_id) else {
             return;
         };
-        // R1081000: likewise a target standing in the backrow.
+        // R1081000: likewise a target.
         if !in_units_row_or_standing(ctx.state, &target_card) || !is_active_on_field(ctx.state, &target_card)
         {
             return;
@@ -331,7 +312,7 @@ pub fn capture(args: CaptureArgs) -> Effect {
         if target_card.id == holder_live.id || target_card.controller == holder_live.controller {
             return;
         }
-        // R3546000: nothing captures with a GIGA, neither as captor nor as captive.
+        // R3546000: no GIGA captor or captive.
         if crate::giga::is_giga(holder_live) || crate::giga::is_giga(&target_card) {
             return;
         }
@@ -354,7 +335,7 @@ pub fn capture(args: CaptureArgs) -> Effect {
             former_id: None,
             how: Some(ControlHow::Steal),
         });
-        // R1854002: a capture is a steal, for the quests.
+        // R1854002: a capture is a steal.
         crate::subsystems::quests::note_steal(ctx, holder_slot.player);
     })
 }

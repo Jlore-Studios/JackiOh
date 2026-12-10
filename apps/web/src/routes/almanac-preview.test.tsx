@@ -3,10 +3,11 @@
 // (R1380, R1381) shows it; unshipped is almanac.test.tsx's, filters.test.ts's and browse.test.tsx's.
 // The mock keeps the list free of repeats, so it stays valid once the release lists the set itself.
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CardDef, SetName } from "@jackioh/shared";
+import { chips, shownIds } from "../test/ui.ts";
 
 vi.mock("@jackioh/shared", async (importOriginal) => {
   const real = await importOriginal<typeof import("@jackioh/shared")>();
@@ -44,22 +45,11 @@ import {
   shippedTags,
   visiblePool,
 } from "../game/deckbuilder/filters.ts";
-import { CARD_POOL, DB_FILTERS, filterSetId, poolCardId } from "../game/deckbuilder/testids.ts";
+import { filterSetId, poolCardId } from "../game/deckbuilder/testids.ts";
 import AlmanacRoute from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 
 const MEDITATIVE: readonly CardDef[] = Object.values(currentCatalog().cards).filter((def) => def.set === "Meditative" && def.id !== GLITCH_DEF_ID);
-
-/** The ids the grid shows, in its order. */
-function shownIds(): string[] {
-  return [...screen.getByTestId(CARD_POOL).querySelectorAll<HTMLElement>(".db-card")].map((card) => card.dataset.card ?? "");
-}
-
-function chips(group: string): string[] {
-  return within(within(screen.getByTestId(DB_FILTERS)).getByRole("group", { name: group }))
-    .getAllByRole("button")
-    .map((chip) => chip.textContent ?? "");
-}
 
 beforeEach(() => {
   window.localStorage.clear();

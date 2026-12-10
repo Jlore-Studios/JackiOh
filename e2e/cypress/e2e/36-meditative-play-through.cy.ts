@@ -5,10 +5,11 @@
 // (`cy.seedGame`'s `preview`), and played by that file's driver. A card cast as it is drawn (Meditative #37 CN in a
 // Bottle, R58) is done once it lands in a graveyard. Prestige (Meditative #53, R1851003) De-Radiants a Radiant card, so
 // its seat is dealt CN in a Bottle too, which leaves a Radiant card in hand.
-// After every play the animations and cues (SPEC §10.11) have run, the log reads as English (`englishProblems`; a card
-// shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no id or unfilled value
-// (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view gives it
-// (`data-prompt-kind`).
+// After every play the animations and cues (SPEC §10.11) have run, the log reads as English once it names the card
+// played (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
+// id or unfilled value (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view
+// gives it (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that
+// failed them again (#5001): a retry restores `remaining` as the game began, so it replays the same game (#5556).
 
 import {
   castOnDraw,
@@ -25,7 +26,7 @@ import {
   type PlayStep,
 } from "../../support/playthrough.ts";
 import { constants, timeouts } from "../../support/config.ts";
-import { GAME, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
+import { GAME, LOG_CARD, cardId, handCardId, handRegionId, ts } from "../../support/testids.ts";
 import type { JackiOhDevHandle } from "../../support/types.ts";
 import { INSPECT_HOVER } from "../../../apps/web/src/cards/inspect/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
@@ -52,6 +53,8 @@ let cards: CatalogRow[] = [];
 let filler: CatalogRow | undefined;
 let source: CatalogRow | undefined;
 const remaining = new Set<string>();
+/** `remaining` as each game began, by game index: a retry restores it and so replays the same game (#5556). */
+const begun = new Map<number, Set<string>>();
 
 /** The dearest price a card can ask, an Embiggen card's bigger one included. */
 function ceiling(def: CatalogRow): number {
@@ -80,8 +83,19 @@ function graveyardDefIds(handle: JackiOhDevHandle): Set<string> {
   return ids;
 }
 
+/**
+ * A log line naming the card, by the button that opens it: the play's own line, or, when the play logs more lines than
+ * the log mounts (#4614; Occidentless Mandate's board of destroyed units), a later one, its "went to your graveyard". A
+ * draw names no card ("drew a card"), so a line naming it before the play takes an effect that shows it.
+ */
+function namingLine(defId: string): string {
+  return `${ts(gameTestid.log)} ${ts(LOG_CARD)}[data-def-id="${defId}"]`;
+}
+
 function afterPlay(game: Game, step: Extract<PlayStep, { kind: "play" }>): void {
   cy.settled();
+  // The log follows the board a render behind (#3633), so a read straight after the play missed its lines (#5001).
+  cy.get(namingLine(step.defId), { timeout: timeouts.view }).should("exist");
   cy.get(`${ts(gameTestid.log)} .log-line`).then(($lines) => {
     const problems = [...new Set([...$lines].flatMap((line) => englishProblems(line.textContent ?? "", `${game.label}, after ${step.defId}`)))];
     expect(problems, `the log after ${step.defId}`).to.deep.equal([]);
@@ -138,8 +152,9 @@ function drive(game: Game, budget: number): void {
       if (step.kind === "play") {
         expect(step.error, `${game.label}: playing ${step.defId}`).to.eq(null);
         game.toPlay.delete(step.defId);
-        remaining.delete(step.defId);
         afterPlay(game, step);
+        // Counted as played only once its checks pass, so a retry of this game deals it again (#5001).
+        cy.then(() => remaining.delete(step.defId));
       }
       const graveyard = graveyardDefIds(handle);
       for (const def of game.arrivals) {
@@ -191,6 +206,7 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
       filler = deckableOf(catalog, FILLER_SET)[0];
       source = cards.find(radiantSource);
       remaining.clear();
+      begun.clear();
       for (const def of cards) remaining.add(def.id);
     });
   });
@@ -202,6 +218,13 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
 
   for (let index = 1; index <= MAX_GAMES; index += 1) {
     it(`game ${String(index)}: the cards still to play are played, each settling, logged in English and inspected`, () => {
+      // A retry deals the game its first attempt dealt, so a fault that depends on the deal fails both (#5556).
+      const atStart = begun.get(index);
+      if (atStart === undefined) begun.set(index, new Set(remaining));
+      else {
+        remaining.clear();
+        for (const id of atStart) remaining.add(id);
+      }
       if (remaining.size === 0 || filler === undefined) return;
       const [a, b] = nextGame(
         cards.filter((def) => remaining.has(def.id)),

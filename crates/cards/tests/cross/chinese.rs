@@ -1,12 +1,10 @@
-//! ME-CN, R1303: the Chinese tables against the catalog. `chinese.json` holds every catalog card's and
-//! token's name and both faces in Simplified Chinese, and for a card whose script declares `preview`
-//! (R280) its preview labels, as `crates/tools/tests/export_card_text.rs` writes them from each card's
-//! `zh` in `crates/cards/card-text.yaml`; `chinese-terms.json` holds the frame's words. The client
-//! draws a Chinese card from them (`apps/web/src/cards/chinese.ts`, R1301). Like `flavour.json` (R660)
-//! they are presentation, not card data: no rule reads them, and an edit to them is no patch.
+//! ME-CN, R1303: the Chinese tables against the catalog. `chinese.json` holds every card's and token's name
+//! and both faces in Simplified Chinese, plus the preview labels (R280) of a card with `preview`, as
+//! `crates/tools/tests/export_card_text.rs` writes them from `zh` in `crates/cards/card-text.yaml`;
+//! `chinese-terms.json` holds the frame's words. Like `flavour.json` (R660) and as the client draws them
+//! (R1301), they are presentation: an edit is no patch.
 //!
-//! R1302: every face of the table meets the Chinese house style (`card_text::cjk_failures`), read with
-//! its params filled in, as a player reads it.
+//! R1302: every face meets the Chinese house style (`card_text::cjk_failures`), params filled in.
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::{CATALOG, chinese_json, scripts_of};
@@ -17,7 +15,6 @@ use serde_json::{Map, Value};
 use super::card_text::{LABELS, chinese_keyword_label, chinese_terms, cjk_failures};
 use super::sidecar;
 
-/// The fields an entry may carry.
 const FIELDS: &[&str] = &["name", "base", "radiant", "previews"];
 
 const FACES: [FaceKind; 2] = [FaceKind::Base, FaceKind::Radiant];
@@ -40,8 +37,7 @@ const HEARTHSTONE_WORDS: &[(&str, &str)] = &[
     ("The Coin", "幸运币"),
 ];
 
-/// The set's own words (the same list): the tuning verbs print as Buff and Nerf (R1320, R386), and the
-/// library is the deck (R366).
+/// The set's own words: the tuning verbs print as Buff and Nerf (R1320, R386), the library as the deck (R366).
 const SET_WORDS: &[(&str, &str)] = &[
     ("Radiant", "光辉"),
     ("Tribute", "献祭"),
@@ -81,11 +77,7 @@ fn with_texts(card: &CardDef, base: &str, radiant: &str) -> CardDef {
 }
 
 fn chinese_face(card: &CardDef, entry: &Map<String, Value>, face: FaceKind) -> String {
-    fill_params(
-        &with_texts(card, text(entry, "base"), text(entry, "radiant")),
-        face,
-        None,
-    )
+    fill_params(&with_texts(card, text(entry, "base"), text(entry, "radiant")), face, None)
 }
 
 fn filled(card: &CardDef, template: &str, face: FaceKind) -> String {
@@ -100,19 +92,15 @@ fn keys_of(text: &str) -> (IndexSet<String>, bool) {
     (keys, agreeing)
 }
 
-/// `phrase` stands in `text` as whole words: the characters either side are not ASCII letters, digits,
-/// an apostrophe or a hyphen (R279's rule for a name).
 fn names_word(text: &str, phrase: &str) -> bool {
     let edge = |c: Option<char>| c.is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '\'' || c == '-'));
     text.match_indices(phrase)
         .any(|(at, _)| edge(text[..at].chars().next_back()) && edge(text[at + phrase.len()..].chars().next()))
 }
 
-/// R1303, R279: `text` with the names of the cards its card names (`refs`) blanked, each as R279 links
-/// it (the name, or the name before a closing parenthesis, as whole words, a plural "s" with it), so a
-/// term inside a name ("Shadow Word Death", the Stinkyscape set's S #12 token, holds "Death") asks
-/// its face for no Chinese term: such a name is held to its Chinese name instead
-/// (`r1303_each_card_a_text_names_appears_by_its_chinese_name`).
+/// R1303, R279: `text` with the names of the cards its card names (`refs`) blanked, each linked as R279
+/// does, so a term inside a name ("Shadow Word Death" holds "Death") asks its face for no Chinese term: the
+/// name is held to its Chinese name instead (`r1303_each_card_a_text_names_appears_by_its_chinese_name`).
 fn without_named_cards(card: &CardDef, text: &str) -> String {
     let mut names: Vec<&str> = card
         .refs
@@ -142,8 +130,6 @@ fn without_named_cards(card: &CardDef, text: &str) -> String {
     out
 }
 
-/// R1303: the Hearthstone and set terms `english` says as whole words that `chinese` lacks, the names
-/// of the cards `card` names read as names (`without_named_cards`).
 fn missing_terms(card: &CardDef, english: &str, chinese: &str) -> Vec<(&'static str, &'static str)> {
     let english = without_named_cards(card, english);
     HEARTHSTONE_WORDS
@@ -154,8 +140,7 @@ fn missing_terms(card: &CardDef, english: &str, chinese: &str) -> Vec<(&'static 
         .collect()
 }
 
-/// A name with a closing edition cut off: "混沌召唤（核心版）" is named as "混沌召唤", as R279 names
-/// "Call to Chaos (Core Edition)" as "Call to Chaos".
+/// A name with its closing edition cut off, as R279 does: "混沌召唤（核心版）" is "混沌召唤".
 fn without_edition(name: &str) -> &str {
     for (open, close) in [('（', '）'), ('(', ')')] {
         if name.ends_with(close)
@@ -167,8 +152,8 @@ fn without_edition(name: &str) -> &str {
     name
 }
 
-/// Every preview label a previewed card's view carries, by face: in its owner's hand and, for a
-/// permanent, face up in play (Combo-Index's grade shows on the field only, R372).
+/// Every preview label a previewed card's view carries, by face: in hand and, for a permanent, face up in
+/// play (Combo-Index's grade shows on the field only, R372).
 fn preview_labels(id: &str) -> Vec<(FaceKind, String)> {
     let card = &CATALOG[id];
     let mut out: Vec<(FaceKind, String)> = Vec::new();
@@ -183,11 +168,7 @@ fn preview_labels(id: &str) -> Vec<(FaceKind, String)> {
         let view = serde_json::to_value(s.view(PlayerId::P1)).expect("a view serializes");
         views.extend(view["you"]["hand"].as_array().cloned().unwrap_or_default());
         if card.type_ != CardType::Spell {
-            let row = if card.type_ == CardType::Unit {
-                "field"
-            } else {
-                "backrow"
-            };
+            let row = if card.type_ == CardType::Unit { "field" } else { "backrow" };
             let s = super::scenario(json!({
                 "p1": { row: [{ "def": id, "radiant": radiant, "faceUp": true }], "library": libraries },
                 "p2": { "library": libraries, "field": ["core-019"] },
@@ -215,15 +196,10 @@ mod r1303_the_chinese_tables {
     #[test]
     fn r1303_every_key_is_a_catalog_entry_and_every_entry_has_a_key() {
         let sidecar = table();
-        let strangers: Vec<&String> = sidecar
-            .keys()
-            .filter(|id| !CATALOG.contains_key(id.as_str()))
-            .collect();
+        let strangers: Vec<&String> =
+            sidecar.keys().filter(|id| !CATALOG.contains_key(id.as_str())).collect();
         assert_eq!(strangers, Vec::<&String>::new());
-        let without: Vec<&String> = CATALOG
-            .keys()
-            .filter(|id| !sidecar.contains_key(id.as_str()))
-            .collect();
+        let without: Vec<&String> = CATALOG.keys().filter(|id| !sidecar.contains_key(id.as_str())).collect();
         assert_eq!(without, Vec::<&String>::new());
         assert!(sidecar.keys().eq(CATALOG.keys()));
     }
@@ -296,9 +272,8 @@ mod r1303_the_chinese_tables {
         assert_eq!(problems, Vec::<String>::new());
     }
 
-    /// R280's labels in Chinese. A key is the English label written with the face's `{key}`s where it
-    /// prints a number; its value is the Chinese label, written the same way. The client fills both with
-    /// the numbers the face is filled with, so a tuned number (R386) moves in the Chinese label too.
+    /// R280's labels in Chinese. A key is the English label with the face's `{key}`s for numbers, its value the
+    /// Chinese label the same way (R386: a tuned number moves in both).
     #[test]
     fn r1303_every_preview_label_a_view_carries_has_a_chinese_label_in_the_chinese_face() {
         jackioh_cards::register_all();
@@ -322,9 +297,8 @@ mod r1303_the_chinese_tables {
                     problems.push(format!("{id} {face}: \"{chinese}\" is not in the Chinese face"));
                 }
             }
-            // R2476000: a label shown only in a state the plain views above never reach (Classic+ #34's
-            // chosen line, an Asteroid's pool rider) is held to the same two texts on some face: its
-            // English in the English face, its Chinese in that face's Chinese.
+            // R2476000: a label shown only in a state the plain views never reach (Classic+ #34's chosen line,
+            // an Asteroid's pool rider) is held to the same two texts on some face.
             for key in unused {
                 let chinese = previews[key.as_str()].as_str().unwrap_or("");
                 let faithful = FACES.iter().any(|&face| {
@@ -335,19 +309,10 @@ mod r1303_the_chinese_tables {
                     problems.push(format!("{id}: no view carries the label \"{key}\""));
                 }
             }
-            // A Chinese label may print a number its English leaves out (C+ #74's "每打出{plays}张牌" for
-            // "your opponent plays"), but only one the card declares, so the client can fill it.
-            let declared: Vec<&str> = card
-                .params
-                .iter()
-                .flatten()
-                .map(|param| param.key.as_str())
-                .collect();
+            // A Chinese label may print a number its English leaves out (C+ #74's "每打出{plays}张牌"), if declared.
+            let declared: Vec<&str> = card.params.iter().flatten().map(|param| param.key.as_str()).collect();
             for (key, chinese) in previews {
-                let written = keys_of(key)
-                    .0
-                    .into_iter()
-                    .chain(keys_of(chinese.as_str().unwrap_or("")).0);
+                let written = keys_of(key).0.into_iter().chain(keys_of(chinese.as_str().unwrap_or("")).0);
                 for written in written.filter(|written| !declared.contains(&written.as_str())) {
                     problems.push(format!(
                         "{id}: \"{key}\" writes {{{written}}}, which the card does not declare"
@@ -369,9 +334,7 @@ mod r1303_the_chinese_tables {
                 let (english, _) = keys_of(&card.face(face).text);
                 let (chinese, agreeing) = keys_of(text(&entry, face_field(face)));
                 if english != chinese {
-                    problems.push(format!(
-                        "{id} {face}: writes {chinese:?}, its English {english:?}"
-                    ));
+                    problems.push(format!("{id} {face}: writes {chinese:?}, its English {english:?}"));
                 }
                 if agreeing {
                     problems.push(format!("{id} {face}: writes an agreeing form"));
@@ -387,9 +350,7 @@ mod r1303_the_chinese_tables {
     fn r1303_r2511000_names_are_unique() {
         let mut seen: IndexMap<String, IndexSet<String>> = IndexMap::new();
         for (id, entry) in table() {
-            seen.entry(text(&entry, "name").to_string())
-                .or_default()
-                .insert(id);
+            seen.entry(text(&entry, "name").to_string()).or_default().insert(id);
         }
         let shared: Vec<(String, IndexSet<String>)> =
             seen.into_iter().filter(|(_, ids)| ids.len() > 1).collect();
@@ -456,10 +417,8 @@ mod r1303_the_chinese_tables {
     fn r1303_the_terms_name_every_type_tag_rarity_keyword_and_label() {
         let terms = chinese_terms();
         let named = |group: &str| -> Vec<String> {
-            let mut names: Vec<String> = terms[group]
-                .as_object()
-                .map(|words| words.keys().cloned().collect())
-                .unwrap_or_default();
+            let mut names: Vec<String> =
+                terms[group].as_object().map(|words| words.keys().cloned().collect()).unwrap_or_default();
             names.sort();
             names
         };
@@ -468,28 +427,16 @@ mod r1303_the_chinese_tables {
             names.sort();
             names
         };
-        assert_eq!(
-            named("types"),
-            all(CardType::ALL.iter().map(|t| t.as_str()).collect())
-        );
+        assert_eq!(named("types"), all(CardType::ALL.iter().map(|t| t.as_str()).collect()));
         assert_eq!(named("tags"), all(Tag::ALL.iter().map(|t| t.as_str()).collect()));
-        assert_eq!(
-            named("rarities"),
-            all(Rarity::ALL.iter().map(|r| r.as_str()).collect())
-        );
-        let live: Vec<KeywordKind> = KeywordKind::ALL
-            .iter()
-            .copied()
-            .filter(|kind| !KeywordKind::RETIRED.contains(kind))
-            .collect();
+        assert_eq!(named("rarities"), all(Rarity::ALL.iter().map(|r| r.as_str()).collect()));
+        let live: Vec<KeywordKind> =
+            KeywordKind::ALL.iter().copied().filter(|kind| !KeywordKind::RETIRED.contains(kind)).collect();
         assert_eq!(named("keywords"), all(live.iter().map(|k| k.as_str()).collect()));
         assert_eq!(named("labels"), all(LABELS.to_vec()));
         let mut problems: Vec<String> = Vec::new();
-        let plain = |value: &Value| {
-            value
-                .as_str()
-                .is_some_and(|word| !word.is_empty() && word.trim() == word)
-        };
+        let plain =
+            |value: &Value| value.as_str().is_some_and(|word| !word.is_empty() && word.trim() == word);
         for group in ["types", "tags", "rarities", "keywords", "labels"] {
             for (english, word) in terms[group].as_object().into_iter().flatten() {
                 if !plain(word) {
@@ -515,18 +462,13 @@ mod r1303_the_chinese_tables {
                 problems.push(format!("the label {english} does not end with \"：\""));
             }
         }
-        let unique: IndexSet<&str> = terms["keywords"]
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter_map(|(_, w)| w.as_str())
-            .collect();
+        let unique: IndexSet<&str> =
+            terms["keywords"].as_object().into_iter().flatten().filter_map(|(_, w)| w.as_str()).collect();
         assert_eq!(unique.len(), live.len(), "two keywords share a word");
         assert_eq!(problems, Vec::<String>::new());
     }
 
-    /// R1303, R279: a term inside the name of a card the face names asks for no Chinese term (the name is
-    /// held to its Chinese name), and the same term outside a name still does.
+    /// R1303, R279: a term inside a named card's name asks for no Chinese term, and outside a name still does.
     #[test]
     fn r1303_a_term_inside_a_name_the_face_names_asks_for_no_chinese_term_and_outside_one_it_does() {
         assert_eq!(CATALOG["core-t-rush"].name, "Rush Token");
@@ -541,19 +483,12 @@ mod r1303_the_chinese_tables {
             missing_terms(&plain, "Summon a Rush Token.", chinese),
             [("Rush", "突袭"), ("Token", "衍生物")]
         );
-        assert_eq!(
-            missing_terms(&naming, "Summon a Rush Token. Give it Rush.", chinese),
-            [("Rush", "突袭")]
-        );
+        assert_eq!(missing_terms(&naming, "Summon a Rush Token. Give it Rush.", chinese), [("Rush", "突袭")]);
         assert!(!without_named_cards(&naming, "Summon two Rush Tokens.").contains("Rush"));
-        assert_eq!(
-            without_named_cards(&naming, "A Rush Tokenizer has Rush."),
-            "A Rush Tokenizer has Rush."
-        );
+        assert_eq!(without_named_cards(&naming, "A Rush Tokenizer has Rush."), "A Rush Tokenizer has Rush.");
     }
 
-    /// R279 in Chinese: a card the text names (`refs`) is named by its Chinese name, as the client marks
-    /// it, in the faces whose English names it, and in one face at least.
+    /// R279 in Chinese: a card the text names (`refs`) appears by its Chinese name.
     #[test]
     fn r1303_each_card_a_text_names_appears_by_its_chinese_name() {
         let sidecar = table();

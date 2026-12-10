@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "../wire/cards.ts";
 import { CARD_AUDIO } from "./soundTables.ts";
+import { signatureOf } from "./test/verbBank.ts";
 
 const SIGNATURE_IDS = [
   "classicplus-012", "classicplus-012-1", "classicplus-012-2", "classicplus-012-3", "classicplus-012-4",
@@ -14,14 +15,18 @@ const SIGNATURE_IDS = [
   "classicplus-073-1", "classicplus-074", "classicplus-075", "classicplus-075-1", "classicplus-078",
 ];
 
+/** Every effect name a hook's `effect` holds: one, each of a list (R5188000), or none. */
+const namesOf = (effect: unknown): string[] =>
+  typeof effect === "string" ? [effect] : Array.isArray(effect) ? effect.filter((n): n is string => typeof n === "string") : [];
+
 describe("Classic+'s signature sounds (R3399004)", () => {
-  it("R3399004 each Classic+ signature's play or cast names an effect of its own", () => {
+  it("R3399004 R5193000 each Classic+ signature's play or cast names an effect of its own, alone or inside a sequence of verb effects", () => {
     expect(SIGNATURE_IDS).toHaveLength(35);
     const names = SIGNATURE_IDS.map((id) => {
       const hook = CATALOG[id]?.type === "Unit" ? "play" : "cast";
-      const name = CARD_AUDIO.cards[id]?.[hook]?.effect;
-      expect(name, `${id} ${hook} names an effect`).toBeTypeOf("string");
-      return typeof name === "string" ? name : "";
+      const name = signatureOf(CARD_AUDIO.cards[id]?.[hook]?.effect);
+      expect(name, `${id} ${hook} names an effect of its own`).toBeTypeOf("string");
+      return name ?? "";
     });
     expect(new Set(names).size, "35 distinct effect names").toBe(35);
 
@@ -30,7 +35,7 @@ describe("Classic+'s signature sounds (R3399004)", () => {
       .filter(([id]) => !signatures.has(id))
       .flatMap(([id, entry]) =>
         Object.entries(entry)
-          .filter(([, hook]) => typeof hook === "object" && hook !== null && "effect" in hook && names.includes(String(hook.effect)))
+          .filter(([, hook]) => typeof hook === "object" && hook !== null && "effect" in hook && namesOf(hook.effect).some((n) => names.includes(n)))
           .map(([hookName]) => `${id} ${hookName}`),
       );
     expect(sharedWith, "other cards using a signature's effect").toEqual([]);
@@ -41,5 +46,14 @@ describe("Classic+'s signature sounds (R3399004)", () => {
       return JSON.stringify([effect?.sfx, effect?.pitch, effect?.gain, effect?.params ?? {}]);
     });
     expect(new Set(recipes).size, "35 distinct (sfx, pitch, gain, params)").toBe(35);
+  });
+
+  it("R5193000 reads a signature alone or as the one non-verb effect of a list", () => {
+    expect(signatureOf("x")).toBe("x");
+    expect(signatureOf(["calmWind", "x", "sparkleTail"])).toBe("x");
+    // A list of verb effects alone names no signature, nor does one with two effects of its own.
+    expect(signatureOf(["calmWind", "sparkleTail"])).toBeNull();
+    expect(signatureOf(["x", "y"])).toBeNull();
+    expect(signatureOf(undefined)).toBeNull();
   });
 });

@@ -1,7 +1,6 @@
-//! The engine's rule tests from `s` on, in the `rules_3` binary (`tests/rules_3.rs`);
-//! `mod.rs` has the ones from `a` to `o` and `mod_2.rs` the ones from `p` through `r` (#2957).
-//! Both take `fixtures`, so a module reaches it as `crate::rules::fixtures` in either.
-//! (`mod_2.rs` says why the rules tests are three binaries.)
+//! The engine's rule tests from `s` on, in the `rules_3` binary (`tests/rules_3.rs`); `mod.rs` holds `a`
+//! to `o`, `mod_2.rs` `p` through `r` (#2957). Both take `fixtures`, reached as `crate::rules::fixtures`
+//! in either. (`mod_2.rs` says why there are three binaries.)
 
 #[expect(
     dead_code,
@@ -22,6 +21,7 @@ pub mod singularity;
 pub mod slumber;
 pub mod spell_power;
 pub mod spell_verbs;
+pub mod spp_set;
 pub mod staged_quests;
 pub mod stand_in;
 pub mod starscape;
@@ -33,6 +33,7 @@ pub mod state;
 pub mod statecheck;
 pub mod stays;
 pub mod steal_no_room;
+pub mod stinkyscape_plus_plus_verbs;
 pub mod stinkyscape_plus_s13;
 pub mod stinkyscape_plus_s14;
 pub mod stinkyscape_plus_s15;
@@ -68,6 +69,9 @@ pub mod unit_text;
 pub mod untributable;
 pub mod validator;
 pub mod validator_drafts;
+pub mod vg_cast_on_discard;
+pub mod vg_crit;
+pub mod vg_heroic;
 pub mod view_for;
 pub mod view_hidden_ids;
 pub mod view_marks;

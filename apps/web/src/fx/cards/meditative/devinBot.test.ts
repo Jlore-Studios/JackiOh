@@ -15,9 +15,9 @@ import { CATALOG } from "../../../wire/cards.ts";
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { paletteLook, type FlavorLook } from "../../flavors.ts";
 import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { cushionDrop, devinBotFixture } from "./devinBot.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const DEVIN = "meditative-051";
 const ONE_ONE = "core-004";
@@ -27,12 +27,6 @@ const LANE = 3;
 const TGT = testid.zone("you", "units", LANE);
 const NORMAL = FX_INTENSITY_SCALE.normal;
 const UNCLAIMED = { cues: [], row: undefined };
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Tech's hologram sub-look, his aura's: not Tech's own blue circuits. */
 const HOLOGRAM = lookOf("Tech/hologram");

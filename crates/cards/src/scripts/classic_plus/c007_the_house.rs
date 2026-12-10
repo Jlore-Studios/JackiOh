@@ -1,31 +1,24 @@
-//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002). (3) Field Spell, Plague, Rare.
-//!   Base:    "Cry: Place {tokens|Plague Counter|Plague Counters} on this.
-//!             Activate: Spend a Plague Counter from this to summon a Right-house defender or a
-//!             Wrong-House Attacker."
-//!   Radiant: "… to summon a Radiant Right-house defender or a Radiant Wrong-House Attacker."
-//!
-//! The Cry is one placement of `tokens`, 2 (3 through v0.6.7k, issue #4285, catalog data), on itself (§6.3 Plague Counter, R689; R471's multiplier applies). The
-//! Activate is once per turn (§6.2, R384), its twin the controller's choice, a mode declared in the
-//! `activate` action (R81): "defender" summons a Right-house defender (Core #3, R406), "attacker" a
-//! Wrong-House Attacker (C+ #6), fresh cards, yours, no Cry (R1), R64's placement, on their Radiant faces
-//! on the Radiant face. With no counter on it, or no unit zone free, it cannot be activated (R1704002);
-//! an empty Locked zone is free, as the summon enters it (R688, R5380002; until issue #5380 it was not).
+//! C+ #7 The House (SPEC §8.7 row 7, R406, R1704002, R5380002).
+//! The Cry is one placement of `tokens` on itself (§6.3 Plague Counter, R689; R471's multiplier applies).
+//! The Activate is once per turn (§6.2, R384), its twin chosen by a mode declared in the `activate` action
+//! (R81): fresh cards, yours, no Cry (R1), R64's placement. With no counter on it, or no unit zone free, it
+//! cannot be activated (R1704002); an empty Locked zone is free, as the summon enters it (R688, R5380002).
+//! R5966000: the room is a twin's whole fit, a GIGA's four zones under FvH #100's lasting GIGA.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-007";
 
-/// R406: "Right-House Protector" is Core #3, the Wrong-House Attacker's twin.
+/// R406: "Right-House Protector" is Core #3.
 const RIGHT_HOUSE: &str = "core-003";
 const WRONG_HOUSE: &str = "classicplus-006";
-/// R406: "(2 in 3)" — the odds of the Right-house defender, through v0.4.0f.
+/// R406: "(2 in 3)", the kept v0.4.0f script's odds.
 const RIGHT_HOUSE_ODDS: f64 = 2.0 / 3.0;
-/// R1704002: the Activate's modes, the Right-house defender's and the Wrong-House Attacker's.
+/// R1704002: the Activate's modes.
 const DEFENDER: &str = "defender";
 const ATTACKER: &str = "attacker";
 
-/// R1704002: "Activate: Spend a Plague Counter from this to summon a Right-house defender or a
-/// Wrong-House Attacker", the twin named by the mode the action declares; `room` finds the twin's zone.
+/// R1704002: the twin named by the mode the action declares; `room` finds its zone.
 fn house(radiant: bool, room: Room) -> ActivationDecl {
     ActivationDecl {
         id: "house".to_string(),
@@ -38,7 +31,7 @@ fn house(radiant: bool, room: Room) -> ActivationDecl {
             options: vec![DEFENDER.to_string(), ATTACKER.to_string()],
         }],
         can_activate: Some(condition_hook(move |c| {
-            plague_on(c.self_) >= 1 && room(c.state, c.controller, Row::Units).is_some()
+            plague_on(c.self_) >= 1 && room(c.state, c.controller, radiant)
         })),
         has: None,
         run: hook(move |ctx| {
@@ -56,8 +49,13 @@ fn house(radiant: bool, room: Room) -> ActivationDecl {
     }
 }
 
-/// Where the twin would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
-type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+/// Whether a twin of the face (`radiant`) has room: its whole fit (R5966000), or the kept scripts' zone.
+type Room = fn(&GameState, PlayerId, bool) -> bool;
+
+/// R5966000: a twin's whole fit, a GIGA's four zones when it would enter GIGA (R3546002).
+fn twin_fits(state: &GameState, player: PlayerId, radiant: bool) -> bool {
+    [RIGHT_HOUSE, WRONG_HOUSE].into_iter().any(|twin| summon_lands_for(state, player, twin, radiant))
+}
 
 fn the_house(radiant: bool, room: Room) -> Script {
     Script {
@@ -71,17 +69,24 @@ fn the_house(radiant: bool, room: Room) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: the_house(false, first_entry_zone),
-        radiant: the_house(true, first_entry_zone),
+        base: the_house(false, twin_fits),
+        radiant: the_house(true, twin_fits),
     }
 }
 
-/// R767000: the scripts before issue #5380, the Activate refused while only a Locked unit zone stood
-/// empty; `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for replays: the Activate refused while only a Locked unit zone stood empty.
 pub fn script_kept_5380() -> CardScripts {
     CardScripts {
-        base: the_house(false, first_free_zone),
-        radiant: the_house(true, first_free_zone),
+        base: the_house(false, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),
+        radiant: the_house(true, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),
+    }
+}
+
+/// R767000: kept for replays before #5966: one entry zone was room even for a GIGA twin (R5966000).
+pub fn script_kept_5966() -> CardScripts {
+    CardScripts {
+        base: the_house(false, |state, player, _| first_entry_zone(state, player, Row::Units).is_some()),
+        radiant: the_house(true, |state, player, _| first_entry_zone(state, player, Row::Units).is_some()),
     }
 }
 
@@ -102,8 +107,7 @@ fn summon_both() -> Hook {
     })
 }
 
-/// R767000: the scripts v0.4.0f and every version before it ran, the Cry and start-of-turn summons
-/// (R406); `KEPT_SCRIPTS` folds those versions' replays under them.
+/// R767000: kept for v0.4.0f's replays: the Cry and start-of-turn summons (R406).
 pub fn script_v0_4_0f() -> CardScripts {
     let one = summon_one();
     let both = summon_both();
@@ -121,21 +125,14 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-// C+ #7 The House — SPEC §8.7 row 7, BUILD M9 Classic+ row C+ 7.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const HOUSE: &str = "classicplus-007";
-    const RIGHT: &str = "core-003"; // Right-house defender
-    const WRONG: &str = "classicplus-006"; // Wrong-House Attacker
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const RIGHT: &str = "core-003";
+    const WRONG: &str = "classicplus-006";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
@@ -156,22 +153,16 @@ mod tests {
         scenario(options)
     }
 
-    /// The Units summoned, in order — not The House's own arrival in its backrow zone.
+    /// Not The House's own arrival in its backrow zone.
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id != HOUSE => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id != HOUSE => def_id.clone())
     }
 
     fn counters(s: &Scenario) -> i32 {
         plague_on(s.card(HOUSE))
     }
 
-    /// The House played into backrow zone 1, then a turn each, so its controller may activate it again.
+    /// A turn each, so its controller may activate it again.
     fn next_turn(s: &mut Scenario) {
         s.end_turn();
         s.end_turn();
@@ -327,7 +318,7 @@ mod tests {
         }
     }
 
-    /// R767000: the scripts kept for the replays of v0.4.0f and before: the Cry and start-of-turn summons.
+    /// R767000: v0.4.0f's kept scripts.
     mod v0_4_0f {
         use super::*;
 
@@ -335,7 +326,7 @@ mod tests {
             crate::under_kept(HOUSE, super::super::script_v0_4_0f(), run);
         }
 
-        /// The defs The House summoned with its Cry, under a seed.
+        /// The defs its Cry summoned under `seed`.
         fn cry_roll(seed: &str) -> Vec<String> {
             let mut s = setup(json!({}), false, Some(seed));
             s.play(HOUSE, json!({ "zone": 1 }));
@@ -425,5 +416,58 @@ mod tests {
                 assert_eq!(summoned(&s), vec![RIGHT, WRONG, RIGHT, WRONG]);
             });
         }
+    }
+
+    /// The House played into backrow zone 1 beside `bodies` Units in lanes 1 to `bodies`, then the lasting GIGA
+    /// held (R5700060), so The House itself keeps one zone.
+    fn housed_under_giga(radiant: bool, bodies: usize) -> Scenario {
+        let field: Vec<Value> = (0..bodies).map(|_| json!(VANILLA)).collect();
+        let mut s = setup(json!({ "field": field }), radiant, None);
+        s.play(HOUSE, json!({ "zone": 1 }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = housed_under_giga(radiant, 4);
+            assert_eq!(counters(&s), 2, "radiant {radiant}");
+            assert!(
+                !legal_actions(s.state(), P1)
+                    .iter()
+                    .any(|action| matches!(action, ActionBody::Activate { .. })),
+                "radiant {radiant}"
+            );
+            s.expect_refused_with(
+                |s| s.activate(HOUSE, json!({ "modes": ["defender"] })),
+                "can't be activated now",
+            );
+            assert_eq!(counters(&s), 2, "radiant {radiant}");
+            assert_eq!(summoned(&s), Vec::<String>::new(), "radiant {radiant}");
+
+            let mut s = housed_under_giga(radiant, 3);
+            s.activate(HOUSE, json!({ "modes": ["defender"] }));
+            assert_eq!(counters(&s), 1, "radiant {radiant}");
+            let twin = s.unit_at(P1, 4);
+            assert_eq!(twin.def_id, RIGHT, "radiant {radiant}");
+            assert_eq!(twin.giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        let kept = crate::scripts::classic_plus::c007_the_house::script_kept_5966();
+        crate::under_kept(HOUSE, kept, || {
+            for radiant in [false, true] {
+                let s = housed_under_giga(radiant, 4);
+                assert!(
+                    legal_actions(s.state(), P1)
+                        .iter()
+                        .any(|action| matches!(action, ActionBody::Activate { .. })),
+                    "radiant {radiant}"
+                );
+            }
+        });
     }
 }

@@ -1,15 +1,15 @@
-//! An account's card proficiency and the stamp each card wears (SPEC §14.14; R3013000, R3013001).
-//! Only the caller's own, keyed on the verified token's profile and never on a field of the request.
+//! An account's card proficiency and the stamp each card wears (SPEC §14.14; R3013000, R3013001). Only the
+//! caller's own, keyed on the verified token's profile, never on a request field.
 //!
-//! `GET /api/proficiency` answers `{ cards }`, one entry per card the account has played in a game that
-//! counts (`{ cardId, plays, level, stamp }`, by card id); a card it never played has no entry, at level 0.
-//! The server alone writes plays and levels, with a game's pay (`economy::proficiency`).
+//! `GET /api/proficiency` answers `{ cards }`, one entry per card played in a game that counts (`{ cardId,
+//! plays, level, stamp }`); a card never played has no entry, at level 0. The server alone writes plays and
+//! levels, with a game's pay (`economy::proficiency`).
 //!
-//! `PUT /api/proficiency/stamp` (`{ cardId, stamp }`) picks the one stamp a card wears, or none with
-//! `null`. R3013001: level n unlocks stamp n, so a stamp above the card's level, a card never played
-//! included, is a 400 and writes nothing; so are a card that is no card of the catalog, a token and a
-//! stamp that is none of `1..=PROFICIENCY_LEVELS`. It takes the account's economy turn (R2378000), as a
-//! card pick does, and answers `{ cards }` as it now stands.
+//! `PUT /api/proficiency/stamp` (`{ cardId, stamp }`) picks the one stamp a card wears, or none with `null`.
+//! R3013001: level n unlocks stamp n, so a stamp above the card's level, a card never played included, is a
+//! 400 and writes nothing; so are a card not in the catalog, a token and a stamp outside
+//! `1..=PROFICIENCY_LEVELS`. It takes the account's economy turn (R2378000), as a card pick does, and
+//! answers `{ cards }`.
 
 use std::sync::Arc;
 
@@ -22,12 +22,10 @@ use crate::app::App;
 use crate::config::PROFICIENCY_LEVELS;
 use crate::economy::store::CardProficiency;
 
-/// `{ cards }`: the account's card proficiency, by card id.
 fn cards_answer(cards: &[CardProficiency]) -> ApiResult {
     ok_of(&json!({ "cards": cards }))
 }
 
-/// `GET /api/proficiency` (`AuthLevel::Active`).
 pub async fn get_proficiency(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -36,7 +34,6 @@ pub async fn get_proficiency(app: &Arc<App>, req: Req) -> ApiResult {
     cards_answer(&cards)
 }
 
-/// A `stamp` as a `PUT` sends it: `null` for none, or a stamp of `1..=PROFICIENCY_LEVELS`.
 fn stamp_of(body: &Value) -> Option<Option<i64>> {
     match body.get("stamp")? {
         Value::Null => Some(None),
@@ -49,7 +46,6 @@ fn stamp_of(body: &Value) -> Option<Option<i64>> {
     }
 }
 
-/// `PUT /api/proficiency/stamp` (`AuthLevel::Active`), in the account's economy turn (R2378000).
 pub async fn put_proficiency_stamp(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let card_id = str(&req.body, "cardId")?;
@@ -62,8 +58,7 @@ pub async fn put_proficiency_stamp(app: &Arc<App>, req: Req) -> ApiResult {
         )));
     };
 
-    // R2378000: the account's turn first, so a burst waits here holding no database connection, not
-    // on the economy lock below.
+    // R2378000: the account's turn first, so a burst waits here holding no connection, not on the lock below.
     let _turn = app.spends.claim(&profile.id).await?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
     // The level is read and the stamp written under the lock a game's pay takes, so the two take turns.

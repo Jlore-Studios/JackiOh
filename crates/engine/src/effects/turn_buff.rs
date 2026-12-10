@@ -1,7 +1,6 @@
-//! "+N Attack and <keywords> this turn" (R4587000, IA #63 Nitrous Injector): a layer-4
-//! Attack gain and granted keywords that hold only while their `turn` is `state.turn` (`layers.rs`
-//! reads them, `stats_with_buffs` too). Gone at the next turn; R78's reset clears it, a copy keeps
-//! it (R57), and a Vanilla takes its Attack while its keywords stay (R781003).
+//! "+N Attack and <keywords> this turn" (R4587000, IA #63): layer-4 Attack and keywords holding while `turn`
+//! is `state.turn` (`layers.rs`, `stats_with_buffs`). R78 clears it, a copy keeps it (R57), Vanilla takes the
+//! Attack (R781003).
 
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +10,7 @@ use crate::script::Effect;
 use crate::state::{CardInstance, GameState, TimedBuff, TurnBuff, find_instance_mut};
 use crate::wire::{GameEvent, Keyword, ZoneName};
 
-/// `buffThisTurn`'s argument: `{ target }` with an Attack gain and keywords for this turn.
+/// `buffThisTurn`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -23,14 +22,13 @@ pub struct BuffThisTurnArgs {
     pub keywords: Option<Vec<Keyword>>,
 }
 
-/// The live card's this-turn buff while its turn is now, else none.
+/// The live card's this-turn buff, if its turn is now.
 pub fn turn_buff_of<'a>(state: &GameState, card: &'a CardInstance) -> Option<&'a TurnBuff> {
     card.turn_buff.as_ref().filter(|buff| buff.turn == state.turn)
 }
 
-/// "+N Attack and <keywords> this turn" on one unit on the field: adds to the Attack held for this
-/// turn and pushes each keyword it lacks, stacking within the turn (R4587000). R5113000: another
-/// card's passes an Immutable unit by.
+/// This-turn Attack and missing keywords on a field unit, stacking (R4587000); R5113000: another card's skips
+/// Immutable.
 pub fn buff_this_turn(args: BuffThisTurnArgs) -> Effect {
     Effect::new("buffThisTurn", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {
@@ -79,8 +77,7 @@ pub fn buff_this_turn(args: BuffThisTurnArgs) -> Effect {
     })
 }
 
-/// `grantForTurns`'s argument: `{ target }` with keywords, an Attack gain and how many of the caster's
-/// turns must start before it ends (FV2's "for a turn" is 1, "for two turns" 2).
+/// `grantForTurns`'s argument (FV2's "for a turn" is `turns` 1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -92,9 +89,7 @@ pub struct GrantForTurnsArgs {
     pub turns: i32,
 }
 
-/// R5237001: the live card's grants for N turns that still hold: each until its caster has started
-/// `until_turns_started` turns. One whose turns have come holds nothing, though R78's reset is what
-/// takes it off.
+/// R5237001: the live card's still-holding N-turn grants; R78's reset removes spent ones.
 pub fn timed_buffs_of<'a>(state: &GameState, card: &'a CardInstance) -> Vec<&'a TimedBuff> {
     card.timed_buffs
         .iter()
@@ -103,15 +98,13 @@ pub fn timed_buffs_of<'a>(state: &GameState, card: &'a CardInstance) -> Vec<&'a 
         .collect()
 }
 
-/// R5237001: the Attack the card's live grants for N turns add (layer 4, beside `turn_buff_of`).
+/// R5237001: the Attack live N-turn grants add (layer 4, beside `turn_buff_of`).
 pub fn timed_attack_of(state: &GameState, card: &CardInstance) -> i32 {
     timed_buffs_of(state, card).iter().map(|buff| buff.attack).sum()
 }
 
-/// R5237001 (FvH #7 Whimsy!, #8 Joy!): "+N Attack and <keywords> for a turn" on one unit on the field:
-/// held until its caster (`ctx.controller`) has started `turns` more turns, so "for a turn" ends as the
-/// caster's next turn starts and "for two turns" as their second from now does. Each grant is its own
-/// record, so two stack. R5113000: another card's passes an Immutable unit by.
+/// R5237001 (FvH #7, #8): "for a turn" on a field unit, until the caster (`ctx.controller`) starts `turns`
+/// more turns; grants stack as separate records. R5113000: another card's skips Immutable.
 pub fn grant_for_turns(args: GrantForTurnsArgs) -> Effect {
     Effect::new("grantForTurns", move |ctx| {
         let Some(DamageTarget::Unit { instance }) = resolve_target(ctx, &args.target) else {

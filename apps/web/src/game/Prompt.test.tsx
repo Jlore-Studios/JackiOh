@@ -309,13 +309,13 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     };
 
     pickerFor(false);
-    expectOption("damage", "Deal X damage", "Deal X damage.");
+    expectOption("damage", `Deal ${String(damage.base)}X damage`, `Deal ${String(damage.base)}X damage to a Unit.`);
     expectOption("heal", `Heal ${String(heal.base)}X`, `Heal a target by ${String(heal.base)} times X.`);
     expectOption("mana", "Mana next turn", "Gain X mana next turn.");
     cleanup();
 
     pickerFor(true);
-    expectOption("damage", `Deal ${String(damage.radiant)}X damage`, `Deal ${String(damage.radiant)}X damage.`);
+    expectOption("damage", `Deal ${String(damage.radiant)}X damage`, `Deal ${String(damage.radiant)}X damage to a Unit.`);
     expectOption("heal", `Heal ${String(heal.radiant)}X`, `Heal a target by ${String(heal.radiant)} times X.`);
     expectOption("mana", "Mana next turn", "Gain X plus 1 mana next turn.");
     cleanup();

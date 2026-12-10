@@ -1,24 +1,16 @@
-//! M #14 Prime Time (SPEC §8.8 row 14, BUILD M10 row M 14). (2) Spell, Epic.
-//!   Base:    "Draw {draws|card|cards} with a prime index from your deck." (3)
-//!   Radiant: "Draw every card with a prime index from your deck."
-//!
-//! "Prime indexed" (R804) means the card's catalog index, read as a whole number, is a prime, in any
-//! set: indices repeat across sets, so Core #2 and Meditative #2 both count. It never means a position
-//! in the deck, whose order is hidden.
-//!
-//! Each draw is `draw_from_library`, topmost match first (R801). The Radiant face takes every match in
-//! the deck as it stood when the effect began (§2.4's "draw your whole library" reading). The number is
-//! declared and read through `param` (R386); the Radiant face ignores it (`tunedOn: "base"`, R1431).
+//! M #14 Prime Time (SPEC §8.8 row 14, §2.4, R386, R801, R804, R1431).
+//! "Prime indexed" (R804) is the card's catalog index as a whole number, in any set (Core #2 and
+//! Meditative #2 both count), never a deck position, whose order is hidden. Each draw is
+//! `draw_from_library`, topmost match first. The Radiant face takes every match as the deck stood when
+//! the effect began (§2.4's "draw your whole library"); it ignores the declared number (`tunedOn: "base"`).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw_from_library, for_each_card};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-014";
 
-/// The smallest prime: 0 and 1 are not prime.
 const SMALLEST_PRIME: u32 = 2;
 
-/// Trial division: the indices that can occur stay under a few thousand.
 fn is_prime(n: u32) -> bool {
     if n < SMALLEST_PRIME {
         return false;
@@ -39,7 +31,6 @@ fn prime_indexed(state: &GameState, card: &CardInstance) -> bool {
     def_of(Some(state), &card.def_id).index.parse::<u32>().is_ok_and(is_prime)
 }
 
-/// The library's prime-indexed ids, top-down, at most `take` of them (`None` takes every match).
 fn prime_ids(ctx: &EffectContext<'_>, take: Option<i32>) -> Vec<String> {
     let mut ids: Vec<String> = zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Library)
         .iter()
@@ -79,41 +70,27 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #14 Prime Time — SPEC §8.8 row 14, BUILD M10 row M 14.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PRIME: &str = "meditative-014";
-    const FIVE: &str = "core-005"; // Stockpile: Index 5: prime. Spell.
-    const THREE: &str = "core-003"; // Right-house defender: Index 3: prime. Unit.
-    const ELEVEN: &str = "core-011"; // Tempo Timmy: Index 11: prime.
-    const NINETEEN: &str = "core-019"; // Midrange Menace: Index 19: prime. Unit.
-    const MED_FIVE: &str = "meditative-005"; // Death by 1000 cuts: Index 5: prime, another set. Spell.
-    const ONE: &str = "core-001"; // Big D-fender: Index 1: not prime
-    const TWO: &str = "core-002"; // Speciesist: Index 2: the smallest prime
-    const FOUR: &str = "core-004"; // Gary the Gambler: Index 4: not prime
-    const EIGHT: &str = "core-008"; // Mr. Vanilla: Index 8: not prime
-    const TEN: &str = "core-010"; // Rapid Replenish: Index 10: not prime
-    const FIFTEEN: &str = "core-015"; // Me and Mr Token: Index 15: not prime
-    const TWENTY_FIVE: &str = "core-025"; // 4-mana 7/7: Index 25: not prime
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: Index "T-rush": never prime
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    const FIVE: &str = "core-005";
+    const THREE: &str = "core-003";
+    const ELEVEN: &str = "core-011";
+    const NINETEEN: &str = "core-019";
+    const MED_FIVE: &str = "meditative-005";
+    const ONE: &str = "core-001";
+    const TWO: &str = "core-002";
+    const FOUR: &str = "core-004";
+    const EIGHT: &str = "core-008";
+    const TEN: &str = "core-010";
+    const FIFTEEN: &str = "core-015";
+    const TWENTY_FIVE: &str = "core-025";
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Drawn { def_id, .. } => def_id.clone())
     }
 
     mod meditative_014 {
@@ -221,7 +198,6 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 10);
             let library = def_ids(&s.pile(P1, "library"));
             assert_eq!(library, vec![EIGHT]);
-            // The graveyard holds the burned four and the resolved Prime Time itself.
             let burned: Vec<String> = s
                 .pile(P1, "graveyard")
                 .iter()

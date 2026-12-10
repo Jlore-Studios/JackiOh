@@ -43,21 +43,37 @@ func wasteTimedOut(name string) *gates.GateResult {
 		Seconds: 2400.0, Tail: "(timed out after 2400s)"}
 }
 
+// wasteRunAll is gates.RunAll over gates that each end as `ended` gives them, by name.
+func wasteRunAll(t *testing.T, ended map[string]*gates.GateResult, names ...string) []*gates.GateResult {
+	t.Helper()
+	saved := gates.RunGate
+	t.Cleanup(func() { gates.RunGate = saved })
+	gates.RunGate = func(g *config.Gate, _ string, _ map[string]string, _ *int) *gates.GateResult { return ended[g.Name] }
+	var list []*config.Gate
+	for _, name := range names {
+		list = append(list, config.NewGate(name, "pnpm test", 40))
+	}
+	return gates.RunAll(list, "", nil, nil)
+}
+
 // `pnpm test` never finished inside its 40 minutes on GitHub's runners; the harness then ran it
-// again on a copy of main, which timed out too, and called it "also red on main".
+// again on a copy of main, which timed out too, and called it "also red on main". A timeout is
+// inconclusive instead: it blocks nothing and CI decides. Treated as red it sends a model to fix what
+// the change did not cause, so it is counted, and a check that runs out of time in most of its last
+// builds gets one issue for a person (#6045: the workspace's `cargo test` did in 200 of 231 builds).
 
 func TestWaste_ATimedOutGateIsInconclusiveAndDoesNotBlock(t *testing.T) {
-	results := []*gates.GateResult{wasteTimedOut("unit")}
-	gates.MarkInconclusive(results, setOf("unit"))
+	results := wasteRunAll(t, map[string]*gates.GateResult{"unit": wasteTimedOut("unit")}, "unit")
 	assertTrue(t, results[0].Inconclusive)
 	assertTrue(t, gates.Green(results))
 	assertEqual(t, gates.FailuresText(results), "")
 	assertIn(t, "timed out: inconclusive, left to CI", gates.Table(results))
+	assertIn(t, "**unit** ran out of time after 2400s; its last lines:", gates.Table(results))
 }
 
 func TestWaste_ATimedOutInstallStillFails(t *testing.T) {
+	// The install is not one of the gates `RunAll` runs, so nothing marks it inconclusive.
 	results := []*gates.GateResult{wasteTimedOut("install")}
-	gates.MarkInconclusive(results, setOf("unit"))
 	assertFalse(t, results[0].Inconclusive)
 	assertFalse(t, gates.Green(results))
 }
@@ -70,11 +86,63 @@ func TestWaste_ATimedOutGateIsNeverRunAgainOnMain(t *testing.T) {
 		"install", workInstall())})
 	worker := wasteWorker(cfg, pyjson.New("action", "build", "number", 12, "branch", "bot/issue-12"),
 		runner.NewFakeRunner(nil), clone, filepath.Join(root, "work"), filepath.Join(root, "out"))
-	results := []*gates.GateResult{wasteTimedOut("unit")}
+	results := wasteRunAll(t, map[string]*gates.GateResult{"unit": wasteTimedOut("unit")}, "unit")
 	worker.MarkPreExisting(results)
 	assertTrue(t, results[0].Inconclusive)
 	assertFalse(t, results[0].PreExisting)
 	assertTrue(t, worker.BaseWt == nil) // no copy of main was installed or run
+}
+
+// #6045: a gate that timed out in most of its last twenty builds opens one `human` issue, once.
+func TestWaste_AGateThatTimesOutInMostOfTwentyBuildsOpensOneHumanIssueOnce(t *testing.T) {
+	h := newFlowHarness(t)
+	h.gh.AddIssue(12, fakes.Issue{Labels: []string{config.LabelBuild}})
+	planned := plan.Make(h.ctx, false, nil, "auto", nil)
+	build := func(timedOut bool) {
+		tests := &gates.GateResult{Name: "cargo tests", Run: "cargo test {group}", OK: true, Seconds: 300}
+		if timedOut {
+			tests = &gates.GateResult{Name: "cargo tests", Run: "cargo test {group}", ExitCode: gates.TimedOut,
+				Seconds: 900, Inconclusive: true, Unfit: []string{"server", "tools, wasm"}}
+		}
+		clippy := &gates.GateResult{Name: "clippy", Run: "cargo clippy", OK: true, Seconds: 60}
+		out := filepath.Join(h.root, fmt.Sprintf("out-%d", flowOuts(h.root)))
+		herr.Must(os.Mkdir(out, 0o777))
+		result := pyjson.New("status", "failed", "reason", "the harness failed", "model_calls", 1,
+			"gates", []any{clippy.ToDict(), tests.ToDict()})
+		herr.Must(os.WriteFile(filepath.Join(out, "result.json"), []byte(pyjson.Dumps(result)), 0o666))
+		deliver.NewDeliverer(h.ctx, planned, out, h.deliverRepo, "", nil, "").Run()
+	}
+	asked := func() []int {
+		found := []int{}
+		for n, thread := range h.gh.Threads.All() {
+			if strings.Contains(wasteStr(thread, "title"), "check ran out of time") {
+				found = append(found, n)
+			}
+		}
+		return found
+	}
+	// Ten of twenty is not most of them.
+	for range gates.TimeoutMost - 1 {
+		build(true)
+		build(false)
+	}
+	assertEqual(t, len(asked()), 0)
+	build(true)
+	build(true)
+	assertEqual(t, len(asked()), 1)
+	issue := asked()[0]
+	assertTrue(t, h.gh.LabelNames(issue)[config.LabelHuman])
+	title, body := wasteStr(h.gh.Threads.Item(issue), "title"), wasteStr(h.gh.Threads.Item(issue), "body")
+	assertEqual(t, title, fmt.Sprintf("Night bot: the `cargo tests` check ran out of time in %d of its last %d builds",
+		gates.TimeoutMost, gates.TimeoutWindow))
+	assertIn(t, "these did not fit: server, tools, wasm.", body)
+	// Once: twenty more builds that time out open no second issue, and the one that never did, none.
+	for range gates.TimeoutWindow {
+		build(true)
+	}
+	assertEqual(t, asked(), []int{issue})
+	assertEqual(t, dig(t, h.ctx.Store.Load(), gates.TimeoutsKey, "cargo tests", "issue"), issue)
+	assertFalse(t, h.ctx.Store.Load().Obj(gates.TimeoutsKey).Obj("clippy").Has("issue"))
 }
 
 func TestWaste_TheCommittedTestGateRunsOnlyRelatedTestsInMinutes(t *testing.T) {
@@ -137,9 +205,11 @@ func TestWaste_APlanOverTheOldCutIsKeptWhole(t *testing.T) {
 func TestWaste_ThePlanPromptStatesItsBudget(t *testing.T) {
 	r, _ := wasteRunPlan(t, "## Goal\nRules v2.")
 	prompt := r.Calls[0].Prompt
-	assertIn(t, "under "+py.Thousands(issueplan.PlanWords)+" words", prompt)
+	assertIn(t, "about "+py.Thousands(issueplan.PlanWords["medium"])+" words for a medium item and "+
+		py.Thousands(issueplan.PlanWords["hard"])+" for a hard one", prompt)
+	assertIn(t, "about 600 words for a medium item and 1,200 for a hard one", prompt) // #6046's soft caps
 	assertIn(t, "first "+py.Thousands(issueplan.PlanChars)+" characters", prompt)
-	assertIn(t, "Say each thing once", prompt)
+	assertIn(t, "No steps, no checklist for done, and no code beyond a signature", prompt)
 }
 
 func TestWaste_APlanTheDescriptionRefusedGoesWholeIntoItsComment(t *testing.T) {
@@ -283,7 +353,7 @@ func TestWaste_AStreakAsksAPersonOnceAndAWorkingRunEndsIt(t *testing.T) {
 	asked := []int{}
 	for n, thread := range h.gh.Threads.All() {
 		title := wasteStr(thread, "title")
-		if strings.Contains(title, provider) && strings.Contains(title, "times in a row") {
+		if strings.Contains(title, provider) && strings.Contains(title, "could not work") {
 			asked = append(asked, n)
 		}
 	}

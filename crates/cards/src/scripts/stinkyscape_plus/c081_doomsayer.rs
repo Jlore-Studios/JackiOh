@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #81 Doomsayer (2) Unit 0/7 → 0/14, Mythic, a card of the Stinkyscape+ set
-//! (R1420, R3535000; R3569007).
-//!   Base:    "Start of turn: Exile your entire board and add a random Terminus card to your hand."
-//!   Radiant: "Start of turn: Exile your entire board and add a random Radiant Terminus card to your hand."
-//!
-//! Engine: at the start of its controller's turn the board is exiled whole, Dormant cards included and
-//! this Unit with them (`exileBoard`, R3539002: no Death, no graveyard), and then one card is drawn
-//! from the Terminus pool, every Terminus card of the shipped sets, tokens included (R3552001, R380,
-//! R382), through the generator, so it is never this card (R387) and R673's Glitch odds apply. The
-//! Radiant face adds it Radiant. The card is added whether or not the exile left it anything to
-//! exile (R3569007).
+//! SPEC §8.12 S+ #81 Doomsayer (R1420, R3535000, R3569007).
+//! At its controller's turn start the board is exiled whole, Dormant included and this Unit with it
+//! (`exileBoard`, R3539002: no Death, no graveyard); then one card is drawn from the Terminus pool, every
+//! shipped Terminus card, tokens included (R3552001, R380, R382), through the generator, so never this card
+//! (R387) and R673's Glitch odds apply. Radiant adds it Radiant. It is added even if the exile left nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -36,16 +30,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #81 Doomsayer — SPEC §8.12 row 81 (R3569007; R3539002, R3552001, R387, R673).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const UNIT: &str = "stand-in (1) 2/3";
 
     fn game(seed: &str, radiant: bool) -> Scenario {
@@ -63,7 +52,6 @@ mod tests {
         s
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -72,7 +60,6 @@ mod tests {
             .collect()
     }
 
-    /// What p1's hand holds that is no filler: the card the start of turn added.
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
@@ -116,6 +103,31 @@ mod tests {
             );
             assert!(added(&s).is_empty());
         }
+
+        #[test]
+        fn r3539002_a_dormant_card_on_its_side_is_exiled_with_the_board() {
+            crate::register_all();
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": "doomsayer-dormant",
+                    "p1": {
+                        "field": [{ "def": ID, "radiant": radiant }, { "def": UNIT, "slumber": {} }],
+                        "library": filler(10),
+                    },
+                    "p2": { "field": [UNIT], "library": filler(10) },
+                }));
+                for player in [P1, P2] {
+                    s.state_mut().players[player].auto_end_turn = Some(false);
+                }
+                let dormant = s.unit_at(P1, 2);
+                assert!(dormant.slumber.is_some(), "setup: the second Unit is Dormant");
+                next_turn_of(&mut s, P1);
+                // Dormant is no shelter: it goes to exile with the rest of the board, not to the graveyard.
+                s.expect_in_zone(&dormant, "exile");
+                assert!(s.unit(P1, 2).is_none(), "radiant {radiant}");
+                assert!(s.pile(P1, "graveyard").is_empty(), "radiant {radiant}");
+            }
+        }
     }
 
     mod radiant {
@@ -135,6 +147,18 @@ mod tests {
                 assert!(pool.contains(&made[0].def_id));
                 assert!(made[0].radiant, "seed {n}: {} is Radiant", made[0].def_id);
             }
+        }
+
+        #[test]
+        fn radiant_doomsayer_exiles_only_its_own_side() {
+            crate::register_all();
+            let mut s = game("doomsayer-radiant-sides", true);
+            let theirs = s.unit_at(P2, 1).id;
+            next_turn_of(&mut s, P1);
+            assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
+            // The enemy's Unit stays where it stood, and nothing of theirs went to exile.
+            assert_eq!(s.unit_at(P2, 1).id, theirs);
+            assert!(s.pile(P2, "exile").is_empty());
         }
     }
 }

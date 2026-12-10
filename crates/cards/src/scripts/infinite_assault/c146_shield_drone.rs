@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #146 Shield Drone ((1) Unit, Common, 1/2 → 2/4), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Give a friendly Unit Divine Shield."
-//!   Radiant: "Cry: Give a friendly Unit Divine Shield and Taunt."
-//!
-//! Engine: the friendly Unit picked with the play (R656, aimed to help), granted Divine Shield (the
-//! Radiant face: and Taunt) as it resolves.
+//! SPEC §8.13 IA #146 Shield Drone (R4577000).
+//! The friendly Unit picked with the play (R656, aimed to help), granted its keywords as it resolves.
 
 use jackioh_engine::effects::grant_keyword;
 use jackioh_engine::prelude::*;
@@ -42,14 +38,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #146 Shield Drone — SPEC §8.13 row 146.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE: &str = "stand-in (1) 3/3";

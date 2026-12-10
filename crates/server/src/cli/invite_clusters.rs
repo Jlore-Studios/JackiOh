@@ -1,20 +1,16 @@
-//! Admin script: the invite-cluster watch (SPEC §9.8, "watch for clusters of accounts sharing an IP
-//! hash").
+//! Admin script: the invite-cluster watch (SPEC §9.8, "watch for clusters of accounts sharing an IP hash").
 //!
 //! ```text
 //! jackioh-server invite-clusters [--window=<seconds>] [--min-accounts=<N>]
 //! ```
 //!
-//! Reads `public.code_attempts` through the store (DATABASE_URL) and prints, as Markdown, every IP
-//! hash that distinct accounts made at least `--min-accounts` redemption attempts from in the last
-//! `--window` seconds, with the accounts and the attempts behind it. The ranked ladder pays for rating,
-//! so several invite-gated accounts behind one address is the cheapest way to farm it.
+//! Reads `public.code_attempts` through the store (DATABASE_URL) and prints, as Markdown, every IP hash
+//! that at least `--min-accounts` distinct accounts made redemption attempts from in the last `--window`
+//! seconds: several invite-gated accounts behind one address is the cheapest way to farm the ranked ladder.
 //!
-//! It is advisory and read-only: a campus, a household or a carrier's NAT puts many honest players
-//! behind one hash, so it bans and disables nothing. It prints counts and the first
-//! `INVITE_CLUSTER_HASH_PREFIX_LEN` characters of each hash: no full hash, profile id, email or address
-//! (§9.4 hashes the address with the server's pepper before it is stored). The defaults are in
-//! `config.rs` (CLAUDE.md rule 9).
+//! It is advisory and read-only: a campus, household or carrier's NAT puts many honest players behind one
+//! hash, so it bans nothing. It prints counts and the first `INVITE_CLUSTER_HASH_PREFIX_LEN` characters of
+//! each hash: no full hash, profile id, email or address (§9.4 peppers the address hash). Defaults are in `config.rs` (CLAUDE.md rule 9).
 
 use anyhow::bail;
 
@@ -42,12 +38,9 @@ changes nothing."
 
 const SECONDS_PER_DAY: i64 = 24 * 60 * 60;
 
-/// The longest `--window` there is anything to read for: `code_attempts` rows older than
-/// `CODE_ATTEMPT_RETENTION_DAYS` are purged. It also keeps the window's arithmetic in range.
+/// The longest `--window` worth reading: older `code_attempts` rows are purged.
 const MAX_WINDOW_SECONDS: i64 = CODE_ATTEMPT_RETENTION_DAYS * SECONDS_PER_DAY;
 
-/// The most accounts `--min-accounts` takes: a count the store's `int` could hold. Past it nothing
-/// could be listed.
 const MAX_MIN_ACCOUNTS: i64 = i32::MAX as i64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,8 +56,7 @@ pub struct ClusterRow {
     pub attempts: i64,
 }
 
-/// `--name=value` with a lowercase-and-hyphen name and a value that is not empty, as the other
-/// scripts read theirs (`card_stats::flag` takes no hyphen in a name, and this has one).
+/// `--name=value` with a lowercase-and-hyphen name and a non-empty value.
 fn named(arg: &str) -> Option<(&str, &str)> {
     let (name, value) = arg.strip_prefix("--")?.split_once('=')?;
     let name_ok = !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'-');
@@ -100,8 +92,6 @@ pub fn parse_invite_clusters_args(argv: &[String]) -> anyhow::Result<InviteClust
     Ok(options)
 }
 
-/// The IP hashes the options list, biggest cluster first (most accounts, then most attempts, then
-/// by hash), each cut to its prefix.
 pub async fn invite_clusters_report(
     db: &Db,
     options: &InviteClustersOptions,

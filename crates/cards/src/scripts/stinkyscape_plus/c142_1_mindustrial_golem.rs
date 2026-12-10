@@ -1,13 +1,6 @@
-//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006): (4) Unit, Token (printed Legendary),
-//! Mindustrial, 5/5 → 10/10, of the Stinkyscape+ set. Rush, Ranged.
-//!   Base:    "After this attacks summon a random Mindustrial card that can't attack."
-//!   Radiant: "After this attacks summon a random Radiant Mindustrial card that can't attack."
-//! Engine: Rush and Ranged are catalog keywords. `after_attack` (R1849001: once the state check closing
-//! each of its combats has run, only while it stands on the field, R2285001) summons one random permanent
-//! of the Mindustrial tag (R3570006: a Unit, Field Spell, Trap or Field Trap, never a Spell or a token,
-//! held sets' cards included, R1420), placed per R64 with no Cry (R1), `summon_random` drawing only when a
-//! zone is open (R129). It lands with Can't attack (`keywords`, the rider `summon` has), Radiant on the
-//! Radiant face. Its maker is S+ #142 Call to Chaos (Mindustrial-Swarm Edition), entry 9 (#3570).
+//! SPEC §8.12 S+ #142.1 Mindustrial Golem (R1420, R3535000, R3570006).
+//! `after_attack` (R1849001, R2285001) summons one random Mindustrial permanent, no Cry (R1), placed per R64;
+//! `summon_random` draws only when a zone is open (R129). It lands with Can't attack via `keywords`.
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +9,6 @@ pub const ID: &str = "stinkyscapeplus-142-1";
 /// R3570006: the permanents a Golem's pool takes, as every random summon's does (R64's rows).
 const PERMANENTS: [&str; 4] = ["Unit", "Field Spell", "Trap", "Field Trap"];
 
-/// "After this attacks summon a random [Radiant] Mindustrial card that can't attack."
 fn golem(radiant: bool) -> Script {
     Script {
         after_attack: Some(hook(move |_ctx| {
@@ -37,15 +29,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #142.1 Mindustrial Golem — SPEC §8.12 row 142.1, R3570006.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     /// A defender that survives the Golem's hit, and one that would kill it if it struck back.
     const WALL: &str = "stand-in (1) 99/99";
     const KILLER: &str = "stand-in (1) 99/99 Ranged";
@@ -59,7 +48,6 @@ mod tests {
         }))
     }
 
-    /// What the Golem's attack summoned, off the Golem's own side.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()
@@ -79,10 +67,10 @@ mod tests {
     }
 
     #[test]
-    fn its_faces_are_5_5_and_10_10_with_rush_and_ranged() {
+    fn its_faces_are_4_4_and_8_8_with_rush_and_ranged() {
         for (radiant, stats) in [
-            (false, json!({ "attack": 5, "health": 5 })),
-            (true, json!({ "attack": 10, "health": 10 })),
+            (false, json!({ "attack": 4, "health": 4 })),
+            (true, json!({ "attack": 8, "health": 8 })),
         ] {
             let mut s = board(radiant, WALL);
             s.expect_stats(ID, stats);
@@ -131,6 +119,47 @@ mod tests {
         assert_eq!(made.len(), 1);
         assert!(made[0].radiant);
         assert!(crate::card_def(&made[0].def_id).tags.contains(&Tag::Mindustrial));
+    }
+
+    #[test]
+    fn r3570006_a_unit_pick_lands_in_p1_s_lane_2_and_any_other_in_p1_s_backrow() {
+        crate::register_all();
+        // The Golem holds p1's lane 1, so R64's leftmost open zone on its side is lane 2 for a Unit and
+        // backrow lane 1 for the rest; a GIGA Field Spell's leftmost fit is backrow lane 2, lane 1's Unit
+        // zone being the Golem's (R3546000).
+        let (mut units, mut others) = (0, 0);
+        for radiant in [false, true] {
+            for n in 0..16 {
+                let mut s = crate::scenario(json!({
+                    "seed": format!("{SEED}-zone-{n}"),
+                    "p1": {
+                        "hand": [FILLER],
+                        "field": [{ "def": ID, "radiant": radiant }],
+                        "library": crate::filler(4),
+                    },
+                    "p2": { "hand": [FILLER], "field": [WALL], "library": crate::filler(4) },
+                }));
+                swing(&mut s);
+                let made = summoned(&s);
+                assert_eq!(made.len(), 1, "radiant {radiant}, seed {n}: one summon per attack");
+                let def = crate::card_def(&made[0].def_id);
+                let (row, lane) = if def.type_ == CardType::Unit {
+                    units += 1;
+                    (Row::Units, 2)
+                } else {
+                    others += 1;
+                    let giga = jackioh_engine::giga::is_giga(&made[0]);
+                    (Row::Backrow, if giga { 2 } else { 1 })
+                };
+                let want = Zone::Field {
+                    player: P1,
+                    row,
+                    lane,
+                };
+                assert_eq!(made[0].zone, want, "radiant {radiant}: {}", def.id);
+            }
+        }
+        assert!(units > 0 && others > 0, "{units} Units and {others} other picks");
     }
 
     #[test]

@@ -20,14 +20,12 @@ import type { Tuning } from "./Tuning";
 import type { WoozyBlur } from "./WoozyBlur";
 
 /**
- * `CardView & { … }`: a unit on the field. Every `CardView` field is repeated here, since the unit
- * makes `attack`, `health` and `keywords` required where the card view has them optional — all but
- * `embiggenCost` and `tribute`, which only a card in its owner's hand carries (#492, #2268).
+ * `CardView & { … }`: a unit on the field, with `CardView`'s fields but the hand-only `embiggenCost` and
+ * `tribute`, and `attack`, `health` and `keywords` required.
  */
 export type UnitView = { instanceId: string, defId: string, radiant: boolean, cost: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, type?: CardType, 
 /**
- * MD-B15, R923: the card's tags, set only where they differ from its definition's — a granted
- * tag is part of the card, as CN is of a card in Chinese (R1176000), and the view says so.
+ * MD-B15, R923: the card's tags if not its definition's, granted ones included (R1176000).
  */
 tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, activations?: Array<ActivationView>, quest?: QuestView, copies?: CopiedTextView, owner: PlayerId, controller: PlayerId, attack: number, maxHealth: number, health: number, keywords: Array<Keyword>, armor: number, position: Position, counters: Counters, 
 /**
@@ -35,113 +33,88 @@ tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in s
  */
 buried: number, canAct: boolean, 
 /**
- * R243, §6.3 Vanilla, R115: the unit's text is gone — its printed keywords and every script, the
- * ones its definition still names included — so a client shows none of it. Absent otherwise.
- * Only ever `Some(true)`.
+ * R243, §6.3 Vanilla, R115: the unit's text, printed keywords and scripts are gone; never `false`.
  */
 vanilla?: true, 
 /**
- * B3.1, R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit. `home` is the
- * backrow lane an "Animated on your turn" card returns to at its controller's cleanup, when it has
- * one (that zone is reserved for it meanwhile, `SideView.reserved`).
+ * B3.1, R383: a Field Spell, Trap or Field Trap standing in a unit zone as a Unit; `home` is the backrow
+ * lane an "Animated on your turn" card returns to at cleanup, reserved meanwhile (`SideView.reserved`).
  */
 animated?: AnimatedView, 
 /**
- * B5 E35: the unit has gone Berserk (a status, lost when it leaves the field). Absent otherwise.
- * Only ever `Some(true)`.
+ * B5 E35: the unit has gone Berserk, a status lost when it leaves the field; never `false`.
  */
 berserk?: true, 
 /**
- * R1174000: the unit is Frozen (a status, public on the field on both seats): it can neither
- * attack nor switch its own position, nor (R2246000) use an Activate, until it thaws. Absent
- * otherwise. Only ever `Some(true)`.
+ * R1174000: Frozen, public: it cannot attack, switch position or (R2246000) Activate until it thaws;
+ * never `false`.
  */
 frozen?: true, 
 /**
- * R1839000, R1839001: the card is Dormant (a status, public on the field on both seats): it can
- * neither attack, be attacked, be targeted nor be reached by an effect until it awakens, and
- * `turns` is how many more of its controller's turns start before it does (absent: until an effect
- * awakens it). What the board's Dormant badge and its countdown read. Absent otherwise.
+ * R1839000, R1839001: Dormant, public: unable to attack or be attacked, targeted or reached by an effect
+ * until it awakens, after `turns` of its controller's turn starts (absent: when an effect wakes it).
  */
 slumber?: Slumber, 
 /**
- * R1848000: the unit is Frozen forever (Stinkyscape #2 Absolute Zero), so it never thaws; public
- * as `frozen` is. Absent otherwise. Only ever `Some(true)`.
+ * R1848000: Frozen forever (Stinkyscape #2), public as `frozen` is; never `false`.
  */
 frozenForever?: true, 
 /**
- * R1852000, R1852005: the card is a Starship (public on the field on both seats): `pieces` the
- * Starship Pieces fused into it, oldest first, and, once it has launched, `name`, the name it took.
- * What the board's Starship badge and its list of pieces read. Absent otherwise.
+ * R1852000, R1852005: a Starship, public: the `pieces` fused into it, oldest first, and the `name` it
+ * took on launch.
  */
 starship?: StarshipMemory, 
 /**
- * ME-CN, R1301: the card is shown in Chinese (`CardInstance.chinese`). Only on a card the viewer
- * may read, so never on the sentinel, a face-down card someone else controls or an opponent's hand.
- * Only ever `Some(true)`.
+ * ME-CN, R1301: shown in Chinese; only on a card the viewer may read, never `false`.
  */
 chinese?: true, 
 /**
- * MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if this Unit attacked them
- * now — the drag layer's yellow, beside the green legal glow (R195's sibling). Only on the
- * viewer's own attackers that may act now, and only when the list is non-empty.
+ * MD-D5, R1121: the enemy Units an `attack_mods` entry would apply to if this Unit attacked them now,
+ * the drag layer's yellow (R195); only on the viewer's own attackers that may act, never empty.
  */
 conditionTargets?: Array<string>, 
 /**
- * MD-B6, R943: the card was minted after the decks were built (`CardInstance.created`). Only on
- * a card the viewer may read, as `chinese` is. Only ever `Some(true)`.
+ * MD-B6, R943: minted after deckbuilding; only on a card the viewer may read, never `false`.
  */
 created?: true, 
 /**
- * R1956001: on the viewer's own Created card, the catalog id of the card that generated it
- * (`GameState.generators`), whose foil, finish and border the client dresses it in. Never on
- * another player's card.
+ * R1956001: on the viewer's own Created card, the catalog id of the generator it is dressed as.
  */
 createdBy?: string, 
 /**
- * R3536005: the card has evolved, or is marked to enter the field evolved
- * (`CardInstance.evolved`, `.enters_evolved`). Only on a card the viewer may read, as `created`
- * is. Only ever `Some(true)`.
+ * R3536005: evolved or marked to enter evolved; only on a card the viewer may read, never `false`.
  */
 evolved?: true, 
 /**
- * R3546004: fills four zones from here, the three others empty in the view; public,
- * face-down too. Only ever `Some(true)`.
+ * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
+ * `false`.
  */
 giga?: true, 
 /**
- * ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read them
- * (`grants::grant_texts`). Absent when it holds none.
+ * ME-GRANT (MD-D13): the Death abilities other cards granted this Unit, as its lines read them.
  */
 grants?: Array<string>, 
 /**
- * §4.1, R849000: summoning sick with neither Rush nor Charge (`combat::is_asleep`), on both seats.
- * Only ever `Some(true)`.
+ * §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats; never `false`.
  */
 sick?: true, 
 /**
- * R849000: why the viewer's own unit cannot declare an attack now (`combat::why_cannot_declare`),
- * as `ActivationView.reason` (R384). Only while `canAct`, or while the unit is Frozen in its
- * controller's main phase (R1174000); never on the opponent's units.
+ * R849000: why the viewer's own unit cannot attack now, as `ActivationView.reason` (R384); only while
+ * `canAct`, or Frozen in its controller's main phase (R1174000).
  */
 attackReason?: string, 
 /**
- * R3821000: why the viewer's own unit cannot make its own switch now (`combat::why_cannot_switch_in`
- * to the other position, spending its exertion), as `attack_reason` is for an attack. Only in its
- * controller's main phase with no prompt open, `canAct` or not, so a spent unit says it has already
- * acted; absent when that switch is legal, and never on the opponent's units.
+ * R3821000: why the viewer's own unit cannot switch position now, like `attack_reason`; only in its
+ * controller's main phase with no prompt open, so a spent unit says it has acted.
  */
 switchReason?: string, 
 /**
- * R2321000: the counts cards on the field the viewer may read keep on this Unit, in R68's order
- * of the cards keeping them. Absent when none does, never `[]`.
+ * R2321000: the counts readable field cards keep on this Unit, in R68's order of their keepers; absent
+ * when none.
  */
 tallies?: Array<TallyView>, 
 /**
- * R3548001: what of this Unit the owner's Woozy stamp blurs on their view alone, or nothing.
- * Never on the opponent's view of it.
- * Sent as `tipsyBlur`, the keyword's old name, so the view is what it was before the rename
- * (R5181000).
+ * R3548001: what the owner's Woozy stamp blurs, on their view alone; sent under the old name (R5181000).
  */
 tipsyBlur?: WoozyBlur, 
 /**

@@ -1,12 +1,8 @@
-//! S #118 Secure System (SPEC §8.10 row S 118; §10.4, R1748003, R1848004, R1868001): (3) Spell, Epic.
-//!   Base:    "Set all Units' Attack to 0. Overload ({loss})." — 1.
-//!   Radiant: "Set all enemy Units' Attack to 0. Overload ({loss})." — 1.
-//!
-//! Engine: existing primitives (ST-S14-7): each Unit on the field of both sides is given a `buff` of
-//! minus its Attack as it stands now through the layers, before layer 5's floor (`unclamped_attack`,
-//! the reading KY's Constant sets a number with), so it shows exactly 0, a Unit Nerfed below 0
-//! included, and a later Buff adds from 0 (R1868001); a Unit Immune to Spells is passed by. Nothing
-//! here opens a prompt, so the Units read now are the ones the list reaches.
+//! S #118 Secure System (SPEC §8.10 row S 118; §10.4, R1748003, R1848004, R1868001).
+//! Existing primitives (ST-S14-7): each Unit of both sides is given a `buff` of minus its layered Attack
+//! as it stands now, before layer 5's floor (`unclamped_attack`, as KY's Constant), so it shows exactly
+//! 0, a Unit Nerfed below 0 included, and a later Buff adds from 0 (R1868001); Immune to Spells is
+//! passed by. No prompt opens, so the Units read now are the ones reached.
 
 use jackioh_engine::prelude::*;
 
@@ -42,21 +38,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #118 Secure System — SPEC §8.10 row S 118, BUILD M12 row S 118 (#119, R1868001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SECURE: &str = "stinkyscape-118";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const BOOK_OF_STATS: &str = "classicplus-057"; // Book of Stats: gives a Unit +attack/+health
-    const FILLER: &str = "core-005";
 
     fn refresh_label(s: &Scenario) -> Option<String> {
         s.view(P1)

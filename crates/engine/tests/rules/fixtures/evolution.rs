@@ -1,68 +1,67 @@
-//! Test-only cards for Evolve and Evolves (issue #3536, R3536000–R3536005): a pinnable Evolve text,
-//! the `evolve` and `evolveDeck` verbs, the standing "Evolves when" conditions and the evolution
-//! multiplier, through the engine's verbs and hooks, so the engine never imports `crates/cards`. Ids
-//! are `ev-` from 35360, so they collide with no other fixture file's.
+//! Test-only cards for Evolve and Evolves (#3536, R3536000–R3536005): a pinnable Evolve text, the `evolve`
+//! and `evolveDeck` verbs, the "Evolves when" conditions and the multiplier, as the engine cannot import
+//! `crates/cards`. Ids `ev-` from 35360.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// What every Evolve text deals to the enemy hero, so runs are counted by health.
+/// Each Evolve's hit on the enemy hero: runs count by health.
 pub const EV_PING: i32 = 1;
-/// How many zero-cost cards a hand must hold for `ev-zero` (Stinkyscape+ Selective Breeding's shape).
+/// (0)s in hand `ev-zero` needs (Stinkyscape+ Selective Breeding).
 pub const EV_ZERO_NEEDED: i32 = 3;
-/// Damage that leaves `ev-half` above half health, so it evolves nothing.
+/// Damage leaving `ev-half` above half health: no evolve.
 pub const EV_HALF: i32 = 2;
-/// What `ev-bolt` deals: below half for `ev-half`, lethal for `ev-survivor`'s kin, never quite `ev-dear`.
+/// `ev-bolt`'s damage: below half for `ev-half`, lethal to `ev-survivor`'s kin, short of `ev-dear`.
 pub const EV_BOLT: i32 = 5;
-/// The extra Evolve runs `ev-twice` and `ev-thrice` give (High Evolutionary's Aura's shape).
+/// Extra runs from `ev-twice`, `ev-thrice` (High Evolutionary's Aura).
 pub const EV_TWICE: i32 = 1;
 pub const EV_THRICE: i32 = 2;
 
-/// A (1) 2/2 Unit: "Evolve: deal 1 damage to the enemy hero."
+/// (1) 2/2: "Evolve: deal 1 damage to the enemy hero."
 pub const PINGER: &str = "ev-pinger";
-/// A Spell: "Evolve a Unit."
+/// Spell: Evolve a Unit.
 pub const EVOLVER: &str = "ev-evolver";
-/// A Spell: "Summon a copy of a Unit."
+/// Spell: Summon a copy of a Unit.
 pub const COPIER: &str = "ev-copier";
-/// A Spell: "Return a Unit to its owner's hand."
+/// Spell: Return a Unit to its owner's hand.
 pub const BOUNCER: &str = "ev-bounce";
-/// A Spell: "Deal 5 damage to a Unit."
+/// Spell: Deal 5 damage to a Unit.
 pub const BOLT: &str = "ev-bolt";
-/// A Spell: "Evolve all cards in your deck."
+/// Spell: Evolve all cards in your deck.
 pub const BREEDER: &str = "ev-breeder";
-/// A (1) 2/2 Unit: "Evolves when your hand holds at least 3 cards that cost (0). Evolve: ping."
+/// (1) 2/2: Evolves when your hand holds 3+ cards that cost (0).
 pub const ZERO: &str = "ev-zero";
-/// A (1) 2/2 Unit: "Evolves when all your unit zones are full. Evolve: ping."
+/// (1) 2/2: Evolves when all your unit zones are full.
 pub const FULL: &str = "ev-full";
-/// A (2) 4/8 Unit: "Evolves when this falls below half health. Evolve: ping."
+/// (2) 4/8: Evolves when this falls below half health.
 pub const HALF: &str = "ev-half";
-/// A (1) 2/2 Unit with Stack: "Evolves when this is Stacked on something. Evolve: ping."
+/// (1) 2/2 with Stack: Evolves when this is Stacked on something.
 pub const STACKER: &str = "ev-stacker";
-/// A (1) 2/2 Unit: "Evolves when your opponent plays a Unit. Evolve: ping."
+/// (1) 2/2: Evolves when your opponent plays a Unit.
 pub const WATCHER: &str = "ev-watcher";
-/// A (1) 2/2 Unit: "Evolves when this moves from Defense to Attack Position. Evolve: ping."
+/// (1) 2/2: Evolves when this moves from Defense to Attack Position.
 pub const RISER: &str = "ev-riser";
-/// A (1) 2/6 Unit: "Evolves when this survives damage. Evolve: ping."
+/// (1) 2/6: Evolves when this survives damage.
 pub const SURVIVOR: &str = "ev-survivor";
-/// A (1) 2/2 Unit: "Evolves when a friendly Unit dies. Evolve: ping."
+/// (1) 2/2: Evolves when a friendly Unit dies.
 pub const MOURNER: &str = "ev-mourner";
-/// A (1) 5/5 Unit: "Evolves when this destroys a Unit. Evolve: ping."
+/// (1) 5/5: Evolves when this destroys a Unit.
 pub const KILLER: &str = "ev-killer";
-/// A (1) 2/2 Unit: "Evolves at the Start of your Turn. Evolve: ping."
+/// (1) 2/2: Evolves at the Start of your Turn.
 pub const DAWN: &str = "ev-dawn";
-/// A Field Spell with Temporary: "Evolves when this is discarded to Temporary. Evolve: ping."
+/// Temporary Field Spell: Evolves when discarded to Temporary.
 pub const CHEESE: &str = "ev-cheese";
-/// A Field Spell: "Your evolutions trigger twice."
+/// Field Spell: Your evolutions trigger twice.
 pub const TWICE: &str = "ev-twice";
-/// A Field Spell: "Your evolutions trigger thrice."
+/// Field Spell: Your evolutions trigger thrice.
 pub const THRICE: &str = "ev-thrice";
-/// A (1) 2/2 Unit: "Evolves when you launch a Starship. Evolve: ping."
+/// (1) 2/2: Evolves when you launch a Starship.
 pub const SHIP: &str = "ev-ship";
-/// A (0) 2/2 Unit with no text: what never evolves.
+/// (0) 2/2, textless: never evolves.
 pub const PLAIN: &str = "ev-plain";
-/// A (2) 8/8 Unit with no text: what kills an attacker without dying.
+/// (2) 8/8, textless: kills an attacker and lives.
 pub const DEAR: &str = "ev-dear";
 
 fn card(index: u32, id: &str, type_: &str, cost: i32, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -111,7 +110,7 @@ fn evolve_hook() -> Option<Hook> {
     Some(hook(|_ctx| vec![ping()]))
 }
 
-/// This card's own id, so a trigger answers only its own card.
+/// So a trigger answers only its own card.
 fn me(ctx: &EffectContext<'_>) -> String {
     ctx.self_.as_ref().map(|card| card.id.clone()).unwrap_or_default()
 }
@@ -174,7 +173,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
                 ..Script::default()
             },
         ),
-        // R3536001: standing conditions, read at the settled state check.
+        // R3536001: standing conditions, read when the state settles.
         (
             ZERO,
             Script {
@@ -229,7 +228,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
                 ..Script::default()
             },
         ),
-        // R3536001: event conditions, each the card's own trigger evolving itself.
+        // R3536001: event conditions, each card's trigger evolving itself.
         (
             WATCHER,
             Script {
@@ -295,7 +294,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
                         if *target_id != me(ctx) {
                             return vec![];
                         }
-                        // "Survives": a lethal hit leaves the field, so nothing evolves.
+                        // A lethal hit leaves the field: nothing evolves.
                         let alive = ctx
                             .live_self()
                             .is_some_and(|card| jackioh_engine::zones::acts_on_field(ctx.state, card));
@@ -470,7 +469,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these.
 pub fn register_evolution_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

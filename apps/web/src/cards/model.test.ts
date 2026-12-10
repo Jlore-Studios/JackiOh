@@ -14,6 +14,7 @@ import { ALL_TRIBES, foilFor, frameRarity } from "./frame.ts";
 import { faceModel, type FaceModel, type FaceSource } from "./model.ts";
 import { legacyText, markedText, termsIn } from "../test/faceData.ts";
 import { keywordLineOrder } from "../wasm/index.ts";
+import { def } from "../test/catalog.ts";
 
 /** R4747000: `keywords` in the keyword line's one order, as the face model sorts them; a kind with no place keeps its own order after the rest. */
 function inLineOrder(keywords: readonly Keyword[]): Keyword[] {
@@ -34,12 +35,6 @@ const VANILLA_TEXT = "Vanilla: its text is gone";
 function frameTags(tags: Tag[]): string[] {
   const base = def("core-001");
   return faceModel({ defId: "t-tags", def: { ...base, id: "t-tags", tags }, radiant: false }).tagChips.map((chip) => chip.tag);
-}
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
 }
 
 function face(id: string, radiant: boolean, extra: Partial<FaceSource> = {}): FaceModel {
@@ -281,7 +276,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "classic-060",
       "classicplus-005",
       "classicplus-034",
-      "classicplus-073-1",
       "meditative-022-1",
       "meditative-047",
       "meditative-089",
@@ -299,7 +293,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "felinorsvshumans-085",
       "felinorsvshumans-086",
       "felinorsvshumans-112-1",
-      "felinorsvshumans-115",
       "felinorsvshumans-143",
       "felinorsvshumans-161",
       "felinorsvshumans-186",
@@ -357,7 +350,7 @@ describe("B8: faceModel cost", () => {
   });
 
   it("R1848003 an X card whose X is set prints the set X on its gem", () => {
-    // Stinkyscape #102 Book of Nono-Words' copies: the view's `fixedX` is the price.
+    // Stinkyscape #102 Book of No-No Words' copies: the view's `fixedX` is the price.
     for (const fixedX of [1, 2, 3, 4]) {
       expect(face("core-024", false, { liveCost: fixedX, fixedX }).cost, `X set at ${fixedX}`).toEqual({
         text: String(fixedX),

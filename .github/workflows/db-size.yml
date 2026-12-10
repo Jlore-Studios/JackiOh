@@ -7,9 +7,9 @@
 # The two projects are production's, JackiOh-Production, and staging's, JackiOh-Staging
 # (docs/deploy-cloudflare.md section 8), both in the organization's Pro plan, whose disk includes
 # 8 GB a project; past that Supabase grows the disk and bills it. Staging is the one that grows:
-# the gather lane (gather.yml, while GATHER_ON_PATCH is `true`) adds about 3 MB for each new patch
-# or set it gathers (never a micro). Production holds
-# the live games alone.
+# the gather lane (gather.yml, while GATHER_ON_PATCH is `true`) adds about 3 MB for each version
+# it gathers, micros among them, since it plays main's newest version whatever its kind (#6017).
+# Production holds the live games alone.
 #
 # The size is Supabase's own measure: pg_database_size over every database, those the connection
 # may connect to. Production is read through STATS_DATABASE_URL, the read-only connection string
@@ -18,20 +18,83 @@
 # (Supabase -> Connect -> Session pooler), not the direct `db.<ref>.supabase.co`, which is IPv6
 # only. A project whose secret is unset is said so and skipped, green; a connection that fails fails
 # its run, so a broken check is seen rather than silent.
+#
+# Dispatched with `report` on, each job also writes what holds the room to its summary and its log,
+# for the statistics and telemetry overhaul (#5360): the 20 biggest tables, the statistics' and
+# telemetry tables by name with their share of the database, card_totals by column, the telemetry
+# tables' age spread and the heaviest statements. These are the before figures #5362 asked for, and
+# the after figures #5370 needs. Every query runs in a read-only transaction under a time limit. A
+# query the connection may not run (pg_stat_statements needs its extension and a grant) says so, and
+# the rest still run. A table under row-level security reads as empty through a role no policy lets
+# in (production's read-only role, for card_totals and match_actions, on 2026-11-30), so the sections
+# that read rows print the rows they see beside the planner's estimate. Supabase's SQL editor reads
+# them whole. The repository is public, so the report holds sizes and counts only.
+#
+# Egress and Disk IO (#6009, R6009000). Both budgets have been passed once already: egress at 307 GB
+# of the organization's 250 GB (R5335000), and the Disk IO warning of 2026-11-28 (R5274000). No API
+# gives either figure to a token this repository could hold: the Management API has no usage route
+# (`GET /v1/organizations/{slug}/usage` and `GET /v1/projects/{ref}/usage` answered 404 on 2026-12-08
+# and again on 2026-12-09), the dashboard's own routes (`/platform/…/usage`, `…/infra-monitoring`)
+# refuse a personal access token, and neither figure is in the database. So a person reads them once
+# a month, from Organization -> Usage (egress this billing period, in GB) and each project's Reports
+# -> Database (the highest Disk IO % consumed), and gives them to a dispatch of this workflow:
+#
+#   gh workflow run db-size.yml -f egress_gb=<GB> -f production_disk_io=<percent> -f staging_disk_io=<percent>
+#
+# The `usage` job records them and opens a `human` issue at USAGE_ALERT_PERCENT of either budget.
+# On every run it also looks at when the figures were last given, and opens one issue asking for the
+# check once that is CHECK_EVERY_DAYS ago, so the check does not rest on anyone's memory.
+#
+# Every run writes its figures to the data branch (.github/ci/pipeline_data.py, hosts/usage.json): a
+# row a day for each site's database MB, and the person's egress and Disk IO figures on the day they
+# were given, so the history is readable without the Actions API (#6028 charts it).
+#
+# What it costs: the size check is one catalog query a site, twice a day, as before; the new job reads
+# no database and calls no Supabase API. Each run adds one small commit to the data branch.
 name: db size
 
 on:
   schedule:
     - cron: "41 5,17 * * *"
   workflow_dispatch:
+    inputs:
+      report:
+        description: "Also report each database's biggest tables and the statistics' and telemetry tables' sizes (#5362)"
+        type: boolean
+        default: false
+      egress_gb:
+        description: "The monthly check: the organization's egress this billing period, in GB (Supabase -> Organization -> Usage)"
+        type: string
+        default: ""
+      production_disk_io:
+        description: "The monthly check: production's highest Disk IO % consumed this period (Reports -> Database)"
+        type: string
+        default: ""
+      staging_disk_io:
+        description: "The monthly check: staging's highest Disk IO % consumed this period (Reports -> Database)"
+        type: string
+        default: ""
+      alert_percent:
+        description: "Test only: open each issue at this percent instead of ALERT_PERCENT and USAGE_ALERT_PERCENT"
+        type: string
+        default: ""
 
 env:
   # The disk the plan includes for each project, in Supabase's MB (1024 x 1024 bytes): Pro's 8 GB.
   DB_CAP_MB: "8192"
   # The issue opens once the database holds this much of the cap.
   ALERT_PERCENT: "90"
+  # The egress the Pro plan includes for the whole organization in a billing period, in GB; past it
+  # Supabase bills each GB.
+  EGRESS_CAP_GB: "250"
+  # An egress or Disk IO issue opens once the figure a person gave is this much of its budget.
+  USAGE_ALERT_PERCENT: "80"
+  # The issue asking for the monthly check opens once the last figures are this many days old.
+  CHECK_EVERY_DAYS: "31"
 
+# The data branch's rows need contents: write; the issues, issues: write.
 permissions:
+  contents: write
   issues: write
 
 concurrency:
@@ -40,9 +103,11 @@ concurrency:
 
 jobs:
   check:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: vars.PIPELINE_OWNER != 'false'
     name: warn when ${{ matrix.site }}'s database nears its plan's cap
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10 # the size check takes under a minute; a report's scans can take a few more
     strategy:
       fail-fast: false
       matrix:
@@ -52,13 +117,20 @@ jobs:
           - site: staging
             secret: STATS_IMPORT_DATABASE_URL
     steps:
+      # The data branch's script alone, from the default branch.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
       - name: measure the database, and open an issue when it is near the cap
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078; the Actions variables' table).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           SITE: ${{ matrix.site }}
           SECRET: ${{ matrix.secret }}
           DATABASE_URL: ${{ secrets[matrix.secret] }}
+          TEST_ALERT_PERCENT: ${{ inputs.alert_percent }}
         run: |
           set -euo pipefail
           if [ -z "$DATABASE_URL" ]; then
@@ -71,14 +143,20 @@ jobs:
           bytes=$(q "select coalesce(sum(pg_database_size(datname)), 0) from pg_database where has_database_privilege(datname, 'CONNECT')")
           used_mb=$(( bytes / 1048576 ))
           percent=$(( bytes * 100 / (DB_CAP_MB * 1048576) ))
+          ALERT_PERCENT=${TEST_ALERT_PERCENT:-$ALERT_PERCENT}
           echo "$SITE's database holds $used_mb MB of $DB_CAP_MB MB ($percent%); the alert is at $ALERT_PERCENT%" | tee -a "$GITHUB_STEP_SUMMARY"
+          # The day's row for the data branch, whatever the alert says.
+          jq -cn --arg day "$(date -u +%F)" --arg site "$SITE" --argjson mb "$used_mb" \
+            '[{day: $day, site: $site, database_mb: $mb}]' > "$RUNNER_TEMP/rows.json"
           if [ "$percent" -lt "$ALERT_PERCENT" ]; then
             exit 0
           fi
 
-          export TITLE="Supabase: $SITE's database is over $ALERT_PERCENT% of its $DB_CAP_MB MB plan"
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
-            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          # One issue a site at a time, whatever percent its title was opened at.
+          export PREFIX="Supabase: $SITE's database is over "
+          TITLE="${PREFIX}$ALERT_PERCENT% of its $DB_CAP_MB MB plan"
+          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$PREFIX\"" \
+            --json number,title --jq 'map(select(.title | startswith(env.PREFIX))) | .[0].number // empty')
           if [ -n "$open" ]; then
             echo "#$open is open already"
             exit 0
@@ -106,4 +184,236 @@ jobs:
             "---" \
             "_Posted by \`.github/workflows/db-size.yml\`._")
           url=$(gh issue create --repo "$REPO" --title "$TITLE" --label human --body "$body")
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "opened $url"
+
+      # Also when the issue's step failed after it measured: the row is the day's figure either way.
+      - name: record the day's size on the data branch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ ! -s "$RUNNER_TEMP/rows.json" ]; then
+            echo "the database was not measured, so nothing is recorded"
+            exit 0
+          fi
+          python3 .github/ci/pipeline_data.py rows hosts/usage.json < "$RUNNER_TEMP/rows.json"
+
+      - name: report what holds the room (dispatched with report on)
+        if: inputs.report
+        env:
+          SITE: ${{ matrix.site }}
+          SECRET: ${{ matrix.secret }}
+          DATABASE_URL: ${{ secrets[matrix.secret] }}
+          # Each query's limit, so a report never holds a busy database for long.
+          STATEMENT_TIMEOUT: 90s
+        run: |
+          set -euo pipefail
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::$SECRET is not set, so $SITE's tables are not reported"
+            exit 0
+          fi
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # One section a query (its SQL on stdin), in a read-only transaction under STATEMENT_TIMEOUT.
+          # psql's errors go to the log alone, not the summary.
+          fence="\`\`\`"
+          section() {
+            local query
+            query=$(cat)
+            printf '\n### %s: %s\n\n%s\n' "$SITE" "$1" "$fence"
+            psql "$DATABASE_URL" -X -q -P pager=off -v ON_ERROR_STOP=1 -c "begin read only" \
+              -c "set local statement_timeout = '$STATEMENT_TIMEOUT'" \
+              -c "set local search_path = public, extensions" -c "$query" -c "rollback" \
+              || echo "(not readable through $SECRET; the job's log says why)"
+            printf '%s\n' "$fence"
+          }
+          {
+          section "the database" <<'SQL'
+          select pg_size_pretty(pg_database_size(current_database())) as this_database,
+                 (select pg_size_pretty(sum(pg_database_size(datname))) from pg_database
+                   where has_database_privilege(datname, 'CONNECT')) as every_database_it_may_connect_to
+          SQL
+          section "the 20 biggest tables" <<'SQL'
+          select s.schemaname || '.' || s.relname as "table",
+                 pg_size_pretty(pg_total_relation_size(s.relid)) as total,
+                 round(100.0 * pg_total_relation_size(s.relid) / pg_database_size(current_database()), 1) as "% of db",
+                 pg_size_pretty(pg_relation_size(s.relid)) as heap,
+                 pg_size_pretty(pg_total_relation_size(s.relid) - pg_relation_size(s.relid) - pg_indexes_size(s.relid)) as toast,
+                 pg_size_pretty(pg_indexes_size(s.relid)) as indexes,
+                 s.n_live_tup as live_rows_est, s.n_dead_tup as dead_rows_est,
+                 s.last_autovacuum::timestamp(0) as last_autovacuum
+            from pg_stat_user_tables s
+           order by pg_total_relation_size(s.relid) desc
+           limit 20
+          SQL
+          section "the statistics' and telemetry tables (#5368, #5371, #5372)" <<'SQL'
+          with named(name) as (values ('public.match_actions'), ('public.duos_match_actions'),
+                 ('public.action_timings'), ('public.emote_events'), ('public.match_signals'),
+                 ('public.card_totals'), ('public.card_tallies'), ('public.game_records')),
+               sized as (select n.name, coalesce(pg_total_relation_size(to_regclass(n.name)), 0) as bytes,
+                                s.n_live_tup as live_rows_est
+                           from named n left join pg_stat_user_tables s on s.relid = to_regclass(n.name)),
+               db as (select pg_database_size(current_database()) as bytes)
+          select name as "table", pg_size_pretty(sized.bytes) as total,
+                 round(100.0 * sized.bytes / db.bytes, 2) as "% of db", live_rows_est
+            from sized, db
+          union all
+          select 'action_timings + emote_events + match_signals', pg_size_pretty(sum(sized.bytes)),
+                 round(100.0 * sum(sized.bytes) / min(db.bytes), 2), sum(live_rows_est)
+            from sized, db
+           where name in ('public.action_timings', 'public.emote_events', 'public.match_signals')
+          SQL
+          section "card_totals by column (TOAST-compressed sizes, of the rows visible)" <<'SQL'
+          select count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.card_totals'::regclass) as live_rows_est,
+                 count(distinct patch) as versions,
+                 pg_size_pretty(sum(pg_column_size(turns))) as turns,
+                 pg_size_pretty(sum(pg_column_size(co))) as co
+            from public.card_totals
+          SQL
+          section "card_totals' co-played cards per row" <<'SQL'
+          select percentile_disc(array[0.5, 0.9, 0.99]) within group (order by n) as p50_p90_p99, max(n) as most
+            from (select (select count(*) from jsonb_object_keys(co)) as n from public.card_totals) per_row
+          SQL
+          section "the telemetry tables' age spread" <<'SQL'
+          select 'match_actions' as "table", count(*) as rows_visible,
+                 (select n_live_tup from pg_stat_user_tables where relid = 'public.match_actions'::regclass) as live_rows_est,
+                 min(at)::timestamp(0) as oldest, max(at)::timestamp(0) as newest
+            from public.match_actions
+          SQL
+          section "the heaviest statements since the last reset" <<'SQL'
+          select left(regexp_replace(query, '\s+', ' ', 'g'), 120) as query, calls,
+                 shared_blks_read, shared_blks_dirtied, round(total_exec_time) as total_ms
+            from pg_stat_statements
+           order by shared_blks_read + shared_blks_dirtied desc
+           limit 15
+          SQL
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Egress and Disk IO (the header): the figures a person gives a dispatch, recorded and held to
+  # USAGE_ALERT_PERCENT of their budgets, and the issue that asks for them once they are a month old.
+  # It reads no database and no Supabase API.
+  usage:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: vars.PIPELINE_OWNER != 'false'
+    name: watch the egress and Disk IO budgets a person reads each month
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The data branch's script alone, from the default branch.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+      - name: record the month's figures, warn near either budget, and ask for the check when it is due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078; the Actions variables' table).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+          EGRESS_GB: ${{ inputs.egress_gb }}
+          PRODUCTION_DISK_IO: ${{ inputs.production_disk_io }}
+          STAGING_DISK_IO: ${{ inputs.staging_disk_io }}
+          TEST_ALERT_PERCENT: ${{ inputs.alert_percent }}
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F)
+          alert=${TEST_ALERT_PERCENT:-$USAGE_ALERT_PERCENT}
+          for figure in "$EGRESS_GB" "$PRODUCTION_DISK_IO" "$STAGING_DISK_IO"; do
+            if [ -n "$figure" ] && ! [[ "$figure" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+              echo "::error::a figure is a number, not \"$figure\""
+              exit 1
+            fi
+          done
+
+          # Opens the issue whose title starts with PREFIX and ends $1, with the body $2, unless one
+          # is open already.
+          open_once() {
+            local open url
+            open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$PREFIX\"" \
+              --json number,title --jq 'map(select(.title | startswith(env.PREFIX))) | .[0].number // empty')
+            if [ -n "$open" ]; then
+              echo "#$open is open already"
+              return 0
+            fi
+            url=$(gh issue create --repo "$REPO" --title "${PREFIX}$1" --label human --body "$2")
+            # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+            : "${ASSIGNEES:=}"
+            for who in ${ASSIGNEES//,/ }; do
+              gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+            done
+            [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
+            echo "opened $url"
+          }
+          foot=$(printf '%s\n' "" "---" "_Posted by \`.github/workflows/db-size.yml\`._")
+
+          rows='[]'
+          if [ -n "$EGRESS_GB" ]; then
+            rows=$(jq -c --arg day "$today" --argjson gb "$EGRESS_GB" '. + [{day: $day, site: "organization", egress_gb: $gb}]' <<<"$rows")
+            percent=$(awk -v g="$EGRESS_GB" -v c="$EGRESS_CAP_GB" 'BEGIN { printf "%d", g * 100 / c }')
+            echo "the organization's egress is $EGRESS_GB GB of $EGRESS_CAP_GB GB this billing period ($percent%); the alert is at $alert%" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$percent" -ge "$alert" ]; then
+              export PREFIX="Supabase: the organization's egress is over "
+              open_once "$alert% of its $EGRESS_CAP_GB GB plan" "$(printf '%s\n' \
+                "The organization's egress this billing period is **$EGRESS_GB GB of the $EGRESS_CAP_GB GB the Pro plan includes ($percent%)**, past the $alert% alert. Past the allowance Supabase bills each GB." \
+                "" \
+                "Where to look: Organization -> Usage -> Egress, by project and by day. The last time it was passed, the cause was the gather lane filing each file into production as it played (R5335000); the lane files once a day per version now (R5363000), so look for what else reads or writes rows in bulk: an import, a dashboard query, a client fetching a large table." \
+                "" \
+                "One of these, then close this issue:" \
+                "- Stop the reader or writer that grew." \
+                "- Or accept the overage, and raise \`EGRESS_CAP_GB\` in \`.github/workflows/db-size.yml\` if the plan changed." \
+                "$foot")"
+            fi
+          fi
+          for site in production staging; do
+            figure=$PRODUCTION_DISK_IO
+            [ "$site" = production ] || figure=$STAGING_DISK_IO
+            [ -n "$figure" ] || continue
+            rows=$(jq -c --arg day "$today" --arg site "$site" --argjson io "$figure" '. + [{day: $day, site: $site, disk_io_percent: $io}]' <<<"$rows")
+            percent=$(awk -v f="$figure" 'BEGIN { printf "%d", f }')
+            echo "$site's Disk IO budget was $figure% consumed at its highest this period; the alert is at $alert%" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$percent" -ge "$alert" ]; then
+              export PREFIX="Supabase: $site's Disk IO budget is over "
+              open_once "$alert% consumed" "$(printf '%s\n' \
+                "The $site database consumed **$figure% of its Disk IO budget** at its highest this period, past the $alert% alert. A database that spends the whole budget is throttled to its baseline, and every query slows." \
+                "" \
+                "Where to look: the project's Reports -> Database for the hours it rose, and a dispatch of this workflow with \`report\` on for the heaviest statements. The warning of 2026-11-28 was the card statistics' totals rewritten on every fold (R5274000)." \
+                "" \
+                "One of these, then close this issue:" \
+                "- Stop or batch the statement that writes or reads the most." \
+                "- Or accept a larger compute size, which a person changes in Supabase and which raises the bill." \
+                "$foot")"
+            fi
+          done
+          if [ "$rows" != '[]' ]; then
+            python3 .github/ci/pipeline_data.py rows hosts/usage.json <<<"$rows"
+          fi
+
+          # When the figures were last given: the newest day with an egress row.
+          last=$(python3 .github/ci/pipeline_data.py read hosts/usage.json | jq -r '[.[] | select(.egress_gb != null) | .day] | max // empty')
+          if [ -n "$last" ]; then
+            age=$(( ($(date -ud "$today" +%s) - $(date -ud "$last" +%s)) / 86400 ))
+            echo "the egress and Disk IO figures were last given on $last, $age day(s) ago; the check is due every $CHECK_EVERY_DAYS" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$age" -lt "$CHECK_EVERY_DAYS" ]; then
+              exit 0
+            fi
+          else
+            echo "no egress or Disk IO figure has been given yet" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          export PREFIX="Supabase: the monthly egress and Disk IO check is due"
+          open_once "" "$(printf '%s\n' \
+            "Nothing reads Supabase's egress or its Disk IO budget for this repository: no API gives either to a token it could hold (\`.github/workflows/db-size.yml\`'s header says what was tried). Both have been passed before, so a person reads them once a month. The last figures are from ${last:-no day yet}." \
+            "" \
+            "1. Supabase -> the organization -> Usage: the egress this billing period, in GB." \
+            "2. Each project (JackiOh-Production, JackiOh-Staging) -> Reports -> Database: the highest Disk IO % consumed this period." \
+            "3. Give them to the workflow, which records them and warns at $USAGE_ALERT_PERCENT% of either budget:" \
+            "" \
+            "       gh workflow run db-size.yml -f egress_gb=<GB> -f production_disk_io=<percent> -f staging_disk_io=<percent>" \
+            "" \
+            "4. Close this issue. It opens again when the figures are $CHECK_EVERY_DAYS days old." \
+            "$foot")"

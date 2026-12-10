@@ -277,7 +277,7 @@ export function CardListSheet({
   const backButton = useRef<HTMLButtonElement>(null);
   const grid = useRef<HTMLUListElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
-  const swipe = useSheetSwipe(modal.close);
+  const { sheetRef, scrimRef, handlers: swipeHandlers } = useSheetSwipe(modal.close);
   const [open, setOpen] = useState<string | null>(null);
   // A back opens nothing: it has no face to show large.
   const openedEntry = open === null ? undefined : entries.find((entry) => entry.key === open);
@@ -306,15 +306,15 @@ export function CardListSheet({
 
   return createPortal(
     <div className="inspect-layer inspect-layer--list" {...modal.layerProps}>
-      <div className="inspect-scrim" ref={swipe.scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
+      <div className="inspect-scrim" ref={scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
       <div
         className="inspect-list-sheet"
-        ref={swipe.sheetRef}
+        ref={sheetRef}
         data-testid={INSPECT_LIST_SHEET}
         role="dialog"
         aria-modal="true"
         aria-label={t(title)}
-        {...swipe.handlers}
+        {...swipeHandlers}
       >
         <SheetGrip />
         <header className="inspect-list-head" {...SHEET_HANDLE_PROPS}>

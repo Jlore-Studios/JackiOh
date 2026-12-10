@@ -1,22 +1,13 @@
-//! Stinkyscape #141 Fruit Launcher (SPEC §8.10 row 141). Unit 0/2 → 0/4, Weapon, cost 2, Rare.
-//!   Base:    "Starship Piece
-//!            Activate: Choose a permanent. Cast a random Fruit on it."
-//!   Radiant: "Starship Piece
-//!            Activate: Choose a permanent. Cast a random Radiant Fruit on it."
+//! Stinkyscape #141 Fruit Launcher (SPEC §8.10 row 141, R70, R2521006).
+//! Equip (R4285001) fuses it into a Unit (R1086), which takes the Activate (R1751000) and is a piece only
+//! if it was one (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship
+//! (R1852000). The target is a declared permanent, either side (R81), once a turn (R384). R1862004:
+//! `cast_random_at` casts one random Fruit-pool card, free and counted as played (R70, R452), aimed at
+//! that permanent for its first target where it may take it (R946), every other choice random.
 //!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it
-//! fuses into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one
-//! (R1852001); played alone, its death fuses a copy into its owner's Dormant Starship (R1852000).
-//! The Activate's target is a declared permanent, either side (R81), once a turn (R384). R1862004:
-//! `cast_random_at` casts one random card of the Fruit pool, free and counted as played by its
-//! controller (R70, R452), aimed at that permanent for its first target where it may take it (R946),
-//! every other choice random. Radiant: the Fruit is cast Radiant.
-//!
-//! The pool (#2521, R2521006): every Fruit-tagged card of the sets that ship, tokens included, which
-//! its query states (`withTokens`, as R382 lets a pool name its tokens): the Fruits, and the five
-//! Grapes, C+ #65.1 to #65.5, the Fruit tag keeping every other token out; Organic Produce and Fruit
-//! Tree left it (R1837000). A Grape picked is rolled again on `GRAPE_ODDS`, as R382 rolls every Grape
-//! a pool generates, and the Grape that roll names is the one cast.
+//! The pool (R2521006): every Fruit-tagged card of the shipped sets, tokens included (`withTokens`, R382):
+//! the Fruits and the five Grapes, C+ #65.1 to #65.5; Organic Produce and Fruit Tree are out (R1837000). A
+//! Grape picked is rolled again on `GRAPE_ODDS`, as R382 rolls every pool Grape.
 
 use jackioh_engine::effects::cast_random_at;
 use jackioh_engine::prelude::*;
@@ -62,18 +53,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// Stinkyscape #141 Fruit Launcher — SPEC §8.10 row 141, BUILD M12 row S 141 (R70, R2521006).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIG: &str = "core-047"; // Fig of Life: a Fruit, "Heal a target {heal}."
+    const FIG: &str = "core-047";
     /// C+ #65.1 to #65.5, the Fruit tokens (R382).
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
@@ -82,13 +67,11 @@ mod tests {
         "classicplus-065-4",
         "classicplus-065-5",
     ];
-    /// The other Fruit-tagged tokens of the sets that ship, which its query takes by the Fruit tag (R2521006):
-    /// Stinkyscape+'s #6.1 Fine Fermented Grape and its AI generated T-AI-1 Hallucinated Kiwi and T-AI-2
-    /// Data-Poisoned Plum (#3573).
+    /// The other Fruit-tagged tokens, taken by the Fruit tag (R2521006): Stinkyscape+ #6.1 and T-AI-1, T-AI-2.
     const OTHER_FRUIT_TOKENS: [&str; 3] =
         ["stinkyscapeplus-006-1", "stinkyscapeplus-t-ai-01", "stinkyscapeplus-t-ai-02"];
 
-    /// p2's Vanilla, 2 damage on it, and p1's hero hurt too, so a heal has somewhere else to go.
+    /// p2's Vanilla with 2 damage, and p1's hero hurt too, so a heal has somewhere else to go.
     fn board(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
@@ -137,17 +120,29 @@ mod tests {
     }
 
     fn healed(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Healed { target_id, .. } => target_id.clone())
     }
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r1086_an_equipped_host_takes_the_activate() {
+            let mut s = weapon_board(
+                "s141-equip",
+                json!({ "hand": [ID], "field": [VANILLA] }),
+                json!({ "field": [VANILLA] }),
+            );
+            let host = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            crate::give_equip(&mut s, ID);
+            s.play(ID, json!({ "zone": 1, "equip": true }));
+            s.activate(host.as_str(), json!({ "ability": "fruit", "targets": pick::id(&target) }));
+            let cast = s.last_events().iter().any(|event| {
+                matches!(event, GameEvent::CardPlayed { player, cost_paid, .. } if *player == P1 && *cost_paid == 0)
+            });
+            assert!(cast, "the host casts a Fruit free");
+        }
 
         #[test]
         fn r1862004_casts_one_random_fruit_free_for_its_controller() {
@@ -172,8 +167,7 @@ mod tests {
             let def = crate::card_def(&def_id);
             assert!(def.token && def.tags.contains(&Tag::Fruit), "a Fruit token");
             assert!(s.state().pending.is_none(), "a random cast asks nobody");
-            // No other token: every cast over the seeds is a Fruit, and a token only if a Grape or another
-            // Fruit-tagged token of the sets that ship.
+            // No other token: every cast is a Fruit, a token only if a Grape or another Fruit-tagged token.
             for n in 0..16 {
                 let (_, _, cast) = fire(&format!("s141-pool-{n}"), false);
                 let id = cast.first().map(|(_, id, _)| id.clone()).expect("a cast");
@@ -211,14 +205,7 @@ mod tests {
                 ID,
                 json!({ "ability": "fruit", "targets": pick::id(&field_spell) }),
             );
-            let cast = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let cast = collect_events!(s.last_events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
             (s, field_spell, cast)
         }
 

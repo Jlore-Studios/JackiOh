@@ -1,9 +1,11 @@
-# Cloudflare: the jackioh.com zone's DNS records, the two Workers' custom domains (production's
-# `jackioh` at jackioh.com, staging's `jackioh-staging` at staging.jackioh.com) and the Access gate
-# that keeps staging to the team. Not the Workers, their assets or their containers: wrangler.jsonc
-# owns them, and promote-production.yml and deploy-staging.yml deploy them. Nor production's
-# workers.dev route, which stays on (wrangler.jsonc's `workers_dev`) because the deploy job's live
-# check reads its URL (#256); staging's is off, so Access has no way around it.
+# Cloudflare: the jackioh.com zone's DNS records, the four Workers' custom domains (production's
+# `jackioh` at jackioh.com, staging's `jackioh-staging` at staging.jackioh.com, the dev dashboard's
+# `jackioh-admin` at admin.jackioh.com and `jackioh-admin-staging` at admin-staging.jackioh.com),
+# the zone's Always Use HTTPS setting (#3485) and the Access applications and policies that keep
+# staging to the team and the dev dashboard to the devs (R3074000). Not the Workers, their assets or
+# their containers: wrangler.jsonc owns them, and promote-production.yml and deploy-staging.yml deploy
+# them. Nor production's workers.dev route, which stays on (wrangler.jsonc's `workers_dev`) because
+# the deploy job's live check reads its URL (#256); staging's is off, so Access has no way around it.
 #
 # The token is CLOUDFLARE_API_TOKEN (README.md, Tokens).
 provider "cloudflare" {}
@@ -46,6 +48,14 @@ resource "cloudflare_zone_setting" "always_use_https" {
   zone_id    = data.cloudflare_zone.jackioh.id
   setting_id = "always_use_https"
   value      = "on"
+}
+
+# #2629: no TLS 1.0 or 1.1 to the zone's edge; every browser the site supports speaks 1.2. Like
+# Always Use HTTPS, it updates the zone's existing setting in place, applied by a person.
+resource "cloudflare_zone_setting" "min_tls_version" {
+  zone_id    = data.cloudflare_zone.jackioh.id
+  setting_id = "min_tls_version"
+  value      = "1.2"
 }
 
 # The zone's records beyond the custom domains' own, read-only AAAAs, each with its import block

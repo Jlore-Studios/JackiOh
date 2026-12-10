@@ -1,13 +1,13 @@
-// B14 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): every recipe, on the fake context with each of the four parameter sets,
-// keeps the recipe contract: nothing before `at`, every source stopped by `at + returned`, a length within
-// `durationMs`, wiring only into `out`, only the permitted Web Audio subset. How it sounds is B15 and B16,
-// in real Chrome (tester B's component spec).
+// B14 (docs/polish/2-sound.md): every recipe with each parameter set keeps the contract: nothing before
+// `at`, all stopped by `at + returned`, within `durationMs`, wired only into `out`, permitted subset only.
+// How it sounds is B15 and B16, in real Chrome (the component spec).
 
 import { describe, expect, it } from "vitest";
 
 import { PLAY_TIERS_ASCENDING, type PlayType } from "../game/damageFeel.ts";
 import { CHAOS_REVEAL_MAX, EFFECT_PITCH_JITTER, IMPACT_AMOUNT_CAP } from "./constants.ts";
 import { SFX, SFX_ELEMENTS, SFX_IDS, SFX_TIMBRES, noiseBuffer, renderSfx, type SfxRecipe, type SfxSpec } from "./sfx.ts";
+import { PACK_CHARGE_GRAIN_MS } from "../packs/packs.ts";
 import { FakeAudio, FakeNode, type FakeParam, type ParamEvent } from "./test/fakeAudio.ts";
 import type { SfxId, SfxParams } from "./types.ts";
 import { CARD_AUDIO } from "./soundTables.ts";
@@ -46,7 +46,7 @@ const UNION_ORDER: SfxId[] = [
   // R3334000–R3334003: the Starship's moments.
   "starshipDock", "starshipIgnite", "starshipRoar", "starshipBeam", "starshipRepeater", "starshipCannon",
   "starshipFlak", "starshipLauncher", "starshipRam", "starshipWreck",
-  // R3400001: the signatures of Meditative+'s and Training Grounds' Legendaries and Mythics.
+  // R3400001: Meditative+'s and Training Grounds' signatures.
   "inkSummit", "plowHeave", "cursorTear", "seanceChant", "slateRap", "diceGong", "timberLash", "pencilArpeggio",
   // R3402001: the ten Core signatures.
   "silasScratch", "crucibleChoir", "hatchWeld", "pocketZip", "stadiumCheer", "jackpotReels", "pawnWaltz",
@@ -55,15 +55,21 @@ const UNION_ORDER: SfxId[] = [
   "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "harpGliss", "markerThunder", "stampTrill", "tillRattle",
   "gavelSlam", "dockingChime", "keyboardPing", "synthSnap", "blobDrum", "warpSparkle", "tearChoir", "cackleThunder",
   "kazooRatchet", "thrusterSniff", "marbleGong", "sanctumBell", "cashWhistle", "whisperClink", "crystalRise",
-  // R3405001: the signatures of Meditative's Legendaries and Mythics.
+  // R3405001: Meditative's signatures.
   "bowlBreath", "peakFlute", "ticketHorn", "forgeQuench", "brushGuzheng", "wellGush", "minePick", "jadeZither",
   "windChime", "marketGong", "chalkHush", "porcelainRoar", "bronzeGulp", "modemGuqin", "serverChoir", "dialupStutter",
   "holoBow", "synthPops", "skullMutter", "keyJangle", "caneCrack", "caneThunder", "rootCreak", "chalkGasp",
   "frostPages", "coinCheer", "totemDrums", "templeDie", "golemStomp", "klaxonSlam", "cellSlam", "hangarRev",
-  // R3395000: the signatures of Stinkyscape 001 to 090's Legendaries and Mythics.
+  // R3395000: Stinkyscape 001 to 090's signatures.
   "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
   "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
   "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
+  // R5569000: a sealed Legendary or Mythic back's hum.
+  "packHum",
+  // R5573000: a held pack card's charge grain.
+  "packCharge",
+  // R5571000: a new card's stamp slam.
+  "packStamp",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ];
@@ -287,6 +293,12 @@ const DURATION_MS: Record<SfxId, number> = {
   moltenSnarl: 1500,
   shutterPurr: 1400,
   venomDrip: 1400,
+  // R5569000.
+  packHum: 700,
+  // R5573000: packs.ts's PACK_CHARGE_GRAIN_MS, held equal below.
+  packCharge: 150,
+  // R5571000: a new card's stamp slam.
+  packStamp: 220,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
@@ -300,7 +312,7 @@ const DURATION_MS: Record<SfxId, number> = {
 
 const PARAM_SETS: readonly SfxParams[] = [{}, { amount: 1 }, { amount: 25 }, { mine: true }, { tier: "rare" }, { tier: "epic" }];
 
-/** The recipe is asked to start here; `currentTime` is earlier, so "start now" is detectably early. */
+/** The start; `currentTime` is earlier, so "start now" is detectably early. */
 const NOW = 1;
 const AT = 1.5;
 const EPS = 1e-9;
@@ -345,7 +357,7 @@ function runRecipe(label: string, recipe: SfxRecipe, durationMs: number, params:
   };
 }
 
-/** One run per id of the union and parameter set. A missing spec becomes a run that threw, not a crash. */
+/** One run per id and parameter set; a missing spec is a run that threw, not a crash. */
 function everyRun(): Run[] {
   const table = SFX as Partial<Record<SfxId, SfxSpec>>;
   const runs: Run[] = [];
@@ -453,6 +465,59 @@ describe("B14 the SFX table", () => {
     }
   });
 
+  it("R5569000 packHum is one bounded low rising swell", () => {
+    const run = runRecipe("packHum {}", SFX.packHum.recipe, SFX.packHum.durationMs, {});
+    expect(run.threw).toBeNull();
+    expect(run.returned).toBe(0.7);
+    expect(run.audio.violations).toEqual([]);
+    const hum = run.made.find((node) => node.kind === "oscillator" && node.type === "sawtooth");
+    expect(hum).toBeDefined();
+    const glides = hum
+      ?.param("frequency")
+      .events.filter((event) => event.method === "exponentialRampToValueAtTime" && event.value === 260);
+    expect(glides).toHaveLength(1);
+  });
+
+  it("R5573000 packCharge is a short bounded riser reading variation as pitch", () => {
+    expect(SFX.packCharge.durationMs).toBe(PACK_CHARGE_GRAIN_MS);
+    const startFreqOf = (run: Run): number | undefined =>
+      run.made
+        .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
+        ?.param("frequency")
+        .events.find((event) => event.method === "setValueAtTime")?.value;
+    const endFreqOf = (run: Run): number | undefined =>
+      run.made
+        .find((node) => node.kind === "oscillator" && node.type === "sawtooth")
+        ?.param("frequency")
+        .events.find((event) => event.method === "exponentialRampToValueAtTime")?.value;
+    const low = runRecipe("packCharge 0", SFX.packCharge.recipe, SFX.packCharge.durationMs, { variation: 0 });
+    const high = runRecipe("packCharge 1", SFX.packCharge.recipe, SFX.packCharge.durationMs, { variation: 1 });
+    for (const run of [low, high]) {
+      expect(run.threw).toBeNull();
+      expect(run.returned).toBe(0.15);
+      expect(run.audio.violations).toEqual([]);
+      expect(endFreqOf(run) ?? 0).toBeGreaterThan(startFreqOf(run) ?? 0);
+    }
+    expect(startFreqOf(high) ?? 0).toBeGreaterThan(startFreqOf(low) ?? 0);
+    expect(endFreqOf(high) ?? 0).toBeGreaterThan(endFreqOf(low) ?? 0);
+  });
+
+  it("R5571000 packStamp is a short bounded slam", () => {
+    expect(SFX.packStamp.durationMs).toBe(220);
+    const run = runRecipe("packStamp {}", SFX.packStamp.recipe, SFX.packStamp.durationMs, {});
+    expect(run.threw).toBeNull();
+    expect(run.returned).toBe(0.22);
+    expect(run.audio.violations).toEqual([]);
+    const thud = run.made.find((node) => node.kind === "oscillator" && node.type === "sine");
+    expect(thud).toBeDefined();
+    const glide = thud
+      ?.param("frequency")
+      .events.find((event) => event.method === "exponentialRampToValueAtTime");
+    expect(glide?.value ?? 0).toBeLessThan(
+      thud?.param("frequency").events.find((event) => event.method === "setValueAtTime")?.value ?? 0,
+    );
+  });
+
   it("gives Big and GIGA impacts different escalating low-end recipes", () => {
     const big = runRecipe("big impact", SFX.impact.recipe, SFX.impact.durationMs, { impactTier: "big", variation: 0.5 });
     const giga = runRecipe("giga impact", SFX.impact.recipe, SFX.impact.durationMs, { impactTier: "giga", variation: 0.5 });
@@ -537,7 +602,7 @@ describe("B14 every recipe keeps the recipe contract on the fake context", () =>
   });
 });
 
-// Integration (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
+// Integration (docs/polish/reference.md, audio x cards): a family's summon and spell (`timbre`) and a
 // Legendary's or Mythic's entrance keep the plain recipe's contract.
 describe("B14 the card families and the entrance keep the recipe contract", () => {
   const runs: Run[] = [
@@ -814,12 +879,12 @@ describe("R3346000 the play impact and the trap snap", () => {
       for (let i = 1; i < lengths.length; i += 1) {
         expect(lengths[i], `${type}: ${PLAY_TIERS_ASCENDING[i] ?? ""} outlasts the tier below`).toBeGreaterThan(lengths[i - 1] ?? Infinity);
       }
-      // A Spell's light flick has its bell (two voices), which its medium play drops for a longer charge.
+      // A light Spell's bell (two voices) is dropped at medium for a longer charge.
       const voices = tiers.map((run) => run.made.filter((n) => n.started).length);
       for (let i = 2; i < voices.length; i += 1) {
         expect(voices[i], `${type}: ${PLAY_TIERS_ASCENDING[i] ?? ""} has no fewer voices`).toBeGreaterThanOrEqual(voices[i - 1] ?? Infinity);
       }
-      // A heavy Unit's or Spell's boom and a massive Field Spell's sub are voices the medium play has not got.
+      // Heavy booms and a massive Field Spell's sub are voices medium lacks.
       expect(voices[3], `${type}: a massive play has more voices than a medium one`).toBeGreaterThan(voices[1] ?? Infinity);
     }
   });
@@ -1020,7 +1085,7 @@ describe("R3338000 the Terminus organ", () => {
 });
 
 describe("R3334000 the Starship's moments", () => {
-  /** The design's gain column for the ten, in the SfxId union's order (their durationMs is DURATION_MS's). */
+  /** The design's gain column for the ten, in the SfxId union's order. */
   const STARSHIP_GAIN = {
     starshipDock: 0.8,
     starshipIgnite: 0.8,

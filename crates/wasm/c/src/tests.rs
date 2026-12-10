@@ -1,20 +1,18 @@
-//! The C boundary's native tests (#3093): each export, called through the memory interface with JSON
-//! text, answers what `jackioh-wasm-core`'s body answers for the same JSON. The browser module (wasm-bindgen) wraps the same bodies, so this holds
-//! the second wrapper to them, and `crates/wasm/tests/export_parity.rs` holds its list of exports to the
+//! The C boundary's native tests: each export, called through the memory interface with JSON text,
+//! answers what `jackioh-wasm-core`'s body answers for the same JSON. This holds the C wrapper to the bodies,
+//! as the browser module's wrapper is, and `crates/wasm/tests/export_parity.rs` holds its exports to the
 //! browser module's.
 
 use serde_json::{Value, json};
 
 use super::*;
 
-/// What a binding returned: its status and the text it left in the result buffer.
 #[derive(Debug, PartialEq)]
 struct Answer {
     status: i32,
     text: String,
 }
 
-/// What a body's answer should read as: `STATUS_OK` and its text, or `STATUS_FAILED` and its message.
 fn expect(result: Result<String, String>) -> Answer {
     match result {
         Ok(text) => Answer {
@@ -28,7 +26,6 @@ fn expect(result: Result<String, String>) -> Answer {
     }
 }
 
-/// The result buffer, read as a host reads it: `jackioh_result_len()` bytes at `jackioh_result_ptr()`.
 fn answered(status: i32) -> Answer {
     let len = jackioh_result_len();
     let bytes = if len == 0 {
@@ -42,26 +39,20 @@ fn answered(status: i32) -> Answer {
     }
 }
 
-/// Calls an export with each text as its `(ptr, len)` pair and then each number, and reads its answer.
-/// `call!(export; text, text; number, number)`.
+/// Calls an export with each text as its `(ptr, len)` pair, then each number: `call!(export; text; number)`.
 macro_rules! call {
     ($export:ident; $($text:expr),* ; $($number:expr),*) => {{
         answered($export($($text.as_ptr(), $text.len(),)* $($number),*))
     }};
 }
 
-/// A game as the AI's decks deal it, begun, with the seat that owes an action and a legal action of it.
 struct Game {
-    /// `create_game`'s arguments.
     args: String,
-    /// The state `begin_game` returned.
     state: String,
     seat: String,
-    /// A legal action of `seat`, as `reduce` takes it.
     action: String,
 }
 
-/// The `Answer`'s text, which must have answered.
 fn ok(answer: Answer) -> String {
     assert_eq!(answer.status, STATUS_OK, "{}", answer.text);
     answer.text
@@ -143,8 +134,7 @@ fn engine_exports_answer_what_the_core_bodies_answer() {
         call!(find_instance; state, "no-such-card";),
         expect(wasm_core::find_instance(state, "no-such-card"))
     );
-    // R3100000: a begun game has no unit to attack with, so the forecast is empty and not lethal; a seat
-    // that is neither p1 nor p2 is refused by the body, as the status here.
+    // R3100000: a begun game has no unit to attack with: empty, not lethal; a bad seat is refused as status.
     let forecast = call!(combat_forecast; state, seat;);
     assert_eq!(forecast, expect(wasm_core::combat_forecast(state, seat)));
     assert_eq!(forecast.text, r#"{"attacks":[],"lethal":false}"#);
@@ -155,7 +145,6 @@ fn engine_exports_answer_what_the_core_bodies_answer() {
         call!(deal_emote_hand; "c-seed", "p2";),
         expect(wasm_core::deal_emote_hand("c-seed", "p2"))
     );
-    // A replay is opened from a record and its pages read from checkpoints, which `{}` is neither.
     let opened = call!(replay_open; "{}", "{}";);
     assert_eq!(opened, expect(wasm_core::replay_open("{}", "{}")));
     assert_eq!(opened.status, STATUS_FAILED);
@@ -174,7 +163,6 @@ fn ai_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::ai_to_act(state, seat).map(|owes| owes.to_string()))
     );
     assert!(owes.text == "true" || owes.text == "false", "{}", owes.text);
-    // A small budget, so the debug build's search is quick; the options carry no clock.
     let options = json!({
         "rngSeed": "c-ai",
         "rngCursor": 0,
@@ -184,7 +172,6 @@ fn ai_exports_answer_what_the_core_bodies_answer() {
         },
     })
     .to_string();
-    // This module has no clock: `deadline_ms` changes nothing.
     let decided = call!(ai_decide; state, seat, options; 5000.0);
     assert_eq!(
         decided,
@@ -206,7 +193,6 @@ fn ai_exports_answer_what_the_core_bodies_answer() {
         call!(choose_action; state, seat, "c-choose"; 0.0),
         expect(wasm_core::choose_action(state, seat, "c-choose", 0.0))
     );
-    // A cursor that is not a whole number is refused by the body, as the status here.
     let refused = call!(choose_action; state, seat, "c-choose"; 0.5);
     assert_eq!(
         refused,
@@ -224,11 +210,9 @@ fn static_exports_answer_what_the_core_bodies_answer() {
     assert_eq!(call!(carried_versions;;), expect(wasm_core::carried_versions()));
     let constants = call!(constants;;);
     assert_eq!(constants, expect(wasm_core::constants()));
-    // A host reads a number by the name the web reads it by, and the AI's and the run's beside them.
     let constants: Value = serde_json::from_str(&ok(constants)).expect("JSON");
     assert_eq!(constants["DECK_SIZE"], json!(jackioh_engine::config::DECK_SIZE));
     assert!(constants["AI_BUDGET"].is_object() && constants["RUN"].is_object());
-    // And the shared logic's (#3098), by the names the server's config holds them under.
     assert_eq!(
         constants["SERIES_WINS_NEEDED"],
         json!(jackioh_shared::config::SERIES_WINS_NEEDED)
@@ -237,11 +221,9 @@ fn static_exports_answer_what_the_core_bodies_answer() {
     let validated = call!(validator; "normalizeName", "\"ab\"";);
     assert_eq!(validated, expect(wasm_core::validator("normalizeName", "\"ab\"")));
     assert_eq!(validated.status, STATUS_OK, "{}", validated.text);
-    // A recipe and a fixture that are not ones are refused by the bodies, as the status here.
     let crafted = answered(craft_preview("{}".as_ptr(), 2, 1.0, "{}".as_ptr(), 2));
     assert_eq!(crafted, expect(wasm_core::craft_preview("{}", 1.0, "{}")));
     assert_eq!(crafted.status, STATUS_FAILED);
-    // No set to preview is no preview, which every module takes: the result is empty.
     assert_eq!(
         call!(preview_sets; "[]";),
         Answer {
@@ -262,9 +244,7 @@ fn face_export_answers_what_the_core_body_answers() {
     let printed: Value = serde_json::from_str(&answer.text).expect("JSON");
     assert_eq!(printed["answer"], "face");
     assert_eq!(printed["face"]["defId"], "core-020");
-    // The words are the reader's: a reader of Chinese reads the card from the Chinese table.
     assert_ne!(printed["face"]["name"], "Pointmaster");
-    // A call that does not parse is the one failure.
     let broken = call!(face; "{}";);
     assert_eq!(broken, expect(wasm_core::face("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -280,9 +260,7 @@ fn game_log_export_answers_what_the_core_body_answers() {
     let line: Value = serde_json::from_str(&answer.text).expect("JSON");
     assert_eq!(line["answer"], "line");
     assert_eq!(line["line"]["event"], "gap");
-    // The words are the reader's: a reader of Chinese reads the line in Chinese.
     assert_ne!(line["line"]["text"]["full"], "Some events may be missing here");
-    // A call that does not parse is the one failure.
     let broken = call!(game_log; "{}";);
     assert_eq!(broken, expect(wasm_core::log("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -307,7 +285,6 @@ fn series_export_answers_what_the_core_body_answers() {
     let answer = call!(series; started;);
     assert_eq!(answer, expect(wasm_core::series(started)));
     assert_eq!(answer.status, STATUS_OK, "{}", answer.text);
-    // The row it answered is the next call's argument, and a rules refusal is an answer, not a failure.
     let row: Value = serde_json::from_str(&answer.text).expect("JSON");
     assert_eq!(row["row"]["status"], "picking");
     let sealed = json!({ "call": "pickDeck", "series": row["row"], "seat": "p1", "slot": 1, "now": 1700000000001_i64 });
@@ -321,7 +298,6 @@ fn series_export_answers_what_the_core_body_answers() {
     assert_eq!(refused, expect(wasm_core::series(&again)));
     assert_eq!(refused.status, STATUS_OK, "{}", refused.text);
     assert!(refused.text.contains("pick_sealed"), "{}", refused.text);
-    // A call that does not parse is the one failure.
     let broken = call!(series; "{}";);
     assert_eq!(broken, expect(wasm_core::series("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -330,8 +306,7 @@ fn series_export_answers_what_the_core_body_answers() {
 #[test]
 fn loadout_export_answers_what_the_core_body_answers() {
     let game = game();
-    // The deal of the begun game, then what p1's view shows of it, then the picks due for those cards: each
-    // answer is the next call's argument, and the host keeps the `sent` set between calls.
+    // Each answer is the next call's argument; the host keeps the `sent` set.
     let deal =
         json!({ "call": "dealtCards", "state": serde_json::from_str::<Value>(&game.state).expect("JSON") })
             .to_string();
@@ -368,7 +343,6 @@ fn loadout_export_answers_what_the_core_body_answers() {
     assert_eq!(due.status, STATUS_OK, "{}", due.text);
     let due: Value = serde_json::from_str(&due.text).expect("JSON");
     assert_eq!(due["due"]["cards"][0]["cards"][0]["foil"], "foil-cracked-ice");
-    // Handed back, the same pairs are not due again.
     let again =
         json!({ "call": "cardsDue", "shown": shown["shown"], "loadouts": loadouts, "sent": due["due"]["sent"] })
             .to_string();
@@ -377,8 +351,8 @@ fn loadout_export_answers_what_the_core_body_answers() {
         serde_json::from_str::<Value>(&none).expect("JSON")["due"]["cards"],
         json!([])
     );
-    // What a seat wears when its match starts (R1834002): the picks the host read in, the loadout out. A seat
-    // that owns nothing wears the defaults, and the stamp its card earned goes with it (R3013002).
+    // A seat's loadout at match start (R1834002): picks in, loadout out; a seat that owns nothing wears the
+    // defaults and its card's earned stamp goes with it (R3013002).
     let freeze = json!({
         "call": "freezeSeat", "deckCards": ["core-001"],
         "picks": { "stamps": [{ "cardId": "core-001", "stamp": 2 }] },
@@ -392,7 +366,6 @@ fn loadout_export_answers_what_the_core_body_answers() {
         frozen["frozen"]["stamps"],
         json!([{ "cardId": "core-001", "stamp": 2 }])
     );
-    // A call that does not parse is the one failure.
     let broken = call!(loadout; "{}";);
     assert_eq!(broken, expect(wasm_core::loadout("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -401,7 +374,6 @@ fn loadout_export_answers_what_the_core_body_answers() {
 #[test]
 fn host_export_answers_what_the_core_body_answers() {
     init();
-    // The rematch window and the refusal before an offer are data in, data out (#3101).
     let window = r#"{ "call": "rematchWindow", "finishedAt": 1700000000000, "now": 1700000000001 }"#;
     let answer = call!(host; window;);
     assert_eq!(answer, expect(wasm_core::host(window)));
@@ -420,7 +392,6 @@ fn host_export_answers_what_the_core_body_answers() {
         "{}",
         refused.text
     );
-    // A call that does not parse is the one failure.
     let broken = call!(host; "{}";);
     assert_eq!(broken, expect(wasm_core::host("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -437,7 +408,6 @@ fn ranked_export_answers_what_the_core_body_answers() {
     assert_eq!(planned.status, STATUS_OK, "{}", planned.text);
     let planned: Value = serde_json::from_str(&planned.text).expect("JSON");
     assert_eq!(planned["season"]["season"]["id"], "v0.3");
-    // The season it answered is the next call's argument, with the sides it rates.
     let side = |id: &str| json!({ "side": { "kind": "player", "profileId": id }, "glicko": { "rating": 1000.0, "deviation": 350.0, "volatility": 0.06 } });
     let game = json!({ "call": "rateGame", "game": {
         "standings": [], "sides": [side("a"), side("b")], "winnerSide": 1, "reason": "hero-death",
@@ -449,7 +419,6 @@ fn ranked_export_answers_what_the_core_body_answers() {
     let rated: Value = serde_json::from_str(&rated.text).expect("JSON");
     assert_eq!(rated["game"]["ranks"][1]["wins"], 1);
     assert_eq!(rated["game"]["ranks"][0]["format"], "random");
-    // A call that does not parse is the one failure.
     let broken = call!(ranked; "{}";);
     assert_eq!(broken, expect(wasm_core::ranked("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -458,7 +427,6 @@ fn ranked_export_answers_what_the_core_body_answers() {
 #[test]
 fn bots_exports_answer_what_the_core_bodies_answer() {
     init();
-    // The pool's size and the fallback wait are data in, data out (#3103).
     let target = r#"{ "call": "poolTarget", "weekly": 3 }"#;
     let answer = call!(bots; target;);
     assert_eq!(answer, expect(wasm_core::bots(target)));
@@ -476,7 +444,7 @@ fn bots_exports_answer_what_the_core_bodies_answer() {
         serde_json::from_str::<Value>(&answer.text).expect("JSON")["due"],
         true
     );
-    // R1834005: the cosmetics a bot may wear are data in, data out.
+    // R1834005: the cosmetics a bot may wear.
     let eligible = r#"{ "call": "eligibleCosmetics", "now": 1700000000000, "owners": [] }"#;
     let answer = call!(bots; eligible;);
     assert_eq!(answer, expect(wasm_core::bots(eligible)));
@@ -485,12 +453,10 @@ fn bots_exports_answer_what_the_core_bodies_answer() {
         serde_json::from_str::<Value>(&answer.text).expect("JSON")["holdings"],
         json!([])
     );
-    // A call that does not parse is the one failure.
     let broken = call!(bots; "{}";);
     assert_eq!(broken, expect(wasm_core::bots("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
-    // The decision of a bot at a seat takes the machine and its request; this module has no clock, so the
-    // deadline is accepted and ignored.
+    // Takes the machine and its request; this module has no clock, so the deadline is ignored.
     let broken = call!(bot_decide; "{}"; 0.0);
     assert_eq!(broken, expect(wasm_core::bot_decide("{}", 0.0, no_clock)));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -499,7 +465,6 @@ fn bots_exports_answer_what_the_core_bodies_answer() {
 #[test]
 fn economy_export_answers_what_the_core_body_answers() {
     init();
-    // A set track's level reward and a dev bar fill are data in, data out (#3104).
     let reward = r#"{ "call": "levelReward", "level": 10 }"#;
     let answer = call!(economy; reward;);
     assert_eq!(answer, expect(wasm_core::economy(reward)));
@@ -508,7 +473,6 @@ fn economy_export_answers_what_the_core_body_answers() {
         serde_json::from_str::<Value>(&answer.text).expect("JSON")["reward"]["cardTokens"],
         1
     );
-    // A pack opening: the records in, the grants out, and no pack held a refusal that is an answer.
     let records = json!({
         "held": 0, "owned": {}, "cosmetics": { "cards": [], "account": [] },
         "counters": { "pity": { "epic": 0, "legendary": 0, "mythic": 0 },
@@ -533,7 +497,6 @@ fn economy_export_answers_what_the_core_body_answers() {
             .map(Vec::len),
         Some(5)
     );
-    // A quest top-up and a finished game's pay are data in, data out (#3104).
     let top_up =
         json!({ "call": "topUpQuests", "quests": { "held": [], "nextDueAt": null }, "seed": "s", "now": 1 })
             .to_string();
@@ -541,7 +504,6 @@ fn economy_export_answers_what_the_core_body_answers() {
     assert_eq!(topped, expect(wasm_core::economy(&top_up)));
     assert_eq!(topped.status, STATUS_OK, "{}", topped.text);
     assert!(topped.text.contains("questDue"), "{}", topped.text);
-    // A call that does not parse is the one failure.
     let broken = call!(economy; "{}";);
     assert_eq!(broken, expect(wasm_core::economy("{}")));
     assert_eq!(broken.status, STATUS_FAILED);
@@ -564,7 +526,6 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::run_seed("\"c-source\""))
     );
 
-    // The setup the run's own tests use: the first cards the starter may hold, at the ladder's top.
     let access: Value = serde_json::from_str(&content).expect("JSON");
     let starter = numbers["starterSize"].as_u64().expect("starterSize") as usize;
     let setup = json!({
@@ -581,6 +542,12 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::run_check_setup(&setup, &unlocks, &content))
     );
     assert_eq!(checked.text, "null", "the setup may start a run");
+    let starter_json = serde_json::from_str::<Value>(&setup).expect("JSON")["starter"].to_string();
+    let filled = call!(run_slot_fill; starter_json, "1", content;);
+    assert_eq!(
+        filled,
+        expect(wasm_core::run_slot_fill(&starter_json, "1", &content))
+    );
     let created = call!(run_create; setup, unlocks, content;);
     assert_eq!(created, expect(wasm_core::run_create(&setup, &unlocks, &content)));
     let created: Value = serde_json::from_str(&ok(created)).expect("JSON");
@@ -588,25 +555,25 @@ fn run_exports_answer_what_the_core_bodies_answer() {
     assert_ne!(state, "null", "{created}");
 
     let action = json!({ "type": "go", "col": 0 }).to_string();
-    // The fold before the reduce: both answer the state after the move, so a fold that answered
-    // nothing would leave the reduce's answer standing in the buffer and match it.
+    // The fold before the reduce: both answer the state after the move, so a fold that answered nothing
+    // would leave the reduce's answer in the buffer and match it.
     let file = json!({
         "setup": serde_json::from_str::<Value>(&setup).expect("JSON"),
         "unlocks": serde_json::from_str::<Value>(&unlocks).expect("JSON"),
         "log": [serde_json::from_str::<Value>(&action).expect("JSON")],
     })
     .to_string();
-    assert_eq!(
-        call!(run_fold; file, content;),
-        expect(wasm_core::run_fold(&file, &content))
-    );
+    let folded = call!(run_fold; file, content;);
+    assert_eq!(folded, expect(wasm_core::run_fold(&file, &content)));
+    // Another export between them, so the buffer holds other text and a reduce that answered nothing would
+    // answer that (#5470).
+    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     let reduced = call!(run_reduce; state, content, action;);
     assert_eq!(reduced, expect(wasm_core::run_reduce(&state, &content, &action)));
     let reduced: Value = serde_json::from_str(&ok(reduced)).expect("JSON");
     let after = reduced["state"].to_string();
     assert_ne!(after, "null", "{reduced}");
     // R3496000: this build's own version answers its content, like `run_content`.
-    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     assert_eq!(
         call!(run_content_at; version;),
         expect(wasm_core::run_content_at(&version))
@@ -614,7 +581,6 @@ fn run_exports_answer_what_the_core_bodies_answer() {
     let fight = call!(run_fight_setup; after, content;);
     assert_eq!(fight, expect(wasm_core::run_fight_setup(&after, &content)));
     assert_ne!(ok(fight), "null", "the first move meets a fight");
-    // A game with no result to report is refused in the returned value, not as the status.
     let human = "\"p1\"";
     assert_eq!(
         call!(run_fight_report; "{}", human;),
@@ -641,8 +607,7 @@ fn run_exports_answer_what_the_core_bodies_answer() {
 
 #[test]
 fn r3496000_run_content_at_answers_the_carried_and_current_versions_and_null_for_unknown() {
-    // R3496000: a run folds under the catalog version it started on, from the versions this build
-    // carries; one it does not carry answers `null`.
+    // R3496000: a run folds under the catalog version it started on.
     init();
     let version = ok(call!(catalog_version;;));
     let quoted = serde_json::to_string(&version).expect("JSON");
@@ -741,6 +706,8 @@ fn assault_exports_answer_what_the_core_bodies_answer() {
 
     let folded = call!(assault_fold; file, day;);
     assert_eq!(folded, expect(wasm_core::assault_fold(&file, &day)));
+    // Another export between them, as the run's test has (#5470).
+    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
 
     let reduced = call!(assault_reduce; state, day, action;);
     assert_eq!(reduced, expect(wasm_core::assault_reduce(&state, &day, &action)));
@@ -761,7 +728,6 @@ fn assault_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::assault_fight_report("{}", human))
     );
 
-    let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
     assert_eq!(
         call!(assault_content_at; version;),
         expect(wasm_core::assault_content_at(&version))
@@ -824,7 +790,6 @@ fn duos_exports_play_a_game_through_the_core_bodies() {
         assert_eq!(viewed, expect(wasm_core::duos_view_for(&state, seat)));
         assert_eq!(viewed.status, STATUS_OK, "{}", viewed.text);
     }
-    // A bad deck is refused with its seat named (the setup check labels each deck by seat).
     let mut bad: Value = serde_json::from_str(&options).expect("JSON");
     bad["decks"]["b2"] = json!([]);
     let bad = bad.to_string();
@@ -850,7 +815,6 @@ fn memory_interface_round_trips() {
             text: game.seat
         }
     );
-    // A buffer for no bytes still has an address, and a null address frees nothing.
     let empty = jackioh_alloc(0);
     assert!(!empty.is_null());
     unsafe {
@@ -878,7 +842,6 @@ fn a_missing_or_non_utf8_argument_is_refused() {
         "{}",
         refused.text
     );
-    // No length is the empty text, whatever the address: the body then refuses it as JSON that is not.
     let empty = answered(seat_to_act(std::ptr::null(), 0));
     assert_eq!(empty, expect(wasm_core::seat_to_act("")));
     assert_eq!(empty.status, STATUS_FAILED);
@@ -894,7 +857,6 @@ fn the_next_call_replaces_the_result() {
     assert_eq!(refused.status, STATUS_FAILED);
     assert_ne!(refused.text, version.text);
     assert_eq!(jackioh_result_len(), refused.text.len());
-    // A long answer does not leave its tail behind a short one.
     assert!(call!(constants;;).text.len() > version.text.len());
     assert_eq!(call!(catalog_version;;), version);
 }

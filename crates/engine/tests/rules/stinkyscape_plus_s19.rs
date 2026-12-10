@@ -1,7 +1,5 @@
-// The verbs Stinkyscape+ S19 (issue #3567) added, each through a fixture script before a card
-// uses it: an exile by name letters (R3567000) and losing one keyword (R3567004). The cards'
-// own tests play them in the real scripts; these pin the verbs themselves, so the engine never
-// imports `crates/cards`. Ids are `s19-`.
+// Stinkyscape+ S19's verbs on fixture scripts, as the engine never imports `crates/cards`: an exile by
+// name letters (R3567000) and losing one keyword (R3567004). Ids are `s19-`.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};

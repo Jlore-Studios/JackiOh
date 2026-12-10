@@ -1,23 +1,16 @@
-//! SPEC §8.14 FvH #110 Lord Jakrov ((1) Unit, Human, Legendary, 3/2 → 6/4), a card of the Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Cry: Give every other Unit Fragile. / Death: Cast Whirlwind."
-//!   Radiant: "Cry: Give every enemy Unit Fragile. / Death: Cast a Radiant Whirlwind."
-//!
+//! SPEC §8.14 FvH #110 Lord Jakrov (R5235000, R1, R5236010, R78, R70).
 //! Cry (R1): `grant_keyword_cards` of Fragile (R5236010) on every other Unit on the field, both sides
-//! (Radiant: the enemy's), for good, as C+ #77 Anti-Softlock gives its keywords; a Unit that leaves the
-//! field loses it (R78). Death: `cast_new` of C+ #21 Whirlwind (R70: made, cast free and landing in its
-//! caster's graveyard), Radiant on the Radiant face, whose 1 damage then destroys every Fragile Unit it
-//! hurts at the state check (R5236010). Declares no numbers. Built by S11 (#5261).
+//! (Radiant: the enemy's), for good, as C+ #77's keywords; a Unit that leaves the field loses it (R78).
+//! Death: `cast_new` of C+ #21 Whirlwind (R70: made, cast free, landing in its caster's graveyard), Radiant
+//! on the Radiant face, whose 1 damage destroys every Fragile Unit it hurts at the state check (R5236010).
 
 use jackioh_engine::effects::{CastDef, CastHow, CastNewArgs, CastNewDef, cast_new, grant_keyword_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-110";
 
-/// C+ #21 Whirlwind.
 const WHIRLWIND: &str = "classicplus-021";
 
-/// "Give every other (Radiant: every enemy) Unit Fragile": `side` is the scope's.
 fn fragile_cry(side: &'static str) -> Hook {
     hook(move |_ctx| {
         vec![grant_keyword_cards(json_as(json!({
@@ -33,7 +26,6 @@ fn fragile_cry(side: &'static str) -> Hook {
     })
 }
 
-/// "Cast (a Radiant) Whirlwind".
 fn whirlwind(radiant: bool) -> Hook {
     hook(move |_ctx| {
         vec![cast_new(CastNewArgs {
@@ -62,23 +54,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #110 Lord Jakrov — SPEC §8.14 row 110 (R5236010).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
-    /// A Unit Whirlwind's 1 damage never kills unless it is Fragile.
+    const KEEPER: &str = "stand-in (0) 1/1"; // a play always open
     const TOUGH: &str = "stand-in (1) 1/10";
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
 
-    /// Jakrov in p1's hand, a tough Unit on each side, and Hit Job to kill Jakrov with.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -95,7 +78,6 @@ mod tests {
         has_keyword(&s.stats(card).keywords, KeywordKind::Fragile)
     }
 
-    /// Plays Jakrov into lane 1: Jakrov, p1's tough Unit and p2's.
     fn played(radiant: bool) -> (Scenario, CardInstance, CardInstance, CardInstance) {
         let mut s = board(radiant);
         s.play(ID, json!({ "zone": 1 }));
@@ -105,7 +87,6 @@ mod tests {
         (s, jakrov, ours, theirs)
     }
 
-    /// Hit Job on Jakrov.
     fn kill(s: &mut Scenario, jakrov: &CardInstance) {
         s.play(HIT_JOB, pick::targets(pick::instance(jakrov)));
         s.expect_in_zone(jakrov, "graveyard");
@@ -115,8 +96,27 @@ mod tests {
         s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id == WHIRLWIND).collect()
     }
 
+    /// "For good": the Fragile its Cry gave is still there on its controller's next turn.
+    fn the_fragile_lasts(radiant: bool) {
+        let (mut s, _jakrov, ours, theirs) = played(radiant);
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.state().active, P1, "p1's next turn");
+        assert!(fragile(&s, &theirs), "the enemy's Unit is still Fragile");
+        assert_eq!(
+            fragile(&s, &ours),
+            !radiant,
+            "its own side's other Unit, on the base face"
+        );
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5236010_the_fragile_lasts_past_the_turn() {
+            the_fragile_lasts(false);
+        }
 
         #[test]
         fn declares_no_tuned_numbers() {
@@ -165,6 +165,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5236010_the_fragile_lasts_past_the_turn() {
+            the_fragile_lasts(true);
+        }
 
         #[test]
         fn r5236010_its_cry_gives_every_enemy_unit_fragile_and_none_of_yours() {

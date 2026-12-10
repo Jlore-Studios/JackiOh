@@ -7,18 +7,18 @@ import type { Pilot } from "./Pilot";
 import type { RecordBuild } from "./RecordBuild";
 
 /**
- * R376: one game, filed by where, how and by whom it was played.
+ * R376: one game, filed by source, mode and pilots.
  */
 export type GameRecord = { 
 /**
- * Unique among records: a live game's match id, a development game's `dev:<patch>:<series>:<n>`.
+ * Unique: a live game's match id, a development one's `dev:<patch>:<series>:<n>`.
  */
 id: string, source: GameSource, mode: GameMode, 
 /**
- * R388's version of the cards the game was played with: the newest patch of the build that played it.
+ * R388's card version: the newest patch of the build that played it.
  */
 patch: string, pilots: PerPlayer<Pilot>, game: GameSummary, 
 /**
- * R1367000: the build that played the game. Absent from a record written before it.
+ * R1367000: the build that played it; absent from older records.
  */
 build?: RecordBuild, };

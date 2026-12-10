@@ -1,7 +1,6 @@
-//! R5268000: each shipped snapshot as the deltas under `patches/deltas/` fold to it, for the tests
-//! that hold the build's history to the files: `history.rs`'s, and `tests/cross/card_text.rs`'s
-//! through `#[path]`. `build.rs` compiles the deltas in as `$OUT_DIR/deltas.rs`; only tests
-//! include this module, so no other build carries them.
+//! R5268000: each shipped snapshot as `patches/deltas/` fold to it, for tests holding the build's
+//! history to the files (`history.rs`, `tests/cross/card_text.rs` via `#[path]`). Only tests include
+//! it; `build.rs` writes `$OUT_DIR/deltas.rs`.
 
 use indexmap::IndexMap;
 use serde::Deserialize;
@@ -9,10 +8,8 @@ use serde_json::Value;
 
 include!(concat!(env!("OUT_DIR"), "/deltas.rs"));
 
-/// One card's entry, its fields in the file's order.
 pub type Entry = IndexMap<String, Value>;
 
-/// A snapshot: the entries by id, in `order.json`'s order.
 pub type Snapshot = IndexMap<String, Entry>;
 
 #[derive(Deserialize)]
@@ -23,8 +20,7 @@ struct Delta {
     unset: Vec<String>,
 }
 
-/// The snapshot `version` shipped: the fold of its delta and every one before it. Panics on a
-/// version that never shipped.
+/// The snapshot `version` shipped: the fold of its delta and every one before it.
 pub fn snapshot(version: &str) -> Snapshot {
     let order: Vec<String> = serde_json::from_str(ORDER).expect("patches/order.json is a list of ids");
     let mut folded = Snapshot::new();

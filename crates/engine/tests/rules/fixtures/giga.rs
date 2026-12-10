@@ -1,49 +1,45 @@
-//! Test-only cards for GIGA (issue #3546, R3546000–R3546004): a GIGA Unit and Field Spell, a
-//! plain Unit, a Cleaver, a Stack Unit, a lane-locked Unit, a Reborn GIGA, a Crater one (R4693000),
-//! an embiggen Unit that is GIGA only embiggened, and a Tribute GIGA Field Spell and a Tribute Unit
-//! (R391), and for a Fuse's growth (R5359000, R5359001) an Indestructible Unit with a Death, a plain
-//! Trap and a Unit token, so the engine never imports `crates/cards`. Ids are `giga-` from
-//! 35460, clear of every other fixture file's.
+//! Test-only cards for GIGA (#3546, R3546000–R3546004), a Crater one (R4693000), Tribute (R391) and a Fuse's
+//! growth (R5359000, R5359001), as the engine never imports `crates/cards`. Ids `giga-` from 35460.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// A (0) 2/6 Unit with GIGA.
+/// (0) 2/6 Unit with GIGA.
 pub const GIGA_UNIT: &str = "giga-unit";
-/// A (0) Field Spell with GIGA.
+/// (0) Field Spell with GIGA.
 pub const GIGA_FIELD: &str = "giga-field";
-/// A (0) 1/3 Unit with no text.
+/// (0) 1/3 vanilla Unit.
 pub const PLAIN: &str = "giga-plain";
-/// A (0) 3/8 Unit with Cleave.
+/// (0) 3/8 Unit with Cleave.
 pub const CLEAVER: &str = "giga-cleaver";
-/// A (0) 1/1 Unit with Stack.
+/// (0) 1/1 Unit with Stack.
 pub const STACKER: &str = "giga-stacker";
-/// A (0) 1/5 Unit only Units in its lane may attack.
+/// (0) 1/5 Unit only Units in its lane may attack.
 pub const LANE_ONLY: &str = "giga-lane-only";
-/// A (0) 1/1 Unit with GIGA and Reborn.
+/// (0) 1/1 Unit with GIGA and Reborn.
 pub const REBORN_GIGA: &str = "giga-reborn";
-/// A (0 embiggen 1) 2/2 Unit, GIGA only embiggened.
+/// (0 embiggen 1) 2/2 Unit, GIGA only embiggened.
 pub const GROWER: &str = "giga-grower";
-/// A (0) Trap with GIGA, face-down in the backrow: the FaceDown view branch (R3546004).
+/// (0) face-down Trap with GIGA: the FaceDown view branch (R3546004).
 pub const GIGA_TRAP: &str = "giga-trap";
-/// A (0) 1/1 Unit with GIGA, Crater and Reborn: R4693000's Crater footprint.
+/// (0) 1/1 Unit with GIGA, Crater and Reborn: R4693000's Crater footprint.
 pub const CRATER_GIGA: &str = "giga-crater";
-/// A (1 embiggen 0) 2/2 Unit, GIGA only embiggened: its embiggened price is the cheaper, as a discount
-/// that reaches that price alone leaves it (R363).
+/// (1 embiggen 0) 2/2 Unit, GIGA only embiggened: the embiggened price is the cheaper, which a discount
+/// reaching it alone leaves (R363).
 pub const CHEAP_GROWER: &str = "giga-cheap-grower";
-/// A (0) Field Spell with GIGA and Tribute 1, S+ #52 Airblast Drill's shape (R391).
+/// (0) Field Spell with GIGA and Tribute 1, S+ #52 Airblast Drill's shape (R391).
 pub const TRIBUTE_GIGA: &str = "giga-tribute-field";
-/// A (0) 3/3 Unit with Tribute 1 (R391).
+/// (0) 3/3 Unit with Tribute 1 (R391).
 pub const TRIBUTE_PLAIN: &str = "giga-tribute-plain";
-/// A (0) 1/3 Unit with Indestructible, "Death: deal 1 damage to the enemy hero" (R5359001).
+/// (0) 1/3 Unit with Indestructible, "Death: deal 1 damage to the enemy hero" (R5359001).
 pub const DEATH_WARDEN: &str = "giga-death-warden";
-/// A (0) Trap with no text (R5359001).
+/// (0) textless Trap (R5359001).
 pub const PLAIN_TRAP: &str = "giga-plain-trap";
-/// A (0) 1/1 Unit token (R5359001, R11).
+/// (0) 1/1 Unit token (R5359001, R11).
 pub const UNIT_TOKEN: &str = "giga-unit-token";
-/// What `DEATH_WARDEN`'s Death would deal the enemy hero, were it run.
+/// `DEATH_WARDEN`'s Death damage to the enemy hero, were it run.
 pub const WARDEN_DEATH_HIT: i32 = 1;
 
 fn card(
@@ -264,7 +260,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// `harness::setup_catalog` plus these.
 pub fn register_giga_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

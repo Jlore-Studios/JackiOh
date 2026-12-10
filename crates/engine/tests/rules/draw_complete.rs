@@ -1,14 +1,13 @@
-//! The draw-complete point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9 Income Tax's shape).
-//!
-//! R58: the draw completes once its cast-on-draw card's cast resolves. The cast's windows (its announce,
-//! R448, and step 4) offer the traps every event so far, so the draw holds its `drawn` back until the
-//! cast's pipeline is done, across a question the cast asks too.
+//! A cast-on-draw draw's completion point (SPEC §2.4, R58, R70; Classic #9 Income Tax's shape). R58: once the
+//! cast resolves. The cast's windows (announce, R448, and step 4) offer traps every event so far, so `drawn`
+//! waits out the cast's pipeline, even across its question.
 
 use jackioh_engine::draw::draw;
 use jackioh_engine::effects::damage;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: i32) -> CardDef {
     json_as(json!({
@@ -31,17 +30,17 @@ fn bolt() -> CardDef {
     def("bolt", "Spell", 5601)
 }
 
-/// A cast-on-draw Spell that declares a target, so its cast asks its caster (R70, R81).
+/// A cast-on-draw Spell declaring a target, so its cast asks its caster (R70, R81).
 fn aimed() -> CardDef {
     def("aimed", "Spell", 5602)
 }
 
-/// p2's trap on the opponent's draws (Classic #9's moment): it hits the drawing player's hero for 2.
+/// p2's trap on the opponent's draws (Classic #9's): 2 to the drawer's hero.
 fn tax_trap() -> CardDef {
     def("tax", "Trap", 5603)
 }
 
-/// p2's Field Spell with an ordinary trigger on the opponent's draws: it hits that hero for 3.
+/// p2's Field Spell, a plain trigger on the opponent's draws: 3 to that hero.
 fn watcher() -> CardDef {
     def("watcher", "Field Spell", 5604)
 }
@@ -121,12 +120,7 @@ fn game(seed: &str) -> GameState {
 }
 
 fn on_top(state: &mut GameState, def_id: &str) -> CardInstance {
-    let card = new_instance(
-        state,
-        def_id,
-        PlayerId::P1,
-        Zone::Library { player: PlayerId::P1 },
-    );
+    let card = new_instance(state, def_id, P1, Zone::Library { player: P1 });
     state.players.p1.library.insert(0, card.clone());
     card
 }
@@ -144,12 +138,11 @@ fn fired_of(id: &str) -> impl Fn(&GameEvent) -> bool + '_ {
     move |event| matches!(event, GameEvent::TrapFired { instance_id, .. } if instance_id == id)
 }
 
-/// One events list and one rng held across `draw` and `settle`.
+/// One events list and one rng across `draw` and `settle`.
 fn draw_and_settle(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
-    draw(&mut sink, PlayerId::P1, 1);
+    draw(&mut sink, P1, 1);
     settle(&mut sink, Default::default());
     events
 }
@@ -160,12 +153,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_trap_answering_a_cast_on_draw_draw_fires_after_the_cast_resolves_not_inside_it() {
         let mut state = game("r58-complete");
-        let trap = put(
-            &mut state,
-            &tax_trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &tax_trap().id, slot(P2, Row::Backrow, 1));
         let card = on_top(&mut state, &bolt().id);
 
         let events = draw_and_settle(&mut state);
@@ -182,12 +170,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_an_ordinary_trigger_on_the_draw_waits_for_the_cast_too() {
         let mut state = game("r58-trigger");
-        put(
-            &mut state,
-            &watcher().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &watcher().id, slot(P2, Row::Backrow, 1));
         let card = on_top(&mut state, &bolt().id);
 
         let events = draw_and_settle(&mut state);
@@ -198,7 +181,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
             |event| matches!(event, GameEvent::Damage { target_id, .. } if target_id == "hero-p1"),
         );
         assert!(hit > resolved);
-        // The draw repeats once the cast has resolved (R58), so the watcher answers both draws.
+        // The draw repeats once the cast resolved (R58): the watcher answers both.
         assert_eq!(
             events
                 .iter()
@@ -212,12 +195,7 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_plain_draw_is_answered_at_once_as_before() {
         let mut state = game("r58-plain");
-        let trap = put(
-            &mut state,
-            &tax_trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &tax_trap().id, slot(P2, Row::Backrow, 1));
         on_top(&mut state, "fx-1");
         let events = draw_and_settle(&mut state);
         assert!(events.iter().any(fired_of(&trap.id)));
@@ -227,19 +205,11 @@ mod r58_a_draw_that_casts_is_complete_once_its_cast_has_resolved {
     #[test]
     fn r58_a_cast_that_asks_keeps_its_draw_held_across_the_answer_json_round_trip_included() {
         let mut state = game("r58-pause");
-        let trap = put(
-            &mut state,
-            &tax_trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &tax_trap().id, slot(P2, Row::Backrow, 1));
         let card = on_top(&mut state, &aimed().id);
 
         let events = draw_and_settle(&mut state);
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P1)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
         assert_eq!(state.held_draws, Some(vec![card.id.clone()]));
         assert!(
             !events

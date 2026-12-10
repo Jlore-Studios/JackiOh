@@ -3,6 +3,6 @@ import type { DuosAiMode } from "./DuosAiMode";
 import type { DuosSeat } from "./DuosSeat";
 
 /**
- * Who an applied action is for, so the right thing follows its answer.
+ * Who an applied action is for.
  */
 export type DuosOrigin = { "origin": "seat" } | { "origin": "ceiling" } | { "origin": "ai", seat: DuosSeat, version: number, current: number, mode: DuosAiMode, base: string, retried: boolean, };

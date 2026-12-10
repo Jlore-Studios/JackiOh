@@ -1,23 +1,20 @@
-//! ME-SECRET (Meditative MB05, R860–R865; docs/meditative-set.md): Mind Games files its
-//! declared mode as a secret record on the caster, and a Fortify Mind's guess is judged against
-//! it as rock, paper, scissors. The choice reaches only its owner's view (`secret_views`, R860);
-//! the AI's `redact` drops it and `determinize` samples it (R865). The verbs that write it live in
-//! `effects::secret`.
+//! ME-SECRET (Meditative MB05, R860–R865; docs/meditative-set.md): Mind Games files its mode as a secret on
+//! the caster, which a Fortify Mind's guess plays rock, paper, scissors against. Only its owner sees it
+//! (R860); the AI's `redact` drops it, `determinize` samples it (R865).
 
 use crate::play_steps;
 use crate::state::{GameState, Resume, SecretRecord};
 use crate::wire::{PlayerId, PredictOutcome, SecretChoice, SecretView};
 
-/// The `delayed`/`memory` key a reward and its link carry the secret's id under (R861, R862).
+/// Key of the secret's id in `delayed`/`memory` (R861, R862).
 pub const SECRET_KEY: &str = "secret";
 
-/// The secret `id` names, when one is filed.
+/// The secret `id` names.
 pub fn secret_of<'a>(state: &'a GameState, id: &str) -> Option<&'a SecretRecord> {
     state.secrets.as_ref()?.iter().find(|secret| secret.id == id)
 }
 
-/// R864: rock, paper, scissors — Attack beats Greed, Greed beats Defend, Defend beats Attack; the
-/// same choice is no win and no loss.
+/// R864: Attack beats Greed beats Defend beats Attack.
 pub fn judge(guess: SecretChoice, choice: SecretChoice) -> PredictOutcome {
     if guess == choice {
         return PredictOutcome::Same;
@@ -35,14 +32,13 @@ pub fn judge(guess: SecretChoice, choice: SecretChoice) -> PredictOutcome {
     }
 }
 
-/// R865: whether plays of `def_id` keep their declared modes secret.
+/// R865: plays of `def_id` keep modes secret.
 pub fn plays_secretly(state: &GameState, def_id: &str) -> bool {
     let scripts = crate::scripts::script_of(state, def_id);
     scripts.base.secret_modes || scripts.radiant.secret_modes
 }
 
-/// R865: blank the modes of an in-flight play of a `secret_modes` card the resume's seat may not
-/// read — the other seat's play, and its Echo repeat's fresh picks.
+/// R865: blank a `secret_modes` play's modes the seat may not read.
 pub fn scrub_secret_modes(state: &GameState, resume: &mut Resume, seat: PlayerId) {
     let Some(mut run) = play_steps::run_of(resume) else {
         return;
@@ -60,8 +56,8 @@ pub fn scrub_secret_modes(state: &GameState, resume: &mut Resume, seat: PlayerId
     );
 }
 
-/// R860: the secrets `player` holds, as `viewer` reads them — the choice only for the owner, or for
-/// anyone once revealed. `None` when none are held, so a game without secrets reads as before (D14).
+/// R860: `player`'s secrets as `viewer` sees them (choice for the owner or once revealed); `None` if none
+/// (D14).
 pub fn secret_views(state: &GameState, player: PlayerId, viewer: PlayerId) -> Option<Vec<SecretView>> {
     let secrets = state.secrets.as_ref()?;
     let shown: Vec<SecretView> = secrets

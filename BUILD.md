@@ -6,7 +6,7 @@ Work order for implementing JackiOh from `SPEC.md` (the master game specificatio
 
 - Read SPEC.md end to end before writing code. Re-read the relevant section before each task.
 - Tasks are `M<milestone>-T<n>`. Each lists **Files** and **Acceptance**. A task is done when every acceptance item is a green automated test (or a lint rule), not when the code exists.
-- Milestones are gates. Do not start M(n+1) until the M(n) gate passes.
+- The milestones (§3) are all built; new work comes as issues (`docs/issues-and-patches.md`). A task id (`M4-T1`) cited in code names the milestone whose row in §3 links its full text.
 - Rulings: every SPEC §11 row (R1–R168 as of 2026-09-17; R380–R439 are patch v0.2.0's) is implemented exactly as written. Rows marked "decide" (R1, R4, R5, R14, R26, R39) live behind named constants in `crates/engine/src/config.rs` so a designer can flip them in one line; R2's cap stays a constant there, though patch v0.2.0 decided it (R389). Every ruling has a test named after it, e.g. `fn r8_death_fires_on_both_deaths_of_a_reborn_unit` (in TypeScript, `it("R8 …")`), listed in its note's `proven_in` (CLAUDE.md rule 3).
 - If SPEC.md is silent on something you hit, follow Hearthstone semantics, add a ruling note to `spec/rulings/` (the lowest R-number free in its issue's block, CLAUDE.md rule 3) in the same PR, and name the test after it.
 - M1–M3 acceptance items that name a card (Gravedigger, Hinder, Super-Virus, Twinspell, Mana Well, Jlockeed Shredder, Big D-fender, Moths to the Flame, Big Felinor, Hit Job, Right-house defender and others) are tested with a test-only fixture script under `crates/engine/tests/rules/fixtures/` that reproduces just that behavior; the real card test in M4 covers the same case again.
@@ -67,7 +67,7 @@ jackioh/
       tests/golden.rs, golden/ the hotseat fixture and the pre-Equip log, folded with the real cards (the 240 golden traces were retired in #2578)
       tests/export_config.rs   writes apps/web/src/wire/engineConfig.ts
     cards/                     jackioh-cards
-      catalog.json             every card and token of the nine shipped sets, spec §8 (schema in M4-T1, M9-T1)
+      catalog.json             every card and token of the ten shipped sets, spec §8 (schema in M4-T1, M9-T1)
       card-text.yaml           every card's words but its rules, edited by hand (#2498): flavour, voice lines, Chinese, emotes
       flavour.json             flavour lines and artist credits (R660), written from card-text.yaml
       patches/                 patches.json and one whole-catalog snapshot per card patch (M9-T2, R388); pending/ fragments (R646)
@@ -79,7 +79,7 @@ jackioh/
       src/scripts/classic/cNNN_slug.rs       Classic cards
       src/scripts/classic_plus/cNNN_slug.rs  Classic+ cards, tokens cNNN_k_slug.rs, AI cards t_ai_NN_slug.rs
       tests/cards.rs, cross/   the cross-card tests: catalog.rs (M4-T1 acceptance), query.rs, references.rs, radiant_standard.rs, …
-    ai/                        jackioh-ai: the practice opponent (§9.9); generation.json, the training lanes' record
+    ai/                        jackioh-ai: the practice opponent (§9.9); generation.json, the AI generation this tree holds (SURFACE §14.3)
     wasm/                      jackioh-wasm: the engine, cards, AI and validator as WebAssembly for apps/web
     server/                    jackioh-server: the HTTP API and the match actors, one binary
       Dockerfile               the image the Cloudflare container runs (wrangler.jsonc)
@@ -92,7 +92,7 @@ jackioh/
       src/db/                  the store over Postgres and the in-memory fake; the migration runner
       src/config.rs, env.rs    the server's constants and its environment
       tests/server.rs          the server suite (api, actor, store) on the fake store; sql/, db/, deploy/ need Docker
-    tools/                     jackioh-tools: the `jackioh` CLI (fuzz, replay, catalog, patches, gate, sweep, stats, golden, spec, arena, agent, promote)
+    tools/                     jackioh-tools: the `jackioh` CLI (fuzz, replay, catalog, patches, gate, sweep, stats, golden, spec, arena, agent; `crates/tools/README.md` lists every command)
   apps/
     web/                       React client
       src/game/Board.tsx Hand.tsx Zone.tsx Hero.tsx Backrow.tsx Prompt.tsx Log.tsx
@@ -109,7 +109,7 @@ jackioh/
     cypress/e2e/*.cy.ts        section 6.4
     fixtures/decks/*.json      scenario decks
     support/                   commands: seedGame, playCard, attack, answerPrompt, endTurn; tasks/ (the Node player, the replay fold)
-  training/                    the AI training lanes: prompts, loop.sh, history/
+  training/                    the retired training lanes' record (history/) and the gather and filing scripts (gather.md, improve.md, *.sh); training/README.md says what is left
 ```
 
 ## 2. Constants (`crates/engine/src/config.rs`)
@@ -210,63 +210,27 @@ A card's own printed numbers that nothing outside its script reads (C+ #7's 2 in
 
 Server constants (`crates/server/src/config.rs`, added in M7; the ones the client and e2e read are exported to `apps/web/src/wire/serverConfig.ts`) carry R79's values: `TURN_CLOCK_SECONDS` 75, `PROMPT_CLOCK_SECONDS` 30, `MULLIGAN_CLOCK_SECONDS` 45 (R268), `DISCONNECT_GRACE_SECONDS` 60, `MATCH_CEILING_MINUTES` 120 (R389), `ROOM_CODE_LENGTH` 6, and the ranked ladder's: `RATING_START` 1000, `RATING_DEVIATION_START` 350, `RATING_VOLATILITY_START` 0.06, `GLICKO_TAU` 0.5, `GLICKO_SCALE` 400/ln 10, `GLICKO_CONVERGENCE` 1e-6 and `GLICKO_MAX_ITERATIONS` 100 (R603); `RANK_TIER_PERCENTS` Rotten 12, Normal 60, Large 20, Golden 7, Mythic 1, `RANK_DIVISIONS_PER_TIER` 3, `RANK_PIPS_PER_DIVISION` 3 and `RANK_PLACEMENT_GAMES` 5 (R605); `RANK_WIN_PIPS` 1, `RANK_LOSS_PIPS` 1, `RANK_STREAK_LENGTH` 3, `RANK_STREAK_BONUS_PIPS` 1, `RANK_CONVERGENCE_GAP_PIPS` 3 and `RANK_CONVERGENCE_PIPS` 1 (R606); `JLORIOUS_SIZE` 100 (R608); `SEASON_RESET_STRENGTH` 0.5 and `SEASON_RESET_DEVIATION_BOOST` 150 (R609); since patch v0.2.0 `DECK_CODE_VERSION` 2 and `TRIO_CODE_VERSION` 2 with the per-set number offsets Core 0, Classic 1000, Classic+ 2000 (R255, R339); and since #579 the username's `USERNAME_MIN_LENGTH` 2, `USERNAME_MAX_LENGTH` 16, `USERNAME_MAX_MARKS` 3 and `USERNAME_CHANGE_COOLDOWN_SECONDS` 86400 (R1432, R1435).
 
-The AI's sweep constants (`AI_SWEEP` in `crates/ai/src/sweep.rs`, R186, R390): `seeds_per_card_at_risk` 24, `at_risk_boost` 4, pass 2's `ban_affordable_turns` 6 and `ban_harm_plays` 8 (pass 1's `min_affordable_turns` 3 and `min_harm_plays` 4), at-risk at half of a flag's condition, and `SHADOW_WATCH` in `shadow_ban.rs`. The training lanes' gate (`TRAINING_IMPROVE`, `TRAINING_UNBAN`: each lane's games, pairing and wins) sits in the engine's `config.rs` beside `AI_DIFFICULTY`. The client's (`apps/web`): `FX_SPEED_MIN` 0.25 and `FX_SPEED_MAX` 3 (R201, R435), and the last-30-seconds threshold of the turn-clock visual (R439).
+The AI's sweep constants (`AI_SWEEP` in `crates/ai/src/sweep.rs`, R186, R390): `seeds_per_card_at_risk` 24, `at_risk_boost` 4, pass 2's `ban_affordable_turns` 6 and `ban_harm_plays` 8 (pass 1's `min_affordable_turns` 3 and `min_harm_plays` 4), at-risk at half of a flag's condition, and `SHADOW_WATCH` in `shadow_ban.rs`. The training lanes and their gate constants were retired by #4702 (R4702000); `AI_DIFFICULTY` stays in the engine's `config.rs`. The client's (`apps/web`): `FX_SPEED_MIN` 0.25 and `FX_SPEED_MAX` 3 (R201, R435), and the last-30-seconds threshold of the turn-clock visual (R439).
 
 ## 3. Milestones
 
-> **History.** M1–M9 were built in TypeScript, before v0.3.0 (#306) ported every package to Rust. The paths the tasks below name (`packages/engine/src/*.ts`, `packages/cards/test/*.test.ts`, `apps/server/src/*`, `pnpm …` commands) are that layout's; `docs/v0.3.0/PORT-MAP.md` gives each one's Rust file, and §1, §4 and §5 are the current layout, tests and gates. The acceptance items and the per-card must-pass tables stand as written: the Rust tests port them one for one.
+> **History.** Every milestone is built. M1–M9 were built in TypeScript, before v0.3.0 (#306) ported every package to Rust, so the paths their tasks name (`packages/engine/src/*.ts`, `apps/server/src/*`, `pnpm …` commands) are that layout's; the map in git history (`git show 3c5c7a81:docs/v0.3.0/PORT-MAP.md`) gives each one's Rust file, and §1, §4 and §5 are the current layout, tests and gates. The tasks' full text (`M<n>-T<n>`, their files, acceptance items and per-card must-pass tables) is at the pinned commit each row links; the Rust tests port the acceptance items one for one.
 
-### M1 — Engine core (`packages/engine`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M2 — Combat (`packages/engine`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M3 — Effects, triggers, prompts, layers, view (`packages/engine`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M4 — Catalog and card scripts (`packages/cards`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M5 — Hotseat client and animations (`apps/web`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M6 — Server, accounts, collection, loadouts, match actor (`apps/server`, `packages/validator`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M7 — Clock, disconnects, results, matchmaking
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M8 — End-to-end (`e2e/`)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M9 — Patch v0.2.0: Classic, Classic+, the new keywords and mechanics (issue #40)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M10 — Patch v0.3.X: Meditative (issue #496)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M11 — Patch v0.3.X: Meditative+ (issue #1173)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M12 — Patch v0.4.X: Stinkyscape (issue #1836)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
-
-### M13 — Patch: Training Grounds (tracker #2193)
-
-> Archived out of the tree; last copy: https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md
+| Milestone | Pinned text | What it built |
+|---|---|---|
+| M1 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m1--engine-core-packagesengine) | Engine core: state, RNG, turns, mana, the reducer (`packages/engine`, now `crates/engine`) |
+| M2 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m2--combat-packagesengine) | Combat: lanes, attacks, damage and deaths (`packages/engine`) |
+| M3 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m3--effects-triggers-prompts-layers-view-packagesengine) | Effects, triggers, prompts, layers and the view (`packages/engine`) |
+| M4 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m4--catalog-and-card-scripts-packagescards) | The catalog and the card scripts (`packages/cards`, now `crates/cards`) |
+| M5 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m5--hotseat-client-and-animations-appsweb) | The hotseat client and its animations (`apps/web`) |
+| M6 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m6--server-accounts-collection-loadouts-match-actor-appsserver-packagesvalidator) | The server, accounts, collection, loadouts and the match actor (`apps/server`, `packages/validator`, now `crates/server`) |
+| M7 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m7--clock-disconnects-results-matchmaking) | The clock, disconnects, results and matchmaking |
+| M8 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m8--end-to-end-e2e) | End to end (`e2e/`) |
+| M9 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m9--patch-v020-classic-classic-the-new-keywords-and-mechanics-issue-40) | Patch v0.2.0: Classic, Classic+, the new keywords and mechanics (#40) |
+| M10 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m10--patch-v03x-meditative-issue-496) | The Meditative set (#496) |
+| M11 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m11--patch-v03x-meditative-issue-1173) | The Meditative+ set (#1173) |
+| M12 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m12--patch-v04x-stinkyscape-issue-1836) | The Stinkyscape set (#1836) |
+| M13 | [f0c3e35c](https://github.com/Jlore-Studios/JackiOh/blob/f0c3e35c967ca6263d3b456e209f3b446a6870d7/BUILD.md#m13--patch-training-grounds-tracker-2193) | The Training Grounds set (tracker #2193) |
 
 ## 4. Test strategy summary
 

@@ -3,7 +3,6 @@ import type { DeckSlots } from "./DeckSlots";
 
 /**
  * R1454: one Best-of-1 deck a ladder bot carries, and the portrait it plays it under (R642).
- * R1834005: and the slots it wears it with, drawn as a person's deck's (`bots::cosmetics`); absent
- * on a deck dealt since the bot last drew its loadout, which the pool's next refresh draws.
+ * R1834005: and its slots, absent on a deck dealt since the bot last drew its loadout.
  */
 export type BotDeck = { cards: Array<string>, portrait: string, slots?: DeckSlots, };

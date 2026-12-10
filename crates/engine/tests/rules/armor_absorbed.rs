@@ -1,8 +1,7 @@
-//! What Armor takes off a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and
-//! Pierce rows, §10.3, §10.8). R1360: the `damage` event carries the Armor's part of the hit, `absorbed`,
-//! left off the wire at 0 (D14). R1361: a hit the Armor takes whole is reported by `damageAbsorbed`, and
-//! R63's zero rule still holds for every rule that reads damage (the quest half is in `quests.rs`, the
-//! fatigue half, R1362, in the cards' `turn_stages.rs`).
+//! Armor's part of a hit, reported (docs/meditative-set.md M8, MN05; SPEC §4.4, §6.1's Armor and Pierce rows,
+//! §10.3, §10.8). R1360: `damage` carries it as `absorbed`, omitted at 0 (D14). R1361: `damageAbsorbed`
+//! reports a hit Armor takes whole; R63's zero rule holds for every damage reader (`quests.rs`; fatigue,
+//! R1362, in `turn_stages.rs`).
 
 use jackioh_engine::effects::{heal, plague};
 use jackioh_engine::testkit::*;
@@ -12,7 +11,7 @@ use crate::rules::fixtures::combat::{
     armored, indestructible, lifestealer, plain, poisonous, shielded, trampler,
 };
 use crate::rules::fixtures::damage_combat::{argus, gambit, playing};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, live, new_game, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
 
 fn game(seed: &str) -> GameState {
@@ -20,8 +19,7 @@ fn game(seed: &str) -> GameState {
 }
 
 fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     run(&mut sink)
 }
@@ -84,8 +82,8 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
     fn r1360_a_partial_hit_carries_what_the_armor_took_on_a_unit_and_on_a_hero_and_none_where_it_took_nothing()
      {
         let mut state = game("r1360-partial");
-        let source = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // Armor 7
+        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
 
         let (dealt, events) = hit_alone(
             &mut state,
@@ -102,8 +100,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // A hero's Armor takes its part the same way (§4.4 step 2, R124), and the hit wears 1 off it
-        // (R5183000).
+        // A hero's Armor alike (§4.4 step 2, R124); the hit wears 1 off it (R5183000).
         state.players.p2.hero.armor = 2;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P2), 5, None);
         assert_eq!(dealt, 3);
@@ -115,7 +112,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // D14: a hit no Armor touched carries no `absorbed` on the wire.
+        // D14: no Armor touched, no `absorbed`.
         let (_, events) = hit_alone(&mut state, None, Aim::Hero(P1), 4, None);
         assert_eq!(
             events,
@@ -128,16 +125,11 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
     #[test]
     fn r1360_a_hero_s_divisors_and_cap_are_not_armor_so_absorbed_is_the_armor_alone() {
         let mut state = playing("r1360-divisor");
-        put(&mut state, &argus.id, slot(P1, Row::Backrow, 1), json!({})); // halves each hit on p1
-        put(
-            &mut state,
-            &anti_oneshot().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        ); // caps it at 4 (5 until #2657)
+        put_at(&mut state, &argus.id, slot(P1, Row::Backrow, 1)); // halves each hit on p1
+        put_at(&mut state, &anti_oneshot().id, slot(P1, Row::Backrow, 2)); // caps it at 4 (5 until #2657)
         state.players.p1.hero.armor = 1;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P1), 12, None);
-        // 12 − 1 Armor = 11, halved and rounded up = 6, capped at 4: the Armor took 1 of it.
+        // 12 − 1 Armor = 11, halved up = 6, capped at 4: Armor took 1.
         assert_eq!(dealt, 4);
         assert_eq!(
             wire(&events_of_type(&json_events(&events), GameEventType::Damage)),
@@ -150,22 +142,22 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
     #[test]
     fn r1360_a_hit_that_pierces_has_no_armor_taken_off_it_so_absorbed_is_always_0() {
         let mut state = game("r1360-pierce");
-        let piercer = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let piercer = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         grant(&mut state, &piercer.id, Keyword::Pierce);
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // Armor 7
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
 
-        // A unit's Pierce, read through the layers (R346): the 5 lands whole.
+        // A unit's Pierce (R346): the 5 lands whole.
         let (dealt, events) = hit_alone(&mut state, Some(&piercer.id), Aim::Unit(&wall.id), 5, None);
         assert_eq!(dealt, 5);
         assert_eq!(
             events,
             vec![
-                // R2783001: and it says Pierce took it past the Armor.
+                // R2783001: via Pierce.
                 json!({ "type": "damage", "sourceId": piercer.id, "targetId": wall.id, "amount": 5, "combat": false, "via": "Pierce" })
             ]
         );
 
-        // An effect's stated Pierce on a hero with Armor 3: likewise.
+        // An effect's Pierce on a hero with Armor 3: likewise.
         state.players.p2.hero.armor = 3;
         let (dealt, events) = hit_alone(
             &mut state,
@@ -182,7 +174,7 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
             ]
         );
 
-        // And a piercing hit the Armor would have taken whole is no `damageAbsorbed`: it lands.
+        // Pierce lands a hit Armor would take whole: no `damageAbsorbed`.
         let (dealt, events) = hit_alone(
             &mut state,
             None,
@@ -198,12 +190,12 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
     #[test]
     fn r1360_a_redirected_hit_carries_the_armor_of_the_hero_it_lands_on_and_nothing_of_the_one_it_left() {
         let mut state = playing("r1360-redirect");
-        put(&mut state, &gambit.id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &gambit.id, slot(P2, Row::Backrow, 1));
         state.players.p2.hero.armor = 3;
         state.players.p2.hero.health = 5;
         state.players.p1.hero.armor = 1;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P2), 12, None);
-        // 12 − 3 = 9 would bring p2 to 0: Final Gambit sends it to p1 as a new instance (E9), via Armor 1.
+        // 12 − 3 = 9 would bring p2 to 0: Final Gambit sends it to p1 (E9), via Armor 1.
         assert_eq!(dealt, 11);
         let typed = json_events(&events);
         assert_eq!(
@@ -215,9 +207,9 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
         assert!(events_of_type(&typed, GameEventType::DamageAbsorbed).is_empty());
         assert_eq!(state.players.p2.hero.health, 5);
 
-        // R1361: when the hero it lands on has the Armor to take it whole, that hero reports it.
+        // R1361: the hero it lands on reports a whole stop.
         let mut state = playing("r1361-redirect");
-        put(&mut state, &gambit.id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &gambit.id, slot(P2, Row::Backrow, 1));
         state.players.p2.hero.health = 5;
         state.players.p1.hero.armor = 20;
         let (dealt, events) = hit_alone(&mut state, None, Aim::Hero(P2), 12, None);
@@ -237,21 +229,21 @@ mod r1360_the_damage_event_carries_the_armor_s_part {
     #[test]
     fn r1360_a_trample_excess_is_its_own_instance_through_its_own_hero_s_armor() {
         let mut state = game("r1360-trample");
-        let source = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
+        let source = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
         grant(&mut state, &target.id, Keyword::Armor { n: 1 });
         state.players.p2.hero.armor = 2;
         let attacking = Some(json!({ "attacking": true }));
         let (dealt, events) = hit_alone(&mut state, Some(&source.id), Aim::Unit(&target.id), 10, attacking);
-        // 10 − 1 = 9 onto 3 health: 3 dealt and 6 trample on, of which p2's Armor takes 2 (R63).
+        // 10 − 1 = 9 onto 3 health: 3 dealt, 6 trample on, p2's Armor taking 2 (R63).
         assert_eq!(dealt, 3);
         assert_eq!(
             events,
             vec![
                 json!({ "type": "damage", "sourceId": source.id, "targetId": target.id, "amount": 3, "combat": false, "absorbed": 1 }),
-                // R2783001: the excess says it is Trample's.
+                // R2783001: the excess is Trample's.
                 json!({ "type": "damage", "sourceId": source.id, "targetId": "hero-p2", "amount": 4, "combat": false, "absorbed": 2, "via": "Trample" }),
-                // R5183000: the excess met p2's Armor, which wears.
+                // R5183000: p2's Armor wears.
                 json!({ "type": "armorWorn", "player": "p2", "armor": 1 }),
             ]
         );
@@ -269,10 +261,10 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     fn r1361_r63_the_report_replaces_no_step_lifesteal_poisonous_trample_and_kill_credit_never_run() {
         let mut state = game("r1361-whole");
         state.players.p1.hero.health = 20;
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // 7/7, Armor 7
-        let leech = put(&mut state, &lifestealer.id, slot(P1, Row::Units, 1), json!({}));
-        let viper = put(&mut state, &poisonous.id, slot(P1, Row::Units, 2), json!({}));
-        let tramp = put(&mut state, &trampler.id, slot(P1, Row::Units, 3), json!({}));
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // 7/7, Armor 7
+        let leech = put_at(&mut state, &lifestealer.id, slot(P1, Row::Units, 1));
+        let viper = put_at(&mut state, &poisonous.id, slot(P1, Row::Units, 2));
+        let tramp = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 3));
         for (source, amount) in [(&leech, 7), (&viper, 1), (&tramp, 6)] {
             let (dealt, events) = hit_alone(
                 &mut state,
@@ -291,7 +283,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
                 source.def_id
             );
         }
-        // None of steps 5 to 9 ran, and no kill credit was given (R42).
+        // Steps 5 to 9 never ran; no kill credit (R42).
         let now = live(&state, &wall.id);
         assert_eq!(now.damage, 0);
         assert_eq!(now.marked_destroyed, None);
@@ -299,7 +291,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
         assert_eq!(state.players.p1.hero.health, 20);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
 
-        // A hero's Armor that takes a hit whole reports it the same way, and its Lifesteal heals nothing.
+        // A hero's whole stop reports alike; Lifesteal heals nothing.
         state.players.p2.hero.armor = 5;
         let (dealt, events) = hit_alone(&mut state, Some(&leech.id), Aim::Hero(P2), 3, None);
         assert_eq!(dealt, 0);
@@ -307,7 +299,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
             events,
             vec![
                 json!({ "type": "damageAbsorbed", "sourceId": leech.id, "targetId": "hero-p2", "absorbed": 3, "combat": false }),
-                // R5183000: a hit the Armor takes whole wears it too.
+                // R5183000: a whole stop wears it too.
                 json!({ "type": "armorWorn", "player": "p2", "armor": 4 }),
             ]
         );
@@ -318,9 +310,9 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     #[test]
     fn r1361_an_indestructible_unit_s_armor_reports_what_it_takes_whole_and_divine_shield_is_no_armor() {
         let mut state = game("r1361-steps");
-        let idol = put(&mut state, &indestructible.id, slot(P2, Row::Units, 1), json!({}));
+        let idol = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 1));
         grant(&mut state, &idol.id, Keyword::Armor { n: 2 });
-        // §4.4 orders the zero rule after step 3 and before step 4, so the Armor's whole stop reports...
+        // §4.4's zero rule sits between steps 3 and 4: a whole stop reports...
         let (dealt, events) = hit_alone(&mut state, None, Aim::Unit(&idol.id), 2, None);
         assert_eq!(dealt, 0);
         assert_eq!(
@@ -329,26 +321,26 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
                 json!({ "type": "damageAbsorbed", "sourceId": null, "targetId": idol.id, "absorbed": 2, "combat": false })
             ]
         );
-        // ...while a hit the Armor only shrank meets Indestructible at step 4, which stops it unreported.
+        // ...while a shrunk hit meets Indestructible at step 4, unreported.
         let (dealt, events) = hit_alone(&mut state, None, Aim::Unit(&idol.id), 5, None);
         assert_eq!(dealt, 0);
         assert!(events.is_empty());
 
-        // Step 1 comes first: a Divine Shield takes the hit, whatever Armor stands behind it.
-        let saint = put(&mut state, &shielded.id, slot(P2, Row::Units, 2), json!({}));
+        // Step 1 first: a Divine Shield takes it, whatever the Armor.
+        let saint = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 2));
         grant(&mut state, &saint.id, Keyword::Armor { n: 5 });
         let (_, events) = hit_alone(&mut state, None, Aim::Unit(&saint.id), 3, None);
         assert_eq!(
             events,
             vec![json!({ "type": "divineShieldLost", "instanceId": saint.id })]
         );
-        // A hit of 0 is no instance at all (R63): nothing to absorb and nothing reported.
+        // A hit of 0 is no instance (R63): nothing to report.
         let (_, events) = hit_alone(&mut state, None, Aim::Unit(&saint.id), 0, None);
         assert!(events.is_empty());
     }
 
-    /// A Unit gaining a Plague Counter whenever it is hit (Fed Fauci's shape, §4.4 step 6) and a Trap
-    /// that heals its hero 5 when that Unit is hit, each listening for the report as well as the hit.
+    /// Listeners: a Unit gaining a Plague Counter when hit (Fed Fauci, §4.4 step 6), a Trap healing its hero
+    /// 5 when hit.
     fn register_listeners() -> (CardDef, CardDef) {
         let unit: CardDef = json_as(json!({
             "id": "ab-listener",
@@ -439,13 +431,13 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     fn r1361_r63_no_on_damage_trigger_and_no_trap_answers_the_report_though_both_answer_a_hit() {
         let mut state = game("r1361-unanswered");
         let (unit, trap) = register_listeners();
-        let listener = put(&mut state, &unit.id, slot(P2, Row::Units, 1), json!({}));
+        let listener = put_at(&mut state, &unit.id, slot(P2, Row::Units, 1));
         grant(&mut state, &listener.id, Keyword::Armor { n: 7 });
-        let set = put(&mut state, &trap.id, slot(P2, Row::Backrow, 1), json!({}));
+        let set = put_at(&mut state, &trap.id, slot(P2, Row::Backrow, 1));
         state.players.p2.hero.health = 20;
 
         with_sink(&mut state, |sink| {
-            // The Armor takes the 4 whole: reported, and answered by nothing (R63, `dispatch_event`).
+            // Armor takes the 4 whole: reported, unanswered (R63, `dispatch_event`).
             assert_eq!(hit(sink, None, Aim::Unit(&listener.id), 4, None), 0);
             settle(sink, Default::default());
             assert_eq!(
@@ -462,7 +454,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
             );
             assert!(events_of_type(sink.events, GameEventType::TrapFired).is_empty());
 
-            // The control: a hit that lands wakes both (§4.4 step 6, §10.3).
+            // Control: a hit that lands wakes both (§4.4 step 6, §10.3).
             assert_eq!(hit(sink, None, Aim::Unit(&listener.id), 9, None), 2);
             settle(sink, Default::default());
             assert_eq!(live(sink.state, &listener.id).counters.plague, Some(1));
@@ -475,8 +467,8 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     fn r1361_an_attack_into_armor_that_takes_it_whole_is_reported_as_combat_and_the_defender_still_strikes_back()
      {
         let mut state = playing("r1361-combat");
-        let attacker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // 7/7, Armor 7
+        let attacker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // 7/7, Armor 7
         let action = json_as::<ActionInput>(
             json!({ "type": "attack", "attackerId": attacker.id, "targetId": wall.id, "playerId": "p1" }),
         )
@@ -504,9 +496,9 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     #[test]
     fn r1361_r97_the_report_names_and_hides_what_damage_does_in_each_seat_s_view() {
         let mut state = game("r1361-view");
-        // A card in p1's hand dealt the hits: p1 reads it, p2 may not (R97).
+        // The hits' source is in p1's hand: p1 reads it, p2 not (R97).
         let source = in_hand(&mut state, &plain.id, P1, 1).remove(0);
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({}));
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
         state.applied.push(AppliedAction {
             nonce: "r1361-view".into(),
             events: vec![
@@ -524,6 +516,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
                     combat: false,
                     absorbed: 7,
                     via: None,
+                    crit: None,
                 },
             ],
         });
@@ -550,7 +543,7 @@ mod r1361_a_hit_armor_takes_whole_is_reported_and_answered_by_nothing {
     }
 }
 
-/// What the reports cost the state: nothing a rule reads, and no number in R68's order (D14, R768).
+/// The reports change nothing a rule reads and take no R68 number (D14, R768).
 mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
     use super::*;
 
@@ -563,6 +556,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
             combat: true,
             absorbed: 4,
             via: None,
+            crit: None,
         };
         assert_eq!(
             hit.as_rules_read(),
@@ -573,9 +567,10 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 combat: true,
                 absorbed: 0,
                 via: None,
+                crit: None,
             }
         );
-        // R63: a hit Armor took whole is, to the rules, a hit of 0, which nothing answers.
+        // R63: a whole stop is a hit of 0 to the rules: nothing answers it.
         let report = GameEvent::DamageAbsorbed {
             source_id: None,
             target_id: "hero-p1".into(),
@@ -592,6 +587,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 combat: false,
                 absorbed: 0,
                 via: None,
+                crit: None,
             }
         );
         let other = GameEvent::DrawOffered { player: P1 };
@@ -601,20 +597,20 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
     #[test]
     fn r1361_r1362_a_report_takes_no_number_in_r68_s_order_and_an_absorbed_fatigue_draw_keeps_r240_s_one() {
         let mut state = game("r1361-seq");
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // Armor 7
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // Armor 7
         let seq = state.next_seq;
         with_sink(&mut state, |sink| {
             assert_eq!(hit(sink, None, Aim::Unit(&wall.id), 3, None), 0);
             settle(sink, Default::default());
             assert_eq!(sink.state.next_seq, seq);
             assert!(sink.state.dispatch.is_empty());
-            // A hit that lands takes its number, as every event the loop dispatches does.
+            // A landing hit takes a number, as every dispatched event.
             assert_eq!(hit(sink, None, Aim::Unit(&wall.id), 9, None), 2);
             settle(sink, Default::default());
             assert_eq!(sink.state.next_seq, seq + 1);
         });
 
-        // R1362: an absorbed fatigue draw's `fatigue` and its report take two numbers, as R240's pair would.
+        // R1362: an absorbed fatigue draw's `fatigue` and report take two numbers, as R240's pair.
         let mut state = game("r1362-seq");
         state.players.p1.library = Vec::new();
         state.players.p1.hero.armor = 3;
@@ -627,7 +623,7 @@ mod r1360_r1361_r1362_the_reports_leave_the_state_as_it_was {
                 vec![
                     json!({ "type": "fatigue", "player": "p1", "count": 1, "amount": 1 }),
                     json!({ "type": "damageAbsorbed", "sourceId": null, "targetId": "hero-p1", "absorbed": 1, "combat": false }),
-                    // R5183000: the Armor wears, a report that takes no number.
+                    // R5183000: the Armor wears; the report takes no number.
                     json!({ "type": "armorWorn", "player": "p1", "armor": 2 }),
                 ]
             );

@@ -1,21 +1,14 @@
-//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004): (1) Spell,
-//! Other-Origins, Token (printed Epic).
-//!   Base:    "Deal {damage} damage and Freeze it." — 3.
-//!   Radiant: "Deal {damage} damage and Freeze it. Deal {damage} damage to the Units adjacent to it."
-//!            — 5.
-//!
-//! Engine: a declared target, any Unit or hero on either side (§8 Conventions, R81); one hit of the
-//! declared damage (§4.4: Armor, Divine Shield and Spell Damage all apply), then `freeze` on the
-//! target — a hero passed by, since heroes are never Frozen (§6.1), and a Unit the hit destroyed
-//! passed by with it. The Radiant face also hits each Unit beside the target in its row on its side
-//! (Cleave's adjacency, §3.1; none beside a hero) with its own instance of the declared damage,
-//! all before one state check (R59); the neighbours are never Frozen (R1867004).
+//! S #11.1 Frostbolt (SPEC §8.10 row S 11.1; §3.1, §4.4, R81, R1867004).
+//! One hit on the target (§4.4: Armor, Divine Shield and Spell Damage apply), then `freeze`, which
+//! passes by a hero (never Frozen, §6.1) and a Unit the hit destroyed. The Radiant face also hits each
+//! Unit beside the target in its row on its side (§3.1; none beside a hero), all before one state check
+//! (R59); the neighbours are never Frozen (R1867004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-011-1";
 
-/// §8 Conventions: any Unit or hero, either side.
+/// §8 Conventions.
 fn targets() -> Vec<TargetDecl> {
     vec![json_as(json!({
         "kind": "target",
@@ -25,7 +18,7 @@ fn targets() -> Vec<TargetDecl> {
     }))]
 }
 
-/// The Units beside the chosen target, in its row on its side (§3.1); none beside a hero.
+/// None beside a hero (§3.1).
 fn neighbours(ctx: &mut EffectContext<'_>) -> Vec<String> {
     adjacent_to(ctx, &json_as(json!({ "of": "chosen" })), &BoardScope::default())
         .into_iter()
@@ -66,19 +59,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #11.1 Frostbolt — SPEC §8.10 row S 11.1, BUILD M12 row S 11.1 (R1867004).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FROSTBOLT: &str = "stinkyscape-011-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(card).frozen.is_some()
@@ -143,6 +128,37 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r59_a_target_the_hit_kills_still_has_its_neighbours_hit() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [MENACE, VANILLA, MENACE] },
+            }));
+            let left = s.unit_at(P2, 1);
+            let target = s.unit_at(P2, 2);
+            let right = s.unit_at(P2, 3);
+
+            s.play(FROSTBOLT, json!({ "targets": pick::instance(&target) }));
+
+            s.expect_in_zone(&target, "graveyard");
+            s.expect_stats(&left, json!({ "health": 4 }));
+            s.expect_stats(&right, json!({ "health": 4 }));
+        }
+
+        #[test]
+        fn aimed_at_a_hero_it_has_no_neighbours() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [MENACE] },
+            }));
+            let menace = s.unit_at(P2, 1);
+
+            s.play(FROSTBOLT, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
+
+            s.expect_health(P2, HERO_HEALTH - 5);
+            s.expect_stats(&menace, json!({ "health": 9 }));
+        }
 
         #[test]
         fn r1867004_deals_5_to_the_target_and_to_each_unit_beside_it_the_neighbours_not_frozen() {

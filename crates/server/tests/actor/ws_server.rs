@@ -1,16 +1,10 @@
-//! `/ws/match` over a real listener and a real WebSocket client: what one client can cost the
-//! process before its token is even checked (§9.8), and how a client hands over its token.
-//!
-//! A frame over `MAX_FRAME_BYTES` is refused with 1009, so it is never buffered whole (the library's
-//! default ceiling is far larger).
-//!
-//! The whole app is served (`app::router`, which mounts `/ws/match`) and the registry is the real
-//! one, so the actor's first `view` frame names the seat (`viewer: "p1"`). The client is a small
-//! hand-rolled RFC 6455 client over a `TcpStream`.
+//! `/ws/match` over a real listener and a hand-rolled RFC 6455 client: what one client can cost before its
+//! token is checked (§9.8), and how it hands over its token. A frame over `MAX_FRAME_BYTES` is refused with
+//! 1009, never buffered whole. The real router and registry serve it, so the first `view` names the seat.
 //! Surface contract: docs/v0.3.0/SURFACE.md §2, §11.2, §11.3.
 //!
-//! `the_graceful_shutdown` serves through `app::serve_until` instead: SIGTERM (and Ctrl-C) drains
-//! instead of cutting (#861).
+//! `the_graceful_shutdown` serves through `app::serve_until`: SIGTERM (and Ctrl-C) drains instead of
+//! cutting (#861).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -31,19 +25,18 @@ use crate::support::engine::playable;
 use crate::support::socket::read_frame_now;
 use crate::support::store::{fake, from, record_calls};
 
-/// How long a read waits before the test calls the socket silent. Real time: the listener does
-/// real I/O, so tokio's clock is not paused in this file.
+/// How long a read waits before the test calls the socket silent. Real time: the listener does real
+/// I/O, so tokio's clock is not paused.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// The per-address count may be process-wide, so the tests of this file run one at a time: each opens
-/// up to the cap from 127.0.0.1.
+/// The per-address count may be process-wide, so this file's tests run one at a time: each opens up
+/// to the cap from 127.0.0.1.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn deck_size() -> usize {
     usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size")
 }
 
-/// A token is opaque; it is percent-encoded into the query so any token survives the URL.
 pub(super) fn encode_query(raw: &str) -> String {
     raw.bytes()
         .map(|byte| match byte {
@@ -60,12 +53,10 @@ struct Listening {
 
 impl Drop for Listening {
     fn drop(&mut self) {
-        // Every client terminated, the sockets closed and the listener released.
         self.server.abort();
     }
 }
 
-/// Seeds live matches with active players and returns app with profile tokens.
 pub(super) async fn seed_matches(matches: usize) -> (Arc<App>, Vec<String>) {
     let app = test_app().await;
     let pool = playable();
@@ -84,11 +75,8 @@ pub(super) async fn seed_matches(matches: usize) -> (Arc<App>, Vec<String>) {
                 "status": "active",
                 "inMatchId": match_id,
             }));
-            let deck: Vec<String> = if seat == "p1" {
-                pool[..size].to_vec()
-            } else {
-                pool[size..size * 2].to_vec()
-            };
+            let deck: Vec<String> =
+                if seat == "p1" { pool[..size].to_vec() } else { pool[size..size * 2].to_vec() };
             seats.push(json!({ "profileId": profile_id, "player": seat, "deck": deck }));
         }
         app.matches
@@ -108,7 +96,6 @@ pub(super) async fn seed_matches(matches: usize) -> (Arc<App>, Vec<String>) {
     (app, tokens)
 }
 
-/// `app` served on a real listener.
 async fn listen_on(app: &Arc<App>) -> Listening {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let port = listener.local_addr().expect("a bound address").port();
@@ -119,7 +106,6 @@ async fn listen_on(app: &Arc<App>) -> Listening {
     Listening { port, server }
 }
 
-/// `seed_matches` served on a real listener. Returns the listener and each profile's token.
 async fn listen_with(matches: usize) -> (Listening, Vec<String>) {
     let (app, tokens) = seed_matches(matches).await;
     (listen_on(&app).await, tokens)
@@ -131,7 +117,6 @@ async fn listen() -> (Listening, String) {
     (listening, token)
 }
 
-/// What a handshake came to: an upgraded socket, or the HTTP status that refused it.
 enum Opened {
     Open(Client),
     Refused(u16),
@@ -155,14 +140,11 @@ impl Opened {
 
 struct Client {
     stream: TcpStream,
-    /// The `Sec-WebSocket-Protocol` the server echoed, if any.
     protocol: Option<String>,
 }
 
 async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
-    let mut stream = TcpStream::connect(("127.0.0.1", port))
-        .await
-        .expect("the listener accepts");
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
     let mut request = format!(
         "GET {WS_PATH}?{query} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
@@ -171,10 +153,7 @@ async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
         request.push_str(&format!("Sec-WebSocket-Protocol: {}\r\n", protocols.join(", ")));
     }
     request.push_str("\r\n");
-    stream
-        .write_all(request.as_bytes())
-        .await
-        .expect("the handshake is written");
+    stream.write_all(request.as_bytes()).await.expect("the handshake is written");
 
     let mut head = Vec::new();
     let mut byte = [0u8; 1];
@@ -189,19 +168,13 @@ async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
         head.push(byte[0]);
     }
     let text = String::from_utf8_lossy(&head).to_string();
-    let status: u16 = text
-        .split_whitespace()
-        .nth(1)
-        .and_then(|code| code.parse().ok())
-        .unwrap_or(0);
+    let status: u16 = text.split_whitespace().nth(1).and_then(|code| code.parse().ok()).unwrap_or(0);
     if status != 101 {
         return Opened::Refused(status);
     }
     let protocol = text.lines().find_map(|line| {
         let (name, value) = line.split_once(':')?;
-        name.trim()
-            .eq_ignore_ascii_case("sec-websocket-protocol")
-            .then(|| value.trim().to_string())
+        name.trim().eq_ignore_ascii_case("sec-websocket-protocol").then(|| value.trim().to_string())
     });
     Opened::Open(Client { stream, protocol })
 }
@@ -210,14 +183,14 @@ fn query(match_id: &str) -> String {
     format!("matchId={}", encode_query(match_id))
 }
 
-/// R1379000: a client's upgrade: the match in the query, the token offered beside the name.
+/// R1379000: a client's upgrade, the token offered beside the name.
 async fn open_as(port: u16, match_id: &str, token: &str) -> Opened {
     open(port, &query(match_id), &[WS_SUBPROTOCOL, &bearer_protocol(token)]).await
 }
 
 impl Client {
-    /// One masked frame. A frame the server refuses may meet a socket it has already closed, so a
-    /// failed write is not the test's failure; what the server answered is.
+    /// One masked frame. A frame the server refuses may meet a socket it already closed, so a failed
+    /// write is not the test's failure; the server's answer is.
     async fn send_frame(&mut self, opcode: u8, payload: &[u8]) {
         let mask = [0x12u8, 0x34, 0x56, 0x78];
         let mut frame = vec![0x80 | opcode];
@@ -241,7 +214,6 @@ impl Client {
         self.send_frame(0x1, text.as_bytes()).await;
     }
 
-    /// The client's close: a close frame with 1000, then the server's answer or the end.
     async fn close(&mut self) -> u16 {
         self.send_frame(0x8, &1000u16.to_be_bytes()).await;
         self.close_code().await
@@ -255,8 +227,7 @@ impl Client {
         }
     }
 
-    /// Reads to the server's close frame and answers its code; 1006 when the stream just ends, as
-    /// `ws` reported an abnormal closure.
+    /// Reads to the server's close frame and answers its code; 1006 when the stream just ends.
     async fn close_code(&mut self) -> u16 {
         loop {
             match self.read_frame(READ_TIMEOUT).await {
@@ -284,36 +255,28 @@ impl Client {
         }
     }
 
-    /// The first `view` frame: the actor pushes one when the registry attaches the socket (§9.5).
     async fn first_view(&mut self) -> Value {
         loop {
-            let message = self
-                .next_message(READ_TIMEOUT)
-                .await
-                .expect("a view frame after the attach");
+            let message = self.next_message(READ_TIMEOUT).await.expect("a view frame after the attach");
             if message["type"] == "view" {
                 return message["view"].clone();
             }
         }
     }
 
-    /// The next message of `kind`, the others skipped: a hello's reply is several frames (the
-    /// loadouts, the view, the clock, the portraits, the cards' picks), and only one is its view.
+    /// The next message of `kind`, the others skipped: a hello's reply is several frames.
     async fn next_of_type(&mut self, kind: &str) -> Value {
         loop {
-            let message = self
-                .next_message(READ_TIMEOUT)
-                .await
-                .unwrap_or_else(|| panic!("no `{kind}` frame arrived"));
+            let message =
+                self.next_message(READ_TIMEOUT).await.unwrap_or_else(|| panic!("no `{kind}` frame arrived"));
             if message["type"] == kind {
                 return message;
             }
         }
     }
 
-    /// Every message that arrives until the socket has been silent for `quiet`, so the whole of a
-    /// reply is read and none of it is mistaken for the next one's. The socket closing meanwhile is
-    /// the test's failure.
+    /// Every message until the socket has been silent for `quiet`, so a whole reply is read and none
+    /// is mistaken for the next one's. The socket closing meanwhile is the test's failure.
     async fn messages_until_silent(&mut self, quiet: Duration) -> Vec<Value> {
         let mut seen = Vec::new();
         loop {
@@ -326,8 +289,8 @@ impl Client {
         }
     }
 
-    /// Whether the socket is still open after `wait`: every frame that arrives meanwhile is read (the
-    /// `malformed` answer among them), and none of them may be a close or the end of the stream.
+    /// Whether the socket is still open after `wait`: every frame meanwhile is read (the `malformed`
+    /// answer among them) and none may be a close or the end of the stream.
     async fn still_open_after(&mut self, wait: Duration) -> bool {
         let deadline = tokio::time::Instant::now() + wait;
         loop {
@@ -346,14 +309,12 @@ impl Client {
 
 enum Read {
     Frame(u8, Vec<u8>),
-    /// Nothing arrived in the time given.
     Silent,
-    /// The stream ended (or failed) without a close frame.
     Ended,
 }
 
-/// A slot is freed when the server has seen its socket close,
-/// which may land a moment after the client saw it.
+/// A slot is freed when the server has seen its socket close, which may land a moment after the
+/// client saw it.
 async fn open_when_free(port: u16, query: &str, protocols: &[&str]) -> Client {
     for _ in 0..50 {
         match open(port, query, protocols).await {
@@ -366,7 +327,6 @@ async fn open_when_free(port: u16, query: &str, protocols: &[&str]) -> Client {
 }
 
 mod a_frame_is_capped_before_it_is_buffered {
-    //! §9.8: a frame is capped before it is buffered.
     use super::*;
 
     #[tokio::test]
@@ -374,7 +334,6 @@ mod a_frame_is_capped_before_it_is_buffered {
         let _serial = SERIAL.lock().await;
         let (listening, token) = listen().await;
         let mut client = open_as(listening.port, "match-1", &token).await.open();
-        // The registry attached the socket: its seat's first view arrives.
         assert_eq!(client.first_view().await["viewer"], "p1");
 
         let frame = "x".repeat(65 * 1024);
@@ -396,15 +355,14 @@ mod a_frame_is_capped_before_it_is_buffered {
 }
 
 mod sockets_per_client_address {
-    //! §9.8: sockets per client address.
     use super::*;
 
     #[tokio::test]
     async fn refuses_the_upgrade_past_the_cap_with_429_and_frees_the_slot_when_a_socket_closes() {
         let _serial = SERIAL.lock().await;
         let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
-        // Every socket is its own account's, so the registry replaces none of them: `cap` live
-        // sockets from one address, two seats a match.
+        // Every socket is its own account's, so the registry replaces none: `cap` live sockets from
+        // one address, two seats a match.
         let (listening, tokens) = listen_with(cap.div_ceil(2)).await;
         let mut held = Vec::new();
         for (k, token) in tokens.iter().enumerate().take(cap) {
@@ -433,8 +391,7 @@ mod sockets_per_client_address {
         let _serial = SERIAL.lock().await;
         let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
         let (listening, _token) = listen().await;
-        // More refused sockets than the cap, one after another: each holds its slot only until it
-        // closes, so none of them meets a 429.
+        // More refused sockets than the cap in turn: each holds its slot only until it closes.
         for _ in 0..=cap {
             let mut refused = open_when_free(
                 listening.port,
@@ -448,17 +405,13 @@ mod sockets_per_client_address {
 }
 
 mod r1379000_the_credential_on_the_handshake {
-    //! R1379000, SURFACE §11.3: token offered via `jackioh.bearer.` subprotocol.
-    //! Missing or refused credential yields R148 4401; renewed token opens (R1115000).
     use super::*;
 
-    /// The refusal a socket with no usable credential gets: the one `forbidden` frame, "sign in
-    /// first", with the token nowhere in it, then 4401.
+    /// The refusal a socket with no usable credential gets: one `forbidden` frame, "sign in first",
+    /// the token nowhere in it, then 4401.
+    // R1379000, R148, R1115000: sign-in refusals and the renewed token.
     async fn assert_refused_for_its_sign_in(client: &mut Client, token: &str) {
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refusal["code"], "forbidden");
         assert_eq!(refusal["message"], "sign in first");
@@ -470,7 +423,7 @@ mod r1379000_the_credential_on_the_handshake {
 
     #[test]
     fn r1379000_a_credential_is_the_tokens_utf_8_in_base64url_without_padding() {
-        // The web's `socketProtocols` pins the same vectors (`apps/web/src/net/socketProtocols.test.ts`).
+        // SURFACE §11.3: the web pins the same vectors (`socketProtocols.test.ts`).
         assert_eq!(bearer_protocol("tök?>"), "jackioh.bearer.dMO2az8-");
         assert_eq!(bearer_protocol("tök?"), "jackioh.bearer.dMO2az8");
     }
@@ -481,7 +434,6 @@ mod r1379000_the_credential_on_the_handshake {
         let (listening, token) = listen().await;
         let mut client = open_as(listening.port, "match-1", &token).await.open();
         assert_eq!(client.protocol.as_deref(), Some(WS_SUBPROTOCOL));
-        // profile-1 holds seat p1 of match-1.
         assert_eq!(client.first_view().await["viewer"], "p1");
     }
 
@@ -496,7 +448,6 @@ mod r1379000_the_credential_on_the_handshake {
             &[WS_SUBPROTOCOL, "jackioh.bearer.!!!"],
             &[WS_SUBPROTOCOL, "jackioh.bearer."],
             &[WS_SUBPROTOCOL, &expired],
-            // A raw token beside the name is no credential.
             &[WS_SUBPROTOCOL, &token],
         ];
         for offered in offers {
@@ -512,9 +463,7 @@ mod r1379000_the_credential_on_the_handshake {
         let _serial = SERIAL.lock().await;
         let (listening, token) = listen().await;
         let address = format!("{}&token={}", query("match-1"), encode_query(&token));
-        let mut client = open(listening.port, &address, &[WS_SUBPROTOCOL, "jackioh.bearer.!!!"])
-            .await
-            .open();
+        let mut client = open(listening.port, &address, &[WS_SUBPROTOCOL, "jackioh.bearer.!!!"]).await.open();
         assert_refused_for_its_sign_in(&mut client, &token).await;
     }
 
@@ -540,19 +489,18 @@ mod r1379000_the_credential_on_the_handshake {
         assert_eq!(client.first_view().await["viewer"], "p1");
     }
 
-    /// #3490's expired session (#3516): a token that verified once and no longer does cannot open
-    /// the seat again, though its first socket is still attached to it.
+    /// #3490's expired session (#3516): a token that no longer verifies cannot open the seat again,
+    /// though its first socket is still attached.
     #[tokio::test]
     async fn an_ended_session_cannot_reopen_the_seat_it_held() {
         let _serial = SERIAL.lock().await;
         let (app, tokens) = seed_matches(1).await;
         let listening = listen_on(&app).await;
-        // profile-1's token, for seat p1 of match-1.
         let token = &tokens[0];
         let mut first = open_as(listening.port, "match-1", token).await.open();
         assert_eq!(first.first_view().await["viewer"], "p1");
 
-        // The provider ended the session (R194): the token stops verifying, as R3214000's does.
+        // The provider ended the session (R194), as R3214000's does.
         fake_auth(&app).revoke_token(token);
         let mut again = open_as(listening.port, "match-1", token).await.open();
         assert_refused_for_its_sign_in(&mut again, token).await;
@@ -560,15 +508,14 @@ mod r1379000_the_credential_on_the_handshake {
 }
 
 mod a_finished_matchs_seats_may_reopen_its_socket {
-    //! §9.5: rematch window allows finished match seats to return; outsiders refused (§9.1).
-    //! Open for `REMATCH_OFFER_TTL_MS` until retention purge (R1285000).
+    //! §9.5: the rematch window lets finished match seats return; outsiders are refused (§9.1), until
+    //! the retention purge (`REMATCH_OFFER_TTL_MS`, R1285000).
     use super::*;
 
     use jackioh_server::app::now_ms;
     use jackioh_server::config::REMATCH_OFFER_TTL_MS;
     use jackioh_server::db::store::{MatchActionRow, MatchRow};
 
-    /// The finished match's clocks, as `tests/api/rematch.rs` seeds them.
     fn clocks(now: i64) -> Value {
         json!({
             "turnDeadline": null,
@@ -578,9 +525,8 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         })
     }
 
-    /// Two profiles with tokens and no in-match state, and the finished match between them:
-    /// exactly what a recorded result leaves behind: the match ended `ended_ago_ms` ago on p1's
-    /// concession. Returns the app and both seats' tokens.
+    /// Two profiles with tokens and the finished match between them, as a recorded result leaves it:
+    /// ended `ended_ago_ms` ago on p1's concession. Returns the app and both tokens.
     async fn seed_finished_seats(ended_ago_ms: i64) -> (Arc<App>, String, String) {
         let app = test_app().await;
         let pool = playable();
@@ -611,7 +557,6 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
             "clocks": clocks(now),
             "portraits": ["vanilla", "vanilla"],
         }));
-        // A result's log: R1285000 rebuilds nothing from an empty one.
         let conceded: MatchActionRow = from(json!({
             "matchId": "match-reopened",
             "seq": 1,
@@ -620,19 +565,12 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         }));
         let mut tx = app.db.begin(None).await.expect("begin");
         tx.matches_create(&row).await.expect("matches_create");
-        tx.matches_append_actions(&[conceded])
-            .await
-            .expect("matches_append_actions");
+        tx.matches_append_actions(&[conceded]).await.expect("matches_append_actions");
         tx.commit().await.expect("commit");
         let mut tokens = tokens.into_iter();
-        (
-            app,
-            tokens.next().expect("seat one's token"),
-            tokens.next().expect("seat two's token"),
-        )
+        (app, tokens.next().expect("seat one's token"), tokens.next().expect("seat two's token"))
     }
 
-    /// `seed_finished_seats`'s app served on a real listener.
     async fn serve_finished(app: Arc<App>) -> Listening {
         let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let port = listener.local_addr().expect("a bound address").port();
@@ -665,10 +603,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         }));
         let listening = serve_finished(app).await;
         let mut client = open_as(listening.port, "match-reopened", &token).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(client.close_code().await, 4403);
     }
@@ -679,10 +614,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         let (app, _p1, p2) = seed_finished_seats(REMATCH_OFFER_TTL_MS + 1).await;
         let listening = serve_finished(Arc::clone(&app)).await;
         let mut client = open_as(listening.port, "match-reopened", &p2).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refusal["message"], "you are not in that match");
         assert_eq!(client.close_code().await, 4403);
@@ -697,10 +629,7 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
         fake(&app).lock().await.tables.match_actions.clear();
         let listening = serve_finished(Arc::clone(&app)).await;
         let mut client = open_as(listening.port, "match-reopened", &p2).await.open();
-        let refusal = client
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(client.close_code().await, 4404);
         assert!(!app.matches.has("match-reopened"));
@@ -709,13 +638,12 @@ mod a_finished_matchs_seats_may_reopen_its_socket {
 }
 
 mod banned_profiles_are_refused_the_match_socket {
-    //! §9.4's gate on `/ws/match` (issue #887): a banned account's socket is refused, and
-    //! unbanning opens it again.
+    //! §9.4's gate on `/ws/match` (#887): a banned account's socket is refused, unbanning opens it.
     use super::*;
     use crate::support::deps::empty_test_app;
     use jackioh_server::db::store::ProfileStatus;
 
-    /// R144: live match over app without fixtures to avoid profile-1 id collision.
+    /// R144: a live match without fixtures, avoiding the profile-1 id collision.
     async fn listen_bannable() -> (Arc<App>, Listening, String) {
         let app = empty_test_app().await;
         let pool = playable();
@@ -761,9 +689,7 @@ mod banned_profiles_are_refused_the_match_socket {
 
     async fn set_status(app: &Arc<App>, profile_id: &str, status: ProfileStatus) {
         let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction opens");
-        tx.profiles_set_status(profile_id, status)
-            .await
-            .expect("the status is set");
+        tx.profiles_set_status(profile_id, status).await.expect("the status is set");
         tx.commit().await.expect("the transaction commits");
     }
 
@@ -772,17 +698,12 @@ mod banned_profiles_are_refused_the_match_socket {
         let _serial = SERIAL.lock().await;
         let (app, listening, token) = listen_bannable().await;
 
-        // Banned status closes socket with error frame after upgrade.
         set_status(&app, "profile-1", ProfileStatus::Banned).await;
         let mut refused = open_as(listening.port, "match-1", &token).await.open();
-        let refusal = refused
-            .next_message(READ_TIMEOUT)
-            .await
-            .expect("an error frame before the close");
+        let refusal = refused.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
         assert_eq!(refusal["type"], "error");
         assert_eq!(refused.close_code().await, 4403);
 
-        // Unbanned: the same handshake opens onto the seat's first view.
         set_status(&app, "profile-1", ProfileStatus::Active).await;
         let mut client = open_as(listening.port, "match-1", &token).await.open();
         assert_eq!(client.first_view().await["viewer"], "p1");
@@ -790,8 +711,6 @@ mod banned_profiles_are_refused_the_match_socket {
 }
 
 mod r2478000_upgrades_count_against_the_accounts_budget {
-    //! R2478000: an upgrade is one request against its account's R109 budget, and one past it is
-    //! refused before the store is read.
     use super::*;
 
     #[tokio::test]
@@ -800,7 +719,7 @@ mod r2478000_upgrades_count_against_the_accounts_budget {
         let (app, tokens) = seed_matches(1).await;
         let listening = listen_on(&app).await;
 
-        // The API spends profile-1's whole budget, which also teaches the server whose it is.
+        // R2478000, R109: the API spends profile-1's whole budget, teaching the server whose it is.
         for _ in 0..API_REQUESTS_PER_MINUTE {
             let (status, ..) = call(&app, "GET", "/api/auth/me", Some(&tokens[0]), Value::Null).await;
             assert_eq!(status, 200);
@@ -809,10 +728,7 @@ mod r2478000_upgrades_count_against_the_accounts_budget {
 
         for _ in 0..5 {
             let mut client = open_as(listening.port, "match-1", &tokens[0]).await.open();
-            let refusal = client
-                .next_message(READ_TIMEOUT)
-                .await
-                .expect("an error frame before the close");
+            let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
             assert_eq!(refusal["type"], "error");
             assert_eq!(refusal["code"], "forbidden");
             assert_eq!(refusal["message"], "too many requests; slow down");
@@ -828,7 +744,7 @@ mod r2478000_upgrades_count_against_the_accounts_budget {
 
 mod a_socket_paths_plain_request_is_the_apis {
     //! SURFACE §11.2: only a WebSocket handshake (`Upgrade: websocket`) on a socket's path reaches the
-    //! socket; anything else there is an ordinary request for the API, which serves no route there.
+    //! socket; anything else there is an ordinary API request, which serves no route there.
     use super::*;
     use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_DUOS_PATH};
 
@@ -845,7 +761,6 @@ mod a_socket_paths_plain_request_is_the_apis {
 }
 
 mod the_graceful_shutdown {
-    //! SIGTERM graceful shutdown (#861): in-flight requests complete, sockets close with 1001, and tasks drain.
     use super::*;
 
     use jackioh_server::app::{serve_until, shutdown_signal, spawn_start};
@@ -853,11 +768,8 @@ mod the_graceful_shutdown {
 
     use crate::support::deps::record_logs;
 
-    /// One raw HTTP request, left open for its answer.
     async fn request(port: u16, path: &str) -> TcpStream {
-        let mut stream = TcpStream::connect(("127.0.0.1", port))
-            .await
-            .expect("the listener accepts");
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
         stream
             .write_all(
                 format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n")
@@ -868,7 +780,6 @@ mod the_graceful_shutdown {
         stream
     }
 
-    /// The request's status, once the server answers and closes.
     async fn status_of(mut stream: TcpStream) -> u16 {
         let mut raw = Vec::new();
         tokio::time::timeout(READ_TIMEOUT, stream.read_to_end(&mut raw))
@@ -896,8 +807,8 @@ mod the_graceful_shutdown {
         let mut client = open_as(port, "match-1", &tokens[0]).await.open();
         assert_eq!(client.first_view().await["viewer"], "p1");
 
-        // Hold the fake store's lock so the readiness probe's `ping` cannot answer: the request
-        // below is in flight while SIGTERM arrives.
+        // Hold the fake store's lock so the readiness probe's `ping` cannot answer: the request is in
+        // flight when SIGTERM arrives.
         let tables = fake(&app);
         let guard = tables.lock().await;
         let inflight = request(port, "/readyz").await;
@@ -936,10 +847,8 @@ mod the_graceful_shutdown {
                 "series.sweeper".to_string(),
                 "matches.reaper".to_string(),
                 "retention.purge".to_string(),
-                // #936: Play together's challenge sweeper and the co-op sweeper.
                 "challenges.sweeper".to_string(),
                 "duos.sweeper".to_string(),
-                // #3727: the daily games' sweeper.
                 "daily.sweeper".to_string(),
             ]
         );
@@ -982,8 +891,8 @@ mod the_graceful_shutdown {
         assert!(logs.named("server.stopped").is_empty());
     }
 
-    /// R5296000: a rematch's create or a lobby's Start on its own task holds the drain open until it ends,
-    /// so it never runs on against a closed store.
+    /// R5296000: a rematch's create or a lobby's Start on its own task holds the drain open until it
+    /// ends, so it never runs on against a closed store.
     #[tokio::test]
     async fn r5296000_the_drain_waits_for_a_start_on_its_own_task() {
         let _serial = SERIAL.lock().await;
@@ -1007,9 +916,7 @@ mod the_graceful_shutdown {
 
         stop.send(()).expect("serve_until waits for the shutdown");
         assert!(
-            tokio::time::timeout(Duration::from_millis(500), &mut server)
-                .await
-                .is_err(),
+            tokio::time::timeout(Duration::from_millis(500), &mut server).await.is_err(),
             "the drain ended while a start ran"
         );
         assert!(logs.named("server.stopped").is_empty());
@@ -1026,12 +933,10 @@ mod the_graceful_shutdown {
 }
 
 mod r2686000_player_hello_limit {
-    //! R2686000: a player's later hellos on one socket are answered at most once per
-    //! `WATCH_HELLO_INTERVAL_MS`, the first hello of a new socket is answered at once, and actions
-    //! are never held back by it (a watcher's are R2609000's).
+    //! R2686000: later hellos on one socket are answered at most once per `WATCH_HELLO_INTERVAL_MS`, a new
+    //! socket's first at once; actions are never held (a watcher's are R2609000's).
     use super::*;
 
-    /// A script's burst of hellos on one socket, each sent after the previous reply had arrived.
     const HELLO_BURST: usize = 10;
     /// The silence that ends a reply: longer than a hello's task, so each of the burst would get a
     /// view were only R835001's coalescing holding it, and short enough to keep the burst in one interval.
@@ -1042,10 +947,7 @@ mod r2686000_player_hello_limit {
     }
 
     fn views(messages: &[Value]) -> usize {
-        messages
-            .iter()
-            .filter(|message| message["type"] == "view")
-            .count()
+        messages.iter().filter(|message| message["type"] == "view").count()
     }
 
     #[tokio::test]
@@ -1063,13 +965,11 @@ mod r2686000_player_hello_limit {
             .collect();
         client.messages_until_silent(HELLO_SETTLE).await;
 
-        // The first hello of the socket is answered, and starts the interval.
         let interval = Duration::from_millis(u64::try_from(WATCH_HELLO_INTERVAL_MS).expect("a duration"));
         let started = tokio::time::Instant::now();
         client.send_text(&hello()).await;
         client.next_of_type("view").await;
         let mut answered = 1;
-        // Each of the rest follows a reply that had settled, so none finds one still queued.
         client.messages_until_silent(HELLO_SETTLE).await;
         for _ in 1..HELLO_BURST {
             client.send_text(&hello()).await;
@@ -1078,8 +978,7 @@ mod r2686000_player_hello_limit {
         assert!(started.elapsed() < interval, "the burst outlasted one interval");
         assert_eq!(answered, 1, "ten hellos inside one interval cost one view");
 
-        // An action is neither delayed nor refused by the hello limit: it is acknowledged, not
-        // `rateLimited`, while the gate is closed.
+        // An action is neither delayed nor refused by the hello limit while the gate is closed.
         client
             .send_text(
                 &json!({
@@ -1092,30 +991,21 @@ mod r2686000_player_hello_limit {
         assert_eq!(client.next_of_type("ack").await["nonce"], "keep-r2686000");
         client.messages_until_silent(HELLO_SETTLE).await;
 
-        // An interval after the answered hello (the burst and the action came after it, so this
-        // sleep alone is past it), another is answered.
+        // An interval after the answered hello, another is answered.
         tokio::time::sleep(interval).await;
         client.send_text(&hello()).await;
         client.next_of_type("view").await;
-        assert_eq!(
-            views(&client.messages_until_silent(HELLO_SETTLE).await),
-            0,
-            "one view answers one hello"
-        );
+        assert_eq!(views(&client.messages_until_silent(HELLO_SETTLE).await), 0, "one view answers one hello");
 
-        // A reattach is a new socket generation: its first hello is answered at once, however
-        // recent the old socket's last answer, and the old socket is not closed by the limit.
-        let mut revived = open_when_free(
-            listening.port,
-            &query("match-1"),
-            &[WS_SUBPROTOCOL, &bearer_protocol(&token)],
-        )
-        .await;
+        // A reattach is a new socket generation: its first hello is answered at once, however recent
+        // the old socket's last answer; the old socket is not closed by the limit.
+        let mut revived =
+            open_when_free(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &bearer_protocol(&token)])
+                .await;
         revived.first_view().await;
         revived.messages_until_silent(HELLO_SETTLE).await;
         revived.send_text(&hello()).await;
         revived.next_of_type("view").await;
-        // The generation's second hello, so soon after, is dropped like the first socket's.
         revived.messages_until_silent(HELLO_SETTLE).await;
         revived.send_text(&hello()).await;
         assert_eq!(views(&revived.messages_until_silent(HELLO_SETTLE).await), 0);
@@ -1123,8 +1013,8 @@ mod r2686000_player_hello_limit {
 }
 
 mod an_uppercase_match_id_in_the_query {
-    //! An uppercase-hex `?matchId=` attaches to the live 1v1 match instead of refusing with 4403:
-    //! the socket lowercases the query value before the seat check and the actor lookup.
+    //! An uppercase-hex `?matchId=` attaches to the live 1v1 match instead of refusing with 4403: the
+    //! socket lowercases the query before the seat check and actor lookup.
     use super::*;
 
     #[tokio::test]

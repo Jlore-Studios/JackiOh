@@ -1,14 +1,13 @@
-// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652):
-// round after round casts the named Spell — each round a real Spell cast (R70) with its own state
-// check — until a round in which a Unit died, `rounds` rounds, or no Unit is left. The real card's
-// test (`crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs`) covers the card again.
-//
-// Fixtures are this file's own: defs are `pcr-`, indexed from 5960.
+// `cast_rounds_until_death` (SPEC §8.7 C+ #32.3 Blade Storm's base face, R59, R652): each round casts
+// the named Spell for real (R70) with its own state check, until a round where a Unit died, `rounds`
+// rounds, or no Unit is left. `crates/cards/src/scripts/classic_plus/c032_3_blade_storm.rs` covers the
+// card. Defs `pcr-`, from 5960.
 
 use jackioh_engine::effects::{cast_rounds_until_death, damage_all};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_ok, both, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_ok, both, in_hand, new_game, put_at, slot};
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let face = json!({ "keywords": [], "text": name });
@@ -42,12 +41,12 @@ fn unit(name: &str, index: u32, attack: i32, health: i32) -> CardDef {
 fn ping_all() -> CardDef {
     def("ping-all", "Spell", 5961, json!({}))
 }
-/// Cast it round after round, up to three.
+/// Cast it up to three rounds.
 fn cast_storm() -> CardDef {
     def("cast-storm", "Spell", 5962, json!({}))
 }
 const SHORT_ROUNDS: i32 = 3;
-/// Cast it round after round, up to thirty.
+/// Cast it up to thirty rounds.
 fn long_storm() -> CardDef {
     def("long-storm", "Spell", 5963, json!({}))
 }
@@ -58,7 +57,7 @@ fn body1() -> CardDef {
 fn body5() -> CardDef {
     unit("body-5", 5965, 5, 5)
 }
-/// Survives every round of a short storm, so its hits count the rounds.
+/// Survives a short storm, so its hits count the rounds.
 fn tank() -> CardDef {
     unit("tank", 5966, 1, SHORT_ROUNDS + 1)
 }
@@ -112,10 +111,10 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// p1's main phase, hands empty, this file's cards registered.
+/// p1's main phase, empty hands, these cards registered.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = state.players[player].hand.iter().map(|c| c.id.clone()).collect();
         state = act_ok(
             &state,
@@ -133,28 +132,28 @@ fn playing(seed: &str) -> GameState {
         registry.insert(id, script);
     }
     register_scripts(registry);
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         state.players[player].hand = Vec::new();
     }
     state
 }
 
-/// What `casted` hands back: the board before the play, and the play's result.
+/// The board before the play, and the play's result.
 struct Casted {
     state: GameState,
     events: Vec<GameEvent>,
 }
 
-/// p1 casts a storm onto the board `setup` builds (a spare hand card keeps the turn going).
+/// p1 casts a storm onto `setup`'s board (a spare hand card keeps the turn going).
 fn casted(seed: &str, setup: impl FnOnce(&mut GameState), def_id: Option<&str>) -> Casted {
     let mut state = playing(seed);
     setup(&mut state);
     let storm = def_id.map(str::to_string).unwrap_or_else(|| cast_storm().id);
-    let card = in_hand(&mut state, &storm, PlayerId::P1, 1)
+    let card = in_hand(&mut state, &storm, P1, 1)
         .into_iter()
         .next()
         .expect("the storm");
-    in_hand(&mut state, &plain().id, PlayerId::P1, 1);
+    in_hand(&mut state, &plain().id, P1, 1);
     let result = act_ok(
         &state,
         json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
@@ -180,13 +179,7 @@ fn resolved(events: &[GameEvent]) -> usize {
 }
 
 fn deaths(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Destroyed { def_id, .. } => def_id.clone())
 }
 
 mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_round_in_which_a_unit_died {
@@ -198,18 +191,8 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-basic",
             |s| {
-                put(
-                    s,
-                    &body1().id,
-                    slot(PlayerId::P2, Row::Units, 1),
-                    Default::default(),
-                );
-                put(
-                    s,
-                    &body5().id,
-                    slot(PlayerId::P1, Row::Units, 1),
-                    Default::default(),
-                );
+                put_at(s, &body1().id, slot(P2, Row::Units, 1));
+                put_at(s, &body5().id, slot(P1, Row::Units, 1));
             },
             Some(long.as_str()),
         );
@@ -222,12 +205,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { events, .. } = casted(
             "pcr-real",
             |s| {
-                put(
-                    s,
-                    &tank().id,
-                    slot(PlayerId::P2, Row::Units, 1),
-                    Default::default(),
-                );
+                put_at(s, &tank().id, slot(P2, Row::Units, 1));
             },
             None,
         );
@@ -248,12 +226,7 @@ mod r652_cast_rounds_until_death_each_round_casts_and_the_storm_stops_after_a_ro
         let Casted { state, events } = casted(
             "pcr-cap",
             |s| {
-                counter = Some(put(
-                    s,
-                    &tank().id,
-                    slot(PlayerId::P1, Row::Units, 1),
-                    Default::default(),
-                ));
+                counter = Some(put_at(s, &tank().id, slot(P1, Row::Units, 1)));
             },
             None,
         );

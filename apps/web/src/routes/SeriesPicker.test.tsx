@@ -1,0 +1,65 @@
+// `routes/SeriesPicker.tsx`: the series pick's deck choice (R331), and a server update that locks the
+// chosen deck clearing the choice.
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { SERIES_MAX_GAMES, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import type { SeriesView } from "../net/api.ts";
+import SeriesPicker, { seriesPickerTestid } from "./SeriesPicker.tsx";
+
+afterEach(cleanup);
+
+function view(aggroWon: boolean): SeriesView {
+  return {
+    id: "series-1",
+    status: "picking",
+    gameNo: aggroWon ? 2 : 1,
+    winsNeeded: SERIES_WINS_NEEDED,
+    maxGames: SERIES_MAX_GAMES,
+    pickDeadline: 60_000,
+    now: 0,
+    currentMatchId: null,
+    ranked: true,
+    you: {
+      seat: "p1",
+      wins: aggroWon ? 1 : 0,
+      trioName: "Main trio",
+      decks: [
+        { slot: 0, name: "Aggro", cards: ["core-001"], won: aggroWon, games: aggroWon ? 1 : 0 },
+        { slot: 1, name: "Control", cards: ["core-002"], won: false, games: 0 },
+        { slot: 2, name: "Ramp", cards: ["core-003"], won: false, games: 0 },
+      ],
+      pick: null,
+      autoPick: false,
+    },
+    opponent: {
+      wins: 0,
+      decks: [
+        { slot: 0, won: false },
+        { slot: 1, won: false },
+        { slot: 2, won: false },
+      ],
+      picked: false,
+    },
+    games: [],
+    result: null,
+  };
+}
+
+describe("the series pick", () => {
+  it("R331 a chosen deck the server then locks as won is no longer chosen, and Lock in asks for a deck", () => {
+    const onLockIn = vi.fn();
+    const { rerender } = render(<SeriesPicker view={view(false)} secondsLeft={30} busy={false} onLockIn={onLockIn} />);
+    fireEvent.click(screen.getByTestId(seriesPickerTestid.choice(0)));
+    expect(screen.getByTestId(seriesPickerTestid.lockIn)).toHaveTextContent("Lock in Aggro");
+
+    rerender(<SeriesPicker view={view(true)} secondsLeft={30} busy={false} onLockIn={onLockIn} />);
+    expect(screen.getByTestId(seriesPickerTestid.choice(0))).not.toBeChecked();
+    const lockIn = screen.getByTestId(seriesPickerTestid.lockIn);
+    expect(lockIn).toBeDisabled();
+    expect(lockIn).toHaveTextContent("Choose a deck");
+    fireEvent.click(lockIn);
+    expect(onLockIn).not.toHaveBeenCalled();
+  });
+});

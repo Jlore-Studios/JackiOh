@@ -3,7 +3,8 @@
 // player has seen listed. The live challenges are `together/socialPoll.ts`'s, and the lobby invites are
 // `invites.ts`'s: this adds no server state and no route, only reads the client already makes.
 //
-// A read that fails keeps the answer before it (an error never empties the inbox). A refresh within
+// A read that fails keeps the answer before it (an error never empties the inbox), and is marked failed until
+// the next one answers (R5857000), so the panel can tell a list not read yet from one with nothing in it. A refresh within
 // `INBOX_MIN_GAP_MS` of the last is skipped unless forced; the polls and a social read that lands ask
 // unforced, and the player's own changes force. The friends read goes through `noteFriends`, so the Friends
 // badge counts the requests this read held, as a screen that read the list would (CLAUDE.md rule 7: the
@@ -22,6 +23,11 @@ import { noteFriends, onFriendsPush } from "../together/socialPoll.ts";
 import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY, INBOX_SEEN_MAX } from "./config.ts";
 import { forgetInvites } from "./invites.ts";
 
+/** The three lists the inbox reads beside the social read. */
+export type InboxSource = "daily" | "friends" | "shared";
+
+export const INBOX_SOURCES: readonly InboxSource[] = ["daily", "friends", "shared"];
+
 export type InboxReads = {
   /** The daily list, or null until a read has answered. */
   readonly daily: DailyList | null;
@@ -29,6 +35,8 @@ export type InboxReads = {
   readonly friends: FriendsList | null;
   /** The shared replays, or null until a read has answered. */
   readonly shared: readonly SharedReplay[] | null;
+  /** R5857000: the lists whose last read failed; the next read that answers takes its list off. */
+  readonly failed: ReadonlySet<InboxSource>;
   /** The keys of the shared replays the panel has listed (`markSeen`). */
   readonly seen: ReadonlySet<string>;
 };
@@ -45,7 +53,20 @@ function storedSeen(): string[] {
 }
 
 function freshReads(): InboxReads {
-  return { daily: null, friends: null, shared: null, seen: new Set(storedSeen()) };
+  return { daily: null, friends: null, shared: null, failed: new Set(), seen: new Set(storedSeen()) };
+}
+
+/**
+ * R5857000: what the panel may say of the lists it has not got. `unchecked` are the lists never answered whose
+ * read failed, in `INBOX_SOURCES`' order; `checking` is whether a list never answered is still waiting on its
+ * first read. A list that answered once is neither, whatever its later reads do (R3729002 keeps it).
+ */
+export function inboxStatus(inbox: InboxReads): { checking: boolean; unchecked: InboxSource[] } {
+  const unread = INBOX_SOURCES.filter((source) => inbox[source] === null);
+  return {
+    checking: unread.some((source) => !inbox.failed.has(source)),
+    unchecked: unread.filter((source) => inbox.failed.has(source)),
+  };
 }
 
 let reads: InboxReads = freshReads();
@@ -73,7 +94,8 @@ export function clearInbox(): void {
   owner = null;
   lastAt = Number.NEGATIVE_INFINITY;
   forgetInvites();
-  if (reads.daily !== null || reads.friends !== null || reads.shared !== null) publish({ ...reads, daily: null, friends: null, shared: null });
+  if (reads.daily !== null || reads.friends !== null || reads.shared !== null || reads.failed.size > 0)
+    publish({ ...reads, daily: null, friends: null, shared: null, failed: new Set() });
 }
 
 /**
@@ -97,11 +119,18 @@ export async function refreshInbox(force = false): Promise<void> {
   const [daily, friends, shared] = await Promise.allSettled([attempt(getDaily), attempt(getFriends), attempt(getSharedReplays)]);
   if (started !== generation) return;
   if (friends.status === "fulfilled") noteFriends(friends.value);
+  const sharedList = shared.status === "fulfilled" && Array.isArray(shared.value.shared) ? shared.value.shared : null;
+  const answered: Record<InboxSource, boolean> = {
+    daily: daily.status === "fulfilled",
+    friends: friends.status === "fulfilled",
+    shared: sharedList !== null,
+  };
   publish({
     ...reads,
     daily: daily.status === "fulfilled" ? daily.value : reads.daily,
     friends: friends.status === "fulfilled" ? friends.value : reads.friends,
-    shared: shared.status === "fulfilled" && Array.isArray(shared.value.shared) ? shared.value.shared : reads.shared,
+    shared: sharedList ?? reads.shared,
+    failed: new Set(INBOX_SOURCES.filter((source) => !answered[source])),
   });
 }
 

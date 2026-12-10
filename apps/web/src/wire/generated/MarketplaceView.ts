@@ -3,19 +3,17 @@ import type { MarketOfferView } from "./MarketOfferView";
 import type { MarketSaleView } from "./MarketSaleView";
 
 /**
- * R1853000–R1853003, R2250002, §10.8: the open Marketplace as the viewer reads it
- * (`marketplace::marketplace_view`): the lots offered to them. Which buys are offered stays
- * `legal_actions`' answer.
+ * R1853000–R1853003, R2250002, §10.8: the open Marketplace's lots offered to the viewer; which buys are
+ * offered is `legal_actions`' answer.
  */
 export type MarketplaceView = { 
 /**
- * The viewer's own offers (R2250002, R3047000): the four rolled at the start of their turn, then
- * the lots an effect added for them (R1853005).
+ * The viewer's own offers (R2250002, R3047000): the four rolled at their turn's start, then lots effects
+ * added (R1853005).
  */
 offers: Array<MarketOfferView>, 
 /**
- * R4410000: always empty since issue #4410, nothing selling at the Marketplace. Kept on the wire,
- * as `marketSell` and `marketSold` are, so every view that holds the Marketplace reads as it did
- * and an older client that reads it still finds it.
+ * R4410000: always empty, as nothing sells at the Marketplace; kept (like `marketSell` and `marketSold`)
+ * so views read as before.
  */
 sales: Array<MarketSaleView>, };

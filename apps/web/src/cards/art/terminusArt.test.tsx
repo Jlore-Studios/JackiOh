@@ -7,7 +7,6 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import { CardArt } from "./CardArt.tsx";
 import { motifFor } from "./motifs.ts";
@@ -16,6 +15,7 @@ import { artSpec, LAYOUTS } from "./procedural.ts";
 import { stinkyscapeSvg, stinkySubject, TERMINUS_DISK_BACK, TERMINUS_KINDS } from "./stinkyscape.ts";
 import { proceduralArtUri } from "./svg.ts";
 import { CARD_COMPOSITIONS, compositionFor, compositionOf, themeFor } from "./themes.ts";
+import { def } from "../../test/catalog.ts";
 
 afterEach(cleanup);
 
@@ -34,12 +34,6 @@ const STINKY_IDS = [
   DICE_ID,
 ] as const;
 const ALL_IDS = [...STINKY_IDS, VOID_ID] as const;
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** The Void's procedural picture as CardArt draws it, grown from `seedId` (the card's id, or a look's). */
 function voidUri(radiant: boolean, seedId: string = VOID_ID): string {

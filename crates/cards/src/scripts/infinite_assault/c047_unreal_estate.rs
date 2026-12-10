@@ -1,27 +1,17 @@
-//! IA #47 Unreal Estate (SPEC §8.13 row 47), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when an enemy Unit attacks: {chance}% chance to cancel the attack." (50)
-//!   Radiant: "Lucky 1. Reveals when an enemy Unit attacks: {chance}% chance to cancel the
-//!            attack."
-//!
-//! Lucky 1 on the Radiant face is catalog data. Every firing — the first reveal and every later
-//! one (`again`, R2657001) — rolls a d100 at the card's Lucky plus its controller's Luck (R987,
-//! R1438) and cancels the attack at or below the declared `chance`. A forced attack declares
-//! nothing and springs nothing (R53); its own controller's attacks never do. The die is reported
-//! as it lands (R2652001).
-//!
-//! Engine: `roll_die`, `cancel_attack` (R4586010). Built by C2 (#4586).
+//! IA #47 Unreal Estate (SPEC §8.13 row 47) (R4577000).
+//! Lucky 1 is catalog data. Every firing, the first reveal and every later one (`again`, R2657001), rolls
+//! a d100 (`roll_die`, R4586010) at the card's Lucky plus its controller's Luck (R987, R1438) and cancels
+//! the attack at or below `chance`. A forced attack springs nothing (R53), nor do its controller's own.
+//! The die is reported as it lands (R2652001).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-047";
 
-/// The die: 1 to 100.
 const SIDES: i32 = 100;
-/// R4707000: a die's lowest face, where the faces that cancel begin (1 to `chance`).
+/// R4707000: where the faces that cancel begin.
 const LOWEST_FACE: i32 = 1;
 
-/// A declared enemy attack's attacker, if this answers it.
 fn answered_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<String> {
     let GameEvent::AttackDeclared {
         attacker_id,
@@ -53,8 +43,7 @@ fn estate() -> Script {
                     + luck_of(&*ctx.state, ctx.controller);
                 let die = roll_die(ctx, SIDES, lucky, |face| face <= chance);
                 let hit = die.kept_face() <= chance;
-                // R2652001: the die is shown before anything it decided; R4707000: with the faces that
-                // cancel, which the game record splits it by.
+                // R2652001: shown before anything it decided, with the faces that cancel (R4707000).
                 let cancels = RollHit {
                     from: LOWEST_FACE,
                     to: chance,
@@ -81,18 +70,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #47 Unreal Estate — SPEC §8.13 row 47 (R4586010).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const ATTACKER: &str = "core-008"; // Mr. Vanilla
-    const VANILLA: &str = "core-001"; // Big D-fender
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-
+    const ATTACKER: &str = "core-008";
+    const VANILLA: &str = "core-001";
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P1, lane)).health
@@ -137,7 +122,6 @@ mod tests {
             s.expect_in_zone(ID, "field");
         }
 
-        /// R4707000: the die names the faces that cancel, 1 to the declared chance, for the game record.
         #[test]
         fn r4707000_its_die_names_the_faces_that_cancel() {
             let seed = seed_where("estate-hit", |probe| canceled(&{
@@ -147,14 +131,7 @@ mod tests {
             }));
             let mut s = armed(false, &seed);
             s.attack(ATTACKER, VANILLA);
-            let hits: Vec<(RollKind, Option<RollHit>)> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Rolled { kind, hit, .. } => Some((*kind, *hit)),
-                    _ => None,
-                })
-                .collect();
+            let hits: Vec<(RollKind, Option<RollHit>)> = collect_events!(s.events(), GameEvent::Rolled { kind, hit, .. } => (*kind, *hit));
             assert_eq!(hits, vec![(RollKind::Die, Some(RollHit { from: 1, to: 50 }))]);
         }
 
@@ -173,8 +150,31 @@ mod tests {
         }
     }
 
+    /// How many dice the one attack's roll threw (R987: Lucky adds dice, the better kept).
+    fn dice_rolled(radiant: bool) -> usize {
+        let mut s = armed(radiant, "estate-dice");
+        s.attack(ATTACKER, VANILLA);
+        s.events()
+            .iter()
+            .find_map(|event| match event {
+                GameEvent::Rolled { rolls, .. } => rolls.first().map(|roll| roll.faces.len()),
+                _ => None,
+            })
+            .expect("the Trap rolled")
+    }
+
+    #[test]
+    fn r987_the_base_face_throws_one_die() {
+        assert_eq!(dice_rolled(false), 1);
+    }
+
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r987_lucky_1_throws_a_second_die() {
+            assert_eq!(dice_rolled(true), 2, "Lucky 1: one more die, the better kept");
+        }
 
         #[test]
         fn r4586010_the_radiant_face_rolls_with_lucky_1() {

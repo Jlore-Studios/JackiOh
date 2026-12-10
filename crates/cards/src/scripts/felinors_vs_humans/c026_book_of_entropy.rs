@@ -1,13 +1,8 @@
-//! SPEC §8.14 FvH #26 Book of Entropy. (1) Spell, Book, Epic. Built by S03 (#5253).
-//!   Base:    "Add {cards|random Call to Chaos card|random Call to Chaos cards} to your hand." — 2
-//!   Radiant: "Add {cards|random Radiant Call to Chaos card|random Radiant Call to Chaos cards} to your
-//!            hand." — 2
-//!
-//! R5253002 (FV2 #26): S #124's add of the declared `cards` (R386) from the Call to Chaos editions
-//! (`query::call_to_chaos_editions()`, R3869001): any card tagged Call to Chaos, from the sets that ship
-//! (R380), so FvH #100 joins the pool as its set ships (R1420). The draws of one cast differ while
-//! `UNIQUE_RANDOM_DRAWS` holds (R3563000), and the cards are hidden from the opponent as every add is
-//! (R440). The Radiant face's are Radiant; a full hand burns the rest (§2.4).
+//! SPEC §8.14 FvH #26 Book of Entropy.
+//! R5253002: S #124's add of `cards` (R386) from the Call to Chaos editions (R3869001): any card tagged Call
+//! to Chaos from the sets that ship (R380), so FvH #100 joins as its set ships (R1420). One cast's draws
+//! differ while `UNIQUE_RANDOM_DRAWS` holds (R3563000), hidden from the opponent as every add (R440). A
+//! full hand burns the rest (§2.4).
 
 use jackioh_engine::prelude::*;
 
@@ -34,17 +29,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #26 Book of Entropy — SPEC §8.14 row 26 (R5253002, R3869001, R3563000).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
     /// FvH #100, the set's own Call to Chaos.
     const FVH_CHAOS: &str = "felinorsvshumans-100";
 
@@ -58,7 +47,7 @@ mod tests {
         }))
     }
 
-    /// The cards the last step added to p1's hand: `(def id, radiant)`.
+    /// Added to p1's hand by the last step: `(def id, radiant)`.
     fn added(s: &Scenario) -> Vec<(String, bool)> {
         s.last_events()
             .iter()
@@ -83,7 +72,7 @@ mod tests {
             .collect()
     }
 
-    /// The set ships since wave 1's release (#5222, R5222000), so its own edition is among the shipped ones.
+    /// The set ships (R5222000), so its own edition is among the shipped ones.
     #[test]
     fn r5253002_the_pool_is_every_shipped_edition_and_the_sets_own_once_it_ships() {
         crate::register_all();
@@ -93,6 +82,20 @@ mod tests {
         assert!(shipped.iter().all(|def_id| is_call_to_chaos(def_id)), "{shipped:?}");
         assert!(shipped.contains(&FVH_CHAOS.to_string()), "{shipped:?}");
         assert!(shipped.iter().any(|def_id| def_id != FVH_CHAOS), "{shipped:?}");
+    }
+
+    #[test]
+    fn r440_the_cards_added_are_hidden_from_the_opponent_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = holding(radiant, "entropy-hidden", 1);
+            s.play(ID, json!({}));
+            let theirs = js(&s.view(P2)).to_string();
+            let mine = js(&s.view(P1)).to_string();
+            for (def_id, _) in nonempty(added(&s), "the cards added") {
+                assert!(!theirs.contains(&def_id), "radiant {radiant}: p2 sees {def_id}");
+                assert!(mine.contains(&def_id), "radiant {radiant}: p1 sees {def_id}");
+            }
+        }
     }
 
     mod base {

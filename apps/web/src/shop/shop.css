@@ -1,19 +1,11 @@
-/* The Jlore shop, the token picker and the cosmetic packs (#1309): the Shop screen's four panels
-   (the pack opening's, in `packs.css`, is the fourth) in the account page's tavern frame, wearing
-   its brass and parchment. The rows stack for a phone screen; the reveal reuses the pack scene's
-   slot hooks (`packs.css` draws the rarity glow), and the cosmetic previews draw `CardFace` at a
-   hand size.
+/* The Jlore shop (#1309): the Shop screen's panels in the account page's tavern frame, wearing its
+   brass and parchment. The cosmetic packs' and the token cards' sections (the Chase Shard banner, the
+   chase tiles, the held pack and the reveal's slots) live in `cosmetics-tokens.css` (#5821).
 
-   The shelf (#1667) stands each pack kind as a `PackObject` beside its count, price and Buy; a bought
-   pack's copy flies from the pack toward the count. The only keyframes here move transform and
-   opacity, and they sit in the one gate below: with the system's reduced motion or the settings'
-   Reduce motion on <html> (`data-reduce-motion`) nothing flies (economy.css's gate), and the
-   component draws no copy then. The flight's length comes from `SHOP_FLY_MS` in shop.ts through
-   `--shop-fly-ms`. The Chase Shard bar's burst is economy.css's `fill-bar__burst`, placed here. */
+   The Card Packs grid and its product detail live in `pack-grid.css` (#5819): the grid's tiles, the
+   detail's quantity stepper and the bought copy's flight up toward the top bar's badge. */
 
-.shop-panel,
-.token-panel,
-.cosmetic-packs-panel {
+.shop-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -34,140 +26,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.shop-row,
-.token-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
-}
-
-.token-row > span:first-child {
-  flex: 1 1 12rem;
-}
-
-/* A shelf row: the pack, then its count, price and Buy stacked from the count's line, which is the
-   pack's top, so the flying copy's way to the count is a slide along the row. */
-.shop-row {
-  --shop-row-gap: 12px;
-  align-items: flex-start;
-  gap: var(--shop-row-gap);
-}
-
-.shop-row__pack {
-  position: relative;
-  flex: none;
-}
-
-.shop-row__info {
-  display: flex;
-  flex: 1 1 8rem;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.shop-row__info > p {
-  margin: 0;
-}
-
-/* The copy of a bought pack, over the pack it was bought from, invisible until it flies. */
-.shop-fly {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  opacity: 0;
-  pointer-events: none;
-  transform-origin: 0 0;
-}
-
-.token-bar,
-.token-next,
-.token-held,
-.cosmetic-packs-held {
-  margin: 0;
-}
-
-/* The held counts stand one under another. */
-.token-held,
-.cosmetic-packs-held {
-  font-variant-numeric: tabular-nums;
-}
-
-.token-bar {
-  font-size: 17px;
-}
-
-/* The Chase Shard bar: the burst of a bar that just filled rides on its right end. The track is the
-   bar's last row, 14px high, so the burst is centered 7px up from the bottom. */
-.shard-bar {
-  position: relative;
-  margin: 0;
-}
-
-.shard-bar .shard-bar__burst {
-  top: auto;
-  bottom: -7px;
-}
-
-.token-preview {
-  flex-basis: 100%;
-  max-width: 11rem;
-}
-
-.token-card-choice {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.cosmetic-packs-panel .pack-slots {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pack-slot__card {
-  margin: 4px 0 0;
-}
-
-/* R1827000: a dropped portrait's art, beside its name. */
-.cosmetic-packs-panel .pack-slot__portrait {
-  width: 4rem;
-  aspect-ratio: 1;
-}
-
-/* R1833000: any other cosmetic's look, under its name, at a token row's preview size. */
-.cosmetic-packs-panel .pack-slot .cosmetic-look {
-  max-width: 11rem;
-}
-
-/* R1580000: the page never scrolls; the board shrinks and the body scrolls inside it (as R1579000). */
-.tavern.app-shell.shop-screen {
-  height: 100vh;
-  height: var(--shell-screen-h, 100dvh);
-  padding-bottom: 14px;
-}
-
 /* R1953000: while a cosmetic pack's token bars are pinned at the top (economy/OpeningBars.tsx), the
    page starts below them, as the card pack's scene does (packs.css), by the room economy.css sets
-   aside for them (#1999: less on a phone). */
-.tavern.app-shell.shop-screen:has(.cosmetic-packs-panel .opening-hud) {
+   aside for them (#1999: less on a phone). The bars sit in the Cosmetics panel, which the tabs keep in
+   the page, `hidden`, on every other tab (tabs/Tabs.tsx), so only a panel on screen asks for the
+   room (#6203). */
+.shop-storefront:has([role="tabpanel"]:not([hidden]) .cosmetic-packs-panel .opening-hud) {
   padding-top: var(--opening-hud-clearance, 10rem);
-}
-
-.tavern.app-shell.shop-screen .panel--auth {
-  flex: 0 1 auto;
-  min-height: 0;
 }
 
 /* #1999: it scrolls up and down only: a full Chase Shard bar's burst, which rides past the bar's
@@ -190,35 +55,4 @@
 .tavern.app-shell .shop-body > * {
   flex-shrink: 0;
   margin-top: 0;
-}
-
-@keyframes shop-pack-fly {
-  from {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-
-  to {
-    transform: translate(calc(100% + var(--shop-row-gap)), 0) scale(0.2);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]) .shop-fly {
-    will-change: transform, opacity;
-    animation: shop-pack-fly var(--shop-fly-ms) ease-in both;
-  }
-}
-
-/* The card-token pick (#2251): the deck builder's browse pane inside the token panel keeps its own
-   look (deckbuilder.css) and only gives up its minimum width, scrolling its pool frame so the bars and
-   held counts stay reachable on a 390px phone. */
-.token-panel .db-browse {
-  min-width: 0;
-}
-
-.token-panel .db-pool-frame {
-  max-height: 24rem;
-  overflow-y: auto;
 }

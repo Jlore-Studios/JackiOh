@@ -3,20 +3,4 @@ import type { BotCosmetics } from "./BotCosmetics";
 import type { BotDeck } from "./BotDeck";
 import type { FrozenTrio } from "./FrozenTrio";
 
-/**
- * A bot as a plain record, for a host that holds no row type of its own (a Roblox script, the
- * boundary's JSON): the fields [`BotRecord`] reads.
- */
-export type BotFacts = { profileId: string, createdAt: number, retiredAt: number | null, grinding: boolean, 
-/**
- * Its rating on the Constructed ladder.
- */
-rating: number, 
-/**
- * Its rating on the All Random ladder.
- */
-randomRating: number, activeFromHour: number, activeHours: number, inMatchId: string | null, decks: Array<BotDeck>, decksCatalogVersion: string | null, trio: FrozenTrio | null, trioCatalogVersion: string | null, 
-/**
- * R1834005: its wardrobe and the picks it wears; none before the pool first draws them.
- */
-cosmetics?: BotCosmetics, };
+export type BotFacts = { profileId: string, createdAt: number, retiredAt: number | null, grinding: boolean, rating: number, randomRating: number, activeFromHour: number, activeHours: number, inMatchId: string | null, decks: Array<BotDeck>, decksCatalogVersion: string | null, trio: FrozenTrio | null, trioCatalogVersion: string | null, cosmetics?: BotCosmetics, };

@@ -1,8 +1,7 @@
-//! Stinkyscape+ S14 (issue #3565) meets the AI: the only prompt its cards open is #140 Automa
-//! Reintegration Plan's Discover of three Automa Units (R3565005). It needs nothing new: `legal_actions`
-//! lists every answer, the beam scores each one through `reduce`, and `decide` answers within its budget
-//! with reason "prompt". The random policy and the timeout answer it too, in the card's own tests
-//! (`crates/cards/src/scripts/stinkyscape_plus/c140_automa_reintegration_plan.rs`).
+//! Stinkyscape+ S14 (#3565) meets the AI: the only prompt its cards open is #140 Automa Reintegration Plan's
+//! Discover of three Automa Units (R3565005). It needs nothing new: `legal_actions` lists every answer, the
+//! beam scores each through `reduce`, and `decide` answers within its budget with reason "prompt". The random
+//! policy and the timeout answer it too, in the card's own tests.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -11,14 +10,12 @@ use super::support::{AI, ai_options, clone, is_legal, register_cards, scenario};
 
 /// S+ #140 Automa Reintegration Plan: (1) Spell, "Discover an Automa Unit, it gains Starship Piece".
 const REINTEGRATION_PLAN: &str = "stinkyscapeplus-140";
-/// Core #8 Mr. Vanilla: a (1) 4/4 with no text, the library and hand filler.
 const VANILLA: &str = "core-008";
 
 fn library() -> Value {
     json!([VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA])
 }
 
-/// The AI's Discover of the plan, open: the plan is played from its hand.
 fn discovering(seed: &str, radiant: bool) -> GameState {
     register_cards();
     let mut s = scenario(json!({
@@ -30,7 +27,6 @@ fn discovering(seed: &str, radiant: bool) -> GameState {
     s.state().clone()
 }
 
-/// decide on the Discover the AI holds: a legal answer, reason "prompt", within the budget.
 fn answered(state: &GameState, seed: &str) -> ActionBody {
     assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(AI));
     assert_eq!(
@@ -52,7 +48,6 @@ fn r3565005_the_ai_answers_the_discover() {
         let seed = format!("ai-s14-discover-{radiant}");
         let state = discovering(&seed, radiant);
         let action = answered(&state, &seed);
-        // The answer resolves the prompt and the pick reaches the hand given Starship Piece.
         let after = reduce(&state, &Action::new(action, AI, "ai-s14-answer".to_string()));
         assert!(after.error.is_none(), "{:?}", after.error);
         assert!(after.state.pending.is_none(), "radiant {radiant}");

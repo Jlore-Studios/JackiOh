@@ -2,7 +2,7 @@
 import type { AssaultDeckSource } from "./AssaultDeckSource";
 
 /**
- * IA6: an attempt's setup: the day, the deck and its source, the start level, the attempt's
- * number ([[R4579002]]).
+ * IA6: an attempt's setup: the day, the deck and its source, the start level, the attempt number
+ * ([[R4579002]]).
  */
 export type AssaultSetup = { date: string, deck: Array<string>, source: AssaultDeckSource, startLevel: number, attempt: number, };

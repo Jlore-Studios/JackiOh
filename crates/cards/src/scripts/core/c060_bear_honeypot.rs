@@ -1,10 +1,7 @@
-//! #60 Bear Honeypot (SPEC §8.3): Trap, cost 1, Epic. "When your opponent plays a (1) Cost or less
-//! card, if you have an empty unit zone: Summon 2 Rush Tokens. If it's a Unit, they attack it." /
-//! radiant "When your opponent plays a card, if you have an empty unit zone: Fill your board with Rush
-//! Tokens. If it's a Unit, they attack it." (§8 Conventions, R277).
-//! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an
-//! empty Locked zone is one, since the tokens enter it (R688, R5380002; until issue #5380 it was not).
-//! Tokens attack played Unit if still on field (R174, R350).
+//! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277).
+//! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an empty
+//! Locked zone is one, since the tokens enter it (R688, R5380002); under FvH #100's lasting GIGA a token's
+//! whole fit, its four zones (R5966000). Tokens attack the played Unit if still on the field (R174, R350).
 
 use jackioh_engine::effects::{fill_board, forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -13,11 +10,9 @@ pub const ID: &str = "core-060";
 
 /// §7's shared Rush Token, 3/3 with Rush.
 const RUSH_TOKEN: &str = "core-t-rush";
-/// "Summon 2 Rush Tokens": what it printed before it declared `tokens` (#2657).
+/// What it printed before it declared `tokens` (#2657).
 const PRINTED_TOKENS: i32 = 2;
 
-/// §10.5 step 7's event: the play this trap answers, with the cost R56 reads (the fields of
-/// `cardResolved` this card reads after `match_` has read the rest).
 #[derive(Clone, Debug)]
 struct ResolvedPlay {
     instance_id: String,
@@ -25,11 +20,10 @@ struct ResolvedPlay {
     permanent: bool,
 }
 
-/// Where a token would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
-type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+/// Whether a token has room: its whole fit (R5966000), or the kept scripts' zone (R5380002, `first_free_zone`).
+type Room = fn(&GameState, PlayerId) -> bool;
 
-/// "When your opponent plays a (1) Cost or less card, if you have an empty unit zone" (radiant: any
-/// card). Returns the play when the trap answers this event and `None` when it must stay armed.
+/// Returns the play when the trap answers this event and `None` when it must stay armed.
 fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool, room: Room) -> Option<ResolvedPlay> {
     let GameEvent::CardResolved {
         player,
@@ -41,32 +35,30 @@ fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool, room: Room) ->
     else {
         return None;
     };
-    // "the opponent plays": the trap's own controller setting off their own trap is not the trigger,
-    // and a card cast on draw is no play (R2179002).
+    // The trap's own controller setting it off is no trigger, nor is a card cast on draw (R2179002).
     if *player == ctx.controller || cast_on_draw_event(event) {
         return None;
     }
-    // R56 and R70: the cost actually paid, so a cast (0) is always "1 or less".
     if !any_cost && *cost_paid > param(ctx, "costLimit") {
         return None;
     }
-    // R430, R5380002: "if you have an empty unit zone" — an empty, unreserved one, Locked or not (R688).
-    room(ctx.state, ctx.controller, Row::Units)?;
+    // R430, R5380002: "if you have an empty unit zone" — an empty, unreserved one, Locked or not (R688);
+    // R5966000: a GIGA token's four zones.
+    if !room(ctx.state, ctx.controller) {
+        return None;
+    }
     Some(ResolvedPlay {
         instance_id: instance_id.clone(),
-        // R783005: the play as it counts, so a Unit set by its Cloaked is the Trap it was set as.
         played_as: played_type_of(&*ctx.state, event)?,
         permanent: *permanent,
     })
 }
 
-/// "summon 2 Rush Tokens" / "fill your board with Rush Tokens"; then, if it was a Unit, "they attack
-/// it" with only the tokens this trap summoned (`summonedThisScript`). The Unit test reads the play as
-/// it counts (`played_type_of`, R783005), so a unit that died in its own resolution still counts and a
-/// Unit set by its Cloaked, a Trap play, is never attacked; "it" is the played card's stay on the field
-/// (R174), so once `permanent` says that has ended nothing attacks, including when an earlier trap
-/// answering the same play took the card off the field and Reborn brought a new body back (`traps.rs`
-/// reads the flag again for each trap).
+/// Summons the tokens, then, if the played card was a Unit, "they attack it" with only the tokens this trap
+/// summoned (`summonedThisScript`). The Unit test reads the play as it counts (`played_type_of`, R783005), so
+/// a unit that died in its own resolution still counts and a Unit set by its Cloaked is never attacked; once
+/// `permanent` says the card left the field nothing attacks, even if Reborn brought a new body back
+/// (`traps.rs` reads the flag again for each trap).
 fn tokens_and_attack(ctx: &EffectContext, played: &ResolvedPlay, fill: bool) -> Vec<Effect> {
     let mut tokens: Vec<Effect> = if fill {
         vec![fill_board(json_as(json!({ "defId": RUSH_TOKEN })))]
@@ -87,8 +79,7 @@ fn tokens_and_attack(ctx: &EffectContext, played: &ResolvedPlay, fill: bool) -> 
     tokens
 }
 
-/// One face's trigger. The whole condition lives in the `when` predicate (R99, R61): `run` is reached
-/// only once the trap really is firing, so the `None` branch below is narrowing and never a decision.
+/// The whole condition lives in the `when` predicate (R99, R61); `run` is reached only once the trap fires.
 fn honeypot(any_cost: bool, fill: bool, room: Room) -> TriggerDef {
     TriggerDef::new("bear-honeypot", &[GameEventType::CardResolved], move |ctx, event| {
         match match_(ctx, event, any_cost, room) {
@@ -99,10 +90,10 @@ fn honeypot(any_cost: bool, fill: bool, room: Room) -> TriggerDef {
     .with_when(move |ctx, event| match_(ctx, event, any_cost, room).is_some())
 }
 
-/// R662, R430: armed while its controller has an empty unit zone for the tokens.
+/// R662, R430, R5966000: armed while its controller has room for the tokens.
 fn condition_met(room: Room) -> ConditionHook {
     condition_hook(move |ctx| {
-        ctx.zone == ConditionZone::Field && room(ctx.state, ctx.controller, Row::Units).is_some()
+        ctx.zone == ConditionZone::Field && room(ctx.state, ctx.controller)
     })
 }
 
@@ -121,30 +112,27 @@ fn scripts(room: Room) -> CardScripts {
     }
 }
 
+/// Both faces summon base tokens, so the room is a base token's.
 pub fn script() -> CardScripts {
-    scripts(first_entry_zone)
+    scripts(|state, player| summon_lands_for(state, player, RUSH_TOKEN, false))
 }
 
 /// R767000: the scripts before issue #5380, waiting while only a Locked unit zone stood empty;
-/// `KEPT_SCRIPTS` folds those versions' replays under them.
+/// `KEPT_SCRIPTS` folds those replays under them.
 pub fn script_kept_5380() -> CardScripts {
-    scripts(first_free_zone)
+    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())
 }
 
-// #60 Bear Honeypot (SPEC §8.3, §10.3, §5.1; BUILD M4-T4 row 60; R11, R17, R53, R56, R64, R70, R427, R430, R662, R1136000, #41).
-// Fires after opponent's card resolves; summons tokens and forces attack if target was a unit.
+/// R767000: the scripts before issue #5966, one entry zone room even for a GIGA token (R5966000).
+pub fn script_kept_5966() -> CardScripts {
+    scripts(|state, player| first_entry_zone(state, player, Row::Units).is_some())
+}
+
+// #60 Bear Honeypot (SPEC §8.3, §10.3, §5.1; R11, R17, R53, R56, R64, R70, R427, R430, R662, R1136000, #41).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    /// The trap, face-down in p1's backrow lane 3 — a Trap is only ever face-down until it fires (§5.1).
     fn armed(radiant: bool) -> Value {
         let mut card = json!({ "def": "core-060", "faceUp": false, "lane": 3 });
         if radiant {
@@ -166,7 +154,7 @@ mod tests {
             .count()
     }
 
-    /// p1 needs no hand: it is not their turn. p2 keeps a spare card so R82 never auto-ends the turn.
+    /// p1 needs no hand (not their turn); p2 keeps a spare card so R82 never auto-ends the turn.
     fn spare() -> Value {
         json!({ "hand": ["core-005"], "library": ["core-011", "core-016"] })
     }
@@ -191,7 +179,6 @@ mod tests {
 
         g.play("core-020", json!({ "zone": 1 }));
 
-        // The (2) Cost Pointmaster set it off.
         assert_eq!(count_of(&g, "trapFired"), 1);
     }
 
@@ -233,8 +220,7 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
-                // #21 Hinder is cast on draw: drawing it casts it (§2.4, R58), for 0, and the cast is no
-                // play (R2179002). Its Radiant face discards nothing (R431), so the cast asks no question.
+                // #21 Hinder is cast on draw for 0 (§2.4, R58): no play (R2179002), and its Radiant face asks nothing (R431).
                 "p2": { "hand": ["core-005"], "library": [{ "def": "core-021", "radiant": true }, "core-011"] },
             }));
 
@@ -276,7 +262,6 @@ mod tests {
     mod r430_only_with_an_empty_unit_zone {
         use super::*;
 
-        /// p1's unit row, lanes 1–5, filled with #19s except the lanes given.
         fn row(except: &[i32]) -> Value {
             Value::Array(
                 (1..=5)
@@ -356,8 +341,55 @@ mod tests {
             assert_eq!(def_at(&g, P1, 4).as_deref(), Some("core-t-rush"));
             assert_eq!(units_of(&g, P1).iter().filter(|def_id| *def_id == "core-t-rush").count(), 1);
             g.expect_in_zone("core-060", "graveyard");
-            // The played 1/1 met the one token and died to it.
             assert_ne!(def_at(&g, P2, 1).as_deref(), Some("core-015"));
+        }
+
+        /// p2's turn with p1's Units in every lane but `except` and the trap set at backrow 3, then FvH #100's
+        /// lasting GIGA on p1 (R5700060), so the Units standing keep one zone.
+        fn giga_board(radiant: bool, except: &[i32]) -> Scenario {
+            let mut g = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [armed(radiant)], "field": row(except) },
+                "p2": merged(spare(), json!({ "hand": ["core-005", "core-011"] })),
+            }));
+            crate::hold_lasting_giga(&mut g, P1);
+            g
+        }
+
+        #[test]
+        fn r5966000_under_the_lasting_giga_with_no_fit_it_stays_set_and_with_one_it_fires_one_giga_token() {
+            for radiant in [false, true] {
+                let mut g = giga_board(radiant, &[5]);
+                g.play("core-005", json!({}));
+                assert_eq!(count_of(&g, "trapFired"), 0, "radiant {radiant}");
+                g.expect_in_zone("core-060", "field");
+                assert_eq!(face_up_at(&g, P1, 3), Some(false), "radiant {radiant}");
+                assert!(!units_of(&g, P1).iter().any(|def_id| def_id == "core-t-rush"), "radiant {radiant}");
+            }
+
+            let mut g = giga_board(false, &[4, 5]);
+            g.play("core-005", json!({}));
+            assert_eq!(count_of(&g, "trapFired"), 1);
+            let token = g.unit(P1, 4).expect("a token at lane 4");
+            assert_eq!(token.def_id, "core-t-rush");
+            assert_eq!(token.giga, Some(true));
+            let tokens = g
+                .events()
+                .iter()
+                .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == "core-t-rush"))
+                .count();
+            assert_eq!(tokens, 1, "one token fits; the other finds no room");
+            g.expect_in_zone("core-060", "graveyard");
+        }
+
+        #[test]
+        fn r5966000_r767000_the_script_kept_before_5966_fires_with_one_open_zone() {
+            let kept = crate::scripts::core::c060_bear_honeypot::script_kept_5966();
+            crate::under_kept("core-060", kept, || {
+                let mut g = giga_board(false, &[5]);
+                g.play("core-005", json!({}));
+                assert_eq!(count_of(&g, "trapFired"), 1);
+            });
         }
 
         #[test]
@@ -370,7 +402,6 @@ mod tests {
             g.play("core-015", json!({ "zone": 1 }));
             assert_eq!(count_of(&g, "trapFired"), 0);
 
-            // #16 Hit Job (3) opens p1's lane 2; it costs too much to set the trap off itself.
             let menace = g.unit(P1, 2);
             assert!(menace.is_some());
             let menace_id = menace.map(|unit| unit.id).unwrap_or_default();
@@ -418,7 +449,6 @@ mod tests {
 
             // cardPlayed → Mr Token summoned → its Cry's token summoned → only then trapFired.
             g.expect_events(json!(["cardPlayed", "summoned", "summoned", "trapFired", "summoned"]));
-            // The Cry's token is p2's and was never the forced-attack target.
             assert!(units_of(&g, P2).iter().any(|def_id| def_id == "core-t-rush"));
         }
 
@@ -432,7 +462,6 @@ mod tests {
 
             g.play("core-015", json!({ "zone": 1 }));
 
-            // It was attacked, which is only possible because it was on the field (§4.2 step 2).
             g.expect_events(json!(["trapFired", "attackDeclared"]));
         }
     }
@@ -445,7 +474,6 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
-                // Me and Mr Token is 1/1: one 3-damage hit kills it, and it strikes back for 1.
                 "p2": merged(spare(), json!({ "hand": ["core-015", "core-005"] })),
             }));
 
@@ -491,7 +519,6 @@ mod tests {
                 return;
             };
 
-            // 1 damage came back onto the attacker; the token that never attacked is untouched.
             g.expect_stats(&first, json!({ "health": 2, "maxHealth": 3 }));
             g.expect_stats(&second, json!({ "health": 3, "maxHealth": 3 }));
         }
@@ -506,8 +533,7 @@ mod tests {
 
             g.play("core-015", json!({ "zone": 1 }));
 
-            // The tokens were summoned this very turn and attacked anyway (sickness skipped), and the
-            // attack cost them no exertion (§4.1), so their own turn is still ahead of them.
+            // The tokens attacked the turn they were summoned (sickness skipped) at no exertion (§4.1).
             let first = g.unit(P1, 1);
             assert_eq!(
                 first.map(|unit| js(&unit.exertion)),
@@ -520,16 +546,14 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
-                // Pointmaster is 7/2 with First Strike, so it kills the first token outright — but it is a
-                // 2-cost card, so only the radiant face reaches it. Tempo Timmy is the 1-cost First Strike
-                // unit: 3/3, it strikes first for 3 and the token deals nothing back (§4.3).
+                // Pointmaster (7/2 First Strike, 2-cost) kills the first token, but only the radiant face reaches it;
+                // Tempo Timmy, 1-cost 3/3 First Strike, strikes first and takes nothing back (§4.3).
                 "p2": merged(spare(), json!({ "hand": ["core-011", "core-005"] })),
             }));
 
             g.play("core-011", json!({ "zone": 1 }));
 
             let survivors = units_of(&g, P1);
-            // Both tokens attack: each dies to First Strike without hurting Timmy, so Timmy stands.
             assert_eq!(count_of(&g, "attackDeclared"), 2);
             assert!(survivors.is_empty());
             g.expect_in_zone("core-011", "field")
@@ -559,7 +583,6 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(true)] },
-                // A 3-cost Field Spell: no cost threshold left, and not a Unit, so no attacks.
                 "p2": merged(spare(), json!({ "hand": ["stand-in (3) Field Spell", "core-005"] })),
             }));
 
@@ -627,8 +650,7 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(true)] },
-                // Big D-fender is a 2-cost 0/8: three 3-damage combats kill it, and R63 makes its 0-attack
-                // strike-back no damage instance at all, so every token survives to take its turn in the run.
+                // Big D-fender (2-cost 0/8): R63 makes its 0-attack strike-back no damage instance, so every token survives.
                 "p2": merged(spare(), json!({ "hand": ["core-001", "core-005"] })),
             }));
 
@@ -646,8 +668,7 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(true)] },
-                // Pointmaster is a 2-cost 7/1 with First Strike: 7 into a 3-health token, and "if D is
-                // destroyed here it deals nothing", so all five tokens die and Pointmaster stands at 1.
+                // Pointmaster (2-cost 7/1 First Strike): "if D is destroyed here it deals nothing", so all five tokens die.
                 "p2": merged(spare(), json!({ "hand": ["core-020", "core-005"] })),
             }));
 
@@ -689,15 +710,14 @@ mod tests {
     mod glows_while_its_controller_has_an_open_unit_zone_r662_r430 {
         use super::*;
 
-        const VANILLA: &str = "core-008"; // Mr. Vanilla
+        const VANILLA: &str = "core-008";
         const FULL: [&str; 5] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
         fn face(radiant: bool) -> &'static str {
             if radiant { "radiant" } else { "base" }
         }
 
-        /// R662: with an open zone it glows for its controller only, and the opponent's cheap
-        /// play sets it off.
+        /// R662: with an open zone it glows for its controller only.
         fn glows_with_an_open_zone(radiant: bool) {
             let mut s = scenario(json!({
                 "seed": format!("r662-060-{}-on", face(radiant)),
@@ -725,6 +745,21 @@ mod tests {
             s.play(VANILLA, json!({}));
             assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::TrapFired));
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id).as_deref(), Some("core-060"));
+        }
+
+        #[test]
+        fn r5966000_under_the_lasting_giga_with_no_fit_it_does_not_glow() {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": format!("r5966000-060-{}", face(radiant)),
+                    "active": "p2",
+                    "p1": { "backrow": [{ "def": "core-060", "radiant": radiant }], "field": [VANILLA, VANILLA, VANILLA, VANILLA] },
+                    "p2": { "hand": [VANILLA, "core-010"] },
+                }));
+                assert!(backrow_glows(&s, 1, P1), "radiant {radiant}: one open zone is room without it");
+                crate::hold_lasting_giga(&mut s, P1);
+                assert!(!backrow_glows(&s, 1, P1), "radiant {radiant}");
+            }
         }
 
         #[test]

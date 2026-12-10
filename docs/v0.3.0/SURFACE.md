@@ -7,11 +7,12 @@ what you like. At an edge, this file is law. It does not change during Waves 1�
 contact part (part 31) records the hole in `.fullsend/notes/spec-gaps.md` and the orchestrator
 patches this file between waves, never a builder in the middle of one.
 
-The plan that uses it is [README.md](README.md). "Research A" to "D" are the inventories written for this plan at `91cc43c`: A-engine, B-ai and C-server (removed in #832) and D-ci-spec (removed later), all in git history; they give file:line facts the rules below lean on. Every TypeScript file's fate was in
+The plan that used it, this folder's README, was removed once the run was long done (#6054; `git show 698088aa:docs/v0.3.0/` lists the folder as it stood), and its acceptance table is §0 below. "Research A" to "D" are the inventories written for this plan at `91cc43c`: A-engine, B-ai and C-server (removed in #832) and D-ci-spec (removed later), all in git history; they give file:line facts the rules below lean on. Every TypeScript file's fate was in
 `PORT-MAP.md`, removed once that layout was gone (`git show 3c5c7a81:docs/v0.3.0/PORT-MAP.md`). The briefs of the parts are #306's sub-issues.
 
 Contents:
 
+0. Acceptance: the V behaviors
 1. Workspace layout
 2. Stack (toolchain and pinned dependencies)
 3. Purity (CLAUDE.md rule 4, in Rust)
@@ -30,6 +31,45 @@ Contents:
 16. Fullsend notes and the fixed assumption keys
 
 ---
+
+## 0. Acceptance: the V behaviors
+
+The rewrite's numbered behaviors (fullsend's B-numbers, called V so they do not collide with the
+milestone tasks' `M<n>-T<n>`), moved here from the run's plan (#6054). Code and workflows cite them
+as `SURFACE §0, V<n>`; `crates/tools/tests/acceptance.rs` holds the structural ones no crate's own
+tests hold. The "Checked by" column names the check as the run built it; a part number is a #306
+sub-issue.
+
+| V | Behavior | Checked by |
+|---|---|---|
+| V1 | `cargo build --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass | CI `rust` job |
+| V2 | The pure crates depend on nothing but serde, serde_json, indexmap and each other | `clippy.toml` + Cargo.toml review in part 37 |
+| V3 | `Rng::new("golden", 0)`'s first ten draws equal TS's | `crates/engine/src/rng.rs` unit test |
+| V4 | Every golden trace (the 240 games, retired in #2578) replays with identical view hashes, event hashes and legal sets | `crates/engine/tests/golden.rs` |
+| V5 | Every TS card test, ported, passes | `cargo test -p jackioh-cards` |
+| V6 | Every §11 ruling has a proving Rust test named `r<n>_…`, and every cited R-id exists | `cargo jackioh spec check` |
+| V7 | `cargo jackioh fuzz --seeds 1000` finds no invariant breach and every game folds back to its hash | daily super run (CI: 200 seeds; the merge queue: 1,600 plain and handicapped and 200 Duos, failing only a seed its base passes) |
+| V8 | `cargo jackioh catalog check` and `patches check` pass on the moved data | CI `rust` job |
+| V9 | `replay(args, log)` of a game equals the live state's `hash_state` | fuzz + server actor test |
+| V10 | The AI gates pass at their `gateNeeded` counts: vs random 100, vs greedy 50, Hard vs Easy 50 | daily super run (`cargo jackioh gate --full`) |
+| V11 | No AI decision reads hidden information: two states that differ only in hidden cards redact identically | ported `observe` tests |
+| V12 | `crates/ai`'s `SHADOW_BAN` equals TS's 11 entries at cutover | AI unit test |
+| V13 | Every REST route answers with TS's status, headers and JSON body for the same request | `crates/server/tests/api/*` |
+| V14 | Every WebSocket message has TS's shape; a match is playable end to end over the socket | `crates/server/tests/actor/*` + e2e specs 05, 06 |
+| V15 | A match survives a server restart by folding (seed, log) | actor test + e2e |
+| V16 | The `Store` contract suite passes against the fake and against Postgres | `cargo test` + `test:db` |
+| V17 | Migrations apply unchanged on an empty Postgres and on the live schema; RLS and trigger invariants hold | `test:sql` |
+| V18 | The server serves the catalog version of the newest `patches.json` entry, with `x-deployed-commit` | API test + `deploy-watch.yml` |
+| V19 | The web client plays a hotseat game and a practice game on the WASM engine | e2e specs 01 and 13 |
+| V20 | `apps/web`'s TS types are exactly what `ts-rs` generates | CI diff check |
+| V21 | All 35 e2e specs pass on Chrome | daily super run |
+| V22 | The Docker image boots on Render's command with the env contract of `docs/architecture.md` | `test:deploy` |
+| V23 | No test reads prose from a Markdown file | part 28's grep |
+| V24 | Per-PR CI's slowest job finishes under 8 minutes (5 until #3785) | `ci-duration.yml` |
+| V25 | The daily super run opens or updates one issue on failure and closes it on success | its workflow |
+| V26 | `cargo jackioh promote` promotes exactly by §8's table, and writes `generation.json` and the history line | `crates/tools` tests |
+| V27 | A training lane runs forever, survives a reboot, and logs one `GameRecord` per game it plays | part 39's check on the box |
+| V28 | No TypeScript remains under `packages/` or `apps/server/`, and `ladder/` is gone | part 37 |
 
 ## 1. Workspace layout
 
@@ -365,6 +405,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
   `crates/server/tests/export_config.rs` writes `apps/web/src/wire/serverConfig.ts` (every constant of
   `apps/server/src/config.ts` that a file under `apps/web/src` or `e2e/` imports today; part 18 lists
   them). Each line is `export const NAME = <JSON value>;`. Same diff check.
+- **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
+  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS` (the routes under `/api/` and `/ws/` alone), and fails when the
+  committed file differs, so the Worker never wakes the server for a path it does not route.
 
 ### 5.2 The state hash
 
@@ -495,7 +538,9 @@ engine's `damage.rs`, `combat.rs` and `state_check.rs` setting it where the keyw
 route rides `DamageFlags.via`, never serialized; a death's keyword `Frontier.death_via`, which dies
 with the action). `GameEvent::HookResolving { source_id, def_id, controller, hook: HookKind,
 hidden_from }` marks each first run of a Cry, Death, start-of-turn or end-of-turn hook, Whenever
-trigger and Activate just before its effects (`hook_marks.rs`). Neither reaches the trigger loop
+trigger and Activate just before its effects (`hook_marks.rs`), and since R5189000 of an `onPlayHook`,
+`whenAttacks`, `afterAttack`, `afterAttacked`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`
+and delayed effect (`delayed`), whose markers the loop cap does not count. Neither reaches the trigger loop
 (`as_rules_read`, `triggers::withhold_report`), so no rule reads them and no hash moves; `view_for`
 withholds a marker from a seat that could not read its card and never forwards `hiddenFrom`, and the
 golden texts leave both out (R2783000, R2783001). Since #3857 `GameEvent::ArmorGained { player, amount,
@@ -815,7 +860,7 @@ keeps behind its opaque `EngineState` brand.
     // call ∈ validateDeck | validateTrio | validateLoadout | checkDeckDraft | checkTrioDraft | checkImportRoom | trioConflicts | normalizeName;
     // the input and output are those TS functions' argument and result, as JSON
 #[wasm_bindgen] pub fn constants() -> String;
-    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
+    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
     // RUN (run_constants's object) and each constant of engineConfig.ts (§5.1) under its own name (DECK_SIZE, …), so a host that is not the web restates none (CLAUDE.md rule 9)
 #[wasm_bindgen] pub fn find_instance(state_json: &str, instance_id: &str) -> String;  // CardInstance JSON or "null" (state.rs's find_instance)
 #[wasm_bindgen] pub fn combat_forecast(state_json: &str, seat: &str) -> String;      // R3100000: CombatForecast { attacks: AttackForecast[], lethal } (query.rs's combat_forecast): what each attack `seat` may declare would do, as the board shows it, for the tutorial's coach; the browser and C modules bind it
@@ -874,10 +919,15 @@ no CI job sets it yet.
 `application/wasm` type a static server that labels the file by its extension leaves out, and refusing,
 with the route it missed, a body that arrives still compressed),
 `export function loadWasmSync(bytes: BufferSource): void` (for jsdom tests, from
-`apps/web/src/test/setup.ts`), and one typed function per binding that parses and stringifies, named
+`apps/web/src/test/setup.ts`), and one typed function for each binding the client calls that parses and stringifies, named
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
+Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the engine's `CardInstance`
+read helper), `run_fight_report` (the run's report arrives through the practice machine behind `host`,
+so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
+`economy` (one call each of `jackioh-shared`'s series, loadout, ranked, ladder-bot and economy rules,
+which the server calls natively and non-JavaScript hosts call through the C module).
 `apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
 calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
 `practice.worker.ts` awaits it before handling a message.
@@ -953,6 +1003,7 @@ db/fake.rs     (part 20) ← src/api/memory-stores.ts + e2e-store.ts: one free f
 db/migrate.rs  (part 20) ← src/db/migrate.ts
 cli/<x>.rs     (part 20) ← src/db/{seed-catalog,mint-code,seed-accounts,season-start,card-stats,import-dev-records}.ts
 daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: games (read, act, settle, list), invites (challenges, seeks), notify (sweep, email, settings), webpush (RFC 8291, RFC 8292)
+runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
 ```
 
 A daily game's boundary (#3727) is plain HTTPS, so a client with no socket and no engine (a Roblox
@@ -1172,7 +1223,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
 > format lives on: `golden record --seeds A..B [--force ids] --out <path>` writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
-> `HOTSEAT_HASH` (now `512357ea`).
+> `HOTSEAT_HASH` (now `ceea0935`).
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.
@@ -1366,7 +1417,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§3 / §6.6, fused scripts** (part 40): a state keeps the scripts it composed for its fused definitions in `GameState::fused_scripts` (serde-skipped, equal on every state, shared by `Arc` with every clone), composed as a Fuse mints a definition and on entry to `reduce` (`scripts::sync_fused_scripts`, R179); `script_of` answers from it while the definition, its ingredient list and the registry are the ones it was composed from, and composes on lookup otherwise. `ScriptRef` is `Static(&'static Script)` or `Composed(Arc<Script>)`. Composing on every lookup cost a Classic+ #74 fusion chain seconds per AI decision late in a game.
 - **§6.6, closures:** `TriggerWhen = Arc<dyn Fn(&mut EffectContext, &GameEvent) -> bool>` (Classic+ #74 writes while it declines, R99). In effect arguments, a field that builds a list or a query reads `&mut EffectContext` (`ForEachCardArgs.cards`, `CastEachArgs.cards`, `DrawWhileArgs.more`, `DiscoverFromCatalogArgs.query_fn`, `CastNewDef::Read`, `CastRandomQuery::Read`, `CastRandomCount::Read`); a filter reads `&EffectContext` (`ChooseTargetWhereArgs.where_`, `ChooseFromHandArgs.where_`); `forEachCard`/`castEach` answer card ids.
 - **§7.1, the prelude:** it names `catalog`'s items one by one and leaves out `register_catalog`, so a card test's two globs (`super::*`, `testkit::*`) do not collide on it.
-- **§8, the testkit:** `s.state_mut() -> &mut GameState` (TS assigned `g.state.…`) and `s.card_mut(ref) -> &mut CardInstance` (TS wrote through `s.card(…)`'s live object). Two test seams exist under `#[cfg(feature = "testkit")]` only, beside the registry override: `register_work_handler` (a test-made work hook, TS `registerWorkHandler`) and `mock_brittle_tick` / `mock_animate_at_turn_start` / `mock_return_at_cleanup` (TS `vi.mock` of the three turn stages). In the cards crate, one registering `scenario()` per test binary (`crate::scenario`, `cross::scenario`) and the JSON helpers `js`, `matches_object`, `merged`, `unit_or_blank`.
+- **§8, the testkit:** `s.state_mut() -> &mut GameState` (TS assigned `g.state.…`) and `s.card_mut(ref) -> &mut CardInstance` (TS wrote through `s.card(…)`'s live object). Test seams exist under `#[cfg(feature = "testkit")]` only, beside the registry override: `register_work_handler` (a test-made work hook, TS `registerWorkHandler`), `mock_brittle_tick` / `mock_animate_at_turn_start` / `mock_return_at_cleanup` (TS `vi.mock` of the three turn stages) and `holding_off_turn` (R5710000: a prompt for the player not on turn stays open). In the cards crate, one registering `scenario()` per test binary (`crate::scenario`, `cross::scenario`) and the JSON helpers `js`, `matches_object`, `merged`, `unit_or_blank`.
 - **§9, the AI's counter:** `NodeCounter` is a trait with `&self` methods whose tallies live in `Cell` (`clippy.toml` bans `RefCell` only); node-spending functions take `&dyn NodeCounter`.
 - **§10.1, the bindings:** each returns `Result<String, JsError>` (`ai_to_act`: `Result<bool, JsError>`), the same JS type, throwing where TS threw. `validator("checkDeckDraft", …)` takes `{ name, cards, deckable: string[], portrait?, portraitKnown?, nameMaxLength }` (its TS argument holds two predicates; the binding rebuilds them).
 - **§11.2, handlers:** `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult` (a handler that starts a match needs the `Arc` for `Registry::start`); `app::Handler`, `h!` and `api::http::dispatch` follow.
@@ -1399,3 +1450,8 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§4.4 / §9.9, a hero's Armor wearing in a projection (issue #5228, R5228000):** `subsystems::projected_hero_damage_worn` is `projected_hero_damage` for the next of several hits, carrying a worn count, over `damage::hero_hit_wearing`, which `project_hit` now reads too. The AI's Taunt walk reads it; no state, view or wire shape changes.
 - **§4.4 / §9.9, the damage riders read ahead (issue #5229, R5229000):** `afflictions.rs` gains `Riders` and `riders_of`, the riders a source's hits carry ("Damage also Burns N", "Damage dealt also Burns", "Damage also applies Toxic N", each N its declared number, R386), and `Riders::after(dealt)`, what one hit adds to a target it left standing. `ride_damage` reads it, so every game plays and hashes as before, and `query` re-exports `riders_of` for the AI. Nothing reaches the client.
 - **§2.3 / §3.1 / §10.5 / §10.8, Felinors vs Humans Balance Changes II (issue #5482, R5482004–R5482006):** `GameState` gains `both_halves: Option<Vec<PlayerId>>` (`bothHalves`, absent until a Radiant S+ #78 marks its caster), which `effects::duplicate_across_halves` (`duplicateAcrossHalves`) writes and `geometry::casts_on_both_halves` reads, and `PlayRun` gains `other_half` for a Spell's second run on the Right half (R5482004); `StaticFlags` gains `x_can_be_zero`, `config` gains `LEAST_X_CAN_BE_ZERO` (0) and `play_choices` gains `least_x` and `why_x_refused_from`, which `legal_x_values`, the play's refusal and a cast's X read (R5482005); jackioh-shared's `face::fused` gains `JILLIAX_MODULE_IDS`, gear beside the Miners and Weapons, so `equipped_of` lists FvH #112's Modules (R5482006). The view carries none of the new state.
+- **§5 / §6.1 / §6.3 / §10.8, Stinkyscape++ F and E1 and the release (issues #5680, #5681, #5677, R5680000–R5680002, R5681000–R5681004, R5677000):** what the set's engine work adds at the wire (docs/stinkyscape-plus-plus-set.md SPP3 names every item). `SetName` gains `StinkyscapePlusPlus` (the literal `Stinkyscape++`, abbreviation `S++`, segment `stinkyscapeplusplus`), shipped since R5677000, so `engineConfig.ts`'s `SHIPPED_SETS` lists it; `Tag` gains `Miner`, which `query::miners()` reads in place of R3869002's name match (R5680001); `ResourceDef` gains `rolls: Option<bool>` (absent: it rolls; `false` keeps the Resource out of every roll and the Marketplace's quotes, while a gain whose pool names it still gains it, R5680002) `config::ICE_MINER_ODDS` (Water 75, Heavy Water 25) stays in the engine. The effect verbs `dormantAll` (`DormantAllArgs`: a flattened `BoardScope` and `turns`, R5681000) and `discoverResource` (`DiscoverResourceArgs`: `step`, `count?`, `prompt?`, `data`, R5681001) are new; `BounceArgs` gains `costModUpTo` (R5681002); `SummonArgs` and `SummonPlacement` gain `giga?` and `arrivesWith?` (R5681003); `effects::coins::roll_die_highest` returns a `RollResult` that its caller reports in the existing `rolled` event (R5681004). Every new field is absent until set, so no other game's hash moves; the web's generated types carry each.
+- **§9.11, a Call to Chaos entry's statistics group (issue #5698, R5698000):** `ChaosEffectDef` gains `group: ChaosGroup` (`Golem`, `More`, `Other`, `Unique`, serialized camelCase), set on every entry of every table, the engine's and Scape's (S #151); `Script` gains `chaos_table: Option<&'static [ChaosEffectDef]>`, set by each edition's script on both faces and dropped by a fusion, which `subsystems::chaos_table_of` reads from the registry; `wire::stats::rolled_figures` takes the card's id and a table lookup, and `RolledFigures` gains `relevant`, `group` and `unique`. No game reads any of it, so old games hash the same.
+- **§9.11, a card's traits on /stats (issue #5694, R5694000–R5694002):** `catalog` gains `is_x_cost_card`, `is_choose_one_card`, `rolls_a_die`, `rolls_dice_or_coins`, `casts_call_to_chaos` and `has_several_outcomes`; `wire::stats` gains `CardTrait` (`xCost`, `embiggen`, `chooseOne`, `callToChaos`, `diceAndCoins`, `multipleOutcomes`, `oneOutcome`, `choices`, `outputs`, `outcomes`; the web's generated `CardTrait.ts`) and `card_traits`, a definition's text traits. `GET /api/stats/cards`'s card and Created rows gain `traits`, the text's and the card's Extended stats sections', and its `cost` filter takes `x`, which lists the X-cost cards and moves them off every number. No game reads any of it, so old games hash the same.
+- **§4.1 / §9.9, a Unit's own kept sickness read ahead (issue #5745, R5745000):** `combat::stays_sick`, the part of `is_sick` a card's text keeps (R5237004), is now `pub`, so the AI reads it for a side's next turn. No state, view or wire shape changes; every game plays and hashes as before.
+- **§3.2 / §6.3, a summon's whole fit (issue #5966, R5966000):** the prelude re-exports `giga::summon_lands_for` (a fresh definition's fit, a GIGA's four zones when it would enter GIGA), `giga::card_summon_lands` (a card's own, as it stands) and `giga::pool_summon_lands` (a random pool's, before any draw), which the summoning Activates, Bear Honeypot and Wardrum's glow now read; `draw::room_to_cast` asks for a GIGA fit of a Unit that would enter GIGA. No state, view or wire shape changes; without FvH #100's lasting GIGA every game plays and hashes as before.

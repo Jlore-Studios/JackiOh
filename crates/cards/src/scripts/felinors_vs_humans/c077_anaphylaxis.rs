@@ -1,19 +1,14 @@
-//! FvH #77 Anaphylaxis (SPEC §8.14 row 77): (4) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Destroy a Unit. Costs ({discount}) less if you control a Felinor." (discount 2)
-//!   Radiant: "Flashback" and the same, discount 3.
-//!
-//! One declared Unit of either side (R81) is `destroy`ed. A `cost` hook (R65, C+ #64 Mulch Muncher's
-//! shape): the printed cost less the declared `discount` while its controller's field holds a Felinor
-//! Unit (its tags now, granted ones counted, R923; a Dormant one is no Unit, R1839000), floored at 0. It
-//! is a price for a play (R584's reading), so it holds in the hand and, for the Radiant face's Flashback,
-//! in the graveyard it may be played from (R783012, at least (1) there, R4285000); anywhere else it costs
-//! its printed (4). Flashback is the Radiant face's catalog keyword, so both faces run one script.
+//! FvH #77 Anaphylaxis (SPEC §8.14 row 77; R81, R65, R923, R1839000, R584, R783012, R4285000, R767000).
+//! One declared Unit of either side (R81) is `destroy`ed. A `cost` hook (R65, C+ #64's shape): printed cost
+//! less `discount` while its controller's field holds a Felinor Unit (tags now, R923; Dormant is no Unit,
+//! R1839000), floored at 0. A price for a play (R584), so it holds in hand and in the graveyard for Radiant's
+//! Flashback (R783012, at least (1) there, R4285000); elsewhere the printed (4). Both faces run one script.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-077";
 
-/// R923, R1839000: whether `player` controls a Felinor Unit on the field.
+/// Whether `player` controls a Felinor Unit on the field.
 fn controls_a_felinor(state: &GameState, player: PlayerId) -> bool {
     active_units_of(state, player)
         .iter()
@@ -47,25 +42,17 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: Flashback is the Radiant face's catalog keyword and its (3) its declared `discount`.
+    // Same script on both faces: Flashback is catalog data, (3) its `discount`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #77 Anaphylaxis — SPEC §8.14 row 77 (R65, R783012).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    /// Stockpile: a Spell each hand keeps.
-    const FILLER: &str = "core-005";
-    /// Felinor Token: a Felinor Unit.
     const FELINOR: &str = "core-t-felinor";
-    /// A sturdy vanilla Unit with no tag.
     const WALL: &str = "stand-in (1) 1/5";
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
@@ -76,7 +63,6 @@ mod tests {
         }))
     }
 
-    /// The price the engine charges for the card where it lies.
     fn price(s: &Scenario, id: &str) -> i32 {
         effective_cost(s.state(), s.card(id), Default::default())
     }
@@ -87,6 +73,21 @@ mod tests {
             "Anaphylaxis in hand",
         );
         price(s, &card.id)
+    }
+
+    /// R923: a Unit granted the Felinor tag counts as a Felinor for the discount.
+    fn a_granted_felinor_counts(radiant: bool, discounted: i32) {
+        let mut s = board(radiant, json!([WALL]), json!([]));
+        assert_eq!(hand_price(&s), 4, "radiant {radiant}: no Felinor yet");
+        let wall = s.unit_at(P1, 1).id;
+        s.card_mut(&wall).granted_tags = Some(vec![Tag::Felinor]);
+        assert_eq!(hand_price(&s), discounted, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_felinor_tag_counts_on_both_faces() {
+        a_granted_felinor_counts(false, 2);
+        a_granted_felinor_counts(true, 1);
     }
 
     mod base {

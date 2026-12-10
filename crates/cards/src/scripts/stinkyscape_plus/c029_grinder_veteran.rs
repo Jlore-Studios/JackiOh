@@ -1,14 +1,8 @@
-//! SPEC §8.12 S+ #29 Grinder Veteran, a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    5/5, Deft; "Activate: Discard a Felinor to add {summons|Warhero Token|Warhero Tokens}
-//!            to your hand."
-//!   Radiant: 10/10, Deft; "… add {summons|Radiant Warhero Token|Radiant Warhero Tokens} …"
-//!
-//! Engine: Activate (§6.2, R384), once a turn: its controller picks a Felinor-tagged card of their
-//! own hand (R3553001) as the activation resolves — a `chooseFromHand` prompt the `resume` step
-//! answers (C #81's shape) — discards it, then adds the declared `summons` Warhero Tokens
-//! (Radiant ones on the Radiant face) as fresh cards (`add_to_hand` with the token's `defId`,
-//! C+ #60's shape), minting them, which starts the worth (R3548002). With no Felinor in hand the
-//! ability is not offered. Deft is catalog data.
+//! SPEC §8.12 S+ #29 Grinder Veteran (R1420, R3535000; R384, R3548002, §6.2).
+//! Activate once a turn: its controller picks a Felinor from their hand (R3553001) via a
+//! `chooseFromHand` prompt the `resume` step answers (C #81's shape), discards it, then `add_to_hand`s
+//! the declared `summons` Warhero Tokens as fresh cards (C+ #60's shape), which starts the worth
+//! (R3548002). Without a Felinor the ability is not offered.
 
 use std::sync::Arc;
 
@@ -17,12 +11,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-029";
 
-/// The tokens the Activate adds (S+ #T-warhero-token Warhero Token).
 const WARHERO: &str = "stinkyscapeplus-t-warhero-token";
-/// The resume step answering the Felinor pick.
 const DISCARD: &str = "discard";
 
-/// R3553001: "a Felinor" is a Felinor-tagged card.
+/// R3553001: a Felinor is a Felinor-tagged card.
 fn felinor(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     tags_of(ctx.state, card).contains(&Tag::Felinor)
 }
@@ -79,21 +71,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #29 Grinder Veteran — SPEC §8.12 row S+ 29 (R3553001; R384, R3548002).
-// Activate discarding a chosen Felinor for two Warhero Tokens.
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FELINOR_A: &str = "core-086"; // "Miss" Mrow: a Felinor
     const FELINOR_B: &str = "meditative-030"; // Fickle E-Kitten: a Felinor
-    const FILLER: &str = "core-005"; // Stockpile: not a Felinor
 
     fn veteran_board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         scenario(json!({
@@ -107,7 +92,6 @@ mod tests {
         json!([FELINOR_A, FELINOR_B, FILLER])
     }
 
-    /// The instance ids the open hand prompt offers.
     fn offered(s: &Scenario) -> Vec<String> {
         let pending = s.state().pending.clone().expect("a hand prompt is open");
         assert_eq!((pending.kind, pending.player_id), (PromptKind::Hand, P1));
@@ -128,7 +112,6 @@ mod tests {
             .collect()
     }
 
-    /// How many Activate actions p1's veteran is offered.
     fn activates(s: &Scenario) -> usize {
         let id = s.card(ID).id.clone();
         legal_actions(s.state(), P1)
@@ -148,6 +131,57 @@ mod tests {
             .into_iter()
             .filter(|card| card.def_id == WARHERO)
             .collect()
+    }
+
+    /// The veteran stands for p1 holding `p1_hand`; p2 holds both Felinors.
+    fn enemy_felinors_board(radiant: bool, seed: &str, p1_hand: Value) -> Scenario {
+        scenario(json!({
+            "seed": seed,
+            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": p1_hand, "library": [FILLER] },
+            "p2": { "hand": [FELINOR_A, FELINOR_B, FILLER], "library": [FILLER] },
+        }))
+    }
+
+    #[test]
+    fn r3553001_felinors_in_the_enemy_hand_offer_no_activate() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = enemy_felinors_board(radiant, "s29-enemy-none", json!([FILLER]));
+            assert_eq!(activates(&s), 0, "radiant {radiant}: p2's Felinors are not p1's");
+            s.expect_refused(activate);
+            assert!(s.state().pending.is_none(), "radiant {radiant}");
+            assert!(warhero_tokens(&s).is_empty(), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3553001_the_prompt_offers_no_felinor_of_the_enemy_hand() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = enemy_felinors_board(radiant, "s29-enemy-offers", json!([FELINOR_A, FILLER]));
+            let own = s
+                .hand(P1)
+                .iter()
+                .find(|card| card.def_id == FELINOR_A)
+                .expect("p1's Felinor")
+                .id
+                .clone();
+            let enemy: Vec<String> = s
+                .hand(P2)
+                .into_iter()
+                .filter(|card| card.def_id == FELINOR_A || card.def_id == FELINOR_B)
+                .map(|card| card.id)
+                .collect();
+            assert_eq!(enemy.len(), 2);
+            activate(&mut s);
+            assert_eq!(offered(&s), vec![own], "radiant {radiant}: p1's Felinor alone");
+            for id in &enemy {
+                s.expect_refused(|s| s.answer(json!(id)));
+            }
+            for id in &enemy {
+                s.expect_in_zone(id, "hand");
+            }
+        }
     }
 
     mod base {

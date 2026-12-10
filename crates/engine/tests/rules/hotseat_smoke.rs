@@ -4,11 +4,11 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::play_random_game;
 
-/// M1 gate: 100 random-policy games between script-less decks, start to finish.
+/// M1 gate: 100 random-policy games of script-less decks.
 mod hotseat_smoke_m1_gate {
     use super::*;
 
-    // R389: the 60-turn cap doubles the length of a game that reaches it, which most random ones do.
+    // R389: the 60-turn cap doubles a game that reaches it; most random ones do.
     #[test]
     fn finishes_100_seeded_games_by_hero_death_or_the_turn_cap_without_throwing() {
         let seeds: Vec<String> = (1..=100).map(|i| format!("smoke-{i}")).collect();
@@ -31,7 +31,7 @@ mod hotseat_smoke_m1_gate {
             for player in PLAYER_IDS {
                 let side = &state.players[player];
                 assert!(side.hand.len() <= 10);
-                // Nothing dead is left standing, and no pile is a stray empty array.
+                // Nothing dead stands: no pile is an empty array.
                 for pile in &side.units {
                     assert!(pile.as_ref().is_none_or(|cards| !cards.is_empty()));
                 }

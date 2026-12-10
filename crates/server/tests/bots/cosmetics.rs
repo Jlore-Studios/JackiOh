@@ -1,7 +1,6 @@
-//! R1834005 (SPEC §14.2, R1454): ladder bots' cosmetics, on the server's store. The draw itself (the
-//! wardrobe, the account's picks, the decks' slots, the cards' own picks, the aging and the floor) is
-//! `jackioh-shared`'s, and its tests are `crates/shared/tests/bots_cosmetics.rs`; what is held here is that a
-//! pool refresh reads the store, draws and writes a bot's cosmetics to its own row and nowhere else.
+//! R1834005 (SPEC §14.2, R1454): ladder bots' cosmetics, on the server's store. The draw itself is
+//! `jackioh-shared`'s (tests: `crates/shared/tests/bots_cosmetics.rs`); what is held here is that a pool
+//! refresh reads the store, draws and writes a bot's cosmetics to its own row and nowhere else.
 
 use jackioh_server::app::now_ms;
 use jackioh_server::bots::cosmetics::{Holding, draw_wardrobe, eligible, fit_for};
@@ -16,13 +15,10 @@ use jackioh_server::economy::store::{CosmeticGrant, EconomyLedger, EconomyReason
 use crate::support::deps::empty_test_app;
 use crate::support::store::q;
 
-/// Unit conversion, not configuration: a day in milliseconds.
 const DAY: i64 = 86_400_000;
-/// How many refresh seeds `r1834005_never_in_the_ledger` tries for one that gives its bot a
-/// wardrobe; about one in four does.
+/// How many refresh seeds `r1834005_never_in_the_ledger` tries for a wardrobe; about one in four gives one.
 const SEED_SEARCH: usize = 1_000;
 
-/// The six full arts' holdings, each on its card.
 fn full_arts() -> Vec<Holding> {
     registry()
         .iter()
@@ -31,9 +27,6 @@ fn full_arts() -> Vec<Holding> {
         .collect()
 }
 
-// Never in the ledger
-
-/// The bot `r1834005_never_in_the_ledger` makes, by a known id so its refresh seed can be chosen.
 const LEDGER_BOT: &str = "00000000-0000-4000-8000-000001834005";
 
 #[tokio::test(start_paused = true)]
@@ -43,10 +36,8 @@ async fn r1834005_never_in_the_ledger() {
 
     // BOT_COSMETIC_MIN_OWNERS people own every full art on its card, granted a day past the floor.
     let granted_at = now - (BOT_COSMETIC_MIN_AGE_DAYS + 1) * DAY;
-    let arts: Vec<&Cosmetic> = registry()
-        .iter()
-        .filter(|cosmetic| cosmetic.kind == CosmeticKind::FullArt)
-        .collect();
+    let arts: Vec<&Cosmetic> =
+        registry().iter().filter(|cosmetic| cosmetic.kind == CosmeticKind::FullArt).collect();
     for n in 0..BOT_COSMETIC_MIN_OWNERS {
         let input = ProfileCreateInput {
             user_id: format!("r1834005-person-{n}"),
@@ -77,7 +68,6 @@ async fn r1834005_never_in_the_ledger() {
         all
     });
 
-    // One bot of a known id, and a refresh seed that draws it a wardrobe of its own.
     let created_at = now - 40 * DAY;
     q!(
         app,
@@ -98,12 +88,8 @@ async fn r1834005_never_in_the_ledger() {
     let (seed, worn) = (0..SEED_SEARCH)
         .map(|n| format!("r1834005-ledger-{n}"))
         .find_map(|seed| {
-            let drawn = draw_wardrobe(
-                &format!("{seed}:{LEDGER_BOT}"),
-                fit,
-                &listed,
-                &OwnedCosmetics::default(),
-            );
+            let drawn =
+                draw_wardrobe(&format!("{seed}:{LEDGER_BOT}"), fit, &listed, &OwnedCosmetics::default());
             (!drawn.cards.is_empty()).then_some((seed, drawn))
         })
         .expect("a seed that draws the bot a wardrobe");
@@ -111,10 +97,7 @@ async fn r1834005_never_in_the_ledger() {
     let done = refresh_pool(&app, &seed, now).await.expect("a refresh");
     let bots = q!(app, bots_list());
     assert_eq!(done.dressed, bots.len(), "every active bot is dressed");
-    let ours = bots
-        .iter()
-        .find(|bot| bot.profile_id == LEDGER_BOT)
-        .expect("the bot");
+    let ours = bots.iter().find(|bot| bot.profile_id == LEDGER_BOT).expect("the bot");
     let cosmetics = ours.cosmetics.as_ref().expect("its cosmetics, on its row");
     assert_eq!(cosmetics.wardrobe, worn);
     assert_eq!(cosmetics.drawn_at, now);
@@ -122,27 +105,18 @@ async fn r1834005_never_in_the_ledger() {
     let (x, y, z) = &ours.trio.as_ref().expect("its trio").decks;
     assert!([x, y, z].into_iter().all(|deck| deck.slots.is_some()));
 
-    // Its wardrobe and picks are on its row and nowhere else: no ledger row, no holding (what
-    // `GET /api/cosmetics` reads), no card picks row, no collection, and no owner count of people.
+    // Its wardrobe and picks are on its row and nowhere else: no ledger row, no holding, no card picks row,
+    // no collection, and no owner count of people.
     for bot in &bots {
         assert!(bot.cosmetics.is_some(), "{} is dressed", bot.profile_id);
-        assert_eq!(
-            q!(app, economy_cosmetics_get(&bot.profile_id)),
-            OwnedCosmetics::default()
-        );
-        assert_eq!(
-            q!(app, economy_ledger_get(&bot.profile_id)),
-            EconomyLedger::default()
-        );
+        assert_eq!(q!(app, economy_cosmetics_get(&bot.profile_id)), OwnedCosmetics::default());
+        assert_eq!(q!(app, economy_ledger_get(&bot.profile_id)), EconomyLedger::default());
         assert!(q!(app, economy_card_picks_get(&bot.profile_id)).is_empty());
         assert!(q!(app, collection_get(&bot.profile_id)).is_empty());
     }
     assert_eq!(q!(app, economy_cosmetic_owners()), owners);
 
-    // A refresh with nothing due dresses nobody and changes nothing.
-    let again = refresh_pool(&app, &format!("{seed}-again"), now)
-        .await
-        .expect("a refresh");
+    let again = refresh_pool(&app, &format!("{seed}-again"), now).await.expect("a refresh");
     assert_eq!(again.dressed, 0);
     assert_eq!(q!(app, bots_list()), bots);
 }

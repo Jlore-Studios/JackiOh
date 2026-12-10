@@ -1,22 +1,13 @@
 //! The dev dashboard's routes (SPEC §14.10, §14.13; issue #3074). The dashboard is `apps/admin`, a
 //! separate app behind Cloudflare Access that only sends intent (CLAUDE.md rule 7); every route here
-//! checks for itself that the caller is a dev account (`api::dev::dev_caller`, R1300000) and, on a
-//! strict server (`DEV_STRICT`, R3074000), that the caller's session proved the two-step code
-//! (`aal2`), and answers anyone else 403 `forbidden` before it reads the request's body.
+//! checks for itself that the caller is a dev account (`api::dev::dev_caller`, R1300000) and, on a strict
+//! server (`DEV_STRICT`, R3074000), that the session proved the two-step code (`aal2`), and answers anyone
+//! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
+//! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
+//! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000).
 //!
-//! - `GET /api/admin/me`: who the caller is, and whether this server is strict.
-//! - `GET /api/admin/rating`, `PUT /api/admin/rating`, `POST /api/admin/rating/reset` (R3074001): the
-//!   caller's own rating on each ladder, set by hand within `DEV_RATING_MIN`..`DEV_RATING_MAX`, or
-//!   reset to the one its games had earned.
-//! - `GET /api/admin/leaderboard` (R3074002): every row of a ladder, each marked person or bot.
-//! - `GET /api/admin/news`, `POST /api/admin/news`, `DELETE /api/admin/news/:postId` (R3074003):
-//!   news posts with no reward, checked as `news.json`'s entries are, and taken down.
-//! - `GET /api/admin/audit` (R3074000): the newest `ADMIN_AUDIT_PAGE` audit rows, paged by
-//!   `before_id` and filtered by `profile_id`, `route`, and the optional inclusive `since`/`until`
-//!   epoch-millisecond bounds on `at`.
-//!
-//! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as
-//! every `api::dev` and quest tool does.
+//! Every write is one transaction that writes its audit row ([`audit`]) beside what it changes, as every
+//! `api::dev` and quest tool does.
 
 use std::sync::Arc;
 
@@ -39,16 +30,15 @@ use crate::economy::news::post_problems;
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
 
-/// R3074000: the 403 a dev account's session without the two-step code meets on a strict server.
 const TWO_STEP_MESSAGE: &str =
     "The dev dashboard needs your two-step code on this server: sign in with your authenticator app.";
 
-/// How many hex digits of a fresh UUID a post's id carries after its prefix: 48 bits, so two posts
-/// never meet in practice, and the table's key refuses the one that would.
+/// Hex digits of a fresh UUID a post's id carries after its prefix (48 bits); the table's key refuses a
+/// clash.
 const POST_ID_HEX_DIGITS: usize = 12;
 
-/// R3074000: the caller, when it is a dev account and, on a strict server, its session proved the
-/// two-step code; 403 `forbidden` otherwise. Every route here asks first.
+/// R3074000: the caller, when a dev account and, on a strict server, its session proved the two-step code;
+/// 403 `forbidden` otherwise. Every route here asks first.
 pub(crate) fn admin_caller(app: &App, req: &Req) -> Result<Profile, ApiError> {
     let profile = dev_caller(app, req)?;
     if app.env.dev_strict && !caller_of(req)?.user.second_factor {
@@ -57,9 +47,8 @@ pub(crate) fn admin_caller(app: &App, req: &Req) -> Result<Profile, ApiError> {
     Ok(profile)
 }
 
-/// R3074000: the audit row of one dev or admin action, in the transaction that does it: who, which
-/// route (`<METHOD> <path>`, the path as the request named it), the request, the values before and
-/// after, and when.
+/// R3074000: the audit row of one dev or admin action, in its transaction: who, which route (`<METHOD>
+/// <path>`), the request, the values before and after, and when.
 pub(crate) async fn audit(
     tx: &mut Tx<'_>,
     profile_id: &str,
@@ -85,7 +74,6 @@ fn log_admin(profile: &Profile, action: &str) {
     tracing::info!(event = "admin.action", "profileId" = %profile.id, action = %action);
 }
 
-/// `GET /api/admin/me`: `{ profileId, username, strict, secondFactor }`.
 pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let caller = caller_of(&req)?;
@@ -100,7 +88,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-// The caller's own rating (R3074001)
+// ---- The caller's own rating (R3074001) ----
 
 fn glicko_view(glicko: &Glicko) -> Value {
     json!({
@@ -110,7 +98,6 @@ fn glicko_view(glicko: &Glicko) -> Value {
     })
 }
 
-/// `body.ladder`, which names a ladder exactly.
 fn ladder_in(body: &Value) -> Result<Ladder, ApiError> {
     body.get("ladder")
         .and_then(Value::as_str)
@@ -118,15 +105,14 @@ fn ladder_in(body: &Value) -> Result<Ladder, ApiError> {
         .ok_or_else(|| bad_request("\"ladder\" must be \"constructed\" or \"random\""))
 }
 
-/// The caller's profile, read in `tx`.
 async fn own_profile(tx: &mut Tx<'_>, profile_id: &str) -> Result<Profile, ApiError> {
     tx.profiles_get_by_id(profile_id)
         .await?
         .ok_or_else(|| ApiError::internal("the caller's profile is gone"))
 }
 
-/// `{ ladders }`: the caller's rating on each ladder, Constructed first, whether it is hand-set,
-/// and the rating its games had earned while it is.
+/// `{ ladders }`: the caller's rating on each ladder, Constructed first, whether it is hand-set, and the
+/// rating its games had earned while it is.
 async fn ratings_body(tx: &mut Tx<'_>, profile_id: &str) -> Result<Value, ApiError> {
     let profile = own_profile(tx, profile_id).await?;
     let held = tx.admin_hand_set_get(profile_id).await?;
@@ -148,7 +134,6 @@ async fn ratings_body(tx: &mut Tx<'_>, profile_id: &str) -> Result<Value, ApiErr
     Ok(json!({ "ladders": ladders }))
 }
 
-/// `GET /api/admin/rating`: the caller's rating on both ladders.
 pub async fn get_rating(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -157,10 +142,9 @@ pub async fn get_rating(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, body))
 }
 
-/// `PUT /api/admin/rating` with `{ ladder, rating }` (R3074001): the caller's rating on the ladder,
-/// set by hand, its deviation and volatility kept. The first hand-set rating keeps the one its games
-/// had earned, which a reset puts back; each change writes a rating ledger row marked `dev` and an
-/// audit row. Answers as `GET /api/admin/rating`.
+/// `PUT /api/admin/rating` with `{ ladder, rating }` (R3074001): set by hand, deviation and volatility
+/// kept. The first hand-set rating keeps the one its games had earned, which a reset puts back; each change
+/// writes a rating ledger row marked `dev` and an audit row.
 pub async fn put_rating(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = ladder_in(&req.body)?;
@@ -213,9 +197,8 @@ pub async fn put_rating(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, body))
 }
 
-/// `POST /api/admin/rating/reset` with `{ ladder }` (R3074001): the ladder's rating put back to the
-/// one its games had earned when it was first hand-set, which takes it back onto the public ladder;
-/// a ledger row and an audit row. 409 when the ladder is not hand-set, writing nothing.
+/// `POST /api/admin/rating/reset` with `{ ladder }` (R3074001): the rating put back to the one its games
+/// had earned, returning it to the public ladder; a ledger and an audit row. 409 when not hand-set.
 pub async fn post_reset_rating(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = ladder_in(&req.body)?;
@@ -256,19 +239,18 @@ pub async fn post_reset_rating(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, body))
 }
 
-// The whole ladder (R3074002)
+// ---- The whole ladder (R3074002) ----
 
-/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, or `random`): every row of the
-/// ladder this season, each marked person or bot.
+/// `GET /api/admin/leaderboard?ladder=` (`constructed`, the default, or `random`): every row this season,
+/// each marked person or bot.
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let ladder = Ladder::parse(req.query.get("ladder").map(String::as_str));
     ok_of(&dev_leaderboard(app, &profile.id, ladder).await?)
 }
 
-// News posts (R3074003)
+// ---- News posts (R3074003) ----
 
-/// A post as the dashboard reads it: its author by username, or `""` once the account is gone.
 fn post_view(post: &NewsPost, usernames: &IndexMap<String, String>) -> Value {
     json!({
         "id": post.id,
@@ -285,8 +267,7 @@ fn post_view(post: &NewsPost, usernames: &IndexMap<String, String>) -> Value {
     })
 }
 
-/// `GET /api/admin/news`: `{ posts }`, the newest `NEWS_POSTS_PAGE` posts, taken down or not, newest
-/// first.
+/// `GET /api/admin/news`: `{ posts }`, the newest `NEWS_POSTS_PAGE`, taken down or not.
 pub async fn get_posts(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let mut tx = app.db.begin(Some(&profile.id)).await?;
@@ -297,9 +278,9 @@ pub async fn get_posts(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, json!({ "posts": posts })))
 }
 
-/// `POST /api/admin/news` with `{ title, summary }` (R3074003): a post with no reward, its title and
-/// summary trimmed and checked as `news.json`'s entries are (`economy::news::post_problems`), live
-/// for `NEWS_TTL_DAYS` from now. 201 `{ post }`; 400 naming every problem, writing nothing.
+/// `POST /api/admin/news` with `{ title, summary }` (R3074003): a post with no reward, checked as
+/// `news.json`'s entries are (`economy::news::post_problems`), live for `NEWS_TTL_DAYS`. 201 `{ post }`;
+/// 400 naming every problem.
 pub async fn post_post(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let text = |key: &str| {
@@ -344,8 +325,8 @@ pub async fn post_post(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(201, json!({ "post": view })))
 }
 
-/// `DELETE /api/admin/news/:postId` (R3074003): takes the post down, so `GET /api/news` no longer
-/// lists it and its claim is refused; the row stays. 404 for no such post, 409 for one down already.
+/// `DELETE /api/admin/news/:postId` (R3074003): takes the post down, so `GET /api/news` no longer lists it
+/// and its claim is refused; the row stays. 404 for no such post, 409 for one down already.
 pub async fn delete_post(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let post_id = req.params.get("postId").cloned().unwrap_or_default();
@@ -377,16 +358,14 @@ pub async fn delete_post(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(json(200, json!({ "post": view })))
 }
 
-// The audit (R3074000)
+// ---- The audit (R3074000) ----
 
-/// `GET /api/admin/audit`: `{ actions, nextBeforeId }`, the newest `ADMIN_AUDIT_PAGE` audit
-/// rows matching `?before_id=<id>&profile_id=<id>&route=<METHOD path>&since=<ms>&until=<ms>`
-/// (all optional: `before_id` is the cursor naming the shown page's last row, answered in the
-/// `(at, id)` sort key's order, the other two exact matches, `since`/`until` inclusive bounds
-/// on `at` in epoch milliseconds, an empty one no constraint), newest first, each with its
-/// author's username (`""` once the account is gone). `nextBeforeId` is the last row's id when
-/// the page is full, else `null`: a following read with it as `before_id` answers the next
-/// older page, staying inside the window.
+/// `GET /api/admin/audit`: `{ actions, nextBeforeId }`, the newest `ADMIN_AUDIT_PAGE` rows matching
+/// `?before_id=<id>&profile_id=<id>&route=<METHOD path>&since=<ms>&until=<ms>`, all optional:
+/// `before_id` is the cursor naming the shown page's last row (in the `(at, id)` sort key's order),
+/// `since`/`until` inclusive epoch-millisecond bounds on `at`, an empty one no constraint. Newest first,
+/// with each author's username (`""` once the account is gone). `nextBeforeId` is the last row's id when
+/// the page is full, else `null`; reading with it as `before_id` answers the next older page.
 pub async fn get_audit(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
     let before_id = match req.query.get("before_id") {

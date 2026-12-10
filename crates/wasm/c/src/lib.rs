@@ -1,34 +1,33 @@
-//! `jackioh-wasm-c`: the engine's C boundary (#3093, SURFACE §10.5): every binding the browser module
-//! binds (`crates/wasm`, SURFACE §10.1) as an `extern "C"` function over JSON strings, built as a plain
-//! `wasm32-unknown-unknown` module with no host imports: no wasm-bindgen glue, no JavaScript and no
-//! system interface, so any host that runs WebAssembly (a Roblox port's translation among them, #2898)
-//! instantiates it with an empty import object. It is a second wrapper over `jackioh-wasm-core`'s bodies
-//! (#1505), beside `crates/wasm` (wasm-bindgen); the bodies are not copied.
-//! `crates/wasm/tests/export_parity.rs` holds this module to every binding the browser module binds.
-//! `README.md` is the contract, written for a host that is not JavaScript.
+//! `jackioh-wasm-c`: the engine's C boundary (#3093, SURFACE §10.5): every binding the browser module binds
+//! (`crates/wasm`, SURFACE §10.1) as an `extern "C"` function over JSON strings, built as a plain
+//! `wasm32-unknown-unknown` module with no host imports (no wasm-bindgen glue, JavaScript or system
+//! interface), so any host that runs WebAssembly (a Roblox port's translation among them, #2898)
+//! instantiates it with an empty import object. A second wrapper over `jackioh-wasm-core`'s bodies (#1505),
+//! beside `crates/wasm`; the bodies are not copied. `crates/wasm/tests/export_parity.rs` holds it to every
+//! binding the browser module binds. `README.md` is the contract, written for a non-JavaScript host.
 //!
-//! The calling convention. WebAssembly passes numbers only, so a string is a pointer and a length into
-//! the module's memory, and a result is read back through the module as well:
+//! The calling convention. WebAssembly passes numbers only, so a string is a pointer and a length into the
+//! module's memory, and a result is read back through the module as well:
 //!
 //! - a host writes each argument's UTF-8 bytes into a buffer from `jackioh_alloc(len)` and frees it with
-//!   `jackioh_free(ptr, len)` after the call (a string is not NUL-terminated; an empty one is `len` 0);
-//! - every binding returns a status, `STATUS_OK` or `STATUS_FAILED`, and leaves its answer in the
-//!   module's result buffer: the JSON text on success, the failure's message on failure. The host reads
-//!   `jackioh_result_len()` bytes at `jackioh_result_ptr()` and copies them out before the next call,
-//!   which replaces them. The module owns that buffer; the host never frees it;
+//!   `jackioh_free(ptr, len)` after the call (not NUL-terminated; an empty string is `len` 0);
+//! - every binding returns a status, `STATUS_OK` or `STATUS_FAILED`, and leaves its answer in the module's
+//!   result buffer: the JSON text on success, the failure's message on failure. The host reads
+//!   `jackioh_result_len()` bytes at `jackioh_result_ptr()` and copies them out before the next call, which
+//!   replaces them. The module owns that buffer; the host never frees it;
 //! - `reduce` refuses an illegal action in the `ReduceResult`'s `error`, never with the failed status
-//!   (SURFACE §6.1). A panic is an engine invariant broken (SURFACE §4.4.9): a trap, after which the
-//!   instance is dead, but the panic's text is still in the result buffer for the host to read.
+//!   (SURFACE §6.1). A panic is a broken engine invariant (SURFACE §4.4.9): a trap, after which the
+//!   instance is dead, but the panic's text is still in the result buffer.
 //!
-//! The pure crates read no clock (CLAUDE.md rule 4, SURFACE §3) and this module imports none, so
-//! `ai_decide` and `lethal_hint` hand their bodies no clock: the search ends at its `budget` alone, and
-//! the decision depends only on `(state, seed, cursor, budget)`.
+//! The pure crates read no clock (CLAUDE.md rule 4, SURFACE §3) and this module imports none, so `ai_decide`
+//! and `lethal_hint` hand their bodies no clock: the search ends at its `budget` alone and the decision
+//! depends only on `(state, seed, cursor, budget)`.
 
-// #4732: an export named like a libm or host function (`log`, `round`; #4273's `log` made every
-// `f64::ln` trap) makes rust-lld warn `function signature mismatch: <name>` and link a trapping
-// stub in its place. Denying the lint fails the link and names the export. The module is stripped
-// (#4283), so nothing in the built file shows the collision. scripts/build-wasm.sh's self-test
-// builds a fixture under this very line and fails unless that link fails.
+// #4732: an export named like a libm or host function (`log`, `round`; #4273's `log` made every `f64::ln`
+// trap) makes rust-lld warn `function signature mismatch: <name>` and link a trapping stub. Denying the
+// lint fails the link and names the export. The module is stripped (#4283), so the built file shows no
+// collision. scripts/build-wasm.sh's self-test builds a fixture under this very line and fails unless that
+// link fails.
 #![cfg_attr(target_arch = "wasm32", deny(linker_messages))]
 
 use std::cell::RefCell;
@@ -43,14 +42,13 @@ pub const STATUS_OK: i32 = 0;
 pub const STATUS_FAILED: i32 = 1;
 
 thread_local! {
-    /// The last binding's answer, or its failure's message, or a panic's text; replaced by every call.
-    /// WebAssembly runs one thread, and `thread_local!` is how a module keeps data between calls without
-    /// a `static mut`.
+    /// The last binding's answer, failure message or panic text; replaced by every call. WebAssembly runs
+    /// one thread, so `thread_local!` avoids a `static mut`.
     static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// A buffer of `len` bytes (at least one, so its address is never 0) for the host to write an argument
-/// into. Free it with `jackioh_free(ptr, len)`, giving the same `len`.
+/// A buffer of `len` bytes (at least one, so its address is never 0) for the host to write an argument into.
+/// Free it with `jackioh_free(ptr, len)`, giving the same `len`.
 #[unsafe(no_mangle)]
 pub extern "C" fn jackioh_alloc(len: usize) -> *mut u8 {
     Box::into_raw(vec![0u8; len.max(1)].into_boxed_slice()).cast::<u8>()
@@ -60,8 +58,8 @@ pub extern "C" fn jackioh_alloc(len: usize) -> *mut u8 {
 ///
 /// # Safety
 ///
-/// `ptr` must be null or a pointer `jackioh_alloc(len)` returned, with this same `len`, not freed
-/// before and not read after. The result buffer is not one of these: the module owns it.
+/// `ptr` must be null or a pointer `jackioh_alloc(len)` returned, with this same `len`, not freed before and
+/// not read after. The result buffer is not one of these: the module owns it.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn jackioh_free(ptr: *mut u8, len: usize) {
     if !ptr.is_null() {
@@ -71,8 +69,8 @@ pub unsafe extern "C" fn jackioh_free(ptr: *mut u8, len: usize) {
     }
 }
 
-/// Where the last binding's answer starts. Valid until the next call into the module; do not read it
-/// when `jackioh_result_len()` is 0.
+/// Where the last binding's answer starts. Valid until the next call into the module; unread when
+/// `jackioh_result_len()` is 0.
 #[unsafe(no_mangle)]
 pub extern "C" fn jackioh_result_ptr() -> *const u8 {
     RESULT.with(|result| result.borrow().as_ptr())
@@ -84,7 +82,7 @@ pub extern "C" fn jackioh_result_len() -> usize {
     RESULT.with(|result| result.borrow().len())
 }
 
-/// Stow a binding's answer in the result buffer and return its status: `STATUS_OK` with the text,
+/// Stow a binding's answer in the result buffer and return its status: `STATUS_OK` with the text or
 /// `STATUS_FAILED` with the message.
 fn answer(result: Result<String, String>) -> i32 {
     let (status, text) = match result {
@@ -95,8 +93,8 @@ fn answer(result: Result<String, String>) -> i32 {
     status
 }
 
-/// One string argument: `len` bytes at `ptr`. A null `ptr` with a length and non-UTF-8 bytes are refused
-/// with the binding's own message; no length is the empty string, whatever `ptr` is.
+/// One string argument: `len` bytes at `ptr`. A null `ptr` with a length and non-UTF-8 bytes are refused with
+/// the binding's own message; no length is the empty string, whatever `ptr` is.
 fn arg<'a>(what: &str, ptr: *const u8, len: usize) -> Result<&'a str, String> {
     if len == 0 {
         return Ok("");
@@ -108,24 +106,23 @@ fn arg<'a>(what: &str, ptr: *const u8, len: usize) -> Result<&'a str, String> {
         .map_err(|error| format!("{what}: the argument is not UTF-8: {error}"))
 }
 
-/// Run a binding's body and answer it.
 fn boundary(body: impl FnOnce() -> Result<String, String>) -> i32 {
     answer(body())
 }
 
-/// The deadline `ai_decide` and `lethal_hint` hand their bodies: none, so the body reads no clock.
+/// The deadline `ai_decide` and `lethal_hint` hand their bodies: none, so no clock is read.
 const NO_DEADLINE_MS: f64 = 0.0;
 
-/// The clock the bodies take, which no body reads under `NO_DEADLINE_MS`: this module has none.
+/// The clock the bodies take, which none reads under `NO_DEADLINE_MS`.
 fn no_clock() -> f64 {
     NO_DEADLINE_MS
 }
 
 // Boot and the catalog
 
-/// Once, before any other binding: a panic's text is kept in the result buffer for the host to read
-/// after the trap (WebAssembly only: a native test keeps its own harness's hook), and the catalog and
-/// the card scripts are registered with the engine (`jackioh_cards::register_all`, idempotent).
+/// Once, before any other binding: a panic's text is kept in the result buffer for the host to read after
+/// the trap (WebAssembly only: a native test keeps its harness's hook), and the catalog and card scripts are
+/// registered with the engine (`jackioh_cards::register_all`, idempotent).
 #[unsafe(no_mangle)]
 pub extern "C" fn init() {
     #[cfg(target_arch = "wasm32")]
@@ -133,8 +130,8 @@ pub extern "C" fn init() {
         static HOOK: std::sync::Once = std::sync::Once::new();
         HOOK.call_once(|| {
             std::panic::set_hook(Box::new(|info| {
-                // `try_with` and `try_borrow_mut`: a panic while the buffer is borrowed, or while the
-                // thread's data is torn down, leaves it as it was rather than panicking again.
+                // `try_with` and `try_borrow_mut`: a panic while the buffer is borrowed or the thread's data
+                // is torn down leaves it as it was rather than panicking again.
                 let _ = RESULT.try_with(|result| {
                     if let Ok(mut result) = result.try_borrow_mut() {
                         *result = info.to_string().into_bytes();
@@ -158,8 +155,8 @@ pub extern "C" fn catalog_version() -> i32 {
     answer(Ok(wasm_core::catalog_version()))
 }
 
-/// R767000: the shipped versions this module carries for replays, oldest first: in the browser, those
-/// from `crates/cards/build.rs`'s `BROWSER_CARRIED_FROM` on.
+/// R767000: the shipped versions this module carries for replays, oldest first (in the browser, from
+/// `crates/cards/build.rs`'s `BROWSER_CARRIED_FROM` on).
 #[unsafe(no_mangle)]
 pub extern "C" fn carried_versions() -> i32 {
     answer(wasm_core::carried_versions())
@@ -167,8 +164,8 @@ pub extern "C" fn carried_versions() -> i32 {
 
 // The dungeon run (docs/dungeon-run.md DR14 part C)
 
-// A run-rule refusal is a returned value (`{ "error": … }`, or `run_check_setup`'s nullable reason),
-// never the failed status: only JSON that does not parse, or an argument that is not text, is one.
+// A run-rule refusal is a returned value (`{ "error": … }`, or `run_check_setup`'s nullable reason), never
+// the failed status: only unparsable JSON or a non-text argument is one.
 
 /// `RunContent`: `run_catalog_content` over the compiled-in catalog.
 #[unsafe(no_mangle)]
@@ -203,6 +200,24 @@ pub extern "C" fn run_check_setup(
         let unlocks = arg("runCheckSetup: the unlocks", unlocks_json_ptr, unlocks_json_len)?;
         let content = arg("runCheckSetup: the content", content_json_ptr, content_json_len)?;
         wasm_core::run_check_setup(setup, unlocks, content)
+    })
+}
+
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+#[unsafe(no_mangle)]
+pub extern "C" fn run_slot_fill(
+    starter_json_ptr: *const u8,
+    starter_json_len: usize,
+    level_json_ptr: *const u8,
+    level_json_len: usize,
+    content_json_ptr: *const u8,
+    content_json_len: usize,
+) -> i32 {
+    boundary(|| {
+        let starter = arg("runSlotFill: the starter", starter_json_ptr, starter_json_len)?;
+        let level = arg("runSlotFill: the level", level_json_ptr, level_json_len)?;
+        let content = arg("runSlotFill: the content", content_json_ptr, content_json_len)?;
+        wasm_core::run_slot_fill(starter, level, content)
     })
 }
 
@@ -323,8 +338,7 @@ pub extern "C" fn run_max_hp(
     })
 }
 
-/// What a shop's services cost this run: the Coin prices after the discount, the Ticket prices and
-/// each relic's next level.
+/// What a shop's services cost this run: Coin prices after the discount, Ticket prices, relics' next level.
 #[unsafe(no_mangle)]
 pub extern "C" fn run_shop_prices(
     state_json_ptr: *const u8,
@@ -539,8 +553,8 @@ pub extern "C" fn assault_constants() -> i32 {
     boundary(wasm_core::assault_constants)
 }
 
-/// The day's Assault deck: practice's fresh random deck for a human (R258's draw, `banned: []`),
-/// seeded `{day seed}-deck`, no lean (IA5).
+/// The day's Assault deck: practice's fresh random deck for a human (R258's draw, `banned: []`), seeded
+/// `{day seed}-deck`, no lean (IA5).
 #[unsafe(no_mangle)]
 pub extern "C" fn assault_day_deck(date_json_ptr: *const u8, date_json_len: usize) -> i32 {
     boundary(|| {
@@ -629,9 +643,9 @@ pub extern "C" fn fold(args_json_ptr: *const u8, args_json_len: usize) -> i32 {
     })
 }
 
-/// R768: `ReplayOpen`. The setup is checked as `fold` checks it, under the catalog the game was played
-/// on (R767000): this build's own or one it carries. A game of any other version is refused as
-/// `earlier_patch` before its decks are read.
+/// R768: `ReplayOpen`. The setup is checked as `fold` checks it, under the catalog the game was played on
+/// (R767000), this build's or a carried one; a game of any other version is refused as `earlier_patch`
+/// before its decks are read.
 #[unsafe(no_mangle)]
 pub extern "C" fn replay_open(
     args_json_ptr: *const u8,
@@ -743,10 +757,9 @@ pub extern "C" fn deal_emote_hand(
     })
 }
 
-/// R1420's preview: from this call on, for the module's life (WebAssembly runs one thread), `sets`
-/// (`SetName[]`) count as sets that ship. Only a module built with the `preview` feature can preview
-/// (`JACKIOH_WASM_C=1` builds without it); any other refuses a set (#552's play-through). The result is
-/// empty on success.
+/// R1420's preview: from this call on, for the module's life, `sets` (`SetName[]`) count as sets that ship.
+/// Only a module built with the `preview` feature can (`JACKIOH_WASM_C=1` builds without it); any other
+/// refuses a set (#552). The result is empty on success.
 #[unsafe(no_mangle)]
 pub extern "C" fn preview_sets(sets_json_ptr: *const u8, sets_json_len: usize) -> i32 {
     boundary(|| {
@@ -756,7 +769,7 @@ pub extern "C" fn preview_sets(sets_json_ptr: *const u8, sets_json_len: usize) -
 }
 
 // Duos co-op (#936 SPEC S4, S8): the wrappers over two duels. The bodies live in core behind its `duos`
-// feature, which this crate's `duos` feature reaches; without it each answers the reason, as failed.
+// feature, which this crate's `duos` feature reaches; without it each answers the reason as failed.
 
 /// `DuosState` from options JSON.
 #[unsafe(no_mangle)]
@@ -817,8 +830,8 @@ pub extern "C" fn duos_view_for(
 
 // The AI (SURFACE §9)
 
-/// Whether `seat` owes an action the AI should take now (R187, R188): the result is the JSON text `true`
-/// or `false`.
+/// Whether `seat` owes an action the AI should take now (R187, R188): the result is the JSON text `true` or
+/// `false`.
 #[unsafe(no_mangle)]
 pub extern "C" fn ai_to_act(
     state_json_ptr: *const u8,
@@ -834,10 +847,10 @@ pub extern "C" fn ai_to_act(
 }
 
 /// `{ decision: Decision | null, rngCursor }`. The AI draws only from its own stream, rebuilt from
-/// `(rngSeed, rngCursor)`; the cursor it stopped at comes back so the caller resumes it there. This
-/// module has no clock to read, so `deadline_ms` is accepted for the browser's signature and has no
-/// effect: the search ends at `options.budget` (default `AI_BUDGET`) alone, and the decision depends only
-/// on `(state, seed, cursor, budget)`.
+/// `(rngSeed, rngCursor)`; the cursor it stopped at comes back so the caller resumes it there. This module
+/// has no clock, so `deadline_ms` is accepted for the browser's signature and has no effect: the search ends
+/// at `options.budget` (default `AI_BUDGET`) alone and the decision depends only on `(state, seed, cursor,
+/// budget)`.
 #[unsafe(no_mangle)]
 pub extern "C" fn ai_decide(
     state_json_ptr: *const u8,
@@ -856,9 +869,9 @@ pub extern "C" fn ai_decide(
     })
 }
 
-/// R2102000: whether `seat` has a sure win this turn by what it can see, the practice AI's lethal hint:
-/// the result is the JSON text `true` or `false`. As `ai_decide`'s, `deadline_ms` is accepted and has no
-/// effect: this module has no clock, so the search runs to its end.
+/// R2102000: whether `seat` has a sure win this turn by what it can see, the practice AI's lethal hint: the
+/// result is the JSON text `true` or `false`. As `ai_decide`'s, `deadline_ms` is accepted and has no effect
+/// (no clock), so the search runs to its end.
 #[unsafe(no_mangle)]
 pub extern "C" fn lethal_hint(
     state_json_ptr: *const u8,
@@ -874,16 +887,16 @@ pub extern "C" fn lethal_hint(
     })
 }
 
-/// `{ deck, rngCursor }`. Every key but `rngSeed`, `rngCursor` and `size` is `AiDeckOptions`' own, read
-/// by its own serde, so an absent `banned` (the shadow ban), an absent `theme` (roll one) and a `null`
-/// one (none) keep their meanings, and so does an absent `leanSet` (no lean, R1370).
+/// `{ deck, rngCursor }`. Every key but `rngSeed`, `rngCursor` and `size` is `AiDeckOptions`' own: an absent
+/// `banned` (the shadow ban), absent `theme` (roll one), `null` one (none) and absent `leanSet` (no lean,
+/// R1370) keep their meanings.
 #[unsafe(no_mangle)]
 pub extern "C" fn build_ai_deck(options_json_ptr: *const u8, options_json_len: usize) -> i32 {
     boundary(|| wasm_core::build_ai_deck(arg("buildAiDeck", options_json_ptr, options_json_len)?))
 }
 
-/// `{ action: ActionBody | null, rngCursor }`: §10.7's random policy, whose default skip set is
-/// `jackioh_ai::random_action`'s, drawing from `(rng_seed, rng_cursor)`.
+/// `{ action: ActionBody | null, rngCursor }`: §10.7's random policy (`jackioh_ai::random_action`'s default
+/// skip set), drawing from `(rng_seed, rng_cursor)`.
 #[unsafe(no_mangle)]
 pub extern "C" fn choose_action(
     state_json_ptr: *const u8,
@@ -903,8 +916,8 @@ pub extern "C" fn choose_action(
 }
 
 /// Every rules, AI and run number a client reads, as one JSON object: `AI_BUDGET`, `AI_GATE_BUDGET`,
-/// `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `AI_DECK`, `RUN` and each constant of `engineConfig.ts` by its
-/// name (`DECK_SIZE`, …). A host reads its numbers from here and restates none (CLAUDE.md rule 9).
+/// `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `FIXTURE_GATED_SETS`, `AI_DECK`, `RUN` and each constant of
+/// `engineConfig.ts` by name (`DECK_SIZE`, …). A host restates none (CLAUDE.md rule 9).
 #[unsafe(no_mangle)]
 pub extern "C" fn constants() -> i32 {
     answer(wasm_core::constants())
@@ -912,9 +925,9 @@ pub extern "C" fn constants() -> i32 {
 
 // The engine's tables the web's tests read (`subsystems.*`)
 
-/// ME-CRAFT (Meditative #17, R880): the engine's own verdict on a recipe at the chosen cost, so the
-/// block editor shows what the reducer will say and the client decides nothing (CLAUDE.md rule 7).
-/// `prompt_json` is the open prompt's `{ craftMode, craftOffer }` (R1563007).
+/// ME-CRAFT (Meditative #17, R880): the engine's verdict on a recipe at the chosen cost, so the client
+/// decides nothing (CLAUDE.md rule 7). `prompt_json` is the open prompt's `{ craftMode, craftOffer }`
+/// (R1563007).
 #[unsafe(no_mangle)]
 pub extern "C" fn craft_preview(
     recipe_json_ptr: *const u8,
@@ -939,8 +952,8 @@ pub extern "C" fn engine_tables() -> i32 {
 
 // The validator (SPEC §9.4: one module, client and server)
 
-/// One validator call by its TypeScript name; the input and the output are that function's argument
-/// and result, as JSON (SURFACE §10.1). `checkDeckDraft` takes core's `DeckDraftRequest`.
+/// One validator call by its TypeScript name; input and output are that function's argument and result as
+/// JSON (SURFACE §10.1). `checkDeckDraft` takes core's `DeckDraftRequest`.
 #[unsafe(no_mangle)]
 pub extern "C" fn validator(
     call_ptr: *const u8,
@@ -957,10 +970,10 @@ pub extern "C" fn validator(
 
 // The Conquest series rules (SPEC §9.5, #3098: `jackioh-shared`, which the server calls natively)
 
-/// One call of the Conquest series rules: a `SeriesCall` as JSON in, a `SeriesAnswer` as JSON out. The
-/// host holds the series row and hands it back on every call, and passes the time in
-/// (`crates/shared/README.md`, the host contract). A rules refusal is the answer's `refused`, never a
-/// failed status: only a call that does not parse is one.
+/// One call of the Conquest series rules: a `SeriesCall` as JSON in, a `SeriesAnswer` as JSON out. The host
+/// holds the series row, hands it back on every call and passes the time in (`crates/shared/README.md`, the
+/// host contract). A rules refusal is the answer's `refused`, never a failed status; only a call that does
+/// not parse is one.
 #[unsafe(no_mangle)]
 pub extern "C" fn series(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
     boundary(|| wasm_core::series(arg("series: the call", call_json_ptr, call_json_len)?))
@@ -996,10 +1009,10 @@ pub extern "C" fn game_log(call_json_ptr: *const u8, call_json_len: usize) -> i3
 
 // The match host's machine (SPEC §9.5, #3101: `jackioh-shared`, which the server calls natively)
 
-/// One call of the match host's machine: a `HostCall` as JSON in, a `HostAnswer` as JSON out. The host
-/// holds the `DuelHost` and hands it back on every call, and passes the time in
-/// (`crates/shared/README.md`, the host contract). A rules refusal is an answer's data, never a failed
-/// status: only a call that does not parse is one.
+/// One call of the match host's machine: a `HostCall` as JSON in, a `HostAnswer` as JSON out. The host holds
+/// the `DuelHost`, hands it back on every call and passes the time in (`crates/shared/README.md`, the host
+/// contract). A rules refusal is an answer's data, never a failed status; only a call that does not parse
+/// is one.
 #[unsafe(no_mangle)]
 pub extern "C" fn host(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
     boundary(|| wasm_core::host(arg("host: the call", call_json_ptr, call_json_len)?))
@@ -1027,7 +1040,7 @@ pub extern "C" fn bots(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
 
 /// The move a ladder bot owes: a `DecideCall` (the `DuelHost` and the `DecideRequest` the machine made) as
 /// JSON in, the `BotChoice` to feed it back as `decided` out. As `ai_decide`'s, `deadline_ms` is accepted
-/// and has no effect: this module has no clock, so the search ends at the strength's budget.
+/// and has no effect (no clock): the search ends at the strength's budget.
 #[unsafe(no_mangle)]
 pub extern "C" fn bot_decide(call_json_ptr: *const u8, call_json_len: usize, _deadline_ms: f64) -> i32 {
     boundary(|| {
@@ -1042,9 +1055,9 @@ pub extern "C" fn bot_decide(call_json_ptr: *const u8, call_json_len: usize, _de
 // The collection economy's decisions (SPEC §14, #3104: `jackioh-shared`, which the server calls natively)
 
 /// One call of the economy's decisions: an `EconomyCall` as JSON in, an `EconomyAnswer` as JSON out. The
-/// host reads the records from its store, passes the seed and the time in, and writes the answer's grants
+/// host reads the records from its store, passes the seed and the time in and writes the answer's grants
 /// back (`crates/shared/README.md`, the host contract). A rules refusal is an answer's data, never a failed
-/// status: only a call that does not parse is one.
+/// status; only a call that does not parse is one.
 #[unsafe(no_mangle)]
 pub extern "C" fn economy(call_json_ptr: *const u8, call_json_len: usize) -> i32 {
     boundary(|| wasm_core::economy(arg("economy: the call", call_json_ptr, call_json_len)?))

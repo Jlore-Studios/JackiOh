@@ -1,15 +1,8 @@
-//! IA #198 Growth Spurt (SPEC §8.13 row 198), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Give a friendly Unit +{buff}/+{buff}. It gains +{gain}/+{gain} at the end of each of
-//!            your turns."
-//!   Radiant: "Give a friendly Unit +{buff}/+{buff}. It gains +{gain}/+{gain} at the end of each of
-//!            your turns."
-//!
-//! Engine: one declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff` of the
-//! declared `buff`, plus the caster's watched `delay` at the end of each of their turns (the cast
-//! turn included, re-armed each time it fires), growing that Unit by the declared `gain`
-//! (R4593003). It ends when the Unit leaves the field (R174) and outlasts a control change.
-//! Built by C9 (#4593).
+//! IA #198 Growth Spurt (SPEC §8.13 row 198, R4577000).
+//! One declared friendly Unit, aimed to help (R656); a Cry (R1): a permanent `buff`, plus the caster's
+//! watched `delay` at the end of each of their turns (the cast turn included, re-armed each time it
+//! fires) growing it by `gain` (R4593003). It ends when the Unit leaves the field (R174) and outlasts
+//! a control change.
 
 use jackioh_engine::effects::{buff, delay};
 use jackioh_engine::prelude::*;
@@ -72,7 +65,7 @@ fn growth() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The same script: the Radiant face's numbers are its declared `buff` and `gain`.
+    // Same script on both faces; `buff` and `gain` are read off the running face.
     let radiant = growth();
     CardScripts {
         base: growth(),
@@ -80,18 +73,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #198 Growth Spurt — SPEC §8.13 row 198 (R4593003).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn cast(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

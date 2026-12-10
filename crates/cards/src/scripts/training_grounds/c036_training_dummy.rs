@@ -1,19 +1,13 @@
-//! TG #36 Training Dummy (SPEC §8.11 row 36): (1) Unit, Epic, 0/3 → 0/6, a card of the held Training
-//! Grounds set (R1420, R2194000).
-//!   Base:    "Can't be in Defense Position. / Death: Add {cards|random Radiant Training Grounds card|random
-//!            Radiant Training Grounds cards} to your hand." — cards 1
-//!   Radiant: "Death: Add {cards|…} to your hand." — cards 2
-//! Engine: C+ #48 Jlockeed's Lobbyist line for line. The restriction is Can't Defend (R2657000; C+ #65.1's `neverDefense` flag through v0.5.9f),
-//!   which the switch action, `legalActions` and a switch made as an effect all honor (R20); the Radiant
-//!   face drops it. The Death's pool names the set (`{ "set": "Training Grounds" }`), so it works while
-//!   the set is held (R2194001): every non-token card of the set but this one (R387), each Radiant, one
-//!   draw of the match rng per card (R60); a full hand burns the rest (§2.4). Tunes: cards 1 ↑.
+//! SPEC §8.11 TG #36 Training Dummy (R1420, R2194000; §2.4, R20, R60, R97, R387, R2194001, R2657000).
+//! C+ #48's Lobbyist line for line. The restriction is Can't Defend (R2657000), which the switch action,
+//! `legalActions` and a switch made as an effect all honor (R20); the Radiant face drops it. The Death's pool
+//! names the set (`{ "set": "Training Grounds" }`): every non-token card of the set but this one (R387), each
+//! Radiant, one match-rng draw per card (R60); a full hand burns the rest (§2.4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-036";
 
-/// "Death: Add {cards} random Radiant Training Grounds cards to your hand."
 fn add_radiant_cards(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![add_random_from_catalog(json_as(json!({
         "query": { "set": "Training Grounds" },
@@ -34,24 +28,18 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on its
-/// base face, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under
-/// it.
+/// R767000: kept for replays through v0.5.9f, when "Can't be in Defense Position" was the static flag
+/// `never_defense` (before R2657000); `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, false)
 }
 
-// TG #36 Training Dummy — SPEC §8.11 row 36, BUILD M13 row TG 36 (R97).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SWITCH_ALL: &str = "core-048"; // 5pek Controller: switch the position of every Unit
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
 
     fn board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         crate::scenario(json!({
@@ -71,14 +59,7 @@ mod tests {
         let me = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": me }] }));
         s.expect_in_zone(me.as_str(), "graveyard");
-        let added: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let added: Vec<String> = collect_events!(s.last_events(), GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => instance_id.clone());
         added.iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 

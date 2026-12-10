@@ -25,6 +25,7 @@ import { galleryEntry, RECIPE_FIXTURES } from "../../motifs/gallery.ts";
 import type { FxCue } from "../../types.ts";
 import { CARD_RECIPES, type CardRecipeKey } from "../bespoke.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
+import { played } from "../../../test/fxPlan.ts";
 
 const beats = (cues: readonly FxCue[]): string[] => cues.map((cue) => `${cue.kind}@${String(cue.delayMs)}`);
 
@@ -33,8 +34,6 @@ const FLOURISHES: readonly (readonly [string, CardRecipeKey])[] = [
   ["stinkyscape-146", "flashFreeze"],
   ["stinkyscape-158", "stratosSwarm"],
 ];
-
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 
 /**
  * Plays `defId` as `player` (its play's id `playId`) and each of `events` under it, an entry each lasting

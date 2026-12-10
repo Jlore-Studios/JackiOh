@@ -1,6 +1,6 @@
-//! Fixtures for E29's board snapshots (docs/classic-sets.md B5 E29; C+ #35 Rollback, R419, R563): test-only
-//! scripts in the card's shape, since the engine never imports the cards crate. Defs are prefixed `bh-`
-//! and indexed from 9700, so they collide with no other file's catalog (BUILD §0).
+//! Test-only scripts in the shape of E29's board snapshots (docs/classic-sets.md B5 E29; C+ #35 Rollback,
+//! R419, R563), as the engine never imports the cards crate. Defs `bh-` from 9700, clear of other catalogs
+//! (BUILD §0).
 
 #![expect(
     non_upper_case_globals,
@@ -29,7 +29,7 @@ pub static rewind: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
-/// A Reborn Unit whose Death rolls the board back one turn while its own zone is held for it (R64, R563).
+/// A Reborn Unit whose Death rolls the board back a turn while its zone is held (R64, R563).
 pub static phoenix: LazyLock<CardDef> = LazyLock::new(|| {
     let mut def: Value = serde_json::to_value(&*rewind).expect("a CardDef is JSON");
     if let Some(object) = def.as_object_mut() {
@@ -94,7 +94,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
     ])
 });
 
-/// Adds the fixtures to whatever catalog and scripts are registered.
+/// Adds the fixtures to the registered catalog and scripts.
 pub fn register_board_history_fixtures() {
     let mut defs: CardDefs = registered_catalog().clone();
     defs.insert(rewind.id.clone(), rewind.clone());

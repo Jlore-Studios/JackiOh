@@ -1,13 +1,9 @@
-//! Echo: SPEC §6.3's Echo row, §10.5 step 6 and R30's Twinspell lifetime — what a resolution owes,
-//! where the repeats wait, and where the card lands once they are done (BUILD M3-T2, R30, R70, R113).
+//! Echo (SPEC §6.3, §10.5 step 6, R30's Twinspell lifetime; BUILD M3-T2, R30, R70, R113): what a resolution
+//! owes, where repeats wait, where the card lands.
 //!
-//! The repeats outstanding are state, never a loop variable: one `EchoItem` per instance on
-//! `state.echoQueue` (§10.1), taken one at a time, so a prompt inside one repeat pauses the rest (§9.3,
-//! R113). `view_for.rs` reads the grant for R169's badge. A cast is the same pipeline (R70), entered by
-//! `resolve::cast_card` through `play_steps::cast_through_pipeline`.
-//!
-//! Asking a repeat's fresh prompts (§10.6, R81) stays with the pipeline driver in `play_steps.rs`, the
-//! one side that may open prompts.
+//! Repeats are state: one `EchoItem` per instance on `state.echoQueue` (§10.1), taken one at a time, so a
+//! prompt inside one repeat pauses the rest (§9.3, R113). R169's badge reads the grant; a cast shares the
+//! pipeline (R70); `play_steps.rs` asks a repeat's fresh prompts (§10.6, R81).
 
 use indexmap::IndexSet;
 use serde_json::Value;
@@ -26,15 +22,14 @@ use crate::tuning::tuned_count;
 use crate::wire::{CardType, GameEvent, PlayerId, Selection, Zone};
 use crate::zones::{MoveToZoneOptions, OffFieldZone, exile_to_pile, move_to_zone, report_graveyard_landing};
 
-/// A snapshot of the card as it stands now, for a call that takes the card by value while the state is
-/// borrowed mutably (the callee finds the live card by its id).
+/// A copy of the card, for a by-value call while the state is borrowed mutably.
 fn snapshot(state: &GameState, instance_id: &str) -> Option<CardInstance> {
     find_instance(state, instance_id).cloned()
 }
 
 // The queue (§10.1 `echoQueue`)
 
-/// The repeats this instance still owes, as one queue entry per instance (§10.1 `EchoItem`).
+/// This instance's queue entry (§10.1 `EchoItem`).
 fn echo_entry(state: &GameState, instance_id: &str) -> Option<usize> {
     state
         .echo_queue
@@ -48,9 +43,8 @@ pub fn echo_repeats_owed(state: &GameState, instance_id: &str) -> i32 {
     0.max(remaining)
 }
 
-/// Add repeats to this instance's entry, creating it when it has none. The id and `seq` come from
-/// `state.nextId`/`state.nextSeq`, as every queue entry's do, so a replay builds the queue the live
-/// game had (R68).
+/// Add repeats to this instance's entry, creating it if needed; ids from `nextId`/`nextSeq` keep replays
+/// identical (R68).
 pub fn add_echo_repeats(
     sink: &mut EngineSink<'_>,
     card: &CardInstance,
@@ -79,7 +73,7 @@ pub fn add_echo_repeats(
     count
 }
 
-/// Take one repeat off this instance's entry, dropping the entry once it owes nothing.
+/// Take one repeat, dropping the entry once it owes nothing.
 pub fn take_echo_repeat(state: &mut GameState, instance_id: &str) -> bool {
     let Some(at) = echo_entry(state, instance_id) else {
         return false;
@@ -94,18 +88,15 @@ pub fn take_echo_repeat(state: &mut GameState, instance_id: &str) -> bool {
     true
 }
 
-/// Forget every repeat this instance is owed: it is no longer there to re-resolve (a trap took it
-/// off, it ceased to exist), so the entry would otherwise wait in `state.echoQueue` for ever.
+/// Forget this instance's repeats: it is gone, and the entry would otherwise wait for ever.
 pub fn drop_echo_repeats(state: &mut GameState, instance_id: &str) {
     state.echo_queue.retain(|item| item.instance_id != instance_id);
 }
 
 // What a resolution owes (§6.3, R30)
 
-/// §6.1: the card's own printed Echo X (`staticFlags.echo`), plus, for a card that has a copied Spell's
-/// text (B5 E14, Classic #57 Echo, R546), the Echo X that text prints; fused scripts read the state
-/// (SURFACE §6.6). R802: a script that computes its Echo X (`Script.echo_x`) prints the larger of that
-/// and `staticFlags.echo`, read once as the card is played (§10.5 step 4), so the X stays fixed.
+/// §6.1: printed Echo X (`staticFlags.echo`) plus a copied Spell's (B5 E14, Classic #57, R546; SURFACE §6.6).
+/// R802: a computed `Script.echo_x` prints the larger, read once at play (§10.5 step 4).
 pub fn printed_echo(card: &CardInstance, state: &GameState) -> i32 {
     let computed = crate::scripts::script_of(state, card)
         .echo_x
@@ -121,16 +112,14 @@ pub fn printed_echo(card: &CardInstance, state: &GameState) -> i32 {
         .echo
         .unwrap_or(0)
         .max(computed);
-    // B3.4: Echo X is a numbered keyword Degrade and Upgrade move, read through the card's tuning.
+    // B3.4: a numbered keyword Degrade and Upgrade move.
     let own = 0.max(tuned_count(card, NumberedKey::Echo.as_str(), printed));
     own + copied_echo(state, card)
 }
 
-/// How much Echo one rider grants now. A rider a permanent installed (`sourceId`, #79 Twinspell through
-/// v0.5.11r) is that permanent's lasting effect (§5.1, R209): it grants only while the permanent is on
-/// the field under the rider's player, and what its face says now (§5.2: a Twinspell #49 made Radiant
-/// said "Echo +2"). A rider with no source (#79 Twinspell's Activate since #3044, R3044000, or an engine
-/// or test fixture) grants its own `amount`.
+/// One rider's Echo now. A permanent's rider (`sourceId`) grants only while that permanent is on its player's
+/// field, at its face's current number (§5.1, R209, §5.2); a sourceless one (#79's Activate, R3044000) grants
+/// its `amount`.
 pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModifier) -> i32 {
     let ModifierKind::EchoNextSpell { amount, source_id } = &modifier.kind else {
         return 0;
@@ -144,7 +133,7 @@ pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModif
     if !matches!(source.zone, Zone::Field { .. }) || source.controller != player {
         return 0;
     }
-    // R386: the grant is the permanent's declared number `echoGain` where it declares one.
+    // R386: the permanent's declared `echoGain`, where it has one.
     0.max(
         crate::scripts::flags_of(state, source)
             .echo_grant
@@ -153,18 +142,16 @@ pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModif
     )
 }
 
-/// R30: Twinspell grants Echo to the next Spell and "stays until a spell is played, then goes to the
-/// GY": the grant is spent when it applies and the Field Spell follows. Only a Spell takes it, so a
-/// permanent leaves it armed; R70 makes a cast Spell take it like any other.
+/// R30: Twinspell's grant goes to the next Spell (a cast one too, R70; a permanent leaves it armed), spent as
+/// it applies; the Field Spell then goes to the GY.
 ///
-/// R209: one grant per Twinspell on the field: every rider a permanent owns is spent, only the first
-/// counts, so a Twinspell that left and came back between two state checks still echoes once.
+/// R209: every rider a permanent owns is spent but only the first counts, so a Twinspell that left and came
+/// back still echoes once.
 pub fn granted_echo(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInstance) -> i32 {
     if card_type_of(sink.state, card) != CardType::Spell {
         return 0;
     }
-    // R209: a Twinspell that arrived since the last state check — summoned mid-effect ahead of a cast
-    // on draw — already stands on the field, so its rider is installed before the Spell reads them.
+    // R209: install riders first, for a Twinspell summoned mid-effect since the last state check.
     install_lasting_modifiers(sink);
 
     let mut granted = 0;
@@ -208,13 +195,11 @@ pub fn granted_echo(sink: &mut EngineSink<'_>, player: PlayerId, card: &CardInst
     granted
 }
 
-/// The declared number tuning a "Spells gain Echo +N" aura (`StaticFlags.spell_echo_aura`, R3556001).
+/// Declared number tuning a "Spells gain Echo +N" aura (R3556001).
 pub const SPELL_ECHO_PARAM: &str = "spellEcho";
 
-/// R3556001: the Echo repeats the auras acting on either side (`acting_texts_of`, as
-/// `damage::spell_damage_auras_for`) give this Spell: each `spellEchoAura` text on `player`'s side
-/// counts, and the opponent's too when it says `both`. A Reveal keeps its stamped Echo (R1045), so
-/// this reads only plays and casts — never a permanent.
+/// R3556001: Echo from `spellEchoAura` texts on `player`'s side (the opponent's too when `both`). Plays and
+/// casts only: a Reveal keeps its stamped Echo (R1045).
 pub fn aura_echo(state: &GameState, player: PlayerId, card: &CardInstance) -> i32 {
     if card_type_of(state, card) != CardType::Spell {
         return 0;
@@ -235,10 +220,8 @@ pub fn aura_echo(state: &GameState, player: PlayerId, card: &CardInstance) -> i3
     total
 }
 
-/// Work out what this resolution owes and put it on the queue: the card's printed `Echo X` plus R30's
-/// grant, plus R3556001's Echo aura. Returns how many repeats are owed now. Called exactly once per
-/// resolution, as §10.5 step 4 plays the card (from hand or cast) and sets the run's `echoQueued`
-/// flag (R178), because it *consumes* the grant.
+/// Queue this resolution's repeats (printed, R30's grant, R3556001's aura) and return them. Once per
+/// resolution, at §10.5 step 4 (R178's `echoQueued`), since it *consumes* the grant.
 pub fn queue_echo_repeats(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId) -> i32 {
     let printed = printed_echo(card, sink.state);
     let granted = granted_echo(sink, player, card);
@@ -252,10 +235,8 @@ pub fn queue_echo_repeats(sink: &mut EngineSink<'_>, card: &CardInstance, player
 
 // Where the card lands afterwards, and saying so (§10.5 step 7, R17)
 
-/// R178: the mark a resolving Spell's own "exile this" leaves (#39, #44, #72, #76, #87, #97). §10.5
-/// step 7 lands Spells "to the GY or exile" after step 6's Echo repeats (§6.2: "the same instance
-/// re-resolve"), so such a Spell stays resolving until step 7 sends it to exile. It lives in the card's
-/// own `memory`, which is JSON (§10.1), and step 7 clears it as it acts.
+/// R178: the mark of a resolving Spell's own "exile this" (#39, …), kept in its JSON `memory` (§10.1): it
+/// stays resolving through step 6's repeats (§6.2) until §10.5 step 7 exiles it and clears the mark.
 pub const EXILE_ON_LANDING: &str = "@exileOnLanding";
 
 /// R178: send this resolving Spell to exile when §10.5 step 7 lands it, rather than now.
@@ -264,37 +245,31 @@ pub fn exile_on_landing(card: &mut CardInstance) {
         .insert(EXILE_ON_LANDING.to_string(), Value::Bool(true));
 }
 
-/// Which resolution is finishing, so the event can be emitted for a card that no longer exists.
+/// A finishing resolution, so its event can name a card that no longer exists.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResolvedCard {
     pub instance_id: String,
     pub def_id: String,
     /// The player who played or cast it, which `cardResolved` reports.
     pub player: PlayerId,
-    /// The mana actually charged, as `cardPlayed` reports it: after every modifier, with R65's X and
-    /// embiggen prices, and 0 for a cast (R70). R89: a trigger answering this event reads it ON the
-    /// event, as the instance may be reset between steps 4 and 7 (#60 Bear Honeypot's R56 threshold).
+    /// Mana charged, as `cardPlayed` reports it (R65's X and embiggen; 0 for a cast, R70). R89: answers read
+    /// it here, as the instance may reset between steps 4 and 7 (#60's R56).
     pub cost_paid: i32,
-    /// The face the card was played with (after §10.5 step 3's Gifted Program hook), for a card that
-    /// has ceased to exist by step 7 (R34, R57).
+    /// The face played (after §10.5 step 3's hook), for a card gone by step 7 (R34, R57).
     pub radiant: bool,
-    /// R174, R61: the field's departures once §10.5 step 4 had put a permanent on the field. "Still in
-    /// play" is asked of that stay: a played unit back through Reborn by step 7 is a new arrival (R83),
-    /// so #60's tokens do not attack it and #85 does not fuse it away.
+    /// R174, R61: the field's departures once §10.5 step 4 placed a permanent; a unit back through Reborn is
+    /// a new stay (R83).
     pub placed_from: Option<u32>,
     /// R119: the permanents that arrived on the field while the play resolved, which do not answer it.
     pub arrived_during: Option<Vec<String>>,
-    /// R1180005: the enemies the Spell targeted as it resolved, in order, taken off the card before it
-    /// lands (`targeted::take_spell_targets`). Empty for anything that noted none.
+    /// R1180005: the enemies the Spell targeted, in order.
     pub targeted: Vec<Selection>,
     /// R2179002: the card was cast on draw, a cast that is no play, which `cardResolved` reports.
     pub on_draw: bool,
 }
 
-// §10.5 step 7, both halves, for a play and for a cast (R70) alike. The card lands "to the GY or
-// exile" only now, after the script and every Echo repeat, so a repeat that reads a graveyard does
-// not find it there. Then `cardResolved`, once per resolution (R17; R61: after a played permanent's
-// Cry); `permanent` says whether the card is still in play, and a card that left play is still named.
+// §10.5 step 7 (R70): land the card only after the script and every repeat, then `cardResolved` once (R17;
+// R61: after a played permanent's Cry).
 
 /// R61, R174: whether the card the play put on the field is still in play, on that same stay.
 fn still_in_play(sink: &EngineSink<'_>, resolved: &ResolvedCard) -> bool {
@@ -329,7 +304,7 @@ pub fn land_after_resolution(sink: &mut EngineSink<'_>, resolved: &ResolvedCard)
             }
             exile_to_pile(sink, snapshot(sink.state, &card.id).unwrap_or(card));
         } else {
-            // B5 E5: its graveyard, or wherever a replacement sends it (Classic #50's exile, #60's library).
+            // B5 E5: its graveyard, or wherever a replacement sends it.
             let moved = move_to_zone(
                 sink.state,
                 &mut card,
@@ -348,11 +323,9 @@ pub fn land_after_resolution(sink: &mut EngineSink<'_>, resolved: &ResolvedCard)
         Some(arrived) if !arrived.is_empty() => Some(arrived.clone()),
         _ => None,
     };
-    // R174, R212: the stays step 7 read `permanent` on. A cast's event waits for the loop of the
-    // effect that cast it (R70), so a response judges the card's stay from here, not the dispatch.
+    // R174, R212: a cast's event waits for its effect's loop (R70), so responses judge the stay from here.
     let exits_from = exit_mark(sink.state);
-    // R1180005: the card that answers a Spell that targeted an enemy, named once the Spell has landed;
-    // R1180006 bounds the chain of answers.
+    // R1180005: the card answering an enemy-targeting Spell; R1180006 bounds the chain.
     let answer = crate::targeted::name_spell_answer(
         sink.state,
         resolved.player,

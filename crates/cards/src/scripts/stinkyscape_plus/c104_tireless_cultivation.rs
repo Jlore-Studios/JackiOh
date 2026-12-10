@@ -1,27 +1,17 @@
-//! SPEC §8.12 S+ #104 Tireless Cultivation, a card of the Stinkyscape+ set (R1420, R3535000). (1)
-//! Spell, Rare, Temporary.
-//!   Base:    "Temporary. Transform a permanent into one. It costs (1) more. End of turn: Return this to
-//!            your hand."
-//!   Radiant: the same, "It costs (2) more."
-//!
-//! A Spell (the designer's list names no type, SP5, R3557004). A declared target: one permanent of either
-//! side, a Unit or a backrow card (R81). `transform_cost_step` replaces it in place by a card of its type
-//! that costs `STEP` more (R3557004). Temporary is catalog data, 1 on both faces; the Radiant face's 2 is
-//! granted to the card as it returns (`RADIANT_TEMPORARY`). At the end of the turn it was cast on, the spell goes from the graveyard back to its owner's hand,
-//! a full hand burning it (§2.4, R4) (no count given then, issue #3800), as Core #23 Reoccurring Dream returns; the cleanup after the
-//! end-of-turn steps then counts the returned card down (R637), so the base face's Temporary 1 discards it
-//! at once and the Radiant face's Temporary 2 keeps it one more turn (R3557004).
+//! SPEC §8.12 S+ #104 Tireless Cultivation (R1420, R3535000).
+//! A Spell (SP5, R3557004) aimed at one permanent of either side (R81); `transform_cost_step` replaces it
+//! in place. The Radiant face's Temporary 2 is granted as the card returns (`RADIANT_TEMPORARY`). At end of
+//! turn it goes graveyard to hand, a full hand burning it (§2.4, R4), as Core #23; the cleanup then counts
+//! it down (R637): base Temporary 1 discards it at once, Radiant's 2 keeps it a turn more.
 
 use jackioh_engine::effects::{bounce, grant_keyword, transform_cost_step};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-104";
 
-/// "It costs (1) more" on the base face, "(2) more" on the Radiant face.
 const BASE_STEP: i32 = 1;
 const RADIANT_STEP: i32 = 2;
-/// The Radiant face's "Temporary 2": a printed Temporary carries no count (the catalog refuses one), so
-/// the card gives itself the count each time it returns, and the larger entry counts (R2179001).
+/// The Radiant face's "Temporary 2": a printed Temporary carries no count, so the card grants it (R2179001).
 const RADIANT_TEMPORARY: i32 = 2;
 
 /// §5.1 and R68: it returns when it was played, or returned, this turn.
@@ -43,8 +33,7 @@ fn cultivation(step: i32, burned_keeps_count: bool) -> Script {
                 return vec![];
             }
             let mut effects = vec![bounce(json_as(json!({ "target": { "of": "self" } })))];
-            // A full hand burns it on its return (§2.4, R4): it stays in the graveyard, which keeps no
-            // keyword given to it (R78), so the count goes only on a card that reaches the hand.
+            // A full hand burns it (§2.4, R4): the graveyard keeps no granted keyword (R78).
             if step == RADIANT_STEP
                 && let Some(this) = ctx.live_self()
                 && (burned_keeps_count || room_in(ctx.state, this.owner, OffFieldZone::Hand) > 0)
@@ -67,8 +56,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.3 the Radiant face gave the count to a card a full hand had burned, in its
-/// graveyard (issue #3800); `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.3 the Radiant face gave the count to a card a full hand had burned;
+/// `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_6_3() -> CardScripts {
     CardScripts {
         base: cultivation(BASE_STEP, true),
@@ -76,19 +65,13 @@ pub fn script_v0_6_3() -> CardScripts {
     }
 }
 
-// S+ #104 Tireless Cultivation — SPEC §8.12 row 104 (R3557004).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-
-    /// A card's printed price, the one the pool of a cost-step Transform reads (R3557004).
+    /// A card's printed price, the one a cost-step Transform's pool reads (R3557004).
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))
     }
@@ -131,6 +114,51 @@ mod tests {
     }
 
     #[test]
+    fn r3557004_a_backrow_target_of_either_side_is_the_only_card_changed() {
+        crate::register_all();
+        for radiant in [false, true] {
+            for side in [P1, P2] {
+                let mut s = scenario(json!({
+                    "seed": "tireless-backrow",
+                    "p1": {
+                        "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                        "mana": 10,
+                    },
+                    "p2": {
+                        "hand": [FILLER],
+                        "field": ["core-008"],
+                        "backrow": [MANA_WELL],
+                        "library": filler(4),
+                    },
+                }));
+                let other = if side == P1 { P2 } else { P1 };
+                let old = s.backrow(side, 1).expect("setup: a Mana Well").id;
+                let cost = cost_of(&s, &old);
+                let untouched = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("setup: a Mana Well").id,
+                ];
+                s.play(ID, pick::targets(pick::id(&old)));
+                let step = if radiant { 2 } else { 1 };
+                let new = s.backrow(side, 1).expect("a card stands in the backrow");
+                assert_ne!(new.id, old, "radiant {radiant}, {side}: replaced in place");
+                assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}, {side}");
+                assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
+                let after = [
+                    s.unit_at(P1, 1).id,
+                    s.unit_at(P2, 1).id,
+                    s.backrow(other, 1).expect("the other Mana Well stays").id,
+                ];
+                assert_eq!(after, untouched, "radiant {radiant}, {side}: nothing else");
+            }
+        }
+    }
+
+    #[test]
     fn r3557004_base_returns_at_the_end_of_the_turn_and_its_temporary_1_discards_it_at_once() {
         crate::register_all();
         let mut s = board(false);
@@ -156,8 +184,8 @@ mod tests {
         assert_eq!(s.card(ID).temporary, Some(1));
     }
 
-    /// Issue #3800 (fuzz seed 8687): a full hand burns the returning card into the graveyard (§2.4, R4),
-    /// which keeps no keyword granted to it (R78, R215), the Radiant face's Temporary 2 among them.
+    /// Fuzz seed 8687: a full hand burns the returning card (§2.4, R4); the graveyard keeps no keyword
+    /// granted to it (R78, R215), Radiant's Temporary 2 among them.
     #[test]
     fn r4_r78_radiant_burned_by_a_full_hand_on_its_return_keeps_no_temporary_in_the_graveyard() {
         crate::register_all();

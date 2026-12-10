@@ -1,16 +1,8 @@
-//! C+ #48 Jlockeed's Lobbyist (SPEC §8.7 row 48). (1) Unit, Jlockeed, Legendary, 0/3 → 0/6.
-//!   Base:    "Can't be in Defense Position. Death: Add a random Jlockeed card to your hand. It costs (0)."
-//!   Radiant: "Death: Add a random Radiant Jlockeed card to your hand. It costs (0)."
-//!   Engine:  "The pool is the non-token cards with the `Jlockeed` tag, of every set that ships (R380),
-//!            but this one (R387), `query::jlockeed_cards` (spec/CARDS.md lists them, #3804);
-//!            `costOverride` 0; the hand
-//!            cap burns it (§2.4). The Defense restriction is a position validator flag (as #65.1's),
-//!            which the Radiant face drops. With 0 attack it never attacks. Tunes: none."
-//!
-//! The restriction is Can't Defend (R2657000; #65.1's `neverDefense` flag through v0.5.9f), which the switch action, `legalActions` and a switch
-//! made as an effect all honor (R20). The Death's pool is one tag (R278); `addRandomFromCatalog` leaves
-//! out the card running the hook by its def id (R387), and puts the (0) price on a card only once it is
-//! in the hand, so a burned one keeps none (§2.4, R4).
+//! C+ #48 Jlockeed's Lobbyist (SPEC §8.7 row 48, §2.4).
+//! The pool is one tag (R278): the non-token Jlockeed cards of every shipped set (R380) but this one (R387),
+//! `query::jlockeed_cards`; `addRandomFromCatalog` puts the (0) price on a card only once it is in the hand,
+//! so a burned one keeps none (§2.4, R4). The restriction is Can't Defend (R2657000), which the switch
+//! action, `legalActions` and a switch made as an effect all honor (R20); the Radiant face drops it.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -43,33 +35,21 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense` on its
-/// base face, before R2657000 made it the keyword Can't Defend; `KEPT_SCRIPTS` folds those replays under
-/// it.
+/// R767000: through v0.5.9f "Can't be in Defense Position" was the static flag `never_defense`, before
+/// R2657000 made it the keyword; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_9f() -> CardScripts {
     crate::never_defense_kept(script(), true, false)
 }
 
-// C+ #48 Jlockeed's Lobbyist — SPEC §8.7 row 48, BUILD M9 Classic+ row C+ 48, R97.
+// C+ #48 Jlockeed's Lobbyist (SPEC §8.7 row 48, R97).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LOBBYIST: &str = "classicplus-048";
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy target Unit
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller: switch the position of every Unit
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
-    /// The non-token Jlockeed cards of every set but this one, sorted: Core #13, #14, C #4, C+ #51, #52,
-    /// M #87 and #97 (§8.8), M+ #4 (§8.9, #1187), Stinkyscape #124 to #130 (#1884), Stinkyscape+ #21 and #26
-    /// (#3573), Training Grounds #45 and #48 (#2204), snapshots of Core #14 and #13, and Felinors vs Humans
-    /// #17 and #80 (#5222).
+    const SWITCH_ALL: &str = "core-048";
+    /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",
         "classicplus-051",
@@ -194,14 +174,7 @@ mod tests {
             }));
             let target = s.card(LOBBYIST).id.clone();
             s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": target }] }));
-            let added: Vec<(PlayerId, String)> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::AddedToHand { player, instance_id, .. } => Some((*player, instance_id.clone())),
-                    _ => None,
-                })
-                .collect();
+            let added: Vec<(PlayerId, String)> = collect_events!(s.last_events(), GameEvent::AddedToHand { player, instance_id, .. } => (*player, instance_id.clone()));
             assert_eq!(added.iter().map(|(player, _)| *player).collect::<Vec<_>>(), vec![P1]);
             let card = s.card(added.first().map(|(_, id)| id.as_str()).unwrap_or("")).clone();
             assert_eq!(card.zone, Zone::Hand { player: P1 });

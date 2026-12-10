@@ -1,11 +1,7 @@
-//! The board-wide and adjacency verbs of the effects library (BUILD M3-T1; SPEC §6.3, §3.1, §3.2,
-//! §4.4, §4.5, §10.7; R11, R12, R13, R16, R31, R46, R55, R59, R68, R78), thin walks over
-//! `cardsInScope` / `adjacentTo` for #2, #13, #16, #17, #34, #43, #76, #78, #88 and #100.
-//!
-//! These pin down the difference between a sweep and a loop of single-target verbs: `destroyAll`
-//! only marks, so §4.5 collects the whole board under ONE state check (R59), and `damageAll`
-//! snapshots its targets, so one hit never changes who else is hit.
-//! The fixture defs live here rather than in a shared fixture, per CLAUDE.md and BUILD §0.
+//! The board-wide and adjacency verbs (BUILD M3-T1; SPEC §6.3, §3.1, §3.2, §4.4, §4.5, §10.7; R11, R12,
+//! R13, R16, R31, R46, R55, R59, R68, R78), walks over `cardsInScope` / `adjacentTo` (#2, #13, #16, #17,
+//! #34, #43, #76, #78, #88, #100). A sweep is no loop of single-target verbs: `destroyAll` only marks, so
+//! §4.5 collects the board in ONE state check (R59); `damageAll` snapshots its targets. Fixtures: BUILD §0.
 
 use std::collections::BTreeSet;
 
@@ -13,13 +9,14 @@ use jackioh_engine::effects::{
     bounce_all, damage_all, destroy, destroy_adjacent_to, destroy_all, discard_hand, discard_random,
     exile_adjacent_to, exile_all, exile_hand,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::combat::{armored, indestructible, plain, shielded};
-use crate::rules::fixtures::harness::{events_of_type, ids_of, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, ids_of, in_hand, new_game, put_at, slot};
 
-// Fixture cards: one tagged body per scope filter the eight call sites use.
+// Fixture cards: one tagged body per scope filter.
 
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -43,7 +40,7 @@ fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     json_as(def)
 }
 
-/// #2 Speciesist's radiant destroys every *non-Human* enemy unit, so the scope needs both halves.
+/// #2 Speciesist's radiant destroys every *non-Human* enemy unit: the scope needs both halves.
 const HUMAN: &str = "bw-human";
 /// #43 Big Felinor spares Felinors, its own token included (t-felinor).
 const FELINOR: &str = "bw-felinor";
@@ -73,7 +70,7 @@ fn rush_token() -> String {
     token_def("rush", [Tag::Token]).id
 }
 
-/// A fresh game whose catalog also carries this file's fixtures; p1 is active and resolving.
+/// A fresh game with this file's fixtures; p1 active and resolving.
 fn game(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -82,7 +79,7 @@ fn game(seed: &str) -> GameState {
     }
     register_catalog(catalog);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -93,7 +90,7 @@ struct RunOptions<'a> {
     self_: Option<&'a CardInstance>,
 }
 
-/// A sink plus `apply`, so one test can run a sweep and then the state check on the same events.
+/// A sink plus `apply`: a sweep, then the state check, on the same events.
 struct Runner {
     state: GameState,
     events: Vec<GameEvent>,
@@ -118,7 +115,7 @@ impl Runner {
                 }]
             })
             .unwrap_or_default();
-        // Read the card back as it stands now, not the stale copy.
+        // The card as it stands now.
         let self_ = options.self_.map(|card| {
             find_instance(&self.state, &card.id)
                 .cloned()
@@ -130,7 +127,7 @@ impl Runner {
                 &mut sink,
                 self_.as_ref(),
                 HookOptions {
-                    controller: Some(options.controller.unwrap_or(PlayerId::P1)),
+                    controller: Some(options.controller.unwrap_or(P1)),
                     targets: Some(targets),
                     ..Default::default()
                 },
@@ -146,8 +143,7 @@ impl Runner {
         self.context_apply(&[effect], target, options);
     }
 
-    // #16 Hit Job and #34 Collateral Damage pair a single-target verb with an adjacency verb in one
-    // effect list, which must resolve against one context and one state check (R59).
+    // #16 Hit Job, #34 Collateral Damage: a single-target and an adjacency verb, one state check (R59).
     fn apply_all(&mut self, effects: Vec<Effect>, target: Option<&CardInstance>, options: RunOptions<'_>) {
         self.context_apply(&effects, target, options);
     }
@@ -189,13 +185,7 @@ impl Runner {
     }
 
     fn damage_targets(&self) -> Vec<String> {
-        self.events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(self.events, GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 }
 
@@ -220,7 +210,7 @@ fn only(cards: Vec<CardInstance>) -> CardInstance {
         .expect("expected exactly one fixture card")
 }
 
-/// A card owned by one player but standing on the other's field, for R2618000's "controller's graveyard".
+/// A card owned by one player on the other's field, for R2618000's "controller's graveyard".
 fn stolen_onto(state: &mut GameState, def_id: &str, owner: PlayerId, at: ZoneSlot) -> CardInstance {
     let mut card = new_instance(state, def_id, owner, Zone::Hand { player: owner });
     if !place_on_field(state, &mut card, at, Default::default()) {
@@ -259,13 +249,13 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn marks_every_matching_enemy_unit_leaves_allies_and_other_tags_standing_and_one_state_check_buries_them_in_their_controllers_graveyards_r2618000_r59()
      {
         let mut state = game("destroyAll-scope");
-        let ally = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
-        let ally_human = put(&mut state, HUMAN, slot(PlayerId::P1, Row::Units, 2), json!({}));
-        let enemy_one = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let enemy_human = put(&mut state, HUMAN, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let enemy_two = put(&mut state, FELINOR, slot(PlayerId::P2, Row::Units, 3), json!({}));
-        // R2618000: owned by p1, standing on p2's side: the scope is by side, and so is the graveyard.
-        let stolen = stolen_onto(&mut state, BEAST, PlayerId::P1, slot(PlayerId::P2, Row::Units, 4));
+        let ally = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
+        let ally_human = put_at(&mut state, HUMAN, slot(P1, Row::Units, 2));
+        let enemy_one = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let enemy_human = put_at(&mut state, HUMAN, slot(P2, Row::Units, 2));
+        let enemy_two = put_at(&mut state, FELINOR, slot(P2, Row::Units, 3));
+        // R2618000: owned by p1, on p2's side: scope and graveyard go by side.
+        let stolen = stolen_onto(&mut state, BEAST, P1, slot(P2, Row::Units, 4));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -276,7 +266,7 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
             defaults(),
         );
 
-        // Only marks: §4.5 step 1 has not run, so nothing has moved or been announced.
+        // Only marks: before §4.5 step 1, nothing moved or was announced.
         assert_eq!(
             [&enemy_one, &enemy_two, &stolen].map(|card| run.marked(card)),
             [Some(true), Some(true), Some(true)]
@@ -284,43 +274,36 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
         assert_eq!(run.marked(&enemy_human), None);
         assert_eq!(run.marked(&ally), None);
         assert_eq!(run.marked(&ally_human), None);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 1), Some(enemy_one.id.clone()));
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 3), Some(enemy_two.id.clone()));
-        assert_eq!(run.state.players[PlayerId::P1].graveyard.len(), 0);
-        assert_eq!(run.state.players[PlayerId::P2].graveyard.len(), 0);
+        assert_eq!(run.id_at(P2, Row::Units, 1), Some(enemy_one.id.clone()));
+        assert_eq!(run.id_at(P2, Row::Units, 3), Some(enemy_two.id.clone()));
+        assert_eq!(run.state.players[P1].graveyard.len(), 0);
+        assert_eq!(run.state.players[P2].graveyard.len(), 0);
         assert_eq!(run.events, Vec::<GameEvent>::new());
 
         run.check();
 
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 1), None);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 3), None);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 4), None);
+        assert_eq!(run.id_at(P2, Row::Units, 1), None);
+        assert_eq!(run.id_at(P2, Row::Units, 3), None);
+        assert_eq!(run.id_at(P2, Row::Units, 4), None);
+        assert_eq!(run.id_at(P2, Row::Units, 2), Some(enemy_human.id.clone()));
+        assert_eq!(run.id_at(P1, Row::Units, 1), Some(ally.id.clone()));
+        assert_eq!(run.id_at(P1, Row::Units, 2), Some(ally_human.id.clone()));
+        // R2618000: all three died on p2's side, so are in its graveyard, p1's own one too; p1's untouched.
         assert_eq!(
-            run.id_at(PlayerId::P2, Row::Units, 2),
-            Some(enemy_human.id.clone())
-        );
-        assert_eq!(run.id_at(PlayerId::P1, Row::Units, 1), Some(ally.id.clone()));
-        assert_eq!(
-            run.id_at(PlayerId::P1, Row::Units, 2),
-            Some(ally_human.id.clone())
-        );
-        // R2618000: all three died on p2's side, so all three are in p2's graveyard, the p1-owned one
-        // as p2's own card now; p1's graveyard is untouched.
-        assert_eq!(
-            sorted(run.graveyard(PlayerId::P2)),
+            sorted(run.graveyard(P2)),
             sorted(vec![
                 enemy_one.id.clone(),
                 enemy_two.id.clone(),
                 stolen.id.clone()
             ])
         );
-        assert_eq!(run.graveyard(PlayerId::P1), Vec::<String>::new());
-        let buried = run.state.players[PlayerId::P2]
+        assert_eq!(run.graveyard(P1), Vec::<String>::new());
+        let buried = run.state.players[P2]
             .graveyard
             .iter()
             .find(|card| card.id == stolen.id)
             .expect("the stolen body is in p2's graveyard");
-        assert_eq!((buried.owner, buried.controller), (PlayerId::P2, PlayerId::P2));
+        assert_eq!((buried.owner, buried.controller), (P2, P2));
         // R59: one state check collected all three.
         assert_eq!(events_of_type(&run.events, GameEventType::Destroyed).len(), 3);
     }
@@ -328,20 +311,10 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     #[test]
     fn rows_units_backrow_marks_a_backrow_card_too_c88_twisting_nether() {
         let mut state = game("destroyAll-backrow");
-        let ally_unit = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
-        let ally_backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let enemy_unit = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let enemy_backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            json!({}),
-        );
+        let ally_unit = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
+        let ally_backrow = put_at(&mut state, FIELD_SPELL, slot(P1, Row::Backrow, 1));
+        let enemy_unit = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
+        let enemy_backrow = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -357,14 +330,14 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.check();
 
-        assert_eq!(run.id_at(PlayerId::P1, Row::Backrow, 1), None);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Backrow, 3), None);
+        assert_eq!(run.id_at(P1, Row::Backrow, 1), None);
+        assert_eq!(run.id_at(P2, Row::Backrow, 3), None);
         assert_eq!(
-            sorted(run.graveyard(PlayerId::P1)),
+            sorted(run.graveyard(P1)),
             sorted(vec![ally_unit.id.clone(), ally_backrow.id.clone()])
         );
         assert_eq!(
-            sorted(run.graveyard(PlayerId::P2)),
+            sorted(run.graveyard(P2)),
             sorted(vec![enemy_unit.id.clone(), enemy_backrow.id.clone()])
         );
     }
@@ -373,13 +346,8 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
     fn defaults_to_the_unit_row_so_a_backrow_card_is_untouched_c2_c17_c43() {
         // §3.2 (#2, #17, #43).
         let mut state = game("destroyAll-default-rows");
-        let enemy_unit = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let enemy_backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let enemy_unit = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let enemy_backrow = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 1));
         let mut run = Runner::new(state);
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
@@ -389,59 +357,45 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.check();
 
-        assert_eq!(
-            run.id_at(PlayerId::P2, Row::Backrow, 1),
-            Some(enemy_backrow.id.clone())
-        );
+        assert_eq!(run.id_at(P2, Row::Backrow, 1), Some(enemy_backrow.id.clone()));
     }
 
     #[test]
     fn r46_does_not_skip_an_indestructible_unit_the_mark_lands_and_s4_5_is_what_spares_it_flattens_it_to_attack_position_and_drops_its_taunt()
      {
         let mut state = game("destroyAll-indestructible");
-        let warded = put(
-            &mut state,
-            &indestructible.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let warded = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 1));
         find_instance_mut(&mut state, &warded.id)
             .expect("the warded unit")
             .position = Some(Position::Def);
-        let mortal = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let mortal = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
         let mut run = Runner::new(state);
 
         run.apply(destroy_all(json_as(json!({ "side": "enemy" }))), None, defaults());
 
-        // The scope does NOT pre-filter Indestructible: without the mark, R46's Attack-Position
-        // switch and Taunt suppression below would never happen.
+        // Indestructible stays in scope: unmarked, it would miss R46's Attack-Position switch and Taunt loss.
         assert_eq!(run.marked(&warded), Some(true));
         assert_eq!(run.marked(&mortal), Some(true));
 
         run.check();
 
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 1), Some(warded.id.clone()));
+        assert_eq!(run.id_at(P2, Row::Units, 1), Some(warded.id.clone()));
         assert_eq!(run.marked(&warded), Some(false));
         assert_eq!(run.card(&warded).position, Some(Position::Atk));
         assert_eq!(run.card(&warded).taunt_suppressed_turn, Some(run.state.turn));
-        assert_eq!(run.graveyard(PlayerId::P2), vec![mortal.id.clone()]);
+        assert_eq!(run.graveyard(P2), vec![mortal.id.clone()]);
     }
 
     #[test]
     fn marks_only_the_top_of_a_stack_pile_never_the_dormant_card_underneath_r13() {
         // §3.2.
         let mut state = game("destroyAll-stack");
-        let dormant = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let mut top = new_instance(
-            &mut state,
-            BEAST,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let dormant = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let mut top = new_instance(&mut state, BEAST, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "stack": true }))
         ));
         let mut run = Runner::new(state);
@@ -453,9 +407,9 @@ mod destroy_all_s6_3_s4_5_r46_r59_m3_t1 {
 
         run.check();
 
-        // The top card left; the card beneath resumes acting rather than dying with it.
-        assert_eq!(run.graveyard(PlayerId::P2), vec![top.id.clone()]);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 1), Some(dormant.id.clone()));
+        // The top card left; the one beneath resumes acting.
+        assert_eq!(run.graveyard(P2), vec![top.id.clone()]);
+        assert_eq!(run.id_at(P2, Row::Units, 1), Some(dormant.id.clone()));
     }
 }
 
@@ -467,17 +421,12 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
      {
         // §3.1: lanes N-1 and N+1.
         let mut state = game("destroyAdjacent-scope");
-        let left = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let target = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3), json!({}));
-        let right = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4), json!({}));
-        let across_side = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2), json!({}));
-        let same_lane_other_side = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 3), json!({}));
-        let across_row = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        let left = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
+        let target = put_at(&mut state, BEAST, slot(P2, Row::Units, 3));
+        let right = put_at(&mut state, BEAST, slot(P2, Row::Units, 4));
+        let across_side = put_at(&mut state, BEAST, slot(P1, Row::Units, 2));
+        let same_lane_other_side = put_at(&mut state, BEAST, slot(P1, Row::Units, 3));
+        let across_row = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 2));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -488,7 +437,7 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
 
         assert_eq!(run.marked(&left), Some(true));
         assert_eq!(run.marked(&right), Some(true));
-        // Lane N itself: #16 marks it with its own `destroy`, not with this verb.
+        // Lane N itself: #16 marks it with its own `destroy`.
         assert_eq!(run.marked(&target), None);
         assert_eq!(run.marked(&across_side), None);
         assert_eq!(run.marked(&same_lane_other_side), None);
@@ -498,9 +447,9 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
     #[test]
     fn an_edge_lane_has_one_neighbour_and_c16_s_pairing_kills_the_target_with_it_in_one_state_check_r59() {
         let mut state = game("destroyAdjacent-edge");
-        let target = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let right = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let far = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let target = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let right = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
+        let far = put_at(&mut state, BEAST, slot(P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply_all(
@@ -521,18 +470,18 @@ mod destroy_adjacent_to_s3_1_m3_t1 {
         run.check();
 
         assert_eq!(
-            sorted(run.graveyard(PlayerId::P2)),
+            sorted(run.graveyard(P2)),
             sorted(vec![target.id.clone(), right.id.clone()])
         );
         assert_eq!(events_of_type(&run.events, GameEventType::Destroyed).len(), 2);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 3), Some(far.id.clone()));
+        assert_eq!(run.id_at(P2, Row::Units, 3), Some(far.id.clone()));
     }
 
     #[test]
     fn fizzles_silently_when_the_target_is_not_on_the_field_and_the_card_still_resolves() {
         let mut state = game("destroyAdjacent-fizzle");
-        let in_hand_card = only(in_hand(&mut state, BEAST, PlayerId::P1, 1));
-        let neighbour = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let in_hand_card = only(in_hand(&mut state, BEAST, P1, 1));
+        let neighbour = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -553,16 +502,11 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn deals_one_instance_to_each_enemy_unit_and_with_heroes_to_the_enemy_hero_leaving_allies_untouched_c13_jlockeed_shredder_10()
      {
         let mut state = game("damageAll-enemies");
-        let self_card = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let ally = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2), json!({}));
-        let first = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let second = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let third = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let ally = put_at(&mut state, BEAST, slot(P1, Row::Units, 2));
+        let first = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
+        let third = put_at(&mut state, BEAST, slot(P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -577,8 +521,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
         );
         assert_eq!(run.card(&ally).damage, 0);
         assert_eq!(run.card(&self_card).damage, 0);
-        assert_eq!(run.state.players[PlayerId::P2].hero.health, HERO_HEALTH - 2);
-        assert_eq!(run.state.players[PlayerId::P1].hero.health, HERO_HEALTH);
+        assert_eq!(run.state.players[P2].hero.health, HERO_HEALTH - 2);
+        assert_eq!(run.state.players[P1].hero.health, HERO_HEALTH);
         assert_eq!(
             run.damage_targets(),
             vec![
@@ -598,27 +542,14 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn snapshots_its_targets_before_the_first_hit_one_damage_event_per_unit_present_when_the_sweep_began_and_no_unit_hit_twice_r59()
      {
         let mut state = game("damageAll-snapshot");
-        let self_card = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let present: Vec<CardInstance> = [1, 2, 3]
             .iter()
-            .map(|lane| {
-                put(
-                    &mut state,
-                    BEAST,
-                    slot(PlayerId::P2, Row::Units, *lane),
-                    json!({}),
-                )
-            })
+            .map(|lane| put_at(&mut state, BEAST, slot(P2, Row::Units, *lane)))
             .collect();
         let mut run = Runner::new(state);
 
-        // Every 2-health body is at 0 by the second hit, and §4.5 never runs between the hits of one
-        // effect (R59), so all three still stand here.
+        // Each 2-health body is at 0 after hit two, but §4.5 never runs mid-effect (R59): all three stand.
         run.apply(
             damage_all(json_as(json!({ "side": "enemy", "amount": 2 }))),
             None,
@@ -640,14 +571,9 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             vec![2, 2, 2]
         );
 
-        // A unit joining after the sweep read its list takes nothing from it; no verb can remove a card
-        // inside `dealDamage`, so the snapshot's other half is the each-target-hit-once assertion above.
-        let latecomer = put(
-            &mut run.state,
-            BEAST,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
+        // A late joiner takes nothing; no verb removes a card inside `dealDamage`, so the hit-once assertion
+        // above is the snapshot's other half.
+        let latecomer = put_at(&mut run.state, BEAST, slot(P2, Row::Units, 4));
         assert_eq!(
             events_of_type(&run.events, GameEventType::Damage).len(),
             present.len()
@@ -670,31 +596,11 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     fn puts_every_hit_through_the_whole_pipeline_divine_shield_eats_one_armor_soaks_one_indestructible_takes_none_and_the_sweep_carries_on()
      {
         let mut state = game("damageAll-pipeline");
-        let self_card = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let shield = put(
-            &mut state,
-            &shielded.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let armor = put(
-            &mut state,
-            &armored.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        let warded = put(
-            &mut state,
-            &indestructible.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
-        let soft = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4), json!({}));
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let shield = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 1));
+        let armor = put_at(&mut state, &armored.id, slot(P2, Row::Units, 2));
+        let warded = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 3));
+        let soft = put_at(&mut state, BEAST, slot(P2, Row::Units, 4));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -718,18 +624,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     #[test]
     fn ignore_armor_reaches_the_same_armor_7_body_the_plain_sweep_could_not_true_strike_s4_4_step_2() {
         let mut state = game("damageAll-true-strike");
-        let self_card = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let armor = put(
-            &mut state,
-            &armored.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let armor = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -747,12 +643,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
     #[test]
     fn r68_heroes_follows_the_scope_s_sides_side_any_hits_both_heroes_the_active_player_s_first() {
         let mut state = game("damageAll-both-heroes");
-        let self_card = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -761,8 +652,8 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             with_self(&self_card),
         );
 
-        assert_eq!(run.state.players[PlayerId::P1].hero.health, HERO_HEALTH - 1);
-        assert_eq!(run.state.players[PlayerId::P2].hero.health, HERO_HEALTH - 1);
+        assert_eq!(run.state.players[P1].hero.health, HERO_HEALTH - 1);
+        assert_eq!(run.state.players[P2].hero.health, HERO_HEALTH - 1);
         assert_eq!(
             run.damage_targets(),
             vec![self_card.id.clone(), "hero-p1".to_string(), "hero-p2".to_string()]
@@ -780,7 +671,7 @@ mod damage_all_s6_3_s4_4_r59_m3_t1 {
             defaults(),
         );
 
-        assert_eq!(run.state.players[PlayerId::P2].hero.health, HERO_HEALTH - 4);
+        assert_eq!(run.state.players[P2].hero.health, HERO_HEALTH - 4);
         assert_eq!(run.damage_targets(), vec!["hero-p2".to_string()]);
     }
 }
@@ -792,34 +683,29 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
     fn r747_returns_real_cards_to_their_controllers_hands_and_r11_makes_a_unit_token_cease_to_exist_c17_flood()
      {
         let mut state = game("bounceAll-owners");
-        let mine = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let mine = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
         {
             let card = find_instance_mut(&mut state, &mine.id).expect("mine");
             card.damage = 1;
             card.buffs = AttackHealth { attack: 3, health: 3 };
         }
-        let token = put(
-            &mut state,
-            &rush_token(),
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let theirs = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        // R747: owned by p1, controlled by p2; a bounce goes to the controller's hand, not the owner's.
-        let stolen = stolen_onto(&mut state, BEAST, PlayerId::P1, slot(PlayerId::P2, Row::Units, 2));
+        let token = put_at(&mut state, &rush_token(), slot(P1, Row::Units, 2));
+        let theirs = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        // R747: owned by p1, controlled by p2; a bounce goes to the controller's hand.
+        let stolen = stolen_onto(&mut state, BEAST, P1, slot(P2, Row::Units, 2));
         let mut run = Runner::new(state);
 
         run.apply(bounce_all(json_as(json!({ "side": "any" }))), None, defaults());
 
-        assert_eq!(run.hand(PlayerId::P1), vec![mine.id.clone()]);
-        assert_eq!(run.hand(PlayerId::P2), vec![theirs.id.clone(), stolen.id.clone()]);
-        assert_eq!(run.card(&stolen).owner, PlayerId::P2);
-        assert_eq!(run.card(&stolen).controller, PlayerId::P2);
-        assert_eq!(run.card(&stolen).zone, Zone::Hand { player: PlayerId::P2 });
-        // R11: the token reached no hand at all and is not in either player's pile.
+        assert_eq!(run.hand(P1), vec![mine.id.clone()]);
+        assert_eq!(run.hand(P2), vec![theirs.id.clone(), stolen.id.clone()]);
+        assert_eq!(run.card(&stolen).owner, P2);
+        assert_eq!(run.card(&stolen).controller, P2);
+        assert_eq!(run.card(&stolen).zone, Zone::Hand { player: P2 });
+        // R11: the token reached no hand and is in neither player's pile.
         assert!(run.gone(&token));
-        assert!(!run.hand(PlayerId::P1).contains(&token.id));
-        assert_eq!(run.state.players[PlayerId::P1].graveyard.len(), 0);
+        assert!(!run.hand(P1).contains(&token.id));
+        assert_eq!(run.state.players[P1].graveyard.len(), 0);
         // R78: the instance reset on the way off the field.
         assert_eq!(run.card(&mine).damage, 0);
         assert_eq!(run.card(&mine).buffs, AttackHealth { attack: 0, health: 0 });
@@ -833,8 +719,8 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
             ]
         );
         for lane in [1, 2] {
-            assert_eq!(run.id_at(PlayerId::P1, Row::Units, lane), None);
-            assert_eq!(run.id_at(PlayerId::P2, Row::Units, lane), None);
+            assert_eq!(run.id_at(P1, Row::Units, lane), None);
+            assert_eq!(run.id_at(P2, Row::Units, lane), None);
         }
     }
 
@@ -842,15 +728,15 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
     fn the_hand_cap_applies_inside_the_sweep_so_a_real_card_is_burned_to_the_graveyard() {
         // §2.4.
         let mut state = game("bounceAll-hand-cap");
-        in_hand(&mut state, BEAST, PlayerId::P1, HAND_CAP as _);
-        let mine = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        in_hand(&mut state, BEAST, P1, HAND_CAP as _);
+        let mine = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(bounce_all(json_as(json!({ "side": "self" }))), None, defaults());
 
-        assert_eq!(run.state.players[PlayerId::P1].hand.len(), HAND_CAP as usize);
-        assert!(!run.hand(PlayerId::P1).contains(&mine.id));
-        assert_eq!(run.graveyard(PlayerId::P1), vec![mine.id.clone()]);
+        assert_eq!(run.state.players[P1].hand.len(), HAND_CAP as usize);
+        assert!(!run.hand(P1).contains(&mine.id));
+        assert_eq!(run.graveyard(P1), vec![mine.id.clone()]);
         assert_eq!(
             instance_ids_of(&run.events, GameEventType::Burned),
             vec![mine.id.clone()]
@@ -860,19 +746,14 @@ mod bounce_all_s6_3_s3_2_r11_r78_r747_m3_t1 {
     #[test]
     fn defaults_to_the_unit_row_bounce_all_units_leaves_the_backrow_in_place() {
         let mut state = game("bounceAll-default-rows");
-        let unit = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let backrow = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 1));
         let mut run = Runner::new(state);
 
         run.apply(bounce_all(json_as(json!({ "side": "enemy" }))), None, defaults());
 
-        assert_eq!(run.hand(PlayerId::P2), vec![unit.id.clone()]);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Backrow, 1), Some(backrow.id.clone()));
+        assert_eq!(run.hand(P2), vec![unit.id.clone()]);
+        assert_eq!(run.id_at(P2, Row::Backrow, 1), Some(backrow.id.clone()));
     }
 }
 
@@ -883,27 +764,12 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
     fn exiles_every_permanent_on_both_sides_but_the_running_card_and_bumps_counters_exiled_once_per_card_that_reached_the_pile_c100_ceaseless_void()
      {
         let mut state = game("exileAll-void");
-        let self_card = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
-        let my_other = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 2), json!({}));
-        let my_token = put(
-            &mut state,
-            &rush_token(),
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let my_backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let their_unit = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let their_backrow = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        let self_card = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
+        let my_other = put_at(&mut state, BEAST, slot(P1, Row::Units, 2));
+        let my_token = put_at(&mut state, &rush_token(), slot(P1, Row::Units, 3));
+        let my_backrow = put_at(&mut state, FIELD_SPELL, slot(P1, Row::Backrow, 1));
+        let their_unit = put_at(&mut state, BEAST, slot(P2, Row::Units, 1));
+        let their_backrow = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 2));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -914,20 +780,17 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
             with_self(&self_card),
         );
 
-        // excludeSelf: the Void is still standing after its own Cry.
-        assert_eq!(run.id_at(PlayerId::P1, Row::Units, 1), Some(self_card.id.clone()));
+        // excludeSelf: the Void stands after its own Cry.
+        assert_eq!(run.id_at(P1, Row::Units, 1), Some(self_card.id.clone()));
+        assert_eq!(run.exile(P1), vec![my_other.id.clone(), my_backrow.id.clone()]);
         assert_eq!(
-            run.exile(PlayerId::P1),
-            vec![my_other.id.clone(), my_backrow.id.clone()]
-        );
-        assert_eq!(
-            run.exile(PlayerId::P2),
+            run.exile(P2),
             vec![their_unit.id.clone(), their_backrow.id.clone()]
         );
-        // R11: the token ceased to exist instead of reaching a pile, so it is not counted (R55)...
+        // R11: the token ceased to exist, so it is not counted (R55)...
         assert!(run.gone(&my_token));
         assert_eq!(run.state.counters.exiled, 4);
-        // ... while the event still reports it leaving.
+        // ... though the event reports it leaving.
         assert_eq!(
             instance_ids_of(&run.events, GameEventType::Exiled),
             vec![
@@ -938,13 +801,13 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
                 their_backrow.id.clone(),
             ]
         );
-        assert_eq!(run.id_at(PlayerId::P2, Row::Backrow, 2), None);
+        assert_eq!(run.id_at(P2, Row::Backrow, 2), None);
     }
 
     #[test]
     fn without_exclude_self_the_sweep_takes_the_running_card_too() {
         let mut state = game("exileAll-includes-self");
-        let self_card = put(&mut state, BEAST, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let self_card = put_at(&mut state, BEAST, slot(P1, Row::Units, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -953,8 +816,8 @@ mod exile_all_s6_3_r11_r55_m3_t1 {
             with_self(&self_card),
         );
 
-        assert_eq!(run.id_at(PlayerId::P1, Row::Units, 1), None);
-        assert_eq!(run.exile(PlayerId::P1), vec![self_card.id.clone()]);
+        assert_eq!(run.id_at(P1, Row::Units, 1), None);
+        assert_eq!(run.exile(P1), vec![self_card.id.clone()]);
         assert_eq!(run.state.counters.exiled, 1);
     }
 }
@@ -966,26 +829,11 @@ mod exile_adjacent_to_s3_1_m3_t1 {
     fn exiles_the_neighbours_in_the_target_s_row_and_leaves_the_other_row_and_the_target_alone_c34_collateral_damage()
      {
         let mut state = game("exileAdjacent-row");
-        let left = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
-        let target = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 3),
-            json!({}),
-        );
-        let right = put(
-            &mut state,
-            FIELD_SPELL,
-            slot(PlayerId::P2, Row::Backrow, 4),
-            json!({}),
-        );
-        let unit_beside = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let unit_behind = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let left = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 2));
+        let target = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 3));
+        let right = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 4));
+        let unit_beside = put_at(&mut state, BEAST, slot(P2, Row::Units, 2));
+        let unit_behind = put_at(&mut state, BEAST, slot(P2, Row::Units, 3));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -994,25 +842,19 @@ mod exile_adjacent_to_s3_1_m3_t1 {
             defaults(),
         );
 
-        assert_eq!(run.exile(PlayerId::P2), vec![left.id.clone(), right.id.clone()]);
+        assert_eq!(run.exile(P2), vec![left.id.clone(), right.id.clone()]);
         assert_eq!(run.state.counters.exiled, 2);
-        // Adjacency never crosses rows, so "in its row" needs no argument of its own.
-        assert_eq!(run.id_at(PlayerId::P2, Row::Backrow, 3), Some(target.id.clone()));
-        assert_eq!(
-            run.id_at(PlayerId::P2, Row::Units, 2),
-            Some(unit_beside.id.clone())
-        );
-        assert_eq!(
-            run.id_at(PlayerId::P2, Row::Units, 3),
-            Some(unit_behind.id.clone())
-        );
+        // Adjacency never crosses rows, so "in its row" needs no argument.
+        assert_eq!(run.id_at(P2, Row::Backrow, 3), Some(target.id.clone()));
+        assert_eq!(run.id_at(P2, Row::Units, 2), Some(unit_beside.id.clone()));
+        assert_eq!(run.id_at(P2, Row::Units, 3), Some(unit_behind.id.clone()));
     }
 
     #[test]
     fn an_empty_neighbouring_lane_contributes_nothing_and_the_effect_still_resolves() {
         let mut state = game("exileAdjacent-gap");
-        let target = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 3), json!({}));
-        let right = put(&mut state, BEAST, slot(PlayerId::P2, Row::Units, 4), json!({}));
+        let target = put_at(&mut state, BEAST, slot(P2, Row::Units, 3));
+        let right = put_at(&mut state, BEAST, slot(P2, Row::Units, 4));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -1021,8 +863,8 @@ mod exile_adjacent_to_s3_1_m3_t1 {
             defaults(),
         );
 
-        assert_eq!(run.exile(PlayerId::P2), vec![right.id.clone()]);
-        assert_eq!(run.id_at(PlayerId::P2, Row::Units, 3), Some(target.id.clone()));
+        assert_eq!(run.exile(P2), vec![right.id.clone()]);
+        assert_eq!(run.id_at(P2, Row::Units, 3), Some(target.id.clone()));
     }
 }
 
@@ -1032,7 +874,7 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
     #[test]
     fn r31_empties_the_hand_into_the_graveyard_in_hand_order_c76_field_of_dreams() {
         let mut state = game("discardHand-order");
-        let cards = in_hand(&mut state, BEAST, PlayerId::P1, 3);
+        let cards = in_hand(&mut state, BEAST, P1, 3);
         let mut run = Runner::new(state);
 
         run.apply(
@@ -1042,8 +884,8 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
         );
 
         let ids: Vec<String> = cards.iter().map(|card| card.id.clone()).collect();
-        assert_eq!(run.state.players[PlayerId::P1].hand.len(), 0);
-        assert_eq!(run.graveyard(PlayerId::P1), ids);
+        assert_eq!(run.state.players[P1].hand.len(), 0);
+        assert_eq!(run.graveyard(P1), ids);
         assert_eq!(instance_ids_of(&run.events, GameEventType::Discarded), ids);
         assert_eq!(instance_ids_of(&run.events, GameEventType::EnteredGraveyard), ids);
     }
@@ -1051,7 +893,7 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
     #[test]
     fn draws_nothing_from_the_rng_so_rng_cursor_and_every_downstream_replay_hash_are_unchanged() {
         let mut state = game("discardHand-rng");
-        in_hand(&mut state, BEAST, PlayerId::P1, 3);
+        in_hand(&mut state, BEAST, P1, 3);
         let mut run = Runner::new(state);
         let before = run.rng.cursor();
 
@@ -1061,13 +903,12 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
             defaults(),
         );
 
-        assert_eq!(run.state.players[PlayerId::P1].hand.len(), 0);
+        assert_eq!(run.state.players[P1].hand.len(), 0);
         assert_eq!(run.rng.cursor(), before);
         assert_eq!(run.state.rng_cursor, before);
 
-        // Not a vacuous assertion: the random form of the same sweep does move the cursor, which is
-        // exactly why a whole-hand discard must not be written as `discardRandom({ count: n })`.
-        in_hand(&mut run.state, BEAST, PlayerId::P1, 3);
+        // Not vacuous: a whole-hand `discardRandom({ count: n })` would move the cursor.
+        in_hand(&mut run.state, BEAST, P1, 3);
         run.apply(
             discard_random(json_as(json!({ "count": 3, "player": "self" }))),
             None,
@@ -1079,8 +920,8 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
     #[test]
     fn r11_a_unit_token_card_in_hand_ceases_to_exist_rather_than_reaching_the_graveyard() {
         let mut state = game("discardHand-token");
-        let real = only(in_hand(&mut state, BEAST, PlayerId::P1, 1));
-        let token = only(in_hand(&mut state, &rush_token(), PlayerId::P1, 1));
+        let real = only(in_hand(&mut state, BEAST, P1, 1));
+        let token = only(in_hand(&mut state, &rush_token(), P1, 1));
         let mut run = Runner::new(state);
 
         run.apply(
@@ -1089,8 +930,8 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
             defaults(),
         );
 
-        assert_eq!(run.state.players[PlayerId::P1].hand.len(), 0);
-        assert_eq!(run.graveyard(PlayerId::P1), vec![real.id.clone()]);
+        assert_eq!(run.state.players[P1].hand.len(), 0);
+        assert_eq!(run.graveyard(P1), vec![real.id.clone()]);
         assert!(run.gone(&token));
         assert_eq!(events_of_type(&run.events, GameEventType::Discarded).len(), 2);
         assert_eq!(
@@ -1102,8 +943,8 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
     #[test]
     fn player_enemy_empties_the_opponent_s_hand_and_leaves_the_controller_s_alone() {
         let mut state = game("discardHand-enemy");
-        let mine = in_hand(&mut state, BEAST, PlayerId::P1, 2);
-        let theirs = in_hand(&mut state, BEAST, PlayerId::P2, 2);
+        let mine = in_hand(&mut state, BEAST, P1, 2);
+        let theirs = in_hand(&mut state, BEAST, P2, 2);
         let mut run = Runner::new(state);
 
         run.apply(
@@ -1113,12 +954,12 @@ mod discard_hand_s6_3_r16_r31_s10_7_m3_t1 {
         );
 
         assert_eq!(
-            run.hand(PlayerId::P1),
+            run.hand(P1),
             mine.iter().map(|card| card.id.clone()).collect::<Vec<_>>()
         );
-        assert_eq!(run.state.players[PlayerId::P2].hand.len(), 0);
+        assert_eq!(run.state.players[P2].hand.len(), 0);
         assert_eq!(
-            run.graveyard(PlayerId::P2),
+            run.graveyard(P2),
             theirs.iter().map(|card| card.id.clone()).collect::<Vec<_>>()
         );
     }
@@ -1131,24 +972,24 @@ mod exile_hand_s6_3_r11_r55_s10_7_m3_t1 {
     fn empties_the_hand_into_the_exile_pile_and_bumps_counters_exiled_once_per_card_that_got_there_c78_fullsend()
      {
         let mut state = game("exileHand-sweep");
-        let cards = in_hand(&mut state, BEAST, PlayerId::P1, 3);
-        let token = only(in_hand(&mut state, &rush_token(), PlayerId::P1, 1));
+        let cards = in_hand(&mut state, BEAST, P1, 3);
+        let token = only(in_hand(&mut state, &rush_token(), P1, 1));
         let mut run = Runner::new(state);
         let before = run.rng.cursor();
 
         run.apply(exile_hand(json_as(json!({ "player": "self" }))), None, defaults());
 
-        assert_eq!(run.state.players[PlayerId::P1].hand.len(), 0);
+        assert_eq!(run.state.players[P1].hand.len(), 0);
         assert_eq!(
-            run.exile(PlayerId::P1),
+            run.exile(P1),
             cards.iter().map(|card| card.id.clone()).collect::<Vec<_>>()
         );
-        // R11: the unit-token card ceased to exist, so it is not counted (R55).
+        // R11: the unit-token card ceased to exist, so is not counted (R55).
         assert!(run.gone(&token));
         assert_eq!(run.state.counters.exiled, 3);
         assert_eq!(events_of_type(&run.events, GameEventType::Exiled).len(), 4);
-        assert_eq!(run.state.players[PlayerId::P1].graveyard.len(), 0);
-        // The same determinism as `discardHand`: no choice, so no rng draw (§10.7).
+        assert_eq!(run.state.players[P1].graveyard.len(), 0);
+        // As in `discardHand`: no choice, no rng draw (§10.7).
         assert_eq!(run.rng.cursor(), before);
     }
 

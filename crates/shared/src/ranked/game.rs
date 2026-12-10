@@ -1,13 +1,9 @@
 //! One rated game, decided (SPEC §9.12, R603–R608, R610, R611, R640000, R672, R1560000, R1843004, R3074001):
-//! both sides' new hidden ratings, each side's season row moved toward the rank its new rating calls for, the
-//! Jlorious peaks it leaves, and the rating records with their leaderboard keys. A pure function over plain
-//! records, `decide(input)`: the ladder's standings, the two sides, the result, the season and the time come
-//! in; the new ratings, rows and records come out as data, for the host to write (the server's store, an
-//! OrderedDataStore). It reads no store, clock or environment.
-//!
-//! The server reads the standings, the profiles and the bots' rows, calls [`decide`] and writes what it
-//! returns in one transaction (`api/ranked.rs`); a client reaches the same function through
-//! [`super::RankedCall::RateGame`].
+//! both sides' new hidden ratings, their season rows moved toward the rank the new rating calls for, the
+//! Jlorious peaks it leaves, and the rating records with leaderboard keys. A pure function over plain
+//! records, `decide(input)`: everything comes in and goes out as data for the host to write (the server's
+//! store, an OrderedDataStore). The server writes the result in one transaction (`api/ranked.rs`); a client
+//! reaches it through [`super::RankedCall::RateGame`].
 
 use std::collections::BTreeSet;
 
@@ -26,7 +22,6 @@ use super::season::Season;
 use crate::config::STAKE_DOUBLE;
 use crate::series::SeriesEnd;
 
-/// One side of a ranked game: a player's profile, or one of the AI bots (R610).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -52,7 +47,6 @@ pub enum RatedReason {
     Series(SeriesEnd),
 }
 
-/// Glicko-2's score for a side's result: a win, a draw or a loss.
 fn score_of(result: GameResult) -> f64 {
     match result {
         GameResult::Win => 1.0,
@@ -61,9 +55,8 @@ fn score_of(result: GameResult) -> f64 {
     }
 }
 
-/// The game's result for `side` (0 or 1). R1843004: an ending that leaves the winner's opponent a draw (the
-/// engine's `LOSER_DRAWS_REASONS`, a `fled` game) is the winner's win and the other side's draw; a series'
-/// reasons never do.
+/// The game's result for `side` (0 or 1). R1843004: an ending that leaves the winner's opponent a draw
+/// (`LOSER_DRAWS_REASONS`, a `fled` game) is the winner's win and the other's draw; a series' never do.
 pub fn result_of(winner_side: Option<i32>, reason: &RatedReason, side: i32) -> GameResult {
     let loser_draws = matches!(
         reason,
@@ -77,9 +70,8 @@ pub fn result_of(winner_side: Option<i32>, reason: &RatedReason, side: i32) -> G
     }
 }
 
-/// R1560000: the AI promotions a bot's row has not been rated under: the generations since the one it
-/// names (`rated_on`), or one for a row that names none (not rated since R1560000). None when the build
-/// names no generation (`ai_generation`, `crates/ai/generation.json`).
+/// R1560000: AI promotions a bot's row has not been rated under: generations since its `rated_on`, or one
+/// for a row naming none; none when the build names no generation (`crates/ai/generation.json`).
 pub fn promotions_since(ai_generation: Option<i64>, rated_on: Option<i64>) -> i64 {
     match (ai_generation, rated_on) {
         (None, _) => 0,
@@ -88,7 +80,6 @@ pub fn promotions_since(ai_generation: Option<i64>, rated_on: Option<i64>) -> i6
     }
 }
 
-/// One side going into a rated game, as the host read it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -98,27 +89,23 @@ pub fn promotions_since(ai_generation: Option<i64>, rated_on: Option<i64>) -> i6
 #[serde(rename_all = "camelCase")]
 pub struct RateSide {
     pub side: RankedSideInput,
-    /// The rating the side goes in with: a person's profile's on this ladder, a bot's row's; a profile that is
-    /// gone, and a bot with no row, start from `START_GLICKO`.
+    /// The incoming rating; a gone profile or a bot with no row starts from `START_GLICKO`.
     pub glicko: Glicko,
-    /// R1560000: the side is a ladder bot with a rating row, so its deviation is widened by the promotions
-    /// since its row was rated (`rated_on`).
+    /// R1560000: a ladder bot with a rating row; deviation widens by promotions since `rated_on`.
     #[serde(default)]
     pub bot_row: bool,
-    /// R1560000: the AI generation that row was last rated on; null for a row not rated since R1560000.
+    /// R1560000: the AI generation the row was last rated on; null if not since.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional, type = "number"))]
     pub rated_on: Option<i64>,
-    /// R640000, R610: a bot side whose id names a bot profile holds a season row like a person's; a bare
-    /// rating (a bot id with no bot profile) holds none. Read for bot sides only: a person's side always holds one.
+    /// R640000, R610: a bot whose id names a bot profile holds a season row; a bare rating holds none.
     #[serde(default)]
     pub bot_profile: bool,
 }
 
-/// Everything [`decide`] reads: `standings` is every season row of `ladder` in `season` with its rating (the
-/// store's `ranked_standings`), `winner_side` the index of the side that won (none for a draw), `strict` the
-/// server's `DEV_STRICT` (R3074001), `ai_generation` this build's (R1560000) and `now_ms` the game's end,
-/// epoch milliseconds.
+/// Everything [`decide`] reads: `standings` (every season row of `ladder` in `season`, with rating),
+/// `winner_side` (none for a draw), `strict` the server's `DEV_STRICT` (R3074001), `ai_generation`
+/// (R1560000) and `now_ms` the game's end, epoch ms.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -133,7 +120,7 @@ pub struct RateGameInput {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub winner_side: Option<i32>,
     pub reason: RatedReason,
-    /// R672: a double-or-nothing rematch's stake; only `STAKE_DOUBLE` changes anything.
+    /// R672: a double-or-nothing rematch's stake; only `STAKE_DOUBLE` matters.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub stake: Option<i32>,
@@ -149,8 +136,8 @@ pub struct RateGameInput {
     pub now_ms: i64,
 }
 
-/// One side's rating and visible rank, before and after the game (R611). A bot's ranks are tier-only, never a
-/// Jlorious place (R640000), and a bare rating's (R610) are null.
+/// One side's rating and visible rank, before and after (R611). A bot's ranks are tier-only (R640000); a
+/// bare rating's (R610) are null.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -159,14 +146,12 @@ pub struct RateGameInput {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct SideOutcome {
-    /// The rating the game rated the side from: `RateSide::glicko`, widened for a bot's promotions.
     pub before: Glicko,
     pub after: Glicko,
     pub rank_before: Option<VisibleRank>,
     pub rank_after: Option<VisibleRank>,
 }
 
-/// One bystander's Jlorious peak.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -179,7 +164,6 @@ pub struct PeakWrite {
     pub position: i32,
 }
 
-/// What a rated game writes, decided before any of it is written.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -189,23 +173,16 @@ pub struct PeakWrite {
 #[serde(rename_all = "camelCase")]
 pub struct RatedDecision {
     pub sides: (SideOutcome, SideOutcome),
-    /// The season rows the game moved, in side order: one per side that holds one, with the Jlorious peak it
-    /// has just held.
     pub ranks: Vec<SeasonRank>,
-    /// Bystanders whose Jlorious position this game improved: their peaks to write.
     pub peaks: Vec<PeakWrite>,
-    /// R2755000: the people this game leaves Jlorious who may not own the Jlorious card back yet: its own
-    /// people in Jlorious and each bystander whose peak it writes. The host leaves it out while its economy
-    /// is off (§14.12).
+    /// R2755000: people this game leaves in Jlorious who may not own the Jlorious card yet. The host leaves
+    /// it out while its economy is off (§14.12).
     pub jlorious: Vec<String>,
-    /// The rating records to write to a leaderboard store (`board.rs`): the sides' that hold a row, and each
-    /// bystander the game brings into Jlorious or pushes out of it, whose key moves with it. Any other record
-    /// keeps its key.
+    /// Rating records for a leaderboard store (`board.rs`): the sides', and bystanders whose key moves.
     pub records: Vec<RatingRecord>,
 }
 
-/// A season row's move: as it stood, and after this game. `bot` marks a ladder bot's (R640000), `hand_set` a
-/// hand-set rating's (R3074001), `banned` a banned account's (R3290000).
+/// A season row's move. `bot` is R640000, `hand_set` R3074001, `banned` R3290000.
 struct RankChange {
     before: Option<SeasonRank>,
     after: SeasonRank,
@@ -215,7 +192,6 @@ struct RankChange {
     rating: f64,
 }
 
-/// A 1-based position in Jlorious, or none.
 pub fn position_in(order: &[String], profile_id: &str) -> Option<i32> {
     order
         .iter()
@@ -223,7 +199,6 @@ pub fn position_in(order: &[String], profile_id: &str) -> Option<i32> {
         .map(|at| at as i32 + 1)
 }
 
-/// The profile id a side's season row is under, and whether it is a ladder bot's, or none for a bare rating.
 fn row_holder(side: &RateSide) -> Option<(&str, bool)> {
     match &side.side {
         RankedSideInput::Player { profile_id } => Some((profile_id.as_str(), false)),
@@ -231,16 +206,14 @@ fn row_holder(side: &RateSide) -> Option<(&str, bool)> {
     }
 }
 
-/// Decides one ranked game (R603–R608): both sides rated against each other's rating from before it, each
-/// side's season moved toward the rank its new rating calls for, and any Jlorious peaks. Both targets read
-/// the season as before the game with both new ratings in it, so neither placement depends on which is
-/// computed first. R640000: a ladder bot's season row moves as a person's, its target read against people's
-/// ratings alone, never in Jlorious; a bot id with no bot profile (R610's bare rating) holds no row.
+/// Decides one ranked game (R603–R608): both sides rated against each other's prior rating, seasons moved
+/// toward the new rating's rank (both targets read the pre-game season with both new ratings in it), Jlorious
+/// peaks. R640000: a bot's row moves as a person's, read against people's ratings; a bot id with no
+/// profile (R610) has no row.
 pub fn decide(input: &RateGameInput) -> RatedDecision {
     let sides = [&input.sides.0, &input.sides.1];
     let (standings, strict, on) = (&input.standings, input.strict, input.ladder);
 
-    // R1560000: a bot last rated on an older AI is rated from a widened deviation.
     let before: [Glicko; 2] = [0, 1].map(|index| {
         let side = sides[index];
         if side.bot_row {
@@ -250,16 +223,14 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
         }
     });
     let result_for = |index: usize| result_of(input.winner_side, &input.reason, index as i32);
-    // R1843004: each side's own score, so a fled game rates the fleer's win and the other's draw.
     let rated = rate_game_scored(
         &before[0],
         &before[1],
         score_of(result_for(0)),
         score_of(result_for(1)),
     );
-    // R672: a double-or-nothing rematch doubles each side's rating movement around its own before:
-    // one update, then the delta twice. Deviation and volatility are the single update's — a doubled
-    // game moves the rating twice without sharpening the confidence twice.
+    // R672: a double-or-nothing rematch doubles each side's rating movement (one update, the delta twice);
+    // deviation and volatility stay the single update's.
     let after: [Glicko; 2] = if input.stake == Some(STAKE_DOUBLE) {
         [
             Glicko {
@@ -291,7 +262,6 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
             standing
         })
         .collect();
-    // R3074001: a strict server leaves a hand-set rating out of the percentiles and Jlorious.
     let jlorious_before = jlorious_order(&standings_of(standings, strict));
 
     let mut ranks: IndexMap<String, RankChange> = IndexMap::new();
@@ -303,8 +273,8 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
             .iter()
             .find(|candidate| candidate.rank.profile_id == profile_id);
         let row_before = standing.map(|standing| standing.rank.clone());
-        // R640000: percentiles are people's, so a bot's row moves no person's target; R3074001: on a
-        // strict server, nor does a hand-set rating's.
+        // R640000: percentiles are people's, so a bot's row moves no person's target; R3074001: nor a
+        // hand-set one.
         let others: Vec<f64> = re_rated
             .iter()
             .filter(|candidate| {
@@ -381,8 +351,8 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
     let outcome = |index: usize| -> SideOutcome {
         let side = sides[index];
         let (rank_before, rank_after) = match &side.side {
-            // R640000: a ladder bot's side carries its season row's ranks, never a Jlorious place;
-            // a bare rating's (R610) carries none.
+            // R640000: a bot's side carries its row's ranks, never a Jlorious place; a bare rating's (R610)
+            // none.
             RankedSideInput::Bot { bot_id } => (
                 ranks
                     .get(bot_id)
@@ -413,7 +383,6 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
         }
     };
 
-    // The leaderboard's records: the sides', and the bystanders the game moved into or out of Jlorious.
     let now_in: BTreeSet<&str> = jlorious_after.iter().map(String::as_str).collect();
     let was_in: BTreeSet<&str> = jlorious_before.iter().map(String::as_str).collect();
     let mut records: Vec<RatingRecord> = ranks

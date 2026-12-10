@@ -1,6 +1,5 @@
-// Earning in practice (SPEC §14.8, R1303000): the page's door onto `crates/server/src/api/practice.rs`.
-// The server hands a free game its seed and keeps the setup beside it, then folds the finished game's
-// log to its result before it pays (R2560000). The page decides nothing here (CLAUDE.md rule 7).
+// Earning in practice (§14.8, R1303000): the server seeds the game and folds its log before it pays
+// (R2560000). The page decides nothing (rule 7).
 
 import type { Difficulty } from "@jackioh/engine/config";
 import type { LeanPick, PlayerId } from "@jackioh/shared";
@@ -9,7 +8,7 @@ import type { QuestPaid, TrackGain } from "../economy/xp.ts";
 import type { LastBoardCard, PracticeClaim } from "../practice/protocol.ts";
 import { apiRequest, type SendOptions } from "./api.ts";
 
-/** The setup the server keeps beside the seed; a random deck travels as its lean, which the server deals again. */
+/** A random deck travels as its lean; the server deals it again. */
 export type PracticeSeedRequest = {
   difficulty: Difficulty;
   humanSeat: PlayerId;
@@ -18,14 +17,10 @@ export type PracticeSeedRequest = {
   catalog: string;
 };
 
-/** R1303001, R1303003: the seed, the last board the server kept for a paying game, and when the seed lapses (epoch ms). */
+/** R1303001, R1303003 */
 export type PracticeSeedIssued = { seed: string; lastBoard: LastBoardCard[]; expiresAt: number };
 
-/**
- * What a claim earned, or why not (`economy::practice`'s `ClaimRefusal`). R1483000: `jloreCapped`: the
- * day's cap held Jlore back (`jlore` leaves it out). #1664: `tracks` and `quests` are
- * `economy::rewards::GameEconomy`'s, as the match socket's `economy`.
- */
+/** R1483000: `jloreCapped` when the day's cap held Jlore back. #1664: `tracks` and `quests` as the socket's `economy`. */
 export type PracticeClaimAnswer =
   | { paid: true; jlore: number; xp: number; jloreCapped: boolean; tracks: TrackGain[]; quests: QuestPaid[] }
   | { paid: false; reason: string };
@@ -35,7 +30,7 @@ export function requestPracticeSeed(token: string, body: PracticeSeedRequest): P
   return apiRequest<PracticeSeedIssued>("/api/practice/seeds", { method: "POST", token, body });
 }
 
-/** `POST /api/practice/claims` with the worker's claim: 200 either way, a refused claim saying why. */
+/** 200 either way; a refused claim says why. */
 export function claimPracticeGame(token: string, claim: PracticeClaim): Promise<PracticeClaimAnswer> {
   return apiRequest<PracticeClaimAnswer>("/api/practice/claims", { method: "POST", token, body: claim });
 }
@@ -47,7 +42,7 @@ export function releasePracticeSeed(token: string, seed: string, options: SendOp
   return apiRequest<PracticeSeedReleased>(`/api/practice/seeds/${encodeURIComponent(seed)}`, { method: "DELETE", token, ...options });
 }
 
-/** The three calls the practice route earns through, injectable for its tests. */
+/** Injectable for tests. */
 export type PracticeEarningApi = {
   requestSeed(token: string, body: PracticeSeedRequest): Promise<PracticeSeedIssued>;
   claim(token: string, claim: PracticeClaim): Promise<PracticeClaimAnswer>;

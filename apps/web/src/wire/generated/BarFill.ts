@@ -2,7 +2,7 @@
 import type { LedgerGrant } from "./LedgerGrant";
 
 /**
- * What a dev fill does (R1310003): the bar's points `held` and `remainder` after, the tokens it `pays`, and
- * the writes (all `Cause::Dev`'s), in order.
+ * What a dev fill does (R1310003): the bar's points `held` and `remainder`, the tokens it `pays`, and the
+ * writes (all `Cause::Dev`'s), in order.
  */
 export type BarFill = { held: number, remainder: number, pays: number, grants: Array<LedgerGrant>, };

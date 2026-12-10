@@ -2,9 +2,7 @@
 import type { StarscapeReward } from "./StarscapeReward";
 
 /**
- * R1847000 (Stinkyscape #148 Alteran Reach): a player's starscape map (`subsystems::starscape`), charted
- * from the match rng at their first travel. `nodes` is the map, node n at `nodes[n - 1]` and the edge
- * last; `at` is the node they stand on, 0 the start; `travelled_on` is the `GameState.turn` of their
- * last travel (R1847002).
+ * R1847000 (Stinkyscape #148): a player's starscape map, charted at first travel: node n at `nodes[n - 1]`,
+ * edge last; `at` their node (0 start); `travelled_on` their last travel's turn (R1847002).
  */
 export type StarscapeMap = { nodes: Array<StarscapeReward>, at: number, travelledOn: number, };

@@ -6,8 +6,8 @@
 //!                      -> { progress } as it stands after the merge
 //! ```
 //!
-//! PUT merges completed lessons and hidden choices without removing progress (R320, R187).
-//! Enforces length limits (`TUTORIAL_LESSON_ID_MAX_LENGTH`, `TUTORIAL_LESSONS_MAX`).
+//! PUT merges completed lessons and hidden choices without removing progress (R320, R187), within
+//! `TUTORIAL_LESSON_ID_MAX_LENGTH` and `TUTORIAL_LESSONS_MAX`.
 
 use std::sync::Arc;
 
@@ -21,7 +21,6 @@ use crate::app::{App, now_ms};
 use crate::config::{TUTORIAL_LESSON_ID_MAX_LENGTH, TUTORIAL_LESSONS_MAX};
 use crate::db::store::{TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow};
 
-/// R320: checks whether lesson id is a lower-case slug.
 fn is_lesson_id(entry: &str) -> bool {
     !entry.is_empty()
         && entry.split('-').all(|part| {
@@ -29,7 +28,6 @@ fn is_lesson_id(entry: &str) -> bool {
         })
 }
 
-/// Client tutorial progress representation.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TutorialProgressView {
@@ -53,7 +51,6 @@ fn progress_view(row: Option<&TutorialProgressRow>) -> TutorialProgressView {
     }
 }
 
-/// Checks whether a JSON number is a safe integer.
 fn safe_integer(value: &Value) -> Option<i64> {
     const MAX_SAFE_INTEGER: i64 = 9_007_199_254_740_991;
     let number = if let Some(integer) = value.as_i64() {
@@ -68,8 +65,8 @@ fn safe_integer(value: &Value) -> Option<i64> {
     (number.abs() <= MAX_SAFE_INTEGER).then_some(number)
 }
 
-/// R320: `completed` is a list of lesson-id slugs, each at most `TUTORIAL_LESSON_ID_MAX_LENGTH`
-/// characters; a repeated id counts once, and at most `TUTORIAL_LESSONS_MAX` distinct ids are taken.
+/// R320: `completed` is a list of lesson-id slugs of at most `TUTORIAL_LESSON_ID_MAX_LENGTH` characters; a
+/// repeat counts once, and at most `TUTORIAL_LESSONS_MAX` distinct ids are taken.
 pub fn read_completed(body: &Value) -> Result<Vec<String>, ApiError> {
     let Some(value) = body.get("completed").and_then(Value::as_array) else {
         return Err(bad_request("\"completed\" must be a list of lesson ids"));
@@ -94,7 +91,7 @@ pub fn read_completed(body: &Value) -> Result<Vec<String>, ApiError> {
     Ok(ids.into_iter().collect())
 }
 
-/// R320, R321: parses optional `{ hidden, at }` choice, clamping future timestamps to now.
+/// R320, R321: parses the optional `{ hidden, at }` choice, clamping future timestamps to now.
 pub fn read_hidden_choice(body: &Value, now: i64) -> Result<Option<TutorialHiddenChoice>, ApiError> {
     let value = match body.get("hiddenChoice") {
         None | Some(Value::Null) => return Ok(None),

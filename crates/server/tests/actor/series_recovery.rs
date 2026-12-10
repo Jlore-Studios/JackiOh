@@ -1,6 +1,5 @@
-//! SPEC §11 R263: a Best-of-3 series survives a restart.
-//! Tests compare-and-set recovery, crash resilience, and atomic result transactions.
-//! Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
+//! SPEC §11 R263: a Best-of-3 series survives a restart: compare-and-set recovery, crash
+//! resilience, atomic result transactions. Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
 
 use std::sync::Arc;
 
@@ -19,6 +18,7 @@ use jackioh_server::db::store::SeriesRow;
 use jackioh_server::ranked::glicko2::{Glicko, rate_game_scored};
 use jackioh_shared::series::{game_ended, pick_deck};
 
+use crate::support::common::JsonLogs;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{advance_and_yield, fail_on, fake, from, stop_failing, store, table, to_json};
@@ -36,10 +36,8 @@ fn give_up_ms() -> i64 {
     SERIES_START_GIVE_UP_SECONDS * 1000
 }
 
-// Time and logs
-
-/// The server's clock, read as the epoch-ms stamp it wrote on the series row at `begin` plus the
-/// tokio time (paused, moved only by `advance_and_yield`) since.
+/// The server's clock: the epoch-ms stamp on the series row at `begin` plus the paused tokio time
+/// (moved only by `advance_and_yield`) since.
 #[derive(Clone, Copy)]
 struct Clock {
     base_ms: i64,
@@ -52,65 +50,6 @@ impl Clock {
     }
 }
 
-/// Every `tracing` line the server writes on this thread while the guard lives, as JSON.
-#[derive(Clone, Default)]
-struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
-
-struct LogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Logs {
-    type Writer = LogWriter;
-
-    fn make_writer(&'a self) -> LogWriter {
-        LogWriter(Arc::clone(&self.0))
-    }
-}
-
-impl Logs {
-    fn record() -> (Logs, tracing::subscriber::DefaultGuard) {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .flatten_event(true)
-            .with_max_level(tracing::Level::TRACE)
-            .with_writer(logs.clone())
-            .finish();
-        let guard = crate::support::deps::set_log_default(subscriber);
-        (logs, guard)
-    }
-
-    fn has(&self, event: &str) -> bool {
-        let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-            .any(|entry| event_of(&entry) == Some(event))
-    }
-}
-
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
-}
-
-// Trios, processes and the series
-
-/// The cards of `owner`'s deck in `slot`: a legal deck of real ids, disjoint from every other deck here.
 fn trio_deck(owner: &str, slot: usize) -> Vec<String> {
     let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
     let first = if owner == "alice" { 0 } else { 3 } + slot;
@@ -123,18 +62,16 @@ fn trio(owner: &str) -> Value {
     json!({ "name": format!("{owner}'s trio"), "decks": [deck(0), deck(1), deck(2)] })
 }
 
-/// One server process.
 struct Process {
     app: Arc<App>,
     alice: String,
     bob: String,
     clock: Clock,
-    /// How many matches had started in the store when this process booted: its own starts follow.
     started_before: usize,
 }
 
-/// Boots a process. With `from`, "restarts" over the database `from` left: `from`'s actors leave
-/// memory first (a crashed process holds none), and the new app shares `from`'s store and clock.
+/// Boots a process; with `from`, restarts over its database: `from`'s actors leave memory first, the store
+/// and clock are shared.
 async fn boot(from: Option<&Process>) -> Process {
     let app = match from {
         None => {
@@ -159,29 +96,18 @@ async fn boot(from: Option<&Process>) -> Process {
             })
             .await;
             // R1523000: the restart's seat ledger boots on the store it found, as `serve`'s does.
-            jackioh_server::seats::boot(&app)
-                .await
-                .expect("the seat ledger boots");
+            jackioh_server::seats::boot(&app).await.expect("the seat ledger boots");
             app
         }
     };
     let alice = add_user(&app, &format!("user-{ALICE}"), "alice@example.test", true);
     let bob = add_user(&app, &format!("user-{BOB}"), "bob@example.test", true);
     let started_before = started(&app).await.len();
-    let clock = from.map(|previous| previous.clock).unwrap_or(Clock {
-        base_ms: 0,
-        at: tokio::time::Instant::now(),
-    });
-    Process {
-        app,
-        alice,
-        bob,
-        clock,
-        started_before,
-    }
+    let clock =
+        from.map(|previous| previous.clock).unwrap_or(Clock { base_ms: 0, at: tokio::time::Instant::now() });
+    Process { app, alice, bob, clock, started_before }
 }
 
-/// The matches started in the store, oldest first (every row past an `open` reservation).
 async fn started(app: &App) -> Vec<Value> {
     table(app, |data| json!(data.tables.matches))
         .await
@@ -190,7 +116,6 @@ async fn started(app: &App) -> Vec<Value> {
         .collect()
 }
 
-/// A started row as the match row recorded it (seat order is the row's).
 fn as_start(row: &Value) -> Value {
     json!({
         "matchId": row["id"],
@@ -206,12 +131,7 @@ fn as_start(row: &Value) -> Value {
 
 impl Process {
     async fn started(&self) -> Vec<Value> {
-        started(&self.app)
-            .await
-            .iter()
-            .skip(self.started_before)
-            .map(as_start)
-            .collect()
+        started(&self.app).await.iter().skip(self.started_before).map(as_start).collect()
     }
 }
 
@@ -237,10 +157,7 @@ async fn begin(process: &mut Process) -> Value {
     .expect("the series starts");
     tx.commit().await.expect("the series commits");
     let series = to_json(&series);
-    process.clock = Clock {
-        base_ms: series["createdAt"].as_i64().expect("the row's creation"),
-        at,
-    };
+    process.clock = Clock { base_ms: series["createdAt"].as_i64().expect("the row's creation"), at };
     series
 }
 
@@ -269,13 +186,9 @@ async fn pick_both(process: &Process, slots: [usize; 2]) -> Value {
     answer
 }
 
-/// Game in play ends as actor reports from match row seats.
 async fn finish_game(process: &Process, winner: &str) -> Result<(), String> {
     let series = row(&process.app).await;
-    let match_id = series["nextMatchId"]
-        .as_str()
-        .expect("a next match id")
-        .to_string();
+    let match_id = series["nextMatchId"].as_str().expect("a next match id").to_string();
     let found = store!(process.app, t => t.matches_get(&match_id).await.expect("matches.get"));
     let found = to_json(&found.unwrap_or_else(|| panic!("{match_id} has no match row")));
     let seats = json!([
@@ -304,7 +217,6 @@ async fn finish_game(process: &Process, winner: &str) -> Result<(), String> {
     .map_err(|error| format!("{error:?}"))
 }
 
-/// State left when process dies after committing second pick before start.
 async fn write_picks_only(app: &Arc<App>, series: &Value, slots: [usize; 2], now: i64) -> Value {
     let series: SeriesRow = from(series.clone());
     let one = pick_deck(&series, PlayerId::P1, slots[0] as _, now, None).expect("p1's pick");
@@ -350,19 +262,14 @@ mod r263_a_series_survives_a_restart {
      {
         let mut a = boot(None).await;
         let series = begin(&mut a).await;
-        // The crash: both picks are in the row, and the process died before `matches.start`.
         write_picks_only(&a.app, &series, [0, 1], a.clock.now()).await;
 
-        // Inside the grace the sweeper leaves it to the request that may be starting it right now.
         advance_and_yield(grace_ms() - 1).await;
         assert_eq!(sweep(&a.app).await, nothing_swept());
         assert_eq!(a.started().await, Vec::<Value>::new());
 
         advance_and_yield(1).await;
-        assert_eq!(
-            sweep(&a.app).await,
-            json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] })
-        );
+        assert_eq!(sweep(&a.app).await, json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] }));
         assert_eq!(
             a.started().await,
             vec![json!({
@@ -376,10 +283,7 @@ mod r263_a_series_survives_a_restart {
                 ],
             })]
         );
-        assert_eq!(
-            in_match(&a.app).await,
-            vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]
-        );
+        assert_eq!(in_match(&a.app).await, vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]);
 
         advance_and_yield(grace_ms()).await;
         assert_eq!(sweep(&a.app).await, nothing_swept());
@@ -391,28 +295,23 @@ mod r263_a_series_survives_a_restart {
      {
         let mut a = boot(None).await;
         begin(&mut a).await;
-        // Every start fails: the frozen decks no longer build a game (a catalog change, say) — here
-        // the match row's insert is refused every time.
+        // Every start fails: the frozen decks no longer build a game (a catalog change, say); here
+        // the match row's insert is refused.
         fail_on(&a.app, "matches.create", "createGame refused the frozen decks").await;
         pick_both(&a, [1, 2]).await;
         assert!(active_for(&a.app, ALICE).await);
 
-        // Inside the give-up window the sweeper keeps trying to start it.
         advance_and_yield(give_up_ms() - 1).await;
         assert_eq!(sweep(&a.app).await, nothing_swept());
         assert_eq!(row(&a.app).await["status"], "playing");
 
         advance_and_yield(1).await;
-        assert_eq!(
-            sweep(&a.app).await,
-            json!({ "timedOut": [], "started": [], "abandoned": [SERIES_ID] })
-        );
+        assert_eq!(sweep(&a.app).await, json!({ "timedOut": [], "started": [], "abandoned": [SERIES_ID] }));
         let ended = row(&a.app).await;
         assert_eq!(ended["status"], "over");
         assert_eq!(ended["winner"], Value::Null);
         assert_eq!(ended["endReason"], "abandoned");
         assert_eq!(ended["ratingBefore"], Value::Null);
-        // The game that never started is not on the record.
         assert_eq!(ended["games"], json!([]));
         assert!(!active_for(&a.app, ALICE).await);
         assert!(!active_for(&a.app, BOB).await);
@@ -424,7 +323,6 @@ mod r263_a_series_survives_a_restart {
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // A restart: the match row is live in the store, its actor not yet rebuilt in memory.
         let b = boot(Some(&a)).await;
         advance_and_yield(give_up_ms() * 2).await;
         assert_eq!(sweep(&b.app).await, nothing_swept());
@@ -433,10 +331,9 @@ mod r263_a_series_survives_a_restart {
 
     #[tokio::test(start_paused = true)]
     async fn r263_a_restart_between_both_picks_and_the_match_start_heals_itself_in_the_new_process() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let mut a = boot(None).await;
         begin(&mut a).await;
-        // The first process accepts both picks and dies as it starts the match.
         fail_on(&a.app, "matches.create", "the process exited").await;
         let view = pick_both(&a, [2, 2]).await;
         assert_eq!(view["status"], "playing");
@@ -445,21 +342,14 @@ mod r263_a_series_survives_a_restart {
         assert!(logs.has("series.start_failed"));
         assert!(store!(a.app, t => t.matches_get(FIRST_MATCH).await.expect("matches.get")).is_none());
 
-        // The failure was the dead process's, not the database's.
         stop_failing(&a.app).await;
         let b = boot(Some(&a)).await;
         advance_and_yield(grace_ms()).await;
-        assert_eq!(
-            sweep(&b.app).await,
-            json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] })
-        );
+        assert_eq!(sweep(&b.app).await, json!({ "timedOut": [], "started": [SERIES_ID], "abandoned": [] }));
         let first = b.started().await.remove(0);
         assert_eq!(first["matchId"], FIRST_MATCH);
         assert_eq!(first["seed"], "seed-base:1");
-        assert_eq!(
-            in_match(&b.app).await,
-            vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]
-        );
+        assert_eq!(in_match(&b.app).await, vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -469,16 +359,14 @@ mod r263_a_series_survives_a_restart {
         pick_both(&a, [0, 0]).await;
         assert_eq!(a.started().await.len(), 1);
 
-        // Restart: the match row is in the store, its actor is not in the new process's memory.
         let b = boot(Some(&a)).await;
         assert!(!b.app.matches.has(FIRST_MATCH));
         advance_and_yield(grace_ms()).await;
-        // The match exists, so the sweeper does not start it again: the registry folds its log back on
-        // the first socket (§9.5).
+        // The match exists, so the sweeper does not start it again: the registry folds its log back
+        // on the first socket (§9.5).
         assert_eq!(sweep(&b.app).await, nothing_swept());
         assert_eq!(b.started().await, Vec::<Value>::new());
 
-        // Its actor, rebuilt in the new process, reports the result.
         finish_game(&b, ALICE).await.expect("game 1's result");
         let after_game_1 = row(&b.app).await;
         assert_eq!(after_game_1["status"], "picking");
@@ -491,32 +379,20 @@ mod r263_a_series_survives_a_restart {
         assert_eq!(second["seed"], "seed-base:2");
         assert_eq!(second["seats"][0]["profileId"], BOB);
 
-        // Alice wins again: her last deck is picked for her (R332), and that pick is in the row, so a
-        // third process finds it there and only waits for Bob's.
+        // Alice wins again: her last deck is picked for her (R332) and is in the row, so a third
+        // process finds it and only waits for Bob's.
         finish_game(&b, ALICE).await.expect("game 2's result");
         let c = boot(Some(&b)).await;
-        let (_, _, alice_sees) = call(
-            &c.app,
-            "GET",
-            &format!("/api/series/{SERIES_ID}"),
-            Some(c.alice.as_str()),
-            Value::Null,
-        )
-        .await;
+        let (_, _, alice_sees) =
+            call(&c.app, "GET", &format!("/api/series/{SERIES_ID}"), Some(c.alice.as_str()), Value::Null)
+                .await;
         assert_eq!(alice_sees["you"]["pick"], json!(2));
         assert_eq!(alice_sees["you"]["autoPick"], json!(true));
         assert_eq!(pick(&c, &c.bob, 0).await.0, 200);
         let third = c.started().await.remove(0);
-        let leads: Vec<Value> = third["seats"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|seat| seat["deck"][0].clone())
-            .collect();
-        assert_eq!(
-            leads,
-            vec![json!(trio_deck("alice", 2)[0]), json!(trio_deck("bob", 0)[0])]
-        );
+        let leads: Vec<Value> =
+            third["seats"].as_array().into_iter().flatten().map(|seat| seat["deck"][0].clone()).collect();
+        assert_eq!(leads, vec![json!(trio_deck("alice", 2)[0]), json!(trio_deck("bob", 0)[0])]);
         finish_game(&c, ALICE).await.expect("game 3's result");
         let over = row(&c.app).await;
         assert_eq!(over["status"], "over");
@@ -531,30 +407,16 @@ mod r263_a_series_survives_a_restart {
         assert_eq!(pick(&a, &a.alice, 2).await.0, 200);
 
         let b = boot(Some(&a)).await;
-        let (_, _, bob_sees) = call(
-            &b.app,
-            "GET",
-            &format!("/api/series/{SERIES_ID}"),
-            Some(b.bob.as_str()),
-            Value::Null,
-        )
-        .await;
+        let (_, _, bob_sees) =
+            call(&b.app, "GET", &format!("/api/series/{SERIES_ID}"), Some(b.bob.as_str()), Value::Null).await;
         assert_eq!(bob_sees["opponent"]["picked"], json!(true));
         assert!(!bob_sees.to_string().contains("alice"), "{bob_sees}");
-        // Sealed across the restart too: Alice cannot change it in the new process.
         assert_eq!(pick(&b, &b.alice, 1).await.0, 409);
         assert_eq!(pick(&b, &b.bob, 1).await.0, 200);
         let first = b.started().await.remove(0);
-        let leads: Vec<Value> = first["seats"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|seat| seat["deck"][0].clone())
-            .collect();
-        assert_eq!(
-            leads,
-            vec![json!(trio_deck("alice", 2)[0]), json!(trio_deck("bob", 1)[0])]
-        );
+        let leads: Vec<Value> =
+            first["seats"].as_array().into_iter().flatten().map(|seat| seat["deck"][0].clone()).collect();
+        assert_eq!(leads, vec![json!(trio_deck("alice", 2)[0]), json!(trio_deck("bob", 1)[0])]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -566,35 +428,24 @@ mod r263_a_series_survives_a_restart {
         let playing = row(&a.app).await;
 
         fail_on(&a.app, "series.update", "the connection dropped").await;
-        let failed = finish_game(&a, BOB)
-            .await
-            .expect_err("the series write fails the result");
+        let failed = finish_game(&a, BOB).await.expect_err("the series write fails the result");
         assert!(failed.contains("connection dropped"), "{failed}");
 
         // Nothing of the ending landed: no result row, the series still playing that game, the match
-        // still live and both players still in it.
-        assert_eq!(
-            table(&a.app, |data| json!(data.tables.results)).await,
-            Vec::<Value>::new()
-        );
+        // live and both players in it.
+        assert_eq!(table(&a.app, |data| json!(data.tables.results)).await, Vec::<Value>::new());
         assert_eq!(row(&a.app).await, playing);
         let game = store!(a.app, t => t.matches_get(FIRST_MATCH).await.expect("matches.get"))
             .expect("game 1's match");
         assert_eq!(to_json(&game)["status"], "live");
-        assert_eq!(
-            in_match(&a.app).await,
-            vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]
-        );
+        assert_eq!(in_match(&a.app).await, vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]);
 
         stop_failing(&a.app).await;
         finish_game(&a, BOB).await.expect("the result lands");
         assert_eq!(table(&a.app, |data| json!(data.tables.results)).await.len(), 1);
         let after = row(&a.app).await;
         assert_eq!(after["status"], "picking");
-        assert_eq!(
-            after["version"],
-            json!(playing["version"].as_i64().expect("a version") + 1)
-        );
+        assert_eq!(after["version"], json!(playing["version"].as_i64().expect("a version") + 1));
     }
 
     #[tokio::test(start_paused = true)]
@@ -605,14 +456,11 @@ mod r263_a_series_survives_a_restart {
         finish_game(&a, ALICE).await.expect("game 1's result");
         pick_both(&a, [1, 1]).await;
         finish_game(&a, ALICE).await.expect("game 2's result");
-        // Alice's last deck is picked for her (R332); Bob's pick starts the deciding game.
         assert_eq!(pick(&a, &a.bob, 0).await.0, 200);
         let deciding = row(&a.app).await;
 
         fail_on(&a.app, "profiles.setGlicko", "the connection dropped").await;
-        let failed = finish_game(&a, ALICE)
-            .await
-            .expect_err("the rating write fails the result");
+        let failed = finish_game(&a, ALICE).await.expect_err("the rating write fails the result");
         assert!(failed.contains("connection dropped"), "{failed}");
         assert_eq!(table(&a.app, |data| json!(data.tables.results)).await.len(), 2);
         assert_eq!(row(&a.app).await, deciding);
@@ -620,11 +468,8 @@ mod r263_a_series_survives_a_restart {
 
         stop_failing(&a.app).await;
         finish_game(&a, ALICE).await.expect("the deciding result lands");
-        let fresh = Glicko {
-            rating: 1000.0,
-            deviation: RATING_DEVIATION_START,
-            volatility: RATING_VOLATILITY_START,
-        };
+        let fresh =
+            Glicko { rating: 1000.0, deviation: RATING_DEVIATION_START, volatility: RATING_VOLATILITY_START };
         let expected = rate_game_scored(&fresh, &fresh, 1.0, 0.0);
         assert_eq!(table(&a.app, |data| json!(data.tables.results)).await.len(), 3);
         assert_eq!(rating_of(&a.app, ALICE).await, Some(expected.a.rating));
@@ -645,7 +490,6 @@ mod r263_every_write_is_a_compare_and_set {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    /// `rival` rewrites the series row once, just before the first update runs.
     async fn race_first_update(app: &App, rival: impl Fn(&SeriesRow) -> SeriesRow + Send + Sync + 'static) {
         let raced = AtomicBool::new(false);
         fake(app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
@@ -654,7 +498,6 @@ mod r263_every_write_is_a_compare_and_set {
                 && let Some(current) = tables.series.iter_mut().find(|row| row.id == SERIES_ID)
             {
                 let next = rival(current);
-                // The rival's own update, which wins: the version it read, plus one.
                 assert_eq!(
                     next.version,
                     current.version + 1,
@@ -672,7 +515,6 @@ mod r263_every_write_is_a_compare_and_set {
         let mut a = boot(None).await;
         begin(&mut a).await;
         let clock = a.clock;
-        // Bob's pick lands between alice's read and her write.
         race_first_update(&a.app, move |current| {
             pick_deck(current, PlayerId::P2, 2, clock.now(), None).expect("bob's pick")
         })
@@ -692,13 +534,12 @@ mod r263_every_write_is_a_compare_and_set {
     async fn r263_a_write_that_keeps_losing_is_refused_with_409_and_writes_nothing() {
         let mut a = boot(None).await;
         let series = begin(&mut a).await;
-        fake(&a.app).lock().await.before_call = Some(Arc::new(|method: &str, _: &mut FakeTables| {
-            if method == "series.update" {
-                CallOutcome::Lose
-            } else {
-                CallOutcome::Proceed
-            }
-        }));
+        fake(&a.app).lock().await.before_call =
+            Some(Arc::new(
+                |method: &str, _: &mut FakeTables| {
+                    if method == "series.update" { CallOutcome::Lose } else { CallOutcome::Proceed }
+                },
+            ));
 
         let (status, answer) = pick(&a, &a.alice, 0).await;
 
@@ -712,22 +553,15 @@ mod r263_every_write_is_a_compare_and_set {
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // Another writer touched the row (same state, next version) just before this one.
-        race_first_update(&a.app, |current| SeriesRow {
-            version: current.version + 1,
-            ..current.clone()
-        })
-        .await;
+        race_first_update(&a.app, |current| SeriesRow { version: current.version + 1, ..current.clone() })
+            .await;
         let before = row(&a.app).await;
 
         finish_game(&a, BOB).await.expect("the result is recorded");
 
         let after = row(&a.app).await;
         assert_eq!(after["status"], "picking");
-        assert_eq!(
-            after["version"],
-            json!(before["version"].as_i64().expect("a version") + 2)
-        );
+        assert_eq!(after["version"], json!(before["version"].as_i64().expect("a version") + 2));
         assert_eq!(after["games"][0]["winner"], "p2");
         assert_eq!(table(&a.app, |data| json!(data.tables.results)).await.len(), 1);
     }
@@ -739,8 +573,8 @@ mod r263_every_write_is_a_compare_and_set {
         let now = a.clock.now();
         let playing = write_picks_only(&a.app, &series, [0, 0], now).await;
 
-        // Another process won the start a moment earlier: its row is in the store, so this start's
-        // insert of the same id is refused.
+        // Another process won the start a moment earlier: its row is in the store, so this insert of
+        // the same id is refused.
         let winner = from(json!({
             "id": FIRST_MATCH,
             "seed": "seed-base:1",
@@ -760,22 +594,18 @@ mod r263_every_write_is_a_compare_and_set {
         }));
         store!(a.app, t => t.matches_create(&winner).await.expect("matches.create"));
         let playing: SeriesRow = from(playing);
-        ensure_series_game(&a.app, &playing)
-            .await
-            .expect("the loser stops on the winner's row");
+        ensure_series_game(&a.app, &playing).await.expect("the loser stops on the winner's row");
         let game = store!(a.app, t => t.matches_get(FIRST_MATCH).await.expect("matches.get"))
             .expect("the winner's row");
         assert_eq!(to_json(&game)["status"], "live");
 
-        // A start that fails for any other reason is not swallowed.
         let mut broken = boot(None).await;
         let other = begin(&mut broken).await;
         let playing_too: SeriesRow =
             from(write_picks_only(&broken.app, &other, [0, 0], broken.clock.now()).await);
         fail_on(&broken.app, "matches.create", "the engine could not be loaded").await;
-        let refused = ensure_series_game(&broken.app, &playing_too)
-            .await
-            .expect_err("an engine failure stands");
+        let refused =
+            ensure_series_game(&broken.app, &playing_too).await.expect_err("an engine failure stands");
         assert!(format!("{refused:?}").contains("engine"), "{refused:?}");
     }
 
@@ -792,19 +622,15 @@ mod r263_every_write_is_a_compare_and_set {
         let b = boot(Some(&a)).await;
         advance_and_yield(grace_ms()).await;
         assert_eq!(sweep(&b.app).await, nothing_swept());
-        assert_eq!(
-            in_match(&b.app).await,
-            vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]
-        );
+        assert_eq!(in_match(&b.app).await, vec![json!(FIRST_MATCH), json!(FIRST_MATCH)]);
     }
 
     #[tokio::test(start_paused = true)]
     async fn r263_a_series_game_the_store_says_has_ended_with_no_result_is_reported_never_replayed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let mut a = boot(None).await;
         begin(&mut a).await;
         pick_both(&a, [0, 0]).await;
-        // The actor's own `finish` landed but its result write did not.
         let now = a.clock.now();
         store!(a.app, t => t.matches_finish(FIRST_MATCH, now as _).await.expect("matches.finish"));
 
@@ -813,7 +639,6 @@ mod r263_every_write_is_a_compare_and_set {
         assert_eq!(sweep(&b.app).await, nothing_swept());
         assert_eq!(b.started().await, Vec::<Value>::new());
         assert!(logs.has("series.game_unrecorded"));
-        // The rules still refuse to end a game twice.
         let series: SeriesRow = from(row(&b.app).await);
         let once =
             game_ended(&series, Winner::P1, GameOverReason::Concede, 0, "x").expect("the first ending");

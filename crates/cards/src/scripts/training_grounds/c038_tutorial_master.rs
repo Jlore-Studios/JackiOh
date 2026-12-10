@@ -1,14 +1,9 @@
-//! TG #38 Tutorial Master (SPEC §8.11 row 38): (4) Unit, Human, Legendary, 4/16 → 8/32, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base:    "Cry & Death: Add {cards|random Training Grounds card|random Training Grounds cards} to your
-//!            hand." — cards 3
-//!   Radiant: the same with Radiant cards — cards 3
-//! Engine: S #45 Drone Commander's add, as a Cry and as a Death. The pool names the set (R2194001): its
-//!   non-token cards but this one (R387), one match-rng draw per card, repeats allowed (R60), each at its
-//!   own price; a full hand burns the rest (§2.4). `cards` is read by both hooks. Radiant: added Radiant.
-//!   The two hooks stay, the one label printing both: the words are one line since issue #3139, with no
-//!   "They cost (1) less" (the `discount` param went with it). Through v0.5.11r (`script_v0_5_11o`, kept,
-//!   R767000) each card cost `discount` less, a `costMod` flooring at (0) (R65).
+//! SPEC §8.11 TG #38 Tutorial Master (R1420, R2194000; §2.4, R60, R65, R387, R767000, R2194001).
+//! S #45's add, as a Cry and as a Death. The pool names the set (R2194001): its non-token cards but this one
+//! (R387), one match-rng draw per card, no repeat until the pool runs out (R3563000), each at its own price; a full hand burns the
+//! rest (§2.4). `cards` is read by both hooks, which stay two, the one label printing both. `script_v0_5_11o`
+//! is kept for replays through v0.5.11r, when each card cost `discount` less, a `costMod` flooring at (0)
+//! (R65, R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -41,8 +36,8 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.5.11r the cards it added cost `discount` (1) less, a number its definition declared;
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.5.11r, when the cards it added cost `discount` (1) less;
+/// `KEPT_SCRIPTS` folds them under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: master(false, true),
@@ -50,15 +45,10 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// TG #38 Tutorial Master — SPEC §8.11 row 38, BUILD M13 row TG 38.
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_11o};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
+    use crate::testing::*;
 
     fn game(radiant: bool, seed: &str) -> Scenario {
         crate::scenario(json!({
@@ -150,7 +140,7 @@ mod tests {
             panic!("no seed drew a repeat");
         }
 
-        /// Issue #3139: "They cost (1) less" is gone, so a Cry's cards and a Death's both cost what they print.
+        /// A Cry's cards and a Death's both cost what they print.
         #[test]
         fn r65_no_card_it_adds_costs_less_on_the_cry_or_on_the_death() {
             let mut s = game(false, "tutorial-master-price");
@@ -183,15 +173,16 @@ mod tests {
             assert!(cards.iter().all(|card| card.cost_mod == 0));
         }
 
-        /// Issue #3139: the Cry and the Death are one printed line, "Cry & Death: Add …", on both faces.
+        /// The Cry and the Death are one printed line, "Cry & Death: Add …", on both faces.
         #[test]
         fn the_cry_and_the_death_are_one_printed_line_on_both_faces() {
             crate::register_all();
             let def = crate::card_def(ID);
             for (face, radiant) in [(&def.base, false), (&def.radiant, true)] {
                 let which = if radiant { "random Radiant Training Grounds" } else { "random Training Grounds" };
+                // Taunt since issue #5691 (R5691005).
                 let expected = format!(
-                    "Cry & Death: Add {{cards|{which} card|{which} cards}} to your hand."
+                    "Taunt\nCry & Death: Add {{cards|{which} card|{which} cards}} to your hand."
                 );
                 assert_eq!(face.text, expected, "radiant {radiant}");
             }
@@ -221,11 +212,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2194001_it_is_8_32_and_its_cry_and_death_add_radiant_cards() {
+        fn r2194001_r5691005_it_is_8_20_and_its_cry_and_death_add_radiant_cards() {
             let mut s = game(true, "tutorial-master");
             let cards = play_master(&mut s);
             let me = s.unit_at(P1, 1);
-            s.expect_stats(&me, json!({ "attack": 8, "maxHealth": 32 }));
+            s.expect_stats(&me, json!({ "attack": 8, "maxHealth": 20 }));
             assert_eq!(cards.len(), 3);
             cards.iter().for_each(|card| from_the_pool(card, true));
             let cards = kill_master(&mut s);

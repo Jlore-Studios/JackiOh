@@ -1,26 +1,23 @@
 //! `cargo jackioh carried [--catalog V] [--card id] [--json]` (#4382, R4382000): every card's era on
 //! every older catalog this build carries (R767000), played and folded back as a replay pinned to it.
-//! A replay of a game from an older patch folds under that patch's cards and the scripts it kept, and
-//! nothing else plays them: a current script reading a number the old definition never declared
-//! panicked there (R4382000), and a panic in the browser's module is a trap the page cannot catch.
+//! A replay of an older patch folds under that patch's cards and kept scripts; a current script reading a
+//! number the old definition never declared panicked there (R4382000), a trap the browser cannot catch.
 //!
 //! An era (`jackioh_cards::card_eras`) is a run of carried versions over which a card's definition and
 //! its covering `KEPT_SCRIPTS` row stay the same, played on its first. Each plays a fixed script under
 //! `with_shipped`: the card in seat 1's hand with `SWEEP_MANA` mana, seat 1 laying a filler Unit for
-//! each one its Tribute takes (one at least) and seat 2 a Vanilla, the first play of it the engine
-//! lists, its prompts answered by the random policy, a turn ended on each side so its start- and
-//! end-of-turn hooks run, Hit Job aimed at it while it stands as a Unit so its Death runs, then
-//! `ERA_TURNS` random-policy turns. Both seats' `view_for` is read after every step, as the hosts'
-//! replay shows each one (§9.5). The log is then folded as a replay pinned to the version, by
-//! `cargo jackioh replay`'s own path, and must reach the live hash.
+//! each one its Tribute takes (one at least) and seat 2 a Vanilla, the card played as first listed,
+//! prompts answered by the random policy, a turn ended on each side so its start- and end-of-turn hooks
+//! run, Hit Job aimed at it so its Death runs, then `ERA_TURNS` random-policy turns. Both seats'
+//! `view_for` is read after every step (§9.5). The log is then folded as a replay pinned to the version,
+//! by `cargo jackioh replay`'s path, and must reach the live hash.
 //!
 //! An era fails on a panic, `ERA_STEP_BOUND` actions, a listed action the engine refuses, a stall or a
-//! fold that reaches another hash, and its report names the version, the card, the stage (`setup`,
-//! `play`, `prompt`, `turn`, `death`, `random`, `fold`) and what it found, with the command that plays
-//! that era again. The `coverage:` line counts the eras whose card the script never played; it never
-//! fails. No invariant monitor runs: kept scripts did what today's invariants forbid
-//! (`crates/cards/tests/cross/invariants.rs`, I10 on v0.3.16's). Play and fold run the same script, so
-//! a kept row one version early cannot show here.
+//! fold that reaches another hash; its report names the version, card, stage (`setup`, `play`,
+//! `prompt`, `turn`, `death`, `random`, `fold`), what it found and the command that plays it again. The
+//! `coverage:` line counts the eras whose card the script never played; it never fails. No invariant
+//! monitor runs: kept scripts did what today's invariants forbid
+//! (`crates/cards/tests/cross/invariants.rs`, I10 on v0.3.16's).
 //!
 //! The whole sweep runs daily; a pull request's `fuzz` gate plays every era of the cards it changed
 //! (`play_changed`), up to `CHANGED_ERAS_MAX`.
@@ -58,53 +55,38 @@ use crate::agent::panic_message;
 use crate::classify::family;
 use crate::golden::carrier_of;
 
-/// The turns the fixed script spans: seat 1's and seat 2's first, which lay their fillers, then the
-/// card's turn and the turn Hit Job is aimed at it.
 const SCRIPT_TURNS: i32 = 4;
 
-/// The random-policy turns an era plays after its fixed script.
 const ERA_TURNS: i32 = 4;
 
-/// The actions one era may take: the AI's playout cap for each turn of the script and the random
-/// ones, so it fires only on a turn that never ends.
+/// Actions one era may take: the AI's playout cap per turn; fires only on a turn that never ends.
 const ERA_STEP_BOUND: usize = (SCRIPT_TURNS + ERA_TURNS) as usize * AI_PLAYOUT_STEP_CAP;
 
-/// Each seat's mana bonus and cap (R181): every turn starts with this much, past `MAX_MANA`, so a card
-/// that costs up to it is played on the script's turn with mana to spare.
+/// Each seat's mana bonus and cap (R181), past `MAX_MANA`, so the card is played with mana to spare.
 const SWEEP_MANA: i32 = 10;
 
-/// The most eras a pull request plays for the cards it changed (#4382). A card has three eras on
-/// average, so a change of a few cards plays them all and a wide one a stride sample. The whole sweep,
-/// 2,563 eras of 799 cards over 88 versions, took 23.8 s on four cores as the daily test (`cargo test`,
-/// 9 ms an era) and 20.1 s from the release build (`cargo jackioh carried`), so the cap costs about 3 s.
+/// The most eras a pull request plays for the changed cards (#4382); a wide change gets a stride sample.
 const CHANGED_ERAS_MAX: usize = 300;
 
-/// The eras the `coverage:` line names, the first of those whose card was never played.
 const COVERAGE_SHOWN: usize = 20;
 
-/// Core's Vanilla, with no text: seat 2's Unit, and seat 1's first filler unless the card is it.
 const VANILLA: &str = "core-008";
 
-/// Hit Job, "Destroy a Unit": seat 2 casts it at the card while it stands as a Unit, so its Death runs.
 const HIT_JOB: &str = "core-016";
 
-/// What fills both decks past the card and Hit Job, in this order: plain Units every carried catalog
-/// holds, laid by seat 1 to pay the card's Tribute.
+/// Both decks' fillers past the card and Hit Job: plain Units every carried catalog holds.
 const FILLERS: [&str; 4] = [VANILLA, "core-011", "core-019", "core-020"];
 
-/// One card on a run of carried catalogs over which its definition and kept script stay the same,
-/// played on the first of them; or on the one version `--catalog` names.
+/// One card on a run of carried catalogs with the same definition and kept script, played on the first;
+/// or on the one version `--catalog` names.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Era {
-    /// The version it is played on, its era's first.
     pub version: String,
-    /// Its era's last version, which plays as `version` does.
     pub through: String,
     pub card: String,
 }
 
 impl Era {
-    /// `card` on `version` alone.
     fn one(version: &str, card: &str) -> Era {
         Era {
             version: version.to_string(),
@@ -113,7 +95,6 @@ impl Era {
         }
     }
 
-    /// The version and the card, and the era's last version when it spans more than one.
     fn name(&self) -> String {
         if self.through == self.version {
             return format!("{} {}", self.version, self.card);
@@ -125,13 +106,12 @@ impl Era {
     }
 }
 
-/// Whether the sweep plays `def`: a card a deck may hold, so no token and no card only a rule makes
-/// (R674, R1857001). A token runs when its carrier makes it.
+/// Whether the sweep plays `def`: a deck-legal card, no token, none only a rule makes (R674, R1857001).
+/// A token runs when its carrier makes it.
 fn sweepable(def: &CardDef) -> bool {
     !def.is_token() && !made_by_a_rule(def)
 }
 
-/// `card`'s eras, oldest first.
 fn eras_of(card: &str) -> Vec<Era> {
     card_eras(card)
         .into_iter()
@@ -143,7 +123,6 @@ fn eras_of(card: &str) -> Vec<Era> {
         .collect()
 }
 
-/// Every sweepable card's eras, in catalog order. Builds no catalog.
 fn all_eras() -> Vec<Era> {
     register_all();
     CATALOG
@@ -153,8 +132,8 @@ fn all_eras() -> Vec<Era> {
         .collect()
 }
 
-/// The eras of every card in a family of `changed` (a token its own family, any other card itself and
-/// its parts, R1365000), a token's through the card whose `refs` name it (R279), in `all_eras`' order.
+/// The eras of every card in a family of `changed` (R1365000), a token's through the card whose `refs`
+/// name it (R279), in `all_eras`' order.
 fn eras_holding(changed: &[String]) -> Vec<Era> {
     let families: BTreeSet<String> = changed
         .iter()
@@ -174,7 +153,6 @@ fn eras_holding(changed: &[String]) -> Vec<Era> {
         .collect()
 }
 
-/// `eras` as they are, or every `k`th of them when more than `max`, the fewest `k` that leaves at most `max`.
 fn at_most(eras: Vec<Era>, max: usize) -> Vec<Era> {
     if eras.len() <= max {
         return eras;
@@ -183,7 +161,6 @@ fn at_most(eras: Vec<Era>, max: usize) -> Vec<Era> {
     eras.into_iter().step_by(stride).collect()
 }
 
-/// One era that failed.
 #[derive(Debug)]
 pub struct EraFailure {
     era: Era,
@@ -192,7 +169,6 @@ pub struct EraFailure {
 }
 
 impl EraFailure {
-    /// The version, the card, the stage and what it found, and the command that plays the era alone.
     fn report(&self) -> String {
         format!(
             "carried {}: {}: {}\n  reproduce: cargo jackioh carried --catalog {} --card {}",
@@ -215,21 +191,19 @@ impl EraFailure {
     }
 }
 
-/// What an era that passed did: the actions it took, and whether its card was played.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Played {
     actions: usize,
     played: bool,
 }
 
-/// The seed of an era's game, from its version and card alone.
 fn era_seed(version: &str, card: &str) -> String {
     format!("jackioh-carried-{version}-{card}")
 }
 
-/// An era's setup, as a replay takes it: seat 1's deck the card and every filler that is not it, seat
-/// 2's Hit Job and the fillers its opening draw (§2.1) leaves room for, each seat drawing its whole deck
-/// (R182's extra opening cards) so the card starts in hand, and each on `SWEEP_MANA`.
+/// An era's setup as a replay takes it: seat 1's deck the card and the other fillers, seat 2's Hit Job
+/// and the fillers its opening draw (§2.1) leaves room for, each seat drawing its whole deck (R182) so
+/// the card starts in hand, each on `SWEEP_MANA`.
 fn era_setup(version: &str, card: &str) -> ReplayInput {
     let deck = |first: &str| -> Vec<String> {
         std::iter::once(first)
@@ -261,7 +235,6 @@ fn era_setup(version: &str, card: &str) -> ReplayInput {
     }
 }
 
-/// One era's game in progress: its state, the actions taken and the policy's stream.
 struct EraRun {
     state: GameState,
     log: Vec<Action>,
@@ -269,8 +242,7 @@ struct EraRun {
 }
 
 impl EraRun {
-    /// Takes `body` as `seat`: refused past `ERA_STEP_BOUND` or when the engine refuses it; then both
-    /// seats' views read, as a replay's host reads them for each step (§9.5).
+    /// Takes `body` as `seat`: refused past `ERA_STEP_BOUND` or by the engine; then both views read.
     fn step(&mut self, seat: PlayerId, body: ActionBody) -> Result<(), String> {
         if self.log.len() >= ERA_STEP_BOUND {
             return Err(format!(
@@ -292,19 +264,16 @@ impl EraRun {
         Ok(())
     }
 
-    /// Both seats' views of the state now.
     fn view(&self) {
         for seat in PLAYER_IDS {
             view_for(&self.state, seat);
         }
     }
 
-    /// The seat the game waits on.
     fn seat(&self) -> PlayerId {
         seat_to_act(&self.state).unwrap_or(self.state.active)
     }
 
-    /// The policy's action for the seat the game waits on; a stall when it has none.
     fn chosen(&mut self) -> Result<(PlayerId, ActionBody), String> {
         let seat = self.seat();
         match subsystems::choose_action(&self.state, seat, &mut self.policy) {
@@ -316,7 +285,6 @@ impl EraRun {
         }
     }
 
-    /// Answers every open prompt with the policy's choice.
     fn settle_prompts(&mut self) -> Result<(), String> {
         while self.state.result.is_none() && self.state.pending.is_some() {
             let (seat, body) = self.chosen()?;
@@ -325,8 +293,7 @@ impl EraRun {
         Ok(())
     }
 
-    /// One scripted step, after every open prompt is answered: `seat` takes the first action the engine
-    /// lists that `pick` accepts, when the game is live and waits on `seat`. Whether it took one.
+    /// One scripted step: `seat` takes the first listed action `pick` accepts. Whether it took one.
     fn scripted(
         &mut self,
         seat: PlayerId,
@@ -345,8 +312,6 @@ impl EraRun {
         }
     }
 
-    /// `seat` plays its first card of `def_id` as the engine first lists it, with any targets, or with
-    /// targets that are all the card `target` when one is named. Whether it played.
     fn play_first(&mut self, seat: PlayerId, def_id: &str, target: Option<&str>) -> Result<bool, String> {
         self.scripted(seat, |state, action| match action {
             ActionBody::Play {
@@ -368,12 +333,10 @@ impl EraRun {
         })
     }
 
-    /// `seat` ends its turn, when the engine lists it.
     fn end_turn(&mut self, seat: PlayerId) -> Result<bool, String> {
         self.scripted(seat, |_, action| matches!(action, ActionBody::EndTurn))
     }
 
-    /// Every open mulligan answered keeping the whole hand.
     fn keep_all(&mut self) -> Result<(), String> {
         for seat in mulligan_owed(&self.state) {
             let kept = legal_actions(&self.state, seat)
@@ -390,7 +353,6 @@ impl EraRun {
         Ok(())
     }
 
-    /// The instance id of seat 1's first card of `def_id` in hand.
     fn in_hand(&self, def_id: &str) -> Option<String> {
         self.state.players[PlayerId::P1]
             .hand
@@ -400,8 +362,6 @@ impl EraRun {
     }
 }
 
-/// An era's game, under the carried catalog the caller set: the fixed script, then `ERA_TURNS` random
-/// turns, `stage` naming the part in flight. The log, the live hash and whether the card was played.
 fn play_game(
     input: &ReplayInput,
     card: &str,
@@ -414,7 +374,7 @@ fn play_game(
     };
     run.view();
     run.keep_all()?;
-    // Seat 1 lays as many fillers as the card's Tribute takes, and one when it takes none.
+    // Seat 1 lays as many fillers as the card's Tribute takes, one when none.
     let tribute = run
         .in_hand(card)
         .and_then(|id| find_instance(&run.state, &id).map(|instance| tribute_cost_of(&run.state, instance)))
@@ -455,8 +415,8 @@ fn play_game(
     Ok((run.log, live, played))
 }
 
-/// The era's game as a stored replay: its setup and log, pinned to `version` by `catalogVersion`, with
-/// today's `versions` marker so the name is read as it is (R2532000), not through `aliases.json`.
+/// The era's game as a stored replay pinned to `version`, with today's `versions` marker so the name is
+/// read as it is (R2532000).
 fn game_json(input: &ReplayInput, log: &[Action], version: &str) -> Value {
     let mut game = serde_json::to_value(ReplayInput {
         log: log.to_vec(),
@@ -468,8 +428,7 @@ fn game_json(input: &ReplayInput, log: &[Action], version: &str) -> Value {
     game
 }
 
-/// Folds `game` as `cargo jackioh replay` does (R767000): it must fold with no refused action to the
-/// hash `live` it reached.
+/// Folds `game` as `cargo jackioh replay` does (R767000) to the hash `live`.
 fn fold_check(game: Value, live: &str) -> Result<(), String> {
     let answer =
         crate::replay::replay_json(game).map_err(|error| format!("the replay is refused: {error:#}"))?;
@@ -483,9 +442,8 @@ fn fold_check(game: Value, live: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Plays one era: its card on the carried catalog of its version (the testkit's, while a test plants
-/// some), then its log folded back. An era whose catalog lacks the card, or holds it as no sweepable
-/// card, passes having played nothing.
+/// Plays one era on its carried catalog, then folds its log. An era whose catalog lacks the card or
+/// holds it unsweepable passes having played nothing.
 fn play_era(era: &Era) -> Result<Played, EraFailure> {
     register_all();
     // R1420: a carried catalog may hold a set that has not shipped, so this thread previews every set.
@@ -528,8 +486,8 @@ fn play_era(era: &Era) -> Result<Played, EraFailure> {
     }
 }
 
-/// Plays every era, in `eras`' order: across the cores, or on this thread while a test planted its
-/// catalogs, which live in this thread's testkit registry that rayon's workers cannot see.
+/// Plays every era in order: across the cores, or on this thread while a test planted catalogs, which
+/// rayon's workers cannot see.
 fn play_eras(eras: &[Era]) -> Vec<Result<Played, EraFailure>> {
     register_all();
     if shipped_override().is_some() {
@@ -538,16 +496,13 @@ fn play_eras(eras: &[Era]) -> Vec<Result<Played, EraFailure>> {
     eras.par_iter().map(play_era).collect()
 }
 
-/// What a set of eras came to.
 #[derive(Debug, Default)]
 struct Tally {
     failures: Vec<EraFailure>,
-    /// The eras that passed without playing their card.
     unplayed: Vec<Era>,
     actions: usize,
 }
 
-/// Each era's result, `results` in `eras`' order.
 fn tally(eras: &[Era], results: Vec<Result<Played, EraFailure>>) -> Tally {
     let mut tally = Tally::default();
     for (era, result) in eras.iter().zip(results) {
@@ -564,7 +519,6 @@ fn tally(eras: &[Era], results: Vec<Result<Played, EraFailure>>) -> Tally {
     tally
 }
 
-/// Every failure's report, one after another.
 fn report(failures: &[EraFailure]) -> String {
     failures
         .iter()
@@ -573,7 +527,6 @@ fn report(failures: &[EraFailure]) -> String {
         .join("\n")
 }
 
-/// The `coverage:` line: how many of `of` eras never played their card, the first `COVERAGE_SHOWN` named.
 fn coverage(unplayed: &[Era], of: usize) -> String {
     let shown: Vec<String> = unplayed.iter().take(COVERAGE_SHOWN).map(Era::name).collect();
     let more = unplayed.len().saturating_sub(COVERAGE_SHOWN);
@@ -590,8 +543,6 @@ fn coverage(unplayed: &[Era], of: usize) -> String {
     )
 }
 
-/// Plays `eras`, the changed cards' (`total` of them before the cap): prints how many it played, or that
-/// there were none, and, when an era failed, its report, and fails.
 fn play_changed_eras(eras: Vec<Era>, total: usize) -> anyhow::Result<()> {
     if eras.is_empty() {
         println!("changed cards (carried catalogs): none, no changed card has a carried era");
@@ -616,8 +567,6 @@ fn play_changed_eras(eras: Vec<Era>, total: usize) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Plays every carried era of the cards a pull request changed (#4382), up to `CHANGED_ERAS_MAX`, for
-/// the bare `fuzz` gate; fails when one did.
 pub(crate) fn play_changed(changed: &[String]) -> anyhow::Result<()> {
     register_all();
     let holding = eras_holding(changed);
@@ -640,7 +589,6 @@ pub struct Args {
     pub json: bool,
 }
 
-/// The eras `args` names: every era, those starting on `--catalog`, `--card`'s, or the one pair.
 fn named_eras(args: &Args) -> anyhow::Result<Vec<Era>> {
     if let Some(version) = &args.catalog
         && !carried_versions().contains(&version.as_str())
@@ -668,8 +616,7 @@ fn named_eras(args: &Args) -> anyhow::Result<Vec<Era>> {
     })
 }
 
-/// Plays the eras `args` names; prints how many it played, the coverage and, when an era failed, its
-/// report, and fails (exit 1).
+/// Plays the eras `args` names; prints the count, coverage and any failure's report, and fails (exit 1).
 pub fn run(args: Args) -> anyhow::Result<()> {
     register_all();
     let eras = named_eras(&args)?;
@@ -727,9 +674,8 @@ mod tests {
 
     use super::*;
 
-    /// R4382000: the eras whose replays panicked before the ruling, each reading a number its carried
-    /// definition never declared: Big D-fender's `armor`, The True Sheep's `setCost`, Outbreak's
-    /// `drawPer` and Reoccurring Dream's `chance`.
+    /// R4382000: eras that panicked before the ruling, each reading a number its carried definition never
+    /// declared.
     const PANICKED: [(&str, &str); 5] = [
         ("v0.2.5f", "core-001"),
         ("v0.3.1", "meditative-088"),
@@ -738,15 +684,12 @@ mod tests {
         ("v0.4.5", "core-023"),
     ];
 
-    /// The card the planted tests carry with a Death of their own: Core's 4-mana 7/7, which Hit Job
-    /// destroys on the script's turn.
+    /// The planted tests' card with a Death: Core's 4-mana 7/7, which Hit Job destroys.
     const PLANTED: &str = "core-025";
 
-    /// The carried catalog the planted tests register on their thread.
     const PLANTED_VERSION: &str = "v-planted";
 
-    /// Plants `PLANTED_VERSION`: the build's definitions, and `PLANTED`'s own scripts with `death` on
-    /// both faces.
+    /// Plants `PLANTED_VERSION`: the build's definitions and `PLANTED`'s scripts with `death` on both faces.
     fn plant(death: fn() -> Script) {
         register_all();
         let entry = registered_entry(PLANTED).expect("the planted card has a script");
@@ -784,6 +727,16 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
 
+    /// R5575000: Felinors vs Humans reprints whose eras panicked on v0.7.0, each making a token of
+    /// Infinite Assault, a set no snapshot holds.
+    #[test]
+    fn r5575000_a_reprint_that_makes_a_held_sets_token_plays_and_folds_on_v0_7_0() {
+        register_all();
+        for card in ["felinorsvshumans-136", "felinorsvshumans-178"] {
+            play_era(&Era::one("v0.7.0", card)).unwrap_or_else(|failure| panic!("{}", failure.report()));
+        }
+    }
+
     #[test]
     fn the_script_plays_a_plain_card_and_folds_it() {
         register_all();
@@ -811,7 +764,7 @@ mod tests {
         ] {
             assert!(text.contains(needle), "the report lacks {needle:?}: {text}");
         }
-        // The changed cards' run plays it on this thread, and fails naming it.
+        // The changed cards' run plays it on this thread and fails naming it.
         let error = play_changed_eras(vec![Era::one(PLANTED_VERSION, PLANTED)], 1)
             .expect_err("a changed card's failing era passed");
         let error = format!("{error:#}");
@@ -819,8 +772,7 @@ mod tests {
         clear_overrides();
     }
 
-    /// The planted Death's calls: the first, in the live game, does nothing; every later one, in the
-    /// fold, hits the enemy hero, so the fold reaches another hash.
+    /// The planted Death's calls: the live game's does nothing; each in the fold hits the enemy hero.
     static DEATHS: AtomicUsize = AtomicUsize::new(0);
 
     #[test]
@@ -865,7 +817,6 @@ mod tests {
             "v0.4.5 runs a newer script than v0.4.4b's kept one: {outbreak:?}"
         );
         assert!(eras_holding(&[]).is_empty());
-        // A token's eras are its carrier's: the Ghoul Token is Adaptive UI's (R279).
         let ghoul = eras_holding(&["core-t-ghoul".to_string()]);
         assert!(
             !ghoul.is_empty() && ghoul.iter().all(|era| era.card == "core-074"),
@@ -897,7 +848,6 @@ mod tests {
         run(args(Some("v0.4.6"), Some("classic-039"))).expect("one era");
     }
 
-    /// The whole sweep: 23.8 s on four cores, beside `CHANGED_ERAS_MAX`.
     #[test]
     #[ignore = "daily: every card era of every carried catalog played and folded; r4382000's pinned eras, the planted panic and divergence, and fuzz's changed cards' eras hold it per pull request"]
     fn the_whole_sweep_of_carried_eras_plays_and_folds() {

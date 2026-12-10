@@ -13,14 +13,12 @@ use crate::support::deps::{call, test_app};
 const PROFILE: &str = "p-leaving";
 const OTHER: &str = "p-staying";
 
-/// The suite's server on a scripted GoTrue, with two active accounts.
 struct Setup {
     h: Harness,
     app: Arc<App>,
     token: String,
 }
 
-/// The GoTrue user id behind a profile: the admin client asks for a UUID, so the id is one,
 /// derived from the profile id (FNV-1a) so each profile keeps its own.
 fn user_of(id: &str) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -31,16 +29,11 @@ fn user_of(id: &str) -> String {
     format!("00000000-0000-4000-8000-{:012x}", hash & 0xffff_ffff_ffff)
 }
 
-/// GoTrue's id for the first user.
 const USER_A: &str = "aaaaaaaa-0000-4000-8000-000000000001";
 
-/// A profile row seeded with the profile's user id and a token that verifies as it.
 async fn profile_with(h: &Harness, app: &Arc<App>, id: &str, status: &str) -> String {
     let user_id = user_of(id);
-    fake_of(app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
+    fake_of(app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
     h.token_for(&user_id)
 }
 
@@ -52,12 +45,10 @@ async fn setup() -> Setup {
     Setup { h, app, token }
 }
 
-/// `DELETE /api/account` with `bearer`, answered with its status and its exact body.
 async fn remove(app: &Arc<App>, bearer: Option<&str>) -> (u16, String) {
     raw(app, "DELETE", "/api/account", bearer, None).await
 }
 
-/// The `{ error: { code, message } }` of an answer.
 fn error_of(body: &str) -> Value {
     serde_json::from_str::<Value>(body).expect("a JSON error")["error"].clone()
 }
@@ -69,14 +60,12 @@ async fn profile_exists(app: &Arc<App>, profile_id: &str) -> bool {
     profile.is_some()
 }
 
-/// `DELETE /api/account`.
 mod delete_api_account {
     use super::*;
 
     #[tokio::test]
     async fn is_declared_user_beside_the_other_account_routes() {
-        // The declaration shows in what the route lets through: a pending account (which an
-        // `active` route refuses with 403) is let in.
+        // A pending account (which an `active` route refuses with 403) is let in: the route's declaration.
         let setup = setup().await;
         let pending = profile_with(&setup.h, &setup.app, "p-pending", "pending").await;
         let (status, _) = remove(&setup.app, Some(&pending)).await;
@@ -139,17 +128,11 @@ mod delete_api_account {
         assert!(tx.decks_list(PROFILE).await.expect("a read").is_empty());
         assert!(tx.tutorial_get(PROFILE).await.expect("a read").is_none());
         assert!(tx.collection_get(PROFILE).await.expect("a read").is_empty());
-        assert!(
-            tx.tickets_open_for_profile(PROFILE)
-                .await
-                .expect("a read")
-                .is_none()
-        );
+        assert!(tx.tickets_open_for_profile(PROFILE).await.expect("a read").is_none());
         assert!(tx.rooms_get("ROOM22").await.expect("a read").is_none());
         tx.commit().await.expect("a commit");
         assert!(app.auth.verify(&setup.token).await.is_err());
 
-        // The same token is refused from now on, as any unknown token is.
         let (again, _) = remove(app, Some(&setup.token)).await;
         assert_eq!(again, 401);
         assert!(log.text().contains("account.deleted"));
@@ -202,29 +185,20 @@ mod delete_api_account {
         let setup = setup().await;
         let app = &setup.app;
         let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-        tx.profiles_set_in_match(PROFILE, Some("match-live"))
-            .await
-            .expect("a write");
+        tx.profiles_set_in_match(PROFILE, Some("match-live")).await.expect("a write");
         tx.commit().await.expect("a commit");
 
         let (status, body) = remove(app, Some(&setup.token)).await;
         assert_eq!(status, 409);
         let error = error_of(&body);
         assert_eq!(error["code"], json!("already_in_match"));
-        assert!(
-            error["message"]
-                .as_str()
-                .expect("a message")
-                .to_lowercase()
-                .contains("concede")
-        );
+        assert!(error["message"].as_str().expect("a message").to_lowercase().contains("concede"));
         assert!(profile_exists(app, PROFILE).await);
         assert!(app.auth.verify(&setup.token).await.is_ok());
     }
 
-    /// Duos co-op (#946): a live co-op match is refused as a live 1v1 is, so the teammate's match
-    /// is never taken from under them (R1497000); once it has ended, the account may go and the
-    /// teammate keeps the match with the deleted seat empty.
+    /// Duos co-op (#946): a live co-op match is refused as a live 1v1 is (R1497000); once it has ended, the
+    /// account may go and the teammate keeps the match with the deleted seat empty.
     #[tokio::test]
     async fn refuses_a_player_in_a_live_co_op_match_with_409_and_deletes_nothing() {
         let setup = setup().await;
@@ -258,20 +232,15 @@ mod delete_api_account {
 
         let mut tx = app.db.begin(None).await.expect("a transaction");
         assert!(
-            tx.duos_matches_finish("duos-live", &json!({ "outcome": "draw" }), 1)
-                .await
-                .expect("the end")
+            tx.duos_matches_finish("duos-live", &json!({ "outcome": "draw" }), 1).await.expect("the end")
         );
         tx.commit().await.expect("a commit");
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
         assert!(!profile_exists(app, PROFILE).await);
 
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        let kept = tx
-            .duos_matches_get("duos-live")
-            .await
-            .expect("a read")
-            .expect("the teammate's match stays");
+        let kept =
+            tx.duos_matches_get("duos-live").await.expect("a read").expect("the teammate's match stays");
         tx.commit().await.expect("a commit");
         assert_eq!((kept.a1.as_str(), kept.a2.as_str()), ("", OTHER));
     }
@@ -330,12 +299,7 @@ mod delete_api_account {
         assert_eq!(status, 503);
         assert_eq!(body["error"]["code"], json!("unavailable"));
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        assert!(
-            tx.profiles_get_by_user_id("e2e-p1")
-                .await
-                .expect("a read")
-                .is_some()
-        );
+        assert!(tx.profiles_get_by_user_id("e2e-p1").await.expect("a read").is_some());
         tx.commit().await.expect("a commit");
     }
 
@@ -348,30 +312,21 @@ mod delete_api_account {
         assert_eq!(failed, 503);
         assert!(!profile_exists(app, PROFILE).await);
 
-        // The sign-in still works, so the next call gets a fresh pending profile and removes that.
         setup.h.gotrue.answer_deletion(DeletionReply::Deleted);
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        assert!(
-            tx.profiles_get_by_user_id(&user_of(PROFILE))
-                .await
-                .expect("a read")
-                .is_none()
-        );
+        assert!(tx.profiles_get_by_user_id(&user_of(PROFILE)).await.expect("a read").is_none());
         tx.commit().await.expect("a commit");
         assert!(app.auth.verify(&setup.token).await.is_err());
     }
 }
 
-/// The Supabase provider's `delete_user`.
 mod the_supabase_providers_delete_user {
     use super::*;
 
-    /// The admin lookup answers `USER_A`, confirmed.
     async fn provider(deletion: DeletionReply) -> Harness {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
         h.gotrue.answer_deletion(deletion);
         h
     }
@@ -381,13 +336,7 @@ mod the_supabase_providers_delete_user {
         let h = provider(DeletionReply::Deleted).await;
         let token = h.token_for(USER_A);
         // Verified once, so the confirmed email is remembered for a while.
-        assert!(
-            h.auth
-                .verify(&token)
-                .await
-                .expect("user-a verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&token).await.expect("user-a verifies").email_verified);
 
         h.auth.delete_user(USER_A).await.expect("deleted");
         assert_eq!(h.gotrue.deleted(), vec![USER_A.to_string()]);

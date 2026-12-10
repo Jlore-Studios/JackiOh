@@ -1,12 +1,8 @@
-//! Classic+ #42 KY's Test's question bank (docs/classic-sets.md B5 E31, SPEC §8.7 row 42, R420, R580).
-//!
-//! The machinery that is not card data: the Easy generator, a problem drawn from a bank handed in as
-//! data (the Medium and Hard problems live in the cards crate, which the engine never imports), the
-//! reward roll, and the two prompts. Each step is a plain-data continuation, so a paused game survives
-//! JSON and replays (§9.3). The Cry rolls one reward per difficulty (Hard has one entry, so no draw,
-//! R129); `ask` poses an `answer` prompt (R465), the right letter in the resume data where no view
-//! reaches (§10.8); `grade` adds the reward on a right answer, from non-token cards of every set (R380)
-//! through `addRandomFromCatalog`, which never offers the running card (R387); the hand cap burns.
+//! Classic+ #42 KY's Test (docs/classic-sets.md B5 E31, SPEC §8.7 row 42, R420, R580): the Easy generator,
+//! problems from a bank passed in (the engine never imports the cards crate), the reward roll and two
+//! prompts, as plain-data steps (§9.3). One reward per difficulty (R129); `ask`'s `answer` prompt (R465)
+//! keeps the right letter where no view reaches (§10.8); `grade` adds the reward from non-token cards of
+//! every set (R380) via `addRandomFromCatalog`, never the running card (R387).
 
 use std::sync::Arc;
 
@@ -24,7 +20,7 @@ use crate::script::{Effect, Hook, hook};
 
 pub use crate::config::KyTestDifficulty;
 
-/// R420: one problem; `answer` is the one of its `KY_TEST_OPTIONS` options that is right.
+/// R420: one problem; `answer` is its right option.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct KyTestProblem {
@@ -35,11 +31,11 @@ pub struct KyTestProblem {
     pub answer: String,
 }
 
-/// Resume-data keys: the rolled reward id per difficulty, and the difficulty chosen.
+/// Resume-data keys: rolled rewards, chosen difficulty.
 const ROLLED: &str = "kyTestRewards";
 const CHOSEN: &str = "kyTestDifficulty";
 
-/// R420, R580: a + b, and wrong sums moved by different `KY_TEST_EASY_MISSES`, so the options differ.
+/// R420, R580: a + b, misses distinct (`KY_TEST_EASY_MISSES`).
 pub fn easy_problem(rng: &mut Rng) -> KyTestProblem {
     let min = KY_TEST_EASY_ADDENDS.min;
     let max = KY_TEST_EASY_ADDENDS.max;
@@ -59,8 +55,7 @@ pub fn easy_problem(rng: &mut Rng) -> KyTestProblem {
     }
 }
 
-/// R2179003: a + b or a − b by one coin, a difference the larger less the smaller so no answer is
-/// negative; the wrong answers move it by different `KY_TEST_FOUR_DIGIT_MISSES`, so the options differ.
+/// R2179003: a + b or a − b (larger first, never negative), misses distinct (`KY_TEST_FOUR_DIGIT_MISSES`).
 pub fn four_digit_problem(rng: &mut Rng) -> KyTestProblem {
     let min = KY_TEST_FOUR_DIGIT_OPERANDS.min;
     let max = KY_TEST_FOUR_DIGIT_OPERANDS.max;
@@ -94,12 +89,12 @@ pub fn four_digit_problem(rng: &mut Rng) -> KyTestProblem {
     }
 }
 
-/// R2179003: which Easy problems a KY's Test generates.
+/// R2179003: the Easy problems generated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KyTestEasy {
-    /// R580, through v0.5.2: a + b with two-digit addends (`easy_problem`).
+    /// R580, through v0.5.2: two-digit sums.
     Sums,
-    /// R2179003, since issue #2179: a four-digit sum or difference (`four_digit_problem`).
+    /// R2179003: four-digit sums or differences.
     FourDigits,
 }
 
@@ -112,20 +107,20 @@ impl KyTestEasy {
     }
 }
 
-/// The difficulty a string names, when it is one of `KY_TEST_DIFFICULTIES`.
+/// The difficulty a string names.
 fn is_difficulty(value: &str) -> Option<KyTestDifficulty> {
     let difficulty = value.parse::<KyTestDifficulty>().ok()?;
     KY_TEST_DIFFICULTIES.contains(&difficulty).then_some(difficulty)
 }
 
-/// The card's Cry and the steps its prompts re-enter, by step name.
+/// The Cry and its prompts' steps by name.
 #[derive(Clone)]
 pub struct KyTestScript {
     pub cry: Hook,
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// A reward pool as a catalog query: only the fields the pool states.
+/// A reward pool as a catalog query.
 fn pool_query(pool: Option<crate::config::KyTestRewardPool>) -> Value {
     let mut query = Map::new();
     if let Some(pool) = pool {
@@ -142,8 +137,7 @@ fn pool_query(pool: Option<crate::config::KyTestRewardPool>) -> Value {
     Value::Object(query)
 }
 
-/// The whole card; `bank` holds the Medium and Hard problems, and `easy` names the Easy ones:
-/// four-digit sums (R2179003), or the two-digit ones v0.5.2's kept script asks.
+/// The card: `bank` holds Medium and Hard, `easy` the Easy kind (R2179003).
 pub fn ky_test_script_with(bank: &[KyTestProblem], easy: KyTestEasy) -> KyTestScript {
     let bank: Arc<Vec<KyTestProblem>> = Arc::new(bank.to_vec());
 

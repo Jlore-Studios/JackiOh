@@ -1,10 +1,5 @@
-//! Classic+ Fruit verbs (SPEC §8.7, the cards-plus-d workstream): the Grapes a Grape card rolls (C+ #65
-//! Two Grapes, #66 Vine of Grapes; `GRAPE_ODDS`, R382), a draw whose card takes a price (C+ #65.2 Normal
-//! Grape, #65.3 Large Grape), a hit on an enemy that is a heal on a friend (the same two Grapes), and a
-//! hand replaced card for card by random cards (C+ #65.5 Mythic Grape).
-//!
-//! Each is card-specific — no Core card and no generic B5 system asks for any of them — so they live
-//! here, beside the effects library they are written in, and nowhere else.
+//! Classic+ Fruit verbs (SPEC §8.7): rolled Grapes (`GRAPE_ODDS`, R382), a priced draw, an enemy hit or
+//! friend heal, and a hand replaced by random cards. Card-specific, so here only.
 
 use serde::{Deserialize, Serialize};
 
@@ -22,13 +17,13 @@ use crate::state::{CardInstance, find_instance};
 use crate::wire::{GameEvent, PlayerId, Selection, ZoneName};
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
-// `roll_grape` lives in `catalog` (R382's generic re-roll reads it there), re-exported for the cards.
+// `roll_grape` lives in `catalog` (R382's re-roll reads it).
 pub use crate::catalog::{roll_grape, roll_weighted};
 
 // Grapes (C+ #65, #66)
 
-/// §6.1: the Lucky X the card running the script has now — its running face's printed Lucky, as a
-/// Degrade or an Upgrade has moved it (B3.4's X change), plus any it was given (R1438), 0 without one.
+/// §6.1: the running card's Lucky X now: printed Lucky as Degrade or Upgrade moved it (B3.4), plus any given
+/// (R1438); 0 without.
 fn lucky_of(ctx: &EffectContext<'_>) -> i32 {
     ctx.self_
         .as_ref()
@@ -54,15 +49,15 @@ pub struct AddRolledGrapesArgs {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum RollTable {
-    /// C+ #65, #66's Grapes (`GRAPE_ODDS`).
+    /// C+ #65, #66's (`GRAPE_ODDS`).
     #[default]
     Grapes,
-    /// Meditative #39.1 Auspicious Rock's roll (`AUSPICIOUS_ROCK_ODDS`).
+    /// Meditative #39.1's (`AUSPICIOUS_ROCK_ODDS`).
     AuspiciousRock,
 }
 
 impl RollTable {
-    /// The config table this names, worst to best.
+    /// The config table, worst to best.
     fn odds(self) -> &'static [RollOdds] {
         match self {
             RollTable::Grapes => GRAPE_ODDS,
@@ -71,8 +66,8 @@ impl RollTable {
     }
 }
 
-/// `addRolled`'s argument: one weighted roll per `count` (default 1), each rolled and added before
-/// the next is rolled, so a fixed seed gives fixed cards in a fixed order (§10.7).
+/// `addRolled`'s argument: `count` (default 1) rolls, each added before the next, so a seed fixes cards and
+/// order (§10.7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -88,10 +83,9 @@ pub struct AddRolledArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// R960, MD-C1 (Meditative #39.1 Auspicious Rock): "Add one rolled card to your hand" — N
-/// independent rolls (R60) over `table`, each card created in the hand through §6.3's Add to hand,
-/// so a full hand burns it (§2.4, R4). The running card's Lucky applies to every roll unless `lucky`
-/// names a number; ME-LUCK's player Luck (R987, MB11) adds to it.
+/// R960, MD-C1: "Add one rolled card to your hand": N independent rolls (R60) on `table`, each added per
+/// §6.3, so a full hand burns it (§2.4, R4). The card's Lucky applies unless `lucky` is set, plus ME-LUCK's
+/// player Luck (R987, MB11).
 pub fn add_rolled(args: AddRolledArgs) -> Effect {
     Effect::new("addRolled", move |ctx| {
         let luck = crate::query::luck_of(&*ctx.sink.state, ctx.controller);
@@ -110,11 +104,10 @@ pub fn add_rolled(args: AddRolledArgs) -> Effect {
     })
 }
 
-/// C+ #65 Two Grapes, #66 Vine of Grapes: "Add N Grapes to your hand, each rolled" — `addRolled` on the
-/// Grape table (the Radiant faces print Lucky 1).
+/// C+ #65, #66: `addRolled` on the Grape table (Radiant faces print Lucky 1).
 pub fn add_rolled_grapes(args: AddRolledGrapesArgs) -> Effect {
     Effect::new("addRolledGrapes", move |ctx| {
-        // R987: the controller's Luck rolls extra times beside the card's own Lucky.
+        // R987: the controller's Luck adds to the card's Lucky.
         let luck = crate::query::luck_of(&*ctx.sink.state, ctx.controller);
         let lucky = match args.lucky {
             Some(lucky) => lucky + luck,
@@ -124,8 +117,7 @@ pub fn add_rolled_grapes(args: AddRolledGrapesArgs) -> Effect {
     })
 }
 
-/// The shared loop behind `addRolledGrapes` and `addRolled`: `count` rolls over `table`, each
-/// added through §6.3's Add to hand before the next is rolled.
+/// `addRolledGrapes` and `addRolled`'s loop: `count` rolls on `table`, each added (§6.3) before the next.
 fn add_rolled_from(
     ctx: &mut EffectContext<'_>,
     table: &[RollOdds],
@@ -162,9 +154,8 @@ pub struct DamageEnemyOrHealFriendArgs {
     pub amount: i32,
 }
 
-/// C+ #65.2 Normal Grape, #65.3 Large Grape: "Deal N damage to an enemy or heal an ally N." The declared
-/// target (R81) is judged as the effect resolves, a Unit by its controller: an enemy takes one §4.4 hit
-/// from the running card (Spell Damage raises it), a friend is healed (§6.3 Heal, R19).
+/// C+ #65.2, #65.3: the declared target (R81), judged on resolving, takes a §4.4 hit from the running card
+/// (Spell Damage counts) if an enemy, else is healed (§6.3 Heal, R19).
 pub fn damage_enemy_or_heal_friend(args: DamageEnemyOrHealFriendArgs) -> Effect {
     Effect::new("damageEnemyOrHealFriend", move |ctx| {
         let Some(picked) = ctx.targets.first().cloned() else {
@@ -199,10 +190,9 @@ pub fn damage_enemy_or_heal_friend(args: DamageEnemyOrHealFriendArgs) -> Effect 
 
 // A draw whose card takes a price (C+ #65.2, #65.3)
 
-/// R596: the card one draw put in a hand, by that draw's `drawn` event: the first `drawn` of that
-/// player after `from` (a draw's own event comes before anything its card's cast draws, R58), if the
-/// draw ended with the card in a hand. None for a card cast on draw (its chain's repeat brings that
-/// repeat's card), a burned one, a fatigue draw or a limited draw (§2.4, R4, R457).
+/// R596: the card one draw put in hand: the player's first `drawn` after `from` (before its card's cast
+/// draws, R58), if it ended in hand; none for a cast-on-draw card, a burn, fatigue or a limited draw (§2.4,
+/// R4, R457).
 pub fn card_this_draw_put_in_hand(
     sink: &EngineSink<'_>,
     player: PlayerId,
@@ -242,20 +232,16 @@ pub struct DrawPricedArgs {
     pub cost_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// Meditative #79 Radiant ("Draw 4. Each becomes Radiant."): the card the draw put in the hand
-    /// becomes Radiant (§5.2, §6.3 Make Radiant).
+    /// Meditative #79 Radiant: the drawn card turns Radiant (§5.2, §6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// R1185004 (M+ #24 Bob, "Draw 1. Fill your hand with copies of it."): then copies of the card the
-    /// draw put in the hand are added until the hand is full.
+    /// R1185004 (M+ #24): then copies of the drawn card fill the hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_with_copies: Option<bool>,
 }
 
-/// C+ #65.2 "Draw N. Each costs (1) less." / #65.3 "Draw N. Each costs (0).": ONE draw (§2.4: "draw N"
-/// is N of these, so a cast-on-draw card that asks pauses the rest of the list, R113), and the card it
-/// put in the hand takes the price — a stacking `costMod` or a `costOverride` (R65) — and the riders. A
-/// draw that put no card in the hand gives nothing (`cardThisDrawPutInHand`, R596).
+/// C+ #65.2 / #65.3: ONE draw (§2.4: "draw N" is N, so a cast-on-draw prompt pauses the rest, R113), its card
+/// taking the price (a stacking `costMod` or a `costOverride`, R65) and riders; no card, nothing (R596).
 pub fn draw_priced(args: DrawPricedArgs) -> Effect {
     Effect::new("drawPriced", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -297,10 +283,9 @@ pub fn draw_priced(args: DrawPricedArgs) -> Effect {
     })
 }
 
-/// R1185004: copies of `source` (`addToHand`'s `copyOf`, R1242's riders: the Radiant face, the Chinese
-/// flag, granted tags, `statsOverride`, `tuning`; never a price) into `player`'s hand, one at a time
-/// while it has room (§2.4's cap, `room_in`), so none is burned; at most the room the hand had
-/// as the fill began. A source no longer anywhere adds nothing.
+/// R1185004: copies of `source` (`addToHand`'s `copyOf`, R1242's riders, never a price) into `player`'s hand
+/// while it has room (§2.4, `room_in`), at most the starting room, none burned. A vanished source adds
+/// nothing.
 fn fill_hand_with_copies(ctx: &mut EffectContext<'_>, player: PlayerId, source: &str) {
     let room =
         |ctx: &EffectContext<'_>| crate::query::room_in(ctx.state, player, crate::zones::OffFieldZone::Hand);
@@ -335,18 +320,15 @@ pub struct ReplaceHandWithRandomArgs {
     pub cost_override: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerSpec>,
-    /// R5238006: each card that arrives is drawn from the pool without the definition of the card it
-    /// replaces (hand order: the first arrival replaces the first card), so no card is replaced by its own
-    /// definition; a slot whose pool is then empty gets nothing. Absent: one pool for every slot.
+    /// R5238006: each arrival is drawn from the pool minus the definition it replaces; an empty pool gives
+    /// nothing. Absent: one pool.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exclude_replaced: Option<bool>,
 }
 
-/// C+ #65.5 Mythic Grape: "Replace your hand with random Mythic cards. They cost (0)." Every card in the
-/// hand is moved, NOT discarded (no `discarded` event), to its owner's graveyard (a unit token ceases to
-/// exist, R11), and as many random cards of `query` arrive, repeats allowed (R60) unless
-/// `UNIQUE_RANDOM_DRAWS` holds (R3563000), through §6.3's Add to hand (Core #76's reading), never the
-/// running card's own (R387). An empty hand draws no rng (R129).
+/// C+ #65.5: each hand card is moved, not discarded, to the graveyard (tokens cease, R11), and as many random
+/// `query` cards arrive (repeats allowed, R60, unless `UNIQUE_RANDOM_DRAWS`, R3563000) by §6.3's Add to hand,
+/// never the running card's own (R387). An empty hand draws no rng (R129).
 pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
     Effect::new("replaceHandWithRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -385,7 +367,7 @@ pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
             if ctx.sink.state.result.is_some() {
                 return;
             }
-            // R5238006: this slot's pool, without the definition of the card it replaces.
+            // R5238006: this slot's pool.
             let own_pool;
             let slot_pool = if args.exclude_replaced == Some(true) {
                 own_pool = query(&excluding_def_id(
@@ -400,8 +382,7 @@ pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
             } else {
                 &pool
             };
-            // R673: a card generated into a hand may be Glitch.
-            // R3563000: the pick draws through the run's tally, unique while `UNIQUE_RANDOM_DRAWS` holds.
+            // R673: may be Glitch; R3563000: drawn via the run's tally (`UNIQUE_RANDOM_DRAWS`).
             let Some(def) = pick_generated_unique(
                 &mut *ctx.sink.rng,
                 slot_pool,

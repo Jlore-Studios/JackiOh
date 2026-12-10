@@ -2,24 +2,8 @@
 
 import "./commands.ts";
 
-// BUILD M8: "No fixed `cy.wait(ms)`; waits are on `data-animating` clearing or on testids."
-// The rule is enforced, not just documented: a numeric wait fails the spec that used it.
-const refuseFixedWait = (
-  originalFn: (...args: unknown[]) => unknown,
-  ...args: unknown[]
-): unknown => {
-  if (typeof args[0] === "number") {
-    throw new Error(
-      "BUILD M8 forbids a fixed cy.wait(ms). Wait on `data-animating` clearing (cy.settled()) " +
-        "or on a testid instead.",
-    );
-  }
-  return originalFn(...args);
-};
-
-// `as never` only silences the overload gymnastics of Commands.overwrite; the guard itself is
-// fully typed above.
-Cypress.Commands.overwrite("wait", refuseFixedWait as never);
+// BUILD M8: a fixed cy.wait(ms) fails the spec that used it.
+import "./noFixedWait.ts";
 
 // Every TEST starts with no socket of its own and no match left running: `support/tasks/index.ts`
 // resets the Node clients once per spec FILE, not once per attempt (`retries.runMode` is 1), so

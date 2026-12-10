@@ -79,6 +79,14 @@ describe("R507 a patch's cards", () => {
     expect(nameMatches("Snom Bunny Mind Control", "bunny cube")).toBe(false);
   });
 
+  it("#5769 a name filter finds a name whichever apostrophe or accent it is typed with", () => {
+    expect(nameMatches("Jlockeed\u2019s Forever War", "jlockeed's")).toBe(true);
+    expect(nameMatches("Jlockeed's Weapons", "jlockeed\u2019s")).toBe(true);
+    expect(nameMatches("Monta\u00F1a Giant", "montana")).toBe(true);
+    expect(nameMatches("Monta\u00F1a Giant", "MONTA\u00D1A")).toBe(true);
+    expect(nameMatches("Jlockeed\u2019s Forever War", "jlockeed's weapons")).toBe(false);
+  });
+
   it("R507 the real v0.2.0 shows as faces the changed cards whose recorded changes a face prints, the rest by name, and 206 added cards by set", async () => {
     const patches = await realPatchSource.patches();
     const [after, before] = await Promise.all([realPatchSource.snapshot("v0.2.0"), realPatchSource.snapshot("v0.1.1")]);

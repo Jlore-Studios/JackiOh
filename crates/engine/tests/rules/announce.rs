@@ -1,21 +1,21 @@
-//! The announce window and Counter (docs/classic-sets.md B5 E1, E2; R448): §10.5 gains a step between 3
-//! and 4, where the paid-for card waits in its player's resolving zone while Counters answer it, traps
-//! first. Fixtures have the shapes of Classic #4, #10, #17, #72, #87 and AI Refusal.
+//! The announce window and Counter (B5 E1, E2; R448): between §10.5 steps 3 and 4 the paid card waits for
+//! Counters, traps first.
 
 use jackioh_engine::announce::open_announces;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::card_at;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    Bench, events_json, ids, in_hand, new_game, next_nonce, put, setup_catalog, slot,
+    Bench, events_json, ids, in_hand, new_game, next_nonce, put_at, setup_catalog, slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, register_play_a, with_play_a};
 
-/// A game in p1's first main phase, both mulligans kept, with this file's fixtures registered.
+/// p1's first main phase, mulligans kept.
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_play_a(new_game(seed, None))).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep: Vec<String> = ready.players[player]
             .hand
             .iter()
@@ -23,14 +23,14 @@ fn game(seed: &str) -> GameState {
             .collect();
         ready = reduce_ok(&ready, player, json!({ "type": "mulligan", "keep": keep })).state;
     }
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         ready.players[player].mana.current = 8;
         ready.players[player].mana.max = 8;
     }
     ready
 }
 
-/// `body` with `playerId` and a nonce, reduced; a refusal panics.
+/// `body` with `playerId` and a nonce, reduced; panics on refusal.
 fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
     let mut action = body;
     action["playerId"] = json!(player_id);
@@ -85,11 +85,11 @@ mod r448_the_announce_between_s10_5_steps_3_and_4 {
     #[test]
     fn r448_announces_a_paid_for_play_before_it_moves_and_a_play_nobody_answers_goes_on_as_before() {
         let mut state = game("r448-plain");
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        let crier = hand(&mut state, P1, &PA.crier.id);
 
         let result = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": crier.id, "zone": { "row": "units", "lane": 2 } }),
         );
         let (after, events) = (&result.state, &result.events);
@@ -112,10 +112,7 @@ mod r448_the_announce_between_s10_5_steps_3_and_4 {
             })]
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 3);
-        assert_eq!(
-            card_id_at(after, slot(PlayerId::P1, Row::Units, 2)),
-            Some(crier.id.clone())
-        );
+        assert_eq!(card_id_at(after, slot(P1, Row::Units, 2)), Some(crier.id.clone()));
         assert!(open_announces(after).is_empty());
         assert_eq!(after.announcing, None);
     }
@@ -123,17 +120,12 @@ mod r448_the_announce_between_s10_5_steps_3_and_4 {
     #[test]
     fn r448_names_the_declared_targets_a_hero_as_hero_player() {
         let mut state = game("r448-targets");
-        let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
-        let unit = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        let bolt = hand(&mut state, P1, &PA.bolt.id);
+        let unit = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
 
         let first = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
         assert_eq!(
@@ -142,10 +134,10 @@ mod r448_the_announce_between_s10_5_steps_3_and_4 {
         );
 
         let mut first_state = first.state.clone();
-        let second = hand(&mut first_state, PlayerId::P1, &PA.bolt.id);
+        let second = hand(&mut first_state, P1, &PA.bolt.id);
         let next = reduce_ok(
             &first_state,
-            PlayerId::P1,
+            P1,
             json!({
                 "type": "play",
                 "instanceId": second.id,
@@ -170,20 +162,11 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     fn r448_a_counter_trap_cancels_the_play_no_cry_no_card_played_no_card_resolved_mana_spent_nothing_counted()
      {
         let mut state = game("r448-counter");
-        let trap = put(
-            &mut state,
-            &PA.counter_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        let trap = put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        let crier = hand(&mut state, P1, &PA.crier.id);
         let mana = state.players.p1.mana.current;
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -208,7 +191,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         assert!(ids(&after.players.p1.graveyard).contains(&crier.id));
         assert_eq!(after.players.p1.resolving, Vec::<CardInstance>::new());
         assert_eq!(after.players.p1.mana.current, mana - 1);
-        // §10.5 step 4 never ran, so no count moved: the turn log, the game counter, E4's records.
+        // §10.5 step 4 never ran: no play count moved.
         assert_eq!(after.players.p1.turn_log.cards_played, 0);
         assert_eq!(after.players.p1.turn_log.played_ids, Vec::<String>::new());
         assert_eq!(after.players.p1.turn_log.played_by_type, None);
@@ -221,25 +204,11 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_the_first_counter_cancels_the_play_and_a_second_finds_no_card_and_stays_set() {
         let mut state = game("r448-second");
-        let first = put(
-            &mut state,
-            &PA.counter_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let second = put(
-            &mut state,
-            &PA.counter_trap2.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            Default::default(),
-        );
-        let ping = hand(&mut state, PlayerId::P1, &PA.ping.id);
+        let first = put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        let second = put_at(&mut state, &PA.counter_trap2.id, slot(P2, Row::Backrow, 2));
+        let ping = hand(&mut state, P1, &PA.ping.id);
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -247,7 +216,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
             vec![json!(first.id)]
         );
         assert_eq!(events_json(events, GameEventType::Countered).len(), 1);
-        let standing = card_at(after, slot(PlayerId::P2, Row::Backrow, 2));
+        let standing = card_at(after, slot(P2, Row::Backrow, 2));
         assert_eq!(standing.map(|card| card.id.clone()), Some(second.id.clone()));
         assert_ne!(standing.and_then(|card| card.face_up), Some(true));
     }
@@ -255,23 +224,13 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_a_countered_spells_echo_repeats_never_happen() {
         let mut state = game("r448-echo");
-        put(
-            &mut state,
-            &PA.counter_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let target = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let echo = hand(&mut state, PlayerId::P1, &PA.echo_bolt.id);
+        put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        let target = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let echo = hand(&mut state, P1, &PA.echo_bolt.id);
 
         let result = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({
                 "type": "play",
                 "instanceId": echo.id,
@@ -288,19 +247,10 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_a_counter_that_is_not_a_trap_answers_in_the_window_after_the_traps_classic_87s_shape() {
         let mut state = game("r448-chalice");
-        put(
-            &mut state,
-            &PA.chalice.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        put_at(&mut state, &PA.chalice.id, slot(P2, Row::Backrow, 1));
+        let crier = hand(&mut state, P1, &PA.crier.id);
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -313,14 +263,10 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
 
-        // A play that paid 0 is not the chalice's: it resolves.
+        // Paid 0: not the chalice's, so it resolves.
         let mut after = after.clone();
-        let field = hand(&mut after, PlayerId::P1, &PA.field.id);
-        let next = reduce_ok(
-            &after,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": field.id }),
-        );
+        let field = hand(&mut after, P1, &PA.field.id);
+        let next = reduce_ok(&after, P1, json!({ "type": "play", "instanceId": field.id }));
         assert_eq!(
             events_json(&next.events, GameEventType::Countered),
             Vec::<Value>::new()
@@ -334,19 +280,10 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     #[test]
     fn r448_r55_a_countered_card_goes_to_exile_when_the_counter_says_so_classic_10_and_exile_counts_it() {
         let mut state = game("r448-exile");
-        put(
-            &mut state,
-            &PA.exile_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let ping = hand(&mut state, PlayerId::P1, &PA.ping.id);
+        put_at(&mut state, &PA.exile_trap.id, slot(P2, Row::Backrow, 1));
+        let ping = hand(&mut state, P1, &PA.ping.id);
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -365,25 +302,15 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
     fn r448_a_response_that_counters_a_spell_by_its_declared_targets_reads_them_off_the_announce_ai_refusal()
     {
         let mut state = game("r448-refusal");
-        put(
-            &mut state,
-            &PA.refusal.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let mine = put(
-            &mut state,
-            "fx-3",
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
-        let other = hand(&mut state, PlayerId::P1, &PA.bolt.id);
+        put_at(&mut state, &PA.refusal.id, slot(P2, Row::Backrow, 1));
+        let mine = put_at(&mut state, "fx-3", slot(P2, Row::Units, 1));
+        let bolt = hand(&mut state, P1, &PA.bolt.id);
+        let other = hand(&mut state, P1, &PA.bolt.id);
 
-        // At the hero: not a Spell that targets one of p2's units, so it resolves.
+        // Aimed at the hero, not a p2 unit: it resolves.
         let first = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
         assert_eq!(
@@ -392,7 +319,7 @@ mod r448_a_countered_play_never_resolves_and_counts_for_nothing {
         );
         let second = reduce_ok(
             &first.state,
-            PlayerId::P1,
+            P1,
             json!({
                 "type": "play",
                 "instanceId": other.id,
@@ -419,13 +346,8 @@ mod r448_where_the_card_waits_the_resolving_zone_out_of_every_hands_reach {
     #[test]
     fn r448_a_discard_of_the_players_hand_in_the_window_does_not_reach_the_card_being_played() {
         let mut state = game("r448-shred");
-        put(
-            &mut state,
-            &PA.shredder.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        put_at(&mut state, &PA.shredder.id, slot(P2, Row::Backrow, 1));
+        let crier = hand(&mut state, P1, &PA.crier.id);
         let others: Vec<String> = state
             .players
             .p1
@@ -435,11 +357,7 @@ mod r448_where_the_card_waits_the_resolving_zone_out_of_every_hands_reach {
             .map(|card| card.id.clone())
             .collect();
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id }));
         let (after, events) = (&result.state, &result.events);
 
         let mut discarded: Vec<String> = pluck(events, GameEventType::Discarded, "instanceId")
@@ -452,10 +370,7 @@ mod r448_where_the_card_waits_the_resolving_zone_out_of_every_hands_reach {
         expected.sort();
         assert_eq!(discarded, expected);
         assert_eq!(after.players.p1.hand, Vec::<CardInstance>::new());
-        assert_eq!(
-            card_id_at(after, slot(PlayerId::P1, Row::Units, 1)),
-            Some(crier.id.clone())
-        );
+        assert_eq!(card_id_at(after, slot(P1, Row::Units, 1)), Some(crier.id.clone()));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 3);
     }
 }
@@ -466,18 +381,8 @@ mod r448_r70_a_cast_is_announced_and_can_be_countered {
     #[test]
     fn r448_a_card_an_effect_casts_is_announced_from_the_resolving_zone_and_a_counter_cancels_it() {
         let mut state = game("r448-cast");
-        let trap = put(
-            &mut state,
-            &PA.counter_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let ping = new_instance(
-            &mut state,
-            &PA.ping.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let trap = put_at(&mut state, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
+        let ping = new_instance(&mut state, &PA.ping.id, P1, Zone::Hand { player: P1 });
 
         let mut bench = Bench::new(&state);
         cast_card(&mut bench.sink(&mut state), &ping, Default::default());
@@ -505,12 +410,7 @@ mod r448_r70_a_cast_is_announced_and_can_be_countered {
     #[test]
     fn r448_an_uncountered_cast_is_announced_and_then_played_as_before() {
         let mut state = game("r448-cast-plain");
-        let ping = new_instance(
-            &mut state,
-            &PA.ping.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let ping = new_instance(&mut state, &PA.ping.id, P1, Zone::Hand { player: P1 });
 
         let mut bench = Bench::new(&state);
         cast_card(&mut bench.sink(&mut state), &ping, Default::default());
@@ -532,19 +432,10 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
     #[test]
     fn r448_the_stolen_card_is_the_thiefs_own_in_their_hand_classic_72_radiant() {
         let mut state = game("r448-steal");
-        put(
-            &mut state,
-            &PA.steal_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        put_at(&mut state, &PA.steal_trap.id, slot(P2, Row::Backrow, 1));
+        let crier = hand(&mut state, P1, &PA.crier.id);
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -560,21 +451,17 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
                 "from": "p1",
                 "to": "p2",
                 "zone": "resolving",
-                // R466: announced face up, so both seats read the card it was.
+                // R466: face up, so both seats read it.
                 "readableFrom": ["p1", "p2"],
             })]
         );
         let taken = after.players.p2.hand.iter().find(|card| card.id == crier.id);
-        assert_eq!(taken.map(|card| card.owner), Some(PlayerId::P2));
-        assert_eq!(taken.map(|card| card.controller), Some(PlayerId::P2));
+        assert_eq!(taken.map(|card| card.owner), Some(P2));
+        assert_eq!(taken.map(|card| card.controller), Some(P2));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
-        // R97: the thief reads its own hand card; what the victim reads is the `stolen` redaction's rule.
+        // R97: the thief reads its hand card; the victim's follows the `stolen` redaction.
         assert_eq!(
-            first_field(
-                &view_for(after, PlayerId::P2).events,
-                GameEventType::Stolen,
-                "instanceId"
-            ),
+            first_field(&view_for(after, P2).events, GameEventType::Stolen, "instanceId"),
             Some(json!(crier.id))
         );
     }
@@ -582,22 +469,13 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
     #[test]
     fn r448_a_thief_with_a_full_hand_burns_the_stolen_card_into_their_own_graveyard_s2_4() {
         let mut state = game("r448-steal-burn");
-        put(
-            &mut state,
-            &PA.steal_trap.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &PA.steal_trap.id, slot(P2, Row::Backrow, 1));
         while (state.players.p2.hand.len() as i32) < HAND_CAP {
-            in_hand(&mut state, "fx-5", PlayerId::P2, 1);
+            in_hand(&mut state, "fx-5", P2, 1);
         }
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
+        let crier = hand(&mut state, P1, &PA.crier.id);
 
-        let result = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        );
+        let result = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id }));
         let (after, events) = (&result.state, &result.events);
 
         assert_eq!(
@@ -616,7 +494,7 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
                 .iter()
                 .find(|card| card.id == crier.id)
                 .map(|card| card.owner),
-            Some(PlayerId::P2)
+            Some(P2)
         );
         assert!(!after.players.p1.graveyard.iter().any(|card| card.id == crier.id));
     }
@@ -625,67 +503,70 @@ mod e2_a_counter_that_steals_the_card_goes_to_the_thiefs_hand_and_the_thief_owns
 mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     use super::*;
 
-    fn paused(seed: &str) -> (GameState, CardInstance, CardInstance) {
+    const SEEDS_TRIED: u32 = 32;
+
+    fn ready(seed: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = game(seed);
-        let palantir = put(
-            &mut state,
-            &PA.palantir.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let bolt = hand(&mut state, PlayerId::P1, &PA.bolt.id);
-        let waiting = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] }),
-        )
-        .state;
-        (waiting, bolt, palantir)
+        let palantir = put_at(&mut state, &PA.palantir.id, slot(P2, Row::Backrow, 1));
+        let bolt = hand(&mut state, P1, &PA.bolt.id);
+        (state, bolt, palantir)
     }
 
-    fn choice_id(state: &GameState) -> String {
-        state
-            .pending
-            .as_ref()
-            .map(|pending| pending.id.clone())
-            .unwrap_or_default()
+    fn play_bolt(bolt: &CardInstance) -> Action {
+        json_as(json!({
+            "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }],
+            "playerId": "p1", "nonce": "r448-bolt",
+        }))
+    }
+
+    /// p1 plays the bolt; p2's question is drawn inside the play (R5710000).
+    fn played(seed: &str) -> (ReduceResult, CardInstance, CardInstance) {
+        let (state, bolt, palantir) = ready(seed);
+        let result = reduce(&state, &play_bolt(&bolt));
+        assert_eq!(result.error, None);
+        (result, bolt, palantir)
+    }
+
+    fn stole(result: &ReduceResult, palantir: &CardInstance) -> bool {
+        ids(&result.state.players.p2.graveyard).contains(&palantir.id)
+    }
+
+    /// The first seed `<name>-<n>` whose answer steals, or passes.
+    fn drawn(name: &str, steal: bool) -> (ReduceResult, CardInstance, CardInstance) {
+        (0..SEEDS_TRIED)
+            .map(|n| played(&format!("{name}-{n}")))
+            .find(|(result, _, palantir)| stole(result, palantir) == steal)
+            .expect("a seed drawing the answer")
     }
 
     #[test]
-    fn r448_pauses_the_play_with_its_card_in_the_resolving_zone_and_the_rest_of_the_play_owed() {
-        let (state, bolt, _) = paused("r448-pause");
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
-        assert_eq!(ids(&state.players.p1.resolving), vec![bolt.id.clone()]);
-        assert_eq!(
-            serde_json::to_value(&state.announcing).expect("the announces serialize"),
-            json!([{ "instanceId": bolt.id, "player": "p1" }])
+    fn r448_r5710000_the_question_in_the_window_is_drawn_at_random_inside_the_play_and_nothing_is_left_owed()
+    {
+        let (result, _, _) = played("r448-pause");
+        let after = &result.state;
+        let order = type_names(&result.events);
+        let announced = index_in(&order, "cardAnnounced");
+        let opened = index_in(&order, "promptOpened");
+        let answered = index_in(&order, "promptAnswered");
+        assert!(
+            0 <= announced && announced < opened && opened < answered,
+            "{order:?}"
         );
         assert!(
-            state
-                .work
+            result
+                .events
                 .iter()
-                .any(|item| item.resume.hook == "play" && item.resume.step == "announce")
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
         );
-        // p1 may only wait; p2 answers.
-        let kinds: Vec<ActionType> = legal_actions(&state, PlayerId::P1)
-            .iter()
-            .map(|action| action.action_type())
-            .collect();
-        assert_eq!(kinds, vec![ActionType::Concede]);
-        assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
+        assert_eq!(after.pending, None);
+        assert_eq!(after.work, Vec::<WorkItem>::new());
+        assert_eq!(after.announcing, None);
+        assert_eq!(after.players.p1.resolving, Vec::<CardInstance>::new());
     }
 
     #[test]
-    fn r448_the_answer_steal_sacrifices_the_field_spell_and_takes_the_spell_which_never_resolves() {
-        let (state, bolt, palantir) = paused("r448-steal-answer");
-        let result = reduce_ok(
-            &state,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice_id(&state), "selection": [{ "pick": "mode", "option": "steal" }] }),
-        );
+    fn r448_r5710000_the_answer_steal_sacrifices_the_field_spell_and_takes_the_spell_which_never_resolves() {
+        let (result, bolt, palantir) = drawn("r448-steal-answer", true);
         let (after, events) = (&result.state, &result.events);
         assert_eq!(after.pending, None);
         assert!(ids(&after.players.p2.graveyard).contains(&palantir.id));
@@ -697,7 +578,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
                 .iter()
                 .find(|card| card.id == bolt.id)
                 .map(|card| card.owner),
-            Some(PlayerId::P2)
+            Some(P2)
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH);
         assert_eq!(
@@ -709,13 +590,8 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     }
 
     #[test]
-    fn r448_the_answer_pass_lets_the_play_go_on_to_step_4_and_resolve() {
-        let (state, bolt, _) = paused("r448-pass");
-        let result = reduce_ok(
-            &state,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice_id(&state), "selection": [{ "pick": "mode", "option": "pass" }] }),
-        );
+    fn r448_r5710000_the_answer_pass_lets_the_play_go_on_to_step_4_and_resolve() {
+        let (result, bolt, _) = drawn("r448-pass", false);
         let (after, events) = (&result.state, &result.events);
         assert_eq!(
             pluck(events, GameEventType::CardPlayed, "instanceId"),
@@ -727,29 +603,21 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
     }
 
     #[test]
-    fn r448_the_paused_window_survives_json_parse_json_stringify_state_and_answers_the_same_way() {
-        let (state, _, _) = paused("r448-json");
+    fn r448_r5710000_the_play_and_its_random_answer_are_the_same_from_json_parse_json_stringify_state() {
+        let (state, bolt, _) = ready("r448-json");
         let round: GameState =
             serde_json::from_value(serde_json::to_value(&state).expect("a state serializes"))
                 .expect("and parses");
         assert_eq!(round, state);
-        assert_eq!(hash_state(&round), hash_state(&state));
-        let answer: Action = json_as(json!({
-            "type": "answer",
-            "choiceId": choice_id(&state),
-            "selection": [{ "pick": "mode", "option": "steal" }],
-            "playerId": "p2",
-            "nonce": "json-live",
-        }));
-        let live = reduce(&state, &answer);
-        let revived = reduce(&round, &answer);
+        let live = reduce(&state, &play_bolt(&bolt));
+        let revived = reduce(&round, &play_bolt(&bolt));
         assert_eq!(revived.error, None);
         assert_eq!(hash_state(&revived.state), hash_state(&live.state));
         assert_eq!(revived.events, live.events);
     }
 
     #[test]
-    fn r448_a_game_with_a_question_in_a_window_replays_from_its_log_to_the_same_hash() {
+    fn r448_r5710000_a_game_with_a_question_in_a_window_replays_from_its_log_to_the_same_hash() {
         let seed = "r448-fold";
         let deck_one: Vec<String> = std::iter::once(PA.q_bolt.id.clone())
             .chain(vanilla_deck(DECK_SIZE - 1, 1))
@@ -779,7 +647,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
             log.push(action);
             *state = result.state;
         };
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             let keep: Vec<String> = state.players[player]
                 .hand
                 .iter()
@@ -792,7 +660,7 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
                 json!({ "type": "mulligan", "keep": keep }),
             );
         }
-        step(&mut state, &mut log, PlayerId::P1, json!({ "type": "endTurn" }));
+        step(&mut state, &mut log, P1, json!({ "type": "endTurn" }));
         let palantir = state
             .players
             .p2
@@ -804,10 +672,10 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
         step(
             &mut state,
             &mut log,
-            PlayerId::P2,
+            P2,
             json!({ "type": "play", "instanceId": palantir_id }),
         );
-        step(&mut state, &mut log, PlayerId::P2, json!({ "type": "endTurn" }));
+        step(&mut state, &mut log, P2, json!({ "type": "endTurn" }));
         let bolt = state
             .players
             .p1
@@ -819,39 +687,17 @@ mod r448_a_question_in_the_window_classic_4_palantirs_shape {
         step(
             &mut state,
             &mut log,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt_id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
-        let paused_hash = hash_state(&state);
-        let choice = choice_id(&state);
-        step(
-            &mut state,
-            &mut log,
-            PlayerId::P2,
-            json!({ "type": "answer", "choiceId": choice, "selection": [{ "pick": "mode", "option": "steal" }] }),
-        );
-        assert!(
-            state
-                .players
-                .p2
-                .hand
-                .iter()
-                .any(|card| Some(&card.id) == bolt.as_ref().map(|held| &held.id))
-        );
+        assert_eq!(state.pending, None);
+        assert_eq!(log.last().map(|action| action.player_id), Some(P1));
 
         let replayed = fold(&json_as(
             json!({ "seed": seed, "decks": [deck_one, deck_two], "log": log }),
         ));
         assert!(replayed.errors.is_empty());
         assert_eq!(hash_state(&replayed.state), hash_state(&state));
-        let partial = fold(&json_as(
-            json!({ "seed": seed, "decks": [deck_one, deck_two], "log": &log[..log.len() - 1] }),
-        ));
-        assert_eq!(hash_state(&partial.state), paused_hash);
     }
 }
 
@@ -860,16 +706,11 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
 
     fn setting(seed: &str, trap_def: &str) -> (GameState, CardInstance) {
         let mut state = game(seed);
-        put(
-            &mut state,
-            &PA.watcher.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let trap = hand(&mut state, PlayerId::P1, trap_def);
+        put_at(&mut state, &PA.watcher.id, slot(P2, Row::Backrow, 1));
+        let trap = hand(&mut state, P1, trap_def);
         let waiting = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": trap.id, "zone": { "row": "backrow", "lane": 3 } }),
         )
         .state;
@@ -880,12 +721,13 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
     fn r448_the_other_player_reads_only_the_zone_of_the_announce_a_card_back_in_the_resolving_zone_and_no_type()
      {
         let (state, trap) = setting("r448-hidden", &PA.hidden_field_trap.id);
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P1));
+        let round: GameState =
+            serde_json::from_value(serde_json::to_value(&state).expect("a state serializes"))
+                .expect("and parses");
+        assert_eq!(round, state, "the waiting window survives a JSON round trip");
 
-        let theirs = view_for(&state, PlayerId::P2);
+        let theirs = view_for(&state, P2);
         assert_eq!(
             events_json(&theirs.events, GameEventType::CardAnnounced),
             vec![json!({
@@ -909,7 +751,7 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
         assert!(!shown.contains(&trap.id));
         assert!(!shown.contains(&PA.hidden_field_trap.id));
 
-        let own = view_for(&state, PlayerId::P1);
+        let own = view_for(&state, P1);
         assert_eq!(
             first_field(&own.events, GameEventType::CardAnnounced, "defId"),
             Some(json!(PA.hidden_field_trap.id))
@@ -937,17 +779,17 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
             .unwrap_or_default();
         let after = reduce_ok(
             &state,
-            PlayerId::P2,
+            P1,
             json!({ "type": "answer", "choiceId": choice, "selection": [{ "pick": "mode", "option": "noted" }] }),
         )
         .state;
-        let set = card_at(&after, slot(PlayerId::P1, Row::Backrow, 3));
+        let set = card_at(&after, slot(P1, Row::Backrow, 3));
         assert_eq!(
             set.map(|card| card.def_id.clone()),
             Some(PA.hidden_trap.id.clone())
         );
         assert_ne!(set.map(|card| card.id.clone()), Some(trap.id.clone()));
-        let theirs = view_for(&after, PlayerId::P2);
+        let theirs = view_for(&after, P2);
         assert_eq!(
             first_field(&theirs.events, GameEventType::CardAnnounced, "instanceId"),
             Some(json!(HIDDEN_ID))
@@ -963,20 +805,10 @@ mod r448_r97_r227_a_card_being_set_face_down_is_its_players_alone_while_it_waits
     #[test]
     fn r448_a_face_up_play_waiting_in_the_window_is_public_to_both_players() {
         let mut state = game("r448-public");
-        put(
-            &mut state,
-            &PA.watcher.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let crier = hand(&mut state, PlayerId::P1, &PA.crier.id);
-        let waiting = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        )
-        .state;
-        let theirs = view_for(&waiting, PlayerId::P2);
+        put_at(&mut state, &PA.watcher.id, slot(P2, Row::Backrow, 1));
+        let crier = hand(&mut state, P1, &PA.crier.id);
+        let waiting = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id })).state;
+        let theirs = view_for(&waiting, P2);
         let resolving: Vec<String> = theirs
             .opponent
             .resolving

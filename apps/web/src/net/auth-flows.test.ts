@@ -8,6 +8,7 @@ import {
   AUTH_SIGN_OUT_WAIT_SECONDS,
 } from "@jackioh/server-config";
 import { signOut } from "../auth/signOut.ts";
+import { DAILY_PUSH_ENDPOINT_KEY } from "../daily/config.ts";
 import {
   AUTH_MESSAGES,
   AUTH_UNCONFIGURED_MESSAGE,
@@ -985,6 +986,27 @@ describe("R194 signing out a session whose access token has expired", () => {
     await vi.waitFor(() => {
       expect(loads).toEqual([{ to: paths.landing, revoked: true, session: null }]);
     });
+  });
+
+  it("R194 #3727 an expired session's sign-out deletes this device's push subscription with the renewed token, before the revoke", async () => {
+    const calls = provider();
+    window.localStorage.setItem(DAILY_PUSH_ENDPOINT_KEY, "https://push.example.test/device-1");
+    window.localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ accessToken: "expired", refreshToken: "live-refresh", expiresAt: Date.now() - 5 * 60_000 }),
+    );
+    vi.stubGlobal("location", { ...window.location, assign: vi.fn() });
+
+    signOut();
+
+    await vi.waitFor(() => {
+      expect(logouts(calls)).toHaveLength(1);
+    });
+    const pushes = calls.filter((call) => call.url.pathname === "/api/daily/push");
+    expect(pushes.map((call) => [call.method, call.headers.get("authorization"), call.keepalive])).toEqual([
+      ["DELETE", "Bearer access-new", true],
+    ]);
+    expect(calls.indexOf(pushes[0] as Call)).toBeLessThan(calls.indexOf(logouts(calls)[0] as Call));
   });
 
   it("R194 signOut loads / anyway once AUTH_SIGN_OUT_WAIT_SECONDS pass without an answer", async () => {

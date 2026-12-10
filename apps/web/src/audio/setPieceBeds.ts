@@ -1,14 +1,8 @@
-// R2800000: the sound bed of each board clear's set piece (R2801000: and of a Starship's launch), #2785's
-// sound hook: a short sequence of the existing `sfx.ts` recipes laid across its hold, sent as the held
-// entry starts (director.ts). The card's own cast (Twisting Nether's "alien" voice and "rumble") sounds
-// as ever with its play, and the removals the wipe makes sound once, condensed, after the hold.
-// R3338000: each Terminus card's set piece, Ceaseless Void's fold among them, is its own sting: its bed
-// opens with an `organ` chord in a key of its own (R1883000's Terminus intros' organ), lays two or three
-// recipes of its moment over it and ends in a Mythic's choir (`entrance`), and its signature run sounds
-// once, condensed, after the hold, as a wipe does. It reads only the entry's set piece, which keys on a
-// definition the seat reads (R202); an entry with no hold (Big moments "off", Reduce motion, the effects
-// off) has no bed. R3334001: a launch's bed is the Starship's own ignition and roar (sfx.ts), timed to
-// its cinematic; its other moments sound from starshipSounds.ts.
+// R2800000: each board clear's set-piece bed (R2801000: and a Starship launch's), #2785: `sfx.ts` recipes
+// laid across the hold, sent as the held entry starts (director.ts); the wipe sounds once after the hold.
+// R3338000: a Terminus bed opens with an `organ` chord in its own key (R1883000), lays its moment's
+// recipes and ends in a Mythic's `entrance`. It reads only the entry's set piece, keyed on a definition the
+// seat reads (R202); no hold, no bed. R3334001: a launch's bed is the ignition and roar (sfx.ts).
 
 import { STARSHIP_SET_PIECE, type AnimationEntry } from "../game/animations.ts";
 import { FX_STARSHIP_LAND_AT } from "../fx/constants.ts";
@@ -16,10 +10,7 @@ import { isSetPieceKey, type SetPieceKey } from "../fx/setPieceKeys.ts";
 import { STARSHIP_CINEMATIC } from "../fx/starship.ts";
 import type { SfxId, SfxParams, SoundCue } from "./types.ts";
 
-/**
- * One sound of a bed: its recipe, its params and when it plays, as a fraction of the hold, or, `after`,
- * of the entry's motion once the hold is over (R2801000).
- */
+/** One sound of a bed, at a fraction of the hold or, `after`, of the motion that follows (R2801000). */
 export type SetPieceBedStep = { id: SfxId; at: number; params?: SfxParams; after?: true };
 
 /** R3338000: a Terminus bed's first step, its own organ chord (`amount`, sfx.ts ORGAN_ROOTS_HZ), at once. */
@@ -49,8 +40,7 @@ export const SET_PIECE_BEDS: { readonly [K in SetPieceKey]: readonly SetPieceBed
     { id: "drain", at: 0.5 },
     { id: "poof", at: 1 },
   ],
-  // R3338000: Olivian Expanse's rift tears open, its seven stars glint as they circle, and the one it
-  // gives is drawn out toward its hand.
+  // R3338000: Olivian Expanse: the rift tears, seven stars glint, one is drawn out.
   terminusRift: [
     organ(2),
     { id: "whoosh", at: 0.2 },
@@ -74,8 +64,7 @@ export const SET_PIECE_BEDS: { readonly [K in SetPieceKey]: readonly SetPieceBed
     { id: "crumble", at: 0.85 },
     MYTHIC_CHOIR,
   ],
-  // Event Horizon: the clock ticks at each of its turn banners, the second lower and longer as time
-  // stretches at the edge, and the bent board rushes past.
+  // Event Horizon: a clock tick per turn banner, the second lower and longer, then a rush.
   eventHorizon: [
     organ(5),
     { id: "clockTick", at: 0.15, params: { amount: 5 } },
@@ -114,11 +103,7 @@ export const SET_PIECE_BEDS: { readonly [K in SetPieceKey]: readonly SetPieceBed
   ],
 };
 
-/**
- * R2801000, R3334001: a Starship launch's bed: its engines igniting as the cinematic lights them, its
- * roar as it climbs out of frame and, after the hold, the landing's heavy thud. Its own row's
- * `entrance` sounds as the hold ends, when it lifts off (director.ts).
- */
+/** R2801000, R3334001: a Starship launch's bed: ignition, roar, and a thud after the hold; `entrance` at liftoff. */
 export const STARSHIP_LAUNCH_BED: readonly SetPieceBedStep[] = [
   { id: "starshipIgnite", at: STARSHIP_CINEMATIC.enginesFrom },
   { id: "starshipRoar", at: STARSHIP_CINEMATIC.climbAt },
@@ -130,10 +115,7 @@ function bedOf(key: string): readonly SetPieceBedStep[] {
   return isSetPieceKey(key) ? SET_PIECE_BEDS[key] : [];
 }
 
-/**
- * R2800000: the bed of an entry's held set piece, each sound at its share of the hold (R2801000: an
- * `after` step at its share of the motion that follows); none for any other entry.
- */
+/** R2800000: an entry's held set-piece bed (R2801000's `after` steps included); none for other entries. */
 export function setPieceBed(entry: Pick<AnimationEntry, "setPiece"> & Partial<Pick<AnimationEntry, "durationMs">>): SoundCue[] {
   const setPiece = entry.setPiece;
   if (setPiece === undefined) return [];

@@ -144,3 +144,18 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     expect(agoWords(40 * DAY)).toBe("40 d ago");
   });
 });
+
+describe("R3732002 the friend search folds case, accents and apostrophes (#5856)", () => {
+  const names = (query: string): string[] =>
+    groupFriends([friend("p1", { username: "Jos\u00E9" }), friend("p2", { username: "\u5C0F\u660E" }), friend("p3", { username: "Bo" })], query)
+      .flatMap((group) => group.friends)
+      .map((kept) => kept.username);
+
+  it("R3732002 keeps Jos\u00E9 for jose, JOSE and jos\u00E9", () => {
+    for (const query of ["jose", "JOSE", "jos\u00E9", "Jose\u0301"]) expect(names(query), query).toEqual(["Jos\u00E9"]);
+  });
+
+  it("R3732002 a Chinese query still finds a Chinese name", () => {
+    expect(names("\u660E")).toEqual(["\u5C0F\u660E"]);
+  });
+});

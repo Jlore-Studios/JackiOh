@@ -1,14 +1,14 @@
 //! Challenges (SPEC S7, B48, B49): a challenge to a friend is a room code sent to them.
 //!
 //! Only a friend neither side blocked may be challenged (else 404, read again as the challenge is
-//! written, R1689000); one in a match, a series or a co-op game is 409 `busy`, one not online 409
-//! `offline` (B47's status); a second open challenge to the same friend is 409 `already_challenged`.
+//! written, R1689000); one in a match, series or co-op game is 409 `busy`, one not online 409 `offline`
+//! (B47); a second open challenge to the same friend is 409 `already_challenged`.
 //!
-//! - `GET /api/challenges`: the caller's open challenges that have not lapsed, received and sent.
-//! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its
-//!   challenger) close it and free its room (`actor::rooms::release_room`).
-//! - A challenge lapses `CHALLENGE_TTL_MS` after it was made, its room with it. The sweeper
-//!   (`run_sweeper`, every `CHALLENGE_SWEEP_INTERVAL_SECONDS`) then deletes its row.
+//! - `GET /api/challenges`: the caller's open, unlapsed challenges, received and sent.
+//! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its challenger)
+//!   close it and free its room (`actor::rooms::release_room`).
+//! - A challenge lapses `CHALLENGE_TTL_MS` after it was made, its room with it; the sweeper
+//!   (`CHALLENGE_SWEEP_INTERVAL_SECONDS`) then deletes its row.
 //! - R3214000: each change, a lapse among them, is pushed to both accounts' `/ws/social` sockets.
 
 use std::sync::Arc;
@@ -32,7 +32,6 @@ use crate::social::live::{push_social, push_social_after};
 use crate::social::presence::{Status, standings};
 use crate::social::{PlayerRef, created, iso, no_content, not_found, param, profiles_by_id, refused};
 
-/// S7's `Challenge`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Challenge {
@@ -41,17 +40,15 @@ pub struct Challenge {
     pub to: PlayerRef,
     pub room_code: String,
     pub mode: QueueMode,
-    /// When it lapses, its room with it, ISO-8601.
     pub expires_at: String,
 }
 
-/// `POST /api/challenges` (B48): `201 {challengeId, roomCode}`.
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = str(&req.body, "friendId")?.to_ascii_lowercase();
     let now = now_ms();
 
-    // Counted on every attempt, before anything is read (as B43 counts friend requests).
+    // Counted on every attempt, before anything is read (B43).
     let key = account_key(&me);
     if !app.social.challenges.allow(&key, now) {
         return Err(rate_limited(
@@ -100,8 +97,8 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         state: ChallengeState::Open,
     };
     let mut tx = app.db.begin(Some(&me)).await?;
-    // R1689000: read again where the challenge is written, so a friendship that ended or a block made
-    // while the room opened (whose cleanup ran before this row existed) leaves no open challenge.
+    // R1689000: read again where it is written: a friendship ended or block made while the room opened
+    // (its cleanup ran before this row existed) leaves no open challenge.
     if !are_friends(&mut tx, &me, &friend.id).await? {
         release_room(&mut tx, &room.code).await?;
         tx.commit().await?;
@@ -113,7 +110,6 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         return refused(409, "already_challenged", "You've already challenged them.");
     }
     tx.commit().await?;
-    // R3214000: both are shown it now, and shown it gone once it lapses.
     push_social(app, &[&me, &friend.id]).await;
     push_social_after(
         app,
@@ -134,7 +130,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/challenges` (B48, B57): `200 {incoming, outgoing}`, open and not lapsed, oldest first.
+/// `GET /api/challenges` (B48, B57): `200 {incoming, outgoing}`.
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = now_ms();
@@ -147,8 +143,7 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     })))
 }
 
-/// `GET /api/challenges`' answer, also `GET /api/social`'s (R3210000): `me`'s open challenges that
-/// have not lapsed by `now`, received and sent, oldest first, read in `tx`.
+/// The answer of `GET /api/challenges`, also `GET /api/social`'s (R3210000).
 pub(crate) async fn open_challenges(
     tx: &mut Tx<'_>,
     me: &str,
@@ -184,12 +179,10 @@ pub(crate) async fn open_challenges(
     Ok((incoming, outgoing))
 }
 
-/// `POST /api/challenges/:id/decline` (B49): its friend declines it. 204, or 404.
 pub async fn decline(app: &Arc<App>, req: Req) -> ApiResult {
     close(app, req, ChallengeState::Declined, |row, me| row.to_profile == me).await
 }
 
-/// `DELETE /api/challenges/:id` (B49): its challenger cancels it. 204, or 404.
 pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     close(app, req, ChallengeState::Canceled, |row, me| {
         row.from_profile == me
@@ -197,8 +190,6 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
-/// Moves the challenge `:id` to `state` when `mine` says the caller holds the side that may, and
-/// frees its room.
 async fn close(
     app: &App,
     req: Req,
@@ -219,7 +210,6 @@ async fn close(
     }
     tx.commit().await?;
     if closed.is_some() {
-        // R3214000: both are shown it gone.
         push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
         log_info(
             "challenge.closed",
@@ -229,8 +219,8 @@ async fn close(
     Ok(no_content())
 }
 
-/// B49, R1689000: a room a challenge opened is its friend's to join while the two are still friends
-/// neither of whom blocks the other; anyone else gets the answer an unknown code gets.
+/// B49, R1689000: a challenge's room is its friend's to join while the two are friends and neither blocks
+/// the other; anyone else gets an unknown code's answer.
 pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiError> {
     let mut tx = app.db.begin(Some(joiner)).await?;
     let challenge = tx.challenges_open_for_room(code, now_ms()).await?;
@@ -248,8 +238,6 @@ pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), 
     }
 }
 
-/// B49: deletes every challenge lapsed by now (`expires_at`, `CHALLENGE_TTL_MS` after it was made),
-/// open or closed; answers how many went. Its room lapsed with it, so nothing else is freed.
 pub async fn sweep(app: &App) -> Result<i64, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let purged = tx.challenges_purge(now_ms()).await?;
@@ -257,10 +245,9 @@ pub async fn sweep(app: &App) -> Result<i64, ApiError> {
     Ok(purged)
 }
 
-/// The challenge sweeper: once now and then every `CHALLENGE_SWEEP_INTERVAL_SECONDS`. A failure is
-/// logged and the next tick tries again. Never returns; `app.rs` spawns it.
+/// The challenge sweeper: once now, then every `CHALLENGE_SWEEP_INTERVAL_SECONDS`; spawned by `app.rs`.
 pub async fn run_sweeper(app: Arc<App>) {
-    // #3770: a sweep that fails on every pass for a while is an alert, not just a warning each time.
+    // #3770: a sweep failing on every pass for a while is an alert, not a warning each time.
     let mut sweeping = FailingStreak::new("challenges.sweeper");
     loop {
         match sweeping.track(sweep(&app).await) {

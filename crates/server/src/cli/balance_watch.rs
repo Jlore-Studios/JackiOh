@@ -1,19 +1,17 @@
-//! Admin script: the balance watch (SPEC §9.11, R377, R378, R654, R1451; issue #699's intake,
-//! proposed by issue #726).
+//! Admin script: the balance watch (SPEC §9.11, R377, R378, R654, R1451; issue #699's intake).
 //!
 //! ```text
 //! jackioh-server balance-watch --patch=<version> [--source=live|all] [--file=<records.jsonl>]…
 //! ```
 //!
 //! Reads one patch's game records through the store (DATABASE_URL) and prints, as Markdown to paste into
-//! #699, the cards whose in-deck win rate stands out against 50%. The bands are `config.rs`
-//! (CLAUDE.md rule 9): a z-score against 50% with at least `BALANCE_WATCH_MIN_GAMES` games, never a fixed
-//! win-rate cut-off, because the same 55% is noise at 40 games and a signal at 700.
+//! #699, the cards whose in-deck win rate stands out against 50%: a z-score with at least
+//! `BALANCE_WATCH_MIN_GAMES` games (the bands are `config.rs`, CLAUDE.md rule 9), never a fixed win-rate
+//! cut-off, because the same 55% is noise at 40 games and a signal at 700.
 //!
-//! It is advisory and read-only: it changes no card and files nothing. Below the R654 gate
-//! (`PUBLIC_STATS_MIN_LIVE_GAMES` live games) the figures blend AI development runs with live games and the
-//! report says they are provisional, and a big played delta is the sign of a card the AI pilot cannot use,
-//! so every flag asks to be confirmed against live human games.
+//! It is advisory and read-only. Below the R654 gate (`PUBLIC_STATS_MIN_LIVE_GAMES` live games) the figures
+//! blend AI development runs with live games and are provisional, and a big played delta marks a card the
+//! AI pilot cannot use, so every flag asks to be confirmed against live human games.
 
 use std::cmp::Ordering;
 use std::path::PathBuf;
@@ -51,13 +49,11 @@ changes nothing.";
 pub struct BalanceWatchOptions {
     pub patch: String,
     pub source: SourceFilter,
-    /// Record files named by `--file`, as typed; empty reads the store.
     pub files: Vec<String>,
 }
 
-/// One card's figures as the report prints them: the in-deck win rate (draws count as not won,
-/// R377) over `games` in-deck games, its z-score against 50%, and its played delta when both sides
-/// have games.
+/// One card's figures as the report prints them: the in-deck win rate (draws count as not won, R377), its
+/// z-score against 50%, and its played delta when both sides have games.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FlaggedCard {
     pub card: String,
@@ -71,29 +67,20 @@ pub struct FlaggedCard {
 pub struct BalanceWatchReport {
     pub patch: String,
     pub source: SourceFilter,
-    /// Whether the R654 gate still stands: under `PUBLIC_STATS_MIN_LIVE_GAMES` live games the
-    /// figures are provisional.
+    /// Whether the R654 gate still stands.
     pub provisional: bool,
-    /// Live games on the patch, which the gate counts (a game against a ladder bot included, R1451).
+    /// Live games on the patch, which the gate counts (a ladder bot's included, R1451).
     pub live_games: i64,
-    /// Records the report counted, and the seats (decks) across them.
     pub games: i64,
     pub decks: i64,
-    /// At least `BALANCE_WATCH_MIN_GAMES` games and `z >= +BALANCE_WATCH_Z_THRESHOLD`, best first.
     pub high: Vec<FlaggedCard>,
-    /// At least `BALANCE_WATCH_MIN_GAMES` games and `z <= -BALANCE_WATCH_Z_THRESHOLD`, worst first.
     pub low: Vec<FlaggedCard>,
-    /// At least `BALANCE_WATCH_MIN_GAMES` games and `|played delta| >=
-    /// BALANCE_WATCH_PLAYED_DELTA_THRESHOLD`, biggest gap first.
     pub delta: Vec<FlaggedCard>,
-    /// `CARD_STATS_MIN_SAMPLE` to `BALANCE_WATCH_MIN_GAMES` games: figures shown, never flagged.
     pub watched: Vec<FlaggedCard>,
-    /// Under `CARD_STATS_MIN_SAMPLE` games: never flagged.
     pub not_enough: Vec<String>,
 }
 
-/// `--source` reads live games plus AI development runs unless `live` is named, and `dev` is
-/// refused: a development run is never read on its own, only as the provisional padding.
+/// `--source` reads live games plus AI development runs unless `live` is named; `dev` is refused.
 pub fn parse_balance_watch_args(argv: &[String]) -> anyhow::Result<BalanceWatchOptions> {
     let mut patch: Option<String> = None;
     let mut source = SourceFilter::All;
@@ -124,8 +111,7 @@ pub fn parse_balance_watch_args(argv: &[String]) -> anyhow::Result<BalanceWatchO
     Ok(BalanceWatchOptions { patch, source, files })
 }
 
-/// R377's flag: the normal approximation of an in-deck win rate against 50%, in units of standard
-/// deviations. Draws count as not won, because `wins / games` counts them so. `None` with no games.
+/// R377's flag: the normal approximation of an in-deck win rate against 50%, in standard deviations.
 pub fn z_score(wins: i64, games: i64) -> Option<f64> {
     if games == 0 {
         return None;
@@ -148,8 +134,7 @@ fn merge_into(by_card: &mut IndexMap<String, CardStats>, stat: CardStats) {
 
 /// R377: the report the options ask for, off the totals the store holds (R1044000). The counting replicates
 /// `api::stats::public_report` locally (R1451): live records count their human seats only, development
-/// records every seat, but only with `--source=all` while the gate stands; `--source=live` always counts
-/// live-only, and once the gate clears development runs are ignored with no toggle to bring them back.
+/// records every seat, only with `--source=all` while the gate stands.
 pub async fn balance_watch_report(
     db: &Db,
     options: &BalanceWatchOptions,
@@ -168,9 +153,7 @@ pub async fn balance_watch_report(
     Ok(balance_watch_report_for_totals(&totals, options))
 }
 
-/// R377: the same report off record files, with no store. It folds what the store would hold (the
-/// patch's records of the source, one record per id, since the table holds one row per id), so it
-/// builds the store path's report.
+/// R377: the same report off record files, with no store.
 pub async fn balance_watch_report_from_files(
     paths: &[PathBuf],
     options: &BalanceWatchOptions,
@@ -326,7 +309,6 @@ pub fn render_balance_watch(report: &BalanceWatchReport, name_of: &dyn Fn(&str) 
     let source = match report.source {
         SourceFilter::Live => "live games only (--source=live)",
         SourceFilter::All => "live games and AI development runs (--source=all)",
-        // Unreachable: the parser refuses `--source=dev`.
         SourceFilter::Dev => "AI development runs",
     };
     out.push_str(&format!("Source: {source}, patch {}.\n", report.patch));
@@ -413,7 +395,6 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let report = if options.files.is_empty() {
         report_from_store(&options).await?
     } else {
-        // Each path read from the directory the command was started in, as `stats-import` reads its file.
         let env: IndexMap<String, String> = std::env::vars().collect();
         let cwd = std::env::current_dir()?;
         let paths: Vec<PathBuf> = options

@@ -1,15 +1,18 @@
 # Renders the voice lines `gen:voice` owes (apps/web/scripts/gen-voice.mjs; SPEC §10.11, R501,
-# R1448) on GitHub's own machines, so nobody needs a Mac or a Windows PC to land a line:
+# R1448, R5526000) on GitHub's own machines, so nobody needs to install a synthesizer to land a line:
 #
-#   1. `say`:   a macOS runner renders the lines whose voice is a macOS `say` voice, and commits the
-#               files and the manifest back to the branch;
-#   2. `sapi`:  a Windows runner, on top of that commit, renders the lines whose voice is a Windows
-#               SAPI one (with ffmpeg), and commits them;
-#   3. `check`: a Linux job runs `gen-voice --check` on the branch as it now stands, which names any
-#               key still missing, stale, too long or over the budget.
+#   1. `say`:    a macOS runner renders the lines whose voice is a macOS `say` voice, and commits the
+#                files and the manifest back to the branch;
+#   2. `sapi`:   a Windows runner, on top of that commit, renders the lines whose voice is a Windows
+#                SAPI one (with ffmpeg), and commits them;
+#   3. `kokoro`: a Linux runner, on top of that, renders the lines whose voice is a Kokoro-82M blend
+#                (Python with kokoro-requirements.txt, and ffmpeg), every shipped line's since
+#                R5526000, and commits them;
+#   4. `check`:  a Linux job runs `gen-voice --check` on the branch as it now stands, which names any
+#                key still missing, stale, too long or over the budget.
 #
 # Each runner renders only what is missing or stale for its own backend (the voiceHash of the voice
-# and the text, or a file of the wrong size) and leaves the other backend's keys alone, so the two
+# and the text, or a file of the wrong size) and leaves the other backends' keys alone, so the three
 # render steps exit 1 on purpose and only `check` decides.
 #
 # Opt-in: a push whose head commit's message holds `[gen:voice]`, or a manual run (Actions → voice →
@@ -111,9 +114,54 @@ jobs:
           git commit -q -m "Voice: the lines Windows SAPI renders (the voice workflow, R1448)"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
+  kokoro:
+    name: render the Kokoro lines (Linux)
+    needs: sapi
+    if: >-
+      !cancelled() && github.ref_name != 'main' && github.ref_name != '_production' &&
+      (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gen:voice]'))
+    runs-on: ubuntu-latest
+    # A whole re-render is about an hour on a runner's CPU; a few changed lines take minutes.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      - name: Kokoro and its packages (PyTorch's CPU build first)
+        run: |
+          python3 -m pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install -q -r apps/web/scripts/kokoro-requirements.txt
+      # The weights, at the commit kokoro-speak.py pins: about 330 MB, fetched once.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kokoro-82m-f3ff3571791e39611d31c381e3a41a3af07b4987
+      - name: render
+        # Exit 1 is expected when a say or SAPI line is still missing; `check` reports it by name.
+        run: node apps/web/scripts/gen-voice.mjs || true
+      - name: commit and push what rendered
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A apps/web/public/audio/voice apps/web/src/audio/voice-manifest.json
+          if git diff --cached --quiet; then
+            echo "nothing for Kokoro to render"
+            exit 0
+          fi
+          git commit -q -m "Voice: the lines Kokoro renders (the voice workflow, R5526000)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
   check:
     name: gen-voice --check
-    needs: [say, sapi]
+    needs: [say, sapi, kokoro]
     if: >-
       !cancelled() && github.ref_name != 'main' && github.ref_name != '_production' &&
       (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[gen:voice]'))

@@ -2,15 +2,12 @@
 import type { GrantOn } from "./GrantOn";
 
 /**
- * ME-GRANT (MD-D13): one Death ability another card granted this one — `<defId>#<key>` naming a
- * hook the granting card registers beside its faces (`Script.grants`), the face it was granted on,
- * and the numbers it was granted with. Plain data, never a closure, so state stays JSON and
- * replays exactly. A grant behaves like a granted keyword (§10.4): it shows on the Unit, survives
- * a copy (R57) and a Vanilla, and is lost when the card leaves the field (R78).
+ * ME-GRANT (MD-D13): a granted Death ability: `<defId>#<key>` naming the granter's hook (`Script.grants`),
+ * its face and numbers; like a granted keyword (§10.4), kept by a copy (R57) and a Vanilla, lost leaving the
+ * field (R78).
  */
 export type Grant = { grant: string, radiant: boolean, params?: { [key in string]: number }, 
 /**
- * R5237006 (FvH #79 Post Human Aesthetist): when the granted ability runs. Absent is a Death, as
- * every grant was before, so a game without an End of turn grant hashes as it did (D14).
+ * R5237006 (FvH #79): when the granted ability runs; absent is a Death (D14).
  */
 on?: GrantOn, };

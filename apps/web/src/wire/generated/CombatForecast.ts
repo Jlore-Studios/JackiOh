@@ -2,8 +2,7 @@
 import type { AttackForecast } from "./AttackForecast";
 
 /**
- * The forecast of one seat's whole turn so far: every attack it may declare, and whether the attackers
- * that may hit the enemy hero finish it.
+ * The forecast of one seat's turn so far: every attack, and whether those on the enemy hero finish it.
  */
 export type CombatForecast = { 
 /**
@@ -11,7 +10,6 @@ export type CombatForecast = {
  */
 attacks: Array<AttackForecast>, 
 /**
- * Whether the units that may attack the enemy hero, one blow each, deal it its whole life between
- * them. Traps and the hero's other answers are not counted: they show nothing on the board.
+ * Whether the units that may attack the enemy hero deal it its whole life; unseen answers do not count.
  */
 lethal: boolean, };

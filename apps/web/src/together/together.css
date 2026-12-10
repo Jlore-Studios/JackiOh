@@ -573,3 +573,18 @@
 .watch-root {
   display: contents;
 }
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759). The chat's compose box and its report
+   menu set no font, so they take the browser's own form-control size (about 13 px); `.lobby-select` has rules only under
+   `.lobby` and `.tavern.play-screen` (routes/lobby.css), and the challenge dialog and the toast sit in the body under
+   neither; `.together-field` is `font: inherit` of the friends panel's --type-md (14 px). A touch screen reads
+   --type-lg; the dialog's prefix makes it outweigh `.tavern.play-screen .lobby-select` should the dialog sit inline. */
+@media (pointer: coarse), (max-width: 600px) {
+  .chat-panel__compose input,
+  .chat-message__report select,
+  .dialog.together-dialog .lobby-select,
+  .challenge-toast__pick .lobby-select,
+  .together-field {
+    font-size: var(--type-lg);
+  }
+}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -49,8 +50,11 @@ var roles = []string{"plan", "build", "fix", "revise", "review", "suggest"}
 
 // optional is the keys `.harness/config.json` may leave out, with their defaults. `identity` is
 // read once at start (`identity.py`); `parse` only checks it.
-var optional = pyjson.New("max_self_check_rounds", 3, "identity", nil,
-	"controller", false, "resolvers", []any{})
+var optional = pyjson.New("identity", nil, "controller", false, "resolvers", []any{})
+
+// RetiredKeys are top-level keys `.harness/config.json` may no longer carry, with why: a stale config fails
+// loudly instead of carrying them (#5783).
+var RetiredKeys = map[string]string{"max_self_check_rounds": "the self-check loop was removed; every change gets its run's own adversarial review"}
 
 func raiseConfig(format string, args ...any) {
 	herr.Raise(&herr.ConfigError{Msg: fmt.Sprintf(format, args...)})
@@ -94,7 +98,7 @@ func gate(raw any, where string) *Gate {
 			return nil, err
 		}
 		return &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
-			Machine: pyjson.Truthy(o.GetOr("machine", true))}, nil
+			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}, nil
 	}()
 	if err != nil {
 		raiseConfig("%s: needs name, run and timeout_minutes (%s)", where, err)
@@ -358,6 +362,11 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if len(missing) > 0 {
 		raiseConfig("%s: missing keys %s", ConfigPath, strings.Join(missing, ", "))
 	}
+	for _, key := range slices.Sorted(maps.Keys(RetiredKeys)) {
+		if raw.Has(key) {
+			raiseConfig("%s: %s is retired: %s", ConfigPath, key, RetiredKeys[key])
+		}
+	}
 	if unknown := unknownKeys(raw, required, optional.Keys()); len(unknown) > 0 {
 		raiseConfig("%s: unknown keys %s", ConfigPath, strings.Join(unknown, ", "))
 	}
@@ -388,10 +397,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if len(gates) == 0 {
 		raiseConfig("gates: at least one gate is required")
 	}
-	selfChecks := py.MustInt(raw.GetOr("max_self_check_rounds", optional.Get("max_self_check_rounds")))
-	if selfChecks < 1 {
-		raiseConfig("max_self_check_rounds: must be at least 1")
-	}
 	parseIdentity(raw.Get("identity"))
 	repo := env["GITHUB_REPOSITORY"]
 	if repo == "" {
@@ -411,7 +416,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.Operator = py.Str(raw.Get("operator"))
 	c.Timezone = py.Str(raw.Get("timezone"))
 	c.MaxTurns = turns
-	c.CallTimeoutMinutes = py.MustInt(raw.Get("call_timeout_minutes"))
+	c.CallTimeoutMinutes, c.CallTimeouts = callTimeouts(raw.Get("call_timeout_minutes"))
 	c.JobBudgetMinutes = py.MustInt(raw.Get("job_budget_minutes"))
 	c.MinMinutesForACall = py.MustInt(raw.Get("min_minutes_for_a_call"))
 	c.MaxReviewCycles = reviewCycles(raw.Get("max_review_cycles"))
@@ -428,6 +433,8 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.SuggestionPriorities = priorities(suggestions.GetOr("priorities", pyjson.New()))
 	c.SuggestionAreas = areas(suggestions.GetOr("areas", []any{}))
 	c.AutoApprove = autoApprove(suggestions.GetOr("auto_approve", pyjson.New()))
+	c.SuggestionsSurveyOn = mustStrs(suggestions.GetOr("survey_on", []any{}))
+	c.SuggestionsWorkReserve = workReserve(suggestions.GetOr("work_reserve", 1.0))
 	c.Quiet = quiet(raw.Get("quiet"))
 	c.ForbiddenPaths = mustStrs(raw.Get("forbidden_paths"))
 	c.ReviewPaths = mustStrs(raw.Get("review_paths"))
@@ -455,6 +462,7 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 		raiseConfig("fullsend_send_backs: must be 0 (none sent back) or more")
 	}
 	c.OwnReviewRun = pyjson.Truthy(raw.GetOr("own_review_run", optional.Get("own_review_run")))
+	c.PlanAndBuild = pyjson.Truthy(raw.GetOr("plan_and_build", optional.Get("plan_and_build")))
 	c.OwnReviewReserveMinutes = py.MustInt(raw.GetOr("own_review_reserve_minutes",
 		optional.Get("own_review_reserve_minutes")))
 	if c.OwnReviewReserveMinutes < 0 {
@@ -473,7 +481,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 		c.Pool = providers.Load(root)
 	}
 	c.Resolvers = resolvers(raw.GetOr("resolvers", optional.Get("resolvers")))
-	c.MaxSelfCheckRounds = selfChecks
 	c.Controller = pyjson.Truthy(raw.GetOr("controller", optional.Get("controller")))
 	c.BotToken = env["BOT_GITHUB_TOKEN"]
 	c.ActionsToken = env["GITHUB_TOKEN"]
@@ -612,4 +619,13 @@ func githubEnv() map[string]string {
 		out[k] = os.Getenv(k)
 	}
 	return out
+}
+
+// workReserve is `suggestions.work_reserve` (#5841): a share from 0 to 1.
+func workReserve(raw any) float64 {
+	share, ok := pyjson.AsFloat(raw)
+	if !ok || share < 0 || share > 1 {
+		raiseConfig("%s: suggestions.work_reserve must be a number from 0 to 1", ConfigPath)
+	}
+	return share
 }

@@ -1,18 +1,12 @@
-//! SPEC §8.13 IA #18 Prompt Engineer ((2) Unit, Rare, 2/4 → 4/8), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your Created cards cost ({discount}) less, but not less than (1)." (discount 1)
-//!   Radiant: "Aura: Your Created cards cost ({discount}) less, but not less than (1), and your Created Units
-//!             have +{buff}/+{buff}." (discount 1, buff 1)
-//!
-//! C #77 Anti-Magic Monkey's `costAura` over its controller's cards, as a rule of Created cards (R943)
-//! with a floor of (1): the discount stops at (1) and never lifts a card already below it, and two
-//! Engineers stop at the same floor (R4577003). The Radiant face adds IA #22 Assault Mainframe's aura
-//! over its controller's Created Units on the field.
+//! SPEC §8.13 IA #18 Prompt Engineer (R4577000).
+//! C #77's `costAura` over its controller's Created cards (R943) with a floor of (1): it never lifts a card
+//! already below it, and two Engineers stop at the same floor (R4577003). The Radiant face adds IA #22's
+//! aura over its controller's Created Units on the field.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-018";
 
-/// "but not less than (1)": the floor the discount stops at (R4577003).
 const PRICE_FLOOR: i32 = 1;
 
 fn created_discount() -> CostAuraHook {
@@ -30,7 +24,6 @@ fn created_discount() -> CostAuraHook {
     })
 }
 
-/// "your Created Units have +N/+N": its controller's Created Units on the field.
 fn created_units_aura() -> AuraHook {
     aura_hook(move |ctx| {
         let amount = param(&ctx, "buff");
@@ -61,14 +54,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #18 Prompt Engineer — SPEC §8.13 row 18 (R4577003).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const THREE: &str = "stand-in (3) Spell";
     const TWO: &str = "stand-in (2) Spell";
@@ -90,7 +79,6 @@ mod tests {
         }))
     }
 
-    /// p1's hand prices, in hand order.
     fn prices(s: &Scenario, player: PlayerId) -> Vec<i32> {
         s.hand(player).iter().map(|card| cost_now(s.state(), card)).collect()
     }

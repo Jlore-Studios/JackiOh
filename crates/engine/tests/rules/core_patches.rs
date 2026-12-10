@@ -1,9 +1,8 @@
-//! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), one section a ruling:
-//! R429, §10.5 step 4 counting a card's plays when its script asks (`StaticFlags.countsPlays`, read by
-//! #31 KY's Math Equation); R766, step 7 noting the price a Spell whose return keeps it was played at
-//! (`StaticFlags.returnKeepsPrice`); R433, a dealt seat's library listing as unknown; R434 and R437.
-//! R426 (#32 Prem Panther) rides `Script.afterAttack`. Every behavior runs through fixture scripts;
-//! the real cards prove it again in `crates/cards`.
+//! The engine half of the Core patches and cosmetics (docs/classic-sets.md B0), a section per ruling: R429,
+//! §10.5 step 4 counting a card's plays if its script asks (`StaticFlags.countsPlays`, #31 KY's Math
+//! Equation); R766, step 7 noting the price of a Spell whose return keeps it
+//! (`StaticFlags.returnKeepsPrice`); R433, a dealt library listed as unknown; R434, R437. R426 (#32 Prem
+//! Panther) rides `Script.afterAttack`. Real cards: `crates/cards`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::marks::marks_on;
@@ -27,7 +26,7 @@ use crate::rules::fixtures::core_patches::{
     quiet_trap, uncounted,
 };
 use crate::rules::fixtures::harness::{
-    Bench, act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, next_nonce, put,
+    Bench, act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, next_nonce, put_at,
     round_trip, slot,
 };
 
@@ -40,7 +39,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// A main-phase board on p1's turn, both libraries the harness's vanilla decks.
+/// A main-phase board on p1's turn, vanilla libraries.
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register();
@@ -93,7 +92,7 @@ mod r429_10_5_step_4_counts_the_plays_of_a_card_that_asks {
     fn r429_a_card_that_counts_its_plays_has_one_after_its_first_the_play_under_way_included_and_keeps_it_in_every_zone()
      {
         let mut state = board("r429-count");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &counted.id, P1, "the counted Spell");
         state.players.p1.mana.current = 4;
 
@@ -111,7 +110,7 @@ mod r429_10_5_step_4_counts_the_plays_of_a_card_that_asks {
             .expect("expected the Spell in the graveyard");
         assert_eq!(times_played_of(landed), 1);
 
-        // R78's reset leaves it: moved back into the hand and played again, it counts 2.
+        // R78's reset keeps it: replayed from hand, it counts 2.
         let mut again = played.clone();
         let mut back = again.players.p1.graveyard.pop().expect("expected the Spell");
         back.zone = Zone::Hand { player: P1 };
@@ -138,7 +137,7 @@ mod r429_10_5_step_4_counts_the_plays_of_a_card_that_asks {
     #[test]
     fn r429_a_card_that_does_not_ask_carries_no_count_at_all_so_a_game_without_one_hashes_as_before() {
         let mut state = board("r429-none");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &uncounted.id, P1, "the plain Spell");
         state.players.p1.mana.current = 4;
 
@@ -195,10 +194,10 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
     use jackioh_engine::query::return_price_of;
     use jackioh_engine::resolve::{RETURN_PRICE_KEY, add_return_price};
 
-    /// p1 plays `def` from hand at `cost_mod`, `climb` of it from earlier returns: the state and its id.
+    /// p1 plays `def` from hand at `cost_mod`, `climb` of it from past returns: state and id.
     fn play_at(seed: &str, def: &CardDef, cost_mod: i32, climb: i32) -> (GameState, String) {
         let mut state = board(seed);
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = first_in_hand(&mut state, &def.id, P1, "the returning Spell");
         let held = find_instance_mut(&mut state, &card.id).expect("the Spell in hand");
         held.cost_mod = cost_mod;
@@ -226,22 +225,22 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
     #[test]
     fn r429_r766_a_spell_whose_return_keeps_its_price_lies_in_its_graveyard_at_its_printed_cost_with_the_climb_it_was_played_at_noted()
      {
-        // Played at a `costMod` of 3, 2 of it its climb and 1 a surcharge.
+        // At a `costMod` of 3: 2 climb, 1 surcharge.
         let (state, id) = play_at("r766-noted", &priced_return, 3, 2);
         let card = lying(&state, &id);
-        // R155: step 7 flagged it for its end-of-turn return.
+        // R155: step 7 flagged its end-of-turn return.
         assert_eq!(card.return_to_hand_at_end_of_turn, Some(true));
-        // R766: lying in the graveyard it is its printed card, price included.
+        // R766: in the GY it is its printed card, price too.
         assert_eq!(card.cost_mod, 0);
         assert_eq!(effective_cost(&state, &card, Default::default()), 1);
-        // R429: the climb, not the surcharge, waits for its return, and survives JSON (§9.3).
+        // R429: the climb, not the surcharge, waits for the return and survives JSON (§9.3).
         assert_eq!(return_price_of(&card), 2);
         assert_eq!(return_price_of(&lying(&round_trip(&state), &id)), 2);
     }
 
     #[test]
     fn r766_a_return_that_does_not_ask_and_a_price_of_0_note_nothing() {
-        // #23 Reoccurring Dream's shape: flagged for its return, and R766's reset is all it gets.
+        // #23 Reoccurring Dream's shape: flagged for return; only R766's reset.
         let (state, id) = play_at("r766-plain", &plain_return, 2, 2);
         let card = lying(&state, &id);
         assert_eq!(card.return_to_hand_at_end_of_turn, Some(true));
@@ -249,7 +248,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
         assert!(card.memory.get(RETURN_PRICE_KEY).is_none());
         assert_eq!(return_price_of(&card), 0);
 
-        // A card that asks but has no climb notes nothing, whatever else it was played at.
+        // Asking with no climb notes nothing.
         let (state, id) = play_at("r766-zero", &priced_return, 0, 0);
         assert!(lying(&state, &id).memory.get(RETURN_PRICE_KEY).is_none());
         let (state, id) = play_at("r766-discounted", &priced_return, -1, 0);
@@ -260,7 +259,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
 
     #[test]
     fn r766_r155_the_note_goes_with_the_flag_as_the_card_leaves_the_graveyard_and_as_the_turn_ends() {
-        // Taken out of the graveyard (a return, #72's Discover, a play from there): its note is spent.
+        // Leaving the GY (a return, #72's Discover, a play from there) spends the note.
         let (mut state, id) = play_at("r766-leaves", &priced_return, 2, 2);
         let mut card = lying(&state, &id);
         move_to_zone(
@@ -275,7 +274,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
         assert!(held.memory.get(RETURN_PRICE_KEY).is_none());
         assert_eq!(held.cost_mod, 0);
 
-        // Left there to the turn's end (this return does nothing): cleanup ends it, and the note.
+        // Left to the turn's end (this return does nothing): cleanup ends it and the note.
         let (state, id) = play_at("r766-cleanup", &priced_return, 2, 2);
         let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
         let card = lying(&ended, &id);
@@ -285,8 +284,7 @@ mod r429_r766_step_7_notes_the_price_a_return_that_keeps_it_was_played_at {
 
     #[test]
     fn r766_a_spell_whose_return_keeps_its_price_reaching_its_graveyard_any_other_way_has_nothing_noted() {
-        // Discarded, never played or flagged: R766's reset is all there is, and the climb goes with
-        // the rest of its memory (R78).
+        // Discarded, never played or flagged: only R766's reset; the climb goes with its memory (R78).
         let mut state = board("r766-discarded");
         let card = first_in_hand(&mut state, &priced_return.id, P1, "the returning Spell");
         let held = find_instance_mut(&mut state, &card.id).expect("the Spell in hand");
@@ -313,7 +311,7 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
     fn r427_left_field_since_resolved_is_false_while_the_card_stands_and_for_one_that_left_before_the_play_resolved_true_once_it_leaves_after()
      {
         let mut state = board("r427-left");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let resolved_now = |state: &GameState| -> GameEvent {
             json_as(json!({
                 "type": "cardResolved",
@@ -329,7 +327,7 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
         let event = resolved_now(&state);
         assert!(!left_field_since_resolved(&state, &event));
 
-        // Taken off after the play resolved — what a trap answering the play does (R174).
+        // Removed after the play resolved, as an answering trap does (R174).
         let mut leaving = unit.clone();
         move_to_zone(
             &mut state,
@@ -339,8 +337,7 @@ mod r427_r174_a_resolved_plays_card_that_something_answering_the_play_has_since_
         );
         assert!(left_field_since_resolved(&state, &event));
 
-        // A play whose card left as it resolved (its own resolution took it, R427): its event's mark
-        // is after the departure, so nothing took it since.
+        // Taken by its own resolution (R427): the mark follows the departure, so nothing took it since.
         let mut later = json_of(resolved_now(&state));
         later["permanent"] = json!(false);
         assert!(!left_field_since_resolved(&state, &json_as(later)));
@@ -428,7 +425,7 @@ mod r433_a_dealt_deck_lists_only_the_cards_its_owner_has_been_shown {
         )
         .state;
 
-        // The returned card went in openly (R311), listed while there; the dealt rest stays unknown.
+        // The returned card went in openly (R311), so is listed; the dealt rest is unknown.
         let list = json_of(own_library_view(&state, P1));
         let known = listed(&list);
         let still_there = state.players.p1.library.iter().any(|card| card.id == returned);
@@ -492,8 +489,8 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
         let mut state = board("r434");
         let theirs = in_hand(&mut state, &plain.id, P2, 2);
         in_hand(&mut state, &uncounted.id, P1, 1);
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
 
         assert_eq!(
             json_of(view_for(&state, P1))["opponent"]["hand"],
@@ -515,7 +512,7 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
             hand_ids,
             theirs.iter().map(|card| json!(card.id)).collect::<Vec<_>>()
         );
-        // As the owner sees them: a Unit's stats ride with it (R243).
+        // As the owner sees them: Unit stats ride along (R243).
         assert!(matches_object(
             &hand[0],
             &json!({ "defId": plain.id, "attack": 3, "health": 3 })
@@ -525,7 +522,7 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
             .map(|cards| cards.iter().map(|card| card["defId"].clone()).collect())
             .unwrap_or_default();
         assert_eq!(other, vec![json!(uncounted.id.clone())]);
-        // The libraries stay a count, and the opponent's list is never sent (§9.1).
+        // Libraries stay a count; the opponent's list is never sent (§9.1).
         assert_eq!(
             p1_view["opponent"]["libraryCount"],
             json!(over.players.p2.library.len())
@@ -536,8 +533,8 @@ mod r434_once_the_game_is_over_each_view_carries_the_other_players_hand {
     #[test]
     fn r434_r97_an_event_that_named_a_hand_card_while_it_was_hidden_stays_redacted_after_the_end() {
         let mut state = board("r434-events");
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         in_hand(&mut state, &uncounted.id, P1, 1);
         // p2's draw names a card p1 may not read.
         let turned = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" })).state;
@@ -580,9 +577,9 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
 
     fn marked(seed: &str) -> Marked {
         let mut state = board(seed);
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 5), json!({}));
-        let target = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 5));
+        let target = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         in_hand(&mut state, &plain.id, P2, 1);
         let card = first_in_hand(&mut state, &marker.id, P1, "the marker");
         in_hand(&mut state, &uncounted.id, P1, 1);
@@ -631,9 +628,9 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         assert_eq!(json_of(marks_on(&state, &target.id)), json!([mark()]));
         assert_eq!(unit_view_of(&state, P1, "opponent", 1)["marks"], json!([mark()]));
         assert_eq!(unit_view_of(&state, P2, "you", 1)["marks"], json!([mark()]));
-        // No other card carries one, and an unmarked card carries no key at all.
+        // No other card has one: no key.
         assert!(unit_view_of(&state, P2, "you", 2).get("marks").is_none());
-        // Both seats read the event (the target is public).
+        // Both seats read the event (a public target).
         for viewer in [P1, P2] {
             assert_eq!(
                 json!(view_events_of(&json_of(view_for(&state, viewer)), "marked")),
@@ -691,7 +688,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
             .apply)(&mut ctx);
         }
         state_check(&mut sink.sink(&mut state));
-        // The next time the loop collects events, the removal is said.
+        // The loop's next collection reports the removal.
         let after = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(
             json_of(events_of_type(&after.events, GameEventType::Marked)),
@@ -699,7 +696,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         );
         assert!(after.state.delayed.is_empty());
         assert!(after.state.marks.is_none());
-        // The view drops it at once, before any sweep: the effect it belonged to is gone.
+        // The view drops it at once, before any sweep: its effect is gone.
         assert_eq!(json_of(marks_on(&state, &target.id)), json!([]));
     }
 
@@ -707,10 +704,10 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
     fn r437_r33_a_face_down_target_its_controller_reads_the_mark_on_the_card_the_other_player_on_its_back_and_the_event_names_the_sentinel()
      {
         let mut state = board("r437-face-down");
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 5), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 5));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         in_hand(&mut state, &plain.id, P2, 1);
-        let trap = put(&mut state, &quiet_trap.id, slot(P2, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &quiet_trap.id, slot(P2, Row::Backrow, 1));
         let card = first_in_hand(&mut state, &marker.id, P1, "the marker");
         in_hand(&mut state, &uncounted.id, P1, 1);
         state.players.p1.mana.current = 4;
@@ -726,7 +723,7 @@ mod r437_a_delayed_effect_aimed_at_a_card_marks_it_in_both_views_while_it_waits 
         )
         .state;
 
-        // p1 may not read the trap (R33): its back carries the mark, and nothing names it.
+        // p1 may not read the trap (R33): its back has the mark, nothing names it.
         let p1_view = json_of(view_for(&played, P1));
         assert_eq!(
             p1_view["opponent"]["backrow"][0],

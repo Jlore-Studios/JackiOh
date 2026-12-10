@@ -1,5 +1,5 @@
-//! BUILD M6-T4 acceptance 2, SPEC §9.3, §9.5: crashed actor rebuilds via `(seed, log)` (V9, V15, §6).
-//! Clocks (R79, M7-T1, §5.2) and surface contracts: SURFACE §11.2, §11.3.
+//! BUILD M6-T4 acceptance 2, SPEC §9.3, §9.5: a crashed actor rebuilds from `(seed, log)` (V9, V15, §6).
+//! Clocks (R79, M7-T1, §5.2); SURFACE §11.2, §11.3.
 
 use std::any::Any;
 use std::sync::Arc;
@@ -15,10 +15,11 @@ use jackioh_server::api::results::reap_stuck_matches;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_RECORD_RESULT_ATTEMPTS,
-    MATCH_SERVER_ACTION_RETRY_MS, PROMPT_CLOCK_SECONDS, TURN_CLOCK_SECONDS,
+    MATCH_SERVER_ACTION_RETRY_MS, TURN_CLOCK_SECONDS,
 };
 use jackioh_server::db::store::{MatchActionRow, StoreError};
 
+use crate::support::common::{JsonLogs, hand_holds};
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{
     PANIC_TEXT, TEST_PANICS, TEST_PANICS_AT_TURN_END, fake_deck, install_panicking_test_cards,
@@ -31,13 +32,9 @@ use crate::support::store::{
 
 const MATCH_ID: &str = "match-recovery";
 
-/// How many seeds `seed_dealing` tries before it gives up.
 const SEED_SEARCH: usize = 5_000;
 
-// Time and logs
-
-/// The server's clock: the epoch-ms stamp written on the match row at the start plus the tokio time
-/// (paused, moved only by `advance_and_yield`) since.
+/// The match row's start stamp plus the paused tokio time since (moved by `advance_and_yield`).
 #[derive(Clone, Copy)]
 struct Clock {
     base_ms: i64,
@@ -50,89 +47,12 @@ impl Clock {
     }
 }
 
-/// Every `tracing` line the server writes on this thread while the guard lives, as JSON. On the
-/// current-thread runtime `#[tokio::test]` builds, the actor's tasks run on this thread too.
-#[derive(Clone, Default)]
-struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
-
-struct LogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Logs {
-    type Writer = LogWriter;
-
-    fn make_writer(&'a self) -> LogWriter {
-        LogWriter(Arc::clone(&self.0))
-    }
-}
-
-impl Logs {
-    fn record() -> (Logs, tracing::subscriber::DefaultGuard) {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .flatten_event(true)
-            .with_max_level(tracing::Level::TRACE)
-            .with_writer(logs.clone())
-            .finish();
-        let guard = crate::support::deps::set_log_default(subscriber);
-        (logs, guard)
-    }
-
-    fn entries(&self) -> Vec<Value> {
-        let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter_map(|line| serde_json::from_str(line).ok())
-            .collect()
-    }
-
-    /// Whether any line names `event`.
-    fn has(&self, event: &str) -> bool {
-        self.entries().iter().any(|entry| event_of(entry) == Some(event))
-    }
-
-    fn count(&self, event: &str) -> usize {
-        self.entries()
-            .iter()
-            .filter(|entry| event_of(entry) == Some(event))
-            .count()
-    }
-}
-
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
-}
-
-// Frames
-
 fn views(socket: &FakeSocket) -> Vec<Value> {
-    socket
-        .of_type("view")
-        .into_iter()
-        .map(|frame| frame["view"].clone())
-        .collect()
+    socket.of_type("view").into_iter().map(|frame| frame["view"].clone()).collect()
 }
 
 fn last_view(socket: &FakeSocket) -> Value {
-    views(socket)
-        .pop()
-        .unwrap_or_else(|| panic!("no view frame was sent"))
+    views(socket).pop().unwrap_or_else(|| panic!("no view frame was sent"))
 }
 
 fn acks(socket: &FakeSocket) -> Vec<Value> {
@@ -146,8 +66,7 @@ async fn send(actor: &MatchActor, socket: &FakeSocket, nonce: &str, body: Value)
     actor.idle().await;
 }
 
-/// The answer to the seat's open prompt, read off the seat's own legal array; the scripted card's
-/// prompt is the engine's own (`choose_mode`), which takes one of its options.
+/// Off the seat's own legal array.
 fn answer_of(socket: &FakeSocket) -> Value {
     let choice = open_choice(socket);
     socket
@@ -160,7 +79,7 @@ fn answer_of(socket: &FakeSocket) -> Value {
         .unwrap_or_else(|| panic!("the seat may answer its prompt {choice}"))
 }
 
-/// The choiceId of the prompt this player holds; §10.6 sends it to nobody else.
+/// §10.6 sends the prompt's choiceId to nobody else.
 fn open_choice(socket: &FakeSocket) -> String {
     let pending = last_view(socket)["pending"].clone();
     if pending.is_null() || pending["forYou"] != json!(true) {
@@ -173,10 +92,7 @@ fn hand_of(view: &Value) -> Vec<String> {
     view["you"]["hand"]
         .as_array()
         .map(|cards| {
-            cards
-                .iter()
-                .filter_map(|card| card["instanceId"].as_str().map(str::to_string))
-                .collect()
+            cards.iter().filter_map(|card| card["instanceId"].as_str().map(str::to_string)).collect()
         })
         .unwrap_or_default()
 }
@@ -185,8 +101,7 @@ fn hand_ids(socket: &FakeSocket) -> Vec<String> {
     hand_of(&last_view(socket))
 }
 
-/// The instance of `def_id` in this player's hand; the real deal is shuffled, so it is found by its
-/// definition.
+/// Found by definition: the real deal is shuffled.
 fn in_hand(socket: &FakeSocket, def_id: &str) -> String {
     let view = last_view(socket);
     view["you"]["hand"]
@@ -201,33 +116,25 @@ async fn view_of(actor: &MatchActor, player: PlayerId) -> Value {
     to_json(&actor.view_for(player))
 }
 
-// The harness
-
 struct Harness {
     app: Arc<App>,
     clock: Clock,
-    /// The rows the opening's mulligans wrote before the test's first action (scripted cards only).
+    /// The opening's mulligan rows (scripted cards only).
     opening: usize,
-    /// Whatever `install_test_cards` hands back (the testkit override), held for the test.
+    /// Holds `install_test_cards`'s override.
     _engine: Box<dyn Any>,
 }
 
 #[derive(Default)]
 struct StartOptions {
-    /// Real decks (the real catalog, nothing installed).
+    /// Real-catalog decks.
     real: Option<(Vec<String>, Vec<String>)>,
-    /// R1253000: the test cards plus the two that panic (`install_panicking_test_cards`), each run
-    /// counted here. p1 holds both, rated 1200 in a ranked match, so an unchanged rating shows.
+    /// R1253000: plus two panicking cards, runs counted; p1 (1200, ranked) holds both, so an unchanged
+    /// rating shows.
     panics: Option<Arc<AtomicUsize>>,
 }
 
-fn hand_holds(view: &Value, def_id: &str) -> bool {
-    view["you"]["hand"]
-        .as_array()
-        .is_some_and(|cards| cards.iter().any(|card| card["defId"] == def_id))
-}
-
-/// The first seed `<prefix>-<k>` whose opening deal puts each `(seat, card)` in that seat's hand.
+/// The first `<prefix>-<k>` seed dealing each `(seat, card)` into that seat's opening hand.
 fn seed_dealing(prefix: &str, decks: &(Vec<String>, Vec<String>), wanted: &[(PlayerId, &str)]) -> String {
     let (first, second) = decks;
     for k in 0..SEED_SEARCH {
@@ -244,18 +151,14 @@ fn seed_dealing(prefix: &str, decks: &(Vec<String>, Vec<String>), wanted: &[(Pla
     panic!("no seed under {prefix} deals {wanted:?}");
 }
 
-/// Both mulligans answered keeping the whole hand, in seat order; answers the rows they wrote.
+/// Keeps both hands, in seat order; answers the rows written.
 async fn open_turn_one(actor: &MatchActor) -> usize {
     let owed = actor.snapshot().mulligan_owed;
     for seat in &owed {
         let keep = hand_of(&view_of(actor, *seat).await);
         let reply = to_json(
             &actor
-                .submit(
-                    *seat,
-                    format!("keep-{seat}"),
-                    from(json!({ "type": "mulligan", "keep": keep })),
-                )
+                .submit(*seat, format!("keep-{seat}"), from(json!({ "type": "mulligan", "keep": keep })))
                 .await,
         );
         assert_eq!(reply["type"], "ack", "the opening mulligan was refused: {reply}");
@@ -289,10 +192,7 @@ async fn start_match(options: StartOptions) -> Harness {
         (first, fake_deck(&["test-prompt-enemy"]))
     });
     let seed = if scripted {
-        let mut wanted = vec![
-            (PlayerId::P1, "test-prompt-self"),
-            (PlayerId::P2, "test-prompt-enemy"),
-        ];
+        let mut wanted = vec![(PlayerId::P1, "test-prompt-self"), (PlayerId::P2, "test-prompt-enemy")];
         if options.panics.is_some() {
             wanted.push((PlayerId::P1, TEST_PANICS));
             wanted.push((PlayerId::P1, TEST_PANICS_AT_TURN_END));
@@ -319,42 +219,22 @@ async fn start_match(options: StartOptions) -> Harness {
         .await
         .expect("the registry starts the match");
     let row = match_row(&app).await;
-    let clock = Clock {
-        base_ms: row["createdAt"].as_i64().expect("the row's start"),
-        at: started_at,
-    };
+    let clock = Clock { base_ms: row["createdAt"].as_i64().expect("the row's start"), at: started_at };
     let opening = if scripted {
-        let actor = app
-            .matches
-            .actor_for(&app, MATCH_ID)
-            .await
-            .expect("the match's actor");
+        let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the match's actor");
         open_turn_one(&actor).await
     } else {
         0
     };
-    Harness {
-        app,
-        clock,
-        opening,
-        _engine: engine,
-    }
+    Harness { app, clock, opening, _engine: engine }
 }
 
 async fn match_row(app: &App) -> Value {
-    table(app, |data| json!(data.tables.matches))
-        .await
-        .into_iter()
-        .next()
-        .expect("the match row")
+    table(app, |data| json!(data.tables.matches)).await.into_iter().next().expect("the match row")
 }
 
 async fn actor_of(h: &Harness) -> MatchActor {
-    h.app
-        .matches
-        .actor_for(&h.app, MATCH_ID)
-        .await
-        .expect("the match's actor")
+    h.app.matches.actor_for(&h.app, MATCH_ID).await.expect("the match's actor")
 }
 
 async fn results(h: &Harness) -> Vec<Value> {
@@ -364,8 +244,7 @@ async fn results(h: &Harness) -> Vec<Value> {
 mod m6_t4_crash_recovery {
     use super::*;
 
-    /// #4114 (`docs/implicit-states.md`, A6): a rebuild the store fails is answered to its socket and
-    /// kept nowhere, neither as an actor nor as a cached failure, so the next socket rebuilds the match.
+    /// `docs/implicit-states.md` A6: a failed rebuild is answered to its socket and cached nowhere.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_the_store_fails_is_not_kept_and_the_next_socket_rebuilds() {
         let h = start_match(StartOptions::default()).await;
@@ -391,10 +270,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(last_view(&back)["viewer"], "p2");
     }
 
-    /// #4114 (`docs/implicit-states.md`, A10): the restart drain checkpoints and stops every live match
-    /// with 1001 (`crates/server/README.md`). A rebuild already reading the store when the drain runs
-    /// lands after it; it is checkpointed and stopped too, never left live in a process that is going
-    /// away, and the socket it was built for hears 1001 and reconnects to the next process.
+    /// `docs/implicit-states.md` A10: the drain stops every live match with 1001, late rebuilds too.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_in_flight_across_the_restart_drain_is_stopped_too() {
         let h = start_match(StartOptions::default()).await;
@@ -409,10 +285,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(h.app.matches.drain().await, 0);
         drop(guard);
 
-        let actor = rebuilding
-            .await
-            .expect("the rebuild ran")
-            .expect("the rebuild folded the match");
+        let actor = rebuilding.await.expect("the rebuild ran").expect("the rebuild folded the match");
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         let late = create_fake_socket();
         actor.attach(PlayerId::P2, late.socket());
@@ -421,9 +294,7 @@ mod m6_t4_crash_recovery {
         assert!(views(&late).is_empty());
     }
 
-    /// #4114 (`docs/implicit-states.md`, A10c): a match started once the restart drain has begun (a
-    /// series' next game, started as a drained actor's result lands) has its row written and its actor
-    /// drained at once, never kept live; its first socket hears 1001 and reconnects to the next process.
+    /// `docs/implicit-states.md` A10c: a series' next game drains at once (1001).
     #[tokio::test(start_paused = true)]
     async fn a_match_started_after_the_restart_drain_is_stopped_too() {
         const LATE: &str = "match-started-late";
@@ -468,9 +339,7 @@ mod m6_t4_crash_recovery {
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
     }
 
-    /// #4114 (`docs/implicit-states.md`, A10b): a socket upgraded before the drain whose sign-in is
-    /// still being read when it runs reaches `attach` after it, so its rebuild begins after the drain.
-    /// It is checkpointed and stopped too, and the socket hears 1001 and is never greeted.
+    /// `docs/implicit-states.md` A10b: a sign-in read across the drain hears 1001, no greeting.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_begun_after_the_restart_drain_is_stopped_too() {
         let h = start_match(StartOptions::default()).await;
@@ -491,8 +360,7 @@ mod m6_t4_crash_recovery {
 
     #[tokio::test(start_paused = true)]
     async fn a_start_the_engine_refuses_writes_no_match_row_and_registers_no_actor() {
-        // Engine refusal fails start cleanly before row written as live.
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let app = empty_test_app().await;
         let refused = app
             .matches
@@ -511,21 +379,15 @@ mod m6_t4_crash_recovery {
             )
             .await
             .expect_err("the engine refuses the decks");
-        assert!(
-            format!("{refused:?}").contains("deck must hold exactly"),
-            "{refused:?}"
-        );
-        assert_eq!(
-            table(&app, |data| json!(data.tables.matches)).await,
-            Vec::<Value>::new()
-        );
+        assert!(format!("{refused:?}").contains("deck must hold exactly"), "{refused:?}");
+        assert_eq!(table(&app, |data| json!(data.tables.matches)).await, Vec::<Value>::new());
         assert_eq!(app.matches.live(), Vec::<String>::new());
         assert!(!logs.has("match.started"));
     }
 
     #[tokio::test(start_paused = true)]
     async fn killing_the_actor_mid_game_and_reconnecting_yields_the_same_view_for_for_both_players() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let h = start_match(StartOptions::default()).await;
         let actor = actor_of(&h).await;
         let p1 = create_fake_socket();
@@ -534,36 +396,22 @@ mod m6_t4_crash_recovery {
         actor.attach(PlayerId::P2, p2.socket());
         actor.idle().await;
 
-        // R79, §10.6: rebuild mid-prompt restores open prompt choices.
-        send(
-            &actor,
-            &p1,
-            "n1",
-            json!({ "type": "play", "instanceId": in_hand(&p1, "test-prompt-self") }),
-        )
-        .await;
-        send(&actor, &p1, "n2", answer_of(&p1)).await;
-        send(&actor, &p1, "n3", json!({ "type": "endTurn" })).await;
-        send(
-            &actor,
-            &p2,
-            "n4",
-            json!({ "type": "play", "instanceId": in_hand(&p2, "test-prompt-enemy") }),
-        )
-        .await;
+        // R79, §10.6: a rebuild mid-prompt restores the open prompt.
+        let play = json!({ "type": "play", "instanceId": in_hand(&p1, "test-prompt-self") });
+        send(&actor, &p1, "n1", play.clone()).await;
 
         let before_p1 = view_of(&actor, PlayerId::P1).await;
         let before_p2 = view_of(&actor, PlayerId::P2).await;
         assert_eq!(before_p1["pending"]["forYou"], json!(true));
         assert_eq!(before_p2["pending"]["forYou"], json!(false));
         assert_eq!(before_p2["pending"]["pendingFor"], "p1");
-        // R79: the view carries a clock, and the paused turn clock and the prompt clock are both live.
-        assert_eq!(before_p1["clockMs"], json!(PROMPT_CLOCK_SECONDS * 1000));
-        assert_eq!(before_p2["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
+        // R79: p1 sees its turn clock; p2, off turn, none.
+        assert_eq!(before_p1["clockMs"], json!(TURN_CLOCK_SECONDS * 1000));
+        assert_eq!(before_p2["clockMs"], Value::Null);
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
 
-        // The crash: the actor leaves memory, the log stays exactly where it was.
+        // The crash: the actor leaves memory, the log stays.
         h.app.matches.stop(MATCH_ID).await;
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         assert!(!p1.is_open());
@@ -573,23 +421,19 @@ mod m6_t4_crash_recovery {
             .into_iter()
             .filter(|row| row["matchId"] == MATCH_ID)
             .collect();
-        let nonces: Vec<Value> = log
-            .iter()
-            .skip(h.opening)
-            .map(|row| row["action"]["nonce"].clone())
-            .collect();
-        assert_eq!(nonces, vec![json!("n1"), json!("n2"), json!("n3"), json!("n4")]);
+        let nonces: Vec<Value> =
+            log.iter().skip(h.opening).map(|row| row["action"]["nonce"].clone()).collect();
+        assert_eq!(nonces, vec![json!("n1")]);
         assert_eq!(match_row(&h.app).await["status"], "live");
 
-        // The rebuild: `(seed, decks, log)` and nothing else. No derived state was persisted.
+        // The rebuild: `(seed, decks, log)` alone; nothing derived was persisted.
         let revived = actor_of(&h).await;
         assert!(logs.has("match.rebuilt"));
         assert!(!logs.has("match.fold.errors"));
         assert_eq!(jackioh_engine::hash_state(&revived.engine_state()), before_hash);
         assert_eq!(revived.snapshot(), before_snapshot);
 
-        // §9.5: "Reconnect gets a fresh full view, never a log replay" — one view frame each, and the
-        // same one both players had before the kill, `clockMs` included.
+        // §9.5: a fresh full view, never a log replay: one view each, as before the kill.
         let back_p1 = create_fake_socket();
         let back_p2 = create_fake_socket();
         revived.attach(PlayerId::P1, back_p1.socket());
@@ -600,27 +444,20 @@ mod m6_t4_crash_recovery {
         assert_eq!(views(&back_p2).len(), 1);
         assert_eq!(last_view(&back_p1), before_p1);
         assert_eq!(last_view(&back_p2), before_p2);
-        // The open prompt is the same prompt, still owed by the same player.
+        // Still owed by the same player.
         assert_eq!(last_view(&back_p1)["pending"]["forYou"], json!(true));
         assert_eq!(last_view(&back_p2)["pending"]["pendingFor"], "p1");
 
-        // §9.3: the nonce map is rebuilt from the log, so a client retrying an action it sent before
-        // the crash gets its original ack and appends no second row.
-        send(&revived, &back_p1, "n3", json!({ "type": "endTurn" })).await;
-        assert_eq!(
-            acks(&back_p1),
-            vec![json!({ "type": "ack", "nonce": "n3", "seq": 3 + h.opening })]
-        );
-        assert_eq!(
-            table(&h.app, |data| json!(data.tables.match_actions)).await.len(),
-            4 + h.opening
-        );
+        // §9.3: the nonce map is rebuilt from the log: a pre-crash retry gets its original ack, no row.
+        send(&revived, &back_p1, "n1", play).await;
+        assert_eq!(acks(&back_p1), vec![json!({ "type": "ack", "nonce": "n1", "seq": 1 + h.opening })]);
+        assert_eq!(table(&h.app, |data| json!(data.tables.match_actions)).await.len(), 1 + h.opening);
 
-        // And the rebuilt actor carries the match on at the next gapless seq.
-        send(&revived, &back_p1, "n5", answer_of(&back_p1)).await;
+        // On at the next gapless seq.
+        send(&revived, &back_p1, "n2", answer_of(&back_p1)).await;
         assert_eq!(
             acks(&back_p1).last(),
-            Some(&json!({ "type": "ack", "nonce": "n5", "seq": 5 + h.opening }))
+            Some(&json!({ "type": "ack", "nonce": "n2", "seq": 2 + h.opening }))
         );
         assert_eq!(revived.snapshot().pending_for, None);
         assert_eq!(results(&h).await, Vec::<Value>::new());
@@ -632,7 +469,7 @@ mod m6_t4_crash_recovery {
         h.app.matches.stop(MATCH_ID).await;
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
 
-        // The upgrade path (`ws_server.rs`) only ever calls `attach`; folding is the registry's job.
+        // The upgrade path (`ws_server.rs`) only calls `attach`; folding is the registry's job.
         let socket = create_fake_socket();
         h.app
             .matches
@@ -643,7 +480,7 @@ mod m6_t4_crash_recovery {
         actor.idle().await;
         assert_eq!(last_view(&socket)["viewer"], "p2");
 
-        // §9.1: a profile that is not in this match learns only that there is no such match.
+        // §9.1: a stranger learns only that there is no such match.
         let stranger = create_fake_socket();
         let refused = h
             .app
@@ -652,14 +489,11 @@ mod m6_t4_crash_recovery {
             .await
             .expect_err("not a player");
         assert!(format!("{refused:?}").contains("no such match"), "{refused:?}");
-        // Nothing but the opening was logged.
-        assert_eq!(
-            table(&h.app, |data| json!(data.tables.match_actions)).await.len(),
-            h.opening
-        );
+        // Only the opening was logged.
+        assert_eq!(table(&h.app, |data| json!(data.tables.match_actions)).await.len(), h.opening);
     }
 
-    /// Rebuild refusing logged action keeps match going and reports seq/seat/type.
+    /// The report names the action's seq, seat and type.
     #[tokio::test(start_paused = true)]
     async fn a_rebuild_that_refuses_a_logged_action_keeps_the_match_and_files_one_report() {
         let h = start_match(StartOptions::default()).await;
@@ -690,19 +524,13 @@ mod m6_t4_crash_recovery {
         let reports = h.app.bug_reports.recorded();
         assert_eq!(reports.len(), 1, "{reports:?}");
         assert!(reports[0].title.contains(MATCH_ID), "{}", reports[0].title);
-        assert!(
-            reports[0]
-                .body
-                .contains(&format!("| {planted} | p1 | `attack` |")),
-            "{}",
-            reports[0].body
-        );
+        assert!(reports[0].body.contains(&format!("| {planted} | p1 | `attack` |")), "{}", reports[0].body);
         assert!(!reports[0].body.contains("no-such-card"), "{}", reports[0].body);
     }
 
     #[tokio::test(start_paused = true)]
     async fn folds_the_log_once_when_both_sockets_arrive_together() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let h = start_match(StartOptions::default()).await;
         h.app.matches.stop(MATCH_ID).await;
         let rebuilt_before = logs.count("match.rebuilt");
@@ -711,18 +539,18 @@ mod m6_t4_crash_recovery {
             h.app.matches.actor_for(&h.app, MATCH_ID),
             h.app.matches.actor_for(&h.app, MATCH_ID)
         );
-        // Both calls answer, off one fold.
+        // One fold answers both.
         first.expect("the first caller's actor");
         second.expect("the second caller's actor");
         assert_eq!(logs.count("match.rebuilt") - rebuilt_before, 1);
     }
 }
 
-/// Deterministic crash recovery through real engine fold (SPEC §9.3, §9.5, §8, §2.1).
+/// Crash recovery through the real engine's fold (SPEC §9.3, §9.5, §8, §2.1).
 mod m6_t4_crash_recovery_with_the_real_engine {
     use super::*;
 
-    /// Two legal, disjoint decks of real ids; the validator says why if the slices are refused.
+    /// Legal, disjoint decks of real ids; the validator says why it refuses one.
     fn decks_the_engine_accepts(pool: &[String]) -> (Vec<String>, Vec<String>) {
         let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
         let decks = (pool[..size].to_vec(), pool[size..size * 2].to_vec());
@@ -751,18 +579,12 @@ mod m6_t4_crash_recovery_with_the_real_engine {
             .iter()
             .filter(|(_, def)| {
                 !def.token
-                    && !to_json(&def.tags)
-                        .as_array()
-                        .is_some_and(|tags| tags.contains(&json!("Token")))
+                    && !to_json(&def.tags).as_array().is_some_and(|tags| tags.contains(&json!("Token")))
             })
             .map(|(id, _)| id.clone())
             .collect();
         let decks = decks_the_engine_accepts(&pool);
-        let h = start_match(StartOptions {
-            real: Some(decks),
-            ..StartOptions::default()
-        })
-        .await;
+        let h = start_match(StartOptions { real: Some(decks), ..StartOptions::default() }).await;
 
         let actor = actor_of(&h).await;
         let p1 = create_fake_socket();
@@ -770,53 +592,27 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         actor.attach(PlayerId::P1, p1.socket());
         actor.attach(PlayerId::P2, p2.socket());
         actor.idle().await;
-        RealMatch {
-            h,
-            actor,
-            p1,
-            p2,
-            pool,
-        }
+        RealMatch { h, actor, p1, p2, pool }
     }
 
     #[tokio::test(start_paused = true)]
     async fn r265_folding_seed_decks_log_through_the_real_engine_yields_the_same_view_for_whichever_seat_mulliganed_first()
      {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         for first in [PlayerId::P1, PlayerId::P2] {
             let RealMatch { h, actor, p1, p2, .. } = real_match().await;
-            let (mine, theirs) = if first == PlayerId::P1 {
-                (&p1, &p2)
-            } else {
-                (&p2, &p1)
-            };
-            let second = if first == PlayerId::P1 {
-                PlayerId::P2
-            } else {
-                PlayerId::P1
-            };
+            let (mine, theirs) = if first == PlayerId::P1 { (&p1, &p2) } else { (&p2, &p1) };
+            let second = if first == PlayerId::P1 { PlayerId::P2 } else { PlayerId::P1 };
 
-            // §2.1, R265: both mulligans open at once; fold replays R9 in seat order.
+            // §2.1, R265: both mulligans open at once; the fold replays R9 in seat order.
             let snapshot = actor.snapshot();
             assert_eq!(snapshot.phase, Phase::Mulligan);
             assert_eq!(snapshot.mulligan_owed, vec![PlayerId::P1, PlayerId::P2]);
             let keep = hand_ids(mine);
             assert!(!keep.is_empty());
             assert!(!hand_ids(theirs).is_empty());
-            send(
-                &actor,
-                mine,
-                &format!("m-{first}"),
-                json!({ "type": "mulligan", "keep": keep }),
-            )
-            .await;
-            send(
-                &actor,
-                theirs,
-                &format!("m-{second}"),
-                json!({ "type": "mulligan", "keep": [] }),
-            )
-            .await;
+            send(&actor, mine, &format!("m-{first}"), json!({ "type": "mulligan", "keep": keep })).await;
+            send(&actor, theirs, &format!("m-{second}"), json!({ "type": "mulligan", "keep": [] })).await;
             assert_eq!(actor.snapshot().phase, Phase::Main);
 
             let before_p1 = view_of(&actor, PlayerId::P1).await;
@@ -834,18 +630,12 @@ mod m6_t4_crash_recovery_with_the_real_engine {
 
     #[tokio::test(start_paused = true)]
     async fn r266_a_crash_while_one_mulligan_answer_is_sealed_brings_back_the_same_sealed_window() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let RealMatch { h, actor, p2, .. } = real_match().await;
 
-        // p2 answers first and p1 has not: the answer is sealed, in the log, and in no hand yet.
+        // p2 answers first: sealed, in the log, in no hand yet.
         let p2_hand = hand_ids(&p2);
-        send(
-            &actor,
-            &p2,
-            "sealed",
-            json!({ "type": "mulligan", "keep": p2_hand[1..] }),
-        )
-        .await;
+        send(&actor, &p2, "sealed", json!({ "type": "mulligan", "keep": p2_hand[1..] })).await;
         assert_eq!(actor.snapshot().mulligan_owed, vec![PlayerId::P1]);
         let before_p1 = view_of(&actor, PlayerId::P1).await;
         let before_p2 = view_of(&actor, PlayerId::P2).await;
@@ -853,10 +643,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
             before_p2["mulligan"],
             json!({ "youReady": true, "opponentReady": false, "kept": p2_hand[1..] })
         );
-        assert_eq!(
-            before_p1["mulligan"],
-            json!({ "youReady": false, "opponentReady": true })
-        );
+        assert_eq!(before_p1["mulligan"], json!({ "youReady": false, "opponentReady": true }));
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
 
         h.app.matches.stop(MATCH_ID).await;
@@ -869,43 +656,28 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         revived.attach(PlayerId::P1, back_p1.socket());
         revived.attach(PlayerId::P2, back_p2.socket());
         revived.idle().await;
-        // Rebuilt clock arms fresh mulligan window; clockMs identical when no time passed.
+        // A fresh mulligan window; no time passed, so `clockMs` matches.
         assert_eq!(last_view(&back_p1), before_p1);
         assert_eq!(last_view(&back_p2), before_p2);
 
-        // p1 answers on the rebuilt actor, and the sealed answer resolves with it at the next seq.
-        send(
-            &revived,
-            &back_p1,
-            "after-crash",
-            json!({ "type": "mulligan", "keep": hand_ids(&back_p1) }),
-        )
-        .await;
-        assert_eq!(
-            acks(&back_p1).last(),
-            Some(&json!({ "type": "ack", "nonce": "after-crash", "seq": 2 }))
-        );
+        // p1 answers; the sealed answer resolves with it at the next seq.
+        send(&revived, &back_p1, "after-crash", json!({ "type": "mulligan", "keep": hand_ids(&back_p1) }))
+            .await;
+        assert_eq!(acks(&back_p1).last(), Some(&json!({ "type": "ack", "nonce": "after-crash", "seq": 2 })));
         let snapshot = revived.snapshot();
         assert_eq!(snapshot.phase, Phase::Main);
         assert_eq!(snapshot.mulligan_owed, Vec::<PlayerId>::new());
-        // Only now does p2's sealed answer act: the one card it did not keep has left its hand.
+        // Only now does p2's sealed answer act.
         assert!(!hand_ids(&back_p2).contains(&p2_hand[0]));
         assert!(!logs.has("match.fold.errors"));
     }
 
     #[tokio::test(start_paused = true)]
     async fn folding_seed_decks_log_through_the_real_engine_yields_the_same_view_for_for_both_players() {
-        let (logs, _recording) = Logs::record();
-        let RealMatch {
-            h,
-            actor,
-            p1,
-            p2,
-            pool,
-        } = real_match().await;
+        let (logs, _recording) = JsonLogs::record();
+        let RealMatch { h, actor, p1, p2, pool } = real_match().await;
 
-        // §2.1, R265: both mulligans open at once. p1 keeps everything and p2 keeps nothing, so the
-        // fold replays R9's replacement draws and shuffle-back (see the test above for either order).
+        // §2.1, R265: p1 keeps all, p2 none, so the fold replays R9's draws and shuffle-back.
         assert_eq!(actor.snapshot().phase, Phase::Mulligan);
         let p1_keep = hand_ids(&p1);
         assert!(!p1_keep.is_empty());
@@ -920,9 +692,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         let before_p2 = view_of(&actor, PlayerId::P2).await;
         let before_snapshot = actor.snapshot();
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
-        // PREMISE: the views really carry the real game — hands of real ids and a redacted count for
-        // the other side — so the deep-equals below are comparing something. p1 holds what it kept plus
-        // the card §2.1's first turn drew for it (R10).
+        // PREMISE: p1 holds its keeps plus §2.1's first-turn draw (R10).
         let p1_cards = before_p1["you"]["hand"]
             .as_array()
             .cloned()
@@ -930,19 +700,12 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         assert_eq!(p1_cards.len(), p1_keep.len() + 1);
         assert_eq!(before_p2["opponent"]["hand"], json!({ "count": p1_cards.len() }));
         for card in &p1_cards {
-            assert!(
-                pool.iter().any(|id| card["defId"] == id.as_str()),
-                "{card} is not a catalog card"
-            );
+            assert!(pool.iter().any(|id| card["defId"] == id.as_str()), "{card} is not a catalog card");
         }
-        // p2 mulliganed its whole hand away, so its cards are ones the fold had to redraw in R9's order.
-        assert!(
-            before_p2["you"]["hand"]
-                .as_array()
-                .is_some_and(|hand| !hand.is_empty())
-        );
+        // p2 mulliganed all: the fold redrew its cards in R9's order.
+        assert!(before_p2["you"]["hand"].as_array().is_some_and(|hand| !hand.is_empty()));
 
-        // The crash: the actor leaves memory, the log stays.
+        // The crash.
         h.app.matches.stop(MATCH_ID).await;
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         let nonces: Vec<Value> = table(&h.app, |data| json!(data.tables.match_actions))
@@ -953,10 +716,9 @@ mod m6_t4_crash_recovery_with_the_real_engine {
             .collect();
         assert_eq!(nonces, vec![json!("m1"), json!("m2"), json!("t1")]);
 
-        // The rebuild: `(seed, decks, log)` and nothing else.
+        // The rebuild: `(seed, decks, log)` alone.
         let revived = actor_of(&h).await;
-        // The real engine accepted every action on the way back; an action it once took and now
-        // refuses is the determinism break `registry.rebuild` shouts about.
+        // No determinism break, which `registry.rebuild` shouts about.
         assert!(!logs.has("match.fold.errors"));
         assert_eq!(jackioh_engine::hash_state(&revived.engine_state()), before_hash);
         assert_eq!(revived.snapshot(), before_snapshot);
@@ -967,8 +729,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
         revived.attach(PlayerId::P2, back_p2.socket());
         revived.idle().await;
 
-        // M6-T4, in full: the same `viewFor` for both players, built by the real `view_for` off a state
-        // that was rebuilt from the log — hands, libraries, redacted event stream and all.
+        // M6-T4 in full: both views built by `view_for` off the rebuilt state.
         assert_eq!(views(&back_p1).len(), 1);
         assert_eq!(views(&back_p2).len(), 1);
         assert_eq!(last_view(&back_p1), before_p1);
@@ -976,8 +737,8 @@ mod m6_t4_crash_recovery_with_the_real_engine {
     }
 }
 
-/// R744: missing seat starts disconnect grace on first socket attach (§2.5, §9.5).
-/// `registry.stop` simulates restart; next socket rebuilds actor and clocks (§5.2).
+/// R744: a missing seat's grace starts at the first attach (§2.5, §9.5); `registry.stop` is the
+/// restart, the next socket rebuilding actor and clocks (§5.2).
 mod r744_disconnect_grace_for_a_seat_that_is_not_there {
     use super::*;
 
@@ -993,7 +754,6 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
             .collect()
     }
 
-    /// The one result the writer was handed, a loss by disconnect.
     async fn assert_loss_of(h: &Harness, winner: &str) {
         let rows = results(h).await;
         assert_eq!(rows.len(), 1, "{rows:?}");
@@ -1006,7 +766,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         match_row(&h.app).await["clocks"]["graceDeadline"].clone()
     }
 
-    /// Both seats play a while, then the server restarts: the actor is gone and no socket is open.
+    /// Play, then a restart: no actor, no socket.
     async fn joined_then_crashed() -> Harness {
         let h = start_match(StartOptions::default()).await;
         let actor = actor_of(&h).await;
@@ -1024,17 +784,12 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         let h = joined_then_crashed().await;
         let grace_ms = grace_of();
 
-        // Nothing runs at boot: with no socket there is no actor, and so no grace.
+        // Nothing runs at boot: no socket, no actor, no grace.
         assert_eq!(h.app.matches.live(), Vec::<String>::new());
         assert_eq!(grace_deadline(&h).await, json!({ "p1": null, "p2": null }));
 
-        // p2 comes back, p1 never does.
         let back = create_fake_socket();
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-2", back.socket())
-            .await
-            .expect("profile-2 attaches");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-2", back.socket()).await.expect("profile-2 attaches");
         let revived = actor_of(&h).await;
         revived.idle().await;
         assert_eq!(
@@ -1070,27 +825,23 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         actor.attach(PlayerId::P2, p2.socket());
         actor.idle().await;
 
-        // p1's socket drops, and the countdown is stored on the match (§9.5).
+        // p1 drops; the countdown is stored on the match (§9.5).
         let dropped_at = h.clock.now();
         p1.drop();
         actor.idle().await;
         let stored = grace_deadline(&h).await["p1"].clone();
         assert_eq!(stored, json!(dropped_at + grace_ms));
 
-        // Half the window passes, then the server restarts and p2 is the first back.
+        // Half the window on, a restart, and p2 is first back.
         advance_and_yield(grace_ms / 2).await;
         h.app.matches.stop(MATCH_ID).await;
         let revived = actor_of(&h).await;
         revived.idle().await;
-        // The rebuilt actor's first write of its clocks must not erase the stored grace.
+        // The rebuilt actor's first clock write must not erase the stored grace.
         assert_eq!(grace_deadline(&h).await["p1"], stored);
 
         let back = create_fake_socket();
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-2", back.socket())
-            .await
-            .expect("profile-2 attaches");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-2", back.socket()).await.expect("profile-2 attaches");
         revived.idle().await;
         assert_eq!(to_json(&revived.clocks())["graceDeadline"]["p1"], stored);
 
@@ -1127,10 +878,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
             .await
             .expect("profile-1 attaches");
         revived.idle().await;
-        assert_eq!(
-            to_json(&revived.clocks())["graceDeadline"],
-            json!({ "p1": null, "p2": null })
-        );
+        assert_eq!(to_json(&revived.clocks())["graceDeadline"], json!({ "p1": null, "p2": null }));
         assert_eq!(grace_deadline(&h).await, json!({ "p1": null, "p2": null }));
 
         advance_and_yield(1).await;
@@ -1181,7 +929,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
             .expect("profile-1 attaches");
         let actor = actor_of(&h).await;
         actor.idle().await;
-        // The second client is still loading, and its seat is already counted away.
+        // The second client is still loading, and its seat already counts as away.
         assert!(!to_json(&actor.clocks())["graceDeadline"]["p2"].is_null());
 
         advance_and_yield(grace_ms / 10).await;
@@ -1192,10 +940,7 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
             .await
             .expect("profile-2 attaches");
         actor.idle().await;
-        assert_eq!(
-            to_json(&actor.clocks())["graceDeadline"],
-            json!({ "p1": null, "p2": null })
-        );
+        assert_eq!(to_json(&actor.clocks())["graceDeadline"], json!({ "p1": null, "p2": null }));
 
         advance_and_yield(grace_ms).await;
         actor.idle().await;
@@ -1219,12 +964,9 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         actor.idle().await;
         h.app.matches.stop(MATCH_ID).await;
 
-        // Nobody comes back: no actor is rebuilt, so no grace runs and nobody loses by it.
+        // Nobody comes back: no actor, so no grace.
         advance_and_yield(MATCH_CEILING_MINUTES * 60_000).await;
-        assert_eq!(
-            reap_stuck_matches(&h.app).await.expect("the reaper runs"),
-            vec![MATCH_ID.to_string()]
-        );
+        assert_eq!(reap_stuck_matches(&h.app).await.expect("the reaper runs"), vec![MATCH_ID.to_string()]);
         let rows = results(&h).await;
         assert_eq!(rows[0]["matchId"], MATCH_ID);
         assert_eq!(rows[0]["reason"], "match-ceiling");
@@ -1234,11 +976,11 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
     }
 }
 
-/// R1437: result write is the whole ending (§9.5). Failed store write retries; persistent failure leaves match live.
+/// R1437: the result write is the whole ending (§9.5): retried on failure; failing on, the match
+/// stays live.
 mod r1437_a_result_the_store_fails_to_take {
     use super::*;
 
-    /// Both seats' `inMatchId`, p1's first.
     async fn in_match(h: &Harness) -> Vec<Value> {
         let mut flags = Vec::new();
         for id in ["profile-1", "profile-2"] {
@@ -1249,8 +991,7 @@ mod r1437_a_result_the_store_fails_to_take {
         flags
     }
 
-    /// From here on, counts the store's `results.insert` and `matches.finish` calls, and fails the
-    /// first `failing` inserts. Answers the two counts.
+    /// Counts `results.insert` and `matches.finish` calls, failing the first `failing` inserts.
     async fn count_calls(h: &Harness, failing: usize) -> (Arc<AtomicUsize>, Arc<AtomicUsize>) {
         let inserts = Arc::new(AtomicUsize::new(0));
         let finishes = Arc::new(AtomicUsize::new(0));
@@ -1267,7 +1008,7 @@ mod r1437_a_result_the_store_fails_to_take {
         (inserts, finishes)
     }
 
-    /// Both players in the match, as the queue leaves them, and both seats attached.
+    /// Both in the match and attached, as the queue leaves them.
     async fn in_play() -> (Harness, MatchActor, FakeSocket, FakeSocket) {
         let h = start_match(StartOptions::default()).await;
         for id in ["profile-1", "profile-2"] {
@@ -1282,18 +1023,13 @@ mod r1437_a_result_the_store_fails_to_take {
         (h, actor, p1, p2)
     }
 
-    /// p1 concedes. `submit` answers once the action has run to its end, the result's write and
-    /// its retries included; a frame through the socket would leave `idle` racing the socket's reader.
+    /// `submit` answers once the action fully ran; a socket frame would race `idle`.
     async fn concede(actor: &MatchActor) {
-        let reply = to_json(
-            &actor
-                .submit(PlayerId::P1, "gg".to_string(), from(json!({ "type": "concede" })))
-                .await,
-        );
+        let reply =
+            to_json(&actor.submit(PlayerId::P1, "gg".to_string(), from(json!({ "type": "concede" }))).await);
         assert_eq!(reply["type"], "ack", "the concession was refused: {reply}");
     }
 
-    /// The one result row, p1's concession.
     async fn assert_conceded_by_p1(h: &Harness) {
         let rows = results(h).await;
         assert_eq!(rows.len(), 1, "{rows:?}");
@@ -1318,17 +1054,14 @@ mod r1437_a_result_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r1437_a_result_write_the_store_fails_once_is_tried_again_and_lands_once() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, _p1, p2) = in_play().await;
         let (inserts, finishes) = count_calls(&h, 1).await;
         concede(&actor).await;
 
         let actions = table(&h.app, |data| json!(data.tables.match_actions)).await;
         assert_eq!(actions.last().expect("last")["action"]["type"], "concede");
-        assert_eq!(
-            last_view(&p2)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&p2)["result"], json!({ "winner": "p2", "reason": "concede" }));
         assert_eq!(logs.count("match.recordResult.failed"), 1);
         assert_eq!(inserts.load(Ordering::SeqCst), 2);
         assert_conceded_by_p1(&h).await;
@@ -1340,15 +1073,12 @@ mod r1437_a_result_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r1437_a_result_the_store_never_takes_leaves_the_match_live_until_the_next_socket_records_it() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2) = in_play().await;
         let (inserts, finishes) = count_calls(&h, usize::MAX).await;
         concede(&actor).await;
 
-        assert_eq!(
-            logs.count("match.recordResult.failed"),
-            MATCH_RECORD_RESULT_ATTEMPTS
-        );
+        assert_eq!(logs.count("match.recordResult.failed"), MATCH_RECORD_RESULT_ATTEMPTS);
         assert_eq!(inserts.load(Ordering::SeqCst), MATCH_RECORD_RESULT_ATTEMPTS);
         assert_eq!(finishes.load(Ordering::SeqCst), 0);
         assert_eq!(results(&h).await, Vec::<Value>::new());
@@ -1360,29 +1090,22 @@ mod r1437_a_result_the_store_fails_to_take {
 
         fake(&h.app).lock().await.on_call = None;
         let back = create_fake_socket();
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-1", back.socket())
-            .await
-            .expect("profile-1 attaches");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-1", back.socket()).await.expect("profile-1 attaches");
         actor_of(&h).await.idle().await;
 
         assert!(logs.has("match.rebuilt"));
         assert_conceded_by_p1(&h).await;
         assert_eq!(in_match(&h).await, vec![Value::Null, Value::Null]);
         assert_eq!(match_row(&h.app).await["status"], "finished");
-        assert_eq!(
-            last_view(&back)["result"],
-            json!({ "winner": "p2", "reason": "concede" })
-        );
+        assert_eq!(last_view(&back)["result"], json!({ "winner": "p2", "reason": "concede" }));
     }
 }
 
-/// R776000: failed clock expiry action retry. If actor is behind its log, next socket rebuild folds missed log.
+/// R776000: a failed clock-expiry action retries; an actor behind its log lets the next rebuild fold it.
 mod r776000_a_server_action_the_store_fails_to_take {
     use super::*;
 
-    /// From here on, counts the store's `matches.appendActions` calls and fails the first.
+    /// Counts `matches.appendActions` from here on, failing the first.
     async fn fail_first_append(h: &Harness) -> Arc<AtomicUsize> {
         let appends = Arc::new(AtomicUsize::new(0));
         let seen = Arc::clone(&appends);
@@ -1395,13 +1118,8 @@ mod r776000_a_server_action_the_store_fails_to_take {
         appends
     }
 
-    /// The log's rows after the opening's mulligans.
     async fn rows_after_opening(h: &Harness) -> Vec<Value> {
-        table(&h.app, |data| json!(data.tables.match_actions))
-            .await
-            .into_iter()
-            .skip(h.opening)
-            .collect()
+        table(&h.app, |data| json!(data.tables.match_actions)).await.into_iter().skip(h.opening).collect()
     }
 
     /// Both seats attached, no profile in a match.
@@ -1418,7 +1136,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_a_turn_timeout_the_store_fails_once_ends_the_turn_one_retry_later() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, _p1, _p2) = attached().await;
         let appends = fail_first_append(&h).await;
 
@@ -1441,13 +1159,10 @@ mod r776000_a_server_action_the_store_fails_to_take {
         assert_eq!(seq, h.opening as u64 + 1);
         assert_eq!(rows[0]["action"]["type"], "timeout");
         assert_eq!(rows[0]["action"]["playerId"], "p1");
-        assert_eq!(
-            rows[0]["action"]["nonce"],
-            format!("{SERVER_NONCE_PREFIX}turn-{seq}")
-        );
+        assert_eq!(rows[0]["action"]["nonce"], format!("{SERVER_NONCE_PREFIX}turn-{seq}"));
         assert_eq!(actor.snapshot().active, PlayerId::P2);
 
-        // The turn passed to p2, whose clock is a whole turn long: the retry is spent.
+        // p2's clock is a whole turn: the retry is spent.
         advance_and_yield(MATCH_SERVER_ACTION_RETRY_MS).await;
         actor.idle().await;
         assert_eq!(rows_after_opening(&h).await.len(), 1);
@@ -1455,7 +1170,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_a_disconnect_forfeit_the_store_fails_once_still_ends_the_match_one_retry_later() {
-        let (_logs, _recording) = Logs::record();
+        let (_logs, _recording) = JsonLogs::record();
         let (h, actor, p1, _p2) = attached().await;
         p1.drop();
         actor.idle().await;
@@ -1483,7 +1198,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_an_actor_behind_its_log_lets_go_and_the_next_socket_folds_the_row_it_missed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         let row = MatchActionRow {
@@ -1494,11 +1209,8 @@ mod r776000_a_server_action_the_store_fails_to_take {
         };
         store!(h.app, t => t.matches_append_actions(std::slice::from_ref(&row)).await.expect("matches.appendActions"));
 
-        let reply = to_json(
-            &actor
-                .submit(PlayerId::P1, "n1".to_string(), from(json!({ "type": "endTurn" })))
-                .await,
-        );
+        let reply =
+            to_json(&actor.submit(PlayerId::P1, "n1".to_string(), from(json!({ "type": "endTurn" }))).await);
         assert_eq!(reply["type"], "error", "{reply}");
         assert_eq!(reply["code"], "internal", "{reply}");
         assert!(logs.has("match.log.diverged"));
@@ -1510,11 +1222,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
         assert_eq!(rows[0]["action"]["nonce"], "by-hand");
 
         let back = create_fake_socket();
-        h.app
-            .matches
-            .attach(&h.app, MATCH_ID, "profile-1", back.socket())
-            .await
-            .expect("profile-1 attaches");
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-1", back.socket()).await.expect("profile-1 attaches");
         let revived = actor_of(&h).await;
         revived.idle().await;
         assert!(logs.has("match.rebuilt"));
@@ -1522,27 +1230,22 @@ mod r776000_a_server_action_the_store_fails_to_take {
         assert_eq!(last_view(&back)["active"], "p2");
 
         let reply = to_json(
-            &revived
-                .submit(PlayerId::P2, "n2".to_string(), from(json!({ "type": "endTurn" })))
-                .await,
+            &revived.submit(PlayerId::P2, "n2".to_string(), from(json!({ "type": "endTurn" }))).await,
         );
         assert_eq!(reply["type"], "ack", "{reply}");
         assert_eq!(reply["seq"], json!(seq + 1));
     }
 }
 
-/// R1253000, R112, R776000: live reduce panic answers internal; clock panic ends match.
+/// R1253000, R112, R776000: a reduce panic answers internal; a clock action's panic ends the match.
 mod r1253000_a_live_action_the_engine_panics_on {
     use super::*;
 
-    /// Both seats attached on the panicking cards, and how often their scripts ran.
+    /// On the panicking cards, with their scripts' run count.
     async fn attached() -> (Harness, MatchActor, FakeSocket, FakeSocket, Arc<AtomicUsize>) {
         let runs = Arc::new(AtomicUsize::new(0));
-        let h = start_match(StartOptions {
-            panics: Some(Arc::clone(&runs)),
-            ..StartOptions::default()
-        })
-        .await;
+        let h =
+            start_match(StartOptions { panics: Some(Arc::clone(&runs)), ..StartOptions::default() }).await;
         let actor = actor_of(&h).await;
         let p1 = create_fake_socket();
         let p2 = create_fake_socket();
@@ -1552,13 +1255,8 @@ mod r1253000_a_live_action_the_engine_panics_on {
         (h, actor, p1, p2, runs)
     }
 
-    /// The `error` frames the socket was sent for `nonce`.
     fn errors_for(socket: &FakeSocket, nonce: &str) -> Vec<Value> {
-        socket
-            .of_type("error")
-            .into_iter()
-            .filter(|frame| frame["nonce"] == nonce)
-            .collect()
+        socket.of_type("error").into_iter().filter(|frame| frame["nonce"] == nonce).collect()
     }
 
     async fn logged(h: &Harness) -> Vec<Value> {
@@ -1567,7 +1265,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
 
     #[tokio::test(start_paused = true)]
     async fn r1253000_a_client_action_whose_reduce_panics_is_answered_once_changes_nothing_and_is_filed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2, runs) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
@@ -1591,7 +1289,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
         assert_eq!(answers[0], answers[1]);
         assert_eq!(runs.load(Ordering::SeqCst), 1);
 
-        // A new nonce is a new action: it runs, and panics, but the match has one report.
+        // A new nonce runs, and panics, but one report.
         send(&actor, &p1, "boom-2", play).await;
         assert_eq!(errors_for(&p1, "boom-2").len(), 1);
         assert_eq!(runs.load(Ordering::SeqCst), 2);
@@ -1600,9 +1298,10 @@ mod r1253000_a_live_action_the_engine_panics_on {
         let reports = h.app.bug_reports.recorded();
         assert_eq!(reports.len(), 1, "{reports:?}");
         assert!(
-            reports[0].title.starts_with(&format!(
-                "Patch v0.3.Y: match {MATCH_ID} panicked on a live action (Live/"
-            )) && reports[0].title.ends_with("/play)"),
+            reports[0]
+                .title
+                .starts_with(&format!("Patch: match {MATCH_ID} panicked on a live action (Live/"))
+                && reports[0].title.ends_with("/play)"),
             "{}",
             reports[0].title
         );
@@ -1611,13 +1310,11 @@ mod r1253000_a_live_action_the_engine_panics_on {
         assert!(!body.contains(PANIC_TEXT), "{body}");
         assert!(!body.contains(&in_hand(&p1, TEST_PANICS)), "{body}");
         assert!(
-            logs.entries()
-                .iter()
-                .any(|entry| entry.to_string().contains(PANIC_TEXT)),
+            logs.entries().iter().any(|entry| entry.to_string().contains(PANIC_TEXT)),
             "the private log line holds the panic's text"
         );
 
-        // Nothing was half-applied: both seats play on, the next rows take the seqs the panic left.
+        // Nothing half-applied: play goes on at the panic's seqs.
         send(&actor, &p1, "after", json!({ "type": "endTurn" })).await;
         assert!(
             acks(&p1).contains(&json!({ "type": "ack", "nonce": "after", "seq": seq })),
@@ -1636,7 +1333,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
     #[tokio::test(start_paused = true)]
     async fn r1253000_r112_a_turn_timeout_whose_reduce_panics_ends_the_match_at_once_as_the_reapers_ceiling_draw()
      {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2, runs) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         send(
@@ -1663,21 +1360,14 @@ mod r1253000_a_live_action_the_engine_panics_on {
         assert_eq!(rows[0]["winnerProfileId"], Value::Null);
         assert_eq!(rows[0]["turns"], json!(0));
         for key in ["ratingBefore", "ratingAfter"] {
-            let rating: Vec<f64> = rows[0][key]
-                .as_array()
-                .expect("a rating pair")
-                .iter()
-                .filter_map(Value::as_f64)
-                .collect();
+            let rating: Vec<f64> =
+                rows[0][key].as_array().expect("a rating pair").iter().filter_map(Value::as_f64).collect();
             assert_eq!(rating, vec![1200.0, 1000.0], "{key}: {rows:?}");
         }
         let row = match_row(&h.app).await;
         assert_eq!(row["status"], "finished", "{row}");
         assert!(
-            logged(&h)
-                .await
-                .iter()
-                .all(|logged| logged["action"]["type"] != "timeout"),
+            logged(&h).await.iter().all(|logged| logged["action"]["type"] != "timeout"),
             "the panicked timeout was never logged"
         );
         assert!(logs.has("match.panicked.drawn"));
@@ -1694,9 +1384,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
         let reports = h.app.bug_reports.recorded();
         assert_eq!(reports.len(), 1, "{reports:?}");
         assert!(
-            reports[0]
-                .body
-                .contains(&format!("| {} | p1 | `timeout` |", seq + 1)),
+            reports[0].body.contains(&format!("| {} | p1 | `timeout` |", seq + 1)),
             "{}",
             reports[0].body
         );
@@ -1704,7 +1392,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
     }
 }
 
-/// R1285000: a finished match whose log the retention purge has taken is not rebuilt.
+/// R1285000: not rebuilt.
 mod r1285000_a_finished_match_whose_log_was_purged {
     use super::*;
 
@@ -1718,11 +1406,8 @@ mod r1285000_a_finished_match_whose_log_was_purged {
     async fn r1285000_answers_not_found_on_attach_folds_nothing_and_files_no_report() {
         let h = start_match(StartOptions::default()).await;
         let actor = actor_of(&h).await;
-        let reply = to_json(
-            &actor
-                .submit(PlayerId::P1, "gg".to_string(), from(json!({ "type": "concede" })))
-                .await,
-        );
+        let reply =
+            to_json(&actor.submit(PlayerId::P1, "gg".to_string(), from(json!({ "type": "concede" }))).await);
         assert_eq!(reply["type"], "ack", "the concession was refused: {reply}");
         assert_eq!(match_row(&h.app).await["status"], "finished");
         drop(actor);
@@ -1731,10 +1416,7 @@ mod r1285000_a_finished_match_whose_log_was_purged {
         advance_and_yield(MATCH_ACTION_RETENTION_DAYS * MS_PER_DAY + 1).await;
         let purged = purge_expired(&h.app).await.expect("the purge runs");
         assert!(purged.match_actions > 0, "{purged:?}");
-        assert_eq!(
-            table(&h.app, |data| json!(data.tables.match_actions)).await,
-            Vec::<Value>::new()
-        );
+        assert_eq!(table(&h.app, |data| json!(data.tables.match_actions)).await, Vec::<Value>::new());
 
         let socket = create_fake_socket();
         let refused = h

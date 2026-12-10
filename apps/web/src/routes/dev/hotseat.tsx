@@ -11,7 +11,6 @@ import type { Action, ActionBody, CardDefs, PlayerId, PlayerView, SetName } from
 import type { Handicap } from "@jackioh/engine/config";
 
 import Game from "../../game/Game.tsx";
-import { getAudioEngine } from "../../audio/index.ts";
 import type { EmoteHands } from "../../emotes/hand.ts";
 import { useEmotes } from "../../emotes/useEmotes.ts";
 import { useSetting } from "../../settings/index.ts";
@@ -300,18 +299,20 @@ function GamePanel({ message, params }: { message: string; params: HotseatParams
  * counter — not the view object, which is rebuilt on each `viewFor` call — is the snapshot.
  */
 function useSessionVersion(session: HotseatSession): void {
-  const store = useMemo(() => {
-    let version = 0;
-    return {
-      subscribe: (onChange: () => void) =>
-        session.subscribe(() => {
-          version += 1;
-          onChange();
-        }),
-      snapshot: () => version,
-    };
-  }, [session]);
+  const store = useMemo(() => sessionVersionStore(session), [session]);
   useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+}
+
+function sessionVersionStore(session: HotseatSession): { subscribe: (onChange: () => void) => () => void; snapshot: () => number } {
+  let version = 0;
+  return {
+    subscribe: (onChange) =>
+      session.subscribe(() => {
+        version += 1;
+        onChange();
+      }),
+    snapshot: () => version,
+  };
 }
 
 function Hotseat({
@@ -399,7 +400,8 @@ function Hotseat({
   const globalMuteEmotes = useSetting("muteOpponentEmotes");
   const emotes = useEmotes({
     hands,
-    engine: getAudioEngine(),
+    // R5633000: sound comes from the board's audio scope (Game); null shows silently.
+    engine: null,
     globalMute: globalMuteEmotes,
     you: view.viewer,
     // MD-D29, R1127: an `Emote` action through the engine, only while the view hears emotes.

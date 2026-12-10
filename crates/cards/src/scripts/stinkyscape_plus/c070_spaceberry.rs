@@ -1,11 +1,7 @@
-//! SPEC §8.12 S+ #70 Spaceberry, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Fruit, Epic.
-//!   Base:    "Cast on draw: Shuffle {draw} Cast on draw into your deck."
-//!   Radiant: "Cast on draw: Shuffle {draw} Radiant Cast on draw into your deck."
-//!
-//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). R3566007: `shuffle_random_from_catalog` draws
-//! {draw} cards from the `castOnDraw` pool: the non-token cards of the shipped sets whose script casts on
-//! draw (R380, R382, R1420), never this card (R387), so it cannot chain forever. The Radiant face shuffles
-//! Radiant ones.
+//! SPEC §8.12 S+ #70 Spaceberry (R1420, R3535000).
+//! Cast on draw (§6.2, `StaticFlags.cast_on_draw`). R3566007: `shuffle_random_from_catalog` draws {draw}
+//! cards from the `castOnDraw` pool (non-token shipped cards that cast on draw, R380, R382, R1420), never
+//! this card (R387), so it cannot chain forever.
 
 use jackioh_engine::prelude::*;
 
@@ -35,15 +31,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #70 Spaceberry — SPEC §8.12 row 70 (R3566007).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     /// "Shuffle {draw} …": the declared `draw`.
     const DRAWN: usize = 3;
 
@@ -57,8 +50,7 @@ mod tests {
         s
     }
 
-    /// The cards the Spaceberry shuffled in, by their `shuffledIn` events: they may be drawn again at
-    /// once (R58, R70: a card cast on draw is replaced by the next draw), so the library no longer holds them.
+    /// The `shuffledIn` cards: they may be drawn again at once (R58, R70), so the library no longer holds them.
     fn shuffled(s: &Scenario) -> Vec<CardInstance> {
         s.events()
             .iter()
@@ -105,5 +97,27 @@ mod tests {
         let made = shuffled(&s);
         assert!(made.len() >= DRAWN, "{made:?}");
         assert!(made.iter().all(|card| card.radiant), "{made:?}");
+    }
+
+    #[test]
+    fn r3566007_it_shuffles_them_into_its_own_library() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let s = drawn(&format!("r3566007-own-{radiant}"), radiant);
+            // The first `DRAWN` are the Spaceberry's; a card it shuffled may cast on draw in its turn.
+            let first: Vec<(PlayerId, String)> = collect_events!(
+                s.events(),
+                GameEvent::ShuffledIn { player, instance_id, .. } => (*player, instance_id.clone())
+            )
+            .into_iter()
+            .take(DRAWN)
+            .collect();
+            assert_eq!(first.len(), DRAWN, "radiant {radiant}: {first:?}");
+            for (player, id) in &first {
+                assert_eq!(*player, P1, "radiant {radiant}: {id} went into p1's library");
+                let card = find_instance(s.state(), id).expect("the shuffled card");
+                assert_eq!((card.owner, card.controller), (P1, P1), "radiant {radiant}: {id} is p1's");
+            }
+        }
     }
 }

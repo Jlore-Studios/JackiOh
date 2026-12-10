@@ -1,20 +1,12 @@
-//! IA #227 Bastion.exe (SPEC §8.13 row 227), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Taunt, Armor 5. Aura: Your hero is immune to damage."
-//!   Radiant: "Taunt, Armor 10. Aura: Your hero is immune to damage."
-//!
-//! Taunt and Armor are catalog data. The aura is a hero guard with a cap of 0: every damage
-//! instance on its controller's hero is capped to nothing while it stands (R4594007). Fatigue goes
+//! IA #227 Bastion.exe (SPEC §8.13 row 227, R4577000, R4594007).
+//! The aura is a hero guard with a cap of 0 on its controller's hero (R4594007). Fatigue goes
 //! through `deal_damage`, so the cap stops it; lose-health and Set health are not damage and land.
-//! The guard follows control: a stolen Bastion guards its new controller's hero.
-//!
-//! Engine: `heroGuard` (R4594007). Built by C10 (#4594).
+//! A stolen Bastion guards its new controller's hero.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-227";
 
-/// The guard's cap: no damage instance on its controller's hero gets through.
 const IMMUNE_CAP: i32 = 0;
 
 fn bastion() -> Script {
@@ -33,21 +25,15 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// IA #227 Bastion.exe — SPEC §8.13 row 227 (R4594007).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: set a hero's health to 13.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const TECH: &str = "classic-040"; // MC Tech: steal a permanent with 5+ enemy permanents.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy the Bastion.
     const SET: &str = "stand-in (1) Trap"; // A textless Trap, for the thief's threshold.
 
     fn guarded(radiant: bool, seed: &str, p2: Value) -> Scenario {
@@ -70,7 +56,6 @@ mod tests {
                 json!({ "field": [VANILLA], "hand": [LUNAR, STOCKPILE], "library": crate::filler(4) }),
             );
             s.play(LUNAR, json!({ "targets": pick::hero("p1") }));
-            // The Bastion's Taunt must be answered first: the attack meets it, not the hero.
             s.attack(VANILLA, ID);
             s.expect_health(P1, 20);
         }

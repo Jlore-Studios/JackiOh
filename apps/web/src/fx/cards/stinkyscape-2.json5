@@ -25,7 +25,7 @@
   "stinkyscape-099": { cast: { motif: "bolt", palette: "Dark/curse" } }, // No-No Words
   "stinkyscape-100": "none: vanilla", // AP Rounds
   "stinkyscape-101": "none: vanilla", // Overdrive Module
-  "stinkyscape-102": { cast: { motif: "send", palette: "Nerd/ink" } }, // Book of Nono-Words
+  "stinkyscape-102": { cast: { motif: "send", palette: "Nerd/ink" } }, // Book of No-No Words
   "stinkyscape-103": { cry: { motif: "send" } }, // Vxyl
   "stinkyscape-104": "none: its reflection is standing, with no moment of its own; the damage rows draw the hits", // Reflective Plating
   "stinkyscape-105": "none: its Aura is standing, with no moment to draw; each exile it causes is its own row", // Disintegrex

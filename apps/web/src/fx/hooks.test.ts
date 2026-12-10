@@ -15,6 +15,7 @@ import type { FxCardEntry, FxHookSpec } from "./cards/tables.ts";
 import { createFxMemory } from "./memory.ts";
 import { galleryEntry, motifFixture } from "./motifs/gallery.ts";
 import type { FxCardHook } from "./motifs/names.ts";
+import { played, resolved } from "../test/fxPlan.ts";
 
 type HookKind = Extract<GameEvent, { type: "hookResolving" }>["hook"];
 
@@ -25,8 +26,6 @@ const TRAP = "core-041";
 const SPELL = "core-035";
 
 const marker = (hook: HookKind, sourceId: string, defId: string = UNIT, controller: PlayerId = "p1"): GameEvent => ({ type: "hookResolving", sourceId, defId, controller, hook });
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 
 const BOLT: FxHookSpec = { motif: "bolt" };
 
@@ -88,6 +87,17 @@ describe("R2797000 a card's hooks play their entry from their marker", () => {
     for (const closer of closers) expect(boltUnder([marker("death", "src"), closer], "src", table), closer.type).toBeNull();
     // A second marker opens its own card's hook in the first one's place.
     expect(boltUnder([marker("death", "src"), marker("activate", "src2", "classic-080")], "src2", new Map([...table, ...tableOf("classic-080", { activate: BOLT })]))).not.toBeNull();
+  });
+
+  it("R5189001 the markers R5189000 added open no entry and close none: the hook around them keeps its events", () => {
+    const added: readonly HookKind[] = ["onPlayHook", "whenAttacks", "afterAttack", "afterAttacked", "allyAttacked", "allyAttack", "startOfGame", "entersHand", "delayed"];
+    for (const kind of added) {
+      for (const [, hook] of OPENS) expect(boltUnder([marker(kind, "src")], "src", tableOf(UNIT, { [hook]: BOLT })), `${kind} ${hook}`).toBeNull();
+      // A start-of-turn hook that draws a card with "When this enters your hand" still plays its own motif after it.
+      expect(boltUnder([marker("startOfTurn", "src"), marker(kind, "drawn", SPELL)], "src", tableOf(UNIT, { trigger: BOLT })), kind).not.toBeNull();
+    }
+    // R2783000's markers still close it.
+    expect(boltUnder([marker("startOfTurn", "src"), marker("whenever", "drawn", SPELL)], "src", tableOf(UNIT, { trigger: BOLT }))).toBeNull();
   });
 
   it("R2797000 a Cry's own marker opens nothing: a Unit's cry plays by its play", () => {

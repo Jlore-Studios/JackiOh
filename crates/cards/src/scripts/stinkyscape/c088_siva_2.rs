@@ -1,11 +1,6 @@
-//! S #88 Siva 2 (SPEC §8.10 row 88): (3) Unit, Human, Acclaimed, Legendary, 5/4 → 10/8 (4/4 → 8/8 through v0.6.7k, issue #4285), of the
-//! Stinkyscape set.
-//!   Base:    "Aura: Your Humans have Poisonous."
-//!   Radiant: "Aura: Your Humans have Poisonous. / Cry: Fill your hand with Speciesists."
-//! Engine: Aura (§10.4): every Human Unit its controller has on the field (granted tags read, R923; one
-//! standing in the backrow too, R1081000), this one included, has Poisonous. Radiant: Cry (R1): Core #2
-//! Speciesists added while the hand has room (§2.4, M+ #24's fill, R1185004), none burned: the room is read as
-//! the Cry resolves.
+//! S #88 Siva 2 (SPEC §8.10 row 88, §10.4, §2.4, R1, R923, R1081000, R1185004).
+//! Aura reads granted tags and Humans in the backrow too; the Radiant Cry fills the hand with Speciesists
+//! while it has room (M+ #24's fill), none burned, the room read as the Cry resolves.
 
 use jackioh_engine::prelude::*;
 
@@ -46,19 +41,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #88 Siva 2 — SPEC §8.10 row 88, BUILD M12 row S 88.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{SPECIESIST, ID};
-    use crate::{filler, scenario};
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -85,6 +74,15 @@ mod tests {
         assert!(!poisonous(&s, &s.unit_at(P1, 2)), "a non-Human");
         assert!(!poisonous(&s, &s.unit_at(P2, 1)), "an enemy Human");
         s.expect_stats(ID, json!({ "attack": 5, "health": 4 }));
+    }
+
+    #[test]
+    fn r923_a_unit_granted_the_human_tag_has_poisonous() {
+        let mut s = board(false);
+        let menace = s.unit_at(P1, 2);
+        s.card_mut(&menace).granted_tags = Some(vec![Tag::Human]);
+        s.play(ID, json!({ "zone": 3 }));
+        assert!(poisonous(&s, &s.unit_at(P1, 2)), "a granted Human");
     }
 
     #[test]

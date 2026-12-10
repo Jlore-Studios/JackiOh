@@ -3,19 +3,18 @@ import type { DuosSideLife } from "./DuosSideLife";
 import type { Team } from "./Team";
 
 /**
- * One team as a seat sees it (B22, B23): its pool and both seats' own HP for either team, and for
- * its own team alone who has ended this round and how many passes each seat has left.
+ * One team as a seat sees it (B22, B23): `ended` and `passes_left` are its own team's alone.
  */
 export type DuosTeamView = { team: Team, pool: number, poolCap: number, 
 /**
- * [seat 1, seat 2] of that team, duel order.
+ * [seat 1, seat 2], duel order.
  */
 sides: Array<DuosSideLife>, 
 /**
- * [seat 1, seat 2]: has ended its turn this round (own team only; the enemy's are all false).
+ * Each seat ended its turn this round (own team only; else false).
  */
 ended: Array<boolean>, 
 /**
- * [seat 1, seat 2]: passes left this round (own team only; the enemy's are zeros).
+ * Passes left this round (own team only; else zeros).
  */
 passesLeft: Array<number>, passCost: number, };

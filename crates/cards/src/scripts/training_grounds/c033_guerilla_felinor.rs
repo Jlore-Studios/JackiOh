@@ -1,12 +1,8 @@
-//! SPEC §8.11 Training Grounds 33 Guerilla Felinor: (3) Unit, Felinor, Epic, 4/6 → 8/12, a card of the
-//! held Training Grounds set (R1420, R2194000).
-//!
-//! Base:    "Cry: Deal 7 damage randomly split among enemy Units."
-//! Radiant: "Pierce / Cry: Deal 14 damage randomly split among enemy Units."
-//! Engine: `damage_split`: {damage} hits of 1, each drawn from the match rng among the enemy Units still
-//! standing as it lands (R60), no state check between hits (R59), no hero; with none standing the rest
-//! are lost. Each hit's source is this Unit, so on the Radiant face each pierces Armor (R346), as S #19
-//! Imprisoned Cosmality's do. The designer's "repeat 7 times" is 7 hits in all.
+//! SPEC §8.11 TG #33 Guerilla Felinor (R1420, R2194000, R59, R60, R129, R346).
+//! `damage_split`: {damage} hits of 1, each drawn from the match rng among the enemy Units still standing as
+//! it lands (R60), no state check between hits (R59), no hero; with none standing the rest are lost. Each
+//! hit's source is this Unit, so the Radiant face pierces Armor (R346), as S #19's do. "Repeat 7 times" is
+//! 7 hits in all.
 
 use jackioh_engine::prelude::*;
 
@@ -19,27 +15,20 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: Pierce and the 14 are the Radiant face's catalog data.
+    // Same script on both faces.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// TG #33 Guerilla Felinor — SPEC §8.11 row 33, BUILD M13 row TG 33 (R129).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GUERILLA: &str = super::ID;
     const BIG: &str = "stand-in (3) 14/7 R42/14";
     const FRAIL: &str = "stand-in (1) 5/2 R15/6";
     const SUN: &str = "traininggrounds-006"; // Chosen by the Sun: Divine Shield
     const MOON: &str = "traininggrounds-007"; // Chosen by the Moon: Taunt, Armor 3
-    const FILLER: &str = "core-005";
 
     fn guerilla(radiant: bool, theirs: Value) -> Scenario {
         let mut s = scenario(json!({

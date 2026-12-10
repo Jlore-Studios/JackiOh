@@ -11,16 +11,15 @@ use crate::mulligan::mulligan_keep;
 use crate::observe::{ai_to_act, redact, unanswered_draw_offer};
 use crate::simulate::one_ply_step;
 
-/// §10.7's random policy for `seat` (subsystems::choose_action with AI_SKIPPED_ACTIONS, its default
-/// skip set, which TS passed explicitly).
+/// §10.7's random policy for `seat` (`subsystems::choose_action` with AI_SKIPPED_ACTIONS, its default
+/// skip set).
 pub fn random_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
     subsystems::choose_action(state, seat, rng)
 }
 
-/// One-ply greedy on one determinization of redact(state, seat): mulligan → mulligan_keep; draw offer
-/// → decline; else the candidate (not endTurn) with the highest `evaluate` (with its own frozen
-/// GREEDY_EVAL weights) after `simulate_first_answers`, or endTurn when none beats standing still
-/// (prompts: the best answer). `None` if !ai_to_act.
+/// One-ply greedy on one determinization of redact(state, seat): mulligan → mulligan_keep; draw offer →
+/// decline; else the candidate (not endTurn) with the highest `evaluate` (frozen GREEDY_EVAL weights) after
+/// `simulate_first_answers`, or endTurn when none beats standing still. `None` if !ai_to_act.
 pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
     if !ai_to_act(state, seat) {
         return None;
@@ -37,7 +36,7 @@ pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option
     }
 
     // The only draws greedy takes from its rng: one determinization per decision. R762's shown-cost match
-    // stays off: the gates were fixed on this sampler, as on GREEDY_EVAL, so the yardstick does not move.
+    // stays off: the gates were fixed on this sampler.
     let det = determinize(
         &public,
         seat,
@@ -58,9 +57,8 @@ pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option
         .pending
         .as_ref()
         .is_some_and(|pending| pending.player_id == seat);
-    // Every candidate gets its one simulation, auto-answers of the other seat's prompts included: the
-    // first legal answer each (`simulate_first_answers`), as the gates were fixed on, on a counter of its
-    // own that pays its surcharge (`one_ply_step`, R4799000).
+    // Each candidate gets one simulation, the other seat's prompts answered first-legal
+    // (`simulate_first_answers`), on its own counter that pays its surcharge (R4799000).
     let mut best: Option<ActionBody> = None;
     let mut best_score = f64::NEG_INFINITY;
     for action in &candidates {

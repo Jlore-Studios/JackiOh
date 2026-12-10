@@ -1,12 +1,7 @@
-//! SPEC §8.12 S+ #163 Accelerationist (Unit 6/6 → 12/12, cost 3, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Has +{buff}/+{buff} for every card that Evolved this game." (+3; +2 until issue #4353)
-//!   Radiant: "Has +{buff2}/+{buff2} for every card that Evolved this game." (+6; +4 until issue
-//!            #4353)
-//!
-//! Renumbered from the designer's second #92 (SP5). R3536004: each player counts the cards of theirs that
-//! evolved this game (`evolutions_of`), so it counts both players' evolutions, its own included: the sum of
-//! the two counts times the declared number, as a self aura (§10.4 layer 5) that gives nothing at 0.
-//! Each evolving counts once, however often its text ran (R3536000, R3536003).
+//! SPEC §8.12 S+ #163 Accelerationist (R1420, R3535000, R3536004, R3542000).
+//! Each player counts their cards that evolved this game (`evolutions_of`), so both players' evolutions count,
+//! its own included: the sum times the declared number, as a self aura (§10.4 layer 5) giving nothing at 0.
+//! Each evolving counts once however often its text ran (R3536000, R3536003).
 
 use jackioh_engine::prelude::*;
 
@@ -41,21 +36,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #163 Accelerationist — SPEC §8.12 row 163 (R3536004; R3542000).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::{built_starship, launch_starship, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const EVOLUTIONARY: &str = "stinkyscapeplus-003"; // High Evolutionary: Cry: evolve a friendly permanent.
     const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer: EX-plorer: evolves on your launch.
     const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: evolves on either launch.
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, keywords only
 
     fn accelerationist(radiant: bool) -> Value {
         json!({ "def": ID, "radiant": radiant })

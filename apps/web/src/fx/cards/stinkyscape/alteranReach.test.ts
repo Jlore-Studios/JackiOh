@@ -26,17 +26,17 @@ import {
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT, SIGNATURE_SPELL_MAX_TRAUMA } from "../../constants.ts";
 import { ENTRANCES } from "../../entrances.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { edgeFleeFixture, starscapeJumpFixture } from "./alteranReach.ts";
 import { landMsAfter } from "./signature.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const REACH = "stinkyscape-148";
 const EDGE = "stinkyscape-148-1";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const marker = (player: PlayerId, defId = REACH): GameEvent => ({ type: "hookResolving", sourceId: "reach", defId, controller: player, hook: "activate" });
 const added = (player: PlayerId): GameEvent => ({ type: "addedToHand", player, instanceId: "fx-edge", defId: EDGE });

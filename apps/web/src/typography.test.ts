@@ -2,11 +2,12 @@
 // as text (Vitest stubs CSS imports) and parsed with `fx/css.test.ts`'s parser, copied below. Card
 // faces get neither: `cards/fit.ts` fits their text.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -189,20 +190,19 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
   return merged;
 }
 
-/** Every stylesheet under src/, walked as cursors.test.ts walks them. */
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
-
 /** Each number that changes in place or stands in a column, by the sheet that draws it. */
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "shop/shop.css": [".shop-wallet", ".shop-row__info", ".token-held", ".cosmetic-packs-held"],
-  "packs/packs.css": [".packs-held"],
+  "shop/shop.css": [".shop-wallet"],
+  "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
+  "shop/pack-grid.css": [
+    ".shop-tile__price",
+    ".shop-tile__badge",
+    ".shop-detail__total",
+    ".shop-qty__step",
+    ".shop-qty__quick",
+  ],
+  "packs/packs.css": [".packs-tray__entry", ".packs-tray__count"],
   "economy/economy.css": [".fill-bar__caption"],
   "economy/xp.css": [".xp-reveal__level", ".xp-reveal__quest-pay"],
   "collection/collection.css": [".tavern.app-shell .collection-list"],
@@ -333,6 +333,48 @@ describe("#5013 the game's words in the display face", () => {
     it(`#5013 ${path} sets its titles, names and rules text in --font-display`, () => {
       const parsed = sheet(path);
       for (const selector of selectors) expect(faceOf(declsFor(parsed, selector)), selector).toBe("var(--font-display)");
+    });
+  }
+});
+
+/**
+ * #5748, #5759: iOS Safari zooms into a focused field under 16 px and stays zoomed, so the fields a phone or a finger
+ * meets are --type-lg there: the searches (#5748), then the chat's box, the challenge and daily dialogs' menus, Join by
+ * code, the sandbox's fields, the dungeon's seed and the other filter, picker and report menus (#5759).
+ */
+const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  "game/deckbuilder/deckbuilder.css": [".db-search", ".db-sort-select"],
+  "routes/stats.css": [".stats-search-input"],
+  "together/together.css": [
+    ".chat-panel__compose input",
+    ".chat-message__report select",
+    ".dialog.together-dialog .lobby-select",
+    ".challenge-toast__pick .lobby-select",
+    ".together-field",
+  ],
+  "daily/daily.css": [".dialog.daily-dialog .lobby-select"],
+  "lobby/lobby.css": [".lobby-panel__row input", ".lobby-join-card .lobby-select"],
+  "practice/sandbox.css": [".sandbox-panel__input", ".sandbox-panel__select", ".sandbox-panel__number"],
+  "dungeon/dungeon.css": [".dungeon-seed-input"],
+  "game/leanNewest.css": [".lean-newest__input"],
+  "tabs/tabs.css": [".stats-select"],
+  "dungeon/stats/dungeon-stats.css": [".dungeon-stats .dungeon-stats__select"],
+  "settings/settings.css": [".settings-select"],
+  "audio/audio.css": [".audio-controls__row select"],
+  "replay/replay.css": [".replay-gif-panel select"],
+  "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
+};
+
+describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {
+  for (const [path, selectors] of Object.entries(NO_ZOOM_FIELDS)) {
+    it(`#5748 #5759 ${path} sets ${selectors.join(" and ")} to --type-lg under a coarse pointer`, () => {
+      const parsed = sheet(path);
+      for (const selector of selectors) {
+        const touch = parsed.rules.filter(
+          (rule) => rule.media?.includes("(pointer: coarse)") === true && rule.selectors.some((s) => normSelector(s) === selector),
+        );
+        expect(touch.map((rule) => rule.decls.get("font-size")), selector).toContain("var(--type-lg)");
+      }
     });
   }
 });

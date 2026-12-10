@@ -1,13 +1,8 @@
-//! S #146 Flash Freeze (SPEC §8.10 row S 146; §6.1, §6.2, R58, R1174000, R1867009): (0) Spell, Rare.
-//!   Base:    "Cast on draw: Freeze all Units."
-//!   Radiant: "Cast on draw: Freeze all enemy Units."
-//!
-//! Engine: Cast on draw is the static flag §6.2's draw reads (R58, R70; C+ #36.1 Bone Storm's shape):
-//! drawn, it is cast at no cost and counted as played, and its player draws again; set aside through
-//! the setup (R635). Played from the hand at (0) it does the same. The Cry is `freeze_all` over
-//! every Unit of both sides (R1174000) — the Radiant face over the enemy's alone — a hero passed by
-//! and a Unit Immune to Spells too (R81). A Unit Frozen on its controller's turn loses that turn's
-//! attack (R1867009).
+//! S #146 Flash Freeze (SPEC §8.10 row S 146; §6.1, §6.2, R58, R1174000, R1867009).
+//! Cast on draw is the static flag §6.2's draw reads (R58, R70; C+ #36.1's shape): drawn, it is cast free,
+//! counted as played, and its player draws again; set aside through the setup (R635). `freeze_all` over
+//! every Unit of both sides (R1174000), Radiant the enemy's alone: a hero is passed by and a Unit Immune
+//! to Spells too (R81). A Unit Frozen on its controller's turn loses that turn's attack (R1867009).
 
 use jackioh_engine::prelude::*;
 
@@ -35,21 +30,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #146 Flash Freeze — SPEC §8.10 row S 146, BUILD M12 row S 146 (#36, R1174000, R1867009, R58,
-// R70).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{def_ids, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const FREEZE: &str = "stinkyscape-146";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps the turn alive.
-    const FILLER: &str = "core-005";
+    const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // keeps the turn alive
+    const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
 
     fn storm(radiant: bool) -> Value {
         json!({ "def": FREEZE, "radiant": radiant })
@@ -71,6 +60,19 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r81_a_unit_immune_to_spells_is_passed_by() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FREEZE, "radiant": false }, FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+            }));
+            let mine = s.unit_at(P1, 1);
+            let immune = s.unit_at(P2, 1);
+            s.play(FREEZE, json!({}));
+            assert!(!frozen(&s, &immune), "Immune to Spells passes it by");
+            assert_eq!(frozen(&s, &mine), !false, "the Radiant face spares its caster's side");
+        }
 
         #[test]
         fn r1867009_drawn_it_freezes_every_unit_of_both_sides_and_you_draw_again() {
@@ -111,7 +113,7 @@ mod tests {
             s.play(FREEZE, json!({}));
             assert!(frozen(&s, &mine) && frozen(&s, &theirs));
 
-            s.end_turn(); // p1's turn ends: their own Unit, frozen on their turn, thaws.
+            s.end_turn(); // p1's turn ends: their Unit thaws.
             assert_eq!(s.state().active, P2);
             assert!(
                 !frozen(&s, &mine),
@@ -153,6 +155,19 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r81_radiant_a_unit_immune_to_spells_is_passed_by() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FREEZE, "radiant": true }, FILLER], "field": [TIMMY] },
+                "p2": { "hand": [FILLER], "field": [{ "def": IMMUNE, "radiant": true }] },
+            }));
+            let mine = s.unit_at(P1, 1);
+            let immune = s.unit_at(P2, 1);
+            s.play(FREEZE, json!({}));
+            assert!(!frozen(&s, &immune), "Immune to Spells passes it by");
+            assert_eq!(frozen(&s, &mine), !true, "the Radiant face spares its caster's side");
+        }
 
         #[test]
         fn r1867009_drawn_it_freezes_only_the_enemys_units() {

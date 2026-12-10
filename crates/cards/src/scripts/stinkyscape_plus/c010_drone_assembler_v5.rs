@@ -1,44 +1,32 @@
-//! SPEC §8.12 S+ #10 Drone Assembler mk5 (Unit 0/4 → 0/8, Weapon, cost 4, Legendary), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            Activate 2: Summon a Drone Interceptor to attack an enemy. Has an extra turn cooldown."
-//!   Radiant: "Starship Piece
-//!            Activate 2: Summon a Radiant Drone Interceptor to attack an enemy. Has an extra turn cooldown."
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped onto one of your Units it fuses
-//! into it (R1086), which then takes the Activate (R1751000) and is a piece only if it was one (R1852001).
-//! The Activate is 2 uses a turn (R384, R1857003) with an extra turn cooldown (R1841000): both uses are
-//! its turn's, and a turn it was used in is followed by one of its user's turns it sits out (R3996001).
-//! R3537000: its target is a declared enemy Unit, never a hero (R81, R1862000). R3537001: the Drone
-//! Interceptor is summoned into its controller's side by R64 (the leftmost open unit zone, else the
-//! leftmost empty Locked one, R688; a Flying Unit with its unit row full, the backrow, R2248000) and makes
-//! one forced attack on that Unit (R53), so it has no summoning sickness; the Activate is offered while it
-//! has a zone to enter and an enemy Unit stands (R430). The Radiant face summons the Radiant Drone
-//! Interceptor. Through v0.6.5b it was "Activate: Summon a Drone Corvette to attack an enemy", once a turn
-//! with no cooldown; `script_v0_6_5b` keeps it for those replays (R767000).
+//! SPEC §8.12 S+ #10 Drone Assembler mk5 (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001). Equipped onto a Unit
+//! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001). 2 uses a
+//! turn (R1857003) with an extra turn cooldown: both uses are its turn's, and a turn it was used in is
+//! followed by one it sits out (R3996001). R3537000: the target is a declared enemy Unit, never a hero
+//! (R1862000). R3537001: the Interceptor is summoned by R64's zone order and makes one forced attack on
+//! that Unit, so it has no summoning sickness; offered while it has a zone and an enemy Unit stands.
+//! R5888001: the Unit obeys Taunt (`script_before_5888` kept). `script_v0_6_5b` keeps the Drone Corvette
+//! once a turn with no cooldown (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
 
+use super::c008_drone_assembler_v3::obeying_taunt;
+
 pub const ID: &str = "stinkyscapeplus-010";
 
-/// "Activate 2": 2 uses a turn (R384, R1857003).
+/// R1857003: 2 uses a turn.
 const USES: i32 = 2;
-/// Through v0.6.5b, "Activate": 1 use a turn.
+/// Through v0.6.5b: 1 use a turn.
 const USES_V0_6_5B: i32 = 1;
 
-/// The Drone Interceptor token (S §8.10 T-drone-interceptor), and its name for the Activate's label.
+/// The Drone Interceptor token (S §8.10 T-drone-interceptor) and its Activate label name.
 const INTERCEPTOR: (&str, &str) = ("stinkyscape-t-drone-interceptor", "Drone Interceptor");
-/// The Drone Corvette token (S §8.10 T-drone-corvette), what it summoned through v0.6.5b.
+/// The Drone Corvette token, what it summoned through v0.6.5b.
 const CORVETTE: (&str, &str) = ("stinkyscape-t-drone-corvette", "Drone Corvette");
 
-/// R3537001: whether the drone has a zone to enter, as a summon with no named zone finds it
-/// (`first_entry_zone`): a Flying Unit's unit row, else its backrow (R64, R688, R2248000).
-fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
-    first_entry_zone(state, player, Row::Units).is_some() || first_entry_zone(state, player, Row::Backrow).is_some()
-}
-
-/// R3537000, R3537001: "Summon a [Radiant] `drone` to attack an enemy", `uses` a turn, with an extra
-/// turn cooldown (R1841000, R3996001) when `cooldown`.
+/// R3537000, R3537001: "Summon a [Radiant] `drone`", `uses` a turn, with an extra turn cooldown (R1841000,
+/// R3996001) when `cooldown`.
 fn assemble(radiant: bool, (drone, name): (&'static str, &str), uses: i32, cooldown: bool) -> Script {
     let label = if radiant {
         format!("Summon a Radiant {name} to attack an enemy Unit")
@@ -55,9 +43,10 @@ fn assemble(radiant: bool, (drone, name): (&'static str, &str), uses: i32, coold
         }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))],
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| {
-            // R430: "summon … to attack it" needs a zone for the drone and an enemy Unit to name.
-            has_entry_zone(c.state, c.controller) && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
+        can_activate: Some(condition_hook(move |c| {
+            // R430, R5966000: "summon … to attack it" needs the drone's whole fit and an enemy Unit to name.
+            summon_lands_for(c.state, c.controller, drone, radiant)
+                && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
         run: hook(move |ctx| {
@@ -83,13 +72,20 @@ fn assemble(radiant: bool, (drone, name): (&'static str, &str), uses: i32, coold
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: obeying_taunt(assemble(false, INTERCEPTOR, USES, true)),
+        radiant: obeying_taunt(assemble(true, INTERCEPTOR, USES, true)),
+    }
+}
+
+/// R767000: before #5888 the Activate named any enemy Unit, Taunt or not (R5888001).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
         base: assemble(false, INTERCEPTOR, USES, true),
         radiant: assemble(true, INTERCEPTOR, USES, true),
     }
 }
 
-/// R767000: through v0.6.5b, a Drone Corvette once a turn with no cooldown; `KEPT_SCRIPTS` folds those
-/// replays under it.
+/// R767000: through v0.6.5b, a Drone Corvette once a turn, no cooldown; `KEPT_SCRIPTS` folds them.
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: assemble(false, CORVETTE, USES_V0_6_5B, false),
@@ -101,22 +97,19 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::INTERCEPTOR;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    /// A durable enemy: it survives any drone's hit.
     const TOUGH: &str = "stand-in (1) 2/30";
-    const FIELD_SPELL: &str = "core-006"; // Mana Well: fills a backrow zone.
+    const TAUNT: &str = "stand-in (1) 2/30 Taunt";
+    const FIELD_SPELL: &str = "core-006"; // Mana Well
 
     const DRONE: &str = INTERCEPTOR.0;
     const DRONE_ATTACK: i32 = 2;
     const RADIANT_DRONE_ATTACK: i32 = 4;
     const DRONE_HEALTH: i32 = 2;
-    /// What it summoned through v0.6.5b, and that drone's attack.
     const KEPT_DRONE: &str = CORVETTE.0;
     const KEPT_DRONE_ATTACK: i32 = 8;
 
@@ -132,7 +125,6 @@ mod tests {
         )
     }
 
-    /// The drones of `def` this Activate summoned: (instance id, lane).
     fn summoned_of(events: &[GameEvent], def: &str) -> Vec<(String, i32)> {
         events
             .iter()
@@ -156,6 +148,26 @@ mod tests {
         activate_actions_for(s.state(), P1, s.card(ID)).len()
     }
 
+    /// R5888001: with an enemy Taunt Unit up, only a Taunt Unit may be named, on both faces; the kept script
+    /// names any.
+    #[test]
+    fn r5888001_the_drone_obeys_taunt() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH, TAUNT] }));
+            let tough = s.unit_at(P2, 1).id;
+            let taunt = s.unit_at(P2, 2).id;
+            assert_eq!(activations(&s), 1, "only the Taunt Unit, Radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&tough)));
+            s.activate(ID, at(&taunt));
+            let struck = hits(s.last_events());
+            assert_eq!(struck.first().map(|(id, _)| id.clone()), Some(taunt), "{struck:?}");
+        }
+        crate::under_kept(ID, script_before_5888(), || {
+            let s = assembler(false, json!({ "field": [TOUGH, TAUNT] }));
+            assert_eq!(activations(&s), 2, "the kept script names either");
+        });
+    }
+
     mod base {
         use super::*;
 
@@ -164,17 +176,14 @@ mod tests {
             let mut s = assembler(false, json!({ "field": [TOUGH, TOUGH] }));
             let target = s.unit_at(P2, 2).id;
             let other = s.unit_at(P2, 1).id;
-            // One offer for each enemy Unit it may name.
             assert_eq!(activations(&s), 2);
             s.activate(ID, at(&target));
             let drones = summoned(s.last_events());
             let [(drone, lane)] = drones.as_slice() else {
                 panic!("one Drone Interceptor: {drones:?}");
             };
-            // The Assembler stands in lane 1: the leftmost open zone is lane 2 (R64).
             assert_eq!(*lane, 2);
             assert!(!s.card(drone.as_str()).radiant);
-            // R53: one forced attack, on the chosen Unit alone.
             let struck = hits(s.last_events());
             assert_eq!(struck.first(), Some(&(target.clone(), DRONE_ATTACK)), "{struck:?}");
             assert!(struck.iter().all(|(id, _)| *id != other), "{struck:?}");
@@ -190,7 +199,6 @@ mod tests {
             s.expect_refused(|s| s.activate(ID, at_hero.clone()));
             s.expect_refused(|s| s.activate(ID, json!({ "ability": "assemble", "targets": [] })));
             assert!(summoned(s.events()).is_empty());
-            // With no enemy Unit the Activate is not offered at all, the hero standing alone (R430).
             let mut s = assembler(false, json!({}));
             assert_eq!(activations(&s), 0);
             s.expect_refused(|s| s.activate(ID, at_hero.clone()));
@@ -308,22 +316,14 @@ mod tests {
         }
     }
 
-    /// R3537001, issue #5347: the Activate summons the Drone Interceptor on both faces, never the Drone
-    /// Corvette S+ #10 summoned through v0.6.5b.
+    /// R3537001, issue #5347: the Activate summons the Drone Interceptor, never the Corvette.
     #[test]
     fn r3537001_it_summons_an_interceptor_never_a_corvette() {
         for radiant in [false, true] {
             let mut s = assembler(radiant, json!({ "field": [TOUGH] }));
             let target = s.unit_at(P2, 1).id;
             s.activate(ID, at(&target));
-            let made: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let made: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
             assert_eq!(made, vec![INTERCEPTOR.0.to_string()], "radiant {radiant}");
         }
     }
@@ -377,5 +377,58 @@ mod tests {
             let view = s.stats(ID);
             assert_eq!((view.attack, view.health), (0, 8));
         }
+    }
+
+    const R5966000_BODY: &str = "stand-in (1) 1/1";
+
+    /// p1's assembler and `bodies` more Units in lanes 1 to `bodies + 1`, a TOUGH facing them.
+    fn crowded(seed: &str, radiant: bool, bodies: usize) -> Scenario {
+        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        field.extend((0..bodies).map(|_| json!(R5966000_BODY)));
+        let mut s = weapon_board(seed, json!({ "field": field }), json!({ "field": [TOUGH] }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = crowded("s010-r5966000-no-fit", radiant, 3);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 0, "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&target)));
+            assert_eq!(s.count("summoned"), 0, "radiant {radiant}");
+
+            let mut s = crowded("s010-r5966000-fit", radiant, 2);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 1, "radiant {radiant}");
+            s.activate(ID, at(&target));
+            let drones = summoned(s.last_events());
+            let [(drone, lane)] = drones.as_slice() else {
+                panic!("radiant {radiant}: one drone: {drones:?}");
+            };
+            assert_eq!(*lane, 4, "radiant {radiant}");
+            assert_eq!(s.card(drone.as_str()).giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::drone_assembler_v5_before_5966(), || {
+            for radiant in [false, true] {
+                let s = crowded("s010-r5966000-kept", radiant, 3);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5888_keeps_its_one_zone_gate() {
+        crate::under_kept(ID, crate::history::drone_assembler_v5_before_5888(), || {
+            for radiant in [false, true] {
+                let s = crowded("r5966000-kept-5888", radiant, 3);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
     }
 }

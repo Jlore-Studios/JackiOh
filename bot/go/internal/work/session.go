@@ -56,6 +56,11 @@ type sessionState struct {
 	decided   map[string]bool
 	settled   bool
 	conflicts []string
+
+	// planner: the session this run's planning call finished in (`planSession`); chain: what its first builder
+	// pass says when it goes on in that session ("" when it builds in a fresh one; `chainPrompt`, #6046).
+	planner *seenSession
+	chain   string
 }
 
 type seenSession struct{ id, model, kind, role, cwd string }
@@ -73,9 +78,8 @@ var ResumeBuild = "\n\nYour worktree is `{cwd}`, checked out afresh at `{head}`:
 
 var ResumePlan = "\n\nYou were planning this and were cut off before the plan was finished. Your " +
 	"draft is `" + PlanDraftFile + "` at the top of your worktree (`{cwd}`), as you left it.{moved} " +
-	"Check the branch below if it moved, finish the plan, keep the draft up to date as you go, and " +
-	"end, as before, with the whole plan as your final message, in the shape your first prompt in " +
-	"this session asked for."
+	"Check the branch below if it moved, finish the plan in that file, keeping it up to date as you go, " +
+	"and end as your first prompt in this session asked."
 
 var ResumeMoved = " The earlier run worked in `{old}`: what your session says is there is now " +
 	"under `{cwd}`."
@@ -117,7 +121,13 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	kind := sessionKind(reader, drafting)
 	fresh := *request
 	why := py.Str(step.Get("why"))
-	if x.resumes() && resumable(request.Role, kind) && !x.session.decided[kind] && !x.session.settled {
+	chained := false
+	if id, prompt := x.chainFrom(kind, request); id != "" {
+		// The planner of this run goes on to build in its own session (#6046): the code is read once.
+		request.Resume, request.Prompt, chained = id, prompt, true
+		step.Set("why", why+"; in its planner's session `"+py.SliceTo(id, 8)+"`, which goes on to build")
+		step.Set("chained", true)
+	} else if x.resumes() && resumable(request.Role, kind) && !x.session.decided[kind] && !x.session.settled {
 		if x.session.decided == nil {
 			x.session.decided = map[string]bool{}
 		}
@@ -136,7 +146,13 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	x.tally(step, result)
 	if request.Resume != "" {
 		failed := x.resumeFailed(result, before)
-		x.noteResumedCall(step, result, failed)
+		again := "; in a fresh session, as its own could not be resumed"
+		if chained {
+			x.noteChained(failed)
+			again = "; in a fresh session, as its planner's could not be gone on in"
+		} else {
+			x.noteResumedCall(step, result, failed)
+		}
 		if failed != "" {
 			step.Set("outcome", py.SliceTo("could not resume it: "+failed, 300))
 			if result.Usage.Len() > 0 {
@@ -149,7 +165,7 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 			if x.BuildTranscript == request.Transcript {
 				x.BuildTranscript = fresh.Transcript
 			}
-			step = x.Step("call", why+"; in a fresh session, as its own could not be resumed",
+			step = x.Step("call", why+again,
 				pyjson.New("role", request.Role, "model", request.Model, "n", x.Calls))
 			request = &fresh
 			result = x.Runner.(modelRunner).Run(request)

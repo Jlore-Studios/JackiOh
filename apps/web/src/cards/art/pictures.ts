@@ -42,6 +42,8 @@ export const SHOWCASE_FAMILIES: Readonly<Record<string, ShowcaseFamily>> = {
   "Stinkyscape+": "stinkyscape",
   // Since its release (#5222): Core's two tribes at war, drawn in Core's look.
   "Felinors vs Humans": "core",
+  // Since its release (#5677): Stinkyscape's third set, drawn in its look as Stinkyscape+ is.
+  "Stinkyscape++": "stinkyscape",
 };
 
 /** R2943001: the Set showcase look of a card of `set`, or null for a set with none (no set, a boss's). */

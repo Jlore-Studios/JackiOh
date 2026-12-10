@@ -1,27 +1,19 @@
-//! SPEC §8.14 FvH #31 Desperate Plea ((9) Spell, Legendary), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Float reduces cost.\nCosts (0) while your hero has exactly 1 health.\nHeal your hero {heal}.
-//!            Fill your board with random Legendary Units." (30)
-//!   Radiant: the same with {heal} 60 and random Radiant Legendary Units.
-//!
+//! SPEC §8.14 FvH #31 Desperate Plea (R5235000).
 //! "Float reduces cost" is the engine's hand trigger (`float_reduces_cost`, R1563000), a `costMod` of minus
-//! the Float. The (0) is a `cost` hook (C+ #64 Mulch Muncher's shape, R65): 0 while its owner's hero has
-//! exactly 1 health, Armor not counted, the printed (9) of the version the game folds under otherwise,
-//! in every zone; the Float's `costMod` comes on top, floored at 0. Then, in the text's order, a `heal`
-//! of its hero by the declared `heal` and `fill_board_random` from the non-token Legendary Units of every
-//! set that ships (R380), one into each empty unit zone (R64), Radiant on the Radiant face; no zone,
-//! nothing (R129).
+//! the Float. The (0) is a `cost` hook (R65), in every zone: 0 while its owner's hero has exactly 1 health,
+//! Armor not counted, else the printed (9) of the version the game folds under; the Float's `costMod` comes
+//! on top, floored at 0. Then, in text order, a `heal` of its hero and `fill_board_random` from the
+//! non-token Legendary Units of the sets that ship (R380), one per empty unit zone (R64); no zone, nothing
+//! (R129).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-031";
 
-/// "Costs (0)": its price at the threshold, a printed price (R1748003).
+/// A printed price (R1748003).
 const FREE: i32 = 0;
-/// "exactly 1 health": the threshold, a printed number (R1748003).
 const LAST_HEALTH: i32 = 1;
 
-/// One face; `radiant` is the face the Legendary Units arrive on.
 fn face(radiant: bool) -> Script {
     Script {
         cost: Some(cost_hook(|CostArgs { state, instance }| {
@@ -53,25 +45,19 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #31 Desperate Plea — SPEC §8.14 row 31 (R1563000, R65, R64, R129, R380).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
     const VANILLA: &str = "stand-in (1) 4/4";
-    /// Its printed price.
     const PRINTED: i32 = 9;
 
     fn price(s: &Scenario, card: &CardInstance) -> i32 {
         effective_cost(s.state(), s.card(card), CostOptions::default())
     }
 
-    /// p1 holds the Plea (`radiant` its face) at `health`, with one more in the deck and a Unit in lane 2.
+    /// p1 holds the Plea at `health`, one more in the deck and a Unit in lane 2.
     fn plea(seed: &str, radiant: bool, health: i32, armor: i32) -> Scenario {
         weapon_board(
             seed,
@@ -95,15 +81,24 @@ mod tests {
         must(s.pile(P1, "library").into_iter().find(|card| card.def_id == ID), "the Plea in the deck")
     }
 
-    /// Every Unit the fill put beside lane 2's VANILLA is a Legendary non-token Unit on `radiant`, and
-    /// no empty unit zone is left.
+    /// Each Unit the fill put beside lane 2's VANILLA is a non-token Legendary on `radiant`; no unit zone is
+    /// left empty.
     fn expect_filled(s: &Scenario, radiant: bool) {
         let filled: Vec<CardInstance> = units_on_field_of(s.state(), P1)
             .into_iter()
             .filter(|unit| unit.def_id != VANILLA)
             .cloned()
             .collect();
-        assert!((1..=UNIT_ZONES).all(|lane| s.unit(P1, lane).is_some()), "every unit zone is filled");
+        // R3546000: a GIGA the fill draws (FvH #37 Old Grum, S+ #106 Spectre) fills the zone beside its own.
+        let filled_at = |lane| {
+            let slot = ZoneSlot {
+                player: P1,
+                row: Row::Units,
+                lane,
+            };
+            occupant_at(s.state(), slot).is_some()
+        };
+        assert!((1..=UNIT_ZONES).all(filled_at), "every unit zone is filled");
         for unit in nonempty(filled, "the Units the fill summoned") {
             let def = crate::card_def(&unit.def_id);
             assert_eq!(def.rarity, Rarity::Legendary, "{}", def.id);
@@ -140,6 +135,24 @@ mod tests {
     fn r65_armor_does_not_count_toward_the_1_health() {
         let s = plea("fvh031-armor", false, 1, 5);
         assert_eq!(price(&s, &held(&s)), 0);
+    }
+
+    #[test]
+    fn r65_r1563000_a_floats_cost_mod_on_its_0_floors_at_0_and_moves_the_9_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = plea("fvh031-floor", radiant, 1, 0);
+            let card = held(&s);
+            s.card_mut(&card).cost_mod = -2;
+            assert_eq!(price(&s, &card), 0, "radiant {radiant}: (0) less 2 floors at 0");
+            let mut s = plea("fvh031-floor-more", radiant, 30, 0);
+            let card = held(&s);
+            s.card_mut(&card).cost_mod = -2;
+            assert_eq!(
+                price(&s, &card),
+                PRINTED - 2,
+                "radiant {radiant}: on top of the printed (9)"
+            );
+        }
     }
 
     mod base {

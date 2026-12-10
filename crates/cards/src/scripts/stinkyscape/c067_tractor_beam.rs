@@ -1,21 +1,14 @@
-//! SPEC §8.10 Stinkyscape 67 Tractor Beam, a card of the Stinkyscape set.
-//!   Base:    "Starship Piece\nStart of turn: Gain a random Stinkyscape Resource." (0/2)
-//!   Radiant: "Starship Piece\nStart of turn: Gain a random Radiant Stinkyscape Resource." (0/4)
-//!
-//! Starship Piece is a printed keyword, the engine's (Equip was one too through v0.6.7k, R4285001): its death
-//! fuses a copy into its owner's Dormant Starship (R1852000), and Equipped onto one of its controller's Units
-//! it fuses into that Unit,
-//! the host taking its Start of turn line and staying no piece (R1086, R1852001). Start of turn (R62):
-//! `gain_resources` of one random Resource into its controller's hand (R1840000, R1840002's roll), a
-//! ninth sold at once (R1840001); the first gain opens the Marketplace (R1853000). Radiant: a Radiant
-//! Resource.
+//! SPEC §8.10 Stinkyscape 67 Tractor Beam (R4285001, R1086, R1852000, R1852001).
+//! Start of turn (R62): `gain_resources` of one random Resource into its controller's hand (R2250000,
+//! R1840002's roll), a full hand burning it; the first gain opens the Marketplace (R1853000).
+//! Equipped, the host takes the Start of turn line and stays no piece.
 
 use jackioh_engine::effects::gain_resources;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-067";
 
-/// "Gain a random Stinkyscape Resource": one, printed in the words.
+/// One Resource.
 const RESOURCES: i32 = 1;
 
 fn face(radiant: bool) -> Script {
@@ -36,17 +29,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S 67 Tractor Beam — SPEC §8.10 row 67, BUILD M12 row S 67 (R1852000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use jackioh_engine::config::HAND_CAP;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, def_ids, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-019"; // Midrange Menace
     const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
 
@@ -72,6 +61,23 @@ mod tests {
         assert_eq!(in_hand.len(), 1, "its own start of turn gains one");
         assert!(card_def(&in_hand[0].def_id).resource.is_some());
         assert!(!in_hand[0].radiant);
+    }
+
+    #[test]
+    fn r2250000_into_a_full_hand_the_resource_burns() {
+        let mut s = scenario(json!({
+            "seed": "beam-full",
+            "active": "p2",
+            "p1": { "hand": vec![FILLER; HAND_CAP as usize], "field": [ID] },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.end_turn();
+        assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+        assert!(crate::resources_in_hand(&s, P1).is_empty());
+        let burned = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Burned { def_id, .. } if card_def(def_id).resource.is_some())
+        });
+        assert!(burned, "the Resource burns");
     }
 
     #[test]

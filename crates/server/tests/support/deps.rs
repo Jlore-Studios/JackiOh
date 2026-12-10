@@ -1,5 +1,5 @@
-//! Test doubles for server tests (SURFACE §11.2, §11.3): `App` over fake store,
-//! fixture auth provider, real router request helper, and paused-clock timers (§9.4).
+//! Test doubles for server tests (SURFACE §11.2, §11.3): `App` over a fake store and fixture auth,
+//! the real router's request helper, and paused-clock timers (§9.4).
 
 use std::fmt::Debug;
 use std::sync::{Arc, Mutex};
@@ -20,26 +20,18 @@ use jackioh_server::app::{self, App};
 use jackioh_server::auth::{Auth, E2eAuth};
 
 // The fixtures (`e2e/support/config.ts`, SURFACE §11.3)
-
 pub use super::test_app::{TEST_CATALOG_VERSION, TestAppOptions, test_app, test_app_with};
 
-/// The `X-Forwarded-For` entry `json_request` writes by default, as a proxy would, so the tests model
-/// the deployed server behind one proxy hop (the Worker's, wrangler.jsonc). The server's own default
-/// is 0 (R190), and the client-address tests cover it by setting `TRUSTED_PROXY_HOPS`.
+/// The `X-Forwarded-For` entry `json_request` writes, so the tests model the deployed server behind
+/// one proxy hop (the Worker's, wrangler.jsonc). The server's own default is 0 (R190); the
+/// client-address tests cover it by setting `TRUSTED_PROXY_HOPS`.
 pub const DEFAULT_TEST_IP: &str = "203.0.113.7";
 
-/// A complete, valid environment for the server, with `extra` over it: what `load_env` takes.
 pub fn env_with(extra: &[(&str, &str)]) -> IndexMap<String, String> {
     [
         ("SUPABASE_URL", "https://project.supabase.test"),
-        (
-            "SUPABASE_SECRET_KEY",
-            "sb_secret_0123456789abcdefghijklmnopqrstuv",
-        ),
-        (
-            "DATABASE_URL",
-            "postgres://postgres:postgres@localhost:5432/jackioh",
-        ),
+        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
+        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
         ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
         ("CATALOG_VERSION", jackioh_cards::catalog_version()),
         ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
@@ -51,23 +43,15 @@ pub fn env_with(extra: &[(&str, &str)]) -> IndexMap<String, String> {
     .collect()
 }
 
-/// A JSON literal as the type it spells, as the port's JSON shape reads it.
 pub fn from_json<T: DeserializeOwned>(value: Value) -> T {
     serde_json::from_value(value).expect("the literal has the port's JSON shape")
 }
 
-/// R144: test app over empty store baseline without fixtures.
+/// R144: a test app over an empty store, no fixtures.
 pub async fn empty_test_app() -> Arc<App> {
-    test_app_with(TestAppOptions {
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await
+    test_app_with(TestAppOptions { skip_fixtures: true, ..TestAppOptions::default() }).await
 }
 
-// Auth
-
-/// The test app's auth provider.
 pub fn fake_auth(app: &App) -> &E2eAuth {
     match &app.auth {
         Auth::E2e(auth) => auth,
@@ -75,14 +59,10 @@ pub fn fake_auth(app: &App) -> &E2eAuth {
     }
 }
 
-/// Registers a user and returns verifying bearer token.
 pub fn add_user(app: &App, user_id: &str, email: &str, email_verified: bool) -> String {
     fake_auth(app).add_user(user_id, email, email_verified)
 }
 
-// Requests
-
-/// Anything that can hand over the app: `Arc<App>` or `&Arc<App>`.
 pub trait AppHandle {
     fn app(&self) -> Arc<App>;
 }
@@ -99,7 +79,6 @@ impl<T: AppHandle> AppHandle for &T {
     }
 }
 
-/// Sends JSON request with optional body, token, and IP.
 pub fn json_request(
     method: &str,
     path: &str,
@@ -115,17 +94,10 @@ pub fn json_request(
     if let Some(token) = token {
         builder = builder.header("authorization", format!("Bearer {token}"));
     }
-    let body = if body.is_null() {
-        Body::empty()
-    } else {
-        Body::from(body.to_string())
-    };
-    builder
-        .body(body)
-        .unwrap_or_else(|error| panic!("a test request: {error}"))
+    let body = if body.is_null() { Body::empty() } else { Body::from(body.to_string()) };
+    builder.body(body).unwrap_or_else(|error| panic!("a test request: {error}"))
 }
 
-/// Reads response body as JSON.
 pub async fn read_json(response: Response) -> Value {
     let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
         .await
@@ -137,7 +109,6 @@ pub async fn read_json(response: Response) -> Value {
         .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// One request through the real router (`app::router`, CORS and `api::http::dispatch` included).
 pub async fn send(app: impl AppHandle, request: Request) -> (u16, HeaderMap, Value) {
     let response = app::router(app.app())
         .oneshot(request)
@@ -149,7 +120,7 @@ pub async fn send(app: impl AppHandle, request: Request) -> (u16, HeaderMap, Val
 }
 
 /// SURFACE §11.2: `call(app, method, path, token, body) -> (status, headers, body)`, a
-/// `tower::ServiceExt::oneshot` over `app::router`, from `DEFAULT_TEST_IP` behind one proxy hop.
+/// `tower::ServiceExt::oneshot` over `app::router` from `DEFAULT_TEST_IP`.
 pub async fn call(
     app: impl AppHandle,
     method: &str,
@@ -160,8 +131,7 @@ pub async fn call(
     send(app, json_request(method, path, &body, token, None)).await
 }
 
-/// `call` with an `Idempotency-Key` header holding `key` (R2124000), as `apps/web/src/net/api.ts`
-/// sends a spend.
+/// `call` with an `Idempotency-Key` header (R2124000), as `apps/web/src/net/api.ts` sends a spend.
 pub async fn call_with_key(
     app: impl AppHandle,
     method: &str,
@@ -178,9 +148,6 @@ pub async fn call_with_key(
     send(app, request).await
 }
 
-// The log
-
-/// One line the server logged.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LogEntry {
     pub level: &'static str,
@@ -188,7 +155,6 @@ pub struct LogEntry {
     pub data: Value,
 }
 
-/// Every line logged on this thread while it lives.
 pub struct RecordingLogger {
     entries: Arc<Mutex<Vec<LogEntry>>>,
     _guard: tracing::subscriber::DefaultGuard,
@@ -196,36 +162,24 @@ pub struct RecordingLogger {
 
 impl RecordingLogger {
     pub fn entries(&self) -> Vec<LogEntry> {
-        self.entries
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+        self.entries.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
-    /// The lines with this event name, in order.
     pub fn named(&self, event: &str) -> Vec<LogEntry> {
-        self.entries()
-            .into_iter()
-            .filter(|entry| entry.event == event)
-            .collect()
+        self.entries().into_iter().filter(|entry| entry.event == event).collect()
     }
 }
 
-/// Starts recording this thread's log lines (keep the value alive for as long as you read them).
+/// Starts recording this thread's log lines (keep the value alive while you read them).
 pub fn record_logs() -> RecordingLogger {
     let entries = Arc::new(Mutex::new(Vec::new()));
-    let subscriber = tracing_subscriber::registry().with(Recorder {
-        entries: entries.clone(),
-    });
+    let subscriber = tracing_subscriber::registry().with(Recorder { entries: entries.clone() });
     let guard = set_log_default(subscriber);
-    RecordingLogger {
-        entries,
-        _guard: guard,
-    }
+    RecordingLogger { entries, _guard: guard }
 }
 
-/// `tracing::subscriber::set_default` for a test's recorder after a process-wide no-op subscriber.
-/// Prevents callsite interest caching from disabling events across parallel test threads.
+/// `tracing::subscriber::set_default` for a test's recorder after a process-wide no-op subscriber,
+/// so callsite interest caching cannot disable events across parallel test threads.
 pub fn set_log_default<S>(subscriber: S) -> tracing::subscriber::DefaultGuard
 where
     S: tracing::Subscriber + Send + Sync + 'static,
@@ -260,14 +214,11 @@ impl<S: tracing::Subscriber> Layer<S> for Recorder {
                 None => String::new(),
             },
         };
-        self.entries
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .push(LogEntry {
-                level,
-                event: name,
-                data: Value::Object(data),
-            });
+        self.entries.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(LogEntry {
+            level,
+            event: name,
+            data: Value::Object(data),
+        });
     }
 }
 
@@ -278,8 +229,7 @@ struct FieldVisitor {
 
 impl Visit for FieldVisitor {
     fn record_str(&mut self, field: &Field, value: &str) {
-        self.fields
-            .insert(field.name().to_string(), Value::String(value.to_string()));
+        self.fields.insert(field.name().to_string(), Value::String(value.to_string()));
     }
 
     fn record_i64(&mut self, field: &Field, value: i64) {
@@ -298,8 +248,8 @@ impl Visit for FieldVisitor {
         self.fields.insert(field.name().to_string(), Value::from(value));
     }
 
-    /// `%value` and `?value` fields: JSON when the text is JSON (the server logs lists and objects
-    /// as `%serde_json::to_string(..)`), the text otherwise.
+    /// `%value` and `?value` fields: JSON when the text is JSON (the server logs lists and objects as
+    /// `%serde_json::to_string(..)`), the text otherwise.
     fn record_debug(&mut self, field: &Field, value: &dyn Debug) {
         let text = format!("{value:?}");
         let parsed = serde_json::from_str(&text).unwrap_or(Value::String(text));

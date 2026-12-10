@@ -1,9 +1,7 @@
-//! Test-only cards and a table for Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250,
-//! R2250002; #3047, R3047000–R3047004), the four of the Boss-X set so a set lot draws among them (the four
-//! offers of a roll, R3047000, draw each of them), `MARKET_TABLE` in the shape of the set's (S21), and a
-//! card of each cost from (0) to (8) for the price curve; the Resources are `fixtures/resources.rs`'. Ids
-//! `fx-mkt-…` from 18530 (the card that pays Credits 18610, the cost cards 18540) collide with no other fixture
-//! file's.
+//! Stinkyscape Marketplace cards and a table (#1853, R1853000–R1853005; #2250, R2250002; #3047,
+//! R3047000–R3047004): the Boss-X set's four, so a set lot draws among them (a roll's four offers each draw,
+//! R3047000); `MARKET_TABLE` in the set's shape (S21); a card per cost (0) to (8) for the price curve
+//! (Resources: `fixtures/resources.rs`). Ids `fx-mkt-…` from 18530 (Credits payer 18610, cost cards 18540).
 
 use std::sync::LazyLock;
 
@@ -19,9 +17,9 @@ pub const FOUR: &str = "fx-mkt-four";
 pub const FIVE: &str = "fx-mkt-five";
 /// The lot Call to Chaos (Scape Edition) adds.
 pub const CHAOS: &str = "fx-mkt-chaos";
-/// The fixed price it adds that lot at.
+/// That lot's fixed price.
 pub const CHAOS_PRICE: i32 = 20;
-/// The four fixture cards, the Boss-X set.
+/// The Boss-X set.
 pub const MARKET_CARDS: [&str; 4] = [FREE, FOUR, FIVE, CHAOS];
 
 pub static MARKET_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
@@ -45,8 +43,7 @@ pub static MARKET_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// R3047000: a card of each printed cost from (0) to (8), `fx-mkt-cost-0` to `fx-mkt-cost-8`, in no
-/// set a lot draws by, so they join no roll of `MARKET_TABLE`.
+/// R3047000: a card per printed cost (0) to (8), in no lot's set nor any `MARKET_TABLE` roll.
 pub const COST_CARDS: [&str; 9] = [
     "fx-mkt-cost-0",
     "fx-mkt-cost-1",
@@ -59,14 +56,14 @@ pub const COST_CARDS: [&str; 9] = [
     "fx-mkt-cost-8",
 ];
 
-/// R3047000: a table whose one lot is the nine cost cards, for the price at each cost.
+/// R3047000: one lot of the nine cost cards, pricing each cost.
 pub static COST_TABLE: &[MarketLot] = &[MarketLot {
     pool: MarketPool::Ids(&COST_CARDS),
     count: 1,
 }];
 
-/// R3047002: a table of the (4) Unit alone, so a roll is one offer whose draws can be told one by one:
-/// the lot, the card, whether it is Radiant, the Buffs or Nerfs and the spread.
+/// R3047002: the (4) Unit alone, so a roll is one offer whose draws are told apart: lot, card, Radiance,
+/// Buffs or Nerfs, spread.
 pub static ONE_CARD_TABLE: &[MarketLot] = &[MarketLot {
     pool: MarketPool::Ids(&[FOUR]),
     count: 1,
@@ -94,8 +91,7 @@ pub fn marketplace_catalog(base: CardDefs) -> CardDefs {
     defs
 }
 
-/// The fixture table: the named three weighted 2, the (4) Unit alone 1, and the Boss-X set 1, so a
-/// roll of offers draws its lots by 2 : 1 : 1 (R2250002).
+/// Weights: the named three 2, the (4) Unit alone 1, the Boss-X set 1 (R2250002).
 pub static MARKET_TABLE: &[MarketLot] = &[
     MarketLot {
         pool: MarketPool::Ids(&[FREE, FOUR, FIVE]),
@@ -111,9 +107,8 @@ pub static MARKET_TABLE: &[MarketLot] = &[
     },
 ];
 
-/// R4410000: a (1) Spell whose faces pay Credits as a Resource does as it is played or discarded
-/// (`paysCredits`), as Stinkyscape #89 Spice does. Kept out of `MARKET_DEFS`, so the table's tests quote
-/// the Resources alone.
+/// R4410000: a (1) Spell paying Credits like a Resource on play or discard (`paysCredits`), as
+/// Stinkyscape #89 Spice; out of `MARKET_DEFS` so table tests quote the Resources alone.
 pub const PAYS_CREDITS: &str = "fx-mkt-pays-credits";
 
 pub static PAYS_CREDITS_DEF: LazyLock<CardDef> = LazyLock::new(|| {

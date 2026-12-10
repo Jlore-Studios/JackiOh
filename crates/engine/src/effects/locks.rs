@@ -1,7 +1,6 @@
-//! The Lock variants and Unlock (docs/classic-sets.md B5 E20; SPEC §3.2 Lock). A Lock lives on the zone
-//! and outlives every occupant: it evicts nothing, and the zone takes no play until an Unlock opens it
-//! again, while a summon, a move or a return still enters it (R688, R5380000). `effects/counters.rs`
-//! keeps the single `lock` and `unlock`; these are the forms the cards name.
+//! The Lock variants and Unlock (docs/classic-sets.md B5 E20; SPEC §3.2 Lock). A Lock lives on the zone,
+//! evicting nothing; the zone takes no play until Unlocked, though summons, moves and returns enter (R688,
+//! R5380000).
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +13,7 @@ use crate::zones::{ZoneSlot, is_locked, lock_zone, row_size, slot_of, slots_of, 
 
 use super::targets::{ScopeSide, TargetSpec, instance_of, sides_of};
 
-/// Which sides and rows a zone-wide Lock or Unlock covers: both sides and both rows by default.
+/// Sides and rows a zone-wide Lock or Unlock covers; default all.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +26,7 @@ pub struct ZoneScope {
 
 const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
-/// The zones a scope covers, in R68's walk: side by side, units then backrow, lane 1 upward.
+/// R68's walk: side by side, units then backrow, lane 1 upward.
 fn zones_in_scope(ctx: &EffectContext<'_>, scope: &ZoneScope) -> Vec<ZoneSlot> {
     let rows: Vec<Row> = scope.rows.clone().unwrap_or_else(|| BOTH_ROWS.to_vec());
     sides_of(ctx, scope.side)
@@ -64,8 +63,7 @@ fn unlock_one(ctx: &mut EffectContext<'_>, slot: &ZoneSlot) {
     });
 }
 
-/// Which lane: the one a card stands in (`self` by default, or a named card), or a number
-/// (TS `number | TargetSpec`).
+/// Which lane: the one a card stands in (default `self`), or a number.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -74,8 +72,7 @@ pub enum LaneSpec {
     Card(TargetSpec),
 }
 
-/// R3546001: the lanes a `lockLane` locks: the named one, or every lane the card stands in
-/// (both, for a GIGA).
+/// R3546001: the named lane, or every lane the card stands in (both for a GIGA).
 fn lane_of(ctx: &EffectContext<'_>, spec: &LaneSpec) -> Vec<i32> {
     let card = match spec {
         LaneSpec::Lane(lane) => {
@@ -85,14 +82,13 @@ fn lane_of(ctx: &EffectContext<'_>, spec: &LaneSpec) -> Vec<i32> {
                 Vec::new()
             };
         }
-        // The card as it stands now.
         LaneSpec::Card(TargetSpec::SelfCard) => ctx.live_self().cloned(),
         LaneSpec::Card(other) => instance_of(ctx, other),
     };
     card.map(|card| crate::giga::lanes_of(&card)).unwrap_or_default()
 }
 
-/// `lockLane`'s argument: `{ lane? } & ZoneScope` (TS default `{}`).
+/// `lockLane`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -103,9 +99,7 @@ pub struct LockLaneArgs {
     pub scope: ZoneScope,
 }
 
-/// B5 E20, §3.1: Lock every zone of a lane the scope covers (Classic #71's "Lock this lane"; its
-/// Radiant is `side: "enemy"`), "this lane" the one the running card stands in. A Lock evicts nothing,
-/// so the card that locked its own zone stays in it.
+/// B5 E20, §3.1: Lock every scoped zone of a lane, "this lane" the running card's; the locker stays.
 pub fn lock_lane(args: LockLaneArgs) -> Effect {
     Effect::new("lockLane", move |ctx| {
         let spec = args.lane.clone().unwrap_or(LaneSpec::Card(TargetSpec::SelfCard));
@@ -121,8 +115,8 @@ pub fn lock_lane(args: LockLaneArgs) -> Effect {
     })
 }
 
-/// The zone an arrival event's permanent was just put into: a `summoned` names it; a `cardPlayed` names
-/// the card, if it still stands on the stay the play put it on (R174, R212).
+/// The zone an arrival's permanent just entered: a `summoned`'s, or a `cardPlayed` card's still on the play's
+/// stay (R174, R212).
 fn zone_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<ZoneSlot> {
     let instance_id = match event {
         GameEvent::Summoned {
@@ -151,7 +145,7 @@ fn zone_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<ZoneSl
     slot_of(ctx.state, card)
 }
 
-/// `lockPlayedZone`'s argument (TS default `{}`).
+/// `lockPlayedZone`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -160,12 +154,11 @@ pub struct LockPlayedZoneArgs {
     pub event: Option<GameEvent>,
 }
 
-/// B5 E20: Lock the zone a permanent was just played into (Classic #84 Lockdown, Classic+ #34). `event`
-/// is the trigger's own (the captured one when omitted). A played Spell, or a permanent already gone
-/// from where it landed, locks nothing.
+/// B5 E20: Lock the zone a permanent was just played into (`event`, default the captured one); a Spell or a
+/// moved permanent locks nothing.
 pub fn lock_played_zone(args: LockPlayedZoneArgs) -> Effect {
     Effect::new("lockPlayedZone", move |ctx| {
-        // The captured event is JSON in the data bag (SURFACE §4.4.10): what does not read as one is none.
+        // Captured events are JSON in the data bag (SURFACE §4.4.10).
         let event = match &args.event {
             Some(event) => Some(event.clone()),
             None => ctx
@@ -182,8 +175,7 @@ pub fn lock_played_zone(args: LockPlayedZoneArgs) -> Effect {
     })
 }
 
-/// B5 E20: Lock one random zone the scope covers not Locked already, occupied or not (Classic+ #34
-/// Memory Leak, `side: "enemy"`): one draw from the match rng (R60).
+/// B5 E20: Lock one random unlocked scoped zone, occupied or not (one draw, R60).
 pub fn lock_random_zone(args: ZoneScope) -> Effect {
     Effect::new("lockRandomZone", move |ctx| {
         let open: Vec<ZoneSlot> = zones_in_scope(ctx, &args)
@@ -200,8 +192,7 @@ pub fn lock_random_zone(args: ZoneScope) -> Effect {
     })
 }
 
-/// R900: `lock_random_zone`'s mirror (Meditative #27 Clip-Farming Lawyer's "Unlock a random zone"):
-/// one draw among the Locked zones (R60), none when none is Locked (R129).
+/// R900: Unlock one random Locked zone (R60), none if none (R129).
 pub fn unlock_random_zone(args: ZoneScope) -> Effect {
     Effect::new("unlockRandomZone", move |ctx| {
         let locked: Vec<ZoneSlot> = zones_in_scope(ctx, &args)
@@ -218,7 +209,7 @@ pub fn unlock_random_zone(args: ZoneScope) -> Effect {
     })
 }
 
-/// B5 E20: Unlock every Locked zone the scope covers (Classic+ #77 Anti-Softlock), in R68's walk.
+/// B5 E20: Unlock every Locked zone the scope covers, in R68's walk.
 pub fn unlock_all(args: ZoneScope) -> Effect {
     Effect::new("unlockAll", move |ctx| {
         for slot in zones_in_scope(ctx, &args) {

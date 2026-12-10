@@ -7,7 +7,7 @@ import { MAX_SAVED_DECKS, MAX_SAVED_TRIOS, DECK_NAME_MAX_LENGTH } from "@jackioh
 import DeckWorkshop from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.tsx";
 import type { DeckSyncInput, DecksResponse } from "../../../apps/web/src/net/api.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
-import { setShips } from "../../../apps/web/src/wire/catalog.ts";
+import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { deckCardId, ts } from "../../support/testids.ts";
 import {
   CARD_POOL,
@@ -19,7 +19,11 @@ import {
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 
 const DECK_ID = "00000000-0000-4000-8000-000000000001";
-const DECKABLE = Object.values(CATALOG).filter((def) => !def.token && !def.tags.includes("Token") && setShips(def.set));
+/** The cards the pool offers, read from the pool's own `poolFrom` (no Token, R251; no card only a rule makes, R5497000;
+    none of a set not shipped yet, R1420), kept in catalog order so the collection stays the cards it was. #5543: a copy
+    of that rule here missed R5497000's Dormant Starship and waited for 997 pool cards of 996. */
+const POOL_IDS: ReadonlySet<string> = new Set(poolFrom({ version: CATALOG_VERSION, cards: CATALOG }, null));
+const DECKABLE = Object.values(CATALOG).filter((def) => POOL_IDS.has(def.id));
 const COLLECTION: Record<string, number> = Object.fromEntries(DECKABLE.map((def) => [def.id, 1]));
 
 /** Far enough past the drag threshold (8 px) that no rounding keeps a move below it. */

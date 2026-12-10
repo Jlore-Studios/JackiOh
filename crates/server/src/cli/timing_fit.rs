@@ -5,17 +5,14 @@
 //! jackioh-server timing-fit
 //! ```
 //!
-//! Reads every row of `public.action_timings` (DATABASE_URL, all of it in memory), leaves out the AI's
-//! moves and fits a log-normal (`mu` and `sigma` of `ln(think_ms)`) to each bucket (rank bucket, action
-//! kind, the turn's first move or not) of at least `TIMING_FIT_MIN_SAMPLES` moves. It prints one
-//! `ThinkTimeFit` per bucket, to be pasted into `THINK_TIME_FITS` in `crates/shared/src/config.rs` by
-//! hand, as `cargo jackioh sweep` prints its rows (CLAUDE.md rule 9): no number reaches the ladder bots
-//! (#636) unread by a person.
+//! Reads every row of `public.action_timings` (DATABASE_URL), leaves out the AI's moves and fits a
+//! log-normal (`mu` and `sigma` of `ln(think_ms)`) to each bucket (rank bucket, action kind, the turn's
+//! first move or not) of at least `TIMING_FIT_MIN_SAMPLES` moves. It prints one `ThinkTimeFit` per bucket,
+//! to be pasted by hand into `THINK_TIME_FITS` in `crates/shared/src/config.rs` (CLAUDE.md rule 9): no
+//! number reaches the ladder bots unread by a person.
 //!
-//! R639000: it then prints, from the same people's rows of `action_timings`, `emote_events` and
-//! `match_signals` (each signals row beside its match's result), one row for each of the other fits
-//! a ladder bot reads in `config.rs`. A fit with fewer than `TIMING_FIT_MIN_SAMPLES` observations
-//! behind it prints a comment instead, and the row's prior stays.
+//! R639000: it then prints one row for each of the other fits a ladder bot reads in `config.rs`; a fit
+//! with too few observations prints a comment, and the row's prior stays.
 
 use anyhow::bail;
 use indexmap::IndexMap;
@@ -48,7 +45,6 @@ const HEADER: &str = "// jackioh-server timing-fit: paste into THINK_TIME_FITS, 
 const SIGNALS_HEADER: &str =
     "// jackioh-server timing-fit: paste each over the row of its name, crates/shared/src/config.rs";
 
-/// One bucket's fit (`config::ThinkTimeFit`'s fields, as values).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BucketFit {
     pub rank_bucket: Option<RankTier>,
@@ -57,14 +53,12 @@ pub struct BucketFit {
     pub samples: usize,
     pub mu: f64,
     pub sigma: f64,
-    /// R639000: the mean of `ln(legal_count)` over the bucket's moves.
     pub ln_legal_mean: f64,
 }
 
 type BucketKey = (Option<RankTier>, ActionType, bool);
 
-/// `ln(think_ms)` and `ln(legal_count)` of one human move, each floored at 1 so the logarithm is
-/// defined.
+/// `ln(think_ms)` and `ln(legal_count)` of one human move, each floored at 1.
 fn logs_of(row: &ActionTimingRow) -> (f64, f64) {
     (
         (row.think_ms.max(1) as f64).ln(),
@@ -88,20 +82,16 @@ fn mean(values: &[f64]) -> f64 {
     values.iter().sum::<f64>() / values.len() as f64
 }
 
-/// The population standard deviation of `values` about `mu`.
 fn deviation(values: &[f64], mu: f64) -> f64 {
     (values.iter().map(|x| (x - mu).powi(2)).sum::<f64>() / values.len() as f64).sqrt()
 }
 
-/// The `q` quantile of `sorted`, the value at `floor((len - 1) * q)`; `sorted` is not empty.
 fn quantile<T: Copy>(sorted: &[T], q: f64) -> T {
     let at = ((sorted.len() - 1) as f64 * q).floor() as usize;
     sorted[at.min(sorted.len() - 1)]
 }
 
-/// R1442: every bucket of human moves with at least `min_samples` of them, in key order (no rank
-/// first, then the tiers lowest first; the action kinds in `ActionType`'s order; later moves before
-/// first ones).
+/// R1442: every bucket of human moves with at least `min_samples` of them, in key order.
 pub fn fit_think_times(rows: &[ActionTimingRow], min_samples: usize) -> Vec<BucketFit> {
     buckets_of(rows)
         .into_iter()
@@ -124,9 +114,7 @@ pub fn fit_think_times(rows: &[ActionTimingRow], min_samples: usize) -> Vec<Buck
 }
 
 /// R639000: how much `ln(think_ms)` grows per unit of `ln(legal_count)`: the least-squares slope
-/// pooled within the buckets `fit_think_times` fits (each move measured from its own bucket's
-/// means), over every move in them. `None` with fewer than `min_samples` moves, or when no bucket's
-/// legal counts vary.
+/// pooled within the buckets `fit_think_times` fits.
 pub fn fit_complexity_slope(rows: &[ActionTimingRow], min_samples: usize) -> Option<ScalarFit> {
     let (mut covariance, mut variance, mut samples) = (0.0, 0.0, 0);
     for logs in buckets_of(rows).values().filter(|logs| logs.len() >= min_samples) {
@@ -149,10 +137,9 @@ fn winner_seat(outcome: &SignalOutcomeRow) -> Option<PlayerId> {
     (outcome.won == Some(true)).then_some(outcome.signal.seat)
 }
 
-/// R639000: how much longer the moves of a turn that wins take, in `ln(think_ms)`: the mean
-/// residual, against its bucket's fit and `slope`, of each move the winner made on the last turn of
-/// a game between two people won by a hero's death. A move in no fitted bucket is left out. `None`
-/// with fewer than `min_samples` such moves.
+/// R639000: how much longer the moves of a turn that wins take, in `ln(think_ms)`: the mean residual
+/// against its bucket's fit and `slope`, over the winner's moves on the last turn of a game between two
+/// people won by a hero's death.
 pub fn fit_lethal_shift(
     rows: &[ActionTimingRow],
     outcomes: &[SignalOutcomeRow],
@@ -222,10 +209,9 @@ fn opponent_of<'a>(seats: &BySeat<'a>, outcome: &SignalOutcomeRow) -> Option<&'a
         .copied()
 }
 
-/// R639000: how people concede. The conceders are the people's seats that conceded with a deficit recorded;
-/// `share` is them over the people's seats that lost, `min_turn` the `TIMING_FIT_CONCEDE_TURN_QUANTILE`
-/// quantile of the turns they conceded on, and the deficit's mean and population standard deviation are
-/// theirs. `None` with fewer than `min_samples` conceders.
+/// R639000: how people concede: `share` is the conceders (seats that conceded with a deficit recorded)
+/// over the people's seats that lost, `min_turn` the `TIMING_FIT_CONCEDE_TURN_QUANTILE` quantile of the
+/// turns they conceded on.
 pub fn fit_concede(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<ConcedeFit> {
     let losers = human(outcomes)
         .filter(|outcome| outcome.won == Some(false))
@@ -255,7 +241,6 @@ pub fn fit_concede(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<
 }
 
 /// R639000: of the people's seats whose opponent offered a draw, the share that accepted one.
-/// `None` with fewer than `min_samples` such seats.
 pub fn fit_draw_answer(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<DrawAnswerFit> {
     let by = by_seat(outcomes);
     let offered: Vec<&SignalOutcomeRow> = human(outcomes)
@@ -274,7 +259,6 @@ pub fn fit_draw_answer(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Opt
     })
 }
 
-/// The turns of a game of `turns` that were `seat`'s own: p1 plays the odd ones, p2 the even.
 fn own_turns(seat: PlayerId, turns: i64) -> i64 {
     match seat {
         PlayerId::P1 => (turns + 1) / 2,
@@ -282,8 +266,7 @@ fn own_turns(seat: PlayerId, turns: i64) -> i64 {
     }
 }
 
-/// R639000: the people's clock timeouts per own turn. `None` with fewer than `min_samples` own
-/// turns.
+/// R639000: the people's clock timeouts per own turn.
 pub fn fit_timeouts(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<TimeoutFit> {
     let (timeouts, turns) = human(outcomes).fold((0i64, 0i64), |(timeouts, turns), outcome| {
         (
@@ -298,10 +281,8 @@ pub fn fit_timeouts(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option
     })
 }
 
-/// R639000: over the people's seats of matches a rematch could follow, the share that offered one
-/// the opponent did not meet first (`offer_share`), and of those whose opponent offered first, the
-/// share that met it (`accept_share`). `None` with fewer than `min_samples` seats, or none offered
-/// a rematch first.
+/// R639000: of the people's seats of matches a rematch could follow, the share that offered one first
+/// (`offer_share`), and of those whose opponent offered first, the share that met it (`accept_share`).
 pub fn fit_rematch(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<RematchFit> {
     let first =
         |outcome: &SignalOutcomeRow| outcome.signal.rematch_offered && !outcome.signal.rematch_accepted;
@@ -326,8 +307,7 @@ pub fn fit_rematch(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option<
     })
 }
 
-/// R639000, R645: the window between the `TIMING_FIT_DELAY_QUANTILES` of `delays` (ms). `None` with
-/// fewer than `min_samples` of them.
+/// R639000, R645: the window between the `TIMING_FIT_DELAY_QUANTILES` of `delays` (ms).
 pub fn fit_emote_delay(delays: &[i64], min_samples: usize) -> Option<EmoteDelayFit> {
     if delays.len() < min_samples || delays.is_empty() {
         return None;
@@ -347,8 +327,7 @@ fn human_emotes(emotes: &[EmoteEventRow]) -> impl Iterator<Item = &EmoteEventRow
 }
 
 /// R639000, R645: the persona a person's seat reads as from the `sent` emotes it sent, `taunts` of
-/// them taunts: none is Silent, more than half taunts is BM, emotes but no taunt Polite, and
-/// anything else Balanced.
+/// them taunts: none is Silent, more than half taunts BM, emotes but no taunt Polite, else Balanced.
 fn persona_of(sent: usize, taunts: usize) -> PersonaName {
     if sent == 0 {
         PersonaName::Silent
@@ -361,14 +340,12 @@ fn persona_of(sent: usize, taunts: usize) -> PersonaName {
     }
 }
 
-/// R639000, R645: the share of people's seats (one per signals row) reading as each persona, in
-/// `PERSONA_NAMES` order. `None` with fewer than `min_samples` seats.
+/// R639000, R645: the share of people's seats reading as each persona, in `PERSONA_NAMES` order.
 pub fn fit_persona_weights(
     outcomes: &[SignalOutcomeRow],
     emotes: &[EmoteEventRow],
     min_samples: usize,
 ) -> Option<PersonaWeights> {
-    // Each person's seat's emotes, and how many of them were taunts.
     let mut sent: IndexMap<(&str, PlayerId), (usize, usize)> = IndexMap::new();
     for emote in human_emotes(emotes) {
         let counted = sent.entry((emote.match_id.as_str(), emote.seat)).or_default();
@@ -396,8 +373,6 @@ pub fn fit_persona_weights(
     })
 }
 
-/// R639000: every fit `config.rs` holds beside `THINK_TIME_FITS`, each `None` while too few
-/// observations back it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SignalFits {
     pub complexity_slope: Option<ScalarFit>,
@@ -411,8 +386,6 @@ pub struct SignalFits {
     pub persona_weights: Option<PersonaWeights>,
 }
 
-/// R639000: every fit, from people's timings, emotes and signals beside their outcomes. The lethal
-/// shift is measured against the bucket fits and the fitted slope (0 when there is none yet).
 pub fn fit_signals(
     rows: &[ActionTimingRow],
     outcomes: &[SignalOutcomeRow],
@@ -469,7 +442,6 @@ fn constant_line(name: &str, ty: &str, fields: Option<String>) -> String {
     }
 }
 
-/// R639000: the fits as `config.rs` rows, after one comment line, four decimals to a number.
 pub fn render_constants(fits: &SignalFits) -> String {
     let scalar = |fit: &ScalarFit| format!("samples: {}, value: {:.4}", fit.samples, fit.value);
     let window = |fit: &EmoteDelayFit| {
@@ -552,8 +524,7 @@ pub fn render_constants(fits: &SignalFits) -> String {
     out
 }
 
-/// What `timing-fit` reads: every action timing, every emote event and every signals row beside its
-/// match's result, in one transaction.
+/// What `timing-fit` reads, in one transaction.
 pub struct Telemetry {
     pub timings: Vec<ActionTimingRow>,
     pub emotes: Vec<EmoteEventRow>,

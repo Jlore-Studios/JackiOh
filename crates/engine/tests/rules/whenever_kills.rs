@@ -1,8 +1,8 @@
 //! "Whenever this destroys a Unit" (`TriggerDef.evenIfGone`, R2396000): a kill trigger that answers each
 //! `destroyed` its card is R42's killer of though the card died in that combat or left the field since,
 //! as the snapshot it killed with (`GameState.killSnapshots`), once, and for the player who controlled it
-//! as it killed (R212). Meditative #95.1 CN Golem is its user; Classic+ #19.5 Bot Loser's and Training
-//! Grounds #9 Ravager's "After this destroys a Unit" still ask that it stands (R1245).
+//! as it killed (R212). Meditative #95.1 uses it; Classic+ #19.5's and Training Grounds #9's "After this
+//! destroys a Unit" still ask that it stands (R1245).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::damage_combat::{
     gone_killer, grunt, notes, playing, reborn_gone_killer, recorder, replays_to, turncoat,
 };
-use crate::rules::fixtures::harness::{act, input, live_mut, put, slot};
+use crate::rules::fixtures::harness::{act, input, live_mut, put_at, slot};
 
 fn in_graveyard(state: &GameState, player: PlayerId, id: &str) -> bool {
     state.players[player].graveyard.iter().any(|card| card.id == id)
@@ -22,13 +22,8 @@ mod r2396000_whenever_this_destroys_a_unit {
     #[test]
     fn r2396000_a_killer_that_dies_in_the_trade_answers_its_kill() {
         let mut state = playing("dc-gone-trade");
-        let killer = put(
-            &mut state,
-            &gone_killer.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let killer = put_at(&mut state, &gone_killer.id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": killer.id, "targetId": victim.id, "playerId": "p1"
@@ -42,14 +37,9 @@ mod r2396000_whenever_this_destroys_a_unit {
     #[test]
     fn r2396000_a_living_killer_answers_once() {
         let mut state = playing("dc-gone-lives");
-        let killer = put(
-            &mut state,
-            &gone_killer.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let killer = put_at(&mut state, &gone_killer.id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &killer.id).buffs = AttackHealth { attack: 0, health: 3 };
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": killer.id, "targetId": victim.id, "playerId": "p1"
@@ -62,13 +52,8 @@ mod r2396000_whenever_this_destroys_a_unit {
     #[test]
     fn r2396000_a_reborn_killer_answers_once() {
         let mut state = playing("dc-gone-reborn");
-        let killer = put(
-            &mut state,
-            &reborn_gone_killer.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let victim = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let killer = put_at(&mut state, &reborn_gone_killer.id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": killer.id, "targetId": victim.id, "playerId": "p1"
@@ -87,18 +72,8 @@ mod r2396000_whenever_this_destroys_a_unit {
     #[test]
     fn r2396000_r212_it_answers_for_the_player_who_controlled_it() {
         let mut state = playing("dc-gone-stolen");
-        let killer = put(
-            &mut state,
-            &gone_killer.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let victim = put(
-            &mut state,
-            &turncoat.id,
-            slot(P2, Row::Units, 1),
-            Default::default(),
-        );
+        let killer = put_at(&mut state, &gone_killer.id, slot(P1, Row::Units, 1));
+        let victim = put_at(&mut state, &turncoat.id, slot(P2, Row::Units, 1));
         let mut game = recorder(&state);
         game.play(input(json!({
             "type": "attack", "attackerId": killer.id, "targetId": victim.id, "playerId": "p1"
@@ -121,13 +96,8 @@ mod r2396000_whenever_this_destroys_a_unit {
     #[test]
     fn r2396000_a_defending_kill_counts() {
         let mut state = playing("dc-gone-defends");
-        let killer = put(
-            &mut state,
-            &gone_killer.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
-        let attacker = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), Default::default());
+        let killer = put_at(&mut state, &gone_killer.id, slot(P1, Row::Units, 1));
+        let attacker = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         state = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(state.active, P2);
         let mut game = recorder(&state);

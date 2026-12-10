@@ -3,11 +3,10 @@ import type { PlayerId } from "./PlayerId";
 import type { Row } from "./Row";
 
 /**
- * Where a permanent is being played (§3.2: the player picks the zone).
+ * Where a permanent is played (§3.2: the player's pick).
  */
 export type ZoneChoice = { row: Row, lane: number, 
 /**
- * R5238002: whose side the zone is on; absent is the playing player's own. Another side is accepted
- * only for a card that plays on either side (`StaticFlags.plays_on_either_side`).
+ * R5238002: the zone's side, absent the player's own; another only for a card playable on either side.
  */
 player?: PlayerId, };

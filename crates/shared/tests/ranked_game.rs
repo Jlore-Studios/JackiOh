@@ -1,7 +1,6 @@
 //! One rated game decided (`src/ranked/game.rs`, SPEC §9.12, R603–R611, R640000, R672, R1560000, R1843004,
-//! R3074001, R3290000; #3105), and the JSON boundary a host makes the same calls through (`RankedCall`, `RankedAnswer`).
-//! The rating maths itself is held to Glickman's worked example in `tests/glicko2.rs`; these tests hold
-//! `decide` to the functions it is made of, to the bit.
+//! R3074001, R3290000; #3105), and the JSON boundary a host calls it through (`RankedCall`, `RankedAnswer`).
+//! The rating maths is held to Glickman's example in `tests/glicko2.rs`; these hold `decide` to its parts.
 
 use jackioh_engine::GameOverReason;
 use jackioh_shared::config::{JLORIOUS_SIZE, RATING_DEVIATION_START, STAKE_DOUBLE};
@@ -92,11 +91,9 @@ fn r603_a_game_rates_each_side_against_the_others_rating_from_before_it_to_the_b
     );
     let decision = decide(&input);
     let rated = rate_game_scored(&a, &b, 1.0, 0.0);
-    // Exactly the update the functions make, not close to it: ratings are stored.
     assert_eq!(decision.sides.0.after, rated.a);
     assert_eq!(decision.sides.1.after, rated.b);
     assert_eq!((decision.sides.0.before, decision.sides.1.before), (a, b));
-    // Both season rows moved, in side order, and the records carry the new ratings.
     assert_eq!(decision.ranks.len(), 2);
     assert_eq!(decision.ranks[0].profile_id, "a");
     assert_eq!(decision.ranks[0].wins, 1);
@@ -142,7 +139,6 @@ fn r1843004_a_fled_game_is_the_fleers_win_and_the_others_draw_and_a_series_never
     );
     assert_eq!(result_of(None, &death, 0), GameResult::Draw);
     assert_eq!(result_of(None, &fled, 1), GameResult::Draw);
-    // The draw is the score a fled game gives the other side: Glicko-2 reads 0.5 for it.
     let (a, b) = (glicko(1500.0, 200.0), glicko(1500.0, 200.0));
     let mut input = game(vec![], (player("a", a), player("b", b)), Some(0));
     input.reason = fled;
@@ -178,7 +174,6 @@ fn r1560000_a_bots_deviation_is_widened_by_the_promotions_since_its_row_was_rate
         decision.sides.1.after,
         rate_game_scored(&START_GLICKO, &widened, 1.0, 0.0).b
     );
-    // A bot with no row is not widened, whatever the build's generation.
     let fresh = RateSide {
         bot_row: false,
         glicko: START_GLICKO,
@@ -227,12 +222,11 @@ fn r640000_a_bot_with_a_profile_holds_a_row_and_never_a_jlorious_place_and_a_bar
     ));
     assert_eq!(bare.ranks.len(), 1);
     assert_eq!((bare.sides.1.rank_before, bare.sides.1.rank_after), (None, None));
-    // Its rating is still rated: a bare rating moves like any other.
     assert_ne!(bare.sides.1.after, bare.sides.1.before);
 }
 
-/// R3290000: a ban that lands while a game is running leaves the game rated, and its banned side's row moves
-/// like any other's, but the banned side takes no Jlorious place and its record is off the board.
+/// R3290000: a ban landing mid-game leaves it rated and the banned row moving, but the banned side takes no
+/// Jlorious place and its record is off the board.
 #[test]
 fn r3290000_a_banned_accounts_running_game_is_rated_but_takes_no_jlorious_place() {
     let mut standings = vec![
@@ -261,7 +255,6 @@ fn r3290000_a_banned_accounts_running_game_is_rated_but_takes_no_jlorious_place(
     assert_eq!(banned.peak_jlorious, None);
     assert_eq!(decision.jlorious, ["a"]);
     assert!(decision.peaks.is_empty());
-    // The banned side is rated as ever, and never reads a Jlorious place.
     assert_ne!(decision.sides.1.after, decision.sides.1.before);
     assert!(!matches!(
         decision.sides.1.rank_after,
@@ -276,9 +269,8 @@ fn r3290000_a_banned_accounts_running_game_is_rated_but_takes_no_jlorious_place(
     assert_eq!(record.sort_key, 0);
 }
 
-/// 100 Jlorious places held by people at 2000 and over; a 101st Mythic player at 1500 beats one of them and
-/// takes its place: the game brings them in and pushes the one with the lowest rating out, and the records
-/// carry the keys that moved.
+/// 100 Jlorious places held at 2000 and over; a 101st Mythic player at 1500 beats one and takes its place:
+/// the lowest-rated holder is pushed out, and the records carry the keys that moved.
 #[test]
 fn r608_a_game_that_moves_jlorious_writes_the_record_of_each_player_it_brings_in_or_pushes_out() {
     let mythic = tier_bottom(4);
@@ -286,11 +278,10 @@ fn r608_a_game_that_moves_jlorious_writes_the_record_of_each_player_it_brings_in
         .map(|index| standing(&format!("j{index:03}"), Some(mythic + 4), 2000.0 + index as f64))
         .collect();
     standings.push(standing("climber", Some(mythic), 1999.5));
-    let lowest = "j000"; // 2000.0: the Jlorious player with the lowest rating, before the game
+    let lowest = "j000";
     let before = jlorious_order(&standings_of(&standings, false));
     assert_eq!(before.len(), JLORIOUS_SIZE);
     assert!(!before.contains(&"climber".to_owned()) && before.contains(&lowest.to_owned()));
-    // The climber (1999.5) beats a high one by a lot: their rating passes j000's 2000.
     let high = "j099";
     let input = game(
         standings,
@@ -308,16 +299,13 @@ fn r608_a_game_that_moves_jlorious_writes_the_record_of_each_player_it_brings_in
         climber.sort_key >= jackioh_shared::config::SORT_KEY_JLORIOUS_BASE,
         "now Jlorious"
     );
-    // The one pushed out is a bystander whose key fell to a Grape key.
     let pushed = decision
         .records
         .iter()
         .find(|record| record.standing.rank.profile_id == lowest)
         .expect("the player pushed out is written");
     assert!(pushed.sort_key < jackioh_shared::config::SORT_KEY_JLORIOUS_BASE && pushed.sort_key > 0);
-    // Nobody else's key moved, so nobody else is written: the sides, and the one pushed out.
     assert_eq!(decision.records.len(), 3);
-    // The climber's new place is a peak to write for the climber itself, and a bystander's peak is a PeakWrite.
     assert!(
         decision
             .ranks
@@ -326,7 +314,6 @@ fn r608_a_game_that_moves_jlorious_writes_the_record_of_each_player_it_brings_in
     );
     assert!(decision.jlorious.contains(&"climber".to_owned()));
     let _: &[PeakWrite] = &decision.peaks;
-    // Each record is its standing and the key `record_of` gives it.
     for record in &decision.records {
         let jlorious = record.sort_key >= jackioh_shared::config::SORT_KEY_JLORIOUS_BASE;
         assert_eq!(*record, record_of(&record.standing, jlorious, false));
@@ -348,12 +335,10 @@ fn r609_the_build_plays_in_one_season_which_the_first_opens_without_a_reset() {
         ),
         ("v0.3", "v0.3.1", AT)
     );
-    // The next minor version opens another, now resetting.
     let SeasonPlan::New { first, .. } = plan_season(std::slice::from_ref(&season), "v0.4.0", AT + 1) else {
         panic!("a new minor version opens a season");
     };
     assert!(!first);
-    // A patch of the same minor version plays in the season that exists, started when it was.
     assert_eq!(
         plan_season(std::slice::from_ref(&season), "v0.3.9", AT + 2),
         SeasonPlan::Exists { season }
@@ -361,7 +346,7 @@ fn r609_the_build_plays_in_one_season_which_the_first_opens_without_a_reset() {
     assert_eq!(season_id_of("v0.3.9"), "v0.3");
 }
 
-/// A call as a host sends it and the answer as it reads it: both are JSON, nothing else crosses.
+/// A call as a host sends it and the answer as it reads it, both JSON.
 fn call(request: Value) -> Value {
     let request: RankedCall = serde_json::from_value(request).expect("a RankedCall");
     serde_json::to_value(apply(&request)).expect("a RankedAnswer")
@@ -377,7 +362,6 @@ fn r603_the_json_calls_answer_what_the_functions_answer() {
     );
     let answer = call(json!({ "call": "rateGame", "game": input }));
     assert_eq!(answer, json!({ "game": decide(&input) }));
-    // A game as a host writes it: only what it knows.
     let sparse = call(json!({
         "call": "rateGame",
         "game": {
@@ -462,8 +446,8 @@ fn r608_a_jlorious_position_is_one_based() {
     assert_eq!(position_in(&order, "z"), None);
 }
 
-/// R606, R640000: a placement lands on the target its new rating's percentile calls for among the other placed
-/// people only: not the player themselves, not a player still placing, not a ladder bot.
+/// R606, R640000: a placement lands on the target its new rating's percentile calls for among the other
+/// placed people only: not the player, a player still placing, or a ladder bot.
 #[test]
 fn r606_r640000_a_placement_lands_on_its_target_among_the_other_placed_people() {
     use jackioh_shared::config::RANK_PLACEMENT_GAMES;
@@ -515,13 +499,12 @@ fn r2778000_a_first_game_opens_the_row_on_its_ladder() {
     assert!(decision.ranks.iter().all(|rank| rank.format == Ladder::Random));
 }
 
-/// R608: after a game the sides' rows take their 1-based Jlorious places as peaks, and each bystander whose place
-/// is new or better than their peak is written one; one at their peak already is not.
+/// R608: the sides' rows take their 1-based Jlorious places as peaks; a bystander whose place is new or
+/// better than their peak is written one, one at their peak is not.
 #[test]
 fn r608_the_sides_and_the_bystanders_take_their_new_jlorious_peaks() {
     let mythic = tier_bottom(4);
-    // Each row has reached Mythic Grape this season, so its floor holds it there: the side that loses stays in
-    // Jlorious (R607).
+    // Each row has reached Mythic Grape this season, so its floor holds the loser in Jlorious (R607).
     let at_peak = |id: &str, rating: f64, peak: Option<i32>| {
         let mut row = standing(id, Some(mythic), rating);
         row.rank.floor = jackioh_shared::ranked::ladder::tier_index_of(mythic);

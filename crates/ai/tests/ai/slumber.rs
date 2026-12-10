@@ -1,13 +1,9 @@
-//! Dormant in the AI's reads (R1839000): the candidates come from `legal_actions`, so a Dormant card's
-//! attack, switch and abilities, and an attack on one, are never among them, and neither `decide` nor the
-//! random policy ever acts through it; it is no threat until it wakes (`active_units_of` leaves it out
-//! of `face_threat`); the evaluation prices it by the unit it wakes as, less for each turn it waits
-//! (R2380000), plus what its "When this awakens" gives, against its hookless twin's wake (R3064000); and
-//! the search signature tells a position holding one apart from one without it.
-//!
-//! Most boards put a unit on the field to sleep by writing its status, as `slumber::start_slumber_on_field`
-//! would. The cards: Mr. Vanilla 4/4, Tempo Timmy 3/3 and Imprisoned Cosmality, (2) 10/6 Pierce, Dormant for
-//! 2 turns.
+//! Dormant in the AI's reads (R1839000): candidates come from `legal_actions`, so a Dormant card's
+//! attack, switch and abilities, and an attack on one, are never among them and neither `decide` nor the
+//! random policy acts through it; it is no threat until it wakes (`active_units_of`, `face_threat`); the
+//! evaluation prices it by the unit it wakes as, less per turn it waits (R2380000), plus its "When this
+//! awakens", against its hookless twin's wake (R3064000); the search signature tells it from none.
+//! Boards write a unit's Dormant status as `slumber::start_slumber_on_field` would.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -106,7 +102,6 @@ fn r1839000_two_positions_that_differ_only_in_a_dormant_card_sign_apart() {
     let gone = emptied(&awake, HUMAN);
     assert_ne!(search_signature(&dormant, AI), search_signature(&gone, AI));
     assert_ne!(search_signature(&dormant, AI), search_signature(&awake, AI));
-    // Its countdown is part of the position too.
     let mut later = dormant.clone();
     find_instance_mut(&mut later, &id).expect("the unit").slumber = Some(Slumber { turns: Some(1) });
     assert_ne!(search_signature(&dormant, AI), search_signature(&later, AI));
@@ -118,8 +113,8 @@ fn eval(state: &GameState, w: &EvalWeights) -> f64 {
     evaluate(state, AI, NextSwing::Enemy, w)
 }
 
-/// `state` with `player`'s first unit on the field Dormant with `turns` left on its countdown (`None`:
-/// waiting for an effect), and what that unit is worth awake.
+/// `state` with `player`'s first unit Dormant with `turns` left (`None`: waiting for an effect), and its
+/// worth awake.
 fn asleep(state: &GameState, player: PlayerId, turns: Option<i32>) -> (GameState, f64) {
     let mut out = state.clone();
     let worth = unit_worth(state, active_units_of(state, player)[0], &AI_EVAL, Prices::NONE);
@@ -128,7 +123,6 @@ fn asleep(state: &GameState, player: PlayerId, turns: Option<i32>) -> (GameState
     (out, worth)
 }
 
-/// The AI's turn 3, its second (2 crystals), Imprisoned Cosmality alone in its hand, both boards empty.
 fn cosmality_on_curve(tier: Handicap, human_hand: &[&str]) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -147,12 +141,10 @@ fn cosmality_on_curve(tier: Handicap, human_hand: &[&str]) -> GameState {
 fn r2380000_an_own_dormant_card_scores_above_an_empty_zone_and_an_enemy_one_below_it() {
     let awake = board();
     let share = AI_EVAL.slumber_turn_share * AI_EVAL.slumber_turn_share;
-    // The AI's sleeping Vanilla, two turns from waking, counts a quarter of the Vanilla it wakes as.
     let (own, worth) = asleep(&awake, AI, Some(2));
     let gone = emptied(&awake, AI);
     assert!(eval(&own, &AI_EVAL) > eval(&gone, &AI_EVAL));
     close(eval(&own, &AI_EVAL) - eval(&gone, &AI_EVAL), share * worth);
-    // The human's sleeping Timmy counts against the AI alike.
     let (theirs, worth) = asleep(&awake, HUMAN, Some(2));
     let gone = emptied(&awake, HUMAN);
     assert!(eval(&theirs, &AI_EVAL) < eval(&gone, &AI_EVAL));
@@ -165,7 +157,6 @@ fn r2380000_fewer_turns_left_is_worth_more() {
     let own = |turns| eval(&asleep(&awake, AI, Some(turns)).0, &AI_EVAL);
     assert!(own(1) > own(2), "{} vs {}", own(1), own(2));
     assert!(own(2) > own(3), "{} vs {}", own(2), own(3));
-    // The enemy's is the nearer danger the sooner it wakes.
     let theirs = |turns| eval(&asleep(&awake, HUMAN, Some(turns)).0, &AI_EVAL);
     assert!(theirs(1) < theirs(2), "{} vs {}", theirs(1), theirs(2));
     assert!(theirs(2) < theirs(3), "{} vs {}", theirs(2), theirs(3));
@@ -223,8 +214,7 @@ fn r2380000_positions_that_differ_only_in_a_hidden_card_give_the_same_decision()
     let decide_on = |state: &GameState| {
         decide(state, AI, &mut AiOptions::new(create_rng("ai-dormant-hidden", 0))).expect("a decision")
     };
-    // A sleeping unit on each side, and the human's one hidden hand card told apart. The hands keep
-    // their size, which is public.
+    // A sleeping unit on each side and the human's one hidden hand card told apart (hand sizes are public).
     let first = asleep(&asleep(&board(), AI, Some(1)).0, HUMAN, Some(2)).0;
     let mut second = first.clone();
     second.players[HUMAN].hand[0].def_id = "core-008".to_string();
@@ -238,23 +228,20 @@ fn r2380000_positions_that_differ_only_in_a_hidden_card_give_the_same_decision()
     }
 }
 
-// R3064000: what a Dormant card's "When this awakens" gives its controller. The cards: Imprisoned
-// Cosmality, whose wake deals 10 damage randomly split among all enemies; Imprisoned Ship Smith, (1) 2/2,
-// Dormant for 2 turns, whose wake summons a Fiery Waraxe; the Felinor Token, a (1) 1/1 with no text; and
-// Mr. Vanilla and Tempo Timmy, whose sleep has no wake trigger.
+// R3064000: what a Dormant card's "When this awakens" gives its controller. Cards: Imprisoned Cosmality
+// (wake: 10 damage split among all enemies); Imprisoned Ship Smith ((1) 2/2, Dormant 2 turns, wake
+// summons a Fiery Waraxe); the Felinor Token ((1) 1/1); Mr. Vanilla and Tempo Timmy (no wake trigger).
 
 const SHIP_SMITH: &str = "stinkyscape-017";
 const FELINOR_TOKEN: &str = "core-t-felinor";
 const VANILLA: &str = "core-008";
 
-/// The AI's awakening prices on `state` and the nodes their probes spent.
 fn priced(state: &GameState) -> (Vec<AwakenPrice>, usize) {
     let counter = create_node_counter(AI_BUDGET.nodes, None);
     let prices = awaken_prices(state, AI, &counter);
     (prices, counter.used())
 }
 
-/// `awakenings` as a decision passes them, with no other price.
 fn prices_of(awakenings: Vec<AwakenPrice>) -> Prices {
     Prices {
         awakenings,
@@ -262,7 +249,6 @@ fn prices_of(awakenings: Vec<AwakenPrice>) -> Prices {
     }
 }
 
-/// The price of `controller`'s `def_id`, which must be priced.
 fn price_of(prices: &[AwakenPrice], def_id: &str, controller: PlayerId) -> f64 {
     prices
         .iter()
@@ -275,8 +261,8 @@ fn eval_with(state: &GameState, prices: &Prices) -> f64 {
     evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices)
 }
 
-/// The AI's turn with `def` on `player`'s field, two turns from waking, and Mr. Vanilla on the other
-/// side's, each side holding Tempo Timmy; and the sleeper's id.
+/// The AI's turn with `def` on `player`'s field two turns from waking and Mr. Vanilla opposite, each side
+/// holding Tempo Timmy; and the sleeper's id.
 fn sleeper_board(def: &str, player: PlayerId) -> (GameState, String) {
     register_cards();
     let side = |field: &str| json!({ "hand": ["core-011"], "field": [field], "library": LIBRARY });
@@ -288,7 +274,6 @@ fn sleeper_board(def: &str, player: PlayerId) -> (GameState, String) {
     let mut state = scenario(json!({ "seed": "ai-awaken-board", "p1": p1, "p2": p2 }))
         .state()
         .clone();
-    // `active_units_of` leaves a Dormant card out, so the sleeper is read off its row.
     let id = state.players[player]
         .units
         .iter()
@@ -301,8 +286,7 @@ fn sleeper_board(def: &str, player: PlayerId) -> (GameState, String) {
     (state, id)
 }
 
-/// `state` with the sleeper `id` as its hookless twin: Vanilla, so its wake trigger is off, and granted
-/// the keywords it prints, so its body reads the same.
+/// `state` with sleeper `id` as its hookless twin: Vanilla (wake trigger off) with its printed keywords.
 fn hookless(state: &GameState, id: &str) -> GameState {
     let printed = face_of(state, find_instance(state, id).expect("the sleeper")).keywords;
     let mut twin = state.clone();
@@ -312,7 +296,6 @@ fn hookless(state: &GameState, id: &str) -> GameState {
     twin
 }
 
-/// The AI's turn 3, its second, with `mana` crystals, `hand` in its hand and both boards empty.
 fn hand_on_turn_3(tier: Handicap, hand: &[&str], mana: i32, human_hand: &[&str]) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -327,7 +310,6 @@ fn hand_on_turn_3(tier: Handicap, hand: &[&str], mana: i32, human_hand: &[&str])
     state
 }
 
-/// `state` after the AI plays its first hand card of `def_id`.
 fn after_playing(state: &GameState, def_id: &str) -> GameState {
     let play = candidate_actions(state, AI, Prices::NONE)
         .into_iter()
@@ -344,7 +326,6 @@ fn after_playing(state: &GameState, def_id: &str) -> GameState {
     .expect("a state")
 }
 
-/// Whether `action` plays an AI hand card of `def_id`.
 fn plays_card(action: &ActionBody, state: &GameState, def_id: &str) -> bool {
     matches!(action, ActionBody::Play { instance_id, .. }
         if state.players[AI].hand.iter().any(|card| card.id == *instance_id && card.def_id == def_id))
@@ -368,7 +349,6 @@ fn r3064000_an_own_sleeper_scores_above_the_same_body_without_its_wake_trigger_a
                 eval_with(&state, &prices) - eval_with(&state, Prices::NONE),
                 sign * share * AI_EVAL.awaken * price,
             );
-            // The twin without the trigger reads the same body, priced or not.
             let twin = hookless(&state, &id);
             close(eval_with(&twin, Prices::NONE), eval_with(&state, Prices::NONE));
             close(eval_with(&twin, &prices), eval_with(&state, Prices::NONE));
@@ -413,7 +393,6 @@ fn r3064000_a_hand_unit_that_enters_dormant_is_priced_placed_first_and_an_enemy_
 fn r3064000_decide_plays_ship_smith_alone_at_one_crystal_at_medium_and_hard() {
     for tier in [AI_DIFFICULTY.medium, AI_DIFFICULTY.hard] {
         let state = hand_on_turn_3(tier, &[SHIP_SMITH], 1, &["core-011"]);
-        // Its sleeping body alone is worth less than the card in hand; its Waraxe tips it.
         let played = after_playing(&state, SHIP_SMITH);
         assert!(eval_with(&played, Prices::NONE) < eval_with(&state, Prices::NONE));
         let prices = prices_of(priced(&state).0);
@@ -459,8 +438,8 @@ fn r3064000_positions_that_differ_only_in_a_hidden_card_give_the_same_decision()
     let decide_on = |state: &GameState| {
         decide(state, AI, &mut AiOptions::new(create_rng("ai-awaken-hidden", 0))).expect("a decision")
     };
-    // The human's sleeping Ship Smith, and the AI holding Cosmality with the crystals for it; the
-    // human's one hidden hand card told apart. The hands keep their size, which is public.
+    // The human's sleeping Ship Smith, the AI holding Cosmality with the crystals for it, the human's one
+    // hidden hand card told apart.
     let (mut first, _) = sleeper_board(SHIP_SMITH, HUMAN);
     first.players[AI].hand[0].def_id = COSMALITY.to_string();
     first.players[AI].mana.current = 2;
@@ -499,8 +478,8 @@ fn r3064000_a_zero_weight_and_greedy_eval_read_no_price() {
 #[test]
 fn r4811000_a_lent_keyword_moves_no_wake_price() {
     // A Dormant card takes no lend until it wakes (R1859007) and its twin's wake runs nothing, so a lent
-    // Poisonous prices the wake as the sleeper's own Poisonous does. Against its own, not a bare
-    // sleeper: Cosmality's damage changes the enemy's next swing, which the keyword reads too.
+    // Poisonous prices the wake as the sleeper's own does; compared against its own, not a bare sleeper
+    // (Cosmality's damage changes the enemy's next swing, which the keyword reads too).
     let (state, id) = sleeper_board(COSMALITY, AI);
     let mut lent = state.clone();
     lent.players[AI].mods.push(PlayerModifier {
@@ -523,12 +502,10 @@ fn r4811000_a_lent_keyword_moves_no_wake_price() {
 }
 
 // R5224003: a hand card's face uplift (#1143) waits with the Dormant countdown it enters with. FvH #62
-// Tubbs, (2) 12/12, Dormant for 3 turns; Radiant 24/24, Dormant for 2 turns.
+// Tubbs: (2) 12/12, Dormant 3 turns; Radiant 24/24, Dormant 2 turns.
 
 const TUBBS: &str = "felinorsvshumans-062";
 
-/// The AI's turn 3, its second, at Hard's 3 crystals, a Radiant Tubbs in its hand beside `others`, both
-/// boards empty.
 fn radiant_tubbs_on_curve(others: &[&str]) -> GameState {
     register_cards();
     let mut hand = vec![json!({ "def": TUBBS, "radiant": true })];
@@ -543,6 +520,49 @@ fn radiant_tubbs_on_curve(others: &[&str]) -> GameState {
     .clone();
     state.players[AI].handicap = Some(AI_DIFFICULTY.hard);
     state
+}
+
+fn tubbs_on_curve(others: &[&str], mana: i32) -> GameState {
+    register_cards();
+    let mut hand = vec![json!(TUBBS)];
+    hand.extend(others.iter().map(|def| json!(def)));
+    let mut state = scenario(json!({
+        "seed": "ai-dormant-base-tubbs",
+        "turn": 3,
+        "p1": { "hand": hand, "mana": mana, "library": LIBRARY },
+        "p2": { "hand": ["core-011"], "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    state.players[AI].handicap = Some(AI_DIFFICULTY.hard);
+    state
+}
+
+mod a_dormant_cards_turn_waits_at_three_quarters_r5419000 {
+    use super::*;
+
+    /// Beside State of the Game 2/2 at 2 crystals the one-drop's play read 6.7 above the base Tubbs's (a
+    /// half per waiting turn, its 12/12 an eighth); at three quarters the turn plays the Tubbs.
+    #[test]
+    fn r5419000_hard_plays_a_base_tubbs_beside_a_cheaper_unit() {
+        let (others, mana): (&[&str], i32) = (&["classic-041"], 2);
+        let state = tubbs_on_curve(others, mana);
+        let tubbs = state.players[AI].hand[0].id.clone();
+        for cursor in 0..2 {
+            let turn = play_ai_turn(
+                &state,
+                AI,
+                &mut AiOptions::new(create_rng("ai-dormant-base-tubbs", cursor)),
+            );
+            assert!(
+                turn.actions.iter().any(
+                    |action| matches!(&action.body, ActionBody::Play { instance_id, .. } if *instance_id == tubbs)
+                ),
+                "cursor {cursor}: {:?}",
+                turn.actions.iter().map(|action| &action.body).collect::<Vec<_>>()
+            );
+        }
+    }
 }
 
 mod a_hand_cards_face_uplift_waits_with_its_dormant_countdown_r5224003 {
@@ -560,7 +580,6 @@ mod a_hand_cards_face_uplift_waits_with_its_dormant_countdown_r5224003 {
                 .is_some_and(|card| card.slumber == Some(Slumber { turns: Some(2) })),
             "it lands Dormant for 2 turns"
         );
-        // Held, its 24/24 face counted the whole uplift over its 12/12 one; landed, a quarter of it.
         assert!(
             eval(&played.state, &AI_EVAL) > eval(&state, &AI_EVAL),
             "{} played vs {} held",
@@ -569,10 +588,8 @@ mod a_hand_cards_face_uplift_waits_with_its_dormant_countdown_r5224003 {
         );
     }
 
-    /// Beside four one-drops, Mr. Vanilla 4/4, Tempo Timmy 3/3, State of the Game 2/2 and Felinor Feeler
-    /// 2/4, each of which reads as a gain played where a Radiant Tubbs played read as a loss, so the
-    /// beam, four lines wide, kept their lines over the Tubbs's. Its turn plays the Tubbs, as the sweep
-    /// counts a play.
+    /// Beside four one-drops (Mr. Vanilla, Tempo Timmy, State of the Game, Felinor Feeler) each read as a
+    /// gain where a Radiant Tubbs read as a loss, the beam kept their lines; the turn plays the Tubbs.
     #[test]
     fn r5224003_hard_plays_a_radiant_tubbs_beside_cheaper_units() {
         let state = radiant_tubbs_on_curve(&["core-008", "core-011", "classic-041", "classic-067"]);

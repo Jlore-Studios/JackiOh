@@ -1,9 +1,5 @@
-//! Whether a card is being cast on draw right now (SPEC §2.4, §6.2, R58; Classic+ #26 Tommy Tempo).
-//!
-//! "Cast on draw:" names what the card does when its draw casts it, and only then: a Tommy Tempo played
-//! from a hand is a plain Unit and ends nothing. The draw holds its `drawn` back until that cast has
-//! resolved (`draw_complete::hold_draw`), under the id the card was drawn as, which a Unit keeps through
-//! the cast — so while the hold stands, the card is being cast on draw.
+//! Whether a card is being cast on draw right now (SPEC §2.4, §6.2, R58; Classic+ #26): the draw holds its
+//! `drawn` under the card's id until that cast resolves (`draw_complete::hold_draw`).
 
 use crate::state::{CardInstance, GameState};
 

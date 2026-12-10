@@ -1,12 +1,9 @@
-//! R436: Call to Chaos names the effects it rolled, to both players.
-//!
-//! The engine reports the roll as `chaosRolled { player, instanceId, defId, effects }`, each effect as the
-//! clause its card prints (the engine's `label` in `CHAOS_EFFECTS`, `CHAOS_PLUS_EFFECTS` and
-//! `CHAOS_MED_EFFECTS`, `crates/engine/src/subsystems/call_to_chaos*.rs`), in resolve order, on both seats
-//! (R97 redacts only the card, never the roll). `data/chaos-names.json` turns a clause into a reel's short
-//! words, per edition: "Deck" (R373), "(3) Cost" as the noun and "cost (2) less" as the verb (R432). The web's
-//! reel and banner read the same file. A clause the table lacks is shown as the engine wrote it (R202 is not
-//! at stake: the roll is public).
+//! R436: Call to Chaos names the effects it rolled, to both players. The roll is reported as `chaosRolled`,
+//! each effect as the clause its card prints (the engine's `label` in `CHAOS_EFFECTS`, `CHAOS_PLUS_EFFECTS`
+//! and `CHAOS_MED_EFFECTS`, `crates/engine/src/subsystems/call_to_chaos*.rs`), in resolve order, on both
+//! seats (R97 redacts only the card). `data/chaos-names.json` turns a clause into a reel's short words per
+//! edition: "Deck" (R373), "(3) Cost" as the noun and "cost (2) less" as the verb (R432); the web reads it
+//! too. A clause the table lacks shows as the engine wrote it (R202 is not at stake: the roll is public).
 
 use crate::face::data::{CHAOS_NAMES, find};
 
@@ -31,13 +28,13 @@ fn as_words(key: &str) -> String {
     }
 }
 
-/// One clause as a reel shows it, in English: the edition's own words, else the words every edition that has
-/// the clause spells it by, else the clause as the engine wrote it.
+/// One clause as a reel shows it: the edition's own words, else the words every edition with the clause
+/// spells it by, else the engine's clause.
 pub fn chaos_effect_name(def_id: &str, key: &str) -> String {
     if let Some(named) = own(def_id, key) {
         return named.to_string();
     }
-    // An edition the viewer cannot name: a key every edition that has it spells the same way reads so.
+    // An edition the viewer cannot name: a key spelled alike in every edition that has it.
     let mut spellings: Vec<&str> = Vec::new();
     for (_, names) in CHAOS_NAMES {
         if let Some(name) = find(names, key)
@@ -59,8 +56,8 @@ mod tests {
     #[test]
     fn a_clause_reads_by_its_editions_words() {
         assert_eq!(
-            chaos_effect_name("core-095", "Heal your hero 30"),
-            "Heal the caster's hero 30"
+            chaos_effect_name("core-095", "Heal your hero 50"),
+            "Heal the caster's hero 50"
         );
         assert_eq!(
             chaos_effect_name("meditative-095", "Summon a Jade Beauty"),
@@ -74,10 +71,9 @@ mod tests {
             chaos_effect_name("hidden", "Cast a random Call to Chaos"),
             "Cast a random Call to Chaos"
         );
-        // Only one edition has this clause, so its words are the only spelling.
         assert_eq!(
-            chaos_effect_name("hidden", "Heal your hero 30"),
-            "Heal the caster's hero 30"
+            chaos_effect_name("hidden", "Heal your hero 50"),
+            "Heal the caster's hero 50"
         );
     }
 

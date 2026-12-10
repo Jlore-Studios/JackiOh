@@ -1,15 +1,11 @@
 //! Play again after a finished co-op match (SPEC §13.9, R2092000), modeled on 1v1 rematch (R672).
-//! `POST /api/duos/matches/:matchId/again` records offers; `GET` checks status (CLAUDE.md rule 7).
-//! The new match keeps `a1`/`a2` (§13.9), `difficulty`, AI team rules/handicaps (§13.7) and
-//! catalog version (R767000). Saved decks replay; dealt decks re-deal with lean (R924000, R2031000).
-//!
-//! Only seats of finished matches offer. Deleted accounts (R1497000) and other catalog versions
-//! (R1638000) are refused. Offers live in memory and lapse after `REMATCH_OFFER_TTL_MS` (§13.9, R1398000).
-//! Players already in matches (R1065000, R1523000) refuse creation.
-//!
-//! The rules (the window, what two offers make, who waits on a create, what is swept) are
-//! `jackioh_shared::host::again`'s, pure (#3101); this file is the request, the store reads, the start of
-//! the game and the wake-up of the offers that wait on it.
+//! `POST /api/duos/matches/:matchId/again` records offers; `GET` checks status (CLAUDE.md rule 7). The new
+//! match keeps `a1`/`a2`, `difficulty`, AI team rules/handicaps (§13.7) and catalog version (R767000);
+//! saved decks replay, dealt decks re-deal with lean (R924000, R2031000). Only seats of finished matches
+//! offer. Deleted accounts (R1497000) and other catalog versions (R1638000) are refused. Offers live in
+//! memory and lapse after `REMATCH_OFFER_TTL_MS` (§13.9, R1398000). Players already in matches (R1065000,
+//! R1523000) refuse creation. The rules are `jackioh_shared::host::again`'s (#3101); this file is the
+//! request, the store reads, the start and the wake-up of waiting offers.
 
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -35,16 +31,13 @@ use crate::duos::registry::registry;
 use crate::duos::rooms::{CoopStart, CoopStartOutcome, start_coop_match};
 use crate::duos::store::{DuosChoice, DuosMatch};
 
-/// `POST /api/duos/matches/:matchId/again`: the created game, or null while both seats have not
-/// offered.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AgainOfferBody {
     pub match_id: Option<String>,
 }
 
-/// `GET /api/duos/matches/:matchId/again`: what each seat offered, whether the teammate is still
-/// on the finished match, and the created game.
+/// `GET /api/duos/matches/:matchId/again`: what each seat offered, teammate presence, and the created game.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AgainStatusBody {
@@ -52,47 +45,43 @@ pub struct AgainStatusBody {
     pub teammate_offered: bool,
     pub teammate_here: bool,
     pub match_id: Option<String>,
-    /// R3731003: a 2v2 offers no Play again; written only when it is so.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unavailable: bool,
 }
 
-/// R2092000's offers, by the finished match's id: rendezvous state for two sockets, not rows. One
-/// per `App` (`App::duos_again_offers`), like `RematchOffers`, so parallel tests never share offers
-/// and one test's sweep never reaches another's. The rules are `jackioh_shared::host::again`'s, pure
-/// (#3101); what is kept beside the book is the wake-up of the create in flight, which only a runtime has.
+/// R2092000's offers, by the finished match's id: rendezvous state for two sockets, not rows. One per `App`
+/// (`App::duos_again_offers`), so parallel tests never share offers. This adds the wake-up of the create
+/// in flight to the book.
 #[derive(Default)]
 pub struct DuosAgainOffers(Mutex<Offers>);
 
 #[derive(Default)]
 struct Offers {
     book: AgainBook,
-    /// The wake-up of the create in flight for a finished match, under the number the book holds it by.
     wakers: IndexMap<String, (u32, Arc<Notify>)>,
 }
 
 /// What an offer does next, decided under the offers' lock (`DuosAgainOffers::claim`).
-enum Claim<'a> {
-    /// Answer now: the pair is incomplete, or the game is already made.
+enum Claim {
     Done(Option<String>),
     /// This offer makes the game, holding the claim while it does.
     Make {
-        creating: Creating<'a>,
+        creating: Creating,
         leans: (Option<LeanPick>, Option<LeanPick>),
     },
-    /// Another offer's create is in flight: wait until it lands or is let go, then read again.
     Wait(Pin<Box<OwnedNotified>>),
 }
 
-/// Holds the right to make the game both seats offered. Dropping it on publish, refusal, or cancel
-/// frees the claim and wakes waiters.
-struct Creating<'a> {
-    offers: &'a DuosAgainOffers,
+/// Holds the right to make the game both seats offered. Dropping it (publish, refusal, cancel) frees the
+/// claim and wakes waiters. It holds the offers behind `Arc`, not a borrow, so the create that publishes it
+/// runs on its own task (`app::spawn_start`, [[R6244000]]), as 1v1 rematch's claim does (R5296000).
+struct Creating {
+    offers: Arc<DuosAgainOffers>,
     finished: String,
     number: u32,
 }
 
-impl Drop for Creating<'_> {
+impl Drop for Creating {
     fn drop(&mut self) {
         let mut offers = self.offers.lock();
         offers.book.release(&self.finished, self.number);
@@ -107,8 +96,7 @@ impl Drop for Creating<'_> {
     }
 }
 
-impl Creating<'_> {
-    /// Publishes the created game id and wakes waiters; remakes entry if swept concurrently.
+impl Creating {
     fn made(self, id: &str, now: i64) {
         self.offers.lock().book.made(&self.finished, self.number, id, now);
     }
@@ -119,8 +107,9 @@ impl DuosAgainOffers {
         self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// Records `seat`'s offer and decides next action; check and claim run under one lock.
-    fn claim(&self, finished: &str, seat: DuosSeat, lean: Option<LeanPick>, now: i64) -> Claim<'_> {
+    /// Records `seat`'s offer and decides the next action; check and claim run under one lock.
+    /// Takes `Arc` so the returned claim owns the offers and moves onto the create's task.
+    fn claim(self: &Arc<Self>, finished: &str, seat: DuosSeat, lean: Option<LeanPick>, now: i64) -> Claim {
         let mut offers = self.lock();
         match offers.book.claim(finished, seat, lean, now) {
             AgainClaim::Done { answered } => Claim::Done(answered),
@@ -130,7 +119,7 @@ impl DuosAgainOffers {
                     .insert(finished.to_string(), (creating, Arc::new(Notify::new())));
                 Claim::Make {
                     creating: Creating {
-                        offers: self,
+                        offers: Arc::clone(self),
                         finished: finished.to_string(),
                         number: creating,
                     },
@@ -146,8 +135,8 @@ impl DuosAgainOffers {
                 let Some(inflight) = inflight else {
                     return Claim::Done(None);
                 };
-                // Registered under the lock, which `Creating::drop` takes before it wakes anyone, so a
-                // create that ends in between cannot be missed.
+                // Registered under the lock, which `Creating::drop` takes before waking anyone, so a create
+                // that ends in between cannot be missed.
                 let mut wait = Box::pin(inflight.notified_owned());
                 wait.as_mut().enable();
                 Claim::Wait(wait)
@@ -160,8 +149,7 @@ fn offers(app: &App) -> MutexGuard<'_, Offers> {
     app.duos_again_offers.lock()
 }
 
-/// Drops offer entries older than `REMATCH_OFFER_TTL_MS` with no active actor in registry.
-/// Returns count of dropped entries.
+/// Drops offer entries older than `REMATCH_OFFER_TTL_MS` with no active actor in the registry.
 pub fn sweep_duos_again_offers(app: &Arc<App>, now: i64) -> usize {
     offers(app)
         .book
@@ -169,7 +157,6 @@ pub fn sweep_duos_again_offers(app: &Arc<App>, now: i64) -> usize {
 }
 
 // Small private copies (fullsend rule 5): the error shapes
-
 fn no_such_match() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such co-op match")
 }
@@ -182,8 +169,7 @@ fn not_open() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "that co-op room is not open")
 }
 
-/// The match a `:matchId` route names and the caller's seat in it, or the 404 anyone else gets
-/// (§13.9): a missing match and another pair's match answer the same, as the replay route's do.
+/// The match a `:matchId` route names and the caller's seat in it, or the 404 anyone else gets (§13.9).
 async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(DuosMatch, DuosSeat), ApiError> {
     let match_id = req.params.get("matchId").map(String::as_str).unwrap_or("");
     let found = one_tx!(app.db, |t| t.duos_matches_get(match_id).await?)?;
@@ -196,8 +182,7 @@ async fn callers_match(app: &App, req: &Req, profile: &Profile) -> Result<(DuosM
     Ok((match_row, seat))
 }
 
-/// Records the offer and makes the new match once both offer. In-flight creates cause waiters to
-/// wait on notification; failed creates release the claim for another attempt.
+/// Records the offer and makes the new match once both offer; a failed create releases the claim.
 async fn offer_as(
     app: &Arc<App>,
     match_row: &DuosMatch,
@@ -206,23 +191,40 @@ async fn offer_as(
 ) -> Result<Option<String>, ApiError> {
     loop {
         match app.duos_again_offers.claim(&match_row.id, seat, lean, now_ms()) {
-            // The pair is incomplete, or another offer already made the game: answer what the
-            // entry holds. A re-offer after the game was made learns its id here.
             Claim::Done(created) => return Ok(created),
-            // The create in flight was published, refused or let go: read again.
             Claim::Wait(wait) => wait.await,
             Claim::Make { creating, leans } => {
                 let id = new_uuid();
+                // [[R6244000]]: the create and its publish outlive this request on their own task, so a
+                // cut-off create still ends with the new game made, or undone with its claim given back.
                 // A refusal returns here, and the dropped claim lets the seats re-offer.
-                create_again(app, match_row, leans, &id).await?;
-                creating.made(&id, now_ms());
+                crate::app::spawn_start(
+                    app,
+                    make_game(Arc::clone(app), match_row.clone(), leans, id.clone(), creating),
+                )
+                .await
+                .map_err(|error| ApiError::internal(format!("the play again create stopped: {error}")))??;
                 return Ok(Some(id));
             }
         }
     }
 }
 
-/// Creates the new co-op match: same seats and difficulty, fresh seed, replaying or re-dealing decks.
+/// [[R6244000]]: the Play again create `claim` holds, on its own task (`app::spawn_start`), so a cut-off
+/// request still ends made, or undone with its claim given back. The id is published once the match starts,
+/// as 1v1 rematch's `make_game` publishes its (R5296000).
+async fn make_game(
+    app: Arc<App>,
+    finished: DuosMatch,
+    leans: (Option<LeanPick>, Option<LeanPick>),
+    new_id: String,
+    claim: Creating,
+) -> Result<(), ApiError> {
+    create_again(&app, &finished, leans, &new_id).await?;
+    claim.made(&new_id, now_ms());
+    Ok(())
+}
+
 async fn create_again(
     app: &Arc<App>,
     finished: &DuosMatch,
@@ -243,7 +245,7 @@ async fn create_again(
         return Err(not_open());
     }
 
-    // Dealt seats re-deal with latest lean (R924000, R2031000); saved decks replay frozen deck.
+    // Dealt seats re-deal with latest lean (R924000, R2031000); saved decks replay the frozen deck.
     let choice_of = |seat: DuosSeat, lean: Option<LeanPick>, cards: &[String]| {
         if finished.options.dealt.contains(&seat) {
             DuosChoice::Random { lean }
@@ -288,13 +290,12 @@ async fn create_again(
     }
 }
 
-// Routes
+// ---- Routes ----
 
 /// `POST /api/duos/matches/:matchId/again`: offer to play again (§9.4, §13.9).
-/// Starts match when both seats offer.
 pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    // R924000: absent is no lean, so an offer from a client before the picker is a plain offer.
+    // R924000: absent is no lean, so a client from before the picker makes a plain offer.
     let lean = lean_of(&req.body)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
     if match_row.ended_at.is_none() {
@@ -307,18 +308,16 @@ pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
             "a 2v2 game cannot be played again",
         ));
     }
-    // R1497000: a seat emptied by a deleted account cannot be played again; the remaining seat's
-    // offer is refused and nothing is made.
+    // R1497000: a seat emptied by a deleted account cannot be played again.
     if match_row.a1.is_empty() || match_row.a2.is_empty() {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             "that co-op game cannot be played again",
         ));
     }
-    // R1638000: a match played on a catalog version other than the server's offers no Play again, as
-    // the co-op room's join refuses a stale catalog (§13.9): a new game would deal today's cards under
-    // the old rules. It is `409 update_required` before the offer is recorded, so nothing is kept and
-    // no game is made.
+    // R1638000: a match on another catalog version offers no Play again, as the co-op room's join refuses a
+    // stale catalog (§13.9): a new game would deal today's cards under the old rules. `409
+    // update_required`, before the offer is recorded.
     if match_row.options.catalog_version != app.catalog.version {
         return Err(cards_changed(app, &match_row.options.catalog_version));
     }
@@ -327,7 +326,7 @@ pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
     };
     let now = now_ms();
     if !in_again_window(ended_at, now) {
-        // R1398000: offer lapses silently past reopen window; keep match id if already created.
+        // R1398000: an offer lapses silently past the reopen window; the match id is kept if created.
         let answered = offers(app).book.lapse(&match_row.id);
         let created = AgainOfferBody { match_id: answered };
         return Ok(json(
@@ -343,7 +342,6 @@ pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
-/// `GET /api/duos/matches/:matchId/again`: offer and teammate presence status (§13.9).
 pub async fn again_status(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let (match_row, seat) = callers_match(app, &req, &profile).await?;
@@ -379,8 +377,7 @@ pub async fn again_status(app: &Arc<App>, req: Req) -> ApiResult {
     }
 
     let seen = offers(app).book.seen(&match_row.id, seat, now_ms());
-    // Gone whenever no live actor holds the match or the teammate's socket closed, and never
-    // rebuilt: presence is about who is here now.
+    // Never rebuilt: presence is who is here now.
     let teammate_here = registry(app)
         .get(&match_row.id)
         .map(|actor| {
@@ -413,7 +410,7 @@ mod tests {
     const FINISHED: &str = "finished-match";
 
     /// `a2`'s offer completes the pair and claims the create; `a1`'s re-offer meanwhile waits on it.
-    fn claimed(offers: &DuosAgainOffers) -> (Creating<'_>, Pin<Box<OwnedNotified>>) {
+    fn claimed(offers: &Arc<DuosAgainOffers>) -> (Creating, Pin<Box<OwnedNotified>>) {
         assert!(matches!(
             offers.claim(FINISHED, DuosSeat::A1, None, 0),
             Claim::Done(None)
@@ -429,14 +426,13 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_create_whose_request_is_dropped_lets_its_claim_go_and_wakes_its_waiters() {
-        let offers = DuosAgainOffers::default();
+        let offers = Arc::new(DuosAgainOffers::default());
         let (creating, wait) = claimed(&offers);
-        // The request making the game is dropped mid-create (its client hung up): so is its claim.
+        // The request making the game is dropped mid-create (client hung up): so is its claim.
         drop(creating);
         tokio::time::timeout(Duration::from_secs(1), wait)
             .await
             .expect("the waiting offer wakes");
-        // The woken offer reads again and makes the game itself, instead of waiting for ever.
         assert!(matches!(
             offers.claim(FINISHED, DuosSeat::A1, None, 0),
             Claim::Make { .. }
@@ -445,7 +441,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_waiting_offer_reads_the_game_the_create_made() {
-        let offers = DuosAgainOffers::default();
+        let offers = Arc::new(DuosAgainOffers::default());
         let (creating, wait) = claimed(&offers);
         creating.made("new-match", 0);
         tokio::time::timeout(Duration::from_secs(1), wait)

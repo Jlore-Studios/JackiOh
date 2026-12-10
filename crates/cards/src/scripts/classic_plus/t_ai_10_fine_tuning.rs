@@ -1,7 +1,4 @@
-//! T-AI-10 Fine-Tuning (SPEC §8.7 row T-AI-10, R386; BUILD M9 row T-AI-10). (2) Field Spell, AI, Token.
-//!   Base:    "End of turn: Buff a random card in your hand."
-//!   Radiant: "End of turn: Buff 2 random cards in your hand."
-//!
+//! T-AI-10 Fine-Tuning (SPEC §8.7 row T-AI-10, R386, R62, R60, R129, R97, R440, B8).
 //! At its controller's end of turn (R62): Upgrade (R386) of different random hand cards (R60); a card no
 //! change fits, or an Immutable one, is unchanged; an empty hand draws nothing (R129); the other player
 //! learns only that a card of that hand changed (R97, R440). AI cards declare no numbers (B8).
@@ -31,20 +28,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-10 Fine-Tuning — SPEC §8.7 row T-AI-10, BUILD M9 row T-AI-10.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const TUNING: &str = "classicplus-t-ai-10";
     const UNIT: &str = "core-008";
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant: Immutable
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().map(js).filter(|event| event["type"] == "upgraded").collect()

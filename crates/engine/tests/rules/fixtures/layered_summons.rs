@@ -1,6 +1,5 @@
-//! Test-only cards for layered summons and the lethal guard on a pile (issue #1842): several Units
-//! summoned into one unit zone as a §3.2 Stack pile, bottom first (`summon_pile`, R1842000), and
-//! R1204's lethal guard standing in such a pile (R1842001). Ids `ls-…` from 18420 are no other file's.
+//! Cards for layered summons (#1842): Units summoned into one zone as a §3.2 Stack pile, bottom first
+//! (`summon_pile`, R1842000), with R1204's lethal guard in it (R1842001). Ids `ls-…` from 18420.
 
 #![expect(
     non_upper_case_globals,
@@ -14,9 +13,9 @@ use jackioh_engine::testkit::*;
 
 use super::harness::{both, spread};
 
-/// What the bolt fixture deals: lethal to the ally and the middle, not to the guard through its Armor.
+/// Lethal to the ally and middle, not the guard through its Armor.
 pub const BOLT: i32 = 10;
-/// What the smite fixture deals: lethal to the guard through its Armor, and to a hero at 20.
+/// Lethal to the guard through its Armor, and to a hero at 20.
 pub const SMITE: i32 = 30;
 pub const GUARD_ARMOR: i32 = 4;
 
@@ -58,15 +57,15 @@ fn replacement(id: &str, on: ReplacementMoment, instead: Value) -> ReplacementDe
     }
 }
 
-/// A pile's bottom layer (the Drone Battleship's Meltdown).
+/// Bottom layer (Drone Battleship's Meltdown).
 pub static bottom: LazyLock<CardDef> =
     LazyLock::new(|| card(18420, "bottom", "Unit", Some((3, 6)), json!([])));
-/// A pile's middle layer (Propagation).
+/// Middle layer (Propagation).
 pub static middle: LazyLock<CardDef> =
     LazyLock::new(|| card(18421, "middle", "Unit", Some((2, 6)), json!([])));
-/// What the guard watches over.
+/// The guard's charge.
 pub static ally: LazyLock<CardDef> = LazyLock::new(|| card(18422, "ally", "Unit", Some((1, 4)), json!([])));
-/// "Fatal damage a friendly ally would take is redirected to this" (R1204, the Shield Layer's shape).
+/// "Fatal damage a friendly ally would take is redirected to this" (R1204, the Shield Layer).
 pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
     card(
         18423,
@@ -76,14 +75,14 @@ pub static guard: LazyLock<CardDef> = LazyLock::new(|| {
         json!([{ "kind": "Armor", "n": GUARD_ARMOR }]),
     )
 });
-/// Asks a question as it arrives (R151).
+/// Asks on arrival (R151).
 pub static asker: LazyLock<CardDef> = LazyLock::new(|| card(18424, "asker", "Unit", Some((1, 1)), json!([])));
 /// "Whenever you summon a Unit, give it +1/+1".
 pub static watcher: LazyLock<CardDef> =
     LazyLock::new(|| card(18425, "watcher", "Unit", Some((1, 1)), json!([])));
-/// A layer that is no Unit.
+/// A non-Unit layer.
 pub static trap: LazyLock<CardDef> = LazyLock::new(|| card(18426, "trap", "Trap", None, json!([])));
-/// "Summon bottom, middle and guard as one pile, guard on top". Radiant: every layer Radiant.
+/// "Summon bottom, middle and guard as one pile, guard on top"; Radiant: all layers Radiant.
 pub static pile: LazyLock<CardDef> = LazyLock::new(|| card(18427, "pile", "Spell", None, json!([])));
 /// The same pile into lane 3.
 pub static lane_pile: LazyLock<CardDef> =
@@ -99,7 +98,7 @@ pub static smite: LazyLock<CardDef> = LazyLock::new(|| card(18432, "smite", "Spe
 /// Destroy every Unit.
 pub static wipe: LazyLock<CardDef> = LazyLock::new(|| card(18433, "wipe", "Spell", None, json!([])));
 
-/// Summons `def_ids` as one pile, with `extra` (`lane`, `radiant`) beside them.
+/// `extra` (`lane`, `radiant`) rides beside the ids.
 fn pile_script(def_ids: Vec<String>, extra: Value) -> Script {
     let args = spread(json!({ "defIds": def_ids }), extra);
     Script {
@@ -108,7 +107,6 @@ fn pile_script(def_ids: Vec<String>, extra: Value) -> Script {
     }
 }
 
-/// The pile the `pile` fixtures summon, bottom first.
 fn layers() -> Vec<String> {
     vec![bottom.id.clone(), middle.id.clone(), guard.id.clone()]
 }

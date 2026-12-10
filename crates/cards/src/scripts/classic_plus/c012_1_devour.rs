@@ -1,9 +1,6 @@
-//! C+ #12.1 Devour (SPEC §8.7 row 12.1): (0) Spell, Pancake, Token (printed Legendary).
-//!   Base:    "Destroy a Unit. Your hero takes damage equal to its Health."
-//!   Radiant: "Destroy a Unit. Heal your hero by its Health."
-//! A target Unit on either side; its current health is read before the destroy. The self-hit is one
-//! instance from Devour through §4.4 (your Armor, caps and Spell Damage apply); the gain is a Heal. An
-//! Indestructible target survives (R46) and the damage or heal still happens (Hearthstone's Obliterate).
+//! C+ #12.1 Devour (SPEC §8.7 row 12.1, R413, R46).
+//! Reads the target's health before the destroy; the self-hit is one §4.4 instance, the gain a Heal. An
+//! Indestructible target survives (R46) and the damage or heal still happens.
 
 use jackioh_engine::prelude::*;
 
@@ -48,23 +45,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.1 Devour — SPEC §8.7 row 12.1, BUILD M9 Classic+ row C+ 12.1 (R413).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const DEVOUR: &str = "classicplus-012-1";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
-    const ANIME_ARMOR: &str = "classicplus-011"; // Anime Armor: Aura: your hero takes at most 1 damage at a time
-    const BLOOD_MOON: &str = "classicplus-022"; // Blood Moon: enemy heals become Pierce damage
-    const FILLER: &str = "core-005";
-
-    use crate::merged;
+    const ANIME_ARMOR: &str = "classicplus-011";
+    const BLOOD_MOON: &str = "classicplus-022";
 
     fn devour(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
@@ -73,15 +60,8 @@ mod tests {
         }))
     }
 
-    /// The `damage` events on `target_id`, as their sources.
     fn hits_on(s: &Scenario, target_id: &str) -> Vec<Option<String>> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { source_id, target_id: hit, .. } if hit == target_id => Some(source_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { source_id, target_id: hit, .. } if hit == target_id => source_id.clone())
     }
 
     mod base {

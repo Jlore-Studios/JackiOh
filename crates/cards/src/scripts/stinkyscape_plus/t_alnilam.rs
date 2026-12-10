@@ -1,22 +1,15 @@
-//! SPEC §8.12 S+ #T-alnilam Alnilam (4) Unit, Terminus, Mythic, a Terminus token of the held
-//! Stinkyscape+ set (R1420, R3535000; R3569003).
-//!   Base:    10/10, Indestructible, Untributable, Immune to Spells, Brittle 3; "Death: Lose the game."
-//!   Radiant: 20/20, Indestructible, Untributable, Immune to Spells, Brittle 5; "Death: Lose the game."
-//!
-//! The stats and keywords are catalog data; the two faces share one script. Its Death hook makes its
-//! controller lose the game (R850, the Last Word S #4.4 way: `winGame` for the other seat, which a hero
-//! at 0 still loses to first). Indestructible turns every destroy aside (R46) and Untributable stops a
-//! Sacrifice (R1220), so only a Death that is no destroy (a health taken away, R69) reaches it; an
-//! exile or a Transform takes it out of the game with no Death and loses nothing. A Brittle count that
-//! runs out crumbles it, a destroy Indestructible ignores, the count staying at 0 (B3.3 rule 3), so the
-//! spent count is itself what ends the game: at the controller's next Start of turn, the spent count
-//! loses it (R3569003).
+//! SPEC §8.12 S+ #T-alnilam Alnilam (R1420, R3535000, R3569003).
+//! The two faces share one script. Its Death hook makes its controller lose the game (R850, the Last Word
+//! S #4.4 way: `winGame` for the other seat). Indestructible turns every destroy aside (R46) and Untributable
+//! stops a Sacrifice (R1220), so only a Death that is no destroy (health taken away, R69) reaches it; exile or
+//! a Transform loses nothing. A Brittle count that runs out crumbles it, a destroy Indestructible ignores, the
+//! count staying at 0 (B3.3 rule 3), so at the controller's next Start of turn the spent count loses it
+//! (R3569003).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-alnilam";
 
-/// "Lose the game": the other seat wins at the state check closing the list (R850).
 fn lose_the_game() -> Vec<Effect> {
     vec![win_game(json_as(json!({ "player": "enemy" })))]
 }
@@ -42,17 +35,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #T-alnilam — SPEC §8.12 (R3569003; R46, R69, R850, R1220).
 #[cfg(test)]
 mod tests {
     use super::*;
     use jackioh_engine::resolve::{HookOptions, make_context};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, next_turn_of, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn game(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -70,7 +57,6 @@ mod tests {
         s
     }
 
-    /// Runs `effects` as p1's and lets the state check settle what they did.
     fn settled(s: &mut Scenario, effects: Vec<Effect>) {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -90,6 +76,33 @@ mod tests {
             settle(&mut sink, SettleOptions::default());
         }
         s.state_mut().rng_cursor = rng.cursor();
+    }
+
+    /// R850: "its controller loses", not p1: an Alnilam of p2's that dies makes p1 win, on both faces.
+    #[test]
+    fn r3569003_p2_s_alnilam_dying_makes_p1_win() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "alnilam-p2",
+                "p1": { "library": filler(12), "health": 100 },
+                "p2": {
+                    "field": [{ "def": ID, "radiant": radiant }],
+                    "library": filler(12),
+                    "health": 100,
+                },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let id = s.unit_at(P2, 1).id;
+            // R69: with no health left it dies past Indestructible.
+            s.card_mut(id.as_str()).buffs.health = if radiant { -20 } else { -10 };
+            settled(&mut s, vec![]);
+            let result = s.state().result.expect("the game is over");
+            assert_eq!(result.winner, Winner::P1, "radiant {radiant}");
+            assert_eq!(result.reason, GameOverReason::WonByEffect, "radiant {radiant}");
+        }
     }
 
     mod base {

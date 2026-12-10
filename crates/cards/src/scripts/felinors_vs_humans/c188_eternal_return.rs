@@ -1,37 +1,37 @@
-//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 Eternal Return (R2195003, FV4),
-//! a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Eternal Return`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #120: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #120 Eternal Return ((4) Spell, Mythic), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw three cards." (discount 1)
-//!   Radiant: "Shuffle every card you've played this game into your deck. They cost ({discount}) less. Draw four cards." (discount 2)
-//!
-//! Every entry of the controller's `played_this_game` log (R4589000) but this card's own (R4589002:
-//! never itself) is shuffled into its deck with `shuffleInto`'s `costMod` of the declared `discount`
-//! — a fresh copy on the face it was played with (R4577002), up to the library cap (R80, R316) —
-//! then the draw (§2.4's pipeline). The discount is R65's floor: never below (0).
+//! SPEC §8.14 FvH #188 Plagiarized: Eternal Return, a frozen copy of IA #120 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id (R4589002), is
+//! shuffled into the deck with `shuffleInto`'s `costMod` of the declared `discount`, a fresh copy on the
+//! face it was played with (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The
+//! discount is R65's floor: never below (0).
+//! `script_before_6168` keeps games from before #6168, which left out every Plagiarized: Eternal Return as
+//! IA #120 did until #5874 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-188";
 
-/// "Draw three cards", the base face's.
+/// Base face's draw.
 const DRAW: i32 = 3;
-/// "Draw four cards", the Radiant face's.
+/// Radiant face's draw.
 const RADIANT_DRAW: i32 = 4;
 
-fn eternal_return(draws: i32) -> Script {
+fn eternal_return(draws: i32, every_own: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let view: &EffectContext = ctx;
             let discount = param(view, "discount");
-            let mut effects: Vec<Effect> = played_this_game(&*view.state, view.controller)
+            let mut played = played_this_game(&*view.state, view.controller);
+            // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
+            if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
+                played.remove(own);
+            }
+            if every_own {
+                // The kept script (before #6168): every Plagiarized: Eternal Return left out.
+                played.retain(|record| record.def_id != ID);
+            }
+            let mut effects: Vec<Effect> = played
                 .into_iter()
-                .filter(|record| record.def_id != ID)
                 .map(|record| {
                     shuffle_into(json_as(json!({
                         "defId": record.def_id,
@@ -49,22 +49,27 @@ fn eternal_return(draws: i32) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+fn faces(every_own: bool) -> CardScripts {
     CardScripts {
-        base: eternal_return(DRAW),
-        radiant: eternal_return(RADIANT_DRAW),
+        base: eternal_return(DRAW, every_own),
+        radiant: eternal_return(RADIANT_DRAW, every_own),
     }
 }
 
-// FvH #188 Plagiarized: Eternal Return — SPEC §8.14 row 188; IA #120's tests (SPEC §8.13 row 120, R4589002),
-// on this card.
+pub fn script() -> CardScripts {
+    faces(false)
+}
+
+/// R767000: KEPT_SCRIPTS folds replays from before #6168 (every Plagiarized: Eternal Return left out) under it.
+pub fn script_before_6168() -> CardScripts {
+    faces(true)
+}
+
+// IA #120's tests (R4589002), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPELL: &str = "stand-in (0) Spell";
     const FILLER: &str = "stand-in (0) Spell";
@@ -83,6 +88,31 @@ mod tests {
         s.play(SPELL, json!({}));
         s.play(ID, json!({}));
         s
+    }
+
+    /// p1 casts a Spell, then Eternal Return twice, on the face given.
+    fn returned_twice(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [SPELL, { "def": ID, "radiant": radiant }, { "def": ID, "radiant": radiant }],
+                "library": ["infiniteassault-097", FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.play(SPELL, json!({}));
+        s.play(ID, json!({}));
+        s.play(ID, json!({}));
+        s
+    }
+
+    /// The Eternal Returns shuffled back, in the library or already drawn.
+    fn returned_returns(s: &Scenario) -> Vec<CardInstance> {
+        s.pile(P1, "library")
+            .into_iter()
+            .chain(s.hand(P1))
+            .filter(|card| card.def_id == ID)
+            .collect()
     }
 
     /// The shuffled copies: the played Spells, told from the library's fillers by their discount,
@@ -112,6 +142,17 @@ mod tests {
             );
             assert_eq!(s.hand(P1).len(), 3, "spent, then drew three");
         }
+
+        #[test]
+        fn r4589002_an_earlier_eternal_return_is_a_logged_play_shuffled_back() {
+            let returned = returned_returns(&returned_twice(false));
+            assert_eq!(
+                returned.len(),
+                1,
+                "the first cast is shuffled back, only the second is itself"
+            );
+            assert_eq!(returned[0].cost_mod, -1, "it costs (1) less too");
+        }
     }
 
     mod radiant {
@@ -130,6 +171,32 @@ mod tests {
                 "never itself"
             );
             assert_eq!(s.hand(P1).len(), 4, "spent, then drew four");
+        }
+
+        #[test]
+        fn r4589002_radiant_shuffles_back_an_earlier_eternal_return_2_cheaper() {
+            let returned = returned_returns(&returned_twice(true));
+            assert_eq!(
+                returned.len(),
+                1,
+                "the first cast is shuffled back, only the second is itself"
+            );
+            assert!(returned[0].radiant, "on the face it was played with");
+            assert_eq!(returned[0].cost_mod, -2, "it costs (2) less");
+        }
+    }
+
+    mod before_6168 {
+        use super::super::script_before_6168;
+        use super::*;
+
+        /// R767000: a game from before #6168 left out every Plagiarized: Eternal Return.
+        #[test]
+        fn r767000_the_kept_script_leaves_out_an_earlier_eternal_return() {
+            let returned = crate::under_kept(ID, script_before_6168(), || {
+                returned_returns(&returned_twice(false))
+            });
+            assert!(returned.is_empty(), "the earlier cast stays out");
         }
     }
 }

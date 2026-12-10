@@ -30,6 +30,7 @@ import {
 } from "../../support/config.ts";
 import type { AwaitServerResult } from "../../support/tasks/awaitServer.ts";
 import { testids as admin } from "../../../apps/admin/src/testids.ts";
+import { ts } from "../../support/testids.ts";
 
 const MS_PER_SECOND = 1000;
 
@@ -56,10 +57,6 @@ type WalletBody = { jlore: number };
 type RatingBody = {
   ladders: Array<{ ladder: string; rating: number; handSet: boolean; earned: { rating: number } | null }>;
 };
-
-function ts(id: string): string {
-  return `[data-testid="${id}"]`;
-}
 
 function read<T extends object>(account: E2EAccount, path: string): Cypress.Chainable<T> {
   return cy

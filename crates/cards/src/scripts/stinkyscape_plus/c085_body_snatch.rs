@@ -1,14 +1,9 @@
-//! SPEC §8.12 S+ #85 Body Snatch, a card of the Stinkyscape+ set (R1420, R3535000). (2) Spell, Rare.
-//!   Base:    "Transform a Unit into an Ayy in Defense Position."
-//!   Radiant: "Transform a Unit into an Ayy."
-//!
-//! A declared target: any Unit on either side (R81). `transform` rewrites it in place into S+ #76.1 Ayy,
-//! the base token, no Cry (R691); an Immutable Unit, an Indestructible one included (R4353000), may be
-//! its target and is left as it is (R4353001, R23). A Transform keeps the position of the card it
-//! replaces, so the base face then switches the new Ayy, found in the zone the old Unit stood in, to
-//! Defense Position (`switch_position_of`, no exertion spent, R20); the Radiant face
-//! leaves the position as the Unit had it (R3557003's reading: both faces make the base Ayy, the Radiant
-//! face's gain is the stance).
+//! SPEC §8.12 S+ #85 Body Snatch (R1420, R3535000).
+//! A declared target: any Unit on either side (R81). `transform` rewrites it in place into S+ #76.1 Ayy, the
+//! base token, no Cry (R691); an Immutable Unit, Indestructible included (R4353000), may be targeted and is
+//! left as is (R4353001, R23). A Transform keeps the replaced card's position, so the base face then switches
+//! the new Ayy to Defense Position (`switch_position_of`, no exertion spent, R20); the Radiant face leaves it
+//! (R3557003: both faces make the base Ayy).
 
 use std::sync::Arc;
 
@@ -17,7 +12,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-085";
 
-/// S+ #76.1 Ayy.
 const AYY: &str = "stinkyscapeplus-076-1";
 
 fn snatch(defense: bool) -> Script {
@@ -59,18 +53,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #85 Body Snatch — SPEC §8.12 row 85.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{AYY, ID};
-    use crate::{filler, scenario};
 
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, and Immutable on its Radiant face.
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool, target: Value) -> Scenario {
         scenario(json!({
@@ -103,6 +92,46 @@ mod tests {
         let ayy = s.unit(P2, 1).expect("an Ayy stands there");
         assert_eq!(ayy.def_id, AYY);
         assert_eq!(ayy.position, before);
+    }
+
+    #[test]
+    fn r81_an_own_unit_is_a_target_and_becomes_an_ayy() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "body-snatch-own",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "field": [{ "def": BODY, "lane": 1 }],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            let own = s.unit_at(P1, 1).id;
+            let before = s.card(&own).position;
+            assert!(pick::instance_ids(&s.play_targets(ID)).contains(&own), "radiant {radiant}");
+            s.play(ID, pick::targets(pick::id(&own)));
+            let ayy = s.unit(P1, 1).expect("an Ayy stands there");
+            assert_eq!((ayy.def_id.as_str(), ayy.controller), (AYY, P1), "radiant {radiant}");
+            let position = if radiant { before } else { Some(Position::Def) };
+            assert_eq!(ayy.position, position, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r3557003_a_radiant_target_makes_a_base_ayy() {
+        crate::register_all();
+        for radiant in [false, true] {
+            // A stand-in, since Midrange Menace's Radiant face is Immutable and a Transform leaves it be.
+            let mut s = board(radiant, json!({ "def": VANILLA, "lane": 1, "radiant": true }));
+            let old = s.unit_at(P2, 1).id;
+            assert!(s.card(&old).radiant, "the premise: a Radiant target");
+            s.play(ID, pick::targets(pick::id(&old)));
+            let ayy = s.unit(P2, 1).expect("an Ayy stands there");
+            assert_eq!(ayy.def_id, AYY, "radiant {radiant}");
+            assert!(!ayy.radiant, "radiant {radiant}: the base Ayy");
+        }
     }
 
     #[test]

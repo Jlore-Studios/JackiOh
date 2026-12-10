@@ -15,50 +15,46 @@ id: string, kind: CosmeticKind,
  */
 name: string, rarity: CosmeticRarity, 
 /**
- * The kind's default: what a card wears when nothing else is picked, and what an id a client
- * does not know draws as.
+ * The kind's default: what a card wears when nothing else is picked, and what an unknown id draws as.
  */
 default: boolean, 
 /**
- * §14.2: owned by every account on every card with no ledger row, so no pack drops it
- * (R1301002). Later cosmetics (#1827's portraits but vanilla, #1833's 36) leave it false (§14.12,
- * R1833000).
+ * §14.2: owned by every account on every card with no ledger row, so no pack drops it (R1301002). Later
+ * cosmetics leave it false (§14.12, R1833000).
  */
 starter: boolean, 
 /**
- * §14.2: a chase cosmetic, true exactly for a Legendary or Mythic one (R1333000). A Legendary token
- * buys a Legendary one, and no token a Mythic (R2728000); the Chase Shard bar buys one, and a
- * duplicate's roll or a pack slot landing on its tier drops one (§14.6).
+ * §14.2: true exactly for a Legendary or Mythic one (R1333000). A Legendary token buys a Legendary one,
+ * no token a Mythic (R2728000); the Chase Shard bar buys one, and a duplicate's roll or a pack slot
+ * landing on its tier drops one (§14.6).
  */
 chase: boolean, 
 /**
- * R2755000: owned only by reaching Jlorious (§9, R608). No roll, pack, token, Chase Shard bar,
- * dev fill or ladder bot's wardrobe offers it, whatever its rarity, so it is never a chase; a
- * rated game grants it to each person it leaves Jlorious ([`JLORIOUS_CARD_BACK`]).
+ * R2755000: owned only by reaching Jlorious (§9, R608); never a chase. A rated game grants it to each
+ * person it leaves Jlorious ([`JLORIOUS_CARD_BACK`]).
  */
 jlorious?: boolean, 
 /**
- * R3335002: the earned track that alone pays it, the Fleet track (§14.15). Gated as a Jlorious one is: no roll,
- * pack, token, Chase Shard bar or ladder bot's wardrobe offers it, so it is never a chase, a default, a starter
- * or per card ([`Cosmetic::earned_only`]).
+ * R3335002: the earned track that alone pays it, the Fleet track (§14.15); gated as a Jlorious one is,
+ * so never a chase, a default, a starter or per card ([`Cosmetic::earned_only`]).
  */
 track?: CosmeticTrack | null, 
 /**
- * R3335001: the level of its `track` that pays it, from 1; nothing else has one.
+ * R3335001: the level of its `track` that pays it, from 1.
  */
 trackLevel?: number | null, 
 /**
- * The card a full art belongs to, by catalog id; no other kind names one (R1313000). A card
- * has at most one full art of each rarity (R2655000).
+ * The card a full art belongs to, by catalog id (R1313000); at most one full art of each rarity per card
+ * (R2655000).
  */
 card?: string | null, 
 /**
- * R2725001: a version's or an augment's offer, the cards that may own and wear it: a card is offered it
- * when one clause takes it ([`offered`]). No other kind has one.
+ * R2725001: the cards that may own and wear a version or an augment: one clause taking a card offers it
+ * ([`offered`]).
  */
 offer?: Array<OfferClause>, 
 /**
- * R3015000: a version's place on its variant's ladder; no other kind has one. An opening's log written before
- * #3015 holds none ([`crate::economy::roll::OpeningLog`]), so it is read as absent there.
+ * R3015000: a version's place on its variant's ladder. An opening's log written before #3015 holds none
+ * ([`crate::economy::roll::OpeningLog`]), so it reads as absent.
  */
 level?: VariantLevel | null, };

@@ -1,14 +1,9 @@
-//! FvH #64 Fiender Artist (SPEC §8.14 row 64): (2) Unit, Human, Common, 3/4 → 6/8. Built by S08 (#5258).
-//!   Base:    "Cry: Discover a (3)+ Cost Unit. Give it the Felinor tag and cat ears."
-//!   Radiant: "Cry: Discover a Radiant (3)+ Cost Unit. Give it the Felinor tag and cat ears."
-//!
-//! Core #7 Jewelosco Scarab's Discover-then-add: `discover_from_catalog` of three non-token Units whose
-//! printed cost (R65) is (3) or more, from the sets that ship (R5235000, §6.3 Discover), never this card
-//! (R387); the answer is added to its controller's hand, Radiant on the Radiant face. Then the card the
-//! add put into the hand (`added_to_hand_so_far`, R5239000, read as the effect applies) is given the
-//! Felinor tag (`grant_tag`): a granted tag every instance tag read sees and no catalog pool does (R923).
-//! A full hand burns the pick and nothing is tagged (R4). The cat ears are the client's, drawn over a
-//! card whose granted tags hold Felinor; no rule reads them. Declares no numbers: the (3) is a price.
+//! FvH #64 Fiender Artist (SPEC §8.14 row 64; §6.3, R65, R5235000, R387, R5239000, R923, R4).
+//! Core #7's Discover-then-add: `discover_from_catalog` of three non-token Units of printed cost (R65)
+//! (3)+ from the sets that ship (R5235000, §6.3), never this card (R387); the answer is added to hand,
+//! Radiant on Radiant. The card the add put into the hand (`added_to_hand_so_far`, R5239000) is given the
+//! Felinor tag (`grant_tag`): seen by every instance tag read, no catalog pool (R923). A full hand burns
+//! the pick, nothing is tagged (R4). The cat ears are the client's, no rule reads them.
 
 use jackioh_engine::prelude::*;
 
@@ -17,7 +12,6 @@ pub const ID: &str = "felinorsvshumans-064";
 /// The resume step the Discover's answer re-enters (§10.6).
 const CHOSEN: &str = "chosen";
 
-/// The printed "(3)+ Cost".
 const MIN_COST: i32 = 3;
 
 fn discover(radiant: bool) -> Effect {
@@ -77,13 +71,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    use crate::testing::*;
 
     fn artist(radiant: bool) -> Scenario {
         scenario(json!({
@@ -93,7 +81,6 @@ mod tests {
         }))
     }
 
-    /// Plays the Artist and answers its Discover with the first option: that option's def id.
     fn discover_first(s: &mut Scenario) -> String {
         s.play(ID, json!({}));
         let first = must(s.prompt_modes().into_iter().next(), "a Discover option");
@@ -101,13 +88,37 @@ mod tests {
         first
     }
 
-    /// The cards of `def_id` in p1's hand.
     fn held(s: &Scenario, def_id: &str) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == def_id).collect()
     }
 
     fn is_felinor(s: &Scenario, card: &CardInstance) -> bool {
         tags_of(s.state(), s.card(card)).contains(&Tag::Felinor)
+    }
+
+    /// R4: with the hand full once the Artist leaves it, the pick burns and no hand card is tagged.
+    fn a_full_hand_burns_the_pick_and_tags_nothing(radiant: bool) {
+        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        hand.extend(vec![json!(FILLER); HAND_CAP as usize]);
+        let mut s =
+            scenario(json!({ "seed": "fvh-064-full", "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
+        let picked = discover_first(&mut s);
+        let burned: Vec<String> =
+            collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
+        assert_eq!(burned, [picked], "radiant {radiant}");
+        for card in nonempty(s.hand(P1), "p1's hand") {
+            assert!(
+                !is_felinor(&s, &card),
+                "radiant {radiant}: {} is not tagged",
+                card.def_id
+            );
+        }
+    }
+
+    #[test]
+    fn r4_a_full_hand_burns_the_pick_and_tags_nothing() {
+        a_full_hand_burns_the_pick_and_tags_nothing(false);
+        a_full_hand_burns_the_pick_and_tags_nothing(true);
     }
 
     mod base {

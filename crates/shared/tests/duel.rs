@@ -1,20 +1,19 @@
 //! The 1v1 match host's machine (#3101; SPEC §9.2, §9.3, §9.5, R79, R265, R268, R638, R672, R738, R744,
-//! R776000, R1253000, R1452, R639000, R4848000): played on the real catalog, with a `Table` standing in for a host
-//! — it keeps the timers the machine asks for, appends the rows it asks for to a log, collects what it
-//! sends each seat — and nothing else decides anything.
+//! R776000, R1253000, R1452, R639000, R4848000), on the real catalog: a `Table` stands in for a host and
+//! nothing else decides.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::PlayerId::{self, P1, P2};
 use jackioh_engine::{
-    Action, ActionBody, Aim, AimEnd, DECK_SIZE, EmoteId, GameOverReason, GameState, PerPlayer, PlayerView,
-    Rng, Winner,
+    Action, ActionBody, ActionType, Aim, AimEnd, DECK_SIZE, EmoteId, GameOverReason, GameState, PerPlayer,
+    PlayerView, Rng, Winner,
 };
 use jackioh_shared::bots::decide::BotChoice;
 use jackioh_shared::bots::signals::{aim_lead_ms, idles_turn, rematch_plan};
 use jackioh_shared::config::{
     AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_REMATCH_FIT, BOT_THINK_MAX_MS, BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT,
     BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_SERVER_ACTION_RETRY_MS,
-    MULLIGAN_CLOCK_SECONDS, PROMPT_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
+    MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
 };
 use jackioh_shared::host::bot::BotSeat;
 use jackioh_shared::host::clock::{ClockExpiry, MatchClocks, initial_clocks};
@@ -40,7 +39,6 @@ fn grace_ms() -> i64 {
     DISCONNECT_GRACE_SECONDS * SECOND
 }
 
-/// A game dealt from the real catalog and begun: both mulligans open.
 fn opening(seed: &str) -> GameState {
     jackioh_cards::register_all();
     let deck = |salt: &str| {
@@ -82,14 +80,12 @@ fn setup(game: GameState) -> DuelSetup {
     }
 }
 
-/// A host standing in for the real one.
 struct Table {
     host: DuelHost,
     now: i64,
     timers: Vec<(TimerKey, u32, i64)>,
     log: Vec<(i64, Action)>,
     sent: PerPlayer<Vec<SeatMessage>>,
-    /// The views each `Pushed` carried, in order.
     pushed: Vec<PerPlayer<Option<Box<PlayerView>>>>,
     persisted: Vec<MatchClocks>,
     answers: Vec<(String, ActionAnswer)>,
@@ -105,9 +101,8 @@ struct Table {
     voids: usize,
     /// R3213000: how many times who is here changed with no socket arriving or leaving.
     presence_changes: usize,
-    /// How many of the next appends the log refuses.
     failing_appends: usize,
-    /// While set, a row the host asks for is neither written nor answered: the test feeds its `Logged` itself.
+    /// While set, a row the host asks for is neither written nor answered: the test feeds its `Logged`.
     holding_appends: bool,
 }
 
@@ -256,7 +251,6 @@ impl Table {
         self.log.iter().map(|(_, action)| action.nonce.clone()).collect()
     }
 
-    /// A mulligan that keeps what `player` was dealt.
     fn keep_hand(&self, player: PlayerId) -> ActionBody {
         self.host
             .legal(player)
@@ -270,7 +264,6 @@ impl Table {
             .expect("a mulligan is legal")
     }
 
-    /// Both seats keep their hands, which opens turn 1.
     fn through_the_mulligans(&mut self) {
         for (n, player) in [P1, P2].into_iter().enumerate() {
             let body = self.keep_hand(player);
@@ -337,7 +330,7 @@ mod the_opening {
         table.sleep(mulligan_ms() - 1);
         assert_eq!(table.log.len(), 0);
         table.sleep(1);
-        // One `timeout` per seat, each stamped with its own seat, under the server's nonces (R270).
+        // One `timeout` per seat, under the server's nonces (R270).
         assert_eq!(table.nonces(), vec!["srv-mulligan-1", "srv-mulligan-2"]);
         assert_eq!(table.log[0].1.player_id, P1);
         assert_eq!(table.log[1].1.player_id, P2);
@@ -348,7 +341,6 @@ mod the_opening {
                 .all(|(_, action)| action.body == ActionBody::Timeout)
         );
         assert!(table.host.game().turn >= 1);
-        // The turn clock is the first seat's, from full; the mulligan clock is gone.
         let first = table.active();
         assert_eq!(table.host.remaining_for(first, table.now), Some(turn_ms()));
         assert_eq!(table.host.remaining_for(first.opponent(), table.now), None);
@@ -370,7 +362,6 @@ mod the_opening {
         ));
         assert_eq!(table.host.clocks().prompt_deadline, deadline);
         table.sleep(mulligan_ms() - 20 * SECOND);
-        // Seq 2 is the only seat still owing: its timeout is `srv-mulligan-2`.
         assert_eq!(table.nonces(), vec!["mine", "srv-mulligan-2"]);
         assert_eq!(table.log[1].1.player_id, P2);
     }
@@ -383,8 +374,7 @@ mod the_opening {
         table.feed(DuelEvent::Arm);
         let keep = table.keep_hand(P1);
         table.act(P1, "p1-keeps", keep);
-        // The seat that answered learns the other still owes; the owing seat's own prompt is not resent
-        // (it has not changed), and no frame carries the sealed answer.
+        // The answering seat learns the other still owes; no frame carries the sealed answer.
         let prompts: Vec<&SeatMessage> = table
             .sent
             .p1
@@ -409,9 +399,9 @@ mod the_opening {
             }
         }
     }
-    /// R79, R268: a host rebuilt for a match made earlier arms the ceiling for what is left of it, from the
-    /// match's start, and the mulligan clock afresh, from the rebuild; the ceiling running out first is the
-    /// match's draw, logged under the server's nonce (#4550, docs/implicit-states.md §13 T18).
+    /// R79, R268: a host rebuilt for an earlier match arms the ceiling for what is left of it and the
+    /// mulligan clock afresh; the ceiling first is the match's draw, under the server's nonce (#4550,
+    /// docs/implicit-states.md §13 T18).
     #[test]
     fn r79_r268_a_rebuilt_host_arms_the_ceiling_left_and_the_mulligans_afresh_and_the_ceiling_draws() {
         let created_at = EPOCH - MATCH_CEILING_MINUTES * MINUTE + 30 * SECOND;
@@ -451,7 +441,6 @@ mod the_turn_clock {
         assert_eq!(action.player_id, first);
         assert_eq!(action.nonce, format!("srv-turn-{next_seq}"));
         assert_eq!(*seq, next_seq);
-        // The turn passed to the other seat, whose clock is full.
         assert_eq!(table.active(), first.opponent());
         assert_eq!(
             table.host.remaining_for(first.opponent(), table.now),
@@ -493,11 +482,9 @@ mod the_turn_clock {
         assert_eq!(table.active(), first.opponent());
     }
 
-    /// R79, R776000: the turn clock running out while the active seat's own row is in flight finds the
-    /// log busy, so its timeout is not recorded and the clock runs out again a retry later; the row
-    /// landing ends the turn, which takes that retry back, and the next seat's clock runs from the row
-    /// (#4550, docs/implicit-states.md §13 T10; whether the timeout should wait for the row instead is
-    /// unspecified).
+    /// R79, R776000: the turn clock running out while the active seat's own row is in flight finds the log
+    /// busy, so no timeout is recorded and the clock runs out again a retry later; the row landing ends the
+    /// turn and takes that retry back (#4550, docs/implicit-states.md §13 T10).
     #[test]
     fn a_clock_running_out_while_a_seats_row_is_in_flight_is_tried_again_and_a_new_turn_cancels_it() {
         let mut table = Table::new(setup(opening("turn-3")));
@@ -567,7 +554,6 @@ mod actions {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         let rows = table.log.len();
-        // The seat whose turn it is not acts.
         let waiting = table.active().opponent();
         let answer = table.act(waiting, "early", ActionBody::EndTurn);
         assert!(matches!(answer, ActionAnswer::Illegal { .. }), "{answer:?}");
@@ -683,7 +669,6 @@ mod actions {
         assert_eq!(record.turns, table.host.game().turn);
         assert!(table.host.is_finished());
         assert_eq!(table.host.finished_at(), Some(table.now));
-        // Every clock went with the game.
         assert!(table.timers.is_empty(), "{:?}", table.timers);
     }
 }
@@ -768,7 +753,6 @@ mod being_here {
             table.nonces()
         );
         assert!(table.records.is_empty());
-        // The greeting: the host's frames around the view, then the clock, then the watchers.
         assert_eq!(
             table.greetings,
             vec![
@@ -816,12 +800,10 @@ mod being_here {
         rebuilt.clocks = stored;
         let mut table = Table::new(rebuilt);
         table.feed(DuelEvent::Arm);
-        // Until the first attach, the stored deadline is what is written back.
         assert_eq!(table.host.clocks().grace_deadline.p2, None);
         table.connect(P1);
         assert_eq!(table.clocks_p2_grace(), Some(EPOCH + 10 * SECOND));
         table.sleep(10 * SECOND);
-        // p2 never came back, so it forfeits (the mulligan is open, so its timeout is not what ends it).
         assert_eq!(table.records.len(), 1);
         assert_eq!(table.records[0].outcome.winner, Winner::P1);
     }
@@ -839,7 +821,6 @@ mod being_here {
         table.feed(DuelEvent::Disconnected { home: P2 });
         assert_eq!(table.clocks_p2_grace(), None);
         assert!(table.timers.is_empty());
-        // Nor is the seat still here sent a clock for it.
         assert_eq!(table.sent.p1.len(), told, "{:?}", &table.sent.p1[told..]);
     }
 
@@ -861,10 +842,8 @@ mod being_here {
         assert!(table.host.is_stopped());
     }
 
-    /// §9.5, R776000: a seat back before the log answers the row of its forfeit still forfeits: the row
-    /// the log refused is derived again as the grace runs out again a retry later, though the seat is here
-    /// by then (#4550, docs/implicit-states.md §13 T12; R776000 says only that the clock runs out again,
-    /// and whether coming back should take the retry back is unspecified).
+    /// §9.5, R776000: a seat back before the log answers its forfeit's row still forfeits: the refused row is
+    /// derived again a retry later, though the seat is here by then (#4550, docs/implicit-states.md §13 T12).
     #[test]
     fn a_seat_back_before_its_failed_forfeit_is_answered_still_forfeits_on_the_retry() {
         let mut table = Table::new(setup(opening("here-8")));
@@ -895,10 +874,9 @@ mod being_here {
         assert_eq!(table.records[0].outcome.reason, GameOverReason::Disconnect);
     }
 
-    /// §9.5, R744, R3767000: a socket that drops while it is being seated starts its seat's grace
-    /// like any other drop. The re-seat's `Connected` already ran before the drop's `Left`, so the
-    /// dead `Attached` arrives with the seat gone: the grace keeps running, stored and on the other
-    /// seat's clock frame, nobody is greeted, and past the deadline the match ends on `Disconnect`.
+    /// §9.5, R744, R3767000: a socket that drops while being seated starts its seat's grace like any other
+    /// drop: the dead `Attached` finds the seat gone, the grace keeps running, nobody is greeted, and past
+    /// the deadline the match ends on `Disconnect`.
     #[test]
     fn s9_5_a_socket_dropped_while_being_seated_leaves_the_grace_running() {
         let mut table = Table::new(setup(opening("here-9")));
@@ -917,14 +895,11 @@ mod being_here {
         table.feed(DuelEvent::Attached { home: P2 });
         assert_eq!(table.clocks_p2_grace(), Some(deadline));
         assert_eq!(table.timer(TimerKey::Grace { player: P2 }), Some(deadline));
-        // The stored grace is untouched: no new row was written.
         assert_eq!(table.persisted.len(), persisted);
         assert_eq!(
             table.persisted.last().expect("stored").grace_deadline.p2,
             Some(deadline)
         );
-        // The dead seat got nothing and nobody was greeted, while the other seat's newest clock
-        // frame still carries the running grace.
         assert_eq!(table.sent.p2.len(), sent_p2);
         assert_eq!(table.greetings.len(), greetings);
         let clock = table.sent.p1[told..]
@@ -957,7 +932,6 @@ mod being_here {
         table.feed(DuelEvent::Arm);
         table.through_the_mulligans();
         table.feed(DuelEvent::Left { home: P2 });
-        // The next socket arrives inside the gap, before the stale disconnect runs.
         table.feed(DuelEvent::Connected { home: P2 });
         table.feed(DuelEvent::Disconnected { home: P2 });
         assert_eq!(table.clocks_p2_grace(), None);
@@ -966,7 +940,6 @@ mod being_here {
         let told = table.sent.p2.len();
         table.feed(DuelEvent::Attached { home: P2 });
         assert_eq!(table.clocks_p2_grace(), None);
-        // The greeting: the host's frames around the view, then the clock, then the watchers.
         assert_eq!(
             table.greetings,
             vec![
@@ -1036,7 +1009,6 @@ mod relays {
             aim: Some(hero_aim()),
         });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim())]);
-        // Two more inside the interval: neither goes yet, and only the newest will.
         table.sleep(10);
         table.feed(DuelEvent::Aim {
             home: P1,
@@ -1057,7 +1029,6 @@ mod relays {
             aims(&table.sent.p2)[have..],
             [Some(hero_aim()), Some(other_aim())]
         );
-        // Nothing is relayed to the sender, and a repeat is not sent again.
         assert!(aims(&table.sent.p1).is_empty());
         table.sleep(AIM_RELAY_INTERVAL_MS);
         table.feed(DuelEvent::Aim {
@@ -1079,7 +1050,6 @@ mod relays {
             home: P1,
             aim: Some(hero_aim()),
         });
-        // The sender's own hand card: not public to the opponent when it is past the hand.
         table.sleep(AIM_RELAY_INTERVAL_MS);
         let hidden = Aim {
             source: AimEnd::Hand {
@@ -1093,7 +1063,6 @@ mod relays {
             aim: Some(hidden),
         });
         assert_eq!(aims(&table.sent.p2)[have..], [Some(hero_aim()), None]);
-        // A hand that is the opponent's own is never the sender's to point from.
         table.sleep(AIM_RELAY_INTERVAL_MS);
         table.feed(DuelEvent::Aim {
             home: P1,
@@ -1166,7 +1135,6 @@ mod bots {
         }
     }
 
-    /// A match whose host seed is `seed`, with a ladder bot at p2 and a person at p1.
     fn match_on(seed: &str, hidden: bool, ranked: bool) -> Table {
         let mut setup = setup(opening("bot-1"));
         setup.seed = seed.to_string();
@@ -1205,7 +1173,6 @@ mod bots {
     fn r3103000_r1452_the_machine_asks_for_a_bots_move_once_and_a_bot_that_does_not_pass_for_a_person_plays_it_at_once()
      {
         let mut table = with_bot_at_p2(false);
-        // The bot owes its mulligan: one request, none again while it is thinking.
         assert_eq!(table.decides.len(), 1);
         let request = table.decides[0].clone();
         assert_eq!((request.home, request.seat), (P2, P2));
@@ -1213,7 +1180,6 @@ mod bots {
         assert_eq!(request.ai_cursor, 0);
         table.feed(DuelEvent::Arm);
         assert_eq!(table.decides.len(), 1);
-        // The host has what it needs to run the decision: the game, the bot's strength, its identity.
         let job = table.host.job(&request).expect("a bot plays at p2");
         assert_eq!((job.home, job.seat, job.hidden), (P2, P2, false));
         assert!(
@@ -1230,14 +1196,12 @@ mod bots {
         decided(&mut table, &request, chose(Some(keep)));
         assert_eq!(table.nonces(), vec![format!("srv-bot-{}", request.version)]);
         assert_eq!(table.log[0].1.player_id, P2);
-        // No think time, no timer: it moved as soon as it had decided.
         assert!(table.timer(TimerKey::BotMove { player: P2 }).is_none());
     }
 
     #[test]
     fn r1452_a_bot_that_passes_for_a_person_waits_a_think_time_the_decision_counts_toward() {
-        // The moment the move goes out, counted from the moment the host was asked, when the decision
-        // took `decision_took` ms; `None` when it went out at once.
+        // When the move goes out, counted from the host's being asked; `None` when at once.
         let moved_after = |decision_took: i64| {
             let mut table = with_bot_at_p2(true);
             let request = table.decides[0].clone();
@@ -1249,7 +1213,6 @@ mod bots {
                 assert_eq!(table.nonces(), vec![format!("srv-bot-{}", request.version)]);
                 return None;
             };
-            // Nothing is played until the think time is out.
             assert!(table.log.is_empty());
             table.sleep(at - table.now - 1);
             assert!(table.log.is_empty());
@@ -1259,9 +1222,7 @@ mod bots {
         };
         let think = moved_after(0).expect("a think time");
         assert!((BOT_THINK_MIN_MS..=BOT_THINK_MAX_MS).contains(&think), "{think}");
-        // The time the decision took counts toward it, so the move goes out at the same moment.
         assert_eq!(moved_after(think / 2), Some(think));
-        // A decision that took longer than the think time moves at once.
         assert_eq!(moved_after(think + 1000), None);
     }
 
@@ -1296,7 +1257,6 @@ mod bots {
         let move_at = table
             .timer(TimerKey::BotMove { player: P2 })
             .expect("the move waits");
-        // The aim is up at least the relay's interval before the move, and not before it is due.
         let aim_at = table.timer(TimerKey::BotAim { player: P2 }).unwrap_or(table.now);
         assert!(move_at - aim_at >= AIM_RELAY_INTERVAL_MS, "{aim_at} {move_at}");
         assert!(aims_p1(&table).is_empty() || aim_at == table.now);
@@ -1307,7 +1267,6 @@ mod bots {
         assert_eq!(table.log.len(), 1);
         assert_eq!(aims_p1(&table), vec![Some(aim), None]);
 
-        // One that does not pass for a person shows no aim at all.
         let mut plain = with_bot_at_p2(false);
         let request = plain.decides[0].clone();
         let keep = plain.keep_hand(P2);
@@ -1329,7 +1288,7 @@ mod bots {
     fn r1452_a_move_the_bot_could_not_make_falls_back_to_a_legal_one_and_a_stale_one_is_dropped() {
         let mut table = with_bot_at_p2(false);
         let request = table.decides[0].clone();
-        // Nothing decided: the fallback plays something legal that R188 allows.
+        // Nothing decided: the fallback plays something legal (R188).
         decided(&mut table, &request, BotChoice::nothing(1));
         assert_eq!(table.log.len(), 1);
         assert!(matches!(table.log[0].1.body, ActionBody::Mulligan { .. }));
@@ -1348,11 +1307,10 @@ mod bots {
         assert_eq!(stale.log.len(), 1, "{:?}", stale.nonces());
     }
 
-    /// R1452: a fresh move the engine refuses falls back to `fallback_action` once, under its own nonce; a refused
-    /// move decided on a state since moved on falls back to nothing, and the bot is asked again.
+    /// R1452: a refused fresh move falls back to `fallback_action` once, under its own nonce; a refused move
+    /// decided on a stale state falls back to nothing, and the bot is asked again.
     #[test]
     fn r1452_only_a_refused_fresh_move_falls_back() {
-        // The bot owes its mulligan, so the engine refuses its ending the turn.
         let mut table = with_bot_at_p2(false);
         let request = table.decides[0].clone();
         decided(&mut table, &request, chose(Some(ActionBody::EndTurn)));
@@ -1390,8 +1348,6 @@ mod bots {
         assert_eq!(table.decides.len(), 2);
     }
 
-    /// A ranked match on `seed`, a bot that passes for a person (`hidden`) or not at the seat that moves first
-    /// (`bot_first`) or second, the person here at the other, and both through their mulligans: the bot's seat.
     fn seated(seed: &str, hidden: bool, bot_first: bool) -> (Table, PlayerId) {
         let game = opening("bot-1");
         let mut probe = Table::new(setup(game.clone()));
@@ -1414,8 +1370,8 @@ mod bots {
         (table, bot)
     }
 
-    /// R639000, R36: a bot's request says whether it opens the bot's own turn: not for its mulligan, nor for the
-    /// answer a person's draw offer asks of it on the person's turn.
+    /// R639000, R36: a bot's request says whether it opens the bot's own turn: not its mulligan, nor an
+    /// answer to a person's draw offer.
     #[test]
     fn r639000_a_request_opens_the_bots_own_turn_only_on_that_turn() {
         let (mut table, bot) = seated("seed-own-turn", false, false);
@@ -1440,8 +1396,7 @@ mod bots {
         assert!(request.first_in_turn && !request.own_turn_start, "{request:?}");
     }
 
-    /// R1452, R639000: a bot's move decided after the match ended plays nothing, whether it passes for a person
-    /// (it waits out no think time) or not.
+    /// R1452, R639000: a bot's move decided after the match ended plays nothing, think time or not.
     #[test]
     fn r1452_a_bots_move_decided_after_the_match_ended_plays_nothing_and_waits_for_nothing() {
         for hidden in [false, true] {
@@ -1467,8 +1422,8 @@ mod bots {
         }
     }
 
-    /// R1452: a move decided on a state since moved on still goes in, as it was decided, while the turn is the one
-    /// it was decided in.
+    /// R1452: a move decided on a stale state still goes in as decided while the turn is the one it was
+    /// decided in.
     #[test]
     fn r1452_a_move_decided_on_a_stale_state_still_goes_in_the_same_turn() {
         let mut table = with_bot_at_p2(false);
@@ -1486,8 +1441,8 @@ mod bots {
         assert!(row.nonce.starts_with("srv-bot-"), "{}", row.nonce);
     }
 
-    /// R738: a hidden bot's aim goes up its lead (`aim_lead_ms`) before the move; with no more than the lead left it
-    /// goes up at once; with less than the relay's interval left it does not go up at all.
+    /// R738: a hidden bot's aim goes up its lead (`aim_lead_ms`) before the move; with no more than the lead
+    /// left, at once; with less than the relay's interval left, not at all.
     #[test]
     fn r738_a_bots_aim_goes_up_its_lead_before_the_move_at_once_or_not_at_all() {
         let aim = Aim {
@@ -1505,7 +1460,6 @@ mod bots {
                 })
                 .collect()
         };
-        // The bot's mulligan, decided `took` ms after it was asked, with the aim.
         let aimed_after = |took: i64| -> (Table, DecideRequest) {
             let mut table = with_bot_at_p2(true);
             let request = table.decides[0].clone();
@@ -1534,7 +1488,6 @@ mod bots {
         assert_eq!(table.timer(TimerKey::BotAim { player: P2 }), Some(move_at - lead));
         assert!(aims_p1(&table).is_empty());
 
-        // The lead left and no more: the aim goes up at once.
         let (table, _) = aimed_after(think - lead);
         assert_eq!(table.timer(TimerKey::BotAim { player: P2 }), None);
         assert_eq!(aims_p1(&table), vec![Some(aim)]);
@@ -1543,7 +1496,6 @@ mod bots {
             Some(table.now + lead)
         );
 
-        // Less than the relay's interval left: no aim, and the move goes when its time is out.
         let short = AIM_RELAY_INTERVAL_MS / 2;
         let (mut table, _) = aimed_after(think - short);
         assert!(aims_p1(&table).is_empty());
@@ -1556,9 +1508,8 @@ mod bots {
         assert!(aims_p1(&table).is_empty());
     }
 
-    /// R645: the change that leaves the person the active seat arms the bot's long-turn wait,
-    /// `AI_EMOTE.long_turn_ms` on; the bot's own turn takes it back, and so does the game ending on the person's
-    /// turn.
+    /// R645: the change that leaves the person the active seat arms the bot's long-turn wait
+    /// (`AI_EMOTE.long_turn_ms`); the bot's own turn and the game's end take it back.
     #[test]
     fn r645_a_persons_turn_arms_the_bots_long_turn_wait_and_its_own_turn_or_the_end_takes_it_back() {
         let (mut table, bot) = seated("seed-long-turn", true, false);
@@ -1577,7 +1528,7 @@ mod bots {
         assert_eq!(table.timer(long_turn), None);
     }
 
-    /// R645: once the person's turn has run `AI_EMOTE.long_turn_ms` long, the bot's persona may emote, by its own
+    /// R645: once the person's turn has run `AI_EMOTE.long_turn_ms`, the bot's persona may emote by its own
     /// roll: on some host seed it does.
     #[test]
     fn r645_a_persons_long_turn_may_earn_an_emote_from_the_bot() {
@@ -1618,7 +1569,6 @@ mod bots {
         assert_eq!(table.decides.len(), asked, "{:?}", &table.decides[asked..]);
     }
 
-    /// A host seed whose bot at p2 plans a rematch `wanted` says it does, by R639000's fit.
     fn seed_where(wanted: impl Fn(&jackioh_shared::bots::signals::RematchPlan) -> bool) -> String {
         (0..10_000)
             .map(|k| format!("seed-rematch-{k}"))
@@ -1631,7 +1581,6 @@ mod bots {
         let seed = seed_where(|plan| plan.offers && plan.accepts);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = match_on(&seed, true, true);
-        // Presence: the bot is here for the whole game.
         assert_eq!(table.host.presence(table.now), PerPlayer::new(true, true));
         let keep = table.keep_hand(P1);
         table.act(P1, "p1", keep);
@@ -1644,16 +1593,13 @@ mod bots {
         table.sleep(at - table.now);
         table.act(P1, "gg", ActionBody::Concede);
         assert_eq!(table.records.len(), 1);
-        // The bot stays for its linger, then it is gone; the person's own socket is separate.
         assert_eq!(table.host.presence(table.now), PerPlayer::new(true, true));
-        // Its own offer comes `offer_after_ms` after the game's end.
         assert_eq!(
             table.timer(TimerKey::BotOffer { player: P2 }),
             Some(table.now + plan.offer_after_ms)
         );
         table.sleep(plan.offer_after_ms);
         assert_eq!(table.offers, vec![(P2, STAKE_NORMAL, false)]);
-        // A person's offer is met after the reply delay, at its stakes, and the bot stays until sent.
         table.feed(DuelEvent::RematchOffered {
             from: P1,
             stakes: STAKE_NORMAL,
@@ -1664,20 +1610,17 @@ mod bots {
         );
         table.sleep(plan.reply_ms);
         assert_eq!(table.offers.last(), Some(&(P2, STAKE_NORMAL, true)));
-        // Answered once only.
         table.feed(DuelEvent::RematchOffered {
             from: P1,
             stakes: STAKE_NORMAL,
         });
         assert!(table.timer(TimerKey::BotReply { player: P2 }).is_none());
-        // Past its linger the bot reads as gone, unless its reply is on its way.
         table.sleep(plan.linger_ms);
         assert!(table.host.presence(table.now).p2);
         table.feed(DuelEvent::RematchSent { home: P2 });
         assert!(!table.host.presence(table.now).p2);
     }
 
-    /// A ranked match on `seed` whose person at p1 has conceded to the bot at p2 that passes for one.
     fn conceded_to_the_bot(seed: &str) -> Table {
         let mut table = match_on(seed, true, true);
         let keep = table.keep_hand(P1);
@@ -1696,8 +1639,6 @@ mod bots {
 
     #[test]
     fn r3213000_a_bots_linger_ending_is_a_presence_change_unless_its_reply_is_on_its_way() {
-        // A bot that meets the person's offer: its linger's end is armed with the game's end, and passes
-        // with no change while its reply is on its way; the reply landing is the change.
         let seed = seed_where(|plan| plan.accepts);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = conceded_to_the_bot(&seed);
@@ -1718,7 +1659,6 @@ mod bots {
         assert_eq!(table.presence_changes, 1);
         assert!(!table.host.presence(table.now).p2);
 
-        // A bot that meets no offer is gone as its linger ends, and that is the change.
         let seed = seed_where(|plan| !plan.accepts);
         let plan = rematch_plan(&seed, P2, &BOT_REMATCH_FIT);
         let mut table = conceded_to_the_bot(&seed);
@@ -1792,7 +1732,6 @@ mod bots {
     #[test]
     fn r3103000_r639000_a_bot_that_passes_for_a_person_may_let_its_turn_clock_run_out_and_one_that_does_not_never_does()
      {
-        // The turn p2 first owes a move on its own turn, found on a scratch match.
         let mut probe = match_on("seed-probe", false, true);
         probe.through_the_mulligans();
         let first = probe.host.game().turn + i32::from(probe.active() != P2);
@@ -1802,7 +1741,6 @@ mod bots {
             .expect("a seed whose bot idles on that turn");
         let owes_a_move_on_its_own_turn = |hidden: bool| {
             let mut table = match_on(&seed, hidden, true);
-            // Its mulligan was asked first; the table answers it for the bot, as the opening is over.
             let mulligan = table.decides[0].clone();
             table.through_the_mulligans();
             decided(&mut table, &mulligan, BotChoice::nothing(0));
@@ -1819,7 +1757,6 @@ mod bots {
         assert!(owes_a_move_on_its_own_turn(false));
     }
 
-    /// The emotes a hidden bot at p2 sends in the first seconds of a match on `seed`.
     fn emotes_after_the_mulligans(seed: &str, hidden: bool) -> (Vec<(PlayerId, EmoteId)>, i64) {
         let mut table = match_on(seed, hidden, true);
         let before = table.now;
@@ -1838,7 +1775,6 @@ mod bots {
             .expect("a seed whose bot greets after the mulligan");
         let (emotes, _) = emotes_after_the_mulligans(&sent, true);
         assert!(emotes.iter().all(|(home, _)| *home == P2));
-        // Every emote waited out its delay before it went (the host relays it as a person's).
         let mut table = match_on(&sent, true, true);
         table.through_the_mulligans();
         assert!(table.emotes.is_empty(), "no emote before its delay");
@@ -1846,7 +1782,6 @@ mod bots {
             .timer(TimerKey::BotEmote { player: P2 })
             .expect("an emote is due");
         assert!(due >= table.now + 800, "{due} {}", table.now);
-        // A bot that does not pass for a person has no persona.
         assert!(emotes_after_the_mulligans(&sent, false).0.is_empty());
     }
 
@@ -1943,9 +1878,8 @@ mod the_checkpoint {
     }
 
     /// Design rule 3 and `arm`'s row in the README ("clocks brought up to date"): a host made from its JSON
-    /// on another host keeps the timer ids of the host it was saved on, so `arm` sets no timer for a clock
-    /// already running and no clock runs out there (#4550, docs/implicit-states.md §13 T17: a mismatch
-    /// named for a person, who decides; this shows what it does).
+    /// on another host keeps the saved timer ids, so `arm` sets no timer for a clock already running (#4550,
+    /// docs/implicit-states.md §13 T17).
     #[test]
     fn a_host_made_from_its_json_elsewhere_is_set_no_clock_timer_by_arm() {
         let mut table = Table::new(setup(opening("save-2")));
@@ -1968,16 +1902,13 @@ mod the_forecast {
     use jackioh_engine::testkit::{Value, json, scenario};
     use jackioh_engine::{CombatForecast, PLAYER_IDS};
 
-    /// What a view from the machine to p1 holds.
     struct Sent {
         state: GameState,
-        /// p2's unit in lane 1.
         target: String,
         legal: Vec<ActionBody>,
         forecast: Option<CombatForecast>,
     }
 
-    /// The legal actions and forecast in the last view the machine sent p1, once it is here.
     fn sent_to_p1(options: Value) -> Sent {
         jackioh_cards::register_all();
         let built = scenario(options);
@@ -2013,7 +1944,6 @@ mod the_forecast {
             "p1": { "field": ["core-011"], "library": ["core-008", "core-011"] },
             "p2": side("core-008", "core-041", ["core-041", "core-008"]),
         });
-        // The same board, every card it hides from p1 another: p2's hand and face-down trap, both libraries.
         let hidden = json!({
             "seed": "r3477000",
             "active": "p1",
@@ -2054,8 +1984,6 @@ mod the_forecast {
             .map(|entry| (entry.attacker_id.clone(), entry.target_id.clone()))
             .collect();
         assert_eq!(forecast_ids, attacks);
-        // Tempo Timmy (3/3, First Strike) into Mr. Vanilla (4/4): its blow lands first and leaves 1, and
-        // the answer destroys it.
         let trade = forecast
             .attacks
             .iter()
@@ -2104,11 +2032,9 @@ mod the_forecast {
     }
 }
 
-/// The host's reads and its guards once it is stopped (#3513, the shared crate's fifteenth shard).
 mod reads_and_stops {
     use super::*;
 
-    /// Both seats here, the game begun.
     fn playing(seed: &str) -> Table {
         let mut table = Table::new(setup(opening(seed)));
         table.connect(P1);
@@ -2145,8 +2071,8 @@ mod reads_and_stops {
     }
 
     /// R268, R776000: a seat's grace running out while the first mulligan timeout awaits its row does not
-    /// take the place of the timeouts still owed: the grace is tried again a retry later, and once the row
-    /// lands the second seat is timed out too (#4550, docs/implicit-states.md §13 T4).
+    /// replace the timeouts still owed: it is tried again a retry later, and once the row lands the second
+    /// seat is timed out too (#4550, docs/implicit-states.md §13 T4).
     #[test]
     fn r268_a_grace_running_out_between_the_mulligan_timeouts_still_times_out_the_second_seat() {
         let mut table = playing("grace-between-timeouts");
@@ -2170,8 +2096,6 @@ mod reads_and_stops {
         assert!(table.records.is_empty(), "{:?}", table.records);
     }
 
-    /// The host's reads for its own sends and its checkpoint: the match's id, the newest nonce in the log, and
-    /// whether the match is finished, voided or stopped.
     #[test]
     fn the_hosts_reads_name_its_match_its_newest_nonce_and_its_state() {
         let mut table = playing("reads-1");
@@ -2204,7 +2128,6 @@ mod reads_and_stops {
         table.feed(DuelEvent::Left { home: me.opponent() });
         table.feed(DuelEvent::Disconnected { home: me.opponent() });
         assert_eq!((table.sent.p1.len(), table.sent.p2.len()), told);
-        // An aim inside the relay interval after the stop is not held for later either.
         table.feed(DuelEvent::Aim {
             home: me,
             aim: Some(Aim {
@@ -2260,7 +2183,7 @@ mod reads_and_stops {
     }
 
     /// MD-D29, R1127: while an acting card of the other seat hears emotes (p2's Radiant Pareto Optimality), a
-    /// seat's emote is also an engine action, played and logged under a server nonce.
+    /// seat's emote is also an engine action, logged under a server nonce.
     #[test]
     fn r1127_an_emote_a_card_hears_is_played_and_logged() {
         jackioh_cards::register_all();
@@ -2321,14 +2244,12 @@ mod reads_and_stops {
     }
 }
 
-/// R2739001: a seat's choice hover over a prompt open in the game (#3513, the shared crate's fifteenth and sixteenth
-/// shards).
+/// R2739001: a seat's choice hover over a prompt open in the game (#3513).
 mod the_choice_hover {
     use super::*;
     use jackioh_engine::testkit::{json, scenario};
 
-    /// p1, to act, holds core-007, whose Discover asks it to pick one of the cards it offers (§10.6); the card is
-    /// played and its prompt is open.
+    /// p1, to act, holds core-007, whose Discover (§10.6) is played and its prompt open.
     fn asking() -> Table {
         jackioh_cards::register_all();
         let built = scenario(json!({
@@ -2362,7 +2283,6 @@ mod the_choice_hover {
         table
     }
 
-    /// What p2 was told of p1's hover, in order.
     fn hovers(sent: &[SeatMessage]) -> Vec<Option<i32>> {
         sent.iter()
             .filter_map(|message| match message {
@@ -2372,9 +2292,8 @@ mod the_choice_hover {
             .collect()
     }
 
-    /// §10.6, R2739001: the prompt is pushed to the seat it asks; a hover over it reaches the other seat at once,
-    /// one inside the relay interval waits out the interval after the last relayed, and answering the prompt
-    /// clears the outline.
+    /// §10.6, R2739001: the prompt is pushed to the seat it asks; a hover reaches the other seat at once, one
+    /// inside the relay interval waits it out, and answering clears the outline.
     #[test]
     fn r2739001_a_hover_is_relayed_held_out_its_interval_and_cleared_with_its_prompt() {
         let mut table = asking();
@@ -2453,9 +2372,9 @@ mod the_choice_hover {
     }
 }
 
-/// Scripted cards on the real catalog, as the server's tests install them (`crates/server/tests/support/engine.rs`):
-/// a Glitch forced to swap the seats (R677), one forced to void the game (R679), and a Field Spell whose turn's end
-/// panics (R1253000), each a 0-cost Quickdraw card so it starts in the opening hand, and fillers that do nothing.
+/// Scripted cards on the real catalog, as the server's tests install them
+/// (`crates/server/tests/support/engine.rs`): a Glitch forced to swap the seats (R677), one forced to void
+/// the game (R679), a Field Spell whose turn's end panics (R1253000), each a 0-cost Quickdraw card.
 mod scripted {
     use super::*;
     use indexmap::IndexMap;
@@ -2496,7 +2415,6 @@ mod scripted {
         })
     }
 
-    /// A Glitch forced to `outcome`: the public `glitched` event, then the outcome's write.
     fn glitch(outcome: GlitchOutcome) -> Script {
         Script {
             static_flags: quickdraw(),
@@ -2570,14 +2488,12 @@ mod scripted {
         register_scripts(scripts);
     }
 
-    /// A deck of fillers holding `card`.
     fn deck(card: &str) -> Vec<String> {
         let mut deck = vec![card.to_string()];
         deck.extend((1..DECK_SIZE).map(|n| format!("{FILLER}{n}")));
         deck
     }
 
-    /// Both seats here, each holding `card`, and through their mulligans.
     fn holding(seed: &str, card: &str) -> Table {
         install();
         let options = serde_json::from_value(json!({ "seed": seed, "decks": [deck(card), deck(card)] }))
@@ -2592,7 +2508,6 @@ mod scripted {
         table
     }
 
-    /// The seat on turn plays its `card`.
     fn play(table: &mut Table, card: &str, nonce: &str) -> PlayerId {
         let holder = table.active();
         let body = {
@@ -2613,8 +2528,8 @@ mod scripted {
         holder
     }
 
-    /// R677: a Glitch swap moves the grace of the account that is away to the seat it plays now, restarted there,
-    /// and leaves the seat the account that is here plays now without one.
+    /// R677: a Glitch swap moves the grace of the away account to the seat it plays now, restarted there, and
+    /// leaves the seat the present account plays now without one.
     #[test]
     fn r677_a_swap_moves_the_away_accounts_grace_to_the_seat_it_plays_now() {
         let mut table = holding("duel-swap", SWAP);
@@ -2685,9 +2600,8 @@ mod scripted {
         assert_eq!(after, relayed, "an aim was relayed after the draw");
     }
 
-    /// p1, a person on turn, with core-007 (a Discover, §10.6) to play and, in its backrow, the Field Spell whose
-    /// turn's end panics, on host seed `seed`. p2 is a person here too, or, with `bot`, a bot that passes for a
-    /// person, so its persona watches p1's turn (R645).
+    /// p1, a person on turn, with core-007 (a Discover, §10.6) to play and the panicking Field Spell in its
+    /// backrow; p2 is a person, or with `bot` a bot passing for one, so its persona watches p1 (R645).
     fn a_panicking_turn(seed: &str, bot: bool) -> Table {
         install();
         let built = jackioh_engine::testkit::scenario(json!({
@@ -2723,7 +2637,6 @@ mod scripted {
         table
     }
 
-    /// p1 plays the Discover, whose prompt then asks p1.
     fn play_the_discover(table: &mut Table) {
         let play = table
             .host
@@ -2744,7 +2657,6 @@ mod scripted {
         );
     }
 
-    /// What p2 was told of p1's choice hover, in order.
     fn hovers(sent: &[SeatMessage]) -> Vec<Option<i32>> {
         sent.iter()
             .filter_map(|message| match message {
@@ -2755,8 +2667,7 @@ mod scripted {
     }
 
     /// R1253000, R2739001: the turn clock's timeout answers p1's open Discover and runs the turn's end, which
-    /// panics: the match ends as a ceiling draw, and the choice hover p1's seat held for the relay is never sent
-    /// after it, as no aim is (R738).
+    /// panics: a ceiling draw, and the choice hover held for the relay is never sent after it (R738).
     #[test]
     fn r1253000_a_hover_held_for_the_relay_is_never_sent_after_the_ceiling_draw() {
         let mut table = a_panicking_turn("duel-panics-hover", false);
@@ -2789,10 +2700,9 @@ mod scripted {
         );
     }
 
-    /// R1253000, R645: a bot's reaction to the person's long turn never goes out after the ceiling draw. p1 plays
-    /// the Discover just before the bot's first long-turn wait ends, which sets the wait going again, now past the
-    /// turn clock, whose timeout panics. On some host seed the bot's persona reacts to a long turn (R645's own
-    /// test), so twenty seeds hold the rule.
+    /// R1253000, R645: a bot's reaction to the person's long turn never goes out after the ceiling draw. p1
+    /// plays the Discover just before the bot's first long-turn wait ends, which re-arms it past the turn
+    /// clock; twenty seeds hold the rule, as the persona reacts on some seed (R645).
     #[test]
     fn r1253000_a_long_turn_wait_left_running_earns_no_emote_after_the_ceiling_draw() {
         for k in 0..20 {
@@ -2963,7 +2873,6 @@ mod the_kept_views {
                 .any(|message| matches!(message, SeatMessage::Aim { .. })),
             "the aim was relayed"
         );
-        // The next change builds its views afresh.
         end_turn(&mut table, "end-2");
         assert_eq!(table.host.views_built(), before + 2);
     }
@@ -3004,7 +2913,6 @@ mod the_kept_views {
             body: ActionBody::EndTurn,
         };
         let mut original = table.host.clone();
-        // The row is written, and the change is pushed.
         let mut theirs = resumed.step(event.clone(), table.now);
         let mut ours = original.step(event, table.now);
         let written = DuelEvent::Logged {
@@ -3021,9 +2929,9 @@ mod the_kept_views {
     }
 }
 
-/// R4848000: each question the seat not on turn holds runs a prompt clock of its own (§9.5, R79), on a board
-/// of shipped cards that asks p2 four questions in a row on p1's turn (#4848).
-mod the_prompt_clock {
+/// R5710000: the seat not on turn is never asked: on a board that asked p2 four questions in a row on p1's
+/// turn (#4848), the host has nothing for p2 to answer and no prompt clock to run (§9.5, R79).
+mod the_seat_not_on_turn {
     use super::*;
     use jackioh_engine::testkit::{cursor_where, json, scenario};
 
@@ -3034,22 +2942,21 @@ mod the_prompt_clock {
     const PHALANX: &str = "stinkyscape-082";
     const MR_VANILLA: &str = "core-008";
 
-    fn prompt_ms() -> i64 {
-        PROMPT_CLOCK_SECONDS * SECOND
-    }
-
-    /// p1's Mr. Vanilla has attacked into p2's face-down Gatinsir, which revealed: both seats are here, it is p1's
-    /// turn, and the first Phalanx's Cry asks p2 its first Discover.
-    fn gatinsir_asks_p2() -> Table {
+    fn gatinsir_revealed() -> Table {
         jackioh_cards::register_all();
         let filler = json!([MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA]);
         let mut built = scenario(json!({
             "seed": "audit-r79-second-prompt",
             "active": "p1",
-            "p1": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": filler },
+            "p1": {
+                "field": [{ "def": MR_VANILLA, "lane": 1 }],
+                // A card p1 can still play keeps its turn going past the attack (R82).
+                "hand": [MR_VANILLA],
+                "mana": 10,
+                "library": filler,
+            },
             "p2": { "backrow": [{ "def": GATINSIR, "lane": 5 }], "library": filler },
         }));
-        // Gatinsir's 30% roll is the match rng's next draw: the cursor is put where it reveals.
         let seed = built.state().seed.clone();
         built.state_mut().rng_cursor = cursor_where(&seed, |cursor| Rng::new(&seed, cursor).next() < 0.30);
         let attacker = built.unit(P1, 1).expect("p1's Mr. Vanilla").id;
@@ -3074,7 +2981,8 @@ mod the_prompt_clock {
             .iter()
             .flatten()
             .flatten()
-            .filter(|card| card.def_id == PHALANX)
+            // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
+            .filter(|card| card.def_id.contains(PHALANX))
             .count();
         assert_eq!(
             phalanxes, 2,
@@ -3083,169 +2991,25 @@ mod the_prompt_clock {
         table
     }
 
-    /// The id of the question open for p2 on p1's turn.
-    fn asked_of_p2(table: &Table) -> String {
+    /// SPEC §9.5, R79: the turn clock pauses only while a prompt is open for the seat not on turn. Gatinsir's
+    /// Phalanxes' Discovers are answered at random inside p1's attack (R5710000), so p2 is asked nothing.
+    #[test]
+    fn r5710000_a_trap_that_once_asked_the_seat_not_on_turn_four_questions_leaves_it_nothing_to_answer() {
+        let table = gatinsir_revealed();
         let game = table.host.game();
-        let pending = game.pending.as_ref().expect("PREMISE: a question is open");
+        assert_eq!(game.active, P1, "still p1's turn");
+        assert!(game.pending.is_none(), "nothing is open for p2");
+        assert_eq!(table.timer(TimerKey::Prompt), None, "no prompt clock is armed");
+        assert_eq!(table.host.clocks().prompt_deadline, None);
+        assert!(table.timer(TimerKey::Turn).is_some(), "p1's turn clock runs");
         assert_eq!(
-            (game.active, pending.player_id),
-            (P1, P2),
-            "PREMISE: it asks p2 on p1's turn"
-        );
-        pending.id.clone()
-    }
-
-    /// The prompt deadline of the last `clock` frame sent: what that client counts down from (`Clock.tsx`).
-    fn shown_prompt_deadline(sent: &[SeatMessage]) -> Option<i64> {
-        sent.iter()
-            .rev()
-            .find_map(|message| match message {
-                SeatMessage::Clock { clocks, .. } => Some(clocks.prompt_deadline),
-                _ => None,
-            })
-            .flatten()
-    }
-
-    /// SPEC §9.5: "A prompt held by the non-active player has its own 30 s clock." R79: the turn clock "pauses
-    /// while a prompt is open for the non-active player (a trap firing on the opponent's turn), which runs its own
-    /// prompt clock of 30 s", and a timeout that leaves a prompt open is carried on by "the next expiry".
-    ///
-    /// p2 says nothing. The first Discover's clock runs out and its `timeout` answers it; the Cry's second
-    /// Discover then asks p2 again, and gets a fresh 30 s of its own, which both clients are shown, while p1's
-    /// turn clock stays paused.
-    #[test]
-    fn r4848000_a_question_that_follows_a_timed_out_one_for_the_seat_not_on_turn_has_its_own_prompt_clock() {
-        let mut table = gatinsir_asks_p2();
-        let first = asked_of_p2(&table);
-        assert_eq!(
-            table.timer(TimerKey::Prompt),
-            Some(table.now + prompt_ms()),
-            "the first question has its 30 s"
-        );
-
-        table.sleep(prompt_ms());
-        let (_, last) = table.log.last().expect("the timeout is logged");
-        assert_eq!(
-            (last.player_id, &last.body),
-            (P2, &ActionBody::Timeout),
-            "{:?}",
+            table
+                .log
+                .last()
+                .map(|(_, action)| (action.player_id, action.body.action_type())),
+            Some((P1, ActionType::Attack)),
+            "p2 logged no answer and no timeout: {:?}",
             table.nonces()
-        );
-        let second = asked_of_p2(&table);
-        assert_ne!(
-            first, second,
-            "PREMISE: the timeout answered the first Discover and the second asks p2"
-        );
-
-        let deadline = Some(table.now + prompt_ms());
-        assert_eq!(
-            table.timer(TimerKey::Prompt),
-            deadline,
-            "§9.5, R79: no prompt clock runs for p2's second question; timers armed: {:?}, clocks: {:?}",
-            table.timers,
-            table.host.clocks()
-        );
-        assert_eq!(table.host.clocks().prompt_deadline, deadline);
-        assert_eq!(
-            shown_prompt_deadline(&table.sent.p1),
-            deadline,
-            "p1 is shown the countdown"
-        );
-        assert_eq!(
-            shown_prompt_deadline(&table.sent.p2),
-            deadline,
-            "p2 is shown the countdown"
-        );
-        assert_eq!(table.host.remaining_for(P2, table.now), Some(prompt_ms()));
-        assert_eq!(
-            table.timer(TimerKey::Turn),
-            None,
-            "R79: p1's turn clock stays paused"
-        );
-    }
-
-    /// The same game, read by what the players live through: both seats here and silent, the four Discovers at
-    /// 30 s each and what is left of p1's 75 s turn clock end the turn well inside ten minutes.
-    #[test]
-    fn r4848000_a_silent_seat_not_on_turn_cannot_hold_the_match_past_its_prompt_clocks() {
-        let mut table = gatinsir_asks_p2();
-        asked_of_p2(&table);
-        let turn = table.host.game().turn;
-
-        table.sleep(10 * MINUTE);
-        let game = table.host.game();
-        assert!(
-            game.result.is_some() || game.turn != turn,
-            "R79: ten minutes on, turn {} is still p1's and waits on p2's question {:?}; rows {:?}; timers {:?}",
-            game.turn,
-            game.pending
-                .as_ref()
-                .map(|pending| (pending.player_id, pending.prompt.clone())),
-            table.nonces(),
-            table.timers
-        );
-    }
-
-    /// T8 (docs/implicit-states.md §13): p2 answers its first Discover within 8 s, and the second gets a full
-    /// 30 s of its own, not what was left of the first's.
-    #[test]
-    fn r4848000_a_question_answered_in_time_leaves_the_next_its_own_30_seconds() {
-        let mut table = gatinsir_asks_p2();
-        let first = asked_of_p2(&table);
-        table.sleep(8 * SECOND);
-
-        let answer = table
-            .host
-            .legal(P2)
-            .into_iter()
-            .find(|body| matches!(body, ActionBody::Answer { .. }))
-            .expect("p2 may answer its Discover");
-        let answered = table.act(P2, "discover-1", answer);
-        assert!(matches!(answered, ActionAnswer::Ack { .. }), "{answered:?}");
-        let second = asked_of_p2(&table);
-        assert_ne!(first, second, "PREMISE: the second Discover asks p2");
-
-        assert_eq!(
-            table.timer(TimerKey::Prompt),
-            Some(table.now + prompt_ms()),
-            "R4848000: the second question has 30 s of its own"
-        );
-        assert_eq!(table.host.clocks().prompt_deadline, Some(table.now + prompt_ms()));
-    }
-
-    /// R776000 kept: a timeout whose row is refused leaves the same question open, and only the retry runs its
-    /// clock out again; once the retry's row is written, the next question gets 30 s of its own.
-    #[test]
-    fn r4848000_a_refused_timeout_runs_the_same_questions_clock_out_again_and_the_next_question_gets_its_own()
-    {
-        let mut table = gatinsir_asks_p2();
-        let first = asked_of_p2(&table);
-
-        table.failing_appends = 1;
-        table.sleep(prompt_ms());
-        assert_eq!(asked_of_p2(&table), first, "the refused timeout answered nothing");
-        assert_eq!(
-            table.timer(TimerKey::Prompt),
-            Some(table.now + MATCH_SERVER_ACTION_RETRY_MS),
-            "R776000: only the retry runs the same question's clock out again"
-        );
-
-        table.sleep(MATCH_SERVER_ACTION_RETRY_MS);
-        assert_eq!(
-            table.nonces().last().map(String::as_str),
-            Some("srv-prompt-2"),
-            "{:?}",
-            table.nonces()
-        );
-        let second = asked_of_p2(&table);
-        assert_ne!(
-            first, second,
-            "PREMISE: the retried timeout answered the first Discover"
-        );
-        assert_eq!(
-            table.timer(TimerKey::Prompt),
-            Some(table.now + prompt_ms()),
-            "R4848000: the next question has 30 s of its own"
         );
     }
 }

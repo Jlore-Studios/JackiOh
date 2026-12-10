@@ -5,11 +5,12 @@
 // count of them in UNTOKENED_SURFACES (#3224). #5015: no stylesheet but surfaces.css writes a border-radius length,
 // the table's and the card faces' included, and the pill is held to the rules PILL_RULES lists.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { files, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -17,14 +18,6 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 const SURFACE_RADII = 38;
 const SURFACE_SHADOWS = 4;
 const SURFACE_LAYERS = 21;
-
-function files(dir: string, ending: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : files(path, ending);
-    return name.endsWith(ending) ? [path] : [];
-  });
-}
 
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
@@ -73,9 +66,10 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "game/deckbuilder/deckbuilder.css": 40,
   "game/deckbuilder/workshop.css": 10,
   "game/table.css": 35,
-  "notfound/notfound.css": 2,
+  "notfound/hand.css": 1,
+  "notfound/notfound.css": 1,
   "packs/pack-object.css": 6,
-  "packs/packs.css": 5,
+  "packs/packs.css": 4,
   "patches/patches.css": 8,
   "practice/practice.css": 40,
   "practice/sandbox.css": 2,
@@ -91,19 +85,6 @@ const UNTOKENED_SURFACES: Record<string, number> = {
   "tutorial/tutorial.css": 22,
   "undo/undo.css": 2,
 };
-
-/**
- * A token line's captures (#4009: `/^\s*--…$/gm` line patterns rescan newline runs from every line
- * start); `pattern` is the line without its `m` flag.
- */
-function tokenLines(text: string, pattern: RegExp): [string, string][] {
-  const out: [string, string][] = [];
-  for (const line of text.split("\n")) {
-    const match = pattern.exec(line);
-    if (match !== null) out.push([match[1] ?? "", match[2] ?? ""]);
-  }
-  return out;
-}
 
 const RADII = tokenLines(read("surfaces.css"), /^\s*--radius-([\w-]+):\s*([^\s;][^;]*);$/);
 const SHADOWS = tokenLines(read("surfaces.css"), /^\s*--shadow-([\w-]+):([^;]+);$/).map(([name, value]) => [
@@ -243,8 +224,8 @@ const PILL_RULES: string[] = [
   "cards/inspect/inspect.css: .inspect-face-column .shortcut-hint",
   "cards/inspect/inspect.css: .inspect-list-badge",
   "cards/inspect/list-play.css: .inspect-list-play",
-  // R5264500: Unlucky's X and Durability's uses left share Lucky's badge.
-  'cards/keywords.css: .cf .kw-fx[data-keyword-fx="Lucky"]::after, .cf .kw-fx[data-keyword-fx="Unlucky"]::after, .cf .kw-fx[data-keyword-fx="Durability"]::after',
+  // R5264500: Unlucky's X and Durability's uses left share Lucky's badge; R5865000: so does Crit's chance.
+  'cards/keywords.css: .cf .kw-fx[data-keyword-fx="Lucky"]::after, .cf .kw-fx[data-keyword-fx="Unlucky"]::after, .cf .kw-fx[data-keyword-fx="Durability"]::after, .cf .kw-fx[data-keyword-fx="Crit"]::after',
   "cards/tallies.css: .tally-badge",
   "collection/collection.css: .tavern.app-shell .collection-card__new",
   "daily/daily.css: .daily-badge",
@@ -299,6 +280,7 @@ const PILL_RULES: string[] = [
   "game/deckbuilder/deckbuilder.css: .db-drag-ghost",
   "game/deckbuilder/deckbuilder.css: .db-held",
   "game/deckbuilder/deckbuilder.css: .db-new",
+  "game/deckbuilder/deckbuilder.css: .db-rate",
   "game/deckbuilder/deckbuilder.css: .db-search",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-chip",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-deck-fold",

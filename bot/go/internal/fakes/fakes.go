@@ -81,6 +81,9 @@ type FakeGitHub struct {
 	MergeQueue map[string]bool
 	// The queue's order, by node id (`GitHub.QueueOrder`); one queued and not named comes after.
 	MergeQueueOrder []string
+	// The head commit of each one's build ref and when the queue made it, by node id
+	// (`gh.QueueEntry`'s Head and Built); none named: no ref yet.
+	MergeQueueRefs map[string]gh.QueueEntry
 	// How the queue last took a pull request out, by node id (`GitHub.queue_removal`).
 	QueueRemovals map[string]map[string]string
 	Blockers      map[int][]int
@@ -645,6 +648,11 @@ func (o *Own) ListPulls(state string, head string, limit int) []*pyjson.Object {
 	return found
 }
 
+// PullFiles is the pull request's `files`, which a test sets on its thread (none by default).
+func (o *Own) PullFiles(number int, limit int) []string {
+	return head(pyjson.Strings(o.self().GetPull(number).Get("files")), limit)
+}
+
 func (o *Own) CreatePull(title string, head string, base string, body string, draft bool) *pyjson.Object {
 	number := o.self().nextNumber()
 	thread := o.self().addPull(number, head, title, gh.WithMarker(body), nil, "pushed", false, Bot)
@@ -716,19 +724,32 @@ func (o *Own) Dequeue(nodeID string) {
 	delete(o.MergeQueue, nodeID)
 }
 
-func (o *Own) QueueOrder(branch string) []int {
+func (o *Own) QueueOrder(branch string) []gh.QueueEntry {
 	ids := append([]string{}, o.MergeQueueOrder...)
 	rest := []string{}
 	for id := range o.MergeQueue {
 		rest = append(rest, id)
 	}
 	sort.Strings(rest)
-	out := []int{}
+	out := []gh.QueueEntry{}
 	seen := map[string]bool{}
 	for _, id := range append(ids, rest...) {
 		if o.MergeQueue[id] && !seen[id] {
 			seen[id] = true
-			out = append(out, py.MustInt(o.self().pullByNode(id).Get("number")))
+			ref := o.MergeQueueRefs[id]
+			out = append(out, gh.QueueEntry{Number: py.MustInt(o.self().pullByNode(id).Get("number")),
+				Head: ref.Head, Built: ref.Built})
+		}
+	}
+	return out
+}
+
+// QueueRefs is the heads of the queued pull requests' refs (`MergeQueueRefs`), in the queue's order.
+func (o *Own) QueueRefs(branch string) []string {
+	out := []string{}
+	for _, entry := range o.QueueOrder(branch) {
+		if entry.Head != "" {
+			out = append(out, entry.Head)
 		}
 	}
 	return out
@@ -863,6 +884,34 @@ func (o *Own) ListRuns(workflow string, status string, limit int, cached bool) [
 	out := []*pyjson.Object{}
 	for _, run := range runs(o.Runs) {
 		if pyjson.Equal(run.GetOr("workflow", workflow), workflow) {
+			out = append(out, run)
+		}
+	}
+	return head(out, limit)
+}
+
+// ListRunsWhole is the runs with `status` that name `workflow` (their `workflow`, or their `path`'s
+// file), and whether that is all of them: false past `limit`.
+func (o *Own) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	out := []*pyjson.Object{}
+	for _, run := range runs(o.Runs) {
+		named := pyjson.Equal(run.Get("workflow"), workflow) ||
+			strings.HasSuffix(py.OrStr(run.Get("path"), ""), "/"+workflow)
+		if named && pyjson.Equal(run.Get("status"), status) {
+			out = append(out, run.Copy())
+		}
+	}
+	return head(out, limit), len(out) <= limit
+}
+
+// ListBranchRuns is every run narrowed as GitHub does: a run's `head_branch`, `event` and `status`
+// match each filter given (`status` completed is any run that ended).
+func (o *Own) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	out := []*pyjson.Object{}
+	for _, run := range runs(o.Runs) {
+		if (branch == "" || pyjson.Equal(run.Get("head_branch"), branch)) &&
+			(event == "" || pyjson.Equal(run.Get("event"), event)) &&
+			(status == "" || pyjson.Equal(run.Get("status"), status)) {
 			out = append(out, run)
 		}
 	}

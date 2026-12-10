@@ -1,7 +1,6 @@
-//! Test-only definitions for `subsystems/call_to_chaos_meditative.rs` (Meditative #95 Call to Chaos
-//! (Meditative Edition)'s table, R1240–R1244). The engine does not depend on `crates/cards`, so each pool
-//! its entries name gets stand-ins under the tags, sets and indices the real cards carry. They sit on
-//! top of C+ #73's stand-ins (`call_to_chaos_plus.rs`), whose two editions and Immutable card they reuse.
+//! Test-only defs for `subsystems/call_to_chaos_meditative.rs` (Meditative #95's table, R1240–R1244). The
+//! engine does not depend on `crates/cards`, so each pool gets stand-ins under the real cards' tags, sets and
+//! indices, reusing `call_to_chaos_plus.rs`'s editions and Immutable card.
 
 use std::sync::LazyLock;
 
@@ -9,7 +8,7 @@ use jackioh_engine::testkit::*;
 
 use super::catalog::{spell_def, unit_def};
 
-/// Meditative #95 itself, the third edition (R1240): in a set that has not shipped (R1420).
+/// Meditative #95, the third edition (R1240), in an unshipped set (R1420).
 pub static MED: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         990,
@@ -61,8 +60,8 @@ pub static JADE: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// The pools: a CN card, a Prime token (R1421), an Acclaimed permanent, an Acclaimed token and an
-/// Acclaimed Spell (R1243: neither is in the pool).
+/// The pools: a CN card, a Prime token (R1421), an Acclaimed permanent, and an Acclaimed token and Spell
+/// (R1243: neither pooled).
 pub static CN: LazyLock<CardDef> = LazyLock::new(|| {
     spell_def(
         993,
@@ -114,7 +113,7 @@ pub static ACCLAIMED_SPELL: LazyLock<CardDef> = LazyLock::new(|| {
     )
 });
 
-/// Every stand-in above on top of `base`.
+/// Every stand-in above over `base`.
 pub fn chaos_med_catalog(base: CardDefs) -> CardDefs {
     let mut defs = base;
     for entry in [

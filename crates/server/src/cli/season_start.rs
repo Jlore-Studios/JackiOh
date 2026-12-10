@@ -1,9 +1,8 @@
-//! Admin script: opens the build's season (R609) — the same path the server takes at boot.
+//! Admin script: opens the build's season (R609), the same path the server takes at boot.
 //!
-//! A season is named by the minor version of the newest patch (R375), so the first deploy of a
-//! new minor version starts one. Opening it is what runs R609's soft reset: every rated player's
-//! rating pulled partway to the mean and the deviation widened, in the same transaction as the
-//! season row — a season is either open and reset or neither.
+//! A season is named by the minor version of the newest patch (R375), so the first deploy of a new minor
+//! version starts one. Opening it runs R609's soft reset in the same transaction as the season row: a
+//! season is either open and reset or neither.
 //!
 //! Run it ahead of such a deploy, against a copy of the live database first (R609):
 //!
@@ -11,9 +10,8 @@
 //! jackioh-server season-start --dry-run
 //! ```
 //!
-//! `--dry-run` runs the identical path and rolls the transaction back, printing the report the
-//! real run would write. The script never touches a season that is already open:
-//! `open_season_in_tx` answers `opened: false` and writes nothing, so it is safe to re-run.
+//! `--dry-run` runs the identical path and rolls the transaction back, printing the report the real run
+//! would write. A season already open is never touched, so it is safe to re-run.
 
 use std::time::Duration;
 
@@ -45,10 +43,8 @@ pub fn parse_season_start_args(argv: &[String]) -> anyhow::Result<SeasonStartOpt
     Ok(SeasonStartOptions { dry_run })
 }
 
-/// R609's season open, through the same `open_season_in_tx` the boot path's `open_season` calls.
-///
-/// A dry run drops the transaction without `commit`, which rolls Postgres back and restores a
-/// fake's snapshot (`db::fake::FakeTx`).
+/// R609's season open, through the same `open_season_in_tx` the boot path calls. A dry run drops the
+/// transaction without `commit`.
 pub async fn start_season(
     store: &Db,
     deps: &SeasonDeps,
@@ -59,7 +55,6 @@ pub async fn start_season(
         .await
         .map_err(|e| anyhow!("{e}"))?;
     if options.dry_run {
-        // ROLL_BACK: nothing this transaction wrote survives it.
         drop(t);
     } else {
         t.commit().await.map_err(|e| anyhow!("{e}"))?;
@@ -67,7 +62,6 @@ pub async fn start_season(
     Ok(opened)
 }
 
-/// A small pool for a one-shot script, wrapped as the `Db` every store call takes.
 async fn connect(connection_string: &str) -> anyhow::Result<Db> {
     assert_postgres_url(connection_string)?;
     let pool = sqlx::postgres::PgPoolOptions::new()
@@ -79,7 +73,6 @@ async fn connect(connection_string: &str) -> anyhow::Result<Db> {
     Ok(Db::Pg(pool))
 }
 
-/// `jackioh-server season-start [--dry-run]`.
 pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let options = parse_season_start_args(&args)?;
     let source: IndexMap<String, String> = std::env::vars().collect();

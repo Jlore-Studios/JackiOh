@@ -1,5 +1,5 @@
-//! Test-only cards for the Meditative+ spell-power systems (issue #1180, docs/meditative-plus-set.md
-//! MP5, R1180000–R1180005), each a Meditative+ card's shape. Ids `sp-*` from 11800 (BUILD §0).
+//! Meditative+ spell-power test cards (issue #1180, docs/meditative-plus-set.md MP5, R1180000–R1180005), ids
+//! `sp-*` from 11800 (BUILD §0).
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -41,53 +41,53 @@ fn flags(value: Value) -> Option<StaticFlags> {
     Some(json_as(value))
 }
 
-/// A Field Spell: "Aura: Both players have Spell Damage +2" (Meditative+ #9).
+/// "Aura: Both players have Spell Damage +2" (Meditative+ #9).
 pub const AMP: &str = "sp-amp";
-/// A Field Spell: "Aura: You have Spell Damage +3" — an aura for its controller alone.
+/// "Aura: You have Spell Damage +3".
 pub const AMP_OWN: &str = "sp-amp-own";
-/// The both-players aura of 4, declaring that number as `spellDamage`, which a Buff or a Nerf moves (R386).
+/// `AMP` at 4, declared as `spellDamage` so a Buff or Nerf moves it (R386).
 pub const AMP_DECLARED: &str = "sp-amp-declared";
-/// A (1) Spell: 1 damage to a declared enemy Unit or the enemy hero.
+/// 1 damage to a declared enemy Unit or hero.
 pub const BOLT: &str = "sp-bolt";
-/// A (2) Spell, untargeted: 1 damage to the enemy hero, twice.
+/// Untargeted: 1 damage to the enemy hero, twice.
 pub const ZAP: &str = "sp-zap";
 pub const NOTHING: &str = "sp-nothing";
-/// An X Spell: X damage to the enemy hero.
+/// X damage to the enemy hero.
 pub const XBOLT: &str = "sp-xbolt";
-/// A (1) Field Spell whose Cry gives "Your next Spell costs (1) less" (a `costDiscount` until used):
-/// neither a Spell the health price reaches nor one the discount it gives does.
+/// Cry: "Your next Spell costs (1) less" (`costDiscount`); as a Field Spell, the health price and its
+/// discount skip it.
 pub const DISCOUNT: &str = "sp-discount";
-/// A Field Spell whose Cry deals 1 damage to the enemy hero: a Field Spell's own hit.
+/// Cry: 1 damage to the enemy hero.
 pub const FIELD_ZAP: &str = "sp-field-zap";
-/// A Trap, face-up on the field, as a hit's source (`make_context` with it as self).
+/// Face-up, a hit's source (`make_context` with it as self).
 pub const TRAP: &str = "sp-trap";
-/// A 1/1 Unit with Spell Damage +1.
+/// A Unit with Spell Damage +1.
 pub const WIZARD: &str = "sp-wizard";
-/// A 1/1 Unit with "Activate: you have Spell Damage +5 this turn", twice a turn (Meditative+ #11).
+/// "Activate: you have Spell Damage +5 this turn", twice a turn (Meditative+ #11).
 pub const POTION: &str = "sp-potion";
-/// A 1/2 Unit: "Aura: Your Spells have Lifesteal" (Meditative+ #7).
+/// "Aura: Your Spells have Lifesteal" (Meditative+ #7).
 pub const MAGE: &str = "sp-mage";
-/// A 1/2 Unit: "Healing your hero and Units is twice as effective" (Meditative+ #7's Radiant shape).
+/// "Healing your hero and Units is twice as effective" (Meditative+ #7's Radiant).
 pub const DOUBLER: &str = "sp-doubler";
-/// A (1) Spell: heal a declared Unit or hero 3.
+/// Heals a declared Unit or hero 3.
 pub const MEND: &str = "sp-mend";
-/// A Field Trap, face-up: heals on its controller's enemies become Pierce damage (Classic+ #22's
-/// Radiant shape).
+/// Face-up: heals on its controller's enemies become Pierce damage (Classic+ #22's Radiant).
 pub const MOON: &str = "sp-moon";
-/// A (0) Spell: "Your next Spell costs health equal to 3 times its cost instead of mana"
-/// (Meditative+ #6).
+/// "Your next Spell costs health equal to 3 times its cost instead of mana" (Meditative+ #6).
 pub const BLOOM: &str = "sp-bloom";
-/// The same, and the Spell it prices has Echo 1 (the Radiant face's).
+/// The same; the priced Spell has Echo 1 (its Radiant).
 pub const BLOOM_ECHO: &str = "sp-bloom-echo";
-/// A (1) Spell: 2 damage to a declared enemy Unit or hero; in its owner's hand or deck it answers
-/// their Spells that targeted an enemy, cast at that enemy (Meditative+ #17).
+/// 2 damage to a declared enemy Unit or hero; from hand or deck it answers its owner's Spells aimed at an
+/// enemy, cast at it (Meditative+ #17).
 pub const PILER: &str = "sp-piler";
-/// A (1) Spell whose own script asks for an enemy Unit or hero in a `target` prompt, then deals 1.
+/// Its script asks for an enemy Unit or hero in a `target` prompt, then deals 1.
 pub const ASKER: &str = "sp-asker";
-/// A (1) Spell: Echo 1, and 1 damage to a declared enemy Unit or hero.
+/// Echo 1, and 1 damage to a declared enemy Unit or hero.
 pub const ECHO_BOLT: &str = "sp-echo-bolt";
 pub const BODY: &str = "sp-body";
 pub const PAWN: &str = "sp-pawn";
+/// Meditative #86's random targets (R1200).
+pub const MAYOR: &str = "sp-mayor";
 
 pub fn catalog() -> CardDefs {
     [
@@ -128,6 +128,7 @@ pub fn catalog() -> CardDefs {
         def(11820, "echo-bolt", "Spell", json!({})),
         unit(11821, "body", 1, 9, json!([])),
         unit(11822, "pawn", 1, 1, json!([])),
+        unit(11823, "mayor", 2, 2, json!([])),
     ]
     .into_iter()
     .map(|card| (card.id.clone(), card))
@@ -146,7 +147,7 @@ fn enemy_unit_or_hero() -> TargetDecl {
     TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit", "hero"] }))
 }
 
-/// Meditative+ #17's trigger: the card the engine named on the resolution casts itself, aimed.
+/// Meditative+ #17's trigger: the card the resolution names casts itself, aimed.
 fn answer_trigger() -> TriggerDef {
     TriggerDef::new("sp-answer", &[GameEventType::CardResolved], |ctx, event| {
         let GameEvent::CardResolved {
@@ -343,6 +344,13 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (BODY, Script::default()),
         (PAWN, Script::default()),
+        (
+            MAYOR,
+            Script {
+                static_flags: flags(json!({ "randomTargets": true })),
+                ..Script::default()
+            },
+        ),
     ];
     entries
         .into_iter()
@@ -350,7 +358,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         .collect()
 }
 
-/// The real catalog, for anchors, and these fixtures with their scripts, on this test's thread.
+/// The real catalog (for anchors) and these fixtures, on this thread.
 pub fn register() {
     let mut defs: CardDefs = serde_json::from_str(include_str!("../../../../cards/catalog.json"))
         .expect("crates/cards/catalog.json parses as CardDefs");

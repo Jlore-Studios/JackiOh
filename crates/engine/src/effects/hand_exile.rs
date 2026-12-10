@@ -1,6 +1,4 @@
-//! Exiling at random out of a hand (§6.3 Exile, R60): Classic #15 Nose Hunter's Radiant face, a
-//! card-specific verb of the Classic #1–#45 workstream. Exile is public (§3.2), so the `exiled` event
-//! names the card once it is there.
+//! Random exile from a hand (§6.3 Exile, R60; Classic #15 Radiant), public (§3.2).
 
 use serde::{Deserialize, Serialize};
 
@@ -20,8 +18,7 @@ pub struct ExileRandomFromHandArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// §6.3 Exile, `count` distinct random cards out of a player's hand (R60), from the match rng. An
-/// empty hand fizzles and draws nothing.
+/// §6.3 Exile: `count` distinct random cards from a hand (R60); none fizzles.
 pub fn exile_random_from_hand(args: ExileRandomFromHandArgs) -> Effect {
     Effect::new("exileRandomFromHand", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

@@ -1,11 +1,8 @@
-//! T-AI-3 Hallucination (SPEC §8.7 row T-AI-3, R57, R385; BUILD M9 row T-AI-3). (0) Spell, AI, Token.
-//!   Base:    "Add a copy of a random card in your opponent's deck to your hand. Give it Brittle 2."
-//!   Radiant: "Add copies of 2 different random cards in your opponent's deck to your hand. Give them Brittle 2."
-//!
-//! `add_library_copies` (engine): new cards you own carrying the picked cards' definition, radiant flag,
-//! `statsOverride` and `tuning` (R57), the originals staying in their deck; only you learn what they
-//! copied (R97, R177). Brittle 2 is given as each lands (R385). An empty deck gives nothing (R129); the hand
-//! cap burns extras (§2.4). AI cards declare no numbers (B8), so the counts are this file's.
+//! T-AI-3 Hallucination (SPEC §8.7 row T-AI-3, R57, R385, R310).
+//! `add_library_copies` (engine): new cards you own carrying the picked card's definition, radiant flag,
+//! `statsOverride` and `tuning` (R57), the originals staying in their deck; only you learn what they copied
+//! (R97, R177). Brittle 2 is given as each lands (R385). An empty deck gives nothing (R129); the hand cap
+//! burns extras (§2.4). AI cards declare no numbers (B8).
 
 use jackioh_engine::effects::add_library_copies;
 use jackioh_engine::prelude::*;
@@ -37,22 +34,13 @@ pub fn script() -> CardScripts {
     }
 }
 
-// T-AI-3 Hallucination — SPEC §8.7 row T-AI-3, BUILD M9 row T-AI-3 (R310).
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use crate::ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const HALLUCINATION: &str = "classicplus-t-ai-03";
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const OTHERS: [&str; 5] = ["core-001", "core-002", "core-011", "core-019", "core-043"];
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn cast(p2: Value, radiant: bool, seed: Option<&str>) -> Scenario {
         crate::register_all();
@@ -133,7 +121,7 @@ mod tests {
                 let t = s.state().turn;
                 let copy = played(&mut s).into_iter().next().expect("a copy");
                 assert_eq!(js(&copy.brittle), json!({ "count": 2, "since": t }));
-                // R638: two whole rounds in the hand and the count has not moved, nothing crumbled.
+                // R638: two whole rounds in hand and the count has not moved: nothing crumbled.
                 s.end_turn().end_turn().end_turn().end_turn();
                 assert_eq!(s.state().turn, t + 4);
                 assert_eq!(js(&s.card(&copy).brittle), json!({ "count": 2, "since": t }));

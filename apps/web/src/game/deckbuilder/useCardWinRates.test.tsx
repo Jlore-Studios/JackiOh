@@ -87,6 +87,18 @@ describe("useCardWinRates (R377, R5449000)", () => {
     expect(probed()).toBe(0);
   });
 
+  it("#5873 a failed read is asked again after leaving the win-rate sort and coming back to it", async () => {
+    const { asked } = stubRoutes(AT_REST, [SERVER_ERROR, OK]);
+    const view = mountHook();
+    await waitFor(() => expect(view.result.current.status).toBe("failed"));
+    view.rerender({ key: "name" });
+    expect(view.result.current.status).toBe("idle");
+    view.rerender({ key: "winRate" });
+    expect(view.result.current.status, "the failure was forgotten on leaving").toBe("loading");
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    expect(asked()).toBe(2);
+  });
+
   it("R5449000 leaving the win-rate sort while a read is being asked again sends no further card-statistics read", async () => {
     let open: () => void = () => {};
     const gate = new Promise<void>((resolve) => {

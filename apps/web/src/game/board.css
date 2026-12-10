@@ -2648,7 +2648,8 @@ button.modifier-badge[data-open="true"] {
 }
 
 .board .control.control-end-turn[data-turn-state="enemy"],
-.board .control.control-end-turn[data-turn-state="over"] {
+.board .control.control-end-turn[data-turn-state="over"],
+.board .control.control-end-turn[data-turn-state="mulligan"] {
   box-shadow: var(--shadow-inset-top);
   cursor: not-allowed;
   filter: saturate(0.54);

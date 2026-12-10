@@ -16,11 +16,9 @@ import type { UnitView } from "./UnitView";
 
 export type SideView = { player: PlayerId, hero: HeroView, 
 /**
- * The player modifiers on this seat, in the order they were installed. Public on BOTH seats:
- * every modifier in the Core set is installed by the Cry of a card played face-up (§10.5 step 4,
- * #35, #77, #78, #79), and `modifierChanged` is already an unredacted event for both players, so
- * the label states only what the public play already said. Nothing derived from a hidden card
- * travels with it (see `ModifierView`).
+ * This seat's player modifiers in install order, public on BOTH seats: every Core modifier comes from a
+ * face-up Cry (§10.5 step 4) and `modifierChanged` is unredacted, so the label repeats only the public
+ * play (see `ModifierView`).
  */
 modifiers: Array<ModifierView>, mana: ManaView, 
 /**
@@ -28,93 +26,80 @@ modifiers: Array<ModifierView>, mana: ManaView,
  */
 hand: HandView, libraryCount: number, 
 /**
- * R310: the viewer's own library, as a list without order. Present on the viewer's own side only;
- * the opponent's library is `libraryCount` and nothing else (§9.1, §10.8).
+ * R310: the viewer's own library, unordered, on their own side only; the opponent's is `libraryCount`
+ * alone (§9.1, §10.8).
  */
 ownLibrary?: LibraryView, graveyard: Array<CardView>, exile: Array<CardView>, 
 /**
- * Cards mid-resolution: a Spell between its play and its graveyard (§10.5 step 4). Public for
- * both sides — playing a card is public — and R98 makes one still itself while it sits here, so
- * a Spell that opened a prompt can be shown on the board instead of vanishing until it lands.
+ * Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, as playing is, and
+ * still itself (R98), so a Spell that opened a prompt stays on the board.
  */
 resolving: Array<CardView>, units: Array<UnitView | null>, backrow: Array<BackrowView | null>, 
 /**
- * B5 E21, R446: the Unit standing on each backrow zone's carrier (Classic+ #33 Ivory Tower), by lane —
- * a Unit on the field, public like any, that can neither attack nor be attacked. Absent when no
- * carrier on this side holds one.
+ * B5 E21, R446: the Unit on each backrow carrier, by lane, public, neither attacking nor attacked;
+ * absent when none.
  */
 carried?: Array<UnitView | null>, 
 /**
- * R1143: this seat's hand size, once an effect has set one for the rest of the game (Meditative #79);
- * public on both seats. Absent means `HAND_CAP`.
+ * R1143: this seat's hand size once an effect set one (Meditative #79), public; absent means `HAND_CAP`.
  */
 handCap?: number, 
 /**
- * R1141: on the opponent's seat, how many cards of their hand carry a mark (Meditative #76's
- * pending steal) — never which: the viewer's own hand shows each mark on its card. Absent when
- * none does, on the viewer's own seat and once the game is over (both hands are revealed, R434).
+ * R1141: on the opponent's seat, how many of their hand cards carry a mark, never which. Absent when
+ * none, on the viewer's own seat and after the game (hands revealed, R434).
  */
 handMarked?: number, 
 /**
- * R1223: this seat's credit line as the client shows it. Absent with no line, no debt and no
- * locked instalment, so a game without credit views as before.
+ * R1223: this seat's credit line; absent with no line, debt or locked instalment, so a creditless game
+ * views as before.
  */
 credit?: CreditView, locks: RowFlags, 
 /**
- * R64: a zone held for a dying Reborn unit until it comes back. It takes no summon, exactly as a
- * Locked zone takes none, so a client that reads only `locks` would draw it open. B3.1 rule 6: the
- * backrow zone an animated "Animated on your turn" card will return to is held the same way.
+ * R64: a zone held for a dying Reborn unit until it returns, taking no summon like a Locked zone though
+ * `locks` shows it open. B3.1 rule 6: an "Animated on your turn" card's home zone is held so too.
  */
 reserved: RowFlags, fatigueCount: number, 
 /**
- * ME-JADE, R961: this seat's Jade Counter, shown to both seats beside its hero. Absent until it
- * first rises, so a game without a Jade sends the view it always did (D14).
+ * ME-JADE, R961: this seat's Jade Counter, public; absent until it first rises (D14).
  */
 jade?: number, 
 /**
- * R3548000: this seat's Woozy counter, shown to both seats beside its hero. Absent at none,
- * so a game without one sends the view it always did. Sent as `tipsy`, the keyword's old name,
- * so the view is what it was before the rename (R5181000).
+ * R3548000: this seat's Woozy counter, public, absent at none; sent under the old name (R5181000).
  */
 tipsy?: number, 
 /**
- * R3548004: while a card giving infinite mana acts on this seat's field, its mana is not spent
- * by paying costs, and the tray shows infinity. Public on both seats; absent otherwise. Only
- * ever `Some(true)`.
+ * R3548004: while an infinite-mana card acts on this seat's field, costs spend no mana and the tray
+ * shows infinity. Public; never `false`.
  */
 infiniteMana?: true, 
 /**
- * R1840005: this seat's Credits, shown to both seats. Absent until first gained (D14); named
- * apart from the credit line's `credit` (R1223).
+ * R1840005: this seat's Credits, public, absent until first gained (D14); not the credit line's `credit`
+ * (R1223).
  */
 marketCredits?: number, 
 /**
- * R846 (Meditative #19.1): extra turns owed to this player. Absent while none is owed, so a
- * game without one serializes as before.
+ * R846 (Meditative #19.1): extra turns owed to this player; absent at none, so it serializes as before.
  */
 extraTurns?: number, 
 /**
- * R847 (Meditative #19.1): this player's once-a-game Temporal Rift flag. Only ever `Some(true)`.
+ * R847 (Meditative #19.1): this player's once-a-game Temporal Rift flag; never `false`.
  */
 riftExtraTurn?: true, 
 /**
- * ME-SECRET, R860: the secrets this side holds, the choice only where the viewer may read it.
- * Absent while none are held (D14).
+ * ME-SECRET, R860: this side's secrets, the choice only where the viewer may read it; absent at none
+ * (D14).
  */
 secrets?: Array<SecretView>, 
 /**
- * R987, Meditative #40 Feng Shui: the side's Luck for best-of rolls, read through
- * `query::luck_of` as the hero panel reads its armor through `hero_armor_of`. Absent at 0, so a
- * game with no Feng Shui looks as it did (D14).
+ * R987, Meditative #40: the side's Luck for best-of rolls (`query::luck_of`); absent at 0, so a game
+ * without Feng Shui looks as before (D14).
  */
 luck?: number, 
 /**
- * R4595000: the sets this seat's deck is dealt from, public on both seats, as its setup named
- * them. Absent when it names none, so every other game sends the view it always did (D14).
+ * R4595000: the sets this seat's deck is dealt from, public; absent when its setup names none (D14).
  */
 deckSets?: Array<SetName>, 
 /**
- * R1847000: this seat's starscape map, shown to both seats. Absent until the player first
- * travels, so a game without one sends the view it always did (D14).
+ * R1847000: this seat's starscape map, public; absent until the player first travels (D14).
  */
 starscape?: StarscapeView, };

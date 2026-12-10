@@ -1,16 +1,5 @@
-//! SPEC §8.14 FvH #147 Plagiarized: Ground Truth, a frozen copy of IA #191 Ground Truth (R2195003, FV4), a
-//! card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Ground Truth`, tagged Plagiarized only, and a token it makes stays the IA token. Its change
-//! from IA #191: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #191 Ground Truth ((2) Unit, Legendary, 3/5 → 6/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Aura: Your opponent plays with their hand revealed to you."
-//!   Radiant: "Aura: Your opponent plays with their hand revealed to you, and their cards cost ({surcharge}) more."
-//!
-//! Built by C8 (#4592). R4592000, R4592003.
+//! SPEC §8.14 FvH #147 Plagiarized: Ground Truth (R2195003, R4577000, R4592000, R4592003).
+//! A copy of IA #191 as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::prelude::*;
 
@@ -48,17 +37,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #147 Plagiarized: Ground Truth — SPEC §8.14 row 147; IA #191's tests (SPEC §8.13 row 191), on this
-// card.
+// FvH #147 — SPEC §8.14 row 147; IA #191's tests (SPEC §8.13 row 191), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const ENEMY_CARD: &str = "core-005"; // Stockpile
+    const ENEMY_CARD: &str = "core-005";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -81,6 +66,12 @@ mod tests {
             let mut s = board(false);
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 3, "health": 5 }));
             assert!(jackioh_engine::revealed_hand::hand_revealed_to(s.state(), P2, P1));
+            let enemy_card = s.hand(P2)[0].clone();
+            assert_eq!(
+                cost_now(s.state(), &enemy_card),
+                1,
+                "no surcharge on the base face"
+            );
         }
     }
 

@@ -1,19 +1,14 @@
-// The Jlore shop (#1309, #1667, SPEC §14.1, §14.3): the wallet and one shelf row per pack kind, each
-// a `PackObject` with its count, its price and Buy.
-// THE SERVER DECIDES (CLAUDE.md rule 7): the price comes from `GET /api/packs` and the balance from
-// `GET /api/wallet`; a refused buy shows the server's words through `t()` (R711000), and nothing moves
-// before the answer.
-// ONE SPEND AT A TIME (R2378000): while any spend of the tab is out (`net/spending.ts`), every Buy
-// waits, disabled and turning a loading wheel (`economy/spend.css`), and a press sends nothing.
+// The Jlore shop (#1309, #1667, #5819, SPEC §14.1, §14.3): the wallet and one tile per shipped
+// pack kind, each a `PackObject` with the server's price and the held count; tapping a tile opens
+// the pack's product detail (`PackDetail`). THE SERVER DECIDES (CLAUDE.md rule 7): the price comes
+// from `GET /api/packs` and the balance from `GET /api/wallet`.
 
-import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 
-import { useReducedMotion } from "../economy/FillBar.tsx";
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
 import { t } from "../i18n/i18n.ts";
 import {
-  buyPack,
   getPacks,
   getWallet,
   keptPaths,
@@ -23,26 +18,32 @@ import {
   type WalletResponse,
 } from "../net/api.ts";
 import { cachedRead } from "../net/readCache.ts";
-import { spendOutNow, useSpendOut } from "../net/spending.ts";
+import { useSpendOut } from "../net/spending.ts";
 import PackObject from "../packs/PackObject.tsx";
 import { packName, withOpening } from "../packs/packs.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import { SHOP_FLY_MS, shopPacks, shopTestid, shortfallOf, withBought } from "./shop.ts";
+import PackDetail from "./PackDetail.tsx";
+import { shopPacks, shopTestid, withBought } from "./shop.ts";
 import { messageOf } from "../net/errors.ts";
+import "./pack-grid.css";
 import "./shop.css";
 
 /**
- * `revision` counts the page's asks to read again; `onChanged` hands it the answer of a bought pack
- * (R3211000), and `opened` is the last card pack the page opened, whose count the shelf takes with no read.
+ * `revision` counts the page's asks to read again; `onChanged` hands the answer of a bought pack to
+ * the page and the opening scene (R3211000); `bought` is the last pack the page bought, from this
+ * grid or the Featured hero, whose wallet and count the grid takes with no read; and `opened` is the
+ * last card pack the page opened, whose count the grid takes with no read.
  */
 export default function Shop({
   token,
   revision = 0,
+  bought,
   opened,
   onChanged,
 }: {
   token: string;
   revision?: number;
+  bought?: BoughtPackResponse | null;
   opened?: OpenedPackResponse | null;
   onChanged?: (bought: BoughtPackResponse) => void;
 }): ReactElement {
@@ -54,30 +55,29 @@ export default function Shop({
     () => cachedRead<WalletResponse>(token, keptPaths.wallet) ?? null,
   );
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
-  // How many packs of each kind were bought this visit: a new count mounts a new flying copy.
-  const [flights, setFlights] = useState<Readonly<Record<string, number>>>({});
-  const reduced = useReducedMotion();
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
+  // The pack whose product detail stands open; none when the grid stands alone.
+  const [selected, setSelected] = useState<string | null>(null);
   const spendOut = useSpendOut();
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     Promise.all([getPacks(token), getWallet(token)]).then(
       ([packs, balance]) => {
         if (!canceled) {
           setInfo(packs);
           setWallet(balance);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
@@ -94,32 +94,37 @@ export default function Shop({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  // R3211000: an opening's answer holds the count it left; the shelf shows it with no read.
-  useEffect(() => {
-    if (opened === undefined || opened === null) return;
-    setInfo((before) => (before === null ? before : withOpening(before, opened)));
-  }, [opened]);
+  // R3211000: the page's last buy, the hero's as much as this grid's, holds the wallet and the count it left;
+  // they are shown with no read, and folding this panel's own answer again changes nothing. React's
+  // "adjust state while rendering" pattern, once per answer: one that lands before the mount is
+  // already in the kept reads the state starts from.
+  const [foldedBought, setFoldedBought] = useState(bought);
+  if (bought !== foldedBought) {
+    setFoldedBought(bought);
+    if (bought !== undefined && bought !== null) {
+      setWallet({ jlore: bought.jlore });
+      setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    }
+  }
 
-  const buy = (pack: string): void => {
-    if (busy !== null || spendOutNow()) return;
-    setBusy(pack);
-    setError(null);
-    buyPack(token, pack).then(
-      (bought) => {
-        setWallet({ jlore: bought.jlore });
-        setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
-        setFlights((before) => ({ ...before, [bought.pack]: (before[bought.pack] ?? 0) + 1 }));
-        announceWallet(bought.jlore);
-        onChanged?.(bought);
-      },
-      (cause: unknown) => {
-        setError(messageOf(cause));
-      },
-    ).finally(() => {
-      setBusy(null);
-    });
+  // R3211000: an opening's answer holds the count it left; the grid shows it with no read.
+  // Folded in during render, once per answer (the first render's included), as the bought fold does.
+  const [foldedOpened, setFoldedOpened] = useState(opened);
+  if (opened !== foldedOpened) {
+    setFoldedOpened(opened);
+    if (opened !== undefined && opened !== null) {
+      setInfo((before) => (before === null ? before : withOpening(before, opened)));
+    }
+  }
+
+  // R3211000: the detail's answer folds into the wallet and the held counts; nothing reads again.
+  const handleBought = (bought: BoughtPackResponse): void => {
+    setWallet({ jlore: bought.jlore });
+    setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    announceWallet(bought.jlore);
+    onChanged?.(bought);
   };
 
   return (
@@ -153,64 +158,51 @@ export default function Shop({
           <p className="shop-wallet" data-testid={shopTestid.wallet}>
             {t("{jlore} Jlore", { jlore: wallet.jlore })}
           </p>
-          {shopPacks().map((pack) => {
-            const short = shortfallOf(info.price, wallet.jlore);
-            const held = info.unopened.find((entry) => entry.pack === pack)?.count ?? 0;
-            return (
-              <div key={pack} className="shop-row" data-testid={shopTestid.held(pack)}>
-                <div className="shop-row__pack">
+          <div className="shop-grid" data-testid={shopTestid.grid}>
+            {shopPacks().map((pack) => {
+              const held = info.unopened.find((entry) => entry.pack === pack)?.count ?? 0;
+              return (
+                <button
+                  key={pack}
+                  type="button"
+                  className="shop-tile"
+                  data-testid={shopTestid.tile(pack)}
+                  onClick={() => {
+                    setSelected(pack);
+                  }}
+                >
                   <PackObject
                     pack={pack}
                     size="shelf"
-                    state={busy === pack ? "pressed" : "idle"}
+                    state={selected === pack && spendOut ? "pressed" : "idle"}
                     testid={shopTestid.packObject(pack)}
                   />
-                  {flights[pack] === undefined || reduced ? null : (
-                    <span
-                      key={flights[pack]}
-                      className="shop-fly"
-                      aria-hidden="true"
-                      data-testid={shopTestid.fly(pack)}
-                      style={{ "--shop-fly-ms": `${String(SHOP_FLY_MS)}ms` } as CSSProperties}
-                    >
-                      <PackObject pack={pack} size="shelf" />
+                  <span className="shop-tile__name">{packName(pack)}</span>
+                  <span className="shop-tile__price" data-testid={shopTestid.price(pack)}>
+                    {t("{price} Jlore", { price: info.price })}
+                  </span>
+                  {held === 0 ? null : (
+                    <span className="shop-tile__badge" data-testid={shopTestid.held(pack)}>
+                      {t("{count} owned", { count: held })}
                     </span>
                   )}
-                </div>
-                <div className="shop-row__info">
-                  <span className="shop-row__count">
-                    {t("{pack}: {count} unopened", { pack: packName(pack), count: held })}
-                  </span>
-                  <span>{t("{price} Jlore", { price: info.price })}</span>
-                  <div className="account-actions">
-                    <button
-                      type="button"
-                      className="spend-wait"
-                      data-testid={shopTestid.buy(pack)}
-                      disabled={short > 0 || busy !== null || spendOut}
-                      aria-busy={spendOut && short === 0}
-                      onClick={() => {
-                        buy(pack);
-                      }}
-                    >
-                      {busy === pack ? t("Buying…") : t("Buy")}
-                    </button>
-                  </div>
-                  {short > 0 ? (
-                    <p className="notice" data-testid={shopTestid.shortfall(pack)}>
-                      {t("Short by {shortfall} Jlore", { shortfall: short })}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
+          {selected === null ? null : (
+            <PackDetail
+              token={token}
+              pack={selected}
+              price={info.price}
+              walletJlore={wallet.jlore}
+              onBought={handleBought}
+              onClose={() => {
+                setSelected(null);
+              }}
+            />
+          )}
         </>
-      )}
-      {error === null ? null : (
-        <p className="notice" role="alert" data-testid={shopTestid.error}>
-          {t(error)}
-        </p>
       )}
     </div>
   );

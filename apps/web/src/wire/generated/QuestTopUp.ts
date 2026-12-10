@@ -2,16 +2,8 @@
 import type { LedgerGrant } from "./LedgerGrant";
 import type { QuestBook } from "./QuestBook";
 
+export type QuestTopUp = { book: QuestBook, 
 /**
- * An account's quests after a top-up and the writes that make it so.
- */
-export type QuestTopUp = { 
-/**
- * The quests after the top-up, held oldest first.
- */
-book: QuestBook, 
-/**
- * The writes, in order: each arrival (dated when it fell due), then the schedule. None when nothing was
- * due and the clock already ran.
+ * The writes, in order: each arrival (dated when it fell due), then the schedule.
  */
 grants: Array<LedgerGrant>, };

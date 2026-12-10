@@ -1,10 +1,7 @@
-//! The AI's model of a position caught up with the engine's state (#898): `search_signature` signs
-//! every public axis a line can move, each only when it is not the default (R1224's encoding) and
-//! free of the order the moves came in, so positions differing on them stop merging in the beam's
-//! duplicate check and the lethal solver's visited set.
-//!
-//! The cards: Mr. Vanilla 4/4, Tempo Timmy 3/3 Rush First Strike, Pointmaster 7/1 First Strike and Midrange
-//! Menace 9/9 Taunt.
+//! The AI's model of a position caught up with the engine's state (#898): `search_signature` signs every
+//! public axis a line can move, each only when not the default (R1224's encoding) and free of move order,
+//! so positions differing on them stop merging in the beam's duplicate check and the lethal solver's
+//! visited set. The cards: Mr. Vanilla 4/4, Tempo Timmy 3/3, Pointmaster 7/1, Midrange Menace 9/9 Taunt.
 
 use indexmap::IndexMap;
 use jackioh_ai::*;
@@ -20,7 +17,6 @@ fn board(setup: Value) -> GameState {
 mod signature {
     use super::*;
 
-    /// A position with none of the new parts.
     fn base() -> GameState {
         board(json!({
             "seed": "ai-signature-axes",
@@ -93,7 +89,6 @@ mod signature {
 
     #[test]
     fn the_unspent_mana_the_enemys_last_turn_closed_on_is_left_out() {
-        // It stays in their log all through the AI's turn, the same in every position a search compares.
         let mut closed = base();
         closed.players[HUMAN].turn_log.unspent_at_end = Some(2);
         assert_eq!(search_signature(&base(), AI), search_signature(&closed, AI));
@@ -234,7 +229,6 @@ mod signature {
         }
     }
 
-    /// `base()` with the seat's one secret, minted as `id`, keeping `choice`.
     fn keeping(id: &str, choice: SecretChoice) -> GameState {
         let mut state = base();
         state.secrets = Some(vec![secret(id, AI, Some(choice), None)]);
@@ -252,7 +246,6 @@ mod signature {
         assert_ne!(greed, attack);
         assert_ne!(greed, defend);
         assert_ne!(attack, defend);
-        // A secret held at all is signed.
         assert_ne!(search_signature(&base(), AI), greed);
     }
 
@@ -312,8 +305,7 @@ mod signature {
         assert_signed(|state| state.players[AI].hand[0].enchantments = Some(vec![Enchantment::CastOnDraw]));
     }
 
-    /// R4793000: a hand card's buffs and granted keywords (S+ #100 Plesiosize, S+ #23 GIGA-ify) are
-    /// signed, so the hand card a buff or a grant went on is part of the position.
+    /// R4793000: a hand card's buffs and granted keywords (S+ #100 Plesiosize, S+ #23 GIGA-ify) are signed.
     #[test]
     fn r4793000_a_hand_cards_buffs_and_granted_keywords_are_signed() {
         assert_signed(|state| state.players[AI].hand[0].buffs.attack = 8);
@@ -343,7 +335,7 @@ mod signature {
         );
     }
 
-    /// R4793000: a position with no card given a buff or a keyword off the field signs neither part.
+    /// R4793000: a position with no buff or keyword on a hand card signs neither part.
     #[test]
     fn r4793000_a_plain_position_signs_no_grant() {
         let signature = search_signature(&base(), AI);
@@ -353,16 +345,12 @@ mod signature {
         );
     }
 
-    /// S+ #100 Plesiosize, a (2) Spell: a Unit in its caster's hand gains +8/+8 and GIGA.
     const PLESIOSIZE: &str = "stinkyscapeplus-100";
-    /// The unit in hand that Plesiosize leaves too dear to play this turn.
     const SEVEN_DROP: &str = "stand-in (7) 7/7";
-    /// The unit in hand that Plesiosize makes a 10/10 GIGA still playable this turn.
     const TWO_DROP: &str = "stand-in (2) 2/2";
 
-    /// R4793000: with 4 mana, Plesiosize on the 2-drop and then the 2-drop played as a 10/10 GIGA is a
-    /// line the beam searches. Plesiosize on the 7-drop, listed first, used to sign as the same position,
-    /// so the beam dropped the 2-drop's at its root and never played it.
+    /// R4793000: with 4 mana, Plesiosize on the 2-drop then the 2-drop played as a 10/10 GIGA is a line the
+    /// beam searches; Plesiosize on the 7-drop, listed first, signs differently, so it is kept.
     #[test]
     fn r4793000_the_beam_tries_plesiosize_on_the_second_hand_unit() {
         register_cards();
@@ -457,9 +445,8 @@ mod soak {
     use super::*;
     use crate::ai::support::act;
 
-    /// The most hero health the AI's units can take over every order they may attack in, each the
-    /// enemy's first Taunt while one stands and the hero after. R82 would end the turn after the last
-    /// attack and fatigue would run on, so the AI turns it off first (R345).
+    /// The most hero health the AI's units can take over every attack order, each the enemy's first Taunt
+    /// while one stands, the hero after. R82 would end the turn after the last attack, so it is off (R345).
     fn played(state: &GameState) -> i32 {
         let mut start = state.clone();
         start.players[AI].auto_end_turn = Some(false);
@@ -470,7 +457,6 @@ mod soak {
         best_after(&start, &waiting, state.players[HUMAN].hero.health)
     }
 
-    /// The most hero health `waiting`, attacking from `after` in any order, takes.
     fn best_after(after: &GameState, waiting: &[String], before: i32) -> i32 {
         let mut best = before - after.players[HUMAN].hero.health;
         for attacker_id in waiting {
@@ -505,7 +491,6 @@ mod soak {
         assert_eq!(played(&state), expected, "the attacks played out");
     }
 
-    /// A Mr. Vanilla in Defense Position at 1 health with Armor 1, against two 1/4s and a 4/4.
     fn armored_guard() -> Value {
         json!({
             "seed": "ai-soak-armor",
@@ -518,8 +503,6 @@ mod soak {
         })
     }
 
-    /// The issue's board (#3937): a Mr. Vanilla in Defense Position at 3 health, against two 3/4s and a
-    /// 4/4.
     fn guard_vs_3_3_4() -> Value {
         json!({
             "seed": "ai-soak-lone-breaker",
@@ -534,16 +517,12 @@ mod soak {
 
     #[test]
     fn r3937000_armor_stops_the_one_attack_units_so_the_four_breaks_the_taunt_first_and_they_go_face() {
-        // Each 1-attack hit would lose its point to the Armor, so neither goes in while the Taunt stands:
-        // the 4/4 destroys it and both 1s go face. The old order spent them on the Armor and counted 0.
         assert_soaks(armored_guard(), 2);
         assert_eq!(face_threat_with(&board(armored_guard()), AI, &GREEDY_EVAL), 0);
     }
 
     #[test]
     fn a_poisonous_attacker_destroys_the_taunt_with_one_point_and_the_rest_go_face() {
-        // Wrong-House Attacker's 1 Poisonous point destroys Midrange Menace (9/9 Taunt), so Mr.
-        // Vanilla's 4 goes face.
         assert_soaks(
             json!({
                 "seed": "ai-soak-poisonous",
@@ -556,7 +535,6 @@ mod soak {
 
     #[test]
     fn a_trample_attacker_sends_what_lands_beyond_the_taunts_health_to_the_hero() {
-        // Plague Bringer Goliath's 7 Trample into Midrange Menace at 2 health: 5 tramples through.
         assert_soaks(
             json!({
                 "seed": "ai-soak-trample",
@@ -569,8 +547,6 @@ mod soak {
 
     #[test]
     fn a_first_strike_taunt_destroys_the_attackers_it_outstrikes_before_they_land_a_blow() {
-        // Pointmaster (7/1 First Strike) in Defense Position strikes each Mr. Vanilla for 7 before its 4
-        // lands, so neither touches it and nothing goes face.
         assert_soaks(
             json!({
                 "seed": "ai-soak-first-strike",
@@ -583,9 +559,6 @@ mod soak {
 
     #[test]
     fn a_reborn_taunt_comes_back_with_its_printed_shield_and_binds_again() {
-        // Right-house defender (1/1 Taunt, Divine Shield, Reborn): one Mr. Vanilla takes the shield, one
-        // destroys it, its body comes back with the shield, and two more go into it before the fifth
-        // goes face for 4.
         assert_soaks(
             json!({
                 "seed": "ai-soak-reborn",
@@ -598,16 +571,12 @@ mod soak {
 
     #[test]
     fn r3937000_a_lone_breaker_goes_at_the_guard_first_and_the_rest_go_face() {
-        // The 4 destroys the 3-health guard alone, so both 3s go face for 6. Smallest first sends the two
-        // 3s into it and counts 4.
         assert_soaks(guard_vs_3_3_4(), 6);
         assert_eq!(face_threat_with(&board(guard_vs_3_3_4()), AI, &GREEDY_EVAL), 4);
     }
 
     #[test]
     fn r3937000_a_taunt_no_attacker_breaks_alone_is_still_soaked_smallest_first() {
-        // Midrange Menace (9/9 Taunt) outlasts every one of the 3s and 4s alone: the two 3s and a 4 destroy
-        // it and the last 4 goes face.
         assert_soaks(
             json!({
                 "seed": "ai-soak-no-breaker",
@@ -625,9 +594,8 @@ mod soak {
 
     #[test]
     fn r3937000_the_better_of_two_orders_counts_when_the_lone_breaker_is_worth_more_at_the_face() {
-        // A full-health Mr. Vanilla in Defense Position (4 health, Armor 1) against four 2s and a 9: the 9
-        // breaks it alone and the 2s go face for 8, but the 2s break it (1 each past the Armor) and the 9
-        // goes face for 9, so smallest first counts.
+        // Four 2s and a 9 against Vanilla (4 health, Armor 1): the 9 breaks it alone, or the 2s do (1 each
+        // past the Armor) and the 9 goes face; smallest first counts.
         let two = json!({ "def": "core-008", "statsOverride": { "attack": 2, "health": 4 } });
         assert_soaks(
             json!({
@@ -647,9 +615,8 @@ mod soak {
 
     #[test]
     fn r3937000_attackers_a_first_strike_taunt_would_destroy_wait_for_the_one_that_breaks_it() {
-        // Pointmaster (6/1 First Strike) in Defense Position would strike each Mr. Vanilla down first, so
-        // they wait; the 7/7's Armor 7 takes its strike and its 7 destroys it, and both Vanillas go face
-        // for 8. The old order spent the Vanillas on it and counted 0.
+        // Pointmaster (6/1 First Strike) would strike each Vanilla down, so they wait for the 7/7, whose
+        // Armor 7 takes its strike and whose 7 destroys it.
         let setup = json!({
             "seed": "ai-soak-first-strike-wait",
             "p1": { "field": ["core-008", "core-008", "core-025"] },
@@ -661,8 +628,8 @@ mod soak {
 
     #[test]
     fn r3937000_attackers_that_may_not_hit_the_hero_soak_the_guard_before_one_that_may() {
-        // The 3s may not hit the hero. The 4 alone breaks the 3-health guard (Armor 1), but sent first it
-        // leaves the 3s nothing to hit, so the 3s soak the guard and the 4 goes face, as before.
+        // The 3s may not hit the hero: the 4 alone breaks the guard but sent first leaves them nothing to
+        // hit, so they soak it first.
         let state = board(json!({
             "seed": "ai-soak-hero-ineligible",
             "p1": { "field": [{ "def": "core-008", "position": "DEF", "damage": 1 }] },
@@ -680,10 +647,6 @@ mod soak {
 
     #[test]
     fn r2179005_anime_armor_on_guard_takes_one_from_each_hit_so_three_four_fours_spend_themselves_on_it() {
-        // Anime Armor (3/3) in Defense Position: each Mr. Vanilla's 4 loses 1 to the Armor and its own
-        // guard caps the 3 left at 1, so all three hits go into it and nothing goes face. Uncapped, the walk
-        // had the first Vanilla's 3 destroy it and counted the other two at the face, 1 each through the
-        // hero's same cap.
         assert_soaks(
             json!({
                 "seed": "ai-soak-anime-armor",
@@ -696,9 +659,6 @@ mod soak {
 
     #[test]
     fn r2179005_anime_armor_outlasts_a_first_strike_taunt_and_frees_mr_vanilla_for_the_face() {
-        // Pointmaster (First Strike) in Defense Position strikes Anime Armor first, but its own guard caps
-        // the hit at 1, so Anime Armor lives to destroy it and Mr. Vanilla goes face for 4. Uncapped, the
-        // walk had Pointmaster strike Anime Armor down and Mr. Vanilla wait on it for good.
         assert_soaks(
             json!({
                 "seed": "ai-soak-anime-armor-first-strike",

@@ -1,4 +1,4 @@
-//! Engine tests for the Blueprint systems (MB26, R1280–R1284).
+//! The Blueprint systems (MB26, R1280–R1284).
 
 use jackioh_engine::effects::{self, CaptureArgs};
 use jackioh_engine::params::set_param;
@@ -9,7 +9,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::blueprint::*;
-use super::fixtures::harness::{act, act_result, put, run_on_sink as run, sink_for, slot};
+use super::fixtures::harness::{act, act_result, put, put_at, run_on_sink as run, sink_for, slot};
 use super::fixtures::play_pipeline_b::round_trip;
 use super::fixtures::prompt_harness::board;
 
@@ -38,19 +38,12 @@ fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
 }
 
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                combat,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *amount, *combat)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, combat, .. } => {
+            (source_id.clone(), target_id.clone(), *amount, *combat)
+        },
+    )
 }
 
 fn as_p1() -> HookOptions {
@@ -68,7 +61,7 @@ mod r1281_stack_base {
     fn r1281_a_played_unit_names_the_base_zone_and_tops_it_the_base_dormant_beneath() {
         let mut state = board("r1281-base");
         register_blueprint();
-        let plot = put(&mut state, "bp-plot", slot(P1, Row::Units, 1), json!({}));
+        let plot = put_at(&mut state, "bp-plot", slot(P1, Row::Units, 1));
         let unit = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
 
@@ -93,7 +86,7 @@ mod r1281_stack_base {
     fn r1281_a_locked_or_reserved_base_zone_is_neither_offered_nor_accepted() {
         let mut state = board("r1281-lock");
         register_blueprint();
-        let _plot = put(&mut state, "bp-plot", slot(P1, Row::Units, 1), json!({}));
+        let _plot = put_at(&mut state, "bp-plot", slot(P1, Row::Units, 1));
         lock_zone(&mut state, slot(P1, Row::Units, 1));
         let unit = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
@@ -117,8 +110,8 @@ mod r1281_stack_base {
     fn r1281_a_summon_never_stacks_and_the_opponent_s_base_takes_none_of_your_units() {
         let mut state = board("r1281-summon");
         register_blueprint();
-        let _plot = put(&mut state, "bp-plot", slot(P1, Row::Units, 1), json!({}));
-        let _p2_plot = put(&mut state, "bp-plot", slot(P2, Row::Units, 1), json!({}));
+        let _plot = put_at(&mut state, "bp-plot", slot(P1, Row::Units, 1));
+        let _p2_plot = put_at(&mut state, "bp-plot", slot(P2, Row::Units, 1));
 
         let mut card = new_instance(&mut state, "bp-cheap-unit", P1, Zone::Hand { player: P1 });
         assert!(!place_on_field(
@@ -130,7 +123,7 @@ mod r1281_stack_base {
 
         let unit = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
-        // P1's legal zones for playing are strictly within P1's side.
+        // P1's playable zones are all its own.
         let offered = legal_zones_for(&state, P1, &unit, &[]);
         assert!(!offered.is_empty());
     }
@@ -139,7 +132,7 @@ mod r1281_stack_base {
     fn r1281_the_base_resumes_when_the_pile_above_it_is_gone() {
         let mut state = board("r1281-resume");
         register_blueprint();
-        let plot = put(&mut state, "bp-plot", slot(P1, Row::Units, 1), json!({}));
+        let plot = put_at(&mut state, "bp-plot", slot(P1, Row::Units, 1));
         let unit = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
 
@@ -160,7 +153,6 @@ mod r1281_stack_base {
 
     #[test]
     fn r1281_the_radiant_base_buffs_the_unit_once_before_its_cry_the_base_face_never() {
-        // Radiant base
         let mut state = board("r1281-radiant-buff");
         register_blueprint();
         let _plot = put(
@@ -192,10 +184,9 @@ mod r1281_stack_base {
             1
         );
 
-        // Base face never buffs
         let mut state_base = board("r1281-base-nobuff");
         register_blueprint();
-        let _plot_base = put(&mut state_base, "bp-plot", slot(P1, Row::Units, 1), json!({}));
+        let _plot_base = put_at(&mut state_base, "bp-plot", slot(P1, Row::Units, 1));
         let unit_base = give_hand(&mut state_base, "bp-cry-unit", P1);
         state_base.players.p1.mana.current = 5;
 
@@ -221,15 +212,15 @@ mod r1282_wide_tribute {
     {
         let mut state = board("r1282-offers");
         register_blueprint();
-        let u_cheap = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 1), json!({}));
-        let u_dear = put(&mut state, "bp-dear-unit", slot(P1, Row::Units, 2), json!({}));
-        let eu_cheap = put(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1), json!({}));
-        let eu_dear = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2), json!({}));
-        let b_cheap = put(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1), json!({}));
-        let eb_cheap = put(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1), json!({}));
+        let u_cheap = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 1));
+        let u_dear = put_at(&mut state, "bp-dear-unit", slot(P1, Row::Units, 2));
+        let eu_cheap = put_at(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1));
+        let eu_dear = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2));
+        let b_cheap = put_at(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1));
+        let eb_cheap = put_at(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1));
 
-        // Dormant card under a stack: top is on field, plot is placed beneath top
-        let top = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 3), json!({}));
+        // Dormant card under a stack: plot beneath the top
+        let top = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 3));
         let plot = give_hand(&mut state, "bp-plot", P1);
         let mut plot_card = find_instance(&state, &plot.id).unwrap().clone();
         place_beneath_top(&mut state, &mut plot_card, slot(P1, Row::Units, 3));
@@ -253,11 +244,11 @@ mod r1282_wide_tribute {
     fn r1282_pays_by_sacrifice_to_each_owner_s_graveyard_and_the_church_stays_its_player_s() {
         let mut state = board("r1282-pays");
         register_blueprint();
-        let u1 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 1), json!({}));
-        let u2 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 2), json!({}));
-        let b1 = put(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1), json!({}));
-        let eu = put(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1), json!({}));
-        let eb = put(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1), json!({}));
+        let u1 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 1));
+        let u2 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 2));
+        let b1 = put_at(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1));
+        let eu = put_at(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1));
+        let eb = put_at(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1));
 
         let church = give_hand(&mut state, "bp-church", P1);
         state.players.p1.mana.current = 10;
@@ -300,11 +291,11 @@ mod r1282_wide_tribute {
     fn r1282_every_offered_set_is_minimal_with_a_card_worth_two() {
         let mut state = board("r1282-minimal");
         register_blueprint();
-        let _w2 = put(&mut state, "bp-worth-two", slot(P1, Row::Units, 1), json!({}));
-        let _u1 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 2), json!({}));
-        let _u2 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 3), json!({}));
-        let _u3 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 4), json!({}));
-        let _u4 = put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 5), json!({}));
+        let _w2 = put_at(&mut state, "bp-worth-two", slot(P1, Row::Units, 1));
+        let _u1 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 2));
+        let _u2 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 3));
+        let _u3 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 4));
+        let _u4 = put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, 5));
 
         let church = give_hand(&mut state, "bp-church", P1);
         let sets = legal_tribute_sets(&state, P1, &church);
@@ -322,29 +313,29 @@ mod r1282_wide_tribute {
     fn r1282_cheap_reads_its_declared_number() {
         let mut state = board("r1282-param");
         register_blueprint();
-        let _eu = put(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1), json!({}));
+        let _eu = put_at(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1));
         let church = give_hand(&mut state, "bp-church", P1);
 
         set_param(find_instance_mut(&mut state, &church.id).unwrap(), "cheap", 0);
         let church_updated = find_instance(&state, &church.id).unwrap();
 
         let offered = legal_tribute_units(&state, P1, church_updated);
-        // Cost of bp-cheap-unit is 1, cheap param is 0, so enemy cheap unit is NOT offered
+        // bp-cheap-unit costs 1 over cheap param 0: the enemy unit is not offered
         assert!(!offered.iter().any(|c| c.controller == P2));
     }
 
-    /// R4555000 (fuzz seed 6138): a Dormant card in either backrow is neither offered, nor in a listed
-    /// set, nor accepted by the reducer, while an awake cheap permanent beside it still pays.
+    /// R4555000: a Dormant card in either backrow is never offered, listed or accepted; an awake cheap one
+    /// beside it still pays.
     #[test]
     fn r4555000_a_wide_tribute_never_takes_a_dormant_backrow_card() {
         let mut state = board("r4555000-dormant-field");
         register_blueprint();
         let units: Vec<String> = (1..=4)
-            .map(|lane| put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, lane), json!({})).id)
+            .map(|lane| put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, lane)).id)
             .collect();
-        let mine = put(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1), json!({}));
-        let theirs = put(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1), json!({}));
-        let awake = put(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 2), json!({}));
+        let mine = put_at(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, 1));
+        let theirs = put_at(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 1));
+        let awake = put_at(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, 2));
         for id in [&mine.id, &theirs.id] {
             find_instance_mut(&mut state, id).expect("on the field").slumber =
                 Some(Slumber { turns: Some(2) });
@@ -393,26 +384,16 @@ mod r1282_wide_tribute {
         let mut state = board("r1282-full-board");
         register_blueprint();
         for lane in 1..=5 {
-            put(&mut state, "bp-cheap-unit", slot(P1, Row::Units, lane), json!({}));
+            put_at(&mut state, "bp-cheap-unit", slot(P1, Row::Units, lane));
         }
         for lane in 1..=5 {
-            put(
-                &mut state,
-                "bp-cheap-field",
-                slot(P1, Row::Backrow, lane),
-                json!({}),
-            );
+            put_at(&mut state, "bp-cheap-field", slot(P1, Row::Backrow, lane));
         }
         for lane in 1..=5 {
-            put(&mut state, "bp-cheap-unit", slot(P2, Row::Units, lane), json!({}));
+            put_at(&mut state, "bp-cheap-unit", slot(P2, Row::Units, lane));
         }
         for lane in 1..=5 {
-            put(
-                &mut state,
-                "bp-cheap-field",
-                slot(P2, Row::Backrow, lane),
-                json!({}),
-            );
+            put_at(&mut state, "bp-cheap-field", slot(P2, Row::Backrow, lane));
         }
 
         let church = give_hand(&mut state, "bp-church", P1);
@@ -431,13 +412,13 @@ mod r1283_lane_strike {
     fn r1283_struck_back_across_its_lane_it_hits_first_for_three_times_its_attack() {
         let mut state = board("r1283-strike-back");
         register_blueprint();
-        let attacker = put(&mut state, "bp-big-unit", slot(P1, Row::Units, 1), json!({})); // 4/10
-        let bunker = put(&mut state, "bp-bunker", slot(P2, Row::Units, 1), json!({})); // 5/10, First Strike, mult 3
+        let attacker = put_at(&mut state, "bp-big-unit", slot(P1, Row::Units, 1)); // 4/10
+        let bunker = put_at(&mut state, "bp-bunker", slot(P2, Row::Units, 1)); // 5/10, First Strike, mult 3
 
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Bunker hits first for 5 * 3 = 15, destroying attacker before it can hit back
+        // Bunker's 5 * 3 = 15 kills the attacker before it hits back
         let damage = hits(&events);
         assert_eq!(damage.len(), 1);
         assert_eq!(
@@ -455,14 +436,14 @@ mod r1283_lane_strike {
     fn r1283_from_another_lane_it_hits_for_its_attack() {
         let mut state = board("r1283-diff-lane");
         register_blueprint();
-        let attacker = put(&mut state, "bp-big-unit", slot(P1, Row::Units, 2), json!({})); // 4/10 in lane 2
-        let bunker = put(&mut state, "bp-bunker", slot(P2, Row::Units, 1), json!({})); // Bunker in lane 1
+        let attacker = put_at(&mut state, "bp-big-unit", slot(P1, Row::Units, 2)); // 4/10 in lane 2
+        let bunker = put_at(&mut state, "bp-bunker", slot(P2, Row::Units, 1)); // Bunker in lane 1
 
-        // Attacker in lane 2 attacks Bunker in lane 1
+        // Attacker in lane 2, Bunker in lane 1
         let (refused, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
         assert_eq!(refused, None);
 
-        // Multiplier is 1 because different lanes! Bunker deals 5 damage, attacker survives and strikes back for 4 (reduced to 1 by Bunker's Armor 3)
+        // Another lane, multiplier 1: Bunker deals 5; the survivor hits back 4 (1 past Armor 3)
         let damage = hits(&events);
         assert_eq!(damage.len(), 2);
         assert_eq!(damage[0], (Some(bunker.id.clone()), attacker.id.clone(), 5, true));
@@ -473,16 +454,11 @@ mod r1283_lane_strike {
     fn r1283_armor_and_divine_shield_apply_after_the_multiplier() {
         let mut state = board("r1283-armor");
         register_blueprint();
-        let attacker = put(
-            &mut state,
-            "bp-armored-big-unit",
-            slot(P1, Row::Units, 1),
-            json!({}),
-        ); // 4/20 Armor 2 in lane 1
-        let bunker = put(&mut state, "bp-bunker", slot(P2, Row::Units, 1), json!({}));
+        let attacker = put_at(&mut state, "bp-armored-big-unit", slot(P1, Row::Units, 1)); // 4/20 Armor 2 in lane 1
+        let bunker = put_at(&mut state, "bp-bunker", slot(P2, Row::Units, 1));
 
         let (_, events) = run(&mut state, |sink| declare(sink, &attacker.id, &bunker.id));
-        // Hit was 15 -> Armor absorbs 2 -> 13 damage lands
+        // Hit 15 -> Armor absorbs 2 -> 13 lands
         let damage = hits(&events);
         assert_eq!(
             damage[0],
@@ -494,8 +470,8 @@ mod r1283_lane_strike {
     fn r1283_a_forced_attack_across_its_lane_multiplies() {
         let mut state = board("r1283-forced");
         register_blueprint();
-        let bunker = put(&mut state, "bp-bunker", slot(P1, Row::Units, 1), json!({}));
-        let enemy = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({}));
+        let bunker = put_at(&mut state, "bp-bunker", slot(P1, Row::Units, 1));
+        let enemy = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1));
 
         let (_, events) = run(&mut state, |sink| force(sink, &bunker.id, &enemy.id));
         let damage = hits(&events);
@@ -506,25 +482,20 @@ mod r1283_lane_strike {
     fn r1283_cleave_hits_and_non_combat_damage_are_not_multiplied() {
         let mut state = board("r1283-cleave");
         register_blueprint();
-        let cleaver = put(
-            &mut state,
-            "bp-cleaving-bunker",
-            slot(P1, Row::Units, 2),
-            json!({}),
-        ); // 2 attack, Cleave, Trample, mult 3
-        let e1 = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({}));
-        let e2 = put(&mut state, "bp-big-unit", slot(P2, Row::Units, 2), json!({})); // 10 health, absorbs all 6
-        let e3 = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 3), json!({}));
+        let cleaver = put_at(&mut state, "bp-cleaving-bunker", slot(P1, Row::Units, 2)); // 2 attack, Cleave, Trample, mult 3
+        let e1 = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1));
+        let e2 = put_at(&mut state, "bp-big-unit", slot(P2, Row::Units, 2)); // 10 health, absorbs all 6
+        let e3 = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 3));
 
         let (_, events) = run(&mut state, |sink| force(sink, &cleaver.id, &e2.id));
         let damage = hits(&events);
-        // Main target e2 in lane 2 takes 2 * 3 = 6 damage
+        // e2 in lane 2 takes 2 * 3 = 6
         assert!(
             damage
                 .iter()
                 .any(|h| h.0 == Some(cleaver.id.clone()) && h.1 == e2.id && h.2 == 6)
         );
-        // Cleave targets e1 and e3 take 2 damage (not multiplied)
+        // Cleaved e1 and e3 take 2, unmultiplied
         assert!(
             damage
                 .iter()
@@ -541,19 +512,13 @@ mod r1283_lane_strike {
     fn r1283_my_pawn_s_projection_reads_the_multiplier() {
         let mut state = board("r1283-pawn");
         register_blueprint();
-        let cleaver = put(
-            &mut state,
-            "bp-cleaving-bunker",
-            slot(P1, Row::Units, 1),
-            json!({}),
-        );
-        let enemy_same = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({})); // 4 health
-        let enemy_diff = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2), json!({})); // 4 health
+        let cleaver = put_at(&mut state, "bp-cleaving-bunker", slot(P1, Row::Units, 1));
+        let enemy_same = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1)); // 4 health
+        let enemy_diff = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 2)); // 4 health
 
-        // Cleaver has 2 attack, Trample, multiplier 3 across lane:
-        // Across lane 1: hit is 2 * 3 = 6. Trample excess over 4 health is 2 to defending hero.
+        // A 2-attack Trample Cleaver, multiplier 3 in its lane: 2 * 3 = 6, 2 past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_same)), 2);
-        // Different lane: hit is 2 * 1 = 2. No excess over 4 health, so 0 to defending hero.
+        // Another lane: 2 * 1 = 2, nothing past 4 health to the hero.
         assert_eq!(projected_damage(&state, &cleaver, &on_unit(&enemy_diff)), 0);
     }
 
@@ -561,13 +526,13 @@ mod r1283_lane_strike {
     fn r1283_multiplier_reads_its_declared_number() {
         let mut state = board("r1283-param");
         register_blueprint();
-        let bunker = put(&mut state, "bp-bunker", slot(P1, Row::Units, 1), json!({}));
+        let bunker = put_at(&mut state, "bp-bunker", slot(P1, Row::Units, 1));
         set_param(
             find_instance_mut(&mut state, &bunker.id).unwrap(),
             "multiplier",
             4,
         );
-        let enemy = put(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1), json!({}));
+        let enemy = put_at(&mut state, "bp-dear-unit", slot(P2, Row::Units, 1));
 
         let (_, events) = run(&mut state, |sink| force(sink, &bunker.id, &enemy.id));
         let damage = hits(&events);
@@ -585,7 +550,7 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
+        let captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
 
         state.turn = 4;
         state.active = P2;
@@ -600,7 +565,7 @@ mod r1284_capture {
         assert_eq!(res.error, None);
         let state = res.state;
 
-        // Captured unit is now beneath captor at P1 lane 1
+        // Captured unit beneath its captor at P1 lane 1
         let pile = pile_at(&state, slot(P1, Row::Units, 1)).expect("captor pile");
         assert_eq!(pile.len(), 2);
         assert_eq!(pile[0].id, captor.id);
@@ -632,7 +597,7 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let _captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
+        let _captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
 
         // Summon on P2's side is not a play
         let mut summon_card = new_instance(&mut state, "bp-cheap-unit", P2, Zone::Hand { player: P2 });
@@ -644,7 +609,7 @@ mod r1284_capture {
         );
         assert_eq!(pile_at(&state, slot(P1, Row::Units, 1)).unwrap().len(), 1);
 
-        // P1's own play is not opponent's play
+        // P1's own play is no opponent's play
         let own_unit = give_hand(&mut state, "bp-cheap-unit", P1);
         let _spare = give_hand(&mut state, "bp-cheap-unit", P1);
         state.players.p1.mana.current = 5;
@@ -662,7 +627,7 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
+        let captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
 
         state.turn = 4;
         state.active = P2;
@@ -697,8 +662,8 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let _captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
-        let plot = put(&mut state, "bp-plot", slot(P2, Row::Units, 1), json!({}));
+        let _captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
+        let plot = put_at(&mut state, "bp-plot", slot(P2, Row::Units, 1));
 
         state.turn = 4;
         state.active = P2;
@@ -711,7 +676,7 @@ mod r1284_capture {
             json!({ "type": "play", "playerId": "p2", "instanceId": unit.id, "zone": { "row": "units", "lane": 1 } }),
         );
 
-        // Unit was captured, so P2's plot uncovers and resumes on P2's side!
+        // Unit captured: P2's plot uncovers and resumes on its side
         assert_eq!(
             card_at(&state, slot(P2, Row::Units, 1)).map(|c| c.id.as_str()),
             Some(plot.id.as_str())
@@ -725,7 +690,7 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
+        let captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
 
         state.turn = 4;
         state.active = P2;
@@ -759,13 +724,13 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
-        let _top = put(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1), json!({}));
+        let captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
+        let _top = put_at(&mut state, "bp-cheap-unit", slot(P2, Row::Units, 1));
         let plot = give_hand(&mut state, "bp-plot", P2);
         let mut plot_card = find_instance(&state, &plot.id).unwrap().clone();
         place_beneath_top(&mut state, &mut plot_card, slot(P2, Row::Units, 1));
 
-        // Attempting to capture plot (which is buried)
+        // Capturing the buried plot
         let mut sink = sink_for(&mut state);
         let mut ctx = make_context(&mut sink, Some(&captor), as_p1());
         (effects::capture(CaptureArgs {
@@ -783,7 +748,7 @@ mod r1284_capture {
         register_blueprint();
         state.players.p1.auto_end_turn = Some(false);
         state.players.p2.auto_end_turn = Some(false);
-        let _captor = put(&mut state, "bp-captor", slot(P1, Row::Units, 1), json!({}));
+        let _captor = put_at(&mut state, "bp-captor", slot(P1, Row::Units, 1));
         state.turn = 4;
         state.active = P2;
         state.players.p2.mana.current = 5;

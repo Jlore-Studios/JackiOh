@@ -1,7 +1,5 @@
-// Stinkyscape M11 (issue #1845): the engine primitives of #123 Gokugains and #77 Yuma, each through a
-// fixture script (`fixtures/hidden_trades.rs`): R1845000's hidden Nerfs (`degrade_secretly`), which no
-// seat reads, R1845001's landing of them as the card is played, sparing its cost, and R1845002's trade
-// offer (`trade_offer`), whose two prompts every answerer answers as it answers any other.
+// Stinkyscape M11 (#1845) via `fixtures/hidden_trades.rs`: hidden Nerfs (R1845000), their landing on play
+// (R1845001) and the trade offer (R1845002).
 
 use jackioh_engine::effects::{
     TRADE_OFFER_HOOK, TRADE_OFFER_LABEL, TRADE_OFFER_LUCKY_KEY, TuneDirection, TuneRow, applicable_changes,
@@ -16,8 +14,7 @@ use crate::rules::fixtures::hidden_trades::{
     DUD, HEAVY_NERFS, LUCKY_TRADER, SECRET_NERFS, SNEAK, STOIC, TRADER, register_hidden_trade_fixtures,
 };
 
-/// `p1`'s turn 9, its main phase (or `active`'s); each side's setup as given, with plain cards to
-/// draw and to hold so no turn ends by itself (§2.5).
+/// `active`'s turn 9 main phase, with plain cards so no turn ends by itself (§2.5).
 fn board_on(seed: &str, active: PlayerId, p1: Value, p2: Value) -> Scenario {
     register_hidden_trade_fixtures();
     let mut p1 = p1;
@@ -73,41 +70,36 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
 }
 
 fn stolen(events: &[GameEvent]) -> Vec<(String, PlayerId, PlayerId)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Stolen {
-                instance_id,
-                from,
-                to,
-                ..
-            } => Some((instance_id.clone(), *from, *to)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Stolen { instance_id, from, to, .. } => (instance_id.clone(), *from, *to),
+    )
 }
 
 fn degraded(events: &[GameEvent], id: &str) -> Vec<(TuningChange, Option<Vec<PlayerId>>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Degraded {
-                instance_id,
-                change,
-                hidden_from,
-                ..
-            } if instance_id == id => Some((change.clone(), hidden_from.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Degraded { instance_id, change, hidden_from, .. } if instance_id == id => {
+            (change.clone(), hidden_from.clone())
+        },
+    )
 }
 
 fn hidden_nerfs(s: &Scenario, id: &str) -> Option<i32> {
     s.card(id).hidden_nerfs
 }
 
-/// p1 plays the trader into lane 2 (a plain stands in lane 1, so p1's turn never ends by itself) and
-/// ends the turn: the offer comes due at p2's turn start.
+/// The card of `hand` the drawn give moved to p2 (R5710000).
+fn given(s: &Scenario, hand: &[String]) -> String {
+    let moved: Vec<&String> = hand
+        .iter()
+        .filter(|id| s.card(id.as_str()).zone == Zone::Hand { player: P2 })
+        .collect();
+    assert_eq!(moved.len(), 1, "one card given");
+    moved[0].clone()
+}
+
+/// p1 plays the trader into lane 2 and ends the turn: the offer comes due at p2's turn start.
 fn offer_and_pass(s: &mut Scenario) {
     s.play(TRADER.id.as_str(), json!({ "zone": 2 }));
     s.end_turn();
@@ -326,8 +318,6 @@ mod r1845001_hidden_nerfs_land_as_the_card_is_played {
         let body = held(&s, P2, &big_body.id);
         s.card_mut(body.as_str()).hidden_nerfs = Some(HEAVY_NERFS);
         offer_and_pass(&mut s);
-        let given = held(&s, P1, &plain.id);
-        s.answer(pick::id(&given));
         s.answer(pick::id(&body));
 
         let card = s.card(body.as_str());
@@ -384,26 +374,22 @@ mod r1845002_a_trade_offer {
     }
 
     #[test]
-    fn r1845002_the_controller_gives_a_card_then_the_opponent_discovers_one_of_theirs_back() {
+    fn r1845002_r5710000_the_controller_gives_a_card_drawn_at_random_then_the_opponent_discovers_one_of_theirs_back()
+     {
         let mut s = board(
             "r1845002-trade",
             json!({ "hand": [TRADER.id, plain.id, big_body.id], "field": [plain.id] }),
             json!({ "hand": [DUD.id, plain.id, STOIC.id] }),
         );
         let theirs = scenario_hand_ids(&s, P2);
-        offer_and_pass(&mut s);
+        let mine = scenario_hand_ids(&s, P1);
         let from = s.events().len();
+        offer_and_pass(&mut s);
 
-        let pending = s.state().pending.clone().expect("the offerer is asked");
-        assert_eq!(pending.player_id, P1, "on p2's turn (R1279000)");
         assert_eq!(s.state().active, P2);
-        assert_eq!(pending.kind, PromptKind::Hand);
-        assert_eq!(offered(&s), scenario_hand_ids(&s, P1));
-        let body = held(&s, P1, &big_body.id);
-        s.answer(pick::id(&body));
-        let given = s.card(body.as_str());
-        assert_eq!(given.zone, Zone::Hand { player: P2 });
-        assert_eq!((given.owner, given.controller), (P2, P2));
+        let body = given(&s, &mine);
+        let given_card = s.card(body.as_str());
+        assert_eq!((given_card.owner, given_card.controller), (P2, P2));
 
         let pending = s.state().pending.clone().expect("the opponent Discovers");
         assert_eq!(pending.player_id, P2);
@@ -447,7 +433,7 @@ mod r1845002_a_trade_offer {
         assert!(stolen(s.events()).is_empty());
         assert!(s.hand(P1).is_empty());
 
-        // The opponent's is empty as their turn starts, before its draw.
+        // The opponent's is empty at their turn start, before its draw.
         let mut s = board(
             "r1845002-empty-taker",
             json!({ "hand": [TRADER.id, plain.id], "field": [plain.id] }),
@@ -461,15 +447,14 @@ mod r1845002_a_trade_offer {
     }
 
     #[test]
-    fn r1845002_a_full_hand_burns_the_given_card_and_the_trade_goes_on() {
+    fn r1845002_r5710000_a_full_hand_burns_the_given_card_and_the_trade_goes_on() {
         let mut s = board(
             "r1845002-full",
             json!({ "hand": [TRADER.id, big_body.id], "field": [plain.id] }),
             json!({ "hand": vec![plain.id.clone(); HAND_CAP as usize] }),
         );
-        offer_and_pass(&mut s);
         let body = held(&s, P1, &big_body.id);
-        s.answer(pick::id(&body));
+        offer_and_pass(&mut s);
         let burned = s.card(body.as_str());
         assert_eq!(
             burned.zone,
@@ -477,7 +462,7 @@ mod r1845002_a_trade_offer {
             "its new owner's (R317)"
         );
         assert!(
-            s.last_events()
+            s.events()
                 .iter()
                 .any(|event| matches!(event, GameEvent::Burned { instance_id, .. } if *instance_id == body))
         );
@@ -491,20 +476,19 @@ mod r1845002_a_trade_offer {
     }
 
     #[test]
-    fn r1845002_legal_actions_the_refusal_and_the_view_agree_on_both_prompts() {
+    fn r1845002_r5710000_legal_actions_the_refusal_and_the_view_agree_on_the_discover() {
         let mut s = board(
             "r1845002-agree",
             json!({ "hand": [TRADER.id, plain.id, big_body.id], "field": [plain.id] }),
             json!({ "hand": [DUD.id, plain.id, STOIC.id] }),
         );
         let theirs = scenario_hand_ids(&s, P2);
+        let mine = scenario_hand_ids(&s, P1);
         offer_and_pass(&mut s);
-        let body = held(&s, P1, &big_body.id);
-        // At the give, a card of the other hand is not on offer; at the Discover, the given card is not.
-        for (holder, not_offered, answer) in [
-            (P1, theirs[0].clone(), body.clone()),
-            (P2, body.clone(), theirs[2].clone()),
-        ] {
+        let body = given(&s, &mine);
+        // The given card is not on offer (R5710000).
+        {
+            let (holder, not_offered, answer) = (P2, body.clone(), theirs[2].clone());
             let pending = s.state().pending.clone().expect("a prompt is open");
             assert_eq!(pending.player_id, holder);
             let mut answers: Vec<Vec<Selection>> = legal_actions(s.state(), holder)
@@ -563,7 +547,7 @@ mod r1845002_a_trade_offer {
     }
 
     #[test]
-    fn r1845002_the_random_policy_and_the_timeout_answer_both_prompts() {
+    fn r1845002_r5710000_the_random_policy_and_the_timeout_answer_the_discover_the_give_drawn_off_turn() {
         let setup = || {
             let mut s = board(
                 "r1845002-answerers",
@@ -571,29 +555,23 @@ mod r1845002_a_trade_offer {
                 json!({ "hand": [DUD.id, plain.id, STOIC.id] }),
             );
             offer_and_pass(&mut s);
+            assert_eq!(stolen(s.events()).len(), 1, "the give, drawn off turn");
+            assert_eq!(
+                s.state().pending.as_ref().map(|pending| pending.player_id),
+                Some(P2)
+            );
             s
         };
 
         let mut s = setup();
-        for holder in [P1, P2] {
-            assert_eq!(
-                s.state().pending.as_ref().map(|pending| pending.player_id),
-                Some(holder)
-            );
-            let body = choose_action(s.state(), holder, &mut create_rng("r1845002-policy", 0))
-                .expect("the policy answers");
-            assert!(matches!(body, ActionBody::Answer { .. }));
-            s.act(body, holder, "the random policy's answer");
-        }
+        let body =
+            choose_action(s.state(), P2, &mut create_rng("r1845002-policy", 0)).expect("the policy answers");
+        assert!(matches!(body, ActionBody::Answer { .. }));
+        s.act(body, P2, "the random policy's answer");
         assert!(s.state().pending.is_none());
         assert_eq!(stolen(s.events()).len(), 2);
 
         let mut s = setup();
-        s.act(ActionBody::Timeout, P1, "the offerer's clock runs out");
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P2)
-        );
         s.act(ActionBody::Timeout, P2, "the opponent's clock runs out");
         assert!(s.state().pending.is_none());
         assert_eq!(stolen(s.events()).len(), 2);
@@ -608,8 +586,8 @@ mod r1877001_a_lucky_trade_offer {
         jackioh_engine::mana::effective_cost(s.state(), s.card(id), Default::default())
     }
 
-    /// The offer `trader` makes on `seed`: p1 gives its plain card, and the opponent's Discover opens
-    /// over six cards of costs 0 to 3. Returns the cheapest option's cost and the rng cursor after.
+    /// `trader`'s offer on `seed`: p1's give is drawn; p2 Discovers over six cards
+    /// costing 0 to 3. Returns the cheapest option's cost and the rng cursor after.
     fn discover_after(trader: &str, seed: &str) -> (i32, u32, Scenario) {
         let mut s = board(
             seed,
@@ -618,8 +596,6 @@ mod r1877001_a_lucky_trade_offer {
         );
         s.play(trader, json!({ "zone": 2 }));
         s.end_turn();
-        let mine = held(&s, P1, &plain.id);
-        s.answer(pick::id(&mine));
         let pending = s.state().pending.clone().expect("the opponent Discovers");
         assert_eq!(pending.kind, PromptKind::Discover);
         assert_eq!(offered(&s).len(), DISCOVER_OPTIONS as usize);
@@ -666,7 +642,7 @@ mod r1877001_a_lucky_trade_offer {
             let seed = format!("r1877001-{n}");
             let (plain_min, plain_cursor, _) = discover_after(&TRADER.id, &seed);
             let (lucky_min, lucky_cursor, _) = discover_after(&LUCKY_TRADER.id, &seed);
-            // The same first draw, then one more: the kept set is never worse for the offerer.
+            // Same first draw, then one more: the kept set is never worse for the offerer.
             assert!(lucky_min >= plain_min, "{seed}: {lucky_min} against {plain_min}");
             assert!(lucky_cursor > plain_cursor, "{seed}: Lucky draws again");
             if lucky_min > plain_min {
@@ -686,8 +662,6 @@ mod r1877001_a_lucky_trade_offer {
             );
             s.play(trader, json!({ "zone": 2 }));
             s.end_turn();
-            let mine = held(&s, P1, &plain.id);
-            s.answer(pick::id(&mine));
             (sorted(offered(&s)), s.state().rng_cursor)
         };
         assert_eq!(small(&TRADER.id), small(&LUCKY_TRADER.id));

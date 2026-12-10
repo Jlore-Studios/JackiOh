@@ -1,13 +1,9 @@
-//! Granted tags (docs/meditative-set.md, group B's Systems; MD-B15, R923): `grant_tag` gives a card
-//! instance a tag, and `query::tags_of` reads every tag the card carries — its definition's plus the
-//! granted ones. Every instance-level tag read goes through it (targets, scopes, declarations,
-//! Recruit filters, Discover picks, plays counted by tag); catalog pools never see granted tags.
-//! They persist in every zone and through R78's and R766's resets; a copy keeps them, a Fuse unites
-//! them, a Transform drops them and a Vanilla keeps them. The view lists them where they differ from
-//! the definition's; a placeholder carries none; no event is sent.
-//!
-//! MD-B16, R924: a face-down card its chooser cannot read is a legal pick for a declaration that
-//! filters by tag, whatever its tags, and fizzles if it fails the filter as the card resolves.
+//! Granted tags (docs/meditative-set.md group B; MD-B15, R923): `grant_tag` tags an instance;
+//! `query::tags_of`, which every instance-level tag read uses, adds them to its definition's; catalog pools
+//! never see them. They persist in every zone and through R78's and R766's resets; a copy and a Vanilla keep
+//! them, a Fuse unites them, a Transform drops them. The view lists them where they differ from the
+//! definition's; placeholders carry none; no event is sent. MD-B16, R924: a face-down card its chooser cannot
+//! read is a legal pick for a tag-filtered declaration, fizzling if it fails the filter on resolving.
 
 use jackioh_engine::effects::{
     add_library_copies, destroy_all, grant_tag, shuffle_into, summon_copy, transform, upgrade, vanilla,
@@ -18,7 +14,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, json_of, live, put, run_as_p1 as run, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, json_of, live, put_at, run_as_p1 as run, set_library, slot};
 use crate::rules::fixtures::instance_data::{body, brittle_trap, instance_main_phase as game};
 
 const P1: PlayerId = PlayerId::P1;
@@ -38,7 +34,7 @@ mod r923_granted_tags_md_b15 {
     #[test]
     fn r923_grant_tag_adds_a_tag_once() {
         let mut state = game("granted-once");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         assert_eq!(tags_of(&state, &unit), Vec::<Tag>::new());
         assert_eq!(run(&mut state, grant_id(&unit.id)), Vec::<GameEvent>::new());
         assert_eq!(live(&state, &unit.id).granted_tags, Some(vec![Tag::Cn]));
@@ -50,11 +46,10 @@ mod r923_granted_tags_md_b15 {
     #[test]
     fn r923_board_and_card_scopes_see_a_granted_tag() {
         let mut state = game("granted-scopes");
-        let granted = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let untagged = put(&mut state, &body.id, slot(P1, Row::Units, 2), json!({}));
+        let granted = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let untagged = put_at(&mut state, &body.id, slot(P1, Row::Units, 2));
         run(&mut state, grant_id(&granted.id));
-        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card and marks
-        // the untagged one.
+        // `destroy_all` over a board scope with `notTags: [CN]` spares the granted card, marks the untagged.
         run(
             &mut state,
             destroy_all(json_as(
@@ -70,27 +65,23 @@ mod r923_granted_tags_md_b15 {
                 json!({ "scope": { "side": "any", "zones": ["field"], "tags": ["CN"] }, "times": 1 }),
             )),
         );
-        let upgraded: Vec<String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<String> = collect_events!(
+            events,
+            GameEvent::Upgraded { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(upgraded, vec![granted.id.clone()]);
     }
 
     #[test]
     fn r923_it_survives_both_resets_every_zone_and_a_json_round_trip() {
         let mut state = game("granted-resets");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(&mut state, grant_id(&unit.id));
         let mut card = live(&state, &unit.id);
         reset_instance(&mut card);
         reset_price(&mut card);
         assert_eq!(card.granted_tags, Some(vec![Tag::Cn]));
-        // R78: bounced to the hand, then to the graveyard, the exile pile and the library, the
-        // granted tag stays with the card.
+        // R78: through hand, graveyard, exile pile and library, the tag stays.
         for zone in [
             OffFieldZone::Hand,
             OffFieldZone::Graveyard,
@@ -112,7 +103,7 @@ mod r923_granted_tags_md_b15 {
     #[test]
     fn r923_a_copy_keeps_it_a_transform_drops_it_a_vanilla_keeps_it() {
         let mut state = game("granted-copy");
-        let source = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let source = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         run(&mut state, grant_id(&source.id));
         run(
             &mut state,
@@ -178,13 +169,12 @@ mod r923_granted_tags_md_b15 {
     #[test]
     fn r923_a_fuse_unites_the_ingredients_granted_tags() {
         let mut state = game("granted-fuse");
-        let kept = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         run(&mut state, grant_id(&kept.id));
         let mut other = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         other.granted_tags = Some(vec![Tag::Felinor]);
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };
@@ -204,7 +194,7 @@ mod r923_granted_tags_md_b15 {
             Some(vec![Tag::Cn, Tag::Felinor])
         );
 
-        // No ingredient with a granted tag: the result carries none.
+        // No ingredient with a granted tag: none on the result.
         let a = new_instance(&mut state, &plain.id, P1, Zone::Gone { player: P1 });
         let b = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         let bare = fuse_with(
@@ -222,7 +212,7 @@ mod r923_granted_tags_md_b15 {
     #[test]
     fn r923_plays_counted_by_tag_count_a_granted_tag() {
         let mut state = game("granted-counts");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let played = live(&state, &unit.id);
         record_play(&mut state, P1, &played);
         assert_eq!(played_this_game_with_tag(&state, P1, Tag::Cn), 0);
@@ -240,16 +230,16 @@ mod r923_granted_tags_md_b15 {
         assert_eq!(held.id, granted.id);
         in_hand(&mut state, &body.id, P1, 1);
         run(&mut state, grant_id(&granted.id));
-        let trap = put(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
         run(&mut state, grant_id(&trap.id));
 
         let mine = json_of(view_for(&state, P1));
         assert_eq!(mine["you"]["hand"][0]["tags"], json!(["CN"]));
         assert!(mine["you"]["hand"][1].get("tags").is_none());
-        // R351: the controller reads their own face-down trap, tags included.
+        // R351: the controller reads their own face-down trap, tags too.
         assert_eq!(mine["you"]["backrow"][0]["tags"], json!(["CN"]));
 
-        // The opponent reads a back and a count: no tags anywhere.
+        // The opponent reads a back and a count: no tags.
         let theirs = json_of(view_for(&state, P2));
         assert_eq!(theirs["opponent"]["hand"], json!({ "count": 3 }));
         assert_eq!(theirs["opponent"]["backrow"][0]["faceDown"], json!(true));
@@ -272,15 +262,15 @@ mod r924_face_down_picks_md_b16 {
     #[test]
     fn r924_an_enemy_face_down_backrow_card_is_offered_to_a_tag_filter() {
         let mut state = game("r924-offered");
-        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a
-        // declaration that bars CN.
-        let trap = put(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1), json!({}));
+        // A face-down trap its chooser cannot read, granted CN: still a legal pick for a declaration barring
+        // CN.
+        let trap = put_at(&mut state, &brittle_trap.id, slot(P2, Row::Backrow, 1));
         run(&mut state, grant_id(&trap.id));
         // A face-up granted-CN unit: the filter refuses it.
-        let foe = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         run(&mut state, grant_id(&foe.id));
         // An untagged face-up unit: offered as usual.
-        let other = put(&mut state, &body.id, slot(P2, Row::Units, 2), json!({}));
+        let other = put_at(&mut state, &body.id, slot(P2, Row::Units, 2));
         let declarer = first(in_hand(&mut state, &plain.id, P1, 1));
         let decl = TargetDecl::target(
             1,

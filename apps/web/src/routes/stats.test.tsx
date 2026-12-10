@@ -13,9 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readerName } from "../cards/chinese.ts";
 import { readCardPicks } from "../cards/cosmetics.ts";
 import { faceModel } from "../cards/model.ts";
+import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -296,11 +298,6 @@ async function waitOn(ms: number): Promise<void> {
   });
 }
 
-/** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   resetPlayerStats();
@@ -431,6 +428,45 @@ describe("R654 public statistics route", () => {
     expect(screen.getByText("Lava Hound")).toBeInTheDocument();
   });
 
+  it("#5769 R654 the card search finds a name whichever apostrophe it is typed with", async () => {
+    clearReadCache();
+    const sparkPup = {
+      id: "core-001",
+      name: "Spark Pup",
+      cost: 1,
+      rarity: "Common",
+      set: "core",
+      games: 50,
+      winRate: 0.6,
+      adjustedWinRate: 0.534,
+      playRate: 0.5,
+      hasEnoughGames: true,
+    };
+    const forever = { ...sparkPup, id: "stinkyscapeplus-026", name: "Jlockeed\u2019s Forever War" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const body = String(input).includes("/api/stats/cards")
+          ? JSON.stringify({ ...MOCK_CARD_STATS_PROVISIONAL, cards: [sparkPup, forever] })
+          : "{}";
+        return Promise.resolve(new Response(body, { status: 200 }));
+      }),
+    );
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    const searchInput = screen.getByTestId(statsTestid.searchInput);
+    await user.type(searchInput, "jlockeed's");
+    expect(screen.getByText("Jlockeed\u2019s Forever War")).toBeInTheDocument();
+    expect(screen.queryByText("Spark Pup")).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "JLOCKEED\u2019S");
+    expect(screen.getByText("Jlockeed\u2019s Forever War")).toBeInTheDocument();
+    expect(screen.queryByText("Spark Pup")).not.toBeInTheDocument();
+  });
+
   it("R654 opens card drill-down modal on row click and closes on close button", async () => {
     const user = userEvent.setup();
     render(<StatsRoute />);
@@ -481,6 +517,28 @@ describe("R654 public statistics route", () => {
     });
     expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("Loading players…")).toBeNull();
+  });
+
+  it("R654 a players read that fails says so, and Retry reads them again behind the skeleton", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/players");
+    render(<StatsRoute />);
+
+    fireEvent.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ error: "boom" }, 500);
+    });
+    const retry = await screen.findByRole("button", { name: "Retry" }, SLOW);
+    expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
+
+    fireEvent.click(retry);
+    expectSkeleton(await screen.findByText("Loading players…", undefined, SLOW), "table");
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(async () => {
+      held[1]!.answer(MOCK_PLAYERS);
+    });
+    expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The player stats didn't load.")).toBeNull();
   });
 
   it("R1436 players tab shows usernames, isolated, never a profile id nor any slice of one, and searches by username", async () => {
@@ -1354,6 +1412,37 @@ describe("card statistics requests", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("R5481000 the Last updated chip asks the loading route on its own, after the bar has left, until a load ends with an age", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    const fetched = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input), window.location.origin).pathname === "/api/stats/loading"
+        ? Promise.resolve(new Response(JSON.stringify(load), { status: 200 }))
+        : fetched!(input, init),
+    );
+    render(<StatsRoute />);
+    await vi.waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await act(async () => {
+      held[0]!.answer(MOCK_CARD_STATS_PROVISIONAL);
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+
+    const asked = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading").length).toBeGreaterThan(asked);
+    load = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 };
+    await waitOn(STATS_LOADING_POLL_MS);
+    const settled = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading")).toHaveLength(settled);
+    expect(screen.getByTestId(statsTestid.lastUpdated)).toBeInTheDocument();
+  });
+
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);
@@ -2058,6 +2147,32 @@ describe("R1973002 R3324000 the patch tabs", () => {
     };
   }
 
+  it("R5974000 the tab of the patch shown is scrolled into view when the patch changes", async () => {
+    servePatches();
+    const scrolled: Element[] = [];
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value(this: Element) {
+        scrolled.push(this);
+      },
+    });
+    try {
+      const user = userEvent.setup();
+      render(<StatsRoute />);
+      await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+      await user.click(screen.getByTestId(statsTestid.patchPrevious));
+      await waitFor(() => {
+        const last = scrolled.at(-1) as HTMLElement | undefined;
+        expect(last?.getAttribute("data-testid")).toBe(statsTestid.patchTab);
+        expect(last?.getAttribute("aria-pressed")).toBe("true");
+        expect(nameOf(last!)).toBe("0.6.0");
+      }, SLOW);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("R1973002 R3324000 a tab for the newest patch, the newest five with 1,000 games and the one shown, and steps to the patch before and after", async () => {
     servePatches();
     const user = userEvent.setup();
@@ -2667,18 +2782,18 @@ describe("R3887000 the Statistics page's Plain text button", () => {
   it("R3887000 the breakdown shows base and Radiant text and a Reference cards list of every ref, token or not", async () => {
     window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
     holdFetch((url) => url.pathname.startsWith("/api/stats/cards/"));
-    at("/stats?card=meditativeplus-001");
+    at("/stats?card=core-041");
     render(<StatsRoute />);
     const dialog = await screen.findByRole("dialog", undefined, SLOW);
 
-    const { base, radiant } = facesOf("meditativeplus-001");
+    const { base, radiant } = facesOf("core-041");
     expect(base.text.full).not.toBe("");
     expect(radiant.text.full).not.toBe("");
     const plain = within(dialog).getByTestId(statsTestid.drillDownPlain);
     expect(plain.querySelector('[data-face="base"]')?.textContent).toContain(base.text.full);
     expect(plain.querySelector('[data-face="radiant"]')?.textContent).toContain(radiant.text.full);
 
-    const expected = referencedBy("meditativeplus-001");
+    const expected = referencedBy("core-041");
     expect(expected.some((id) => CATALOG[id]?.token === true)).toBe(true);
     expect(expected.some((id) => CATALOG[id]?.token !== true)).toBe(true);
     const entries = within(within(dialog).getByTestId(statsTestid.drillDownRefs)).getAllByTestId(statsTestid.drillDownRef);
@@ -5120,13 +5235,22 @@ describe("R4676000 R4676001 Extended stats", () => {
     const named = async (scope: HTMLElement): Promise<(string | null)[]> =>
       (await within(scope).findAllByTestId(statsTestid.extendedRow, undefined, SLOW)).map((one) => one.querySelector("th")?.textContent ?? null);
     // The normal face's words, its heal filled from the card's numbers; a pair joined; X keeps the server's label.
-    expect(await named(panel)).toEqual(["Heal 3X", "Deal X damage + Mana next turn", "X = 2"]);
+    expect(await named(panel)).toEqual(["Heal 4X", "Deal 2X damage + Mana next turn", "X = 2"]);
     cleanup();
 
     at("/stats?card=core-024&extended=choices&face=radiant");
     render(<StatsRoute />);
     const radiant = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
-    expect(await named(radiant)).toEqual(["Heal 6X", "Deal 2X damage + Mana next turn", "X = 2"]);
+    expect(await named(radiant)).toEqual(["Heal 8X", "Deal 4X damage + Mana next turn", "X = 2"]);
+  });
+
+  it("R5695000 the Choices section says each choice is read against the card's other choices, not the card's own tier", async () => {
+    serve();
+    at("/stats?card=core-024&extended=choices");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const note = await within(panel).findByTestId(statsTestid.extendedChoicesNote, undefined, SLOW);
+    expect(note).toHaveTextContent("Each choice is read against the card's other choices of its kind: 50% is even with them.");
   });
 
   it("R4676001 Escape closes the dialog with the panel open, and the address forgets both", async () => {
@@ -5176,6 +5300,16 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
     output("classicplus-012-1", "Devour", 0, 40, 0.571, 0.53, "B"),
     output("classicplus-012-2", "Death Boil", 1, 30, 0.429, 0.47, "C"),
   ];
+  /** R5697000: Drone Assembler mk4 made its Drone Interceptor, and a 6-game stray the server calls not relevant. */
+  const DRONES = [
+    { ...output("stinkyscape-t-drone-interceptor", "Drone Interceptor", 1, 1869, 1, 0.55, "A"), relevant: true },
+    { ...output("felinorsvshumans-021", "Scandalous Top Hat", 2, 6, 0, 0.5, null), relevant: false },
+  ];
+  /** R5697000: a card whose every output is a stray. */
+  const STRAYS = [
+    { ...output("felinorsvshumans-021", "Scandalous Top Hat", 2, 6, 0.6, 0.5, null), relevant: false },
+    { ...output("classicplus-012-1", "Devour", 0, 4, 0.4, 0.5, null), relevant: false },
+  ];
 
   function serve(): void {
     vi.stubGlobal(
@@ -5186,7 +5320,16 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
         if (url.pathname === "/api/stats/cards") return json(MOCK_CARD_STATS_PROVISIONAL);
         if (url.pathname.startsWith("/api/stats/cards/")) {
           const id = decodeURIComponent(url.pathname.slice("/api/stats/cards/".length));
-          const outputs = id === "meditative-097" ? BLUEPRINTS : id === "classicplus-012" ? PANCAKES : [];
+          const outputs =
+            id === "meditative-097"
+              ? BLUEPRINTS
+              : id === "classicplus-012"
+                ? PANCAKES
+                : id === "stinkyscapeplus-009"
+                  ? DRONES
+                  : id === "core-003"
+                    ? STRAYS
+                    : [];
           return json({ ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs });
         }
         return json({});
@@ -5203,6 +5346,17 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
   const outputRows = (scope: HTMLElement): Promise<HTMLElement[]> =>
     within(scope).findAllByTestId(statsTestid.extendedOutputRow, undefined, SLOW);
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
+
+  it("R5692000 an Outcomes link for a card that rolled nothing opens its first section, Outputs, and shows no Outcomes", async () => {
+    serve();
+    at("/stats?card=meditative-097&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    await within(panel).findByTestId(statsTestid.extendedOutputs, undefined, SLOW);
+    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutcomesTab)).toBeNull();
+    expect(within(panel).queryByTestId(statsTestid.extendedRolled)).toBeNull();
+  });
 
   it("R4679001 the Outputs segment lists each output with its thumbnail, name, share, games, tier and adjusted in the server's order, and a Discover's offered and pick rate", async () => {
     serve();
@@ -5313,6 +5467,68 @@ describe("R4679000 R4679001 Extended stats' Outputs", () => {
     render(<StatsRoute />);
     await opensSchool((row) => fireEvent.keyDown(row, { key: "Enter" }));
   });
+
+  const shownKeys = (rows: HTMLElement[]): (string | null)[] => rows.map((one) => one.getAttribute("data-key"));
+
+  it("R5697000 Outputs opens on Relevant only with the relevant rows alone, says how many it hid, and All shows every row in the server's order", async () => {
+    serve();
+    at("/stats?card=stinkyscapeplus-009&extended=outputs");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor"]);
+    expect(within(panel).getByTestId(statsTestid.extendedRelevantOnly)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "false");
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("1 output hidden: not enough games");
+    expect(window.location.search).not.toContain("show=");
+
+    // Its link selects All: every row, as the server sent them, and nothing hidden to tell of.
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor", "felinorsvshumans-021"]);
+    expect(within(panel).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("show")).toBe("all"), SLOW);
+
+    // Relevant only takes it out of the address again.
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedRelevantOnly));
+    expect(shownKeys(await outputRows(panel))).toEqual(["stinkyscape-t-drone-interceptor"]);
+    await waitFor(() => expect(window.location.search).not.toContain("show="), SLOW);
+    cleanup();
+
+    // Rows from a server that sends no flag, or that hid none, all show, with no line about hidden rows.
+    at("/stats?card=meditative-097&extended=outputs");
+    render(<StatsRoute />);
+    const blueprints = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(await outputRows(blueprints)).toHaveLength(2);
+    expect(within(blueprints).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+  });
+
+  it("R5697000 show=all opens on All and another card keeps it, and a card whose every row is hidden says so with the count", async () => {
+    serve();
+    at("/stats?card=core-003&extended=outputs");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    expect(await within(panel).findByTestId(statsTestid.extendedNoneRelevant, undefined, SLOW)).toHaveTextContent(
+      "No output has enough games yet.",
+    );
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputRow)).toBeNull();
+    expect(within(panel).queryByText("No outputs recorded yet.")).toBeNull();
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("2 outputs hidden: not enough games");
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    expect(shownKeys(await outputRows(panel))).toEqual(["felinorsvshumans-021", "classicplus-012-1"]);
+    expect(within(panel).queryByTestId(statsTestid.extendedNoneRelevant)).toBeNull();
+    cleanup();
+
+    at("/stats?card=stinkyscapeplus-009&extended=outputs&show=all");
+    render(<StatsRoute />);
+    const all = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const rows = await outputRows(all);
+    expect(shownKeys(rows)).toEqual(["stinkyscape-t-drone-interceptor", "felinorsvshumans-021"]);
+    expect(within(all).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    // Opening an output's own drill-down keeps the choice.
+    fireEvent.click(rows[0]!);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("card")).toBe("stinkyscape-t-drone-interceptor"), SLOW);
+    expect(new URLSearchParams(window.location.search).get("show")).toBe("all");
+  });
 });
 
 describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
@@ -5388,6 +5604,41 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     },
   ];
 
+  /**
+   * R5698000: Call to Chaos (Classic+ Edition)'s own entries, each with its group, in the server's order, and two
+   * rows of the editions its recast cast, which are not its own.
+   */
+  const own = (place: number, label: string, rate: number, group: string, unique?: number) => ({
+    ...rolledRow(`classicplus-073:${place}`, label, 0.1, 0.1, 30, rate, "B"),
+    relevant: true,
+    group,
+    ...(unique === undefined ? {} : { unique }),
+  });
+  const chained = (key: string, label: string, rate: number, group: string) => ({
+    ...rolledRow(key, label, 1, 1, 6, rate, null),
+    relevant: false,
+    group,
+  });
+  const CLASSIC = [
+    {
+      kind: "effect",
+      rows: [
+        own(2, "Destroy all enemy permanents", 0.6, "unique", 3),
+        own(9, "Cast a random Call to Chaos", 0.58, "other"),
+        own(7, "Summon a Classic Golem", 0.55, "golem"),
+        own(8, "Replace your deck with random Call to Chaos cards, which cost (0)", 0.52, "more"),
+        own(0, "Add 5 random Fruits to your hand, which cost (0)", 0.5, "unique", 1),
+        chained("core-095:1", "Call to Chaos (Core Edition): Heal your hero 30", 0.5, "unique"),
+        chained("meditative-095:8", "Call to Chaos (Meditative Edition): For the rest of the game, …", 0.5, "more"),
+      ],
+    },
+  ];
+  /** R5698000: what Call to Chaos (Classic+ Edition) made: its Golem, and a stray the server calls not relevant. */
+  const CLASSIC_OUTPUTS = [
+    { ...GOLEM[0]!, key: "classicplus-073-1", label: "Classic Golem", relevant: true },
+    { ...GOLEM[0]!, key: "felinorsvshumans-021", label: "Scandalous Top Hat", games: 6, tier: null, hasEnoughGames: false, relevant: false },
+  ];
+
   /** Stubs the reads; an older server sends no `rolled`. */
   function serve(older = false): void {
     vi.stubGlobal(
@@ -5398,8 +5649,17 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
         if (url.pathname === "/api/stats/cards") return json(MOCK_CARD_STATS_PROVISIONAL);
         if (url.pathname.startsWith("/api/stats/cards/")) {
           const id = decodeURIComponent(url.pathname.slice("/api/stats/cards/".length));
-          const outputs = id === "core-095" ? GOLEM : [];
-          const rolled = id === "core-004" ? GARY : id === "core-095" ? CHAOS : id === "stinkyscape-154" ? DOOM : [];
+          const outputs = id === "core-095" ? GOLEM : id === "classicplus-073" ? CLASSIC_OUTPUTS : [];
+          const rolled =
+            id === "core-004"
+              ? GARY
+              : id === "core-095"
+                ? CHAOS
+                : id === "stinkyscape-154"
+                  ? DOOM
+                  : id === "classicplus-073"
+                    ? CLASSIC
+                    : [];
           const body = { ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs };
           return json(older ? body : { ...body, rolled });
         }
@@ -5414,16 +5674,17 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
   const cells = (row: HTMLElement): (string | null)[] => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
   const headers = (scope: HTMLElement): (string | null)[] => [...scope.querySelectorAll("thead th")].map((cell) => cell.textContent);
 
-  it("R4707002 a coin card's flips show in Outputs alone under Coin flips, Expected beside Share", async () => {
+  it("R4707002 R5692000 a coin card's flips show on Outcomes alone under Coin flips, Expected beside Share", async () => {
     serve();
-    // Gary names no token and made nothing: its flips alone earn the Outputs segment.
-    at("/stats?card=core-004&extended=outputs");
+    // Gary names no token and made nothing: its flips earn the Outcomes segment, and it has no Outputs.
+    at("/stats?card=core-004&extended=outcomes");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     const [coins, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
-    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab)).toHaveAttribute("aria-pressed", "true");
-    expect(window.location.search).toContain("extended=outputs");
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
+    expect(window.location.search).toContain("extended=outcomes");
     expect(coins).toHaveAttribute("data-kind", "coin");
     expect(coins!.querySelector("caption")).toHaveTextContent("Coin flips");
     // No outputs table and no empty line beside the flips.
@@ -5444,35 +5705,45 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     cleanup();
 
     // With the ranges shown, each row that reads a rate shows its range under it.
-    at("/stats?card=core-004&extended=outputs&ranges=1");
+    at("/stats?card=core-004&extended=outcomes&ranges=1");
     render(<StatsRoute />);
     const ranged = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     await rolledTables(ranged);
     expect(within(ranged).getAllByTestId(statsTestid.adjustedRange)).toHaveLength(2);
     cleanup();
 
-    // An older server sends no rolled outcomes, and Gary has no Outputs segment.
+    // An older server sends no rolled outcomes, and Gary has no Outcomes segment.
     clearReadCache();
     serve(true);
-    at("/stats?card=core-004&extended=outputs");
+    at("/stats?card=core-004&extended=outcomes");
     render(<StatsRoute />);
     const older = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     await within(older).findByTestId(statsTestid.drillDownFaceLine, undefined, SLOW);
+    expect(within(older).queryByTestId(statsTestid.extendedOutcomesTab)).toBeNull();
     expect(within(older).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
     expect(within(older).queryByTestId(statsTestid.extendedRolled)).toBeNull();
   });
 
-  it("R4707002 Call to Chaos's rolled effects follow its outputs under Rolled effects", async () => {
+  it("R5692000 Call to Chaos's outputs and its rolled effects sit on two segments, Outputs then Outcomes, and the address follows", async () => {
     serve();
     at("/stats?card=core-095&extended=outputs");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const outputs = await within(panel).findByTestId(statsTestid.extendedOutputs, undefined, SLOW);
+    expect(within(outputs).getByTestId(statsTestid.extendedOutputRow)).toHaveTextContent("Chaos Golem");
+    // Outputs holds the outputs table alone; its segments run Outputs, Outcomes, Radiant vs normal.
+    expect(within(panel).queryByTestId(statsTestid.extendedRolled)).toBeNull();
+    const outcomesTab = within(panel).getByTestId(statsTestid.extendedOutcomesTab);
+    expect(within(panel).getByTestId(statsTestid.extendedOutputsTab).nextElementSibling).toBe(outcomesTab);
+    expect(outcomesTab.nextElementSibling).toBe(within(panel).getByTestId(statsTestid.extendedFacesTab));
+    expect(outcomesTab).toHaveTextContent("Outcomes");
+    // Pressing Outcomes shows the rolled tables alone and writes it to the address.
+    fireEvent.click(outcomesTab);
     const [effects, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
-    const outputs = within(panel).getByTestId(statsTestid.extendedOutputs);
-    expect(within(outputs).getByTestId(statsTestid.extendedOutputRow)).toHaveTextContent("Chaos Golem");
-    // The outputs table first, then the rolled effects.
-    expect(outputs.compareDocumentPosition(effects!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputs)).toBeNull();
+    expect(outcomesTab).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(window.location.search).toContain("extended=outcomes"));
     expect(effects).toHaveAttribute("data-kind", "effect");
     expect(effects!.querySelector("caption")).toHaveTextContent("Rolled effects");
     // The server's order, its words as they are.
@@ -5488,13 +5759,16 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
     expect(rows[3]).toHaveTextContent("not enough games");
   });
 
-  it("R4707002 Dice of Doom's dice under Dice", async () => {
+  it("R4707002 R5692000 Dice of Doom's dice under Dice, and an Outputs link for a card that only rolled opens Outcomes", async () => {
     serve();
+    // An old `extended=outputs` link: Dice of Doom made nothing, so its first section, Outcomes, opens.
     at("/stats?card=stinkyscape-154&extended=outputs");
     render(<StatsRoute />);
     const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
     const [dice, ...more] = await rolledTables(panel);
     expect(more).toHaveLength(0);
+    expect(within(panel).getByTestId(statsTestid.extendedOutcomesTab)).toHaveAttribute("aria-pressed", "true");
+    expect(within(panel).queryByTestId(statsTestid.extendedOutputsTab)).toBeNull();
     expect(dice).toHaveAttribute("data-kind", "die");
     expect(dice!.querySelector("caption")).toHaveTextContent("Dice");
     expect(within(panel).queryByTestId(statsTestid.extendedOutputs)).toBeNull();
@@ -5503,5 +5777,237 @@ describe("R4707001 R4707002 Extended stats' rolled outcomes", () => {
       ["Lands on 67", "1.0%", "1.2%", "24", "S", "71.0%"],
       ["Misses 67", "99.0%", "98.8%", "1,976", "C", "48.0%"],
     ]);
+  });
+
+  const rowKeys = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.getAttribute("data-key"));
+  const rowNames = (table: HTMLElement): (string | null)[] => rolledRows(table).map((one) => one.querySelector("th")!.textContent);
+
+  it("R5698000 R6215000 Relevant only lists a Call to Chaos's own entries as Golem, More Call to Chaos, Other Call to Chaos and Unique 1 to N, each with its words, hiding its chain's, and All shows every row as sent", async () => {
+    serve();
+    at("/stats?card=classicplus-073&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const [effects] = await rolledTables(panel);
+    expect(within(panel).getByTestId(statsTestid.extendedRelevantOnly)).toHaveAttribute("aria-pressed", "true");
+    expect(rowKeys(effects!)).toEqual([
+      "classicplus-073:7",
+      "classicplus-073:8",
+      "classicplus-073:9",
+      "classicplus-073:0",
+      "classicplus-073:2",
+    ]);
+    expect(rowNames(effects!)).toEqual([
+      "Golem — Summon a Classic Golem",
+      "More Call to Chaos — Replace your deck with random Call to Chaos cards, which cost (0)",
+      "Other Call to Chaos — Cast a random Call to Chaos",
+      "Unique 1 — Add 5 random Fruits to your hand, which cost (0)",
+      "Unique 3 — Destroy all enemy permanents",
+    ]);
+    // R6215000: a group's words are on the row, not only in a hover title a phone has none of.
+    expect(rolledRows(effects!)[0]!.querySelector("th")).not.toHaveAttribute("title");
+    expect(within(panel).getByTestId(statsTestid.extendedHiddenRows)).toHaveTextContent("2 outcomes from other editions hidden");
+
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedShowAll));
+    const [all] = await rolledTables(panel);
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    expect(rowKeys(all!)).toEqual(CLASSIC[0]!.rows.map((row) => row.key));
+    expect(rowNames(all!)).toEqual(CLASSIC[0]!.rows.map((row) => row.label));
+    expect(within(panel).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("show")).toBe("all"), SLOW);
+  });
+
+  it("R5698000 one choice covers Outputs and Outcomes, and coins and dice show the same rows under both", async () => {
+    serve();
+    at("/stats?card=classicplus-073&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    await rolledTables(panel);
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedAllRows));
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedOutputsTab));
+    expect(within(panel).getByTestId(statsTestid.extendedAllRows)).toHaveAttribute("aria-pressed", "true");
+    expect(await within(panel).findAllByTestId(statsTestid.extendedOutputRow, undefined, SLOW)).toHaveLength(2);
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedRelevantOnly));
+    expect(within(panel).getAllByTestId(statsTestid.extendedOutputRow)).toHaveLength(1);
+    fireEvent.click(within(panel).getByTestId(statsTestid.extendedOutcomesTab));
+    expect(within(panel).getByTestId(statsTestid.extendedRelevantOnly)).toHaveAttribute("aria-pressed", "true");
+    expect(rolledRows((await rolledTables(panel))[0]!)).toHaveLength(5);
+    cleanup();
+
+    for (const card of ["core-004", "stinkyscape-154"]) {
+      const shown: (string | null)[][] = [];
+      for (const show of ["", "&show=all"]) {
+        at(`/stats?card=${card}&extended=outcomes${show}`);
+        render(<StatsRoute />);
+        const scope = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+        const [table] = await rolledTables(scope);
+        shown.push(rowNames(table!));
+        expect(within(scope).queryByTestId(statsTestid.extendedHiddenRows)).toBeNull();
+        cleanup();
+      }
+      expect(shown[0]).toEqual(shown[1]);
+    }
+  });
+});
+
+describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
+  /** A card's row with the `traits` the server sends for it (R5694001); the client decides none. */
+  function traited(id: string, name: string, rarity: string, traits: CardTrait[], cost = 3) {
+    return { id, name, cost, rarity, set: "core", games: 30, winRate: 0.5, adjustedWinRate: 0.5, playRate: 0.3, hasEnoughGames: true, traits };
+  }
+  // Plague Chalice costs X, which the server sends as 0 (R5694000).
+  const CHALICE = traited("classic-087", "Plague Chalice", "Epic", ["xCost", "oneOutcome"], 0);
+  const ORCA = traited("stinkyscape-079", "Orca", "Legendary", ["embiggen", "multipleOutcomes"]);
+  const PREP = traited("classic-035", "Prep", "Common", ["embiggen", "multipleOutcomes", "choices"]);
+  const FLOOD = traited("core-017", "Flood", "Rare", ["chooseOne", "multipleOutcomes", "choices"]);
+  const PLAIN = traited("core-001", "Spark Pup", "Common", ["oneOutcome"], 1);
+  const CARDS = [CHALICE, ORCA, PREP, FLOOD, PLAIN];
+
+  /** Answers the card statistics with `CARDS` and `created`, keeping only the rarity the read asks for, as the server does. */
+  function serveCards(created: unknown[] = []): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL(String(input), window.location.origin);
+        const rarity = url.searchParams.get("rarity");
+        const answer =
+          url.pathname === "/api/stats/cards"
+            ? { ...MOCK_CARD_STATS_PROVISIONAL, cards: CARDS.filter((card) => rarity === null || card.rarity === rarity), created }
+            : {};
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+  }
+
+  /** The ids a table lists, sorted. */
+  function listed(table: HTMLElement): string[] {
+    return [...table.querySelectorAll("tbody tr")].map((row) => row.getAttribute("data-card-id") ?? "").sort();
+  }
+
+  function traitButton(trait: CardTrait): HTMLElement {
+    const button = screen.getAllByTestId(statsTestid.traitToggle).find((b) => b.getAttribute("data-trait") === trait);
+    if (button === undefined) throw new Error(`no ${trait} button`);
+    return button;
+  }
+
+  it("R5694000 an X-cost card's badge reads X in the table and the grid, and the cost filter's X is asked for and kept as cost=x", async () => {
+    serveCards();
+    at("/stats?cost=x");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByLabelText("Filter by cost")).toHaveValue("x");
+    await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === "x")).toBe(true), SLOW);
+    expect(table.querySelector('tr[data-card-id="classic-087"] .stats-card-thumb-badge')).toHaveTextContent(/^X$/);
+    expect(table.querySelector('tr[data-card-id="core-001"] .stats-card-thumb-badge')).toHaveTextContent(/^1$/);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.cardsGrid, undefined, SLOW);
+    await waitFor(() => expect(grid.querySelector('[data-card-id="classic-087"] .cost-gem')).toHaveTextContent(/^X$/), SLOW);
+
+    fireEvent.change(screen.getByLabelText("Filter by cost"), { target: { value: "0" } });
+    await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === "0")).toBe(true), SLOW);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("cost")).toBe("0"), SLOW);
+  });
+
+  it("R5694002 with no trait on every card is listed; Embiggen and X cost list the cards with either, kept as traits=", async () => {
+    serveCards();
+    at("/stats");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await waitFor(() => expect(listed(table)).toEqual(CARDS.map((card) => card.id).sort()), SLOW);
+    for (const button of screen.getAllByTestId(statsTestid.traitToggle)) expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByTestId(statsTestid.traitToggle).map((b) => b.textContent)).toEqual([
+      "X cost",
+      "Embiggen",
+      "Choose one",
+      "Call to Chaos",
+      "Dice and coins",
+      "Multiple outcomes",
+      "One outcome",
+      "Choices",
+      "Outputs",
+      "Outcomes",
+    ]);
+
+    fireEvent.click(traitButton("embiggen"));
+    expect(listed(table)).toEqual(["classic-035", "stinkyscape-079"]);
+    fireEvent.click(traitButton("xCost"));
+    expect(traitButton("xCost")).toHaveAttribute("aria-pressed", "true");
+    expect(listed(table)).toEqual(["classic-035", "classic-087", "stinkyscape-079"]);
+    // Kept in the row's order, whichever was turned on first.
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("traits")).toBe("xCost,embiggen"), SLOW);
+
+    fireEvent.click(traitButton("embiggen"));
+    fireEvent.click(traitButton("xCost"));
+    expect(listed(table)).toEqual(CARDS.map((card) => card.id).sort());
+    await waitFor(() => expect(new URLSearchParams(window.location.search).has("traits")).toBe(false), SLOW);
+  });
+
+  it("R5694002 the Traits filter ANDs with the other filters, an address sets it, and a name the page does not offer is left out", async () => {
+    serveCards();
+    at("/stats?traits=embiggen&rarity=Legendary");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(traitButton("embiggen")).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(listed(table)).toEqual(["stinkyscape-079"]), SLOW);
+    cleanup();
+
+    serveCards();
+    at("/stats?traits=bogus,choices");
+    render(<StatsRoute />);
+    const again = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await waitFor(() => expect(listed(again)).toEqual(["classic-035", "core-017"]), SLOW);
+    fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "flood" } });
+    expect(listed(again)).toEqual(["core-017"]);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("traits")).toBe("choices"), SLOW);
+  });
+
+  it("R5694002 the Tokens tab reads the same Traits", async () => {
+    const rush = { ...traited("core-t-rush", "Rush Token", "Token", ["oneOutcome"], 1), window: { from: "0.2.0", liveGames: 0, source: "provisional", counted: [] } };
+    const vending = { ...traited("felinorsvshumans-115", "Vending Machine", "Token", ["callToChaos", "multipleOutcomes"], 2), window: rush.window };
+    serveCards([rush, vending]);
+    at("/stats?traits=callToChaos");
+    render(<StatsRoute />);
+    fireEvent.click(await screen.findByTestId(statsTestid.tabTokens, undefined, SLOW));
+    await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
+    expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
+    expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("R5974000 /stats' top on a phone", () => {
+  /** The rule body that opens with `selector {`, comments dropped and whitespace flattened. */
+  function ruleBody(css: string, selector: string): string {
+    const flat = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const at = flat.indexOf(`${selector} {`);
+    return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
+  }
+  const PHONE = "@media (max-width: 600px)";
+  const FADE = "mask-image: linear-gradient(90deg, var(--pal-black) calc(100% - var(--space-9)), transparent);";
+
+  it("R5974000 a patch tab never shrinks below its words, and the tab rows fade out where they scroll on", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    const phone = css.slice(css.lastIndexOf(PHONE));
+    const desktop = css.slice(0, css.lastIndexOf(PHONE));
+    const tab = ".tavern.app-shell.stats-page .stats-patch-bar .stats-patch-tabs button.segmented__item.stats-patch-tab";
+    const rows = ".stats-tabs, .stats-patch-bar .stats-patch-tabs";
+    const step = ".tavern.app-shell.stats-page .stats-patch-bar button.stats-patch-step";
+    expect(ruleBody(phone, tab)).toContain("flex: 0 0 auto;");
+    expect(ruleBody(phone, rows)).toContain("padding-inline-end: var(--space-9);");
+    expect(ruleBody(phone, rows)).toContain(FADE);
+    expect(ruleBody(phone, step)).toContain("min-width: var(--hit-min);");
+    expect(desktop).not.toContain("mask-image");
+  });
+
+  it("R5974000 the slim games tile is the page's own tile, not the Sets tab's leaders", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toContain("flex-direction: row;");
+    expect(ruleBody(css.slice(0, css.lastIndexOf(PHONE)), ".stats-summary-tile")).not.toContain("flex-direction: row");
+  });
+
+  it("R5974000 no chip takes a line of its own: the header rule that did is gone", () => {
+    const css = readFileSync(resolve(HERE, "top-bar.css"), "utf8");
+    expect(css).not.toContain("margin-inline-end: 100%");
+    expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
+    expect(css).toContain(".stats-page .screen-nav {");
   });
 });

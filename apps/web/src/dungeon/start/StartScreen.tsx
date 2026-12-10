@@ -16,7 +16,7 @@ import { t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
-import { runCheckSetup, runConstants, runDailySeed, runLevelCost } from "../../wasm/index.ts";
+import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
 import { DUNGEON_FIRST_LEVEL, DUNGEON_LEVEL_STEP } from "../config.ts";
 import { isTypedSeed, randomSeed, seedLength, todayDate } from "../seed.ts";
 import { cursePointsOf, dailyRunNumber, runFinished, type Dungeon } from "../store.ts";
@@ -185,6 +185,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const cursePoints = cursePointsOf(curses, content);
 
   const setup = useMemo<RunSetup>(() => ({ seed, starter: cards, artifacts: taken, curses }), [seed, cards, taken, curses]);
+  const filled = useMemo(() => runSlotFill(cards, unlocks.level, content), [cards, unlocks.level, content]);
   const refusal = useMemo(() => (seedUsable ? runCheckSetup(setup, unlocks, content) : null), [seedUsable, setup, unlocks, content]);
   const picked = cards.length > 0 || taken.length > 0 || curses.length > 0;
   const [startRefusal, setStartRefusal] = useState<string | null>(null);
@@ -249,6 +250,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
             });
           }}
           slots={slots}
+          filled={filled}
           starterSize={constants.starterSize}
         />
       </section>

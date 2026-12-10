@@ -7,30 +7,18 @@ import type { Winner } from "./Winner";
 
 export type SeriesRow = { id: string, sides: [SeriesSide, SeriesSide], catalogVersion: string, 
 /**
- * R604: a series the queue paired is ranked and moves the rating when it ends; a room's is
- * not. Carried on `series.ranked` (migration 0022), a false flag read back as an absent one.
+ * R604: queue-paired series are ranked; a room's is not. Stored in `series.ranked` (migration 0022).
  */
 ranked?: boolean, 
 /**
- * Each game's seed is `{seed_base}:{game_no}` (R335). The server mints it; R143's e2e
- * override feeds it.
+ * Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it, R143's e2e override feeds it.
  */
 seedBase: string, status: SeriesStatus, games: Array<SeriesGame>, 
 /**
- * The match id of the game being picked for or played. Minted when the pick phase opens — for
- * game 1, when the series is made — so a restart finds the same id (R263).
+ * Match id of the game being picked for or played, minted when its pick phase opens (R263).
  */
-nextMatchId: string, 
+nextMatchId: string, pickDeadline: number | null, winner: Winner | null, endReason: SeriesEnd | null, 
 /**
- * Epoch ms the pick phase closes (R333); null outside it.
+ * R262: the one rating move, recorded at the end; null until then, if abandoned or unranked (R604).
  */
-pickDeadline: number | null, winner: Winner | null, endReason: SeriesEnd | null, 
-/**
- * R262: the one rating move a series makes, recorded when it ends; null until then, when
- * abandoned and for an unranked series (R604).
- */
-ratingBefore: [number, number] | null, ratingAfter: [number, number] | null, createdAt: number, updatedAt: number, endedAt: number | null, 
-/**
- * Optimistic concurrency: `series_update` writes only over the version before this one.
- */
-version: number, };
+ratingBefore: [number, number] | null, ratingAfter: [number, number] | null, createdAt: number, updatedAt: number, endedAt: number | null, version: number, };

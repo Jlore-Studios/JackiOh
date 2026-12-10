@@ -3,7 +3,6 @@ import type { Locale } from "./Locale";
 import type { PlayerView } from "./PlayerView";
 
 /**
- * One call of the log: a tagged union in (`LogCall`), one out (`LogAnswer`), so a host has two types to
- * read for the whole body (README.md, host contract 2).
+ * One call of the log: a tagged union in, one out (README.md, host contract 2).
  */
 export type LogCall = { "call": "view", view: PlayerView, locale: Locale, } | { "call": "gap", locale: Locale, };

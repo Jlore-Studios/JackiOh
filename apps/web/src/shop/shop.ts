@@ -8,7 +8,7 @@
 
 import { CATALOG } from "@jackioh/cards";
 import { MAX_COPIES } from "@jackioh/engine/config";
-import { GLOBAL_PACK_NAME } from "@jackioh/server-config";
+import { GLOBAL_PACK_NAME, PACKS_BUY_MAX } from "@jackioh/server-config";
 import { SHIPPED_SETS } from "@jackioh/shared";
 
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
@@ -68,7 +68,28 @@ export const shopTestid = {
   loadError: "shop-load-error",
   retry: "shop-retry",
   wallet: "shop-wallet",
-  error: "shop-error",
+  /** The grid of one tile per shipped pack kind (#5819). */
+  grid: "shop-grid",
+  tile: (pack: string) => `shop-tile-${pack}`,
+  price: (pack: string) => `shop-price-${pack}`,
+  /** The product detail (#5819): a dialog on desktop, a sheet on a phone. */
+  detail: "shop-detail",
+  detailObject: "shop-detail-object",
+  detailOdds: "shop-detail-odds",
+  qty: "shop-qty",
+  dec: "shop-qty-dec",
+  inc: "shop-qty-inc",
+  quick: (count: number) => `shop-quick-${String(count)}`,
+  total: "shop-total",
+  /** The question Buy asks before it spends (#5819, R2683000's pattern). */
+  ask: "shop-ask",
+  confirm: "shop-confirm",
+  cancel: "shop-cancel",
+  /** The bought state the answer leaves the detail in (#5819). */
+  bought: "shop-bought",
+  openNow: "shop-open-now",
+  keepShopping: "shop-keep-shopping",
+  detailError: "shop-detail-error",
   held: (pack: string) => `shop-held-${pack}`,
   buy: (pack: string) => `shop-buy-${pack}`,
   packObject: (pack: string) => `shop-pack-${pack}`,
@@ -157,6 +178,22 @@ export function shardFull(bar: { points: number; size: number }): boolean {
 
 export function shortfallOf(price: number, jlore: number): number {
   return Math.max(0, price - jlore);
+}
+
+/** How many packs `jlore` covers at `price` each (#5819): none below one pack's price. */
+export function affordableCount(jlore: number, price: number): number {
+  if (price <= 0) return 0;
+  return Math.max(0, Math.floor(jlore / price));
+}
+
+/** How many packs one buy may take (#5819): the server's cap, and no more than the wallet covers. */
+export function buyCap(jlore: number, price: number): number {
+  return Math.min(PACKS_BUY_MAX, affordableCount(jlore, price));
+}
+
+/** Pins a wanted count into `1..=max(cap, 1)` (#5819): the stepper never leaves a quantity. */
+export function clampCount(wanted: number, cap: number): number {
+  return Math.min(Math.max(Math.floor(wanted), 1), Math.max(cap, 1));
 }
 
 export function quantitiesOf(collection: CollectionResponse): Map<string, number> {
@@ -250,5 +287,6 @@ export function cosmeticSlotOutcome(slot: CosmeticSlot, points: number): string 
 }
 
 export function cosmeticName(id: string): string {
-  return REGISTRY.find((cosmetic) => cosmetic.id === id)?.name ?? id;
+  const name = REGISTRY.find((cosmetic) => cosmetic.id === id)?.name;
+  return name === undefined ? id : t(name);
 }

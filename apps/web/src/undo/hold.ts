@@ -4,7 +4,7 @@
 // double click and is refused (R3059000). Nothing here is a rule (CLAUDE.md rule 7): the server still
 // decides every deletion.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** How long a deletion waits, its Undo offered, before its request goes. */
 export const UNDO_WINDOW_MS = 8000;
@@ -57,7 +57,9 @@ export function useUndoHold(timer: UndoTimer = BROWSER_TIMER): UndoHold {
   /** The repeat guard's timer: non-null while a deletion was just taken. */
   const repeat = useRef<unknown>(null);
   const timerRef = useRef(timer);
-  timerRef.current = timer;
+  useLayoutEffect(() => {
+    timerRef.current = timer;
+  }, [timer]);
 
   /** Ends the hold, if there is one, and gives back what it held. */
   const release = useCallback((): HeldDeletion | null => {

@@ -28,6 +28,7 @@ What the other crates call:
 | `combat_forecast(&GameState, PlayerId) -> CombatForecast` (`query.rs`, R3100000) | what each attack that player may declare would do (the damage after Armor and Divine Shield, the strike back, whether it kills, whether the attacker lives (both counting the state check's passes after the combat, R4379000; `attack_deaths` lists them), whether a shield breaks, a Cleave attack's splash on each neighbour and a Trample attack's overflow onto the hero, R4290000) and whether the attackers that reach the enemy hero finish it, projected from the board through the damage pipeline's own readers; the tutorial's coach names its attacks by it |
 | `reborn_body_of(&GameState, &CardInstance) -> CardInstance` (`state_check.rs`, R4798000) | the card a Unit with its Reborn unspent would come back as were it destroyed now, read ahead as §4.5 step 4 makes it before placing it (its keeper's card, R2618000; a unit token's summoned X/X, R175); the AI prices a kill by it |
 | `riders_of(&GameState, &CardInstance) -> Riders` (`afflictions.rs`, R5229000) | the riders a source's hits carry ("Damage also Burns N", "Damage dealt also Burns", "Damage also applies Toxic N", each N its declared number, R386); `Riders::after(dealt)` is the Burn and the Toxic one hit that dealt that adds to a target it left standing (§4.4 step 7, R3540002, R4783001). `ride_damage` applies it and the AI prices it |
+| `stays_sick(&GameState, &CardInstance) -> bool` (`combat.rs`, R5237004, R5745000) | whether a Unit's own text keeps it summoning sick (`Script.stays_sick`; FvH #37 Old Grum until it is Reborn), the part of `is_sick` that outlasts the turn it entered; the AI reads it for its controller's next turn |
 | `validator::*` | deck and trio checks (§9.4: D1–D4, T1–T3, L1–L6, R250–R253, R340), shared by the server and, through WASM, the client |
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
 
@@ -64,7 +65,10 @@ Poisonous's, Fragile's (R5236010) and First Strike's unanswered kill on the `des
 Reborn in `state_check.rs` (R2783001). `hook_marks.rs` emits `hookResolving` just before each first run
 of a Cry, Death, turn hook, Whenever trigger or Activate (`prompts::run_resume`,
 `state_check::run_death_pass`, `triggers::run_queued_trigger`), withheld from the trigger loop, and
-`view_for` keeps it from a seat that could not read the card (R2783000). `GameEvent::as_rules_read`
+`view_for` keeps it from a seat that could not read the card (R2783000); since R5189000 also of an
+`onPlayHook`, a start-of-game and an enters-hand clause (`prompts::run_resume`, by name), an attack's
+five hooks (`combat::run_engine_hook`) and a delayed effect (`turn::run_resume_for`), whose markers
+take no room in the loop cap's count (`loop_cap::leave_uncounted`). `GameEvent::as_rules_read`
 drops `via`, so neither moves a hash. `effects::gain_hero_armor` reports `armorGained`, withheld the
 same way (R3857000), and so does `damage::spend_pool` each pool's soak, `damageNullified` (R5045000),
 and `damage::wear_hero_armor` each wear of a hero's own Armor, `armorWorn` (R5183000).
@@ -92,7 +96,7 @@ Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state)
 on every run. Every player choice is a `PendingChoice` in the state. The only statics are the
 catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`
 (with where the older shipped catalogs are found, `register_shipped`, R767000, where a card's past
-versions are found, `register_past_versions`, R3538002, and the card metrics
+versions are found, `register_past_versions`, R3538002, with each version's kept card lists, R5558000, and the card metrics
 compiled beside the catalog, `register_card_metrics`, R1846000, the extra-turn cards the AI prices
 among them, #3116); under the `testkit`
 feature a thread-local override lets a test install fixture cards, the one allowed `RefCell`. One
@@ -101,8 +105,9 @@ more thread-local, `catalog.rs`'s `FOLDING`, names the shipped catalog a replay 
 so a fold of a game played on an older catalog version reads that version's cards (R767000). And
 `catalog.rs`'s `POOL_HOLD` says whether the step in flight holds Legendary and Mythic cards out of
 its random pools: `with_pool_hold` sets it from the game's handicaps for each `reduce`,
-`reduce_unpiloted` and `begin_game` and puts the previous one back after it, so every pool a step
-builds reads its own game's hold without the state (R2201001).
+`reduce_unpiloted` and `begin_game`, and for the Pareto hint's dry runs, which `view_for` makes
+outside any step (`pareto::pareto_hint_ids`, R1844001), and puts the previous one back after it, so
+every pool a step or the hint builds reads its own game's hold without the state (R2201001).
 
 ## Effects, reads and scripts
 
@@ -149,7 +154,8 @@ builds reads its own game's hold without the state (R2201001).
 - `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
   `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
   the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
-  `occupant_at`, `adjacent_slots`, `lanes_meet`).
+  `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
+  `card_summon_lands`, `pool_summon_lands`, R5966000).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,
   drawn from a seed stream, never the game's `Rng`). It was Tipsy until #5181 (R5181000): the state
@@ -196,7 +202,9 @@ builds reads its own game's hold without the state (R2201001).
   `StaticFlags.starts_at_bottom`. `fuseRandomInto`'s `asText` (R4440006, the Smoothies since issue
   #4440) gives the kept card the picks' fused text instead of fusing them in: `subsystems/fuse.rs`'s
   `mint_text_def` mints the fusion kept by no card, the card runs it through `subsystems/unit_text.rs`'s
-  record, and `view_for.rs`'s `with_copies` shows it off the field as a copier's text.
+  record, and `view_for.rs`'s `with_copies` shows it off the field as a copier's text. `simplest` on both
+  random fuses (R5560000) keeps each pool to `catalog::simplest_level`'s cards after every other filter
+  (`narrowed`).
 - `effects/anomaly.rs` is Stinkyscape's Anomalies and Scanning Probes (R1855000–R1855003):
   `replace_board` exiles what its card reaches of its caster's side, lays a preset as summons into
   their named zones with their riders in memory, then fires each laid Unit's Cry under R452's random
@@ -236,6 +244,27 @@ The engine never depends on `jackioh-cards` (only its tests do). An engine test 
 behavior uses a test-only script in `tests/rules/fixtures/`, and the real card's test covers the
 same case again.
 
+## Reuse before you write
+
+Look here before adding code; the smallest change in the right place beats a new helper.
+
+- **Card scripts:** the prelude's read helpers and the `effects` verbs (`crates/cards/README.md`,
+  section 1), and a card with the same keyword or trigger as a template.
+- **Board facts:** `query.rs` here; **random pools:** `crates/cards/src/query.rs` (its README, section 3).
+- **Tests:** the testkit's `scenario()` and its verbs (`src/testkit/scenario.rs`).
+- **The web:** the generated types in `apps/web/src/wire/` and the typed functions over the WASM module
+  in `apps/web/src/wasm/index.ts`, never a hand-written copy.
+- **A verb or fact the engine lacks** goes into the engine with its own test (CLAUDE.md rule 5), not
+  inline in one card.
+- **A bug fix is the root cause:** grep every caller before you edit a shared function; one guard there
+  beats one in each caller.
+- **Never cut short:** the spec (a decision it does not make is a ruling with its test, rules 1 and 3),
+  the tests the repo requires (rule 6 and a unit test for any branch you add), purity, determinism and
+  hidden information (rules 4 and 7), and the trust boundaries (the server's API and match actor).
+
+A corner cut on purpose says so in a comment where it is cut: what it does not cover, and what would
+replace it.
+
 ## Duos (§13)
 
 Duos is not a four-seat engine. `duos/` wraps two plain 1v1 `GameState`s, the duels, in a
@@ -253,7 +282,10 @@ seat, a nonce and a `DuosActionBody`) through them:
   `auto_end_turn = Some(false)` and the wrapper applies R82 itself: a round seat left with nothing but
   `endTurn` in its duel and no pass it may make is ended for it. Draw offers, their answers and a
   duel's own `concede` are refused; `Concede` is the team's, offered and confirmed, one offer per team
-  (`DuosState.concede_offer` is a `PerTeam`).
+  (`DuosState.concede_offer` is a `PerTeam`). A step that leaves both round seats ended, however the
+  last one ended (its `endTurn`, an effect that ended its turn, R456, or R82), is judged only after
+  both duels' turn ends (a duel an effect ended has had its own), so pools either one empties are
+  judged together (§13.4).
 - **The shared life** (§13.4). A duel side's `PlayerState.duos` (`DuosLife`: `pool`, `pool_cap`,
   `spent`, and `own_start`, the own HP it started on, absent at `DUOS_OWN_HEALTH`, R4831000) is absent
   outside Duos and skipped when absent, so a 1v1 state serializes, hashes and folds exactly as before
@@ -304,7 +336,7 @@ cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
 
 | Feature | Default | What |
 | --- | --- | --- |
-| `testkit` | off | `jackioh_engine::testkit`: `scenario()` and the harness verbs (and, in `duos`, `duos_scenario`, §13), the I1–I23 invariant monitor `jackioh fuzz` runs, the glow helpers, the registry override (and `thread_overrides()`, which hands a thread's override to another thread, #1035), the seed search (`seed_where`, `cursor_where`: a test finds the seed or rng cursor where a pool's roll lands as it needs, #848), the pool shift (`with_pool_shift(0, …)`, `hold_pool_shift`: a test of a pool's content or order reads it as it is under `pool-probe`, #3117), the unique-draws switch (`with_unique_draws`, R3563000: `UNIQUE_RANDOM_DRAWS` is on since the Stinkyscape+ release, #3573), the test seams (`seams.rs`: a test's work handler and stage doubles, I22's record of random target draws and the run record I19 and I21 read, which says what pushed each event of a step, R5432000, R5500000) and the golden replay's pure half (`golden`: the canonical texts, one recorded game's replay to its first `Mismatch`, the hotseat fixture and `HOTSEAT_HASH`, shared by `tests/golden.rs` and `cargo jackioh golden check`, #1641), `Scenario::unit_at`, the event and action queries (`events_of`, `last_events_of`, `count`, `last_count`: a `GameEventType` or its string, an unknown one panicking; `offered(seat)`, the seat's `legal_actions`, #3504; `prompt_modes` and `prompt_modes_of`, an open prompt's Mode options, #3796; `plays_of`, `can_play`, `play_targets`, `activations_of` and `attacks_of`, one card's offered actions, with `plays_in` and `is_play_of` for a state or one action, #3913), the pick builders (`pick`: the one-instance ones, #1826, `pick::mode`, #3796, `pick::hero` and the `pick::targets` wrapper, #3827, and `pick::instance_ids`, the instance ids among a `Selection[]`, #3913) `must` (an `Option`'s value, or a panic naming what was expected, #2023), `nonempty` (a `Vec`'s items, or a panic naming what was expected in them, #3914) and the stand-in cards (`stand_in.rs`, #3486: a card a `stand-in (1) 4/4 R12/12` id spells out, which `catalog::find_def` builds on a miss and no pool or query reaches). Every test crate enables it as a dev-dependency |
+| `testkit` | off | `jackioh_engine::testkit`: `scenario()` and the harness verbs (and, in `duos`, `duos_scenario`, §13), the I1–I23 invariant monitor `jackioh fuzz` runs, the glow helpers, the registry override (and `thread_overrides()`, which hands a thread's override to another thread, #1035), the seed search (`seed_where`, `cursor_where`: a test finds the seed or rng cursor where a pool's roll lands as it needs, #848), the pool shift (`with_pool_shift(0, …)`, `hold_pool_shift`: a test of a pool's content or order reads it as it is under `pool-probe`, #3117), the unique-draws switch (`with_unique_draws`, R3563000: `UNIQUE_RANDOM_DRAWS` is on since the Stinkyscape+ release, #3573), the test seams (`seams.rs`: a test's work handler and stage doubles, I22's record of random target draws and the run record I19 and I21 read, which says what pushed each event of a step, R5432000, R5500000, and the allowance each declared attack was judged with, which I2 reads, R5646000) and the golden replay's pure half (`golden`: the canonical texts, one recorded game's replay to its first `Mismatch`, the hotseat fixture and `HOTSEAT_HASH`, shared by `tests/golden.rs` and `cargo jackioh golden check`, #1641), `Scenario::unit_at`, the sink's parts (`events_and_rng`, #5320), the event and action queries (`collect_events!`, one event shape's fields as a `Vec`, #5320; `events_of`, `last_events_of`, `count`, `last_count`: a `GameEventType` or its string, an unknown one panicking; `offered(seat)`, the seat's `legal_actions`, #3504; `prompt_modes` and `prompt_modes_of`, an open prompt's Mode options, #3796; `plays_of`, `can_play`, `play_targets`, `activations_of` and `attacks_of`, one card's offered actions, with `plays_in` and `is_play_of` for a state or one action, #3913), the pick builders (`pick`: the one-instance ones, #1826, `pick::mode`, #3796, `pick::hero` and the `pick::targets` wrapper, #3827, and `pick::instance_ids`, the instance ids among a `Selection[]`, #3913) `must` (an `Option`'s value, or a panic naming what was expected, #2023), `nonempty` (a `Vec`'s items, or a panic naming what was expected in them, #3914) and the stand-in cards (`stand_in.rs`, #3486: a card a `stand-in (1) 4/4 R12/12` id spells out, which `catalog::find_def` builds on a miss and no pool or query reaches). Every test crate enables it as a dev-dependency |
 | `pool-probe` | off | implies `testkit`: every random pool `catalog::query` returns comes back rotated `POOL_PROBE_SHIFT` (1) place, so each draw lands where one more card in the pool would put it (R380) and a test that pins a roll fails; `sh scripts/pool-probe.sh` runs the cards', AI's, server's and tools' tests under it by hand, and `crates/tools/tests/pool_probe.rs` the cards' daily (#3117, #4181, `testkit/pool_probe.rs`) |
 | `ts` | off | the ts-rs derives above |
 
@@ -315,7 +347,7 @@ cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
 | `rules` | `tests/rules.rs`, `tests/rules/<x>.rs` from `a` to `o` (`rules/mod.rs`) | one module per rule area; needs `--features testkit` |
 | `rules_2` | `tests/rules_2.rs`, `tests/rules/<x>.rs` from `p` through `r` (`rules/mod_2.rs`) | the same, apart so CI compiles the three side by side (#2090, #2957); all three take `rules/fixtures/` |
 | `rules_3` | `tests/rules_3.rs`, `tests/rules/<x>.rs` from `s` on (`rules/mod_3.rs`) | the same, apart so CI compiles the three side by side (#2957); all three take `rules/fixtures/` |
-| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `512357ea` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
+| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `ceea0935` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
 | `export_config` | `tests/export_config.rs` | writes `engineConfig.ts` |
 
 A test that proves a ruling is named after it: `fn r58_…` (CLAUDE.md rule 3).

@@ -1,16 +1,12 @@
 //! #96 My Pawn after it has fired: the window it leaves behind, and where the trap ends up (SPEC §3.2,
-//! §4.2 step 4, §5.1, §6.3 "Cancel an attack" and Exile, R44, R99, R152). Found by the polish-4
-//! edge-case hunt (https://github.com/Jlore-Studios/JackiOh/blob/ed35dcedf54153a081e84ed58e126bc6d7c44a4d/docs/polish/4-edge-cases.md, lenses L5 and L7).
-//! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
+//! §4.2 step 4, §5.1, §6.3, R44, R99, R152). Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 //!  - §4.2 step 4, §6.3, R99: a canceled attack resolves no combat, so a second My Pawn stays armed.
-//!  - §3.2, §6.3 Exile: a My Pawn its own AI turn exiled stays in exile. R152, §3.2: its effect is the
-//!    rest of the turn it took, so it is in the graveyard by the time the next turn starts.
+//!  - R152, §3.2: its effect is the rest of the turn it took, so it is in the graveyard by the next turn.
 //!  - R168, §10.10: the AI turn's events reach the view once, after the declaration that handed it over.
-//!  - R117: the AI turn owed behind a play that the other player's trap asked about waits for the play.
-//!    R44, §8 #96: a locked-out player's question opened outside the AI's playout is the AI's to
-//!    answer. R152: a My Pawn fused onto a My Pawn hands over one turn. R212: a card drawn on the AI
-//!    turn My Pawn hands over does not answer the window's earlier events.
+//!  - R117, R44, §8 #96: the AI turn owed behind a play waits for it; a locked-out player's question is
+//!    the AI's to answer. R212: a card drawn on the AI turn does not answer the window's earlier events.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::{choose_mode, destroy};
 use jackioh_engine::testkit::*;
 
@@ -26,10 +22,7 @@ const SORCERER: &str = "core-068";
 const MY_PAWN: &str = "core-096";
 
 fn count(s: &Scenario, type_: GameEventType) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .count()
+    s.events().iter().filter(|event| event.event_type() == type_).count()
 }
 
 fn backrow_at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
@@ -48,7 +41,7 @@ mod section_4_2_step_4_the_window_after_a_cancel {
     fn r99_section_6_3_a_second_my_pawn_does_not_fire_on_an_attack_the_first_one_already_canceled() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test (#848).
             "seed": "hunt-cw2-two-pawns",
             "p1": { "field": [SORCERER], "library": [GIGA, GIGA, GIGA] },
             "p2": {
@@ -66,14 +59,8 @@ mod section_4_2_step_4_the_window_after_a_cancel {
 
         s.attack(SORCERER, "hero");
 
-        let fired: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::TrapFired { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let fired: Vec<String> =
+            collect_events!(s.events(), GameEvent::TrapFired { instance_id, .. } => instance_id.clone());
         assert_eq!(fired, vec![first.id.clone()]);
         s.expect_in_zone(&first, "graveyard");
         assert_eq!(s.backrow("p2", 2).map(|card| card.id), Some(second.id.clone()));
@@ -85,8 +72,6 @@ mod section_4_2_step_4_the_window_after_a_cancel {
     fn r152_r44_a_second_my_pawn_does_not_hand_the_players_next_turn_to_the_ai_after_the_first_ones_turn_is_over()
      {
         jackioh_cards::register_all();
-        // p2 has nothing to do on turn 10, so R82 ends it inside the first My Pawn's AI turn and p1's
-        // turn 11 begins.
         let mut s = scenario(json!({
             "seed": "hunt-cw2-two-pawns-next",
             "p1": { "field": [SORCERER], "library": [GIGA, GIGA, GIGA] },
@@ -149,10 +134,7 @@ mod section_3_2_section_5_1_where_a_fired_my_pawn_ends_up {
     fn r152_my_pawn_is_in_its_owners_graveyard_once_the_ai_turn_it_gave_has_ended_before_the_next_turn_starts()
      {
         jackioh_cards::register_all();
-        // My Pawn "fires … then goes to the graveyard" (§5.1), and its effect is the rest of p1's turn,
-        // which ends at p1's cleanup (R152). So by p2's start of turn it is in p2's graveyard, and p2's
-        // Gravedigger ("Start of turn: add a random card from your GY to your hand") finds it there — it
-        // is the only card in that graveyard.
+        // My Pawn goes to the graveyard (§5.1) at p1's cleanup (R152), so p2's Gravedigger finds it.
         let mut g = scenario(json!({
             "seed": "pawn-gravedigger",
             "p1": { "field": [{ "def": SEVEN_SEVEN, "lane": 1 }], "library": [RENO, RENO] },
@@ -190,21 +172,13 @@ mod r168_section_10_8_my_pawns_ai_turn_reaches_the_view_once_in_order {
                 "library": [GIGA, GIGA],
             },
         }));
-        // A lethal attack: My Pawn cancels it and hands the rest of p1's turn to the AI (R44), which
-        // ends it, so p2's turn starts inside this one action.
         s.attack(SORCERER, "hero");
-        let ended = s
-            .last_events()
-            .iter()
-            .filter(|event| event.event_type() == GameEventType::TurnEnded)
-            .count();
+        let ended =
+            s.last_events().iter().filter(|event| event.event_type() == GameEventType::TurnEnded).count();
         assert_eq!(ended, 1);
 
-        let seen: Vec<GameEventType> = view_for(s.state(), PlayerId::P2)
-            .events
-            .iter()
-            .map(GameEvent::event_type)
-            .collect();
+        let seen: Vec<GameEventType> =
+            view_for(s.state(), PlayerId::P2).events.iter().map(GameEvent::event_type).collect();
         let happened: Vec<GameEventType> = s.last_events().iter().map(GameEvent::event_type).collect();
         assert_eq!(seen, happened);
     }
@@ -232,17 +206,13 @@ fn place_fixture(s: &mut Scenario, def_id: &str, player: PlayerId, row: Row, lan
 fn asking_trap(s: &mut Scenario, id: &str, after: Option<Hook>) {
     let after = after.unwrap_or_else(|| hook(|_ctx| vec![]));
     let prompt = format!("{id}: asked");
-    let asks = TriggerDef::new(
-        format!("{id}-asks"),
-        &[GameEventType::CardPlayed],
-        move |_ctx, _event| {
-            vec![choose_mode(json_as(json!({
-                "options": ["ok"],
-                "step": "asked",
-                "prompt": prompt.as_str(),
-            })))]
-        },
-    )
+    let asks = TriggerDef::new(format!("{id}-asks"), &[GameEventType::CardPlayed], move |_ctx, _event| {
+        vec![choose_mode(json_as(json!({
+            "options": ["ok"],
+            "step": "asked",
+            "prompt": prompt.as_str(),
+        })))]
+    })
     .with_when(
         |ctx, event| matches!(event, GameEvent::CardPlayed { player, .. } if *player != ctx.controller),
     );
@@ -263,12 +233,11 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
     use super::*;
 
     #[test]
-    fn r117_r44_r113_a_card_the_ai_played_resolves_its_cry_on_that_turn_after_the_other_players_trap_asked_about_the_play()
+    fn r117_r44_r113_r5710000_a_card_the_ai_played_resolves_its_cry_on_that_turn_after_the_other_players_trap_asked_about_the_play()
      {
         jackioh_cards::register_all();
-        // p1's Tempo Timmy swings for lethal, so p2's My Pawn cancels it and hands the rest of p1's turn
-        // to the AI (R44). The AI plays Jewelosco Scarab, and p2's trap asks p2 about that play at
-        // §10.5 step 4, before the Scarab's Cry (Discover a 2-cost card).
+        // p2's My Pawn cancels p1's lethal Tempo Timmy and hands over to the AI (R44), which plays
+        // Jewelosco Scarab; p2's trap asks about it at §10.5 step 4, before the Cry (Discover).
         let mut s = scenario(json!({
             "seed": "edge-r7-lock-0",
             "p1": { "field": [TEMPO_TIMMY], "hand": [JEWELOSCO_SCARAB], "library": [RENO, RENO], "mana": 1 },
@@ -281,50 +250,29 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
         }));
         asking_trap(&mut s, "edge-r7-asker", None);
         place_fixture(&mut s, "edge-r7-asker", PlayerId::P2, Row::Backrow, 2);
-        let turn = s.state().turn;
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.state().players.p1.ai_turn);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("edge-r7-asker: asked"),
-            "p2's trap asks about the AI's Scarab"
-        );
-        assert_eq!(s.state().turn, turn);
 
-        s.answer(json!("ok"));
-
-        // §10.3: the trap resolves to completion, and then the play it interrupted goes on to step 5
-        // (§10.5) before anything owed behind it: the rest of the AI turn is the enclosing sequence,
-        // and waits for the play (R113, R117). So the Scarab's Discover opens on the turn the Scarab
-        // was played, before that turn ends.
+        // p2's trap's answer is drawn in the attack (R5710000); the play then goes on to step 5 (R113, R117).
         let events = s.last_events();
-        let discover = find_index(events, |event| {
-            matches!(
-                event,
-                GameEvent::PromptOpened {
-                    player: PlayerId::P1,
-                    ..
-                }
-            )
+        let p2_answered = find_index(events, |event| {
+            matches!(event, GameEvent::PromptAnswered { player: PlayerId::P2, .. })
         });
+        let discover =
+            find_index(events, |event| matches!(event, GameEvent::PromptOpened { player: PlayerId::P1, .. }));
         let ended = find_index(events, |event| event.event_type() == GameEventType::TurnEnded);
-        assert!(discover >= 0, "the Scarab's Discover opens once p2 has answered");
-        assert!(
-            ended == -1 || discover < ended,
-            "the Scarab's Cry resolves before p1's turn ends"
-        );
-        let p1_holds_one_on_p2s_turn = s
-            .state()
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.player_id == PlayerId::P1)
-            && s.state().active == PlayerId::P2;
+        assert!(p2_answered >= 0, "p2's trap asked about the AI's Scarab");
+        assert!(discover > p2_answered, "the Scarab's Discover opens once p2's answer is drawn");
+        assert!(ended == -1 || discover < ended, "the Scarab's Cry resolves before p1's turn ends");
+        let p1_holds_one_on_p2s_turn =
+            s.state().pending.as_ref().is_some_and(|pending| pending.player_id == PlayerId::P1)
+                && s.state().active == PlayerId::P2;
         assert!(!p1_holds_one_on_p2s_turn);
     }
 
     #[test]
-    fn r44_r152_a_question_of_the_locked_out_players_that_opens_during_the_ai_turn_is_the_ais_to_answer() {
+    fn r44_r152_r5710000_a_question_of_the_locked_out_players_that_opens_during_the_ai_turn_is_the_ais_to_answer()
+     {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
             "seed": "edge-r7-lock-b",
@@ -367,19 +315,9 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
         place_fixture(&mut s, "edge-r7-killer", PlayerId::P2, Row::Backrow, 2);
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.state().players.p1.ai_turn);
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.as_str()),
-            Some("edge-r7-killer: asked"),
-            "p2's trap asks about the AI's Mr. Vanilla"
-        );
-
-        s.answer(json!("ok"));
         s.expect_in_zone(&dying, "graveyard");
 
-        // §8 #96: "an AI plays the rest of their turn with random legal actions", and §10.7 and R44 have
-        // it answer prompts from `legalActions` like any other action, while p1 is locked out until the
-        // end of the turn.
+        // §8 #96, §10.7, R44: the AI answers prompts from `legalActions` while p1 is locked out.
         let held = s.state().pending.clone();
         let locked_out_holds_it =
             held.as_ref().is_some_and(|held| held.player_id == PlayerId::P1) && s.state().players.p1.ai_turn;
@@ -402,9 +340,7 @@ mod r152_the_ai_turns_lockout_ends_with_the_turn_it_was_set_for {
             "seed": "r7-double-pawn",
             "active": "p2",
             "turn": 10,
-            // p1 keeps a unit, so its own turn does not end by itself (R82) and the test can look at it.
-            // Its 4 Health is what p2's Jlockeed Shredder-10 hits for (4/6 since issue #3996), so the
-            // swing is lethal and arms My Pawn (R61).
+            // p1 keeps a unit, so its turn does not end by itself (R82); the Shredder's swing is lethal (R61).
             "p1": {
                 "health": 4,
                 "field": [MR_VANILLA],
@@ -416,24 +352,14 @@ mod r152_the_ai_turns_lockout_ends_with_the_turn_it_was_set_for {
             "p2": { "hand": [MY_PAWN], "field": [JLOCKEED_SHREDDER], "mana": 4 },
         }));
 
-        // p2 sets its own My Pawn; p1's #85 answers the played Trap by fusing it onto p1's My Pawn (R61).
         s.play(MY_PAWN, json!({}));
-        assert!(
-            s.backrow("p1", 1)
-                .is_some_and(|card| card.def_id.ends_with("core-096+core-096"))
-        );
+        assert!(s.backrow("p1", 1).is_some_and(|card| card.def_id.ends_with("core-096+core-096")));
 
         s.attack(JLOCKEED_SHREDDER, "hero");
-        assert!(
-            s.last_events()
-                .iter()
-                .any(|event| event.event_type() == GameEventType::AttackCancelled)
-        );
+        assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::AttackCancelled));
         assert_eq!(s.state().active, PlayerId::P1);
         assert!(s.state().pending.is_none());
-        // R152: the lockout ended at the cleanup of the turn My Pawn took. The fused trap's second My
-        // Pawn half ran only after that turn was over and set the lockout again on p2, for p1's turn —
-        // a turn no My Pawn handed to the AI.
+        // R152: the lockout ended at the cleanup of My Pawn's turn; the fused trap's second half ran after it.
         assert!(!s.state().players.p2.ai_turn);
         assert!(!s.state().players.p1.ai_turn);
     }
@@ -448,10 +374,9 @@ mod r212_my_pawns_ai_turn_happened_after_the_window_it_was_handed_over_in {
     fn r212_r44_a_corpse_eater_drawn_during_my_pawns_ai_turn_does_not_feed_on_a_death_a_trap_dealt_earlier_in_the_same_window()
      {
         jackioh_cards::register_all();
-        // p1's Sorcerer swings for lethal; p2's lane-1 trap destroys p1's Mr. Vanilla, then My Pawn cancels
-        // the swing and hands the rest of p1's turn to the AI (R44), which ends it, so p2 draws Corpse Eater
-        // inside this action. The loop hands the window's death to the triggers only after the AI turn
-        // (§10.3), but the Eater reached the hand after that death, and R212 says it must not feed on it.
+        // p2's lane-1 trap destroys Mr. Vanilla, then My Pawn hands over to the AI (R44): p2 draws
+        // Corpse Eater after the death, which reaches triggers only after the AI turn (§10.3); R212
+        // says it must not feed on it.
         let mut s = scenario(json!({
             "seed": "edge-r11-pawn-eater",
             "p1": { "field": [SORCERER, { "def": MR_VANILLA, "lane": 2 }], "library": [GIGA, GIGA, GIGA] },
@@ -477,26 +402,19 @@ mod r212_my_pawns_ai_turn_happened_after_the_window_it_was_handed_over_in {
             &mut s,
             "edge-r11-sniper",
             CardType::Trap,
-            Script {
-                triggers: vec![fires],
-                ..Script::default()
-            },
+            Script { triggers: vec![fires], ..Script::default() },
             None,
         );
         let sniper = place_fixture(&mut s, "edge-r11-sniper", PlayerId::P2, Row::Backrow, 1);
-        find_instance_mut(s.state_mut(), &sniper.id)
-            .expect("the sniper on p2's backrow")
-            .face_up = Some(false);
+        find_instance_mut(s.state_mut(), &sniper.id).expect("the sniper on p2's backrow").face_up =
+            Some(false);
 
         s.attack(SORCERER, "hero");
 
         let is_victims_death = |event: &GameEvent| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == victim.id);
         assert!(s.events().iter().any(is_victims_death));
         assert_eq!(
-            s.events()
-                .iter()
-                .filter(|event| event.event_type() == GameEventType::TrapFired)
-                .count(),
+            s.events().iter().filter(|event| event.event_type() == GameEventType::TrapFired).count(),
             2
         );
         let eater = s.card(CORPSE_EATER).clone();

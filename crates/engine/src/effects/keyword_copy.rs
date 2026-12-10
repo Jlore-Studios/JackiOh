@@ -1,8 +1,5 @@
-//! R4592006: gain keywords of enemy units (Infinite Assault, Scraper).
-//!
-//! Gains keywords from enemy units on the field: base gains keywords of one random enemy unit,
-//! radiant of every enemy unit in lane order. Does not take Brittle, Temporary, spent Divine Shield
-//! or spent Reborn.
+//! R4592006 (Infinite Assault, Scraper): gain keywords of one random enemy unit (radiant: each, in lane
+//! order), never Brittle, Temporary, or a spent Divine Shield or Reborn.
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;

@@ -1,9 +1,7 @@
-//! SPEC §8.12 S+ #12 Shield Booster (Unit 1/1 → 2/2, Starship Piece, Divine Shield, cost 1, Common), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base and Radiant: "Starship Piece, Divine Shield"
-//!
-//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto one of your
-//! Units it fuses into it (R1086), which gains the Divine Shield with it (R1852000, §6.1); the Radiant
-//! face differs by its stats alone.
+//! SPEC §8.12 S+ #12 Shield Booster (R1420, R3535000).
+//! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
+//! fuses into it (R1086), which gains the Divine Shield (§6.1), the host a Starship Piece only if it was one
+//! (R1852001). It prints Armor 1, Radiant Armor 2.
 
 use jackioh_engine::prelude::*;
 
@@ -11,7 +9,7 @@ pub const ID: &str = "stinkyscapeplus-012";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face only doubles the stats: catalog data.
+    // The Radiant face doubles the stats and prints Armor 2: catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -20,15 +18,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use jackioh_engine::wire::armor_of;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
-    /// An equipped host, and a small enemy.
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const POKER: &str = "stand-in (1) 2/30";
+    /// Row 12: Armor 1, Radiant Armor 2.
+    const ARMOR: i32 = 1;
+    const RADIANT_ARMOR: i32 = 2;
 
     fn shielded(s: &Scenario, id: &str) -> bool {
         s.stats(id).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
@@ -63,6 +61,12 @@ mod tests {
         }
 
         #[test]
+        fn it_prints_armor_1() {
+            let s = played(false);
+            assert_eq!(armor_of(&s.stats(ID).keywords), ARMOR);
+        }
+
+        #[test]
         fn r1086_an_equipped_host_gains_the_divine_shield() {
             let mut s = weapon_board(
                 "s012-equip",
@@ -88,6 +92,12 @@ mod tests {
         }
 
         #[test]
+        fn it_prints_armor_2() {
+            let s = played(true);
+            assert_eq!(armor_of(&s.stats(ID).keywords), RADIANT_ARMOR);
+        }
+
+        #[test]
         fn r1086_an_equipped_host_gains_the_divine_shield() {
             let mut s = weapon_board(
                 "s012-equip-radiant",
@@ -101,7 +111,6 @@ mod tests {
         }
     }
 
-    /// The enemy's Unit hits the Booster once.
     fn next_hit(s: &mut Scenario) {
         s.end_turn();
         assert_eq!(s.state().active, P2);

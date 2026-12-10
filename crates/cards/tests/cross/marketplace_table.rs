@@ -1,7 +1,6 @@
-//! Stinkyscape's Marketplace table, S21's data (`config::MARKETPLACE_TABLE`; R1853001, R1881006,
-//! R2250002, R3047000, docs/stinkyscape-set.md ST3): every lot's pool resolves to cards the catalog
-//! holds, each the kind ST3 names, each weighted by its ST3 count, and a player's offers rolled from it
-//! are four different cards of its lots, one copy each, and no Resource.
+//! Stinkyscape's Marketplace table (`config::MARKETPLACE_TABLE`; R1853001, R1881006, R2250002, R3047000,
+//! docs/stinkyscape-set.md ST3): every lot's pool resolves to catalog cards of the kind and weight ST3
+//! names, and a player's rolled offers are four different cards of its lots, one copy each, no Resource.
 
 use jackioh_cards::{card_def, register_all};
 use jackioh_engine::config::{
@@ -16,9 +15,8 @@ use jackioh_engine::{
 };
 use serde_json::json;
 
-/// The ids a lot's pool holds in the registered catalog, as `marketplace::pool_ids` reads it: a set
-/// lot's no token and no card only a rule makes (R1857001), and an open-ids lot's only those whose set
-/// is open (R3571001).
+/// The ids a lot's pool holds, as `marketplace::pool_ids` reads it: no token or rule-only card for a
+/// set lot (R1857001), only open sets' cards for an open-ids lot (R3571001).
 fn pool(pool: MarketPool) -> Vec<String> {
     match pool {
         MarketPool::Ids(ids) => ids.iter().map(|id| (*id).to_string()).collect(),
@@ -42,12 +40,7 @@ fn pool(pool: MarketPool) -> Vec<String> {
             })
             .map(|def| def.id.clone())
             .collect(),
-        MarketPool::Tagged {
-            sets,
-            tag,
-            tokens,
-            name,
-        } => registered_catalog()
+        MarketPool::Tagged { sets, tag, tokens, name } => registered_catalog()
             .values()
             .filter(|def| {
                 sets.contains(&def.set)
@@ -62,8 +55,7 @@ fn pool(pool: MarketPool) -> Vec<String> {
     }
 }
 
-/// R3869004: the lots that named their cards by id through v0.6.2b, pinned so a change to what they
-/// read is deliberate: each reads the same cards in the same order.
+/// R3869004: the lots that named their cards by id through v0.6.2b, pinned.
 const WEAPONS_V0_6_2B: [&str; 12] = [
     "stinkyscape-050",
     "stinkyscape-051",
@@ -90,12 +82,8 @@ const DRONE_CORES_V0_6_2B: [&str; 10] = [
     "stinkyscape-035",
     "stinkyscape-036",
 ];
-const LAUNCHERS_V0_6_2B: [&str; 4] = [
-    "stinkyscape-140",
-    "stinkyscape-141",
-    "stinkyscape-142",
-    "stinkyscape-143",
-];
+const LAUNCHERS_V0_6_2B: [&str; 4] =
+    ["stinkyscape-140", "stinkyscape-141", "stinkyscape-142", "stinkyscape-143"];
 
 #[test]
 fn r3869004_the_tagged_lots_read_the_cards_they_named_in_the_same_order() {
@@ -114,11 +102,7 @@ fn r3869004_the_tagged_lots_read_the_cards_they_named_in_the_same_order() {
 #[test]
 fn r1881006_every_lots_pool_resolves_to_cards_the_catalog_holds_at_least_its_count() {
     register_all();
-    assert_eq!(
-        MARKETPLACE_TABLE.len(),
-        9,
-        "ST3's lots but its Resources (R2250002)"
-    );
+    assert_eq!(MARKETPLACE_TABLE.len(), 9, "ST3's lots but its Resources (R2250002)");
     for lot in MARKETPLACE_TABLE {
         if let MarketPool::Ids(ids) | MarketPool::OpenIds(ids) = lot.pool {
             for id in ids {
@@ -133,11 +117,7 @@ fn r1881006_every_lots_pool_resolves_to_cards_the_catalog_holds_at_least_its_cou
             ids.len(),
             lot.count
         );
-        assert!(
-            ids.iter().all(|id| card_def(id).resource.is_none()),
-            "{:?} holds no Resource",
-            lot.pool
-        );
+        assert!(ids.iter().all(|id| card_def(id).resource.is_none()), "{:?} holds no Resource", lot.pool);
     }
 }
 
@@ -160,30 +140,19 @@ fn r1881006_each_named_pool_is_the_kind_st3_names() {
         card_def(id).name.starts_with("Warp Disruptor")
     });
     assert_eq!(MARKETPLACE_WARP_DISRUPTORS.len(), 2);
-    named(MARKETPLACE_PROBE_MK1, "Scanning Probe mk1", &|id| {
-        card_def(id).name == "Scanning Probe mk1"
-    });
-    named(MARKETPLACE_PROBE_MK2, "Scanning Probe mk2", &|id| {
-        card_def(id).name == "Scanning Probe mk2"
-    });
+    named(MARKETPLACE_PROBE_MK1, "Scanning Probe mk1", &|id| card_def(id).name == "Scanning Probe mk1");
+    named(MARKETPLACE_PROBE_MK2, "Scanning Probe mk2", &|id| card_def(id).name == "Scanning Probe mk2");
     let drone_cores = pool(MARKETPLACE_DRONE_CORES);
     let drone_cores: Vec<&str> = drone_cores.iter().map(String::as_str).collect();
-    named(&drone_cores, "a Drone Core", &|id| {
-        card_def(id).tags.contains(&Tag::DroneCore)
-    });
+    named(&drone_cores, "a Drone Core", &|id| card_def(id).tags.contains(&Tag::DroneCore));
     assert_eq!(
         drone_cores.len(),
-        registered_catalog()
-            .values()
-            .filter(|def| def.tags.contains(&Tag::DroneCore))
-            .count(),
+        registered_catalog().values().filter(|def| def.tags.contains(&Tag::DroneCore)).count(),
         "every Drone Core"
     );
     let launchers = pool(MARKETPLACE_LAUNCHERS);
     let launchers: Vec<&str> = launchers.iter().map(String::as_str).collect();
-    named(&launchers, "a Launcher", &|id| {
-        card_def(id).name.ends_with("Launcher")
-    });
+    named(&launchers, "a Launcher", &|id| card_def(id).name.ends_with("Launcher"));
     let ai_cards = pool(MARKETPLACE_AI_CARDS);
     let ai_cards: Vec<&str> = ai_cards.iter().map(String::as_str).collect();
     named(&ai_cards, "an AI card of Stinkyscape or Stinkyscape+", &|id| {
@@ -191,10 +160,7 @@ fn r1881006_each_named_pool_is_the_kind_st3_names() {
         matches!(def.set, SetName::Stinkyscape | SetName::StinkyscapePlus) && def.tags.contains(&Tag::Ai)
     });
     assert_eq!(ai_cards.len(), 17);
-    for id in pool(MarketPool::SetKeyword(
-        SetName::Stinkyscape,
-        KeywordKind::StarshipPiece,
-    )) {
+    for id in pool(MarketPool::SetKeyword(SetName::Stinkyscape, KeywordKind::StarshipPiece)) {
         assert!(!card_def(&id).token, "{id}: a Starship Piece lot holds no token");
     }
 }
@@ -210,20 +176,12 @@ fn r1881006_r2250002_r3047000_a_roll_from_it_offers_four_different_cards_of_its_
         let offers = roll_offers(state, &mut rng, MARKETPLACE_TABLE, PlayerId::P1);
         assert_eq!(offers.len() as i32, MARKETPLACE_OFFERS_PER_TURN);
         for (at, offer) in offers.iter().enumerate() {
-            assert!(
-                pools.iter().any(|ids| ids.contains(&offer.def_id)),
-                "{} is in a lot",
-                offer.def_id
-            );
-            assert!(
-                offers[..at].iter().all(|before| before.def_id != offer.def_id),
-                "the offers differ"
-            );
+            assert!(pools.iter().any(|ids| ids.contains(&offer.def_id)), "{} is in a lot", offer.def_id);
+            assert!(offers[..at].iter().all(|before| before.def_id != offer.def_id), "the offers differ");
             assert_eq!(offer.stock, MARKETPLACE_OFFER_STOCK, "{offer:?}");
             assert_eq!(offer.owner, Some(PlayerId::P1));
             assert_eq!(offer.bought[PlayerId::P1], 0);
-            // R3047000, R3047002: its price is the designer's by its printed cost, Buffed or Nerfed, and
-            // it is never both.
+            // R3047000, R3047002: its price is the designer's by its printed cost, Buffed or Nerfed, never both.
             assert!(offer.buffs.is_none() || offer.nerfs.is_none(), "{offer:?}");
             let designer = market_card_price(&card_def(&offer.def_id), offer.radiant == Some(true));
             assert_eq!(
@@ -244,7 +202,6 @@ fn r1881006_r2250002_the_lots_weigh_st3s_counts() {
 #[test]
 fn r1857001_the_marketplace_never_offers_the_dormant_starship() {
     register_all();
-    // It is a Stinkyscape card and no token, so only R1857001's rule keeps it out of the set lots.
     let starship = card_def(DORMANT_STARSHIP_DEF_ID);
     assert_eq!(starship.set, SetName::Stinkyscape);
     assert!(!starship.token);
@@ -271,11 +228,7 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
     register_all();
     let lot = *MARKETPLACE_TABLE.last().expect("the AI lot is the table's last");
     assert_eq!(lot.count, 1, "R2250002: its share is unchanged");
-    assert_eq!(
-        lot.pool, MARKETPLACE_AI_CARDS,
-        "R3869004: the AI lot reads its cards' tag"
-    );
-    // The ten Stinkyscape cards keep their place and order, then Stinkyscape+'s seven.
+    assert_eq!(lot.pool, MARKETPLACE_AI_CARDS, "R3869004: the AI lot reads its cards' tag");
     let ids = pool(lot.pool);
     let (stinkyscape, stinkyscape_plus) = ids.split_at(10);
     let ten: Vec<String> = (1..=10).map(|n| format!("stinkyscape-t-ai-{n:02}")).collect();
@@ -284,7 +237,6 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
     assert_eq!(stinkyscape_plus, seven.as_slice());
 
     let s = scenario(json!({ "seed": "r3571001-ai-lot" }));
-    // Every roll takes the lot's four cards alone, so its offers show which cards it draws from.
     let offered = |tag: &str| -> Vec<String> {
         let mut seen: Vec<String> = Vec::new();
         for seed in 0..200 {
@@ -298,8 +250,7 @@ fn r3571001_the_ai_lot_offers_stinkyscape_plus_s_seven_only_once_the_set_ships()
         seen
     };
 
-    // Stinkyscape+ ships (#3573's release), so the lot is the seventeen with no preview. The held set's
-    // ten is the engine's fixture test (`rules/marketplace.rs`, `r3571001_an_open_ids_lot_…`).
+    // Stinkyscape+ ships, so the lot is the seventeen. The held set's ten is the engine's `rules/marketplace.rs` test.
     assert!(set_ships(SetName::StinkyscapePlus));
     assert_eq!(pool(lot.pool).len(), 17);
     let seen = offered("open");

@@ -1,7 +1,6 @@
-//! Test-only cards for the Starship (SPEC §6.1 Starship Piece and Starship, §6.2 When launched, §6.3
-//! Launch; R1852000–R1852007): a fixture definition of the Dormant Starship under the id the engine
-//! summons (`DORMANT_STARSHIP_DEF_ID`), Starship Pieces in the shapes Stinkyscape will print, and the
-//! cards that kill, steal, discard, equip, stack onto and launch them. Ids `ss-…` from 18520.
+//! Test-only Starship cards (SPEC §6.1, §6.2 When launched, §6.3 Launch; R1852000–R1852007): the Dormant
+//! Starship as `DORMANT_STARSHIP_DEF_ID`, Stinkyscape-shaped pieces, and cards that kill, steal, discard,
+//! equip, stack onto and launch them. Ids `ss-…` from 18520.
 
 #![expect(
     non_upper_case_globals,
@@ -11,7 +10,7 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs and reads as a card script names them, through the prelude (CLAUDE.md rule 5).
+// As a card script names them (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{
     awaken, dormant_starship_of, launched_starship_of, starship_pieces_of, units_on_field_of, when_launched,
 };
@@ -69,9 +68,8 @@ fn piece(name: &str, index: u32, stats: (i32, i32), more: Value, tags: Value) ->
     )
 }
 
-/// The Dormant Starship, as Stinkyscape prints it: "(3) Unit, 0/0, Starship. Flying, Ranged.
-/// Dormant. Activate: pay (4) to launch." Its Activate is the engine's (`starship::launch_decl`), so
-/// its script prints Dormant and the hull and nothing else.
+/// The Dormant Starship ("Dormant. Activate: pay (4) to launch."): the Activate is the engine's
+/// (`starship::launch_decl`), so the script prints only Dormant and the hull.
 pub static hull: LazyLock<CardDef> = LazyLock::new(|| {
     let mut card = def(
         DORMANT_STARSHIP_DEF_ID,
@@ -85,10 +83,10 @@ pub static hull: LazyLock<CardDef> = LazyLock::new(|| {
     card.name = "Dormant Starship (Starship fixture)".to_string();
     card
 });
-/// A Human piece: "Starship Piece. When launched: deal 2 damage to the enemy hero."
+/// "When launched: deal 2 damage to the enemy hero."
 pub static booster: LazyLock<CardDef> =
     LazyLock::new(|| piece("booster", 18521, (2, 3), json!([]), json!(["Human"])));
-/// "Starship Piece. Cry: deal 1 damage to a Unit.": a Cry that needs a target.
+/// A piece with a targeted Cry: "deal 1 damage to a Unit."
 pub static gunner: LazyLock<CardDef> = LazyLock::new(|| piece("gunner", 18522, (1, 1), json!([]), json!([])));
 pub static phoenix: LazyLock<CardDef> = LazyLock::new(|| {
     piece(
@@ -101,7 +99,7 @@ pub static phoenix: LazyLock<CardDef> = LazyLock::new(|| {
 });
 pub static plate: LazyLock<CardDef> =
     LazyLock::new(|| piece("plate", 18524, (1, 2), json!([{ "kind": "Equip" }]), json!([])));
-/// An Equip Unit that is no piece.
+/// Equip, but no piece.
 pub static clamp: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "ss-clamp",
@@ -113,7 +111,7 @@ pub static clamp: LazyLock<CardDef> = LazyLock::new(|| {
         json!([]),
     )
 });
-/// "Stack. Cry: deal 3 damage to the enemy hero."
+/// "Cry: deal 3 damage to the enemy hero."
 pub static lander: LazyLock<CardDef> = LazyLock::new(|| {
     def(
         "ss-lander",
@@ -138,42 +136,40 @@ pub static dump: LazyLock<CardDef> =
 /// "Take control of every enemy Unit."
 pub static grab: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-grab", 18530, "Spell", 0, (0, 0), json!([]), json!([])));
-/// "Your Starship launch costs (0)." (#144 Prepare For Liftoff's text.)
+/// "Your Starship launch costs (0)." (#144 Prepare For Liftoff.)
 pub static liftoff: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-liftoff", 18531, "Spell", 0, (0, 0), json!([]), json!([])));
-/// "Add to your hand a copy of each Starship Piece your launched Starship holds." (#137.4 Space
-/// Doctrine's read of the memory.)
+/// "Add to your hand a copy of each Starship Piece your launched Starship holds." (#137.4 Space Doctrine.)
 pub static salvage: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-salvage", 18532, "Spell", 0, (0, 0), json!([]), json!([])));
-/// "Awaken your Dormant Starship.": a launch by an effect.
+/// "Awaken your Dormant Starship.": launch by effect.
 pub static ignition: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-ignition", 18533, "Spell", 0, (0, 0), json!([]), json!([])));
-/// "Reveals when either player launches a Starship. Deal 2 damage to the enemy hero."
-/// (#131 Spacerace Stimulus's reveal.)
+/// A Trap revealed by either player's launch: "Deal 2 damage to the enemy hero." (#131 Spacerace Stimulus.)
 pub static countdown: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-countdown", 18534, "Trap", 0, (0, 0), json!([]), json!([])));
-/// "Stack. Starship Piece.": a piece that buries a card.
+/// A Stack piece, burying a card.
 pub static pod: LazyLock<CardDef> =
     LazyLock::new(|| piece("pod", 18535, (1, 1), json!([{ "kind": "Stack" }]), json!([])));
-/// "Return every Unit to its owner's hand.": a bounce that reaches a launched Starship.
+/// "Return every Unit to its owner's hand.", launched Starship too.
 pub static recall: LazyLock<CardDef> =
     LazyLock::new(|| def("ss-recall", 18536, "Spell", 0, (0, 0), json!([]), json!([])));
 
-/// An embiggen card's two prices, (1) and Embiggened (2) (R1175000).
+/// The embiggen prices (R1175000).
 fn embiggen(mut card: CardDef) -> CardDef {
     card.cost = CardCost::Embiggen { base: 1, embiggen: 2 };
     card
 }
-/// "Embiggened (+1): Starship Piece and Equip." (#129 Missile Pod's lend, R1878001.)
+/// "Embiggened (+1): Starship Piece and Equip." (#129 Missile Pod, R1878001.)
 pub static lender: LazyLock<CardDef> =
     LazyLock::new(|| embiggen(def("ss-lender", 18537, "Unit", 1, (1, 1), json!([]), json!([]))));
 /// No piece at either price.
 pub static brute: LazyLock<CardDef> =
     LazyLock::new(|| embiggen(def("ss-brute", 18538, "Unit", 1, (2, 2), json!([]), json!([]))));
 
-/// What the booster's "When launched" deals the enemy hero.
+/// The booster's "When launched" damage.
 pub const LAUNCHED_DAMAGE: i32 = 2;
-/// What the gunner's Cry deals the Unit it picks.
+/// The gunner's Cry damage.
 pub const CRY_DAMAGE: i32 = 1;
 pub const LANDER_DAMAGE: i32 = 3;
 pub const TRAP_DAMAGE: i32 = 2;
@@ -278,7 +274,7 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
         (
             grab.id.clone(),
             spell(hook(|ctx| {
-                // One `steal` for each enemy Unit, in lane order.
+                // One `steal` per enemy Unit, in lane order.
                 units_on_field_of(ctx.state, opponent_of(ctx.controller))
                     .into_iter()
                     .map(|unit| effects::steal(json_as(json!({ "instanceId": unit.id }))))

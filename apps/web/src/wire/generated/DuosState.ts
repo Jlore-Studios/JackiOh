@@ -11,44 +11,39 @@ import type { PerTeam } from "./PerTeam";
  */
 export type DuosState = { seed: string, 
 /**
- * Exactly two: duel 0 is A1 (`p1`) against B1 (`p2`), duel 1 is A2 (`p1`) against B2 (`p2`).
+ * Two: duel 0 A1 (`p1`) v B1 (`p2`), duel 1 A2 v B2.
  */
 duels: Array<GameState>, teams: PerTeam<DuosTeam>, 
 /**
- * The 1-based team-round counter; 0 until all four mulligans have resolved (B2).
+ * 1-based team round; 0 until all four mulligans resolve (B2).
  */
 round: number, 
 /**
- * [duel 0, duel 1]: whose turn the round began with — the seat that may act there this round (B4).
+ * Per duel: the seat that may act this round (B4).
  */
 roundSeats: Array<DuosSeat>, 
 /**
- * [duel 0, duel 1]: each duel's `turn` when the round began, so a turn that moved without the
- * round closing is seen to have ended by itself (B7).
+ * Per duel: `turn` at the round's start, so a lone move shows as ended (B7).
  */
 roundTurns: Array<number>, 
 /**
- * [duel 0, duel 1]: the round seat has ended its turn this round (B5).
+ * Per duel: the round seat has ended its turn (B5).
  */
 ended: Array<boolean>, 
 /**
- * [duel 0, duel 1]: End turn has reached the duel itself — at the round's close, or by the turn
- * ending on its own (B5, B7).
+ * Per duel: End turn reached the duel (B5, B7).
  */
 endApplied: Array<boolean>, 
 /**
- * [duel 0, duel 1]: the passes the round seat has made this round (B19, B22).
+ * Per duel: passes the round seat made this round (B19, B22).
  */
 passes: Array<number>, 
 /**
- * [duel 0, duel 1]: the turns each duel has begun that no round has taken yet, in order, read off
- * its `turnStarted` events (R1168001). The next round opens on the first of them, and on one the
- * duel has already moved past (a turn that ended as it began, R456) with its seat counted as ended,
- * so each duel's turn moves once a round (§13.3).
+ * Per duel: begun turns no round took (R1168001); a round opens on the first, one past (R456) counting
+ * ended, so each moves once a round (§13.3).
  */
 begun: Array<Array<DuosBegunTurn>>, 
 /**
- * Each team's open concede offer (B11): the seat that conceded first, waiting for its teammate.
- * One per team, so one team's concede never touches the other's offer.
+ * Each team's open concede offer (B11), awaiting the teammate.
  */
 concedeOffer: PerTeam<DuosSeat | null>, result: DuosResult | null, };

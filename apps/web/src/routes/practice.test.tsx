@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { Mock } from "vitest";
 
 import { AI_GATE_BUDGET, FIXTURE_BANNED_IDS } from "@jackioh/ai";
-import { CATALOG_VERSION } from "@jackioh/cards";
+import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE, dealEmoteHand } from "@jackioh/engine";
 import { newestShippedSet, opponentOf } from "@jackioh/shared";
 import type { ActionBody, CardDefs, GameEvent, PlayerId } from "@jackioh/shared";
@@ -15,6 +15,11 @@ import type { AudioEngine } from "../audio/types.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { INSPECT_HOVER, closeInspect } from "../cards/index.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
+import { CardFace } from "../cards/CardFace.tsx";
+import { showcaseFamilyOf } from "../cards/art/pictures.ts";
+import { resetCosmeticsForTests, writeCardLevel } from "../cards/cosmetics.ts";
+import { faceModel } from "../cards/model.ts";
+import { VERSION_SET_SHOWCASE_ID, offeredOn } from "../cards/versions.ts";
 import { FX_LETHAL_LEAD_MAX_MS, FX_RESULT_MS } from "../fx/constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 
@@ -198,6 +203,9 @@ type RouteHost = {
   requests: PracticeRequestBody[];
   starts(): PracticeStartConfig[];
   disposals(): number;
+  /** #6060: the setup's preview reads the page's catalog, which this stands in for. */
+  readCatalog: () => CardDefs;
+  catalogReads(): number;
   releaseStart(): void;
   releaseAiStep(aiToAct: boolean): void;
   debug: PracticeDebug;
@@ -241,6 +249,7 @@ function routeHost(options: HostOptions = {}): RouteHost {
   /** The seed the game in the worker began on, which its claim names (R1303000). */
   let seed = "fake-seed";
   let disposals = 0;
+  let catalogReads = 0;
   let heldStart: (() => void) | null = null;
   const heldSteps: ((aiToAct: boolean) => void)[] = [];
   const debug: PracticeDebug = {
@@ -306,13 +315,6 @@ function routeHost(options: HostOptions = {}): RouteHost {
         // R1303000: the conceded game's claim, as the worker answers it once the game is over.
         return Promise.resolve({ id: mine, type: "claim", claim: { seed, result: "loss", log: [] } });
       }
-      if (body.type === "catalog") {
-        return Promise.resolve(
-          options.catalog === "fail"
-            ? { id: mine, type: "failed", message: "the worker could not load the cards" }
-            : { id: mine, type: "catalog", defs: FAKE_DEFS },
-        );
-      }
       if (body.type === "act" && body.action.type === "concede") {
         const conceded = concededSnapshot(human, options.lethal);
         return Promise.resolve({
@@ -345,6 +347,12 @@ function routeHost(options: HostOptions = {}): RouteHost {
     starts: () =>
       requests.flatMap((body) => (body.type === "start" ? [body.config] : [])),
     disposals: () => disposals,
+    readCatalog: () => {
+      catalogReads += 1;
+      if (options.catalog === "fail") throw new Error("the engine could not give the cards");
+      return FAKE_DEFS;
+    },
+    catalogReads: () => catalogReads,
     releaseStart: () => {
       if (heldStart === null) throw new Error("no start is being held");
       heldStart();
@@ -371,6 +379,7 @@ function renderRoute(
   return render(
     <PracticeRoute
       hostFactory={host.factory}
+      readCatalog={host.readCatalog}
       pacing={PRACTICE_PACING_FAST}
       account={ANONYMOUS}
       loadDecks={vi.fn(() => Promise.reject(new Error("an anonymous page has no saved decks")))}
@@ -841,7 +850,7 @@ describe("the setup previews the chosen deck", () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
-    expect(host.requests).toContainEqual({ type: "catalog" });
+    expect(host.catalogReads()).toBeGreaterThan(0);
 
     for (const preset of PRACTICE_PRESETS) {
       fireEvent.change(screen.getByTestId(T.deck), { target: { value: `preset:${preset.id}` } });
@@ -903,7 +912,7 @@ describe("the setup previews the chosen deck", () => {
     expect([...previewedIds()].sort()).toEqual([...(SAVED_DECKS[1] ?? [])].sort());
   });
 
-  it("a catalog the worker cannot give still leaves the deck named, explained and playable", async () => {
+  it("a catalog the page cannot read still leaves the deck named, explained and playable", async () => {
     const host = routeHost({ catalog: "fail" });
     renderRoute(host);
     await settle({ ticks: 10 });
@@ -917,7 +926,7 @@ describe("the setup previews the chosen deck", () => {
     expect(host.starts()[0]?.deck).toEqual({ kind: "preset", id: "blitz" });
   });
 
-  it("#1691 a card list the worker could not give offers Try again, which previews the deck", async () => {
+  it("#1691 a card list the page could not read offers Try again, which previews the deck", async () => {
     const options: HostOptions = { catalog: "fail" };
     renderRoute(routeHost(options));
     await settle({ ticks: 10 });
@@ -932,11 +941,16 @@ describe("the setup previews the chosen deck", () => {
     expect(screen.queryByTestId(practiceTestid.defsRetry)).toBeNull();
   });
 
-  it("the setup's catalog host is closed once it has answered, and an autostarted game asks for no catalog", async () => {
+  it("#6060 the setup previews from the page's catalog and boots one host that sends nothing before a game starts, and an autostarted game asks for no catalog", async () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
-    expect(host.disposals()).toBeGreaterThanOrEqual(1);
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
+    expect(previewedIds()).not.toEqual([]);
+    expect(host.catalogReads()).toBeGreaterThan(0);
+    // #6217: the setup boots its host while the player picks, and the waiting host sends nothing.
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.requests).toEqual([]);
     cleanup();
 
     visit("?seed=cat1&difficulty=easy&deck=random&seat=p1");
@@ -944,6 +958,51 @@ describe("the setup previews the chosen deck", () => {
     renderRoute(autostarted);
     await screen.findByTestId("game");
     expect(autostarted.requests.filter((body) => body.type === "catalog")).toEqual([]);
+  });
+});
+
+describe("#6217 the setup pre-boots the practice worker", () => {
+  it("R6217000 the setup mounts one host and sends it nothing", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.requests).toEqual([]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(socketSpy).not.toHaveBeenCalled();
+  });
+
+  it("R6217000 Start reuses the mounted host", async () => {
+    const host = routeHost();
+    renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(socketSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    // The game claims the mounted host: no second boot, and the one host starts once.
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.starts()).toHaveLength(1);
+    expect(host.disposals()).toBe(0);
+    // The board preloads its music over fetch, as before; nothing new reaches the site
+    // Worker: no /api/ request and no socket.
+    expect(
+      (fetchSpy.mock.calls as unknown[][]).filter((call) => String(call[0]).includes("/api/")),
+    ).toEqual([]);
+    expect(socketSpy).not.toHaveBeenCalled();
+  });
+
+  it("R6217000 leaving the setup without starting disposes the mounted host", async () => {
+    const host = routeHost();
+    const { unmount } = renderRoute(host);
+    await screen.findByTestId(T.setup);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.disposals()).toBe(0);
+    unmount();
+    expect(host.disposals()).toBe(1);
+    expect(host.requests).toEqual([]);
   });
 });
 
@@ -1492,6 +1551,57 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       });
       expect(aiSteps(), "the cap ran out, so the AI plays on").toBe(1);
     } finally {
+      document.body.removeAttribute("data-showcase");
+      vi.useRealTimers();
+    }
+  });
+
+  it("a Set showcase look in hand (data-set-look) holds nothing, and the overlay (data-showcase) still holds the AI", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // Transmogulate: a Spell offered Set showcase alone (versionLooks4's part-4 levels), in Core's look.
+      expect(offeredOn(VERSION_SET_SHOWCASE_ID, "core-083")).toBe(true);
+      expect(showcaseFamilyOf(CATALOG["core-083"]?.set ?? null)).toBe("core");
+      writeCardLevel("core-083", VERSION_SET_SHOWCASE_ID);
+      const def = CATALOG["core-083"];
+      if (def === undefined) throw new Error("no core-083");
+      const { container } = render(<CardFace face={faceModel({ defId: "core-083", def, radiant: false })} layout="full" worn />);
+      const face = container.querySelector<HTMLElement>(".cf");
+      if (face === null) throw new Error("no face for core-083");
+      expect(face.getAttribute("data-set-look")).toBe("core");
+      expect(face.getAttribute("data-showcase")).toBeNull();
+
+      visit("?seed=setlook1&difficulty=easy&deck=random&seat=p1");
+      const host = routeHost({ aiToAct: true, holdAiSteps: true });
+      const gap = 40;
+      renderRoute(host, { pacing: { firstActionMs: gap, actionGapMs: gap, promptAnswerMs: gap } });
+      await settle({ ticks: 10 });
+      expect(screen.getByTestId("game")).toBeInTheDocument();
+      const aiSteps = (): number => host.requests.filter((body) => body.type === "aiStep").length;
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "a hand card's look holds nothing").toBe(1);
+
+      // The overlay's mark still holds the AI until it drops.
+      document.body.setAttribute("data-showcase", "played");
+      await act(async () => {
+        await Promise.resolve();
+      });
+      host.releaseAiStep(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "no step while the card is held up").toBe(1);
+      document.body.removeAttribute("data-showcase");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(gap + 1);
+      });
+      expect(aiSteps(), "the AI plays on once the card is down").toBe(2);
+    } finally {
+      writeCardLevel("core-083", null);
+      resetCosmeticsForTests();
       document.body.removeAttribute("data-showcase");
       vi.useRealTimers();
     }
@@ -2929,6 +3039,10 @@ describe("practice plays on the full board, with sound and settings", () => {
   function speakingEngine(): { engine: AudioEngine; say(on: boolean): void } {
     let speaking = false;
     const listeners = new Set<() => void>();
+    const say = (on: boolean): void => {
+      speaking = on;
+      for (const listener of [...listeners]) listener();
+    };
     const engine: AudioEngine = {
       state: () => "running",
       unlock: () => undefined,
@@ -2951,15 +3065,11 @@ describe("practice plays on the full board, with sound and settings", () => {
       playSfx: () => true,
       playVoice: () => true,
       playEffect: () => true,
+      // R5633000: the board's scope releases the held line when it closes, as the real engine does.
+      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, playPickup: () => true, close: () => say(false) }),
       playPickup: () => true,
     };
-    return {
-      engine,
-      say(on) {
-        speaking = on;
-        for (const listener of [...listeners]) listener();
-      },
-    };
+    return { engine, say };
   }
 
   it("a line the audio engine is speaking marks the board data-speaking and holds the AI's next step", async () => {
@@ -3002,6 +3112,27 @@ describe("practice plays on the full board, with sound and settings", () => {
     await waitFor(() => {
       expect(host.requests).toContainEqual({ type: "aiStep" });
     });
+  });
+
+  it("R5633000 a practice New game started mid-line mounts the new board without data-speaking", async () => {
+    const voice = speakingEngine();
+    setAudioEngineForTests(voice.engine);
+    visit("?seed=voice5&difficulty=easy&deck=random&seat=p1");
+    const host = routeHost();
+    voice.say(true);
+    renderRoute(host);
+    await screen.findByTestId("game");
+    expect(screen.getByTestId("game")).toHaveAttribute("data-speaking", "true");
+
+    // Leaving mid-line closes the old board's scope with it, releasing the held line.
+    fireEvent.click(screen.getByTestId(T.newGame));
+    fireEvent.click(await screen.findByTestId(T.leaveConfirm));
+    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "random" } });
+    fireEvent.click(screen.getByTestId(T.start));
+    await screen.findByTestId("game");
+    expect(screen.getByTestId("game")).not.toHaveAttribute("data-speaking");
   });
 
   it("the settings panel's Reduce motion gives the AI the reduced pacing, as the media query does", async () => {

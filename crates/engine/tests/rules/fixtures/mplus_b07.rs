@@ -1,8 +1,6 @@
-//! Test-only cards for the systems Meditative+ batch 07 builds (issue #1185): a Unit's Attack and
-//! Health set (`set_stats_all`, R1185002), a card on the field taken into your hand (`take_to_hand`,
-//! R1185003), R429's play count raised (`raise_times_played`, R1185001), a board filled in Chinese
-//! (`fill_board`'s `chinese` rider) and a draw that fills the hand with copies (`draw_priced`'s
-//! `fillWithCopies`, R1185004). Ids `b7-…` from 11850.
+//! Cards for Meditative+ batch 07 (#1185): `set_stats_all` (R1185002), `take_to_hand` from the field
+//! (R1185003), `raise_times_played` (R429's count, R1185001), `fill_board`'s `chinese` rider and
+//! `draw_priced`'s `fillWithCopies` (R1185004). Ids `b7-…` from 11850.
 
 #![expect(
     non_upper_case_globals,
@@ -12,15 +10,15 @@
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// Via the prelude (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{draw_priced, fill_board, raise_times_played, set_stats_all, take_to_hand};
 use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// The Attack and Health the set fixtures set, Harmony Spirit's 3/3.
+/// Harmony Spirit's 3/3.
 pub const SET_TO: i32 = 3;
-/// How many plays the camp fixture adds to the summit fixture's count.
+/// Plays the camp adds to a summit's count.
 pub const RAISE_BY: i32 = 2;
 
 fn card(index: u32, name: &str, type_: &str, stats: Option<(i32, i32)>, keywords: Value) -> CardDef {
@@ -49,7 +47,7 @@ fn card(index: u32, name: &str, type_: &str, stats: Option<(i32, i32)>, keywords
     }))
 }
 
-/// "Cry: Set every other Unit's Attack and Health to 3/3" (M+ #21's shape).
+/// M+ #21's Cry: set every other Unit's Attack and Health to 3/3.
 pub static harmony: LazyLock<CardDef> =
     LazyLock::new(|| card(11850, "harmony", "Unit", Some((2, 4)), json!([])));
 /// Immutable (R23).
@@ -65,7 +63,7 @@ pub static stoic: LazyLock<CardDef> = LazyLock::new(|| {
 /// "Aura: Your other Units have +1/+1" (§10.4 layer 5).
 pub static banner: LazyLock<CardDef> =
     LazyLock::new(|| card(11852, "banner", "Unit", Some((1, 1)), json!([])));
-/// The Ghoul Token's shape: no Radiant form of its own, its X/X doubled on its Radiant face (R349).
+/// Ghoul Token: no own Radiant form; its Radiant face doubles its X/X (R349).
 pub static ghoul: LazyLock<CardDef> = LazyLock::new(|| {
     json_as(json!({
         "id": "b7-ghoul",
@@ -82,23 +80,23 @@ pub static ghoul: LazyLock<CardDef> = LazyLock::new(|| {
         "radiant": { "attack": 0, "health": 0, "keywords": [], "text": "X/X" },
     }))
 });
-/// "Cry: Put a chosen enemy Unit into your hand" (M+ #24's second mode).
+/// M+ #24 mode 2 as a Cry: put a chosen enemy Unit into your hand.
 pub static kidnapper: LazyLock<CardDef> =
     LazyLock::new(|| card(11853, "kidnapper", "Unit", Some((2, 4)), json!([])));
 /// "Put a chosen Unit into your hand. It costs (0)": either side, with a rider.
 pub static snatch: LazyLock<CardDef> = LazyLock::new(|| card(11854, "snatch", "Spell", None, json!([])));
-/// Counts its plays (`countsPlays`, R429): M #8 Reach the Summit's shape, with no text.
+/// Counts its plays (`countsPlays`, R429), like a textless M #8 Reach the Summit.
 pub static summit: LazyLock<CardDef> = LazyLock::new(|| card(11855, "summit", "Spell", None, json!([])));
-/// "Every summit you own gets 2 more plays" (M+ #1.1 Base Camp's shape).
+/// M+ #1.1 Base Camp: every summit you own gets 2 more plays.
 pub static camp: LazyLock<CardDef> = LazyLock::new(|| card(11856, "camp", "Spell", None, json!([])));
-/// Does not count its plays: the camp fixture passes it by.
+/// Counts no plays, so the camp passes it by.
 pub static plain_spell: LazyLock<CardDef> =
     LazyLock::new(|| card(11857, "plain-spell", "Spell", None, json!([])));
-/// "Fill your board with Rush Tokens in Chinese" (M+ #21's Radiant face).
+/// M+ #21 Radiant: fill your board with Rush Tokens in Chinese.
 pub static party: LazyLock<CardDef> = LazyLock::new(|| card(11858, "party", "Spell", None, json!([])));
-/// "Draw 1. Fill your hand with copies of it." (M+ #24's fourth mode).
+/// M+ #24 mode 4: draw 1, then fill your hand with copies of it.
 pub static xerox: LazyLock<CardDef> = LazyLock::new(|| card(11859, "xerox", "Spell", None, json!([])));
-/// Cast on draw: 1 damage to the enemy hero, so a draw puts nothing in the hand (R58).
+/// Cast on draw: 1 to the enemy hero, adding nothing to the hand (R58).
 pub static spark: LazyLock<CardDef> = LazyLock::new(|| card(11860, "spark", "Spell", None, json!([])));
 
 static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {

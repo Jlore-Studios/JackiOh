@@ -1,40 +1,32 @@
-//! SPEC §8.12 S+ #82 Endless Expedition (1) Spell, Quickdraw, Mythic, a card of the Stinkyscape+ set
-//! (R1420, R3535000; R3569007, R3569008, R4154101, R640, R458).
-//!   Base:    "For the rest of the game, you have ({mana}) less mana, and at the start of each of your
-//!            turns, add a random Terminus card to your hand. It costs (3)." — mana 1
-//!   Radiant: "For the rest of the game, you have ({mana}) less mana, and at the start of each of your
-//!            turns, add a random Radiant Terminus card to your hand. It costs (3)." — mana 1
-//!
-//! Engine (R4154101): the Cry lowers its caster's max mana by the declared `mana` for the rest of the
-//! game (`loseMaxMana`, R3569008) and leaves `forRestOfGame` (C+ #52's, R458), a badge in the card's
-//! words (R169) whose step adds a card at the start of each of its caster's turns from the next on, in
-//! R62's delayed stage, before the draw; none comes now. Each card is one drawn from the Terminus pool,
-//! every Terminus card of the shipped sets, tokens included (R3552001, R380), through the generator
-//! (R387), costing (`TERMINUS_COST`) whatever it printed (R3569007), a Radiant one on the Radiant face.
-//! Quickdraw (R640) is a static flag beside the tag.
-//!
-//! Kept for replays (R767000): through v0.6.6h the card read "Now and at the start of each of your turns
-//! for the rest of the game: Add a random Terminus card to your hand. It costs (2).", with no mana lost
-//! (`script_v0_6_6h`, issue #4154); through v0.6.5b it read "For the rest of the game, lose {mana} mana.
-//! Add a random Terminus card to your hand. It costs (2).", `loseMaxMana` lowering its caster's max mana
-//! (R3569008) and one card added (`script_v0_6_5b`, issue #3996); through v0.6.4c that card cost (3)
-//! (`script_v0_6_4c`, issue #3951).
+//! SPEC §8.12 S+ #82 Endless Expedition (R1420, R3535000, R3569007, R3569008, R4154101, R640, R458).
+//! The Cry (R4154101) lowers its caster's max mana by `mana` for the rest of the game (`loseMaxMana`,
+//! R3569008) and leaves `forRestOfGame` (C+ #52's, R458), a badge (R169) whose step adds a card at each of
+//! its caster's turn starts from the next, in R62's delayed stage before the draw; none now. Each card is
+//! drawn from the Terminus pool, every shipped Terminus card, tokens included (R3552001, R380), through the
+//! generator (R387), costing `TERMINUS_COST` whatever it printed (R3569007), Radiant on the Radiant face.
+//! Quickdraw (R640) is a static flag. R5888000: since #5888 the Cry first exiles its caster's hand
+//! (`exile_hand`), and the card comes at every other one of the caster's turn starts, the first, third and
+//! so on from the next: the step keeps the caster's `turns_started` at the cast (`STARTED_AT`) and adds a
+//! card when an odd number of their turns has started since, so an extra turn counts as one of theirs.
+//! Kept scripts (R767000): `script_before_5888` (no exile, a card at each turn start),
+//! `script_v0_6_6h` (card now and each turn start, costing 2, no mana lost),
+//! `script_v0_6_5b` (max mana lowered, one card costing 2), `script_v0_6_4c` (that card cost 3).
 
 use jackioh_engine::effects::for_rest_of_game;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-082";
 
-/// "It costs (3)": the added card's cost, since issue #4154.
+/// "It costs (3)": the added card's cost.
 const TERMINUS_COST: i32 = 3;
-/// After v0.6.4c through v0.6.6h (issues #3951 to #4154): "It costs (2)".
+/// Replays through v0.6.6h: "It costs (2)".
 const TERMINUS_COST_V0_6_6H: i32 = 2;
-/// Through v0.6.4c (issue #3951): "it costs (3)".
+/// Replays through v0.6.4c: "it costs (3)".
 const TERMINUS_COST_V0_6_4C: i32 = 3;
-/// The step the start-of-turn add is re-entered under (`delayed`).
 const EXPEDITION_STEP: &str = "expedition";
+/// R5888000: the step's data, its caster's `turns_started` as it was cast.
+const STARTED_AT: &str = "startedAt";
 
-/// R640: Quickdraw, on every version.
 fn quickdraw() -> Option<StaticFlags> {
     Some(StaticFlags {
         quickdraw: Some(true),
@@ -42,7 +34,6 @@ fn quickdraw() -> Option<StaticFlags> {
     })
 }
 
-/// "Add a random Terminus card to your hand. It costs (`cost`)." (R3569007), Radiant on the Radiant face.
 fn add_terminus(radiant: bool, cost: i32) -> Effect {
     add_random_from_catalog(json_as(json!({
         "query": crate::query::terminus_cards(),
@@ -51,9 +42,45 @@ fn add_terminus(radiant: bool, cost: i32) -> Effect {
     })))
 }
 
-/// R4154101: the caster's max mana lowered by the declared `mana` for the rest of the game (R3569008),
-/// and the rest-of-game step that adds a card costing (3) at each of the caster's turn starts; none now.
+/// R5888000: the hand exiled, max mana lowered by `mana` (R3569008) and the rest-of-game step adding a card
+/// at every other one of its caster's turn starts from the next; none now.
 fn expedition(radiant: bool) -> Script {
+    Script {
+        static_flags: quickdraw(),
+        cry: Some(hook(move |ctx| {
+            let face = if radiant { FaceKind::Radiant } else { FaceKind::Base };
+            let label = fill_params(def_of(Some(&*ctx.state), ID), face, None);
+            let started = ctx.state.players[ctx.controller].turns_started;
+            vec![
+                exile_hand(json_as(json!({}))),
+                lose_max_mana(json_as(json!({ "amount": param(ctx, "mana") }))),
+                for_rest_of_game(json_as(json!({
+                    "step": EXPEDITION_STEP,
+                    "label": label,
+                    "data": { STARTED_AT: started },
+                }))),
+            ]
+        })),
+        delayed: Some(hook(move |ctx| {
+            let started = ctx
+                .data
+                .get(STARTED_AT)
+                .and_then(Value::as_i64)
+                .and_then(|value| i32::try_from(value).ok());
+            let since = started.map(|at| ctx.state.players[ctx.controller].turns_started - at);
+            if since.is_some_and(|turns| turns % 2 == 1) {
+                vec![add_terminus(radiant, TERMINUS_COST)]
+            } else {
+                vec![]
+            }
+        })),
+        ..Script::default()
+    }
+}
+
+/// R4154101 (before #5888): max mana lowered by `mana` (R3569008) and the rest-of-game step adding a card at
+/// each turn start; none now.
+fn expedition_before_5888(radiant: bool) -> Script {
     Script {
         static_flags: quickdraw(),
         cry: Some(hook(move |ctx| {
@@ -69,8 +96,7 @@ fn expedition(radiant: bool) -> Script {
     }
 }
 
-/// Issue #3996, through v0.6.6h: the card now, and the rest-of-game step that adds one at each of the
-/// caster's turn starts, each costing (2).
+/// Replays through v0.6.6h: the card now and at each turn start, costing (2).
 fn expedition_v0_6_6h(radiant: bool) -> Script {
     Script {
         static_flags: quickdraw(),
@@ -87,8 +113,7 @@ fn expedition_v0_6_6h(radiant: bool) -> Script {
     }
 }
 
-/// Through v0.6.5b: the caster's max mana lowered by the declared `mana` for the rest of the game
-/// (R3569008), and one card added costing `cost`.
+/// Replays through v0.6.5b: max mana lowered and one card added costing `cost`.
 fn expedition_v0_6_5b(radiant: bool, cost: i32) -> Script {
     Script {
         static_flags: quickdraw(),
@@ -109,8 +134,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts after v0.6.5b through v0.6.6h: a Terminus card costing (2) now and at each of the
-/// caster's turn starts, no mana lost (issue #4154). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: before #5888, no hand exiled and a card at each of its caster's turn starts (R5888000).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: expedition_before_5888(false),
+        radiant: expedition_before_5888(true),
+    }
+}
+
+/// R767000: replays after v0.6.5b through v0.6.6h: a card costing (2) now and at each turn start.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: expedition_v0_6_6h(false),
@@ -118,8 +150,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts after v0.6.4c through v0.6.5b: max mana lowered for the rest of the game and one
-/// Terminus card added, costing (2) (issue #3996). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays after v0.6.4c through v0.6.5b: max mana lowered, one card costing (2).
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: expedition_v0_6_5b(false, TERMINUS_COST_V0_6_6H),
@@ -127,8 +158,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.6.4c, whose Terminus card cost (3) (issue #3951). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: replays through v0.6.4c, whose card cost (3).
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
         base: expedition_v0_6_5b(false, TERMINUS_COST_V0_6_4C),
@@ -136,21 +166,21 @@ pub fn script_v0_6_4c() -> CardScripts {
     }
 }
 
-// S+ #82 Endless Expedition — SPEC §8.12 row 82 (R4154101, R3569007, R3569008; R640, R3552001, R387).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    /// Its Cost since #5888.
+    const COST: i32 = 2;
+    /// The cards held beside it, Fillers, which `added` never counts.
+    const HELD: usize = 2;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(10), "mana": 4 },
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER, FILLER], "library": filler(10), "mana": 4 },
             "p2": { "library": filler(10) },
         }));
         // Four mana crystals: the fourth turn's, full and open.
@@ -164,7 +194,6 @@ mod tests {
         s
     }
 
-    /// The Terminus pool of the shipped sets, tokens included.
     fn pool() -> Vec<String> {
         crate::register_all();
         crate::query::query(&crate::query::terminus_cards())
@@ -180,7 +209,6 @@ mod tests {
             .collect()
     }
 
-    /// Each card added is a Terminus card of the pool, Radiant on the Radiant face, costing `cost`.
     fn expect_terminus(s: &Scenario, made: &[CardInstance], radiant: bool, cost: i32) {
         let pool = pool();
         for card in nonempty(made.to_vec(), "the cards added") {
@@ -190,7 +218,7 @@ mod tests {
         }
     }
 
-    /// R767000: `run` under a kept script, with the `mana` the card declared through v0.6.5b (1, both faces).
+    /// R767000: `run` under a kept script.
     fn kept<T>(scripts: CardScripts, run: impl FnOnce() -> T) -> T {
         crate::under_kept_as(
             ID,
@@ -216,14 +244,14 @@ mod tests {
             }
         }
 
-        /// R4154101, R3569008: issue #4154 brought back the max-mana loss and took out the card now.
+        /// R4154101, R3569008: the max-mana loss, no card now.
         #[test]
         fn r4154101_it_lowers_max_mana_by_1_for_the_rest_of_the_game_and_adds_no_card_now() {
             let mut s = game("expedition-base", false);
             s.play(ID, json!({}));
-            // Cast for (1) from 4: 3 left of a max that fell from 4 to 3.
+            // Cast for (2) from 4: 2 left of a max that fell from 4 to 3.
             assert_eq!(s.state().players[P1].mana.max, 3);
-            assert_eq!(s.state().players[P1].mana.current, 3);
+            assert_eq!(s.state().players[P1].mana.current, 4 - COST);
             assert!(added(&s).is_empty(), "no card now");
             s.end_turn().end_turn();
             assert_eq!(s.state().active, P1);
@@ -243,41 +271,72 @@ mod tests {
             assert_eq!(theirs, vec![label]);
         }
 
-        /// R458, R62, R3569007, R4154101: one at the start of each of the caster's turns from the next on,
-        /// before the draw, costing (3); the opponent's turns add none.
+        /// R5888000: the hand exiled first, every card of it.
         #[test]
-        fn r3569007_r4154101_each_of_your_turns_starts_with_a_3_cost_one_and_the_opponents_add_none() {
+        fn r5888000_it_exiles_your_hand() {
+            let mut s = game("expedition-exile", false);
+            s.play(ID, json!({}));
+            assert!(s.hand(P1).is_empty(), "{:?}", s.hand(P1));
+            assert_eq!(crate::def_ids(&s.pile(P1, "exile")), vec![FILLER.to_string(); HELD]);
+        }
+
+        /// R458, R62, R3569007, R4154101, R5888000: one card at the start of every other one of the caster's
+        /// turns from the next, before the draw, costing (3); none on the opponent's.
+        #[test]
+        fn r3569007_r4154101_r5888000_every_other_one_of_your_turns_starts_with_a_3_cost_one_and_the_opponents_add_none() {
             let mut s = game("expedition-turns", false);
             s.play(ID, json!({}));
-            for turn in 1..=3 {
+            let mut expected = 0;
+            for turn in 1..=4 {
                 s.end_turn();
                 assert_eq!(s.state().active, PlayerId::P2);
-                assert_eq!(added(&s).len(), turn - 1, "the opponent's turn adds none");
+                assert_eq!(added(&s).len(), expected, "the opponent's turn adds none");
                 s.end_turn();
                 assert_eq!(s.state().active, P1);
+                let adds = turn % 2 == 1;
+                expected += usize::from(adds);
                 let made = added(&s);
-                assert_eq!(made.len(), turn, "turn {turn}: {made:?}");
+                assert_eq!(made.len(), expected, "turn {turn}: {made:?}");
                 expect_terminus(&s, &made, false, TERMINUS_COST);
                 let events = s.last_events();
                 let came = events.iter().position(
                     |event| matches!(event, GameEvent::AddedToHand { player: P1, def_id, .. } if *def_id != FILLER),
                 );
-                let drawn = events.iter().rposition(|event| matches!(event, GameEvent::Drawn { .. }));
-                assert!(came.is_some() && came < drawn, "{events:?}");
+                if adds {
+                    let drawn = events.iter().rposition(|event| matches!(event, GameEvent::Drawn { .. }));
+                    assert!(came.is_some() && came < drawn, "{events:?}");
+                } else {
+                    assert!(came.is_none(), "turn {turn} adds none: {events:?}");
+                }
                 assert_eq!(s.state().players[P1].mana.max, 3, "one mana lost, once");
             }
         }
 
-        /// R767000: after v0.6.5b through v0.6.6h it lost no mana and added a card costing (2) now and at
-        /// each of its caster's turn starts (issue #4154).
+        /// R767000: before #5888 the hand stayed and a card came at each of the caster's turn starts.
+        #[test]
+        fn r5888000_the_script_kept_from_before_5888_adds_one_each_turn_and_exiles_nothing() {
+            crate::under_kept(ID, script_before_5888(), || {
+                let mut s = game("expedition-kept-5888", false);
+                s.play(ID, json!({}));
+                assert_eq!(s.hand(P1).len(), HELD, "the hand stays");
+                for turn in 1..=3 {
+                    s.end_turn().end_turn();
+                    let made = added(&s);
+                    assert_eq!(made.len(), turn, "turn {turn}: {made:?}");
+                    expect_terminus(&s, &made, false, TERMINUS_COST);
+                }
+            });
+        }
+
+        /// R767000: after v0.6.5b through v0.6.6h: no mana lost, a card costing (2) now and each turn start.
         #[test]
         fn r767000_the_script_kept_for_v0_6_6h_adds_a_2_cost_card_now_and_each_turn_and_keeps_max_mana() {
             crate::under_kept(ID, script_v0_6_6h(), || {
                 let mut s = game("expedition-kept-v0-6-6e", false);
                 s.play(ID, json!({}));
-                // Cast for (1) from 4: 3 left of a max that stays 4.
+                // Cast for (2) from 4: 2 left of a max that stays 4.
                 assert_eq!(s.state().players[P1].mana.max, 4);
-                assert_eq!(s.state().players[P1].mana.current, 3);
+                assert_eq!(s.state().players[P1].mana.current, 4 - COST);
                 let made = added(&s);
                 assert_eq!(made.len(), 1, "{made:?}");
                 expect_terminus(&s, &made, false, TERMINUS_COST_V0_6_6H);
@@ -288,16 +347,14 @@ mod tests {
             });
         }
 
-        /// R767000, R3569008: after v0.6.4c through v0.6.5b it lowered its caster's max mana for the rest of
-        /// the game and added one card, costing (2) (issue #3996).
+        /// R767000, R3569008: after v0.6.4c through v0.6.5b: max mana lowered, one card costing (2).
         #[test]
         fn r767000_r3569008_the_script_kept_for_v0_6_5b_lowers_max_mana_and_adds_one_2_cost_card() {
             kept(script_v0_6_5b(), || {
                 let mut s = game("expedition-kept-v0-6-5", false);
                 s.play(ID, json!({}));
-                // Cast for (1) from 4: 3 left of a max that fell from 4 to 3.
                 assert_eq!(s.state().players[P1].mana.max, 3);
-                assert_eq!(s.state().players[P1].mana.current, 3);
+                assert_eq!(s.state().players[P1].mana.current, 4 - COST);
                 let made = added(&s);
                 assert_eq!(made.len(), 1, "{made:?}");
                 expect_terminus(&s, &made, false, TERMINUS_COST_V0_6_6H);
@@ -309,7 +366,7 @@ mod tests {
             });
         }
 
-        /// R767000: through v0.6.4c the card added cost (3) (issue #3951).
+        /// R767000: through v0.6.4c the card cost (3).
         #[test]
         fn r767000_the_script_kept_for_v0_6_4c_adds_a_3_cost_terminus_card() {
             kept(script_v0_6_4c(), || {

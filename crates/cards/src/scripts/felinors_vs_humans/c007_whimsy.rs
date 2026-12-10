@@ -1,13 +1,7 @@
-//! FvH #7 Whimsy! (SPEC §8.14 row 7): (1) Spell, Common, of the Felinors vs Humans set.
-//!   Base:    "Give a Unit Immune to Spells and Indestructible for {turns|turn|turns}." (turns 1)
-//!   Radiant: the same, turns 2.
-//!
-//! One declared Unit of either side (R81) is given both keywords by `grant_for_turns` for the declared
-//! `turns` (R5237001, FV2's "for a turn"): they hold until the caster has started that many more turns,
-//! so "for a turn" covers the opponent's turn and ends as the caster's next turn starts, and "for two
-//! turns" ends as their second turn from now starts. They are given as the Spell resolves, so the Immune
-//! to Spells it grants does not stop the Spell itself. Both faces run one script: the Radiant face's 2 is
-//! its declared `turns`, read through `param` (R386).
+//! FvH #7 Whimsy! (SPEC §8.14 row 7).
+//! One declared Unit of either side (R81) gets both keywords by `grant_for_turns` (R5237001) until the
+//! caster has started `turns` more turns, so "for a turn" covers the opponent's turn. Given as the Spell
+//! resolves, so its Immune to Spells does not stop the Spell. One script: `param` reads `turns` (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -31,20 +25,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// FvH #7 Whimsy! — SPEC §8.14 row 7 (R5237001).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    /// A sturdy vanilla Unit for each side's lane 1.
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: a Spell each hand keeps, so no turn ends by itself.
-    const FILLER: &str = "core-005";
-    /// Hit Job: the opponent's removal, a Spell.
+    /// Hit Job: the opponent's removal Spell.
     const KILL: &str = "core-016";
 
     fn board(radiant: bool) -> Scenario {
@@ -55,7 +42,7 @@ mod tests {
         }))
     }
 
-    /// Whether the Unit holds both granted keywords; the two always go together.
+    /// Both granted keywords; they always go together.
     fn shielded(s: &Scenario, id: &str) -> bool {
         let immune = unit_has(s.state(), s.card(id), KeywordKind::ImmuneToSpells);
         let indestructible = unit_has(s.state(), s.card(id), KeywordKind::Indestructible);
@@ -105,6 +92,18 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn it_may_be_given_to_an_enemy_unit() {
+            let mut s = board(true);
+            let theirs = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&theirs)));
+            assert!(shielded(&s, &theirs));
+            assert!(
+                !shielded(&s, &s.unit_at(P1, 1).id),
+                "the caster's own Unit gets nothing"
+            );
+        }
 
         #[test]
         fn r5237001_holds_through_the_casters_next_turn_and_ends_as_their_second_starts() {

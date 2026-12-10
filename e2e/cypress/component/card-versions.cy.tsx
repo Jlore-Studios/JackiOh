@@ -826,7 +826,7 @@ describe("R2725003 R3015000 a card's levels on real faces", () => {
               expect(cf.getAttribute("data-full-art"), where).to.eq(null);
               expect(cf.getAttribute("data-level"), where).to.eq(level);
               if (id === PART_FOUR_CARDS[0].id) expect(cf.getAttribute("data-cosmetic-foil"), `${where}: the foil`).to.eq(radiant ? null : FOIL);
-              expect(cf.getAttribute("data-showcase"), `${where}: the set's look`).to.eq(version === VERSION_SET_SHOWCASE_ID ? showcaseFamilyOf(set) : null);
+              expect(cf.getAttribute("data-set-look"), `${where}: the set's look`).to.eq(version === VERSION_SET_SHOWCASE_ID ? showcaseFamilyOf(set) : null);
               const picture = artPictureOf(version, set);
               const art = cf.querySelector<HTMLElement>(".cf-art:not(.cf-art--cutout)");
               expect(art?.getAttribute("data-art-picture"), `${where}: the picture`).to.eq(picture === "normal" ? null : picture);
@@ -880,7 +880,7 @@ describe("R2725003 R3015000 a card's levels on real faces", () => {
     cy.get('.cf[data-art-motion="static"]', { timeout: SETTLE_TIMEOUT_MS }).should("have.length", units.length * 2);
     cy.get('[data-art-moving="true"]').should("not.exist");
     cy.get("[data-face] .cf-art[data-art-pending]").should("not.exist");
-    cy.get(".cf[data-showcase]").should("have.length", PART_FOUR_CARDS.length * 2);
+    cy.get(".cf[data-set-look]").should("have.length", PART_FOUR_CARDS.length * 2);
     cy.get('.cf-art--cutout[data-art-part="subject"]').should("have.length", units.length * 2 * 2);
     cy.document().its("fonts.status").should("eq", "loaded");
     const taken: { boxes?: Map<string, Record<string, DOMRect | undefined>> } = {};

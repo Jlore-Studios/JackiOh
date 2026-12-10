@@ -1,5 +1,5 @@
-//! Animated (docs/classic-sets.md B3.1, R383, R445): a Field Spell, Trap or Field Trap that steps into a unit
-//! zone as a Unit, its home zone held.
+//! Animated (docs/classic-sets.md B3.1, R383, R445): a Field Spell, Trap or Field Trap steps into a unit zone
+//! as a Unit, holding its home zone.
 
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ use crate::rules::fixtures::field::{
 };
 use crate::rules::fixtures::harness::{
     act, act_result, by, events_of_type, ids, in_hand, input, json_of, live, live_mut, matches_object, put,
-    sink_for, slot,
+    put_at, sink_for, slot,
 };
 
 fn expect_match(actual: impl Serialize, expected: Value) {
@@ -64,7 +64,6 @@ struct Played {
     unit: String,
 }
 
-/// p1 plays a fresh plain 3/3 from hand into the unit zone of `lane`.
 fn play_plain(state: &mut GameState, lane: i32) -> Played {
     let card = in_hand(state, &plain.id, P1, 1)
         .into_iter()
@@ -89,12 +88,7 @@ fn play_plain(state: &mut GameState, lane: i32) -> Played {
 
 fn fill_units(state: &mut GameState, player: PlayerId) {
     for lane in 1..=5 {
-        put(
-            state,
-            &plain.id,
-            slot(player, Row::Units, lane),
-            Default::default(),
-        );
+        put_at(state, &plain.id, slot(player, Row::Units, lane));
     }
 }
 
@@ -109,17 +103,12 @@ mod r383_b3_1_animated_traps {
     fn r383_an_animated_field_trap_fires_then_animates_into_its_lanes_unit_zone_in_the_position_its_text_names()
      {
         let mut start = playing("animated-tesla");
-        let zapper = put(
-            &mut start,
-            &tesla.id,
-            slot(P2, Row::Backrow, 2),
-            Default::default(),
-        );
+        let zapper = put_at(&mut start, &tesla.id, slot(P2, Row::Backrow, 2));
         let played = play_plain(&mut start, 1);
         let state = &played.state;
         let tesla2 = &live(state, &zapper.id);
 
-        // The arrival was zapped for 4 (a 3/3 dies), and then the trap stepped into p2's unit zone 2.
+        // The arrival took 4 (a 3/3 dies); the trap stepped into p2's unit zone 2.
         assert!(
             state
                 .players
@@ -140,7 +129,7 @@ mod r383_b3_1_animated_traps {
                 "backrowLane": 2, "unitLane": 2
             }])
         );
-        // Firing ended by animating, so the trap was not consumed into the graveyard.
+        // Firing ended by animating: no graveyard.
         assert!(state.players.p2.graveyard.is_empty());
     }
 
@@ -148,12 +137,7 @@ mod r383_b3_1_animated_traps {
     fn r383_an_animated_field_trap_keeps_firing_from_its_unit_zone_and_a_unit_already_does_not_move_or_change_position()
      {
         let mut state = playing("animated-tesla-turret");
-        let zapper = put(
-            &mut state,
-            &tesla.id,
-            slot(P2, Row::Backrow, 2),
-            Default::default(),
-        );
+        let zapper = put_at(&mut state, &tesla.id, slot(P2, Row::Backrow, 2));
         state = play_plain(&mut state, 1).state;
         live_mut(&mut state, &zapper.id).position = Some(Position::Atk);
         let second = play_plain(&mut state, 3);
@@ -179,28 +163,18 @@ mod r383_b3_1_animated_traps {
     #[test]
     fn r383_an_animated_field_trap_fires_in_r68s_order_among_the_unit_lanes_before_the_backrows_traps() {
         let mut state = playing("animated-order");
-        let turret = put(
-            &mut state,
-            &ears.id,
-            slot(P2, Row::Backrow, 4),
-            Default::default(),
-        );
-        let ear = put(
-            &mut state,
-            &listener.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let turret = put_at(&mut state, &ears.id, slot(P2, Row::Backrow, 4));
+        let ear = put_at(&mut state, &listener.id, slot(P2, Row::Backrow, 1));
         let first = play_plain(&mut state, 1);
         let mut state = first.state;
-        // Both in the backrow at first: lane 1, then lane 4.
+        // Both in the backrow first: lanes 1 and 4.
         assert_eq!(
             instance_ids(events_of_type(&first.events, GameEventType::TrapFired)),
             vec![ear.id.clone(), turret.id.clone()]
         );
         assert_eq!(id_at(&state, slot(P2, Row::Units, 4)), Some(turret.id.clone()));
         let fired = play_plain(&mut state, 2);
-        // p2 is the opponent: its unit lanes (the animated turret) come before its backrow (the listener).
+        // p2 is the opponent: its unit lanes (turret) before its backrow (listener).
         assert_eq!(
             instance_ids(events_of_type(&fired.events, GameEventType::TrapFired)),
             vec![turret.id.clone(), ear.id.clone()]
@@ -218,18 +192,13 @@ mod r383_b3_1_animated_traps {
     #[test]
     fn r383_a_plain_animated_trap_animates_on_firing_is_spent_and_never_reaches_the_graveyard() {
         let mut state = playing("animated-springer");
-        let trap = put(
-            &mut state,
-            &springer.id,
-            slot(P2, Row::Backrow, 5),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &springer.id, slot(P2, Row::Backrow, 5));
         state = play_plain(&mut state, 1).state;
         let card = &live(&state, &trap.id);
         assert!(is_animated(&state, card));
         assert_eq!(id_at(&state, slot(P2, Row::Units, 5)), Some(trap.id.clone()));
         assert!(is_spent(&state, card));
-        // A Trap fires once: the next play finds it spent.
+        // A Trap fires once: spent for the next play.
         let again = play_plain(&mut state, 2);
         assert!(events_of_type(&again.events, GameEventType::TrapFired).is_empty());
         assert_eq!(notes_of(find_instance(&again.state, &trap.id)), vec!["sprang"]);
@@ -239,12 +208,7 @@ mod r383_b3_1_animated_traps {
     fn r383_with_no_open_unit_zone_an_animated_trap_stays_where_it_is_face_up_spent_out_of_the_graveyard() {
         let mut state = playing("animated-no-room");
         fill_units(&mut state, P2);
-        let trap = put(
-            &mut state,
-            &springer.id,
-            slot(P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &springer.id, slot(P2, Row::Backrow, 3));
         let played = play_plain(&mut state, 1);
         let state = played.state;
         let card = &live(&state, &trap.id);
@@ -253,7 +217,7 @@ mod r383_b3_1_animated_traps {
         assert!(is_spent(&state, card));
         assert!(state.players.p2.graveyard.is_empty());
         assert!(events_of_type(&played.events, GameEventType::Animated).is_empty());
-        // Both players read it now, as a fired Field Trap is read (R33).
+        // Both read it now, as a fired Field Trap (R33).
         expect_match(
             &view_for(&state, P1).opponent.backrow[2],
             json!({ "faceDown": false, "defId": springer.id }),
@@ -263,18 +227,8 @@ mod r383_b3_1_animated_traps {
     #[test]
     fn r445_animating_is_not_a_summon_it_emits_animated_never_summoned_and_a_tesla_does_not_answer_it() {
         let mut state = playing("animated-not-summon");
-        let zapper = put(
-            &mut state,
-            &tesla.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let trap = put(
-            &mut state,
-            &springer.id,
-            slot(P2, Row::Backrow, 2),
-            Default::default(),
-        );
+        let zapper = put_at(&mut state, &tesla.id, slot(P1, Row::Backrow, 1));
+        let trap = put_at(&mut state, &springer.id, slot(P2, Row::Backrow, 2));
         let played = play_plain(&mut state, 3);
         let state = played.state;
         assert!(is_animated(&state, &live(&state, &trap.id)));
@@ -296,16 +250,11 @@ mod r383_b3_1_an_animated_card_is_a_unit_for_every_rule {
     #[test]
     fn r383_answers_unit_for_its_type_where_it_stands_joins_the_unit_walks_fights_and_dies_like_a_unit() {
         let mut state = playing("animated-unit-rules");
-        let trap = put(
-            &mut state,
-            &springer.id,
-            slot(P2, Row::Backrow, 4),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &springer.id, slot(P2, Row::Backrow, 4));
         state = play_plain(&mut state, 1).state;
         let card = live(&state, &trap.id);
 
-        // Its face is still a Trap; where it stands, it is a Unit (B2.7's reader, R383).
+        // Its face is a Trap; where it stands, a Unit (B2.7's reader, R383).
         assert_eq!(face_type_of(&state, &card), CardType::Trap);
         assert_eq!(card_type_of(&state, &card), CardType::Unit);
         assert!(unit_ids(&state, P2).contains(&trap.id));
@@ -345,17 +294,11 @@ mod r383_b3_1_an_animated_card_is_a_unit_for_every_rule {
         assert!(card_at(&state, slot(P2, Row::Units, 4)).is_none());
     }
 
-    /// R4423000: killed in its unit zone, an animated Trap died as a Unit, which its `destroyed` says and
-    /// the rules keep, though its definition prints a Trap.
+    /// R4423000: per `destroyed`.
     #[test]
     fn r4423000_an_animated_trap_killed_in_its_unit_zone_died_as_a_unit() {
         let mut state = playing("animated-died-as");
-        let trap = put(
-            &mut state,
-            &springer.id,
-            slot(P2, Row::Backrow, 4),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &springer.id, slot(P2, Row::Backrow, 4));
         state = play_plain(&mut state, 1).state;
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
         state = act(&state, input(json!({ "type": "endTurn", "playerId": "p2" })));
@@ -394,12 +337,7 @@ mod r383_b3_1_an_animated_card_is_a_unit_for_every_rule {
     fn r383_entering_the_unit_zone_is_entering_it_on_that_turn_summoning_sick_a_fresh_exertion_and_it_cannot_attack_yet()
      {
         let mut state = playing("animated-sick");
-        let card = put(
-            &mut state,
-            &springer.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &springer.id, slot(P1, Row::Backrow, 2));
         {
             let spent = live_mut(&mut state, &card.id);
             spent.face_up = Some(true);
@@ -460,9 +398,8 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
         );
     }
 
-    /// R383, R783005 (#3790): an Animated Field Spell is a Unit once it has animated as it entered, but
-    /// its play is still a Field Spell play: `query::played_type_of`, which every card answering a play
-    /// types it by, reads it as the turn's count did, so a card answering a Unit play passes it by.
+    /// R383, R783005 (#3790): an Animated Field Spell is a Unit once animated, but its play is still a Field
+    /// Spell play (`query::played_type_of`), so a card answering a Unit play passes it by.
     #[test]
     fn r383_an_animated_field_spell_that_animated_as_it_entered_is_still_a_field_spell_play() {
         let mut state = playing("animated-golem-played-type");
@@ -551,12 +488,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     fn r383_r1062_its_end_of_turn_text_runs_while_it_is_a_unit_and_cleanup_sends_it_home_its_next_start_of_turn_animates_it_again_not_summoning_sick()
      {
         let mut state = playing("animated-spatula-cycle");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 4),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 4));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         assert_eq!(id_at(sink.state, slot(P1, Row::Units, 4)), Some(card.id.clone()));
@@ -579,7 +511,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             }])
         );
 
-        // On the opponent's turn, back in the backrow: no unit walk finds it, a backrow effect does (rule 7).
+        // Opponent's turn, back in the backrow: no unit walk finds it; a backrow effect does (rule 7).
         assert!(!unit_ids(sink.state, P1).contains(&card.id));
         {
             let ctx = make_context(&mut sink, None, by(P2));
@@ -606,12 +538,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     fn r383_moving_is_not_leaving_the_field_damage_buffs_counters_and_memory_stay_and_no_departure_is_counted()
      {
         let mut state = playing("animated-keeps");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 1));
         {
             let kept = live_mut(&mut state, &card.id);
             kept.damage = 1;
@@ -640,12 +567,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
      {
         let mut state = playing("animated-turn-start-limits");
         fill_units(&mut state, P1);
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 1));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         assert_eq!(
@@ -659,12 +581,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     #[test]
     fn r688_rule_6_a_lock_on_its_home_since_no_longer_stops_the_return_the_return_is_a_move_not_a_play() {
         let mut state = playing("animated-home-locked");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 3));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         lock_zone(sink.state, slot(P1, Row::Backrow, 3));
@@ -680,27 +597,17 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     fn r383_rule_6_a_card_that_changed_sides_has_no_home_on_the_new_side_going_to_its_controllers_leftmost_open_backrow_zone()
      {
         let mut state = playing("animated-stolen");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
-        put(
-            sink.state,
-            &banner.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(sink.state, &banner.id, slot(P2, Row::Backrow, 1));
         (steal(json_as(
             json!({ "target": { "of": "instance", "instanceId": card.id } }),
         ))
         .apply)(&mut make_context(&mut sink, None, by(P2)));
         assert_eq!(live(sink.state, &card.id).controller, P2);
         return_at_cleanup(&mut sink, P2);
-        // p2's backrow lane 1 is taken, so lane 2; the old home on p1's side is let go.
+        // p2's backrow lane 1 taken: lane 2; p1's old home let go.
         assert_eq!(
             id_at(sink.state, slot(P2, Row::Backrow, 2)),
             Some(card.id.clone())
@@ -712,20 +619,10 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     #[test]
     fn r383_rule_6_a_card_dormant_under_a_stack_does_not_return_and_its_home_stays_held() {
         let mut state = playing("animated-buried");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 5),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 5));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
-        let top = put(
-            sink.state,
-            &stacker.id,
-            slot(P1, Row::Units, 1),
-            Default::default(),
-        );
+        let top = put_at(sink.state, &stacker.id, slot(P1, Row::Units, 1));
         let mut stacked = top.clone();
         place_on_field(
             sink.state,
@@ -746,12 +643,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     #[test]
     fn r383_a_vanilla_card_has_lost_animated_where_it_stands_it_stays_a_unit_and_its_home_is_let_go() {
         let mut state = playing("animated-vanilla");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 1));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         live_mut(sink.state, &card.id).vanilla = true;
@@ -762,26 +654,15 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
         assert!(!is_reserved(sink.state, slot(P1, Row::Backrow, 1)));
     }
 
-    /// R4221001 (fuzz seed 9484): S+ #78 Slashed Dream voided the lane of its home while it stood a Unit
-    /// in another; the void takes nothing (R3554002), so cleanup leaves it a Unit where it stands, its home
-    /// still held, rather than lifting it off the field into a zone that refuses it.
+    /// R4221001 (fuzz seed 9484): S+ #78 voided its home's lane while it stood a Unit elsewhere; the void
+    /// takes nothing (R3554002), so cleanup leaves it a Unit, home held.
     #[test]
     fn r4221001_an_on_your_turn_card_whose_home_the_slash_voided_stays_a_unit_at_cleanup() {
         let mut state = playing("animated-voided-home");
         for lane in [1, 2] {
-            put(
-                &mut state,
-                &plain.id,
-                slot(P1, Row::Units, lane),
-                Default::default(),
-            );
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         assert_eq!(id_at(sink.state, slot(P1, Row::Units, 3)), Some(card.id.clone()));
@@ -800,12 +681,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     #[test]
     fn r383_a_card_leaving_the_field_from_its_unit_zone_lets_its_home_go() {
         let mut state = playing("animated-dies");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P2, Row::Backrow, 1));
         state.turn += 1;
         state.active = P2;
         let mut sink = sink_for(&mut state);
@@ -821,13 +697,8 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
     fn r657_r2280000_an_animated_card_with_no_stats_no_longer_animates_or_fights_as_a_0_1() {
         let mut state = playing("animated-wisp");
         let mut sink = sink_for(&mut state);
-        // Printed Animated, no stats on either face: it does not animate, no 0/1 read (R657, superseded).
-        let base = put(
-            sink.state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        // Printed Animated, no stats on either face: no animation, no 0/1 (R657, superseded).
+        let base = put_at(sink.state, &wisp.id, slot(P1, Row::Backrow, 2));
         let now = live(sink.state, &base.id);
         assert!(!animate_card(&mut sink, &now, Default::default()));
         assert_eq!(unit_view(sink.state, &live(sink.state, &base.id)).attack, 0);
@@ -844,13 +715,8 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             unit_view(sink.state, &live(sink.state, &radiant.id)).max_health,
             0
         );
-        // Granted Animated on a stat-less card is the same.
-        let granted = put(
-            sink.state,
-            &tower.id,
-            slot(P1, Row::Backrow, 4),
-            Default::default(),
-        );
+        // Granted Animated on a stat-less card: the same.
+        let granted = put_at(sink.state, &tower.id, slot(P1, Row::Backrow, 4));
         live_mut(sink.state, &granted.id)
             .granted_keywords
             .push(Keyword::Animated);
@@ -860,7 +726,7 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
             unit_view(sink.state, &live(sink.state, &granted.id)).max_health,
             0
         );
-        // All three stay in their backrow zones through the state check, no Unit to die.
+        // All three stay in the backrow through the check: no Unit to die.
         settle(&mut sink, SettleOptions::default());
         for (lane, card) in [(2, &base), (3, &radiant), (4, &granted)] {
             assert_eq!(
@@ -871,18 +737,12 @@ mod r383_b3_1_animated_field_spells_and_animated_on_your_turn {
         assert!(events_of_type(sink.events, GameEventType::Animated).is_empty());
     }
 
-    /// B3.1 rule 4: of the plain Animated cards only a Field Spell animates as it enters. A face-up
-    /// Animated Field Trap that enters a backrow zone, with its stats, stays a backrow card: it animates
-    /// only as its firing's last step (rules 3 and 8).
+    /// B3.1 rule 4: of the plain Animated cards only a Field Spell animates on entering; a face-up Animated
+    /// Field Trap entering a backrow zone animates only as its firing's last step (rules 3 and 8).
     #[test]
     fn r383_rule_4_a_face_up_animated_field_trap_entering_the_backrow_does_not_animate() {
         let mut state = playing("animated-entry-field-trap");
-        let card = put(
-            &mut state,
-            &tesla.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &tesla.id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &card.id).face_up = Some(true);
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &card.id);
@@ -905,12 +765,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
     fn r1062_animated_at_its_start_of_turn_after_an_earlier_entry_it_is_not_summoning_sick_and_its_rush_reaches_the_hero()
      {
         let mut state = playing("r1062-not-sick");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         let turn = state.turn;
         live_mut(&mut state, &card.id).summoned_turn = Some(turn);
         state.turn += 2;
@@ -922,17 +777,12 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
         assert!(attack_targets(sink.state, &now).contains(&DamageTarget::Hero { player: P2 }));
     }
 
-    /// D14: the Meditative set has shipped, so R1062 holds in every game, nothing previewed.
+    /// D14: the Meditative set has shipped, so R1062 holds in every game.
     #[test]
     fn r1062_holds_with_nothing_previewed_since_the_meditative_set_shipped_in_v0_3_5() {
         assert!(set_ships(SetName::Meditative));
         let mut state = playing("r1062-shipped");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         let turn = state.turn;
         live_mut(&mut state, &card.id).summoned_turn = Some(turn);
         state.turn += 2;
@@ -947,12 +797,7 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
     #[test]
     fn r1062_one_that_came_to_its_side_this_turn_is_still_sick() {
         let mut state = playing("r1062-still-sick");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &card.id).summoned_turn = Some(state.turn);
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
@@ -981,93 +826,63 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
 mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     use super::*;
 
-    /// p2's asking trap (backrow lane 1) fires at p1's play into unit lane 2 and asks: the state, its id.
-    fn paused(seed: &str) -> (GameState, String) {
+    /// p2's asking trap, drawn in p1's play (R5710000): the play and the trap's id.
+    fn fired(seed: &str, round_trip: bool) -> (Played, String) {
         let mut start = playing(seed);
-        let trap = put(
-            &mut start,
-            &asker.id,
-            slot(P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        let played = play_plain(&mut start, 2);
-        (played.state, trap.id)
+        let trap = put_at(&mut start, &asker.id, slot(P2, Row::Backrow, 1));
+        if round_trip {
+            start = json_round_trip(&start);
+        }
+        (play_plain(&mut start, 2), trap.id)
     }
 
-    fn answer_hero_p1(state: &GameState) -> GameState {
-        let choice_id = state
-            .pending
-            .as_ref()
-            .map(|pending| pending.id.clone())
-            .unwrap_or_default();
-        act(
-            state,
-            input(json!({
-                "type": "answer", "choiceId": choice_id, "selection": [{ "pick": "hero", "player": "p1" }],
-                "playerId": "p2"
-            })),
-        )
+    fn position(events: &[GameEvent], wanted: impl Fn(&GameEvent) -> bool) -> usize {
+        events.iter().position(wanted).expect("the event")
     }
 
     #[test]
-    fn r383_a_trap_whose_list_asks_animates_only_once_the_answer_has_run_the_rest_of_it() {
-        let (state, trap) = paused("animated-pause");
-        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
-        assert_eq!(id_at(&state, slot(P2, Row::Backrow, 1)), Some(trap.clone()));
-        assert!(!state.work.is_empty());
-        let next = answer_hero_p1(&state);
-        assert_eq!(notes_of(find_instance(&next, &trap)), vec!["answered", "tail"]);
-        assert_eq!(id_at(&next, slot(P2, Row::Units, 1)), Some(trap.clone()));
+    fn r383_r5710000_a_trap_whose_list_asks_animates_only_once_the_answer_has_run_the_rest_of_it() {
+        let (played, trap) = fired("animated-pause", false);
+        let next = &played.state;
+        assert_eq!(next.pending, None);
+        let answered = position(&played.events, |event| {
+            matches!(event, GameEvent::PromptAnswered { player: P2, .. })
+        });
+        let animated = position(&played.events, |event| {
+            matches!(event, GameEvent::Animated { .. })
+        });
+        assert!(answered < animated, "the answer runs before the animation");
+        assert_eq!(notes_of(find_instance(next, &trap)), vec!["answered", "tail"]);
+        assert_eq!(id_at(next, slot(P2, Row::Units, 1)), Some(trap.clone()));
         assert!(next.work.is_empty());
     }
 
     #[test]
-    fn r383_the_paused_firing_survives_a_json_round_trip_and_a_replay_to_the_same_state() {
-        let run = |seed: &str, round_trip: bool| -> (String, String) {
-            let (state, _) = paused(seed);
-            let paused_hash = hash_state(&state);
-            let from = if round_trip {
-                json_round_trip(&state)
-            } else {
-                state
-            };
-            assert_eq!(hash_state(&from), paused_hash);
-            let next = answer_hero_p1(&from);
-            (paused_hash, hash_state(&next))
-        };
-        let live = run("animated-pause-replay", false);
-        let revived = run("animated-pause-replay", true);
-        let replayed = run("animated-pause-replay", false);
-        assert_eq!(revived, live);
-        assert_eq!(replayed, live);
+    fn r383_r5710000_the_firing_and_its_random_answer_are_the_same_from_a_json_round_trip_and_a_replay() {
+        let run = |round_trip: bool| hash_state(&fired("animated-pause-replay", round_trip).0.state);
+        let live = run(false);
+        assert_eq!(run(true), live);
+        assert_eq!(run(false), live);
     }
 
     #[test]
-    fn r383_r2734000_hidden_information_the_opponent_reads_the_fired_trap_in_its_zone_then_the_animated_card_in_full_the_prompt_is_its_controllers_alone()
+    fn r383_r2734000_r5710000_hidden_information_both_read_the_fired_trap_in_its_zone_then_the_animated_card_in_full()
      {
-        let (state, trap) = paused("animated-pause-view");
-        let opponent_view = view_for(&state, P1);
-        let fired = json_of(events_of_type(&opponent_view.events, GameEventType::TrapFired));
-        let last = fired
-            .as_array()
-            .and_then(|list| list.last())
-            .cloned()
-            .unwrap_or(Value::Null);
-        // Paused inside its firing (R113), the trap stands face-up in its zone (R33), public to both
-        // seats, so its `trapFired` names it to the opponent too (R2734000).
-        expect_match(
-            &last,
-            json!({ "instanceId": trap, "defId": asker.id, "row": "backrow", "lane": 1 }),
-        );
-        assert_eq!(
-            json_of(&opponent_view.pending),
-            json!({ "forYou": false, "pendingFor": "p2" })
-        );
-        expect_match(&view_for(&state, P2).pending, json!({ "forYou": true }));
-
-        let next = answer_hero_p1(&state);
+        let (played, trap) = fired("animated-pause-view", false);
+        let next = &played.state;
         for viewer in [P1, P2] {
-            let view = view_for(&next, viewer);
+            let view = view_for(next, viewer);
+            let fired = json_of(events_of_type(&view.events, GameEventType::TrapFired));
+            let last = fired
+                .as_array()
+                .and_then(|list| list.last())
+                .cloned()
+                .unwrap_or(Value::Null);
+            // `trapFired` names the trap to both (R2734000).
+            expect_match(
+                &last,
+                json!({ "instanceId": trap, "defId": asker.id, "row": "backrow", "lane": 1 }),
+            );
             assert_eq!(
                 json_of(events_of_type(&view.events, GameEventType::Animated)),
                 json!([{
@@ -1080,11 +895,12 @@ mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
                 &side.units[0],
                 json!({ "instanceId": trap, "defId": asker.id, "animated": {} }),
             );
+            assert_eq!(json_of(&view.pending), Value::Null, "nothing is left asking");
         }
     }
 }
 
-/// Fuses `ingredient` into `target`, the card the fusion keeps (R77), as a Fuse effect's verb does.
+/// Fuses `ingredient` into `target`, the kept card (R77), as a Fuse effect does.
 fn fuse_into(sink: &mut EngineSink<'_>, ingredient: &CardInstance, target: &CardInstance) -> CardInstance {
     fuse(
         sink,
@@ -1101,7 +917,7 @@ fn owed(state: &GameState, id: &str) -> bool {
     live(state, id).memory.contains_key(ANIMATE_OWED_KEY)
 }
 
-// R2280000 (issue #2280): a backrow card becomes a Unit only with both the Animated keyword and stats.
+// R2280000 (#2280): only both Animated and stats make a backrow card a Unit.
 mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     use super::*;
 
@@ -1128,12 +944,7 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_a_statless_animated_trap_fires_and_stays_face_up_in_its_zone() {
         let mut state = playing("animated-statless-trap");
-        let trap = put(
-            &mut state,
-            &mote.id,
-            slot(P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        let trap = put_at(&mut state, &mote.id, slot(P2, Row::Backrow, 3));
         let played = play_plain(&mut state, 1);
         let state = played.state;
         assert_eq!(notes_of(find_instance(&state, &trap.id)), vec!["moted"]);
@@ -1146,12 +957,7 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_a_statless_on_your_turn_card_stays_at_its_start_of_turn() {
         let mut state = playing("animated-statless-turn");
-        let card = put(
-            &mut state,
-            &tower.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &tower.id, slot(P1, Row::Backrow, 1));
         live_mut(&mut state, &card.id)
             .granted_keywords
             .push(Keyword::AnimatedOnYourTurn);
@@ -1168,13 +974,8 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_a_field_spell_holding_a_fused_unit_stays_a_backrow_card() {
         let mut state = playing("animated-fused-banner");
-        let flag = put(
-            &mut state,
-            &banner.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 3), Default::default());
+        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 1));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &unit, &flag);
         state_check(&mut sink);
@@ -1191,19 +992,9 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_buffs_and_auras_give_a_statless_card_no_stats() {
         let mut state = playing("animated-buffed-wisp");
-        let card = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
-        // Banner's aura lends +2 attack to its controller's cards on the field.
-        put(
-            &mut state,
-            &banner.id,
-            slot(P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
+        // Banner's aura: +2 attack to its side's field cards.
+        put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 3));
         live_mut(&mut state, &card.id).buffs = AttackHealth { attack: 2, health: 2 };
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &card.id);
@@ -1218,18 +1009,8 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_a_buff_skips_a_statless_animated_card() {
         let mut state = playing("animated-tune-reach");
-        let statless = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
-        let stated = put(
-            &mut state,
-            &golem.id,
-            slot(P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        let statless = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
+        let stated = put_at(&mut state, &golem.id, slot(P1, Row::Backrow, 3));
         let rows =
             |state: &GameState, id: &str| applicable_changes(state, &live(state, id), TuneDirection::Upgrade);
         assert!(!rows(&state, &statless.id).contains(&TuneRow::Stats));
@@ -1243,26 +1024,16 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     #[test]
     fn r2280000_a_card_that_loses_animated_or_its_stats_stays_a_unit_where_it_stands() {
         let mut state = playing("animated-loses");
-        let card = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &card.id).stats_override = Some(AttackHealth { attack: 2, health: 2 });
-        let stated = put(
-            &mut state,
-            &golem.id,
-            slot(P1, Row::Backrow, 3),
-            Default::default(),
-        );
+        let stated = put_at(&mut state, &golem.id, slot(P1, Row::Backrow, 3));
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &card.id);
         assert!(animate_card(&mut sink, &now, Default::default()));
         let now = live(sink.state, &stated.id);
         assert!(animate_card(&mut sink, &now, Default::default()));
 
-        // The wisp loses its stats (a buff keeps it alive), the golem its Animated (a Vanilla).
+        // The wisp loses its stats (a buff keeps it alive), the golem Animated (a Vanilla).
         let wisp_now = live_mut(sink.state, &card.id);
         wisp_now.stats_override = None;
         wisp_now.buffs = AttackHealth { attack: 0, health: 2 };
@@ -1280,24 +1051,19 @@ mod r2280000_a_backrow_card_becomes_a_unit_only_with_animated_and_stats {
     }
 }
 
-// R2280001: a face-up backrow card that first comes to have both animates at that state check.
+// R2280001: a face-up backrow card first gaining both animates at that check.
 mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check {
     use super::*;
 
     #[test]
     fn r2280001_a_unit_fused_into_a_statless_animated_card_animates_it_at_the_state_check() {
         let mut state = playing("animated-owed");
-        let card = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 4), Default::default());
+        let card = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         let turn = state.turn;
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &unit, &card);
-        // Owed, not yet moved: the fusion itself animates nothing.
+        // Owed, not moved: fusing animates nothing.
         assert!(owed(sink.state, &card.id));
         assert_eq!(
             id_at(sink.state, slot(P1, Row::Backrow, 2)),
@@ -1310,7 +1076,7 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
         let view = unit_view(sink.state, &live(sink.state, &card.id));
         assert_eq!((view.attack, view.health), (3, 3));
         assert_eq!(events_of_type(sink.events, GameEventType::Animated).len(), 1);
-        // An entry, as every animation from the backrow is (R83, R171).
+        // An entry, like every backrow animation (R83, R171).
         assert_eq!(live(sink.state, &card.id).summoned_turn, Some(turn));
         assert!(!owed(sink.state, &card.id));
     }
@@ -1319,12 +1085,7 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     fn r2280001_with_no_open_unit_zone_it_stays_and_a_zone_opening_later_does_not_animate_it() {
         let mut state = playing("animated-owed-no-room");
         fill_units(&mut state, P1);
-        let card = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
         let unit = in_hand(&mut state, &plain.id, P1, 1).remove(0);
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &unit, &card);
@@ -1335,7 +1096,7 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
         );
         assert!(!owed(sink.state, &card.id));
 
-        // A unit zone opens: the card had both already, so nothing more is owed it.
+        // A unit zone opens: it had both already, nothing more owed.
         let first = id_at(sink.state, slot(P1, Row::Units, 1)).expect("a unit in zone 1");
         live_mut(sink.state, &first).damage = 99;
         state_check(&mut sink);
@@ -1350,13 +1111,8 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     #[test]
     fn r2280001_a_face_down_trap_never_animates_before_it_fires() {
         let mut state = playing("animated-owed-face-down");
-        let trap = put(
-            &mut state,
-            &mote.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 4), Default::default());
+        let trap = put_at(&mut state, &mote.id, slot(P1, Row::Backrow, 2));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &unit, &trap);
         assert!(!owed(sink.state, &trap.id));
@@ -1372,13 +1128,8 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     #[test]
     fn r2280001_an_animated_keyword_granted_to_a_backrow_card_with_stats_animates_it() {
         let mut state = playing("animated-owed-granted");
-        let flag = put(
-            &mut state,
-            &banner.id,
-            slot(P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 3), Default::default());
+        let flag = put_at(&mut state, &banner.id, slot(P1, Row::Backrow, 1));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &unit, &flag);
         state_check(&mut sink);
@@ -1401,14 +1152,14 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     #[test]
     fn r2280001_only_a_card_on_top_of_a_backrow_zone_is_owed_a_unit_given_animated_in_its_unit_zone_is_not() {
         let mut state = playing("animated-owed-unit-zone");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 3), Default::default());
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         let mut sink = sink_for(&mut state);
         (grant_keyword(json_as(json!({
             "target": { "of": "instance", "instanceId": unit.id },
             "keyword": { "kind": "Animated" },
         })))
         .apply)(&mut make_context(&mut sink, None, by(P1)));
-        // It has both now, stats and plain Animated, but stands in a unit zone, not a backrow zone.
+        // Both now, but in a unit zone.
         assert!(has_stat_line(sink.state, &live(sink.state, &unit.id)));
         assert_eq!(
             animated_kind_of(sink.state, &live(sink.state, &unit.id)),
@@ -1423,24 +1174,14 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     #[test]
     fn r2280001_a_trap_counts_once_it_has_fired_face_up_and_one_only_revealed_is_still_armed() {
         let mut state = playing("animated-owed-fired-trap");
-        let fired = put(
-            &mut state,
-            &mote.id,
-            slot(P2, Row::Backrow, 3),
-            Default::default(),
-        );
-        // p1's play fires p2's stat-less Animated Trap, which stays face-up in its zone (R2280000).
+        let fired = put_at(&mut state, &mote.id, slot(P2, Row::Backrow, 3));
+        // p1's play fires p2's stat-less Animated Trap; it stays face-up (R2280000).
         let mut state = play_plain(&mut state, 1).state;
         assert_eq!(live(&state, &fired.id).face_up, Some(true));
-        let armed = put(
-            &mut state,
-            &mote.id,
-            slot(P2, Row::Backrow, 4),
-            Default::default(),
-        );
+        let armed = put_at(&mut state, &mote.id, slot(P2, Row::Backrow, 4));
         live_mut(&mut state, &armed.id).revealed = Some(true);
-        let first = put(&mut state, &plain.id, slot(P2, Row::Units, 1), Default::default());
-        let second = put(&mut state, &plain.id, slot(P2, Row::Units, 2), Default::default());
+        let first = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let mut sink = sink_for(&mut state);
         fuse_into(&mut sink, &first, &fired);
         fuse_into(&mut sink, &second, &armed);
@@ -1457,27 +1198,16 @@ mod r2280001_a_backrow_card_that_comes_to_have_both_animates_at_the_state_check 
     }
 }
 
-// R446, R1728000: a Unit in a backrow zone, on a carrier (R446) or standing there itself (R1081000), is a
-// Unit already, not the card on top of that zone: Animated owes it nothing (R2280001) and animating it
-// never takes it off its carrier.
+// R446, R1728000: a Unit in a backrow zone, carried (R446) or standing (R1081000), is a Unit already:
+// Animated owes it nothing (R2280001).
 mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
     use super::*;
 
-    /// p1's carrier in backrow `lane` and a plain 3/3 standing on it: the state and the Unit.
+    /// p1's carrier in backrow `lane`, a plain 3/3 on it: the state and the Unit.
     fn carried_unit(seed: &str, lane: i32) -> (GameState, CardInstance) {
         let mut state = playing(seed);
-        put(
-            &mut state,
-            &tower.id,
-            slot(P1, Row::Backrow, lane),
-            Default::default(),
-        );
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(P1, Row::Backrow, lane),
-            Default::default(),
-        );
+        put_at(&mut state, &tower.id, slot(P1, Row::Backrow, lane));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Backrow, lane));
         assert!(is_carried(&state, &unit));
         (state, unit)
     }
@@ -1495,7 +1225,7 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
         let (mut state, unit) = carried_unit("animated-owed-carried", 2);
         let mut sink = sink_for(&mut state);
         grant_animated(&mut sink, &unit.id);
-        // It has both, stats and plain Animated, but it is carried: a Unit already (R446).
+        // Stats and plain Animated, but carried: a Unit already (R446).
         let now = &live(sink.state, &unit.id);
         assert!(has_stat_line(sink.state, now));
         assert_eq!(animated_kind_of(sink.state, now), Some(AnimatedKind::Animated));
@@ -1536,7 +1266,7 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &unit.id);
         animate_card(&mut sink, &now, Default::default());
-        // It steps down only once its carrier stops carrying (R446), never as an animation.
+        // It steps down only when no longer carried (R446), never by animating.
         assert!(is_carried(sink.state, &live(sink.state, &unit.id)));
         assert_eq!(live(sink.state, &unit.id).zone, now.zone);
         assert!(card_at(sink.state, slot(P1, Row::Units, 3)).is_none());
@@ -1544,12 +1274,11 @@ mod r446_r1728000_a_unit_in_a_backrow_zone_is_a_unit_already {
     }
 }
 
-// R3542000 (issue #3542): a card whose own text gives it stats by its Plague Counters has a stat line
-// while it carries one, and its first counter owes it the animation of R2280001.
+// R3542000 (#3542): a card whose text sets its stats by its Plague Counters has a stat line while it carries
+// one; its first counter owes R2280001's animation.
 mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     use super::*;
 
-    /// `place_plague` of `amount` on the card `id`, as a verb of p1's.
     fn place(sink: &mut EngineSink<'_>, id: &str, amount: i32) {
         (place_plague(json_as(json!({
             "amount": amount,
@@ -1585,16 +1314,11 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     #[test]
     fn r3542000_the_first_counter_animates_it_at_the_state_check_as_3_3_per_counter() {
         let mut state = playing("animated-bloom-owed");
-        let card = put(
-            &mut state,
-            &bloom.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &bloom.id, slot(P1, Row::Backrow, 2));
         let turn = state.turn;
         let mut sink = sink_for(&mut state);
         place(&mut sink, &card.id, 2);
-        // Owed, not yet moved: the counters animate nothing themselves.
+        // Owed, not moved: counters animate nothing.
         assert!(owed(sink.state, &card.id));
         assert_eq!(
             id_at(sink.state, slot(P1, Row::Backrow, 2)),
@@ -1607,11 +1331,11 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
         let view = unit_view(sink.state, &live(sink.state, &card.id));
         assert_eq!((view.attack, view.health), (2 * BLOOM_STATS, 2 * BLOOM_STATS));
         assert_eq!(events_of_type(sink.events, GameEventType::Animated).len(), 1);
-        // An entry, as every animation from the backrow is (R83, R171).
+        // An entry, like every backrow animation (R83, R171).
         assert_eq!(live(sink.state, &card.id).summoned_turn, Some(turn));
         assert!(!owed(sink.state, &card.id));
 
-        // Once a Unit it stays one, and a counter more is 3/3 more.
+        // Once a Unit it stays one; each counter adds 3/3.
         place(&mut sink, &card.id, 1);
         let view = unit_view(sink.state, &live(sink.state, &card.id));
         assert_eq!((view.attack, view.health), (3 * BLOOM_STATS, 3 * BLOOM_STATS));
@@ -1622,12 +1346,7 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     fn r3542000_with_no_open_unit_zone_it_stays_and_is_owed_nothing_more() {
         let mut state = playing("animated-bloom-no-room");
         fill_units(&mut state, P1);
-        let card = put(
-            &mut state,
-            &bloom.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &bloom.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         place(&mut sink, &card.id, 1);
         state_check(&mut sink);
@@ -1637,7 +1356,7 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
         );
         assert!(!owed(sink.state, &card.id));
 
-        // A unit zone opens: the card had both already, so nothing more is owed it.
+        // A unit zone opens: it had both already, nothing more owed.
         let first = id_at(sink.state, slot(P1, Row::Units, 1)).expect("a unit in zone 1");
         live_mut(sink.state, &first).damage = 99;
         state_check(&mut sink);
@@ -1652,12 +1371,7 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     #[test]
     fn r3542000_a_statless_card_without_the_hook_gains_no_stat_line_from_counters() {
         let mut state = playing("animated-wisp-counters");
-        let card = put(
-            &mut state,
-            &wisp.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &wisp.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         place(&mut sink, &card.id, 2);
         assert!(!owed(sink.state, &card.id));
@@ -1676,12 +1390,7 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     #[test]
     fn r3542000_losing_every_counter_leaves_an_animated_card_a_0_0_that_dies() {
         let mut state = playing("animated-bloom-lose");
-        let card = put(
-            &mut state,
-            &bloom.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &bloom.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         place(&mut sink, &card.id, 1);
         state_check(&mut sink);
@@ -1693,8 +1402,8 @@ mod r3542000_a_card_whose_text_gives_it_stats_by_its_plague_counters {
     }
 }
 
-// R1839000, B3.1 rules 4 and 6: a Dormant card acts only to awaken, so its Animated text neither steps it
-// into its unit zone nor sends it home; and only an animated card goes home.
+// R1839000, B3.1 rules 4 and 6: a Dormant card acts only to awaken: its Animated neither steps it into its
+// unit zone nor sends it home.
 mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
     use super::*;
 
@@ -1705,12 +1414,7 @@ mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
     #[test]
     fn r1839000_a_dormant_on_your_turn_card_stays_in_its_backrow_zone() {
         let mut state = playing("animated-dormant-stays");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         dormant(&mut state, &card.id);
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &card.id);
@@ -1723,17 +1427,11 @@ mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
         assert!(events_of_type(sink.events, GameEventType::Animated).is_empty());
     }
 
-    /// A Dormant animated card that changed sides does not go home, and the home it held on the side it
-    /// left stays held: nothing about it moves until it acts again (R383 rule 6).
+    /// R383 rule 6.
     #[test]
     fn r1839000_a_dormant_animated_card_that_changed_sides_does_not_go_home_and_its_old_home_stays_held() {
         let mut state = playing("animated-dormant-stolen");
-        let card = put(
-            &mut state,
-            &spatula.id,
-            slot(P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let card = put_at(&mut state, &spatula.id, slot(P1, Row::Backrow, 2));
         let mut sink = sink_for(&mut state);
         animate_at_turn_start(&mut sink, P1);
         (steal(json_as(
@@ -1752,7 +1450,7 @@ mod r1839000_b3_1_a_dormant_card_neither_animates_nor_goes_home {
     #[test]
     fn r383_rule_6_only_an_animated_card_goes_home_a_plain_unit_stays_in_its_unit_zone() {
         let mut state = playing("animated-plain-home");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 2), Default::default());
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let mut sink = sink_for(&mut state);
         let now = live(sink.state, &unit.id);
         assert!(!is_animated(sink.state, &now));

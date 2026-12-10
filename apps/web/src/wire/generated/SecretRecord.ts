@@ -3,8 +3,7 @@ import type { PlayerId } from "./PlayerId";
 import type { SecretChoice } from "./SecretChoice";
 
 /**
- * ME-SECRET, R860: one hidden choice a Mind Games kept (`state.secrets`). The choice reaches only
- * its owner's view until `revealed` is set — by the reward resolving, or by a Fortify Mind judged
- * against it (R864) — and the AI's `redact` drops it while `determinize` samples it (R865).
+ * ME-SECRET, R860: a hidden choice a Mind Games kept (`state.secrets`), owner-only until `revealed` (by its
+ * reward or a Fortify Mind, R864); `redact` drops it, `determinize` samples it (R865).
  */
 export type SecretRecord = { id: string, owner: PlayerId, choice?: SecretChoice, revealed?: true, };

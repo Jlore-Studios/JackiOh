@@ -15,110 +15,23 @@ import type { StarshipIn } from "./StarshipIn";
 import type { Tuning } from "./Tuning";
 
 /**
- * What a game adds to a face (R243); its presence is what makes a face one in play. Every field is what
- * the view says about the card (CLAUDE.md rule 7).
+ * What a game adds to a face (R243); its presence makes a face one in play. Every field is what the view
+ * says about the card (CLAUDE.md rule 7); the states are R385, R404, R437, R752, R943, R980, R1174000,
+ * R1848000 and R3536005.
  */
-export type InPlay = { 
-/**
- * R243: a Unit card's stats in its owner's hand.
- */
-handStats?: HandStats, 
+export type InPlay = { handStats?: HandStats, 
 /**
  * B5 E38, R1438: a hand card's keywords as the view gives them.
  */
-handKeywords?: Array<Keyword>, 
-/**
- * R243: the unit's text is gone (`UnitView.vanilla`).
- */
-vanilla?: boolean, 
-/**
- * R43, R243: the power a #98 Heroic Power rolled (R752).
- */
-power?: RolledPower, 
-/**
- * R2247000: the word the card shows in place of its text (`CardView.label`).
- */
-label?: string, 
-/**
- * R280: what the card's formula comes to now (`CardView.preview`).
- */
-preview?: Array<PreviewValue>, 
-/**
- * B3.4, R386: the card's declared numbers as they stand now (`CardView.params`).
- */
-params?: { [key in string]: number }, 
-/**
- * B3.3, R385: the card's Brittle count.
- */
-brittle?: number, 
+handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, brittle?: number, 
 /**
  * #2437: the card lies in a hand, the one zone its Temporary counts in (R637).
  */
-inHand?: boolean, 
-/**
- * R980: the card's element, while a Feng Shui acts.
- */
-element?: CardElement, 
-/**
- * B3.4, R386: what Degrade and Upgrade changed on the card.
- */
-tuning?: Tuning, 
-/**
- * B5 E39: the enchantments riding the card.
- */
-enchantments?: Array<Enchantment>, 
-/**
- * B3.1, R383: the card stands in a unit zone as a Unit.
- */
-animated?: AnimatedFace, 
-/**
- * B5 E35: the unit has gone Berserk.
- */
-berserk?: boolean, 
-/**
- * R1174000: the unit is Frozen.
- */
-frozen?: boolean, 
-/**
- * R1839000, R1839001: the card is Dormant.
- */
-dormant?: DormantFace, 
-/**
- * R1848000: the unit is Frozen forever.
- */
-frozenForever?: boolean, 
-/**
- * R1852000, R1852004: the card is a Starship.
- */
-starship?: StarshipIn, 
-/**
- * MD-B6, R943: the card was minted after the decks were built.
- */
-created?: boolean, 
-/**
- * R3536005: the card has evolved.
- */
-evolved?: boolean, 
+inHand?: boolean, element?: CardElement, tuning?: Tuning, enchantments?: Array<Enchantment>, animated?: AnimatedFace, berserk?: boolean, frozen?: boolean, dormant?: DormantFace, frozenForever?: boolean, starship?: StarshipIn, created?: boolean, evolved?: boolean, 
 /**
  * R1956001: the card that generated the viewer's own Created card.
  */
-createdBy?: string, 
-/**
- * R437: the marks on the card.
- */
-marks?: Array<CardMark>, 
-/**
- * B5 E33, R404: the card's quest line.
- */
-quest?: QuestView, 
-/**
- * B5 E14, R399: the Spell a copier has the text of.
- */
-copies?: CopiesIn, 
-/**
- * ME-GRANT, R1107: the Death abilities other cards granted the unit.
- */
-grants?: Array<string>, 
+createdBy?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
 /**
  * R849000: why the viewer's own unit cannot attack now.
  */
@@ -126,11 +39,7 @@ attackReason?: string,
 /**
  * R3821000: why the viewer's own unit cannot switch now, absent where it repeats the attack reason.
  */
-switchReason?: string, 
-/**
- * R2321000: the counts cards on the field keep on the unit.
- */
-tallies?: Array<NamedTally>, 
+switchReason?: string, tallies?: Array<NamedTally>, 
 /**
  * R979000: why a card in the viewer's own hand (or, R1571000, graveyard) cannot be played now.
  */

@@ -1,14 +1,8 @@
-//! S #91 The Propagation's Wasp (SPEC §8.10 row 91): (1) Unit, Swarm, Common, 3/3 → 6/6, of the
-//! Stinkyscape set.
-//!   Base:    "After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//!   Radiant: "After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//! Engine: `after_attack` (R1849001): once the state check closing each of its combats has run, declared
-//! or forced, `summon_copy` of it (R57, into R64's zone, no Cry, R1), made from it before it evolves,
-//! then `evolve` on it, which runs its `Script.evolve` hook: Gain Flying (`grant_keyword`). The copy has
-//! no Flying and the original has it; one that died attacking does nothing, neither copy nor evolve
-//! (R2285001); a full unit row summons no copy. It evolves once: a later attack copies it again but
-//! evolves nothing (R3536000). Radiant: the same
-//! text, the copy of a Radiant Wasp a Radiant 6/6.
+//! S #91 The Propagation's Wasp (SPEC §8.10 row 91; R1849001, R57, R64, R1, R2285001, R3536000).
+//! `after_attack` (R1849001), once the combat's state check has run, declared or forced: `summon_copy`
+//! (R57, R64's zone, no Cry, R1) made before it evolves, then `evolve` runs its `Script.evolve`: Gain
+//! Flying. The copy has no Flying; one that died attacking does neither (R2285001); a full row summons no
+//! copy. It evolves once: a later attack copies it again but evolves nothing (R3536000).
 
 use jackioh_engine::prelude::*;
 
@@ -38,15 +32,9 @@ pub fn script() -> CardScripts {
 // S #91 The Propagation's Wasp — SPEC §8.10 row 91, BUILD M12 row S 91.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt: kills a Wasp that attacks it.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -62,13 +50,7 @@ mod tests {
     }
 
     fn copies(s: &Scenario) -> Vec<CardInstance> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => s.card(instance_id).clone())
     }
 
     mod base {

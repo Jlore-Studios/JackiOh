@@ -1,32 +1,19 @@
-//! SPEC §8.12 S+ #127 Corvus, a card of the Stinkyscape+ set (R1420, R3535000). Built by S13 (#3560).
-//! 0/20
-//! **Can’t attack, Can’t defend**
-//! **Tribute 2**
-//! **Activate 1: Choose** an enemy tile deal 80 **Pierce** deal damage to all Units between that row and this
-//! \~\~\~
-//! 0/40
-//! **Can’t attack, Can’t defend**
-//! **Tribute 2**
-//! **Activate 1: Choose** an enemy tile deal 80 **Cleave Pierce** deal damage to all Units between that row and this
-//!
-//! Tribute 2 (Tribute 3 through v0.7.0, issue #5382, `script_before_5382`, R767000) is the script's
-//! `tribute` (R101). R3554005: the Activate takes any enemy tile and the
-//! line between this and it hits every Unit on it — friend or foe — piercing Armor, drawn as a laser;
-//! the Radiant face Cleaves each neighbour not yet hit.
+//! SPEC §8.12 S+ #127 Corvus (R1420, R3535000, R101, R3554005, R767000).
+//! Tribute 2 is the script's `tribute` (R101); `script_before_5382` replays Tribute 3 (R767000). R3554005: the
+//! Activate takes any enemy tile and the line between this and it hits every Unit on it, friend or foe,
+//! piercing Armor, drawn as a laser; Radiant Cleaves each neighbour not yet hit.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-127";
 
-/// "Tribute 2" (R101).
 const TRIBUTE: i32 = 2;
-/// "Tribute 3", through v0.7.0 (issue #5382).
+/// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
-/// "Activate 1": one use a turn (R384).
+/// One use a turn (R384).
 const USES: i32 = 1;
 
-/// Corvus draws the line as a laser.
 const LASER: bool = true;
 
 /// "Pierce": its hits ignore Armor (R3554005).
@@ -72,7 +59,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts through v0.7.0, Tribute 3 (issue #5382). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: the scripts through v0.7.0 (Tribute 3); `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE_BEFORE_5382),
@@ -80,18 +67,12 @@ pub fn script_before_5382() -> CardScripts {
     }
 }
 
-// S+ #127 Corvus — SPEC §8.12 row 127.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/90 Armor 5";
 
     fn corvus_on(radiant: bool, lane: i32, p2: Value) -> Scenario {
@@ -160,6 +141,19 @@ mod tests {
         let dealt = hits(s.last_events());
         assert!(dealt.contains(&(first, 80)));
         assert!(dealt.contains(&(second, 80)), "the Cleave hit");
+    }
+
+    /// R3554005: only the Radiant face Cleaves; the base face's line hits the Unit on it and no neighbour.
+    #[test]
+    fn r3554005_the_base_face_does_not_cleave() {
+        crate::register_all();
+        let mut s = corvus_on(false, 1, json!({ "field": [VANILLA, VANILLA, VANILLA] }));
+        let first = s.unit_at(P2, 1).id;
+        let second = s.unit_at(P2, 2).id;
+        s.activate(ID, json!({ "ability": "line" }));
+        pick_tile(&mut s, 0, 2);
+        assert_eq!(hits(s.last_events()), vec![(first, 80)], "the line's Unit alone");
+        assert_eq!(s.card(&second).damage, 0, "its lane-2 neighbour is untouched");
     }
 
     #[test]

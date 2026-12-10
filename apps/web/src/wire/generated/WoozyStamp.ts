@@ -2,8 +2,6 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R3548001: what a card carries of the Woozy counter that was up as it arrived: whose, how high and
- * on which turn. Written as the card is drawn, played or summoned while the counter is up; R78's
- * reset takes it off as the card leaves the field.
+ * R3548001: the Woozy counter up as a card arrived (whose, how high, which turn); R78's reset clears it.
  */
 export type WoozyStamp = { player: PlayerId, level: number, turn: number, };

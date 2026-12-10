@@ -10,15 +10,6 @@ import type { RunPoolCard } from "./RunPoolCard";
  */
 export type RunContent = { 
 /**
- * Every card a run may meet: packs, shops, events and enemy decks deal from it, and a card of a
- * single-player set (a boss card) only through its boss's deck.
+ * Every card a run may meet; a boss card (single-player set) only through its boss's deck.
  */
-pool: Array<RunPoolCard>, 
-/**
- * The cards any starting deck may hold; the unlocks' extracted cards join them (DR3).
- */
-starterAccess: Array<string>, enemies: Array<RunEnemyDef>, 
-/**
- * Artifacts, enemy artifacts and blessings.
- */
-passives: Array<RunPassiveDef>, events: Array<RunEventDef>, curses: Array<RunCurseDef>, };
+pool: Array<RunPoolCard>, starterAccess: Array<string>, enemies: Array<RunEnemyDef>, passives: Array<RunPassiveDef>, events: Array<RunEventDef>, curses: Array<RunCurseDef>, };

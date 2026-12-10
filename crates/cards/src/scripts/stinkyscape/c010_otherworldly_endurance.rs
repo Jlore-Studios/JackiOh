@@ -1,18 +1,13 @@
-//! S #10 Otherworldly Endurance (SPEC §8.10 row S 10; §2.4, R1837000): (2) Spell, Otherworldly, Epic.
-//!   Base:    "Add an Inner Fire, a Divine Spirit and a Power Word Shield to your hand."
-//!   Radiant: "Add a Radiant Inner Fire, a Radiant Divine Spirit and a Radiant Power Word Shield
-//!            to your hand."
-//!
-//! Engine: three `add_to_hand`, S #10.1 Inner Fire, S #10.2 Divine Spirit and S #10.3 Power Word
-//! Shield, in that order (C+ #32 Otherworldly Removal's pattern), a full hand burning what does not
-//! fit (§2.4). Radiant: each `radiant: true` (R1867001).
+//! S #10 Otherworldly Endurance (SPEC §8.10 row S 10; §2.4, R1837000).
+//! Three `add_to_hand`s in `TOKENS` order, a full hand burning what does not fit (§2.4); the Radiant face
+//! adds each Radiant (R1867001).
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-010";
 
-/// S #10.1 Inner Fire, S #10.2 Divine Spirit, S #10.3 Power Word Shield — the order they are added in.
+/// S #10.1, #10.2 and #10.3, in the order added.
 const TOKENS: [&str; 3] = ["stinkyscape-010-1", "stinkyscape-010-2", "stinkyscape-010-3"];
 
 fn otherworldly_endurance(radiant: bool) -> Script {
@@ -40,20 +35,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S #10 Otherworldly Endurance — SPEC §8.10 row S 10, BUILD M12 row S 10 (R1867001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const ENDURANCE: &str = "stinkyscape-010";
     const INNER_FIRE: &str = "stinkyscape-010-1";
     const DIVINE_SPIRIT: &str = "stinkyscape-010-2";
     const SHIELD: &str = "stinkyscape-010-3";
-    const FILLER: &str = "core-005";
 
     mod base {
         use super::*;
@@ -80,14 +69,7 @@ mod tests {
             let held = def_ids(&s.hand(P1));
             assert_eq!(held.len(), 10);
             assert_eq!(held[9], INNER_FIRE);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert!(burned.contains(&DIVINE_SPIRIT.to_string()));
             assert!(burned.contains(&SHIELD.to_string()));
         }

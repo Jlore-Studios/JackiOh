@@ -18,28 +18,9 @@ import Board from "./Board.tsx";
 import { BOARD_CARD_BUDGET, RIFFLE_LEAVES } from "./config.ts";
 import Hand, { HAND_EMPTY_TEXT, handEmptyTestid } from "./Hand.tsx";
 import { revealTestid } from "./reveal.ts";
+import { rulePairs } from "../test/cssSheet.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 /** board.css without its comments, as a list of `{ selectors, body }` rules (innermost blocks). */
 function boardRules(): { selectors: string[]; body: string }[] {

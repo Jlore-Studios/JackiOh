@@ -1,19 +1,14 @@
-//! SPEC §8.12 S+ #15 Hull Repairer mk2 (Unit 1/5 → 2/10, 1/4 → 2/8 until issue #4783, 0/4 → 0/8 through v0.6.7k, Starship Piece, cost 2, Rare), a card of the Stinkyscape+ set (R1420, R3535000).
-//!   Base:    "Starship Piece
-//!            End of turn: Heal this to full health"
-//!   Radiant: "Starship Piece
-//!            End of turn: Heal this to full health, and gain +{health} max health" — health 2
-//!
-//! Starship Piece is a catalog keyword the engine plays, and Equip was one through v0.6.7k (R4285001): Equipped
-//! onto one of your Units it fuses into it (R1086), which then takes the End-of-turn trigger (R1852000). The heal is `heal` with `toFull`
-//! (as C #19 Midrange Menace's); the Radiant face then `buff`s its health alone, which raises current and
-//! maximum health together (as S+ #47 Plastanium's), in the text's order. The +2 is the declared `health`.
+//! SPEC §8.12 S+ #15 Hull Repairer mk2 (R1420, R3535000).
+//! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001): Equipped onto a Unit
+//! it fuses into it (R1086), which then takes the End-of-turn trigger, the host a Starship Piece only if it
+//! was one (R1852001). The heal is `heal` with `toFull` (as C #19 Midrange Menace's); the Radiant face then
+//! `buff`s its health alone, which raises current and maximum health together (as S+ #47 Plastanium's), in
+//! the text's order.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-015";
 
-/// "Heal this to full health".
 fn heal_to_full() -> Effect {
     heal(json_as(json!({ "target": { "of": "self" }, "toFull": true })))
 }
@@ -40,15 +35,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    /// The printed health of each face (4 and 8 until issue #4783).
-    const HEALTH: i32 = 5;
-    const RADIANT_HEALTH: i32 = 10;
-    /// The Radiant face's gain, and an equipped host with room to be hurt.
+    /// 8 (Radiant 16) since issue #5691 (R5691005).
+    const HEALTH: i32 = 8;
+    const RADIANT_HEALTH: i32 = 16;
     const MAX_HEALTH_GAIN: i32 = 2;
     const HOST: &str = "stand-in (1) 4/30 R8/60";
     const ENEMY: &str = "stand-in (1) 2/30";
@@ -62,15 +53,35 @@ mod tests {
     }
 
     fn equipped(radiant: bool) -> (Scenario, String) {
+        equipped_onto(radiant, radiant)
+    }
+
+    fn equipped_onto(piece: bool, host: bool) -> (Scenario, String) {
         let mut s = weapon_board(
             "s015-equip",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [{ "def": HOST, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [{ "def": ID, "radiant": piece }], "field": [{ "def": HOST, "radiant": host }], "mana": 10 }),
             json!({ "field": [ENEMY] }),
         );
         let host = s.unit_at(P1, 1).id;
         crate::give_equip(&mut s, ID);
         s.play(ID, json!({ "zone": 1, "equip": true }));
         (s, host)
+    }
+
+    /// R469, R4334000: the Equip fuse passes no Radiant mark, so the piece runs its host's face, whichever
+    /// face the piece itself was: a Radiant piece on a base host gains no max health, a base piece on a
+    /// Radiant host gains 2.
+    #[test]
+    fn r4334000_an_equipped_piece_runs_its_hosts_face() {
+        crate::register_all();
+        for (piece, host_face, gain) in [(true, false, 0), (false, true, MAX_HEALTH_GAIN)] {
+            let (mut s, host) = equipped_onto(piece, host_face);
+            let max = s.stats(host.as_str()).max_health;
+            s.card_mut(host.as_str()).damage = 20;
+            s.end_turn();
+            let max = max + gain;
+            s.expect_stats(host.as_str(), json!({ "health": max, "maxHealth": max }));
+        }
     }
 
     mod base {

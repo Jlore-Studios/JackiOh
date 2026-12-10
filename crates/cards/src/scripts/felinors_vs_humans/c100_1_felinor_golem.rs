@@ -1,15 +1,10 @@
-//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003): (4) Unit, Token (printed
-//! Legendary), Felinor, Golem, 5/5 → 10/10, of the held Felinors vs Humans set. Its maker is FvH #100 Call to
-//! Chaos (Felinors vs. Humans Edition), entry 9.
-//!   Base:    "Rush, Reborn / Immune to Humans. / Allure every Unit this is in combat with."
-//!   Radiant: "Rush, Cleave, Reborn / Immune to Humans. / Allure every Unit this is in combat with."
-//! Engine: Rush, Reborn and the Radiant face's Cleave are catalog data. Immune to Humans is
-//! `StaticFlags.immune_to_tag` Human (R5237010): a card whose tags hold Human cannot target, affect or damage
-//! it, a Human attacker's combat damage included; it bars no attack. R5262003: "every Unit this is in combat
-//! with" is the Unit it attacks (`when_attacks`, before any damage) and the Unit that attacks it
-//! (`after_attacked`), never a Cleave splash's side victims; each is Allured by `allure_unit` naming it
-//! (R5238008), so it is stolen at the start of this card's controller's next turn, a card gone first not
-//! taken (R174). A hero is no Unit and is not Allured.
+//! FvH #100.1 Felinor Golem (SPEC §8.14 row 100.1; R5237010, R5238008, R5262003, R174).
+//! Immune to Humans is `StaticFlags.immune_to_tag` Human (R5237010): a card whose tags hold Human cannot
+//! target, affect or damage it, a Human attacker's combat damage included; it bars no attack. R5262003:
+//! "every Unit this is in combat with" is the Unit it attacks (`when_attacks`, before any damage) and the
+//! Unit that attacks it (`after_attacked`), never a Cleave splash's side victims; each is Allured by
+//! `allure_unit` (R5238008), stolen at the start of its controller's next turn, a card gone first not taken
+//! (R174). A hero is no Unit and is not Allured.
 
 use jackioh_engine::prelude::*;
 
@@ -43,31 +38,26 @@ fn golem() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face adds Cleave and doubles the stats: catalog data only.
+    // Cleave and the doubled stats are catalog data only.
     let base = golem();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #100.1 Felinor Golem — SPEC §8.14 row 100.1, R5237010, R5262003.
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::ALLURE_MARK;
     use jackioh_engine::marks::marks_on;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, next_turn_of, scenario};
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
     /// A sturdy Unit that strikes back; a test gives it a tag.
     const WALL: &str = "stand-in (1) 3/9";
-    /// The Golem's printed Health, and the Radiant face's.
-    const HEALTH: i32 = 5;
-    const RADIANT_HEALTH: i32 = 10;
+    const HEALTH: i32 = 4;
+    const RADIANT_HEALTH: i32 = 8;
 
-    /// p1 holds the Golem in lane 2 on `radiant`'s face; p2 `defenders` in lanes 1 to 3; `active` moves first.
+    /// p1 holds the Golem in lane 2; p2 `defenders` in lanes 1 to 3; `active` moves first.
     fn board(radiant: bool, defenders: Value, active: &str) -> Scenario {
         let mut s = scenario(json!({
             "active": active,
@@ -90,6 +80,55 @@ mod tests {
 
     fn health_of(s: &Scenario, card: &CardInstance) -> i32 {
         s.stats(card.id.as_str()).health
+    }
+
+    /// R5262003: the Unit it attacks is Allured and stolen at its controller's next turn.
+    fn the_unit_it_attacks_is_stolen(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": WALL, "lane": 2 }]), "p1");
+        let golem = s.unit_at(P1, 2);
+        let target = s.unit_at(P2, 2);
+        s.attack(&golem, &target);
+        assert!(allured(&s, &target));
+        next_turn_of(&mut s, P1);
+        assert_eq!(s.card(target.id.as_str()).controller, P1);
+        assert!(!allured(&s, &target));
+    }
+
+    /// R5262003: the Unit that attacks it is Allured and stolen at the Golem's controller's next turn.
+    fn the_unit_that_attacks_it_is_stolen(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": WALL, "lane": 2 }]), "p2");
+        let golem = s.unit_at(P1, 2);
+        let attacker = s.unit_at(P2, 2);
+        s.attack(&attacker, &golem);
+        assert!(allured(&s, &attacker));
+        next_turn_of(&mut s, P1);
+        assert_eq!(s.card(attacker.id.as_str()).controller, P1);
+    }
+
+    /// R5237010: a card carrying Human may not aim at it; a Unit beside it is aimed at still.
+    fn a_human_card_may_not_aim_at_it(radiant: bool) {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": WALL, "lane": 1 }, { "def": ID, "lane": 2, "radiant": radiant }],
+                "library": filler(6),
+            },
+            "p2": { "hand": [HIT_JOB, FILLER], "mana": 10, "library": filler(6) },
+        }));
+        s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Human]);
+        let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        let targets = s.play_targets(HIT_JOB);
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
     }
 
     #[test]
@@ -135,25 +174,17 @@ mod tests {
 
         #[test]
         fn r5262003_the_unit_it_attacks_is_allured_and_stolen_at_your_next_turn() {
-            let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), "p1");
-            let golem = s.unit_at(P1, 2);
-            let target = s.unit_at(P2, 2);
-            s.attack(&golem, &target);
-            assert!(allured(&s, &target));
-            next_turn_of(&mut s, P1);
-            assert_eq!(s.card(target.id.as_str()).controller, P1);
-            assert!(!allured(&s, &target));
+            the_unit_it_attacks_is_stolen(false);
         }
 
         #[test]
         fn r5262003_the_unit_that_attacks_it_is_allured() {
-            let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), "p2");
-            let golem = s.unit_at(P1, 2);
-            let attacker = s.unit_at(P2, 2);
-            s.attack(&attacker, &golem);
-            assert!(allured(&s, &attacker));
-            next_turn_of(&mut s, P1);
-            assert_eq!(s.card(attacker.id.as_str()).controller, P1);
+            the_unit_that_attacks_it_is_stolen(false);
+        }
+
+        #[test]
+        fn r5237010_a_human_card_may_not_aim_at_it() {
+            a_human_card_may_not_aim_at_it(false);
         }
     }
 
@@ -187,6 +218,21 @@ mod tests {
             assert!(health_of(&s, &left) < 30 && health_of(&s, &right) < 30, "Cleave reached both sides");
             assert!(allured(&s, &target));
             assert!(!allured(&s, &left) && !allured(&s, &right));
+        }
+
+        #[test]
+        fn r5262003_the_unit_it_attacks_is_allured_and_stolen_at_your_next_turn() {
+            the_unit_it_attacks_is_stolen(true);
+        }
+
+        #[test]
+        fn r5262003_the_unit_that_attacks_it_is_allured() {
+            the_unit_that_attacks_it_is_stolen(true);
+        }
+
+        #[test]
+        fn r5237010_a_human_card_may_not_aim_at_it() {
+            a_human_card_may_not_aim_at_it(true);
         }
     }
 }

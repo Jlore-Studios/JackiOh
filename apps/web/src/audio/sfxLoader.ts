@@ -1,9 +1,5 @@
-// Sound-effect recipes loader (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; #4428).
-//
-// The recipes (`sfx.ts`, about 45 KB gzipped) load lazily on first sound, first unlock or route
-// intent, keeping them off the entry bundle. Unlike the tables, the recipes need no catalog, so
-// this loader never waits on the WebAssembly module: a sound asked for before they land is skipped
-// (`engine.ts` returns false and kicks the load), never queued.
+// Sfx recipes loader (docs/polish/2-sound.md; #4428): `sfx.ts` (~45 KB gzipped) loads lazily. It needs no
+// catalog, so never waits on the WASM module; an earlier sound is skipped (engine.ts kicks the load).
 
 /** The recipes module, by dynamic import: `SFX`, `renderSfx`, `SFX_IDS`, `SFX_TIMBRES`. */
 export type SfxRecipes = typeof import("./sfx.ts");

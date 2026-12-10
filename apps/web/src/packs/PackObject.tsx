@@ -5,6 +5,8 @@
 
 import { useRef, type CSSProperties, type PointerEvent, type ReactElement, type ReactNode } from "react";
 
+import type { PrintedRarity } from "@jackioh/shared";
+
 import { glyphUri, setMarkOf } from "../cards/setMark.ts";
 import { useReducedMotion } from "../economy/FillBar.tsx";
 import {
@@ -14,21 +16,47 @@ import {
   DUNGEON_FILTER_PACK,
   DUNGEON_RANDOM_PACK,
   PACK_TEAR_MS,
+  PACK_TEAR_SHIVER_MS,
+  PACK_TEAR_SHIVER_PX,
+  PACK_TEAR_SPRING_MS,
+  PACK_TEARGLOW_SWEEP_MS,
   PACK_TILT_DEG,
   packName,
 } from "./packs.ts";
 import "./pack-object.css";
 
-export type PackObjectState = "idle" | "pressed" | "tearing" | "open";
+export type PackObjectState = "idle" | "pressed" | "tracking" | "tearing" | "waiting" | "open";
 
 export type PackObjectProps = {
   /** A shipped set's name, `global` or `cosmetic`. */
   pack: string;
-  size: "shelf" | "scene";
+  size: "shelf" | "scene" | "hero";
   state?: PackObjectState;
+  /** Normalized progress across the detachable top crimp. */
+  tearProgress?: number;
+  /** The part of the canned tear still to animate. */
+  tearDurationMs?: number;
   testid?: string;
   /** Drawn on the face under the name: a hint, a count. */
   children?: ReactNode;
+  /**
+   * R5572000: the pack's best rarity once the server has answered, lighting the torn seam in its
+   * colour; null before the answer, when the seam stays dark.
+   */
+  glow?: PrintedRarity | null;
+};
+
+/**
+ * R5572000: the seam light's colour per best rarity, from the rarity tokens the reveal bursts use
+ * (`cards.css`); Mythic a static prismatic layering of them, pulsed by opacity alone in the sheet.
+ */
+const TEAR_GLOW: Readonly<Record<PrintedRarity, string>> = {
+  Common: "var(--rarity-common)",
+  Rare: "var(--rarity-rare)",
+  Epic: "var(--rarity-epic)",
+  Legendary: "var(--rarity-legendary)",
+  Mythic:
+    "linear-gradient(135deg, var(--rarity-rare), var(--rarity-epic) 30%, var(--rarity-mythic) 55%, var(--rarity-legendary) 80%, var(--rarity-common))",
 };
 
 const INK = "#1d1530";
@@ -79,7 +107,16 @@ function emblemOf(pack: string): string {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-export default function PackObject({ pack, size, state = "idle", testid, children }: PackObjectProps): ReactElement {
+export default function PackObject({
+  pack,
+  size,
+  state = "idle",
+  tearProgress,
+  tearDurationMs = PACK_TEAR_MS,
+  testid,
+  children,
+  glow = null,
+}: PackObjectProps): ReactElement {
   const reduced = useReducedMotion();
   const root = useRef<HTMLSpanElement | null>(null);
 
@@ -99,7 +136,17 @@ export default function PackObject({ pack, size, state = "idle", testid, childre
   };
 
   const part = (name: string): string | undefined => (testid === undefined ? undefined : `${testid}-${name}`);
-  const style = { "--pack-tear-ms": PACK_TEAR_MS, "--pack-tilt-deg": PACK_TILT_DEG } as CSSProperties;
+  const defaultProgress = state === "tearing" || state === "waiting" || state === "open" ? 1 : 0;
+  const style = {
+    "--tear-progress": clamp01(tearProgress ?? defaultProgress),
+    "--pack-tear-ms": `${String(tearDurationMs)}ms`,
+    "--pack-tear-spring-ms": `${String(PACK_TEAR_SPRING_MS)}ms`,
+    "--pack-shiver-ms": `${String(PACK_TEAR_SHIVER_MS)}ms`,
+    "--pack-shiver-px": PACK_TEAR_SHIVER_PX,
+    "--pack-tilt-deg": PACK_TILT_DEG,
+    "--pack-tearglow-ms": `${String(PACK_TEARGLOW_SWEEP_MS)}ms`,
+    "--tear-glow": glow === null || glow === undefined ? undefined : TEAR_GLOW[glow],
+  } as CSSProperties;
 
   return (
     <span
@@ -109,6 +156,7 @@ export default function PackObject({ pack, size, state = "idle", testid, childre
       data-pack={pack}
       data-size={size}
       data-state={state}
+      data-best={glow ?? undefined}
       data-motion={reduced ? "reduce" : "full"}
       style={style}
       onPointerMove={follow}
@@ -125,7 +173,8 @@ export default function PackObject({ pack, size, state = "idle", testid, childre
             {children}
           </span>
           <span className="pack-object__seal pack-object__seal--bottom" aria-hidden="true" />
-          <span className="pack-object__seal pack-object__seal--top" aria-hidden="true" />
+          <span className="pack-object__seal pack-object__seal--top" aria-hidden="true" data-testid={part("tear")} />
+          <span className="pack-object__tearlight" aria-hidden="true" />
           <span className="pack-object__sheen" aria-hidden="true" />
           <span className="pack-object__flash" aria-hidden="true" />
         </span>

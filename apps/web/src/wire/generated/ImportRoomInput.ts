@@ -2,9 +2,8 @@
 import type { SlotCounts } from "./SlotCounts";
 
 /**
- * R340: what a trio import would add to a profile, against what it has and the caps it lives
- * under. The caps are the caller's config (`MAX_SAVED_DECKS`, `MAX_SAVED_TRIOS`), handed in like
- * `name_max_length`, so this module states no number of its own.
+ * R340: what a trio import would add to a profile, against its counts and caps (the caller's
+ * `MAX_SAVED_DECKS`, `MAX_SAVED_TRIOS`).
  */
 export type ImportRoomInput = { 
 /**
@@ -16,6 +15,6 @@ saved: SlotCounts,
  */
 limits: SlotCounts, 
 /**
- * What the import would make: the code's decks, and the trio.
+ * What the import would make: the code's decks and the trio.
  */
 adding: SlotCounts, };

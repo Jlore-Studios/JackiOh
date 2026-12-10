@@ -1,20 +1,13 @@
-//! SPEC §8.14 FvH #60.1 Tools of Creation ((2) Field Spell, Token, printed Legendary), the token FvH #60
-//! Toolmaster Luna summons. Built by S10 (#5260).
-//!   Base:    "After you play the rightmost card in your hand, draw {draw}." (draw 1)
-//!   Radiant: "After you play the rightmost card in your hand, draw {draw}." (draw 3)
-//!
-//! A `cardPlayed` trigger on its controller's plays when `played_rightmost` holds (FV2 #60.1): the card's
-//! place as it left the hand, `cardPlayed.fromHand` (R5237005, R3558000), the one card of a one-card hand
-//! both ends, so a cast or a card played from no hand, which leaves no hand place, never counts (R70); then
-//! `draw` of the declared `draw` (R386), the hand cap burning the rest (R4). `fromHand` is kept in any game
-//! holding a Felinors vs Humans card (`fvh_kept`), so in every game holding this one. Tunes: draw 1 ↑
-//! (Radiant 3).
+//! SPEC §8.14 FvH #60.1 Tools of Creation (R5237005, R3558000, R70, R386, R4).
+//! A `cardPlayed` trigger when `played_rightmost` holds (FV2 #60.1): the card's place as it left the hand,
+//! `cardPlayed.fromHand`, the one card of a one-card hand both ends; a cast or a play from no hand never
+//! counts (R70). Then `draw` (R386), the hand cap burning the rest (R4). `fromHand` is kept in any game
+//! holding a Felinors vs Humans card (`fvh_kept`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-060-1";
 
-/// "After you play the rightmost card in your hand" (R5237005).
 fn you_played_the_rightmost(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CardPlayed { player, .. } if *player == ctx.controller)
         && played_rightmost(event)
@@ -33,7 +26,7 @@ fn creation() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // The faces differ only in the declared number: catalog data.
+    // Same script on both faces: the number is catalog data.
     let base = creation();
     CardScripts {
         radiant: base.clone(),
@@ -45,17 +38,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    /// The draws the base face makes, and the Radiant face's.
     const DRAW: usize = 1;
     const RADIANT_DRAW: usize = 3;
 
-    /// A textless Spell to play from the hand.
     const SPELL: &str = "stand-in (0) Spell";
 
     /// p1's Tools in its backrow, `hand` Spells in its hand; `active` takes the turn.
@@ -82,10 +69,40 @@ mod tests {
             .count()
     }
 
-    /// p1 plays the card at `index` of its hand.
     fn play_at(s: &mut Scenario, index: usize) {
         let card = s.hand(P1)[index].clone();
         s.play(card, json!({}));
+    }
+
+    /// R70: p1's turn draws Hinder, which casts itself on draw from no hand place; only the turn's draw
+    /// and the draw its cast repeats take cards from the deck.
+    fn a_cast_never_counts(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh060-1-cast",
+            json!({
+                "backrow": [{ "def": ID, "radiant": radiant }],
+                "hand": [SPELL],
+                "library": [HINDER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+            }),
+            json!({ "hand": vec![SPELL; 3], "library": filler(8) }),
+        );
+        next_turn_of(&mut s, P1);
+        s.expect_in_zone(HINDER, "graveyard");
+        let cast = s.events_of("cardPlayed").into_iter().filter(
+            |event| matches!(event, GameEvent::CardPlayed { player: P1, def_id, .. } if def_id == HINDER),
+        );
+        assert_eq!(cast.count(), 1, "radiant {radiant}: Hinder's cast is a play");
+        assert_eq!(
+            s.pile(P1, "library").len(),
+            7 - 2,
+            "radiant {radiant}: no draw of the Tools'"
+        );
+    }
+
+    #[test]
+    fn r70_a_card_cast_on_draw_never_counts() {
+        a_cast_never_counts(false);
+        a_cast_never_counts(true);
     }
 
     mod base {
@@ -105,7 +122,6 @@ mod tests {
             play_at(&mut s, 1);
             assert_eq!(drawn_by(&s, P1), 0);
             play_at(&mut s, 0);
-            // Two cards left: the left one is not the rightmost.
             assert_eq!(drawn_by(&s, P1), 0);
             assert_eq!(s.hand(P1).len(), 1);
         }

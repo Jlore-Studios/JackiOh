@@ -44,6 +44,7 @@ import {
   type AuraSpec,
   type TrackedAura,
 } from "./plan.ts";
+import { played, resolved } from "../../test/fxPlan.ts";
 
 /**
  * Every look and every scope once: seven Field Spells, a Field Trap (core-018), a Spell (core-035) and, R3400000,
@@ -95,8 +96,6 @@ function board(you: readonly Slot[], opponent: readonly Slot[], viewer: PlayerId
   });
 }
 
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 const modifier = (player: PlayerId, modifierId: string, added = true): GameEvent => ({ type: "modifierChanged", player, modifierId, added });
 const trapFired = (controller: PlayerId, row: Row, lane: number): GameEvent => ({ type: "trapFired", instanceId: "t9", defId: "core-084", controller, row, lane });
 

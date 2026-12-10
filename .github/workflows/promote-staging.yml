@@ -1,8 +1,9 @@
 # Moves `_staging` to a snapshot of main every two hours (#3275, the owners' call of 2026-11-05):
 # main's newest commit whose push-to-main CI run passed, never backwards, by fast-forward. Its push
-# starts deploy-staging.yml, which deploys staging to https://staging.jackioh.com; once a day super.yml
-# tests staging's commit, and promote-production.yml puts it on jackioh.com when every gating job passed
-# (super.yml's header names the report-only jobs, which hold nothing).
+# starts deploy-staging.yml, which deploys staging to https://staging.jackioh.com, and the script then
+# starts super.yml's gating half on staging's new commit (#6016), which is why the job may start a
+# workflow (`actions: write`); promote-production.yml puts it on jackioh.com when every gating job
+# passed (super.yml's header names the report-only jobs, which hold nothing and run once a day).
 # scripts/promote-staging.sh is the logic (read its header) and apps/web/src/net/promote-staging.test.ts
 # holds it; docs/deploy-cloudflare.md, section 2, is the plan.
 #
@@ -46,11 +47,12 @@ permissions:
 
 jobs:
   promote:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: >-
+      vars.PIPELINE_OWNER != 'false' && (github.event_name != 'workflow_run'
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     name: promote staging
     # A workflow_run fires for every completed CI run on main; only a green push gets past here.
-    if: >-
-      github.event_name != 'workflow_run'
-      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     # One at a time, and none cancelled: the next reads what the last one pushed.
     concurrency:
       group: promote-staging
@@ -64,7 +66,21 @@ jobs:
       issues: write
     outputs:
       moved: ${{ steps.promote.outputs.moved }}
+      refused: ${{ steps.token.outputs.refused }}
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -82,11 +98,13 @@ jobs:
 
   # A promotion that failed: staging (and so production, which takes staging's commit) waits on it,
   # so it goes to the night bot as `priority:high`, as promote-production.yml's report does. A run that
-  # moved staging closes it. It never checks out or runs code.
+  # moved staging closes it. It never checks out or runs code. A refused BOT_GITHUB_TOKEN is not
+  # reported here: its check opened the issue titled for it, for people (#6012).
   report:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     name: report
     needs: promote
-    if: ${{ !cancelled() && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

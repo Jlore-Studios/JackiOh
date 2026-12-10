@@ -37,7 +37,7 @@ import {
   ts,
   zoneId,
 } from "../../support/testids.ts";
-import { expectShellNav } from "../../support/shell.ts";
+import { asPending, expectShellNav } from "../../support/shell.ts";
 import type { ActionBody, Lane } from "../../support/types.ts";
 import { CARD_POOL, WORKSHOP } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { friendsTestid, togetherTestid } from "../../../apps/web/src/together/testids.ts";
@@ -118,27 +118,6 @@ function checkPublic(route: string, path: string, root: string): void {
   cy.visit(path);
   cy.get(ts(root), { timeout: timeouts.view }).should("be.visible");
   expectNoBlockingViolations(route);
-}
-
-/**
- * Spec 10 redeems the pending fixture, active until the server restarts (R144), and the daily run can put
- * both specs in one shard; so p1's own read of the account is made to say pending, and `owes` adds what it
- * owes. The screens draw only from that read (CLAUDE.md rule 7).
- */
-function asPending(owes: Record<string, boolean> = {}): void {
-  cy.intercept("GET", "**/api/auth/me", (req) => {
-    req.continue((res) => {
-      const body = res.body as Record<string, unknown> & { profile: Record<string, unknown> };
-      res.body = {
-        ...body,
-        profile: { ...body.profile, status: "pending" },
-        needsInviteCode: true,
-        currentMatchId: null,
-        currentSeriesId: null,
-        ...owes,
-      };
-    });
-  });
 }
 
 function checkSignedIn(route: string, account: ReturnType<typeof accounts.p1>, path: string, root: string): void {

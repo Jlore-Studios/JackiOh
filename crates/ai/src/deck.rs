@@ -1,17 +1,12 @@
-//! AI decks (SPEC §9.9, R184, R186, R380; SURFACE §9): a curve-aware, tag-aware random draw of
-//! distinct non-token cards of every set, minus the shadow ban.
+//! AI decks (SPEC §9.9, R184, R186, R380; SURFACE §9): a curve-aware, tag-aware random draw of distinct
+//! non-token cards of every set, minus the shadow ban.
 //!
-//! The draw is weighted sampling without replacement, each weight the product of AI_DECK's boosts. The
-//! floors are hard rather than weighted: once the cards they still owe need every slot left, only cards
-//! that meet them are eligible, so a themed deck meets `themeMinShare`, every deck `minUnitShare`, and a
-//! leaning deck its set's `leanMinShare` (R1370; the leaned set goes before the theme before the units).
-//! A deck that leans on no set keeps the narrowing it always had, and a pick that would leave its
-//! theme's and its units' floors out of reach together is drawn again from the same roll (R4784000), so
-//! a deck that held both deals as it always did.
-//! Everything comes from the rng passed in, so the same seed deals the same deck in any process. The
-//! soft gate (R1390) never deals a card of a set in `gated_sets` (it held Stinkyscape from #1884 until
-//! #1885, Meditative until #732). The Quickdraw cap (R817000) and a ladder bot's `strength` (#750,
-//! R1454) add no rng draw.
+//! Weighted sampling without replacement, each weight the product of AI_DECK's boosts. The floors are hard:
+//! once the cards they still owe need every slot left, only cards that meet them are eligible (the leaned
+//! set's floor goes before the theme's before the units', R1370). A pick that would leave the theme and
+//! units floors out of reach together is drawn again from the same roll (R4784000). Everything comes from
+//! the rng passed in. The soft gate (R1390) never deals a card of a set in `gated_sets`; the Quickdraw cap
+//! (R817000) and a ladder bot's `strength` (#750, R1454) add no rng draw.
 
 use std::cmp::Ordering;
 use std::ops::{Index, IndexMut};
@@ -76,7 +71,6 @@ impl<T> IndexMut<CostBucket> for ByBucket<T> {
     }
 }
 
-/// R390: `boost`'s shape — these ids' weights are multiplied by `by`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AiDeckBoost {
@@ -84,8 +78,7 @@ pub struct AiDeckBoost {
     pub by: f64,
 }
 
-/// `theme` has three states: absent (roll one) is `None`; a present value, `null` (none) or a tag, is
-/// `Some`.
+/// `theme` has three states: absent (roll one) is `None`; `null` (none) or a tag is `Some`.
 fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Option<String>>, D::Error> {
     Option::<String>::deserialize(deserializer).map(Some)
 }
@@ -109,34 +102,31 @@ pub struct AiDeckOptions {
     /// The seat's handicap manaCap; default MAX_MANA. Shifts the curve and the uncastable test.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mana_cap: Option<i32>,
-    /// R390: these ids' weights are multiplied by `by` (the sweep's pass 2, as `themeBoost` leans a theme).
+    /// R390: these ids' weights are multiplied by `by` (the sweep's pass 2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boost: Option<AiDeckBoost>,
-    /// R1370: a set the deck leans on: at least `ceil(size × AI_DECK.leanMinShare)` of its cards come
-    /// from it (a hard floor), weighing `leanBoost` more while the deck is short of them. `None` deals
-    /// the deck it always did wherever that deck held the theme's and the units' floors (R4784000). It
-    /// names the set (#549's `newest_share`) because a caller may lean on one not shipped (R1420); "More
-    /// cards from the newest set" (R1372, R1373) passes `newest_shipped_set()` (R1371).
+    /// R1370: a set the deck leans on: at least `ceil(size × AI_DECK.leanMinShare)` of its cards come from it
+    /// (a hard floor), weighing `leanBoost` more while the deck is short. `None` deals the deck it always did
+    /// (R4784000). It names the set (#549's `newest_share`): a caller may lean on one not shipped (R1420);
+    /// "More cards from the newest set" (R1372, R1373) passes `newest_shipped_set()` (R1371).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lean_set: Option<SetName>,
-    /// R1390: the sets the random draw never deals from. Default `AI_DECK_GATED_SETS`; pass
-    /// `Some(vec![])`, as `banned`, for a player's random deck. An `include` still reaches a gated card
-    /// (the sweep forces one in by name), and a gated `lean_set` leans on `ungated_lean`'s set instead.
+    /// R1390: the sets the random draw never deals from. Default `AI_DECK_GATED_SETS`; `Some(vec![])` for a
+    /// player's random deck. An `include` still reaches one; a gated `lean_set` leans on `ungated_lean`'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gated_sets: Option<Vec<SetName>>,
     /// #750 (R1454): how far the draw leans on the cards that win (`AI_WIN_RATE`), from 0.0 to 1.0,
-    /// clamped. `None` and `Some(0.0)` deal exactly the deck the seed always dealt; it takes no rng draw.
+    /// clamped. `None` and `Some(0.0)` deal the seed's usual deck; no rng draw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strength: Option<f64>,
-    /// R3049002: the win-rate table `strength` leans on, the server's snapshot of its cached card
-    /// stats as the bot pool refreshes. `None` leans on nothing, so the deal is the seed's at any
-    /// strength.
+    /// R3049002: the win-rate table `strength` leans on (the server's snapshot of its cached card stats);
+    /// `None` leans on nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }
 
-/// R1390: the set a deck leans on under the gate `gated`: `lean` itself when the gate leaves it, else
-/// the newest set that ships and is not gated (Classic+ under a gate on Meditative), else none.
+/// R1390: the set a deck leans on under the gate `gated`: `lean` when the gate leaves it, else the newest
+/// set that ships and is not gated, else none.
 pub fn ungated_lean(lean: Option<SetName>, gated: &[SetName]) -> Option<SetName> {
     let set = lean?;
     if !gated.contains(&set) {
@@ -149,11 +139,10 @@ pub fn ungated_lean(lean: Option<SetName>, gated: &[SetName]) -> Option<SetName>
         .find(|shipped| !gated.contains(shipped))
 }
 
-/// `AI_DECK`'s shape.
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiDeck {
-    /// Share of each bucket at manaCap 4; each crystal above 4 moves `curveShiftPerMana` from "0-1" to "4+".
+    /// Share of each bucket at manaCap 4; each crystal above 4 moves `curveShiftPerMana` to "4+" from "0-1".
     pub curve: ByBucket<f64>,
     pub curve_shift_per_mana: f64,
     /// Allowed gap between a bucket's mean share over many seeds and its target.
@@ -175,11 +164,11 @@ pub struct AiDeck {
     pub cost_slack: i32,
     /// The unbanned pool must hold at least this many cards.
     pub min_pool: i32,
-    /// R1370: a deck that leans on a set holds at least ceil(size × leanMinShare) of its cards.
+    /// R1370: a leaning deck holds at least ceil(size × leanMinShare) cards of its set.
     pub lean_min_share: f64,
-    /// R1370: weight for a card of the leaned set while the deck is short of `leanMinShare`.
+    /// R1370: weight for a leaned-set card while the deck is short of `leanMinShare`.
     pub lean_boost: f64,
-    /// R817000: a random deck holds at most this many Quickdraw cards, and Quickdraw is never a theme.
+    /// R817000: a random deck holds at most this many Quickdraw cards; Quickdraw is never a theme.
     pub max_quickdraw: i32,
 }
 
@@ -205,16 +194,14 @@ pub const AI_DECK: AiDeck = AiDeck {
     min_pool: 45,
     // R1370 (#549): "at least half the deck", 13 of a human's 25 and 18 of a Hard deck's 35 (R1705000).
     lean_min_share: 0.5,
-    // R1370, chosen by measurement (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`
-    // holds it): 48 is the smallest weight at which every set that ships is forced into fewer than one
-    // deck in ten wherever the floor owes at most two of its cards in five (the 396-card pool since
-    // #1187, at the sizes since #1705).
+    // R1370: the smallest weight at which every set that ships is forced into fewer than one deck in ten
+    // (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`).
     lean_boost: 48.0,
     // R817000 (#817): "less Quickdraw bloat".
     max_quickdraw: 2,
 };
 
-/// The buckets in curve order; the last one, "4+", takes every cost above the others' ceilings.
+/// The buckets in curve order; the last, "4+", takes every higher cost.
 const BUCKET_ORDER: [CostBucket; 4] = [
     CostBucket::ZeroOne,
     CostBucket::Two,
@@ -229,19 +216,16 @@ const BUCKET_CEILINGS: [(CostBucket, i32); 3] = [
     (CostBucket::Three, 3),
 ];
 
-/// The tag every token carries; never a theme (the pool holds no tokens anyway, §2.6 L3).
+/// The tag every token carries; never a theme (§2.6 L3).
 const TOKEN_TAG: Tag = Tag::Token;
 
-/// R817000: the tag a random deck holds at most `AI_DECK.maxQuickdraw` cards of, so never a theme.
+/// R817000: the tag a random deck holds at most `AI_DECK.maxQuickdraw` cards of; never a theme.
 const QUICKDRAW_TAG: Tag = Tag::Quickdraw;
 
-/// R2511001: the Training Grounds Legacy cards' tag marks copies of Core cards, not a family that
-/// plays together, so it is never a theme.
+/// R2511001: Legacy marks copies of Core cards, not a family: never a theme.
 const LEGACY_TAG: Tag = Tag::Legacy;
 
-/// R5235002: the Felinors vs Humans set's Plagiarized reprints' tag marks frozen copies of Infinite
-/// Assault cards (R5235001), a provenance tag like Legacy, not a family that plays together, so it is
-/// never a theme.
+/// R5235002: Plagiarized marks frozen copies of Infinite Assault cards (R5235001): never a theme.
 const PLAGIARIZED_TAG: Tag = Tag::Plagiarized;
 
 /// By queryCost (X → 0, embiggen → base).
@@ -255,7 +239,6 @@ pub fn cost_bucket(def: &CardDef) -> CostBucket {
     CostBucket::FourPlus
 }
 
-/// The four target shares for a seat's mana cap, summing to 1.
 fn curve_shares(mana_cap: i32) -> ByBucket<f64> {
     let mut shares = AI_DECK.curve;
     let wanted = f64::from((mana_cap - MAX_MANA).max(0)) * AI_DECK.curve_shift_per_mana;
@@ -278,7 +261,7 @@ pub fn curve_targets(size: i32, mana_cap: i32) -> ByBucket<i32> {
         assigned += whole as i32;
         remainders.push((bucket, raw - whole));
     }
-    // Largest fractional part first; a tie keeps curve order, the cheaper bucket first (the sort is stable).
+    // Largest fractional part first; a tie keeps curve order (the sort is stable).
     remainders.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(Ordering::Equal));
     let mut i = 0usize;
     while assigned < size && !remainders.is_empty() {
@@ -313,8 +296,8 @@ fn theme_candidates(defs: &[&CardDef]) -> Vec<String> {
     themes
 }
 
-/// One index into `weights` for `roll`, one draw of the rng in [0, 1): chosen with probability
-/// proportional to its weight, the last when the roll runs past the end, `None` for an empty list.
+/// One index into `weights` for `roll` (an rng draw in [0, 1)), by weight; the last when the roll runs past
+/// the end, `None` for an empty list.
 fn weighted_index(weights: &[f64], roll: f64) -> Option<usize> {
     let total = weights.iter().fold(0.0, |sum, weight| sum + weight);
     let at = roll * total;
@@ -336,17 +319,14 @@ fn is_unit(def: &CardDef) -> bool {
     def.type_ == CardType::Unit
 }
 
-/// R817000: whether a card counts toward `AI_DECK.maxQuickdraw`.
 fn is_quickdraw(def: &CardDef) -> bool {
     def.tags.contains(&QUICKDRAW_TAG)
 }
 
-/// R1370: whether a card is of the set the deck leans on.
 fn is_leaned(def: &CardDef, lean: Option<SetName>) -> bool {
     lean.is_some_and(|set| def.set == set)
 }
 
-/// Running tallies for cost buckets, units, theme, leaned set (R1370), and Quickdraw (R817000).
 struct Tally<'a> {
     counts: ByBucket<i32>,
     units: i32,
@@ -377,9 +357,8 @@ impl Tally<'_> {
     }
 }
 
-/// The narrowing a deck that leans on no set has always had: once the theme cards still owed reach the
-/// slots left only theme cards are eligible, and once the units still owed do, only the units among
-/// those (when there are any). It weighs each floor alone; `unleaned_redraw` keeps the two together.
+/// The narrowing a deck that leans on no set has always had: once the theme cards still owed reach the slots
+/// left only they are eligible, and likewise the units; `unleaned_redraw` keeps the two together.
 fn narrow_unleaned<'a>(
     remaining: &[&'a CardDef],
     slots_left: i32,
@@ -409,8 +388,7 @@ fn narrow_unleaned<'a>(
     eligible
 }
 
-/// R1370: a leaning deck's three floors as bits of a card's class: the leaned set's, the theme's and
-/// the units'. A class is the floors a card counts toward, 0 to 7.
+/// R1370: a leaning deck's three floors as bits of a card's class (0 to 7): leaned set, theme, units.
 const LEAN_BIT: usize = 1;
 const THEME_BIT: usize = 2;
 const UNIT_BIT: usize = 4;
@@ -443,10 +421,9 @@ fn class_of(def: &CardDef, theme: Option<&str>, lean: Option<SetName>) -> usize 
     class
 }
 
-/// R1370: the fewest cards that still meet every count in `owed` (in `FLOOR_BITS` order), drawing at
-/// most `avail[class]` cards of each class; `None` when none can. Exact: a card of all three classes is
-/// never worse than any other, so as many as can help are taken first; then every count of the two
-/// pairs that serve the leaned set is tried, and the rest is worked out from what is left.
+/// R1370: the fewest cards that still meet every count in `owed` (in `FLOOR_BITS` order), drawing at most
+/// `avail[class]` of each class; `None` when none can. Exact: a card of all three classes is never worse, so
+/// as many as can help are taken first; every count of the two pairs serving the leaned set is then tried.
 fn min_slots(owed: [i32; 3], avail: &[i32; CLASSES]) -> Option<i32> {
     let [lean, theme, unit] = owed.map(|n| n.max(0));
     let all = avail[LEAN_BIT | THEME_BIT | UNIT_BIT].min(lean.max(theme).max(unit));
@@ -460,7 +437,7 @@ fn min_slots(owed: [i32; 3], avail: &[i32; CLASSES]) -> Option<i32> {
             }
             let theme_left = (theme - with_theme).max(0);
             let unit_left = (unit - with_unit).max(0);
-            // Theme units first, as many as save a card, but enough that the single cards suffice.
+            // Theme units first, as many as save a card but enough for the single cards.
             let fewest = (theme_left - avail[THEME_BIT])
                 .max(unit_left - avail[UNIT_BIT])
                 .max(0);
@@ -481,7 +458,6 @@ fn min_slots(owed: [i32; 3], avail: &[i32; CLASSES]) -> Option<i32> {
     best.map(|cost| all + cost)
 }
 
-/// `owed` with the floors outside `kept` owing nothing.
 fn owed_within(owed: [i32; 3], kept: usize) -> [i32; 3] {
     let mut within = [0; 3];
     for (at, bit) in FLOOR_BITS.into_iter().enumerate() {
@@ -492,7 +468,6 @@ fn owed_within(owed: [i32; 3], kept: usize) -> [i32; 3] {
     within
 }
 
-/// R1370: the cards the next pick of a leaning deck may take, those of the classes `floor_takes` keeps.
 fn narrow_leaning<'a>(
     remaining: &[&'a CardDef],
     slots_left: i32,
@@ -510,11 +485,9 @@ fn narrow_leaning<'a>(
     }
 }
 
-/// R1370: the classes of card the next pick may take, `None` when it may take any. A floor short of
-/// cards owes only those. The floors kept are the first set in `FLOORS_KEPT` the slots left can still
-/// meet; while they can be met with a slot to spare every card may be taken, and once they need every
-/// slot left, only a card of a class some fewest way of meeting them takes, so the floors stay within
-/// reach to the last card.
+/// R1370: the classes of card the next pick may take, `None` when it may take any. The floors kept are the
+/// first set in `FLOORS_KEPT` the slots left can still meet; with a slot to spare any card may be taken, else
+/// only a class some fewest way of meeting them takes.
 fn floor_takes(
     remaining: &[&CardDef],
     slots_left: i32,
@@ -526,7 +499,7 @@ fn floor_takes(
     for def in remaining {
         avail[class_of(def, theme, lean)] += 1;
     }
-    // A floor short of cards owes only the cards it has left, so it takes every one of them.
+    // A floor short of cards owes only the cards it has left.
     let mut owed = owed;
     for (at, bit) in FLOOR_BITS.into_iter().enumerate() {
         let left: i32 = (0..CLASSES)
@@ -567,9 +540,8 @@ fn floor_takes(
 }
 
 /// R4784000: the cards a deck that leans on no set draws its pick again from, with the same roll, when
-/// `picked` would leave the theme's and the units' floors (`owed`, the leaned set's owing 0) out of
-/// reach: those of `eligible` that `floor_takes` keeps, or of `remaining` when `eligible` holds none.
-/// `None` when `picked` keeps them, so a deck that held both floors deals as it always did.
+/// `picked` would leave the theme's and units' floors (`owed`) out of reach: those of `eligible` that
+/// `floor_takes` keeps, else of `remaining`. `None` when `picked` keeps them.
 fn unleaned_redraw<'a>(
     remaining: &[&'a CardDef],
     eligible: &[&'a CardDef],
@@ -591,11 +563,9 @@ fn unleaned_redraw<'a>(
     }
 }
 
-/// #750: what a card's weight is multiplied by at `strength` (`AI_WIN_RATE`): 1.0 at strength 0, with
-/// no table (R3049002) and for a card with no row or a row under `min_games` games; else `1 + strength
-/// × max_boost × (rate − 0.5) × 2`, held between `floor` and `1 + max_boost`. Looked up by the pool's
-/// id, so a row for a card the catalog no longer holds is never read. No rng draw, so a seed's deck
-/// moves only by the weights.
+/// #750: what a card's weight is multiplied by at `strength` (`AI_WIN_RATE`): 1.0 at strength 0, with no
+/// table (R3049002) and for a card with no row or a row under `min_games` games; else `1 + strength ×
+/// max_boost × (rate − 0.5) × 2`, held between `floor` and `1 + max_boost`.
 fn win_rate_weight(table: Option<&WinRateTable>, id: &str, strength: f64) -> f64 {
     if strength <= 0.0 {
         return 1.0;
@@ -611,21 +581,18 @@ fn win_rate_weight(table: Option<&WinRateTable>, id: &str, strength: f64) -> f64
         .clamp(AI_WIN_RATE.floor, 1.0 + AI_WIN_RATE.max_boost)
 }
 
-/// `build_ai_deck`'s deck and how many of its picks the leaned set's floor forced (R1370): the
-/// measurement `AI_DECK.leanBoost` was chosen by.
+/// `build_ai_deck`'s deck and how many picks the leaned set's floor forced (R1370).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TracedAiDeck {
     pub deck: Vec<String>,
     pub lean_forced: i32,
 }
 
-/// Distinct non-token ids of every set, exactly `size`, deterministic for the rng. Panics if the pool
-/// is too small.
+/// Distinct non-token ids of every set, `size` of them; panics if the pool is too small.
 pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<String> {
     build_ai_deck_traced(rng, size, options).deck
 }
 
-/// `build_ai_deck`, with how many picks the leaned set's floor forced (R1370).
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck {
     let banned: IndexSet<String> = match &options.banned {
         Some(banned) => banned.iter().cloned().collect(),
@@ -633,11 +600,9 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     };
     let include: &[String] = options.include.as_deref().unwrap_or(&[]);
     let mana_cap = options.mana_cap.unwrap_or(MAX_MANA);
-    // R1390: the soft gate, the AI's own decks' unless the caller deals a player's deck.
     let gated: &[SetName] = options.gated_sets.as_deref().unwrap_or(AI_DECK_GATED_SETS);
 
-    // `query` never returns tokens unless asked, so this is §2.6 L3's deck-legal pool of every set
-    // (R184, R380).
+    // The deck-legal pool of every set (§2.6 L3, R184, R380).
     let every: Vec<&CardDef> = query(&CatalogQueryArgs::default());
     let by_id: IndexMap<&str, &CardDef> = every.iter().map(|def| (def.id.as_str(), *def)).collect();
 
@@ -679,7 +644,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
 
     let theme: Option<String> = match &options.theme {
         None => {
-            // The chance is always rolled, so the draws after it sit at the same cursor whatever the pool.
+            // Always rolled, so later draws sit at the same cursor whatever the pool.
             let rolled = rng.chance(AI_DECK.theme_chance);
             let mut both: Vec<&CardDef> = include_defs.clone();
             both.extend(pool.iter().copied());
@@ -700,7 +665,6 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     } else {
         (f64::from(size) * AI_DECK.theme_min_share).ceil() as i32
     };
-    // R1390: never on a gated set.
     let lean = ungated_lean(options.lean_set, gated);
     let lean_needed = if lean.is_none() {
         0
@@ -714,7 +678,6 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
         .map(|boost| boost.ids.iter().cloned().collect())
         .unwrap_or_default();
     let boost_by = options.boost.as_ref().map_or(1.0, |boost| boost.by);
-    // #750: 0.0 unless a ladder bot's deal asks, so every other deal is the one it always was.
     let strength = options
         .strength
         .filter(|strength| strength.is_finite())
@@ -739,8 +702,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
     let mut lean_forced = 0;
     while (deck.len() as i32) < size {
         let slots_left = size - deck.len() as i32;
-        // R817000: once the deck holds `maxQuickdraw` Quickdraw cards (its includes counted), no more are
-        // dealt. Before that the draw is untouched, so a deck that would have held no more deals as it did.
+        // R817000: at `maxQuickdraw` Quickdraw cards (includes counted), no more are dealt.
         if tally.quickdraw >= AI_DECK.max_quickdraw {
             remaining.retain(|def| !is_quickdraw(def));
         }
@@ -775,8 +737,6 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             {
                 weight *= AI_DECK.theme_boost;
             }
-            // R1370: only while the deck is short of the set, so once the floor is met the rest
-            // is dealt as without it.
             if is_leaned(def, lean) && tally.leaned < lean_needed {
                 weight *= AI_DECK.lean_boost;
             }
@@ -790,11 +750,9 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
             weight
         };
         let weights: Vec<f64> = eligible.iter().map(|def| weight_of(def)).collect();
-        // R4784000: one roll per pick, a pick drawn again included, so the rng stops where it always did.
         let roll = rng.next();
         let mut chosen = weighted_index(&weights, roll).and_then(|at| eligible.get(at).copied());
-        // With no theme the units' narrowing alone already keeps the one floor, so only a themed deck
-        // can need a pick drawn again.
+        // With no theme the units' narrowing already keeps the one floor.
         if lean.is_none()
             && theme.is_some()
             && let Some(picked) = chosen

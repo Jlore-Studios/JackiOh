@@ -2,21 +2,16 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * §4.2 step 4 and R44: the attack whose trap window is open — the moment between a declaration,
- * which has already spent the attacker's exertion, and the damage of step 5. `combat.rs` opens
- * it, a trap that fires inside it closes it with `effects::combat::cancel_attack` (§6.3 "Cancel an
- * attack"), and step 5 reads it back to find out whether there is still a combat to resolve.
+ * §4.2 step 4 and R44: the attack whose trap window is open, between declaration (exertion spent) and step
+ * 5's damage. `combat.rs` opens it, a trap closes it with `effects::combat::cancel_attack` (§6.3 "Cancel an
+ * attack"), step 5 reads it back.
  *
- * Ids and flags only, like the rest of §10.1: no instances and no closures, so the field survives
- * a clone of the state. That is not decoration here — My Pawn's window hands the rest of the turn to
- * the AI policy, which drives `reduce`, which clones, so by the time step 5 runs every
- * `CardInstance` the declaration was built from is a different object and only the ids still name
- * the same cards.
+ * Ids and flags only (§10.1): My Pawn's window lets the AI policy drive `reduce`, which clones, so by step 5
+ * only ids still name the cards.
  */
 export type DeclaredAttack = { 
 /**
- * This declaration, told apart from one opened inside its own window (R44's AI turn takes
- * actions of its own). Deterministic, from `nextSeq`, so a replay mints the same ids.
+ * Distinct from a declaration inside its own window (R44); from `nextSeq`, so replays mint the same ids.
  */
 id: string, 
 /**
@@ -40,17 +35,14 @@ by?: PlayerId,
  */
 exitsFrom?: number, 
 /**
- * ME-ATTACKSUMMON (R1202): bounce the substitute after its combat when set — Windfast's base
- * face bounces the summoned Unit if it is still on the field.
+ * ME-ATTACKSUMMON (R1202): bounce the summoned substitute after combat if still on the field.
  */
 bounceAfter?: boolean, 
 /**
- * MD-D19, R1122: a trap in the window re-aimed this attack at an ally of its attacker, which
- * §4.3 then resolves as a combat between allies. Only ever `Some(true)`.
+ * MD-D19, R1122: a window trap re-aimed this at an ally (§4.3); only `Some(true)`.
  */
 redirected?: true, 
 /**
- * MD-D20, R1123: once that combat's state check has run, this player gets a fresh copy of each
- * Unit it destroyed.
+ * MD-D20, R1123: after that combat's state check, a fresh copy of each Unit it destroyed.
  */
 copiesFor?: PlayerId, };

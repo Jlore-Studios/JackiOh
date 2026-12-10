@@ -1,14 +1,12 @@
-//! An event is answered as the board stood when it happened (SPEC §10.3, §4.5, R174, R212).
-//! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
-//! §10.3's loop hands an event to the triggers after whatever ran before it was dispatched: a state
-//! check (with its Death hooks and Reborn) after a combat, an Echo repeat or a whole Cry. So #91 Fed
-//! Fauci or #32 Prem Panther, offered its event, can be a Reborn body, a card drawn since, or a unit
-//! a Death has stolen since. R212: a card that has moved zones since is on a stay that did not see
-//! the event, and a card whose controller changed answers for the player who held it then. The
-//! traps, an event's first responders, follow the same rule. R174: a response the loop hands an
-//! event later is aimed at the stay its event's card had then, not a Reborn body back since; every
-//! other card it reads off the board is on the stay it has then. A fixture stands in where no Core
-//! card steals a trap, casts a Unit or aims a trigger at its event's card.
+//! An event is answered as the board stood when it happened (SPEC §10.3, §4.5, §10.5, R174, R212; also R21,
+//! R33, R52, R59, R62, R68, R70, R83, R99, R453, R2179002, R2396000). Paths: docs/v0.3.0/SURFACE.md §4.1, §8.
+//! §10.3's loop hands an event to the triggers after whatever ran before it was dispatched (a state check
+//! with Death hooks and Reborn, an Echo repeat, a whole Cry), so a trigger offered its event can be a Reborn
+//! body, a card drawn since, or a unit a Death stole. R212: a card that moved zones since is on a stay that
+//! did not see the event, and a card whose controller changed answers for the player who held it then;
+//! traps follow the same rule. R174: a later response is aimed at the stay its event's card had then, not a
+//! Reborn body back since; every other card it reads is on the stay it has then. A fixture stands in where
+//! no Core card steals a trap, casts a Unit or aims a trigger at its event's card.
 
 use std::sync::Arc;
 
@@ -29,13 +27,11 @@ const CORPSE_EATER: &str = "core-089";
 const FAUCI: &str = "core-091";
 const RENO: &str = "core-053";
 const BREAD: &str = "core-018";
-const HINDER: &str = "core-021"; // Hinder: cast on draw; its Radiant face asks nothing (R431)
+const HINDER: &str = "core-021"; // Hinder: its Radiant face asks nothing (R431)
 const HONEYPOT: &str = "core-060";
 const BREAD_TOKEN: &str = "core-t-bread";
 const RUSH_TOKEN: &str = "core-t-rush";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 use super::{in_hand, register_fixture_script, scenario};
 
@@ -83,8 +79,6 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
         let fauci = g.unit_at(PlayerId::P1, 1);
         grant_reborn(&mut g, &fauci);
 
-        // A 1/6 with 5 damage attacks a 3/3: the strike back is lethal, and Reborn brings the same
-        // instance straight back (§4.5 step 4) before the combat's damage events are dispatched.
         let prey = g.unit_at(PlayerId::P2, 1);
         g.attack(&fauci.id, &prey.id);
 
@@ -127,8 +121,6 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
 
         g.play(TWINSPELL, json!({}));
         g.activate(TWINSPELL, json!({}));
-        // The check between the resolutions (§4.5) kills Fauci and Reborn returns it; the repeat then
-        // asks for a fresh target, and the first hit's damage event is dispatched after all of that.
         g.play(TRUE_STRIKE, json!({ "targets": pick::instance(&fauci) }));
         answer_repeat_with_hero(&mut g);
 
@@ -156,12 +148,10 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
     #[test]
     fn r212_r42_r174_r2396000_a_prem_panther_that_trades_draws_2_once_and_its_reborn_body_draws_nothing_more()
     {
-        // Without Reborn the Panther is in its graveyard when its combat closes, and "Whenever this
-        // attacks" runs for it all the same, as the snapshot it fought with (R2396000): 2 for the kill.
+        // Without Reborn the Panther is in its graveyard when its combat closes, yet "Whenever this attacks" runs
+        // as the snapshot it fought with (R2396000): 2 for the kill.
         let plain = trade(false);
         assert_eq!(plain.hand(PlayerId::P1).len(), 3);
-        // With Reborn the same trade happens, and the body back in lane 1 is a new arrival (R83) that
-        // attacked nothing: the attack is answered once, by the Panther that fought, and no more.
         let mut back = trade(true);
         let body = back.unit_at(PlayerId::P1, 1);
         back.expect_in_zone(&body.id, "field");
@@ -188,11 +178,7 @@ mod r212_a_card_that_arrived_after_a_death_does_not_answer_it {
         answer_repeat_with_hero(&mut g);
 
         assert!(died(&g, &gary));
-        let Some(eater) = g
-            .hand(PlayerId::P1)
-            .iter()
-            .find(|card| card.def_id == CORPSE_EATER)
-            .cloned()
+        let Some(eater) = g.hand(PlayerId::P1).iter().find(|card| card.def_id == CORPSE_EATER).cloned()
         else {
             panic!("Corpse Eater should have been drawn by the repeat");
         };
@@ -257,11 +243,7 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
     if !place_on_field(
         s.state_mut(),
         &mut card,
-        ZoneSlot {
-            player,
-            row: Row::Backrow,
-            lane,
-        },
+        ZoneSlot { player, row: Row::Backrow, lane },
         Default::default(),
     ) {
         panic!("could not place {def_id}");
@@ -272,15 +254,8 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
 }
 
 fn enemy_backrow_lane2(ctx: &EffectContext<'_>) -> Option<CardInstance> {
-    card_at(
-        &*ctx.state,
-        ZoneSlot {
-            player: opponent_of(ctx.controller),
-            row: Row::Backrow,
-            lane: 2,
-        },
-    )
-    .cloned()
+    card_at(&*ctx.state, ZoneSlot { player: opponent_of(ctx.controller), row: Row::Backrow, lane: 2 })
+        .cloned()
 }
 
 fn trap_fired_for(events: &[GameEvent], instance_id: &str) -> usize {
@@ -297,7 +272,7 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
     fn r212_a_bear_honeypot_its_opponent_s_spell_stole_after_a_cast_in_the_same_list_answers_that_cast_for_the_player_who_held_it_then()
      {
         let mut s = scenario(json!({
-            // Arbitrary seed: no pool or random roll decides this test (audited under #848).
+            // Arbitrary seed: nothing random decides this test.
             "seed": "edge-r8-honeypot-lifted",
             "p1": {
                 "hand": [VANILLA],
@@ -312,8 +287,7 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
             },
         }));
         let trap = must(s.backrow(PlayerId::P2, 2), "p2's Bear Honeypot");
-        // A 2-cost Spell, so its own play is no "card costing 1 or less": it casts Hinder, then steals the
-        // enemy's backrow card in lane 2 (a cast on draw would be no play, #2179, R2179002).
+        // A 2-cost Spell, so its own play is no "card costing 1 or less": it casts Hinder, then steals lane 2's backrow card.
         costed_fixture(
             &mut s,
             "edge-r8-draw-then-lift",
@@ -339,8 +313,6 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
 
         s.play(&spell.id, json!({}));
 
-        // The Spell cast Hinder (R70: a play, paid 0) while the Honeypot was still p2's, and only then did
-        // it take the Honeypot.
         let cast: Vec<GameEvent> = s
             .events()
             .iter()
@@ -349,14 +321,7 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
             .collect();
         assert_eq!(cast.len(), 1);
         assert!(
-            matches!(
-                &cast[0],
-                GameEvent::CardResolved {
-                    player: PlayerId::P1,
-                    cost_paid: 0,
-                    ..
-                }
-            ),
+            matches!(&cast[0], GameEvent::CardResolved { player: PlayerId::P1, cost_paid: 0, .. }),
             "{:?} should match {{ player: \"p1\", costPaid: 0 }}",
             cast[0]
         );
@@ -364,23 +329,10 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
             event,
             GameEvent::ControlChanged { instance_id, controller: PlayerId::P1, .. } if *instance_id == trap.id
         )));
-        // R212: the cast is answered as the board stood when it happened. p2's Honeypot saw its
-        // opponent play a card costing 1 or less, so it fires, and its tokens are p2's (R52's shape).
+        // R212: p2's Honeypot saw p1 play a card costing 1 or less as the board stood, so it fires (R52's shape).
         assert_eq!(trap_fired_for(s.events(), &trap.id), 1);
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            2
-        );
-        assert_eq!(
-            units_of(&s, PlayerId::P1)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            0
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 2);
+        assert_eq!(units_of(&s, PlayerId::P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 0);
     }
 
     #[test]
@@ -416,27 +368,11 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
         );
         set_trap(&mut s, "edge-r8-window-lifter", PlayerId::P1, 1);
 
-        // p1 ends the turn with 4 unspent mana. The window offers the ending player's traps first (R62),
-        // so the lifter takes the Bread and Butter before the Bread and Butter is offered the turn end.
         s.end_turn();
 
         assert_eq!(s.card(&bread.id).controller, PlayerId::P1);
-        // R212: the turn end is answered as the board stood when it happened, and the Bread and Butter
-        // was p2's then, so its 4/4 is p2's (R52: "the trap's controller").
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == BREAD_TOKEN)
-                .count(),
-            1
-        );
-        assert_eq!(
-            units_of(&s, PlayerId::P1)
-                .iter()
-                .filter(|unit| unit.def_id == BREAD_TOKEN)
-                .count(),
-            0
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == BREAD_TOKEN).count(), 1);
+        assert_eq!(units_of(&s, PlayerId::P1).iter().filter(|unit| unit.def_id == BREAD_TOKEN).count(), 0);
     }
 
     #[test]
@@ -478,30 +414,17 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
         );
         let (honeypot_id, honeypot_lane) = must(
             s.events().iter().find_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id,
-                    def_id,
-                    lane,
-                    ..
-                } if def_id == HONEYPOT => Some((instance_id.clone(), *lane)),
+                GameEvent::Summoned { instance_id, def_id, lane, .. } if def_id == HONEYPOT => {
+                    Some((instance_id.clone(), *lane))
+                }
                 _ => None,
             }),
             "the Honeypot's summon",
         );
-        // The only play costing 1 or less is Hinder's cast, which happened before the Honeypot was on
-        // the field: a stay that did not see it, so it does not answer it and stays armed (R212, R99).
+        // The only play costing 1 or less is Hinder's cast, before the Honeypot was out: it stays armed (R212, R99).
         assert_eq!(trap_fired_for(s.events(), &honeypot_id), 0);
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            0
-        );
-        assert_eq!(
-            s.backrow(PlayerId::P2, honeypot_lane).map(|card| card.id.clone()),
-            Some(honeypot_id)
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 0);
+        assert_eq!(s.backrow(PlayerId::P2, honeypot_lane).map(|card| card.id.clone()), Some(honeypot_id));
     }
 }
 
@@ -534,18 +457,12 @@ fn unit_on_field(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) ->
     if !place_on_field(
         s.state_mut(),
         &mut card,
-        ZoneSlot {
-            player,
-            row: Row::Units,
-            lane,
-        },
+        ZoneSlot { player, row: Row::Units, lane },
         Default::default(),
     ) {
         panic!("could not place {def_id}");
     }
-    find_instance(s.state(), &card.id)
-        .cloned()
-        .expect("the placed unit")
+    find_instance(s.state(), &card.id).cloned().expect("the placed unit")
 }
 
 fn find_index(events: &[GameEvent], pick: impl Fn(&GameEvent) -> bool) -> i64 {
@@ -562,17 +479,12 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
             "p1": { "hand": [RENO], "library": [RENO, RENO, RENO] },
             "p2": { "backrow": [{ "def": HONEYPOT, "lane": 1 }], "hand": [RENO], "library": [RENO, RENO] },
         }));
-        // A Unit with Reborn, and a 2-cost Spell whose list casts one (E12, R453) and then destroys every
-        // unit (a cast on draw would be no play, #2179, R2179002, so no trap would answer it).
+        // A Unit with Reborn, and a 2-cost Spell whose list casts one (R453) then destroys every unit.
         unit_fixture(
             &mut s,
             "edge-r10-cast-reborn-unit",
             Script::default(),
-            UnitOpts {
-                keywords: Some(vec![Keyword::Reborn]),
-                cost: Some(1),
-                ..Default::default()
-            },
+            UnitOpts { keywords: Some(vec![Keyword::Reborn]), cost: Some(1), ..Default::default() },
         );
         costed_fixture(
             &mut s,
@@ -597,14 +509,15 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
 
         s.play(&spell.id, json!({}));
 
-        // The Spell cast the Unit (a play, R70, cost paid 0), whose step 7 emitted `cardResolved` with the
-        // Unit in play; then the Spell's own sweep destroyed it, and Reborn brought a new body back (§4.5
-        // step 4, R83) before the Spell's loop dispatched that `cardResolved` to the traps.
+        // The Spell cast the Unit (R70), whose `cardResolved` carries it in play; the sweep then destroyed it and
+        // Reborn brought a new body back (§4.5 step 4, R83) before the traps saw that event.
         let cast = must(
             s.events().iter().find_map(|event| match event {
-                GameEvent::CardResolved {
-                    instance_id, def_id, ..
-                } if def_id == "edge-r10-cast-reborn-unit" => find_instance(s.state(), instance_id).cloned(),
+                GameEvent::CardResolved { instance_id, def_id, .. }
+                    if def_id == "edge-r10-cast-reborn-unit" =>
+                {
+                    find_instance(s.state(), instance_id).cloned()
+                }
                 _ => None,
             }),
             "the cast Unit",
@@ -619,11 +532,7 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
         );
         assert!(resolved_at >= 0);
         assert!(died_at > resolved_at);
-        assert!(
-            s.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-        );
+        assert!(s.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert!(
             !s.events().iter().any(|event| matches!(
                 event,
@@ -637,9 +546,9 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
 
 fn opponents_play(controller: PlayerId, event: &GameEvent) -> Option<String> {
     match event {
-        GameEvent::CardPlayed {
-            player, instance_id, ..
-        } if *player != controller => Some(instance_id.clone()),
+        GameEvent::CardPlayed { player, instance_id, .. } if *player != controller => {
+            Some(instance_id.clone())
+        }
         _ => None,
     }
 }
@@ -654,22 +563,18 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
             "p1": { "hand": [RIGHT_HOUSE, RENO], "library": [RENO, RENO] },
             "p2": { "hand": [RENO], "library": [RENO] },
         }));
-        // Two of p2's units answer p1's plays, in lane order (R68): the first destroys the played unit,
-        // the second gives it +5 attack.
         unit_fixture(
             &mut s,
             "edge-r10-slayer",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "slay",
-                    &[GameEventType::CardPlayed],
-                    |ctx, event| match opponents_play(ctx.controller, event) {
+                triggers: vec![TriggerDef::new("slay", &[GameEventType::CardPlayed], |ctx, event| {
+                    match opponents_play(ctx.controller, event) {
                         None => vec![],
                         Some(id) => vec![effects::destroy(json_as(json!({
                             "target": { "of": "instance", "instanceId": id },
                         })))],
-                    },
-                )],
+                    }
+                })],
                 ..Script::default()
             },
             UnitOpts::default(),
@@ -678,17 +583,15 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
             &mut s,
             "edge-r10-marker",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "mark",
-                    &[GameEventType::CardPlayed],
-                    |ctx, event| match opponents_play(ctx.controller, event) {
+                triggers: vec![TriggerDef::new("mark", &[GameEventType::CardPlayed], |ctx, event| {
+                    match opponents_play(ctx.controller, event) {
                         None => vec![],
                         Some(id) => vec![effects::buff(json_as(json!({
                             "target": { "of": "instance", "instanceId": id },
                             "attack": 5,
                         })))],
-                    },
-                )],
+                    }
+                })],
                 ..Script::default()
             },
             UnitOpts::default(),
@@ -699,8 +602,6 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
 
         s.play(&played.id, json!({}));
 
-        // The first trigger destroyed it, the check after that trigger collected it (R59), and Reborn
-        // brought a new body back into its zone (§4.5 step 4): a new arrival, which nobody played (R83).
         assert!(s.events().iter().any(
             |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == played.id)
         ));
@@ -716,9 +617,8 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
 mod r174_only_the_card_a_queued_trigger_s_event_names_is_judged_from_when_the_event_happened {
     use super::*;
 
-    // R174's row takes the event's stay for the card the event names alone: a card a queued trigger
-    // reads off the board as it resolves, such as a Reborn body an earlier trigger on the same event
-    // made, is on the stay it has then, so a buff by id reaches it as the same buff over the board does.
+    // R174's row takes the event's stay for the card the event names alone: a card a queued trigger reads off
+    // the board as it resolves (such as a Reborn body) is on the stay it has then.
     const HIT_JOB: &str = "core-016";
 
     fn enemy_died(controller: PlayerId, event: &GameEvent) -> bool {
@@ -763,70 +663,52 @@ mod r174_only_the_card_a_queued_trigger_s_event_names_is_judged_from_when_the_ev
             s,
             "edge-r11-striker",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "strike",
-                    &[GameEventType::Destroyed],
-                    move |ctx, event| {
-                        if enemy_died(ctx.controller, event) {
-                            vec![effects::damage(json_as(json!({
-                                "to": { "of": "instance", "instanceId": reborn_id },
-                                "amount": 5,
-                            })))]
-                        } else {
-                            vec![]
-                        }
-                    },
-                )],
+                triggers: vec![TriggerDef::new("strike", &[GameEventType::Destroyed], move |ctx, event| {
+                    if enemy_died(ctx.controller, event) {
+                        vec![effects::damage(json_as(json!({
+                            "to": { "of": "instance", "instanceId": reborn_id },
+                            "amount": 5,
+                        })))]
+                    } else {
+                        vec![]
+                    }
+                })],
                 ..Script::default()
             },
-            UnitOpts {
-                attack: Some(1),
-                health: Some(5),
-                ..Default::default()
-            },
+            UnitOpts { attack: Some(1), health: Some(5), ..Default::default() },
         );
         let rally_id = format!("edge-r11-rally-{}", per_unit.name());
         unit_fixture(
             s,
             &rally_id,
             Script {
-                triggers: vec![TriggerDef::new(
-                    "rally",
-                    &[GameEventType::Destroyed],
-                    move |ctx, event| {
-                        if !enemy_died(ctx.controller, event) {
-                            return vec![];
+                triggers: vec![TriggerDef::new("rally", &[GameEventType::Destroyed], move |ctx, event| {
+                    if !enemy_died(ctx.controller, event) {
+                        return vec![];
+                    }
+                    match per_unit {
+                        PerUnit::OverTheBoard => {
+                            vec![effects::buff_all_units(json_as(json!({ "side": "self", "attack": 1 })))]
                         }
-                        match per_unit {
-                            PerUnit::OverTheBoard => {
-                                vec![effects::buff_all_units(json_as(
-                                    json!({ "side": "self", "attack": 1 }),
-                                ))]
-                            }
-                            PerUnit::ById => vec![effects::for_each_card(effects::ForEachCardArgs {
-                                cards: Arc::new(|c: &mut EffectContext<'_>| {
-                                    active_units_of(&*c.state, c.controller)
-                                        .iter()
-                                        .map(|card| card.id.clone())
-                                        .collect::<Vec<String>>()
-                                }),
-                                each: Arc::new(|id: &str| {
-                                    effects::buff(json_as(json!({
-                                        "target": { "of": "instance", "instanceId": id },
-                                        "attack": 1,
-                                    })))
-                                }),
-                            })],
-                        }
-                    },
-                )],
+                        PerUnit::ById => vec![effects::for_each_card(effects::ForEachCardArgs {
+                            cards: Arc::new(|c: &mut EffectContext<'_>| {
+                                active_units_of(&*c.state, c.controller)
+                                    .iter()
+                                    .map(|card| card.id.clone())
+                                    .collect::<Vec<String>>()
+                            }),
+                            each: Arc::new(|id: &str| {
+                                effects::buff(json_as(json!({
+                                    "target": { "of": "instance", "instanceId": id },
+                                    "attack": 1,
+                                })))
+                            }),
+                        })],
+                    }
+                })],
                 ..Script::default()
             },
-            UnitOpts {
-                attack: Some(1),
-                health: Some(5),
-                ..Default::default()
-            },
+            UnitOpts { attack: Some(1), health: Some(5), ..Default::default() },
         );
         unit_on_field(s, "edge-r11-striker", PlayerId::P1, 1);
         unit_on_field(s, &rally_id, PlayerId::P1, 2);
@@ -843,10 +725,8 @@ mod r174_only_the_card_a_queued_trigger_s_event_names_is_judged_from_when_the_ev
 
         s.play(HIT_JOB, json!({ "targets": pick::instance(&victim) }));
 
-        // The striker answered the death first (lane 1, R68) and killed the 1/1; the check after it
-        // brought a Reborn body back (§4.5 step 4, R59). The rally, queued on the same death, reads
-        // p1's units as it resolves, the body among them, and each one is aimed at the stay it stands
-        // on now: the event named none of them.
+        // The striker answered first (R68) and killed the 1/1; Reborn brought a body back (R59), and the rally aims
+        // each unit at the stay it stands on now.
         assert!(died(&s, &reborn));
         s.expect_in_zone(&reborn.id, "field");
         assert_eq!(

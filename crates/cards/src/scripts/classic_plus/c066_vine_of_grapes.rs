@@ -1,13 +1,6 @@
-//! C+ #66 Vine of Grapes (SPEC §8.7 row 66). (3) Spell, Fruit, Rare.
-//!   Base:    "Add {grapes|Grape|Grapes} to your hand, each rolled: Rotten Grape 12%, Normal Grape 60%,
-//!            Large Grape 20%, Golden Grape 7%, Mythic Grape 1%."
-//!   Radiant: "Lucky 1 / Add {grapes|Radiant Grape|Radiant Grapes} to your hand, each rolled: …"
-//!   Engine:  "As C+ #65: five independent rolls (`GRAPE_ODDS`), the Radiant's with Lucky 1; the hand cap
-//!            burns extras. Tunes: grapes 5 ↑."
-//!
-//! C+ #65 Two Grapes with five: the same engine verb (`addRolledGrapes`), the count
-//! its own declared number. The designer's Radiant said 3, read as copied from Two Grapes; it is 5 so
-//! the Radiant face never loses two Grapes (SPEC §8.7 row 66).
+//! C+ #66 Vine of Grapes (SPEC §8.7 row 66, R97).
+//! C+ #65 with five: the same `addRolledGrapes`, the count its own declared number. The designer's Radiant
+//! said 3, copied from Two Grapes; it is 5 so the Radiant face never loses two Grapes.
 
 use jackioh_engine::effects::add_rolled_grapes;
 use jackioh_engine::prelude::*;
@@ -35,19 +28,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #66 Vine of Grapes — SPEC §8.7 row 66, BUILD M9 Classic+ row C+ 66 (R97).
-//
-// The roll is C+ #65's, whose odds are proved in the engine's `tests/rules/effects_fruit.rs`.
+// The roll is C+ #65's; its odds are proved in the engine's `tests/rules/effects_fruit.rs`.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VINE: &str = "classicplus-066";
-    const FILLER: &str = "core-005";
 
     fn grape_ids() -> Vec<&'static str> {
         GRAPE_ODDS.iter().map(|grape| grape.def_id).collect()
@@ -59,8 +46,6 @@ mod tests {
             .position(|grape| *grape == id)
             .map_or(-1, |at| at as i64)
     }
-
-    use crate::js;
 
     /// One `addedToHand` event of p1's.
     struct Added {
@@ -192,8 +177,8 @@ mod tests {
         }
     }
 
-    /// R1438: given Lucky 1, the base face rolls each of its five Grapes twice and keeps the better: ten
-    /// draws of the rng, and the Grapes the same cursor's pairs predict, none of them Radiant.
+    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: ten rng draws, the
+    /// Grapes the same cursor's pairs predict, none Radiant.
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
         crate::register_all();

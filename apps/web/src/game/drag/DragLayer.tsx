@@ -21,6 +21,7 @@ import { anchorOfTestid, gigaFootprintTestids, isGigaHandCard } from "../giga.ts
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
+import { stackUnder } from "./hitStack.ts";
 import { DRAG_THRESHOLD_PX, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
 import OptionDrag from "./OptionDrag.tsx";
 import { lockedZoneAt, pickDropSpot, targetFromElement } from "./targets.ts";
@@ -38,6 +39,8 @@ export type DragLayerProps = {
    * hook from it; the drop, a cancel and the attack itself report nothing.
    */
   onLift?: (plan: DragPlan) => void;
+  /** R5705000: a Trade dropped on the Deck that the engine refuses, with its reason; nothing is sent (R3768000). */
+  onRefused?: (reason: string) => void;
 };
 
 type Point = { x: number; y: number };
@@ -159,6 +162,8 @@ function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan,
 
 function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
   if (spot.at === "target") return true;
+  // R5705000: the Deck takes a listed Trade; a refused one reports its reason and is not a landing.
+  if (spot.at === "deck") return plan.trade !== undefined && "action" in plan.trade;
   return spot.at === "board" && plan.freeDrop;
 }
 
@@ -180,7 +185,9 @@ let blockedKey = 0;
 function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => void }): ReactElement | null {
   // Listeners read this ref so a mid-drag render does not drop the drag.
   const latest = useRef(props);
-  latest.current = props;
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
   // #4995: the catalog for the dragged card's printed GIGA keyword. The listeners below read
   // it off this ref, synced after every render (a commit always lands before the next event).
   const lookup = useContext(CatalogContext);
@@ -190,7 +197,9 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
   });
 
   const [drawn, setDrawn] = useState<Flight | null>(null);
-  const [landed, setLanded] = useState<Landed | null>(null);
+  const [dropped, setDropped] = useState<Landed | null>(null);
+  // A landed card leaves on a newer view or timeout, never after this layer.
+  const landed = dropped !== null && dropped.view === props.view ? dropped : null;
   const [returning, setReturning] = useState<Returning | null>(null);
 
   // #3347: the spring home plays once, then is gone.
@@ -200,16 +209,11 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
     return () => clearTimeout(timer);
   }, [returning]);
 
-  // A landed card leaves on a newer view or timeout, never after this layer.
   useEffect(() => {
     if (landed === null) return undefined;
-    if (props.view !== landed.view) {
-      setLanded(null);
-      return undefined;
-    }
-    const timer = setTimeout(() => setLanded(null), LANDING_TIMEOUT_MS);
+    const timer = setTimeout(() => setDropped(null), LANDING_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [landed, props.view]);
+  }, [landed]);
 
   // Keep the card out of the fan in the landing frame.
   useLayoutEffect(() => {
@@ -241,20 +245,15 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       return rect.width === 0 && rect.height === 0 ? null : centerOf(ghost);
     }
 
-    /** jsdom lacks `elementsFromPoint`, so tests stub it on `document`. */
-    function hits(x: number, y: number): readonly Element[] {
-      try {
-        // R2095000: a replay board (the Duos teammate's, beside this one) is no drop target of this
-        // board's drag: its test ids repeat this board's own, so a card dropped on it does nothing.
-        return document.elementsFromPoint(x, y).filter((element) => element.closest('[data-replay="true"]') === null);
-      } catch {
-        // jsdom has no elementsFromPoint: nothing is under the pointer.
-        return [];
-      }
+    /** jsdom lacks `elementsFromPoint`, so tests stub it on `document`. #6128: one hit test per event (`stackUnder`). */
+    function hits(event: PointerEvent): readonly Element[] {
+      // R2095000: a replay board (the Duos teammate's, beside this one) is no drop target of this
+      // board's drag: its test ids repeat this board's own, so a card dropped on it does nothing.
+      return stackUnder(event).filter((element) => element.closest('[data-replay="true"]') === null);
     }
 
-    function spotAt(plan: DragPlan, x: number, y: number): DropSpot {
-      return pickDropSpot(hits(x, y), plan.dropTestids);
+    function spotAt(plan: DragPlan, event: PointerEvent): DropSpot {
+      return pickDropSpot(hits(event), plan.dropTestids);
     }
 
     /**
@@ -367,7 +366,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           return;
         }
         const pointer = { x: event.clientX, y: event.clientY };
-        const spot = spotAt(flight.plan, pointer.x, pointer.y);
+        const spot = spotAt(flight.plan, event);
         // #3347: only a card ghost leans, and only at "full": the tilt rides the pointer's speed.
         const tilt = flight.plan.kind === "play" && currentCardMotion() === "full" ? (tracker?.move(pointer.x) ?? 0) : 0;
         flight = {
@@ -414,7 +413,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
 
       const pointer = { x: event.clientX, y: event.clientY };
-      const spot = spotAt(plan, pointer.x, pointer.y);
+      const spot = spotAt(plan, event);
       flight = {
         pointerId: event.pointerId,
         plan,
@@ -442,10 +441,10 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           stopDragging(false);
           return;
         }
-        const { view, legal, onInteraction, onAction, onBlocked } = latest.current;
-        const spot = spotAt(flight.plan, event.clientX, event.clientY);
+        const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
+        const spot = spotAt(flight.plan, event);
         const result = resolveDrop(view, legal, flight.plan, spot);
-        const refused = result.action === undefined ? lockedZoneAt(hits(event.clientX, event.clientY), flight.plan) : null;
+        const refused = result.action === undefined ? lockedZoneAt(hits(event), flight.plan) : null;
         const { plan } = flight;
         const reticle = reticleFor(spot, gigaPadFor(view, lookupRef.current, plan, spot));
         const at = reticle === null ? { x: event.clientX, y: event.clientY } : { x: reticle.x, y: reticle.y };
@@ -454,6 +453,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const placed = result.action !== undefined || (result.interaction !== IDLE && result.interaction !== plan.missed);
         stopDragging(result.action !== undefined || result.interaction !== IDLE);
         onInteraction(result.interaction);
+        // R5705000: the only notice a drop gives is a refused Trade's reason (`resolveDrop`).
+        if (result.notice !== undefined) onRefused?.(result.notice);
         if (refused !== null) {
           const rect = refused.zone.getBoundingClientRect();
           blockedKey += 1;
@@ -478,7 +479,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
             // the one that flies on; the ghost keeps that place meanwhile (and goes to the tile only
             // when no flight will carry it: reduced motion, effects off).
             const flies = currentCardMotion() === "full";
-            setLanded({ instanceId: card.instanceId, card, at: settled ?? (flies ? released : at), released, view });
+            setDropped({ instanceId: card.instanceId, card, at: settled ?? (flies ? released : at), released, view });
           }
           onAction(result.action);
         }

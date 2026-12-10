@@ -1,6 +1,6 @@
-//! Test-only cards for the starscape map (#1847, R1847000–R1847002): Stinkyscape #148 Alteran Reach's
-//! shape, a Field Spell whose abilities travel its controller's map (`subsystems::starscape_abilities`),
-//! and the card the edge adds, #148.1 Edge of the Universe's. Ids `ss-…` from 18470, no other file's.
+//! Test-only cards for the starscape map (R1847000–R1847002): Stinkyscape #148's Field Spell, whose
+//! abilities travel its controller's map (`subsystems::starscape_abilities`), and #148.1, the card the
+//! edge adds. Ids `ss-…` from 18470, no other file's.
 
 use std::sync::LazyLock;
 

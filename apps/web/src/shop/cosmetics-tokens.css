@@ -1,0 +1,178 @@
+/* The Shop's Cosmetics and Tokens categories as storefront sections (#5821, part of #5816, SPEC §14.5,
+   §14.6): the held cosmetic pack beside its count and Open, the Chase Shard bar as a banner across the
+   top with its chases as a grid of preview tiles when it is full, and the two token bars as two cards,
+   each with its link to the Collection where its tokens are spent (R1953001, R2730000). They are built
+   from the storefront frame's tokens (`storefront.css`): palette, spacing, radius and type, with the
+   named phone breakpoint and no other. Tiles, cards and links clear the 44 px tap area (R2122000).
+   The sections add no animation and no transition; the Chase Shard bar's burst is economy.css's
+   `fill-bar__burst`, placed here, and the reveal reuses the pack scene's slot hooks (`packs.css`
+   draws the rarity glow). The cosmetic previews draw `CardFace` at a hand size. */
+
+.shop-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-slate-100) 6%, transparent);
+  color: var(--pal-slate-100);
+}
+
+.shop-section .shop-heading,
+.shop-section .shop-subheading {
+  margin: 0;
+}
+
+.token-next,
+.token-held,
+.cosmetic-packs-held {
+  margin: 0;
+}
+
+/* The held counts stand one under another. */
+.token-held,
+.cosmetic-packs-held {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The held cosmetic pack: its pack object beside the count and Open. */
+.cosmetic-held {
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.cosmetic-held__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The Chase Shard bar: a banner across the section. The burst of a bar that just filled rides on its
+   right end. The track is the bar's last row, 14px high, so the burst is centered 7px up from the
+   bottom. */
+.shard-bar {
+  position: relative;
+  margin: 0;
+}
+
+.shard-banner {
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-slate-900) 60%, transparent);
+}
+
+.shard-bar .shard-bar__burst {
+  top: auto;
+  bottom: -7px;
+}
+
+/* The chases a full bar offers: a grid of preview tiles, as tall as the tallest of a row. */
+.chase-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+.chase-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-slate-100) 5%, transparent);
+}
+
+.chase-tile > .account-actions {
+  margin-top: auto;
+}
+
+.chase-tile__preview {
+  max-width: 11rem;
+}
+
+.chase-tile__cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the card menu sets no font, so it takes the
+   browser's own form-control size (about 13 px); a touch screen reads --type-lg. The row wraps, so it still fits. */
+@media (pointer: coarse), (max-width: 600px) {
+  .chase-tile__cards select {
+    font-size: var(--type-lg);
+  }
+}
+
+/* The token cards: one per bar, side by side on desktop with even heights. */
+.token-cards {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+.token-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-slate-100) 5%, transparent);
+}
+
+.token-card__spend {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--hit-min);
+  margin-top: auto;
+  text-align: center;
+}
+
+/* The reveal's slots (the pack scene's hooks). */
+.cosmetic-packs-panel .pack-slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pack-slot__card {
+  margin: var(--space-2) 0 0;
+}
+
+/* R1827000: a dropped portrait's art, beside its name. */
+.cosmetic-packs-panel .pack-slot__portrait {
+  width: 4rem;
+  aspect-ratio: 1;
+}
+
+/* R1833000: any other cosmetic's look, under its name, at a chase tile's preview size. */
+.cosmetic-packs-panel .pack-slot .cosmetic-look {
+  max-width: 11rem;
+}
+
+/* A phone held upright (the named phone breakpoint): the held pack stacks over its words. */
+@media (max-width: 600px) {
+  .cosmetic-held {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chase-grid {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  }
+}

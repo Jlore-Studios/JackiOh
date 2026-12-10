@@ -7,23 +7,11 @@ import type { RolledPower } from "./RolledPower";
 /**
  * What a face in play needs beyond the card itself (R243): facts the view puts elsewhere.
  */
-export type LiveFacts = { 
-/**
- * A face-up backrow card's type, straight off `BackrowView`.
- */
-type?: CardType, 
+export type LiveFacts = { type?: CardType, 
 /**
  * The power a Heroic Power on the field rolled (`HeroView.powers`); a hand card carries its own.
  */
-fieldPower?: RolledPower, 
-/**
- * B5 E14: the definition of the Spell a copier's `copies` names.
- */
-copied?: CardDef, 
-/**
- * R2321000: the counts cards on the field keep on a unit, by their keepers' names.
- */
-tallies?: Array<NamedTally>, 
+fieldPower?: RolledPower, copied?: CardDef, tallies?: Array<NamedTally>, 
 /**
  * #2437: the card lies in a hand, so its face carries its Temporary count.
  */

@@ -1,16 +1,15 @@
-//! What a finished game pays (SPEC §14.7 to §14.9; #1302, #1304, #1483, #3104), pure: a game's Jlore and XP at
-//! its mode's rates, the daily Jlore cap's partial pay ([[R1483000]]), the set tracks it moves and the levels
-//! they reach ([[R1302005]]), the quests it advances and completes ([[R1304001]]), and a new account's
-//! starting rewards ([[R1310000]]). [`pay_game`] is the one decision over the records the store read (what the
-//! account was paid today, its tracks, its quests) answering the grants to write, in order, and what the
-//! game paid for a client to animate (#1657); [`pay_xp`], [`starting_rewards`] and [`complete_quest`] are
-//! the smaller ones a dev tool or a new account makes. The server writes them under the account's lock
-//! (R1301003) and decides nothing (`crates/shared/README.md`, the host contract).
+//! What a finished game pays (SPEC §14.7 to §14.9; #1302, #1304, #1483, #3104), pure: Jlore and XP at the
+//! mode's rates, the daily Jlore cap's partial pay ([[R1483000]]), the set tracks it moves and the levels
+//! they reach ([[R1302005]]), the quests it advances ([[R1304001]]), and a new account's starting rewards
+//! ([[R1310000]]). [`pay_game`] is the one decision over the records the store read, answering the grants to
+//! write, in order, and what the game paid for a client to animate (#1657); [`pay_xp`], [`starting_rewards`]
+//! and [`complete_quest`] are the smaller ones. The server writes them under the account's lock (R1301003)
+//! and decides nothing (`crates/shared/README.md`, the host contract).
 //!
-//! - A day's games pay an account at most `JLORE_GAMES_DAILY_CAP` Jlore, every mode's together, over the
-//!   UTC day the game ended in ([[R1483000]]): the game that crosses it is paid the part that fits, the
-//!   ones after it no Jlore (and no Jlore row); XP and quests are paid in full. Quest and track Jlore
-//!   neither count nor stop.
+//! - A day's games pay an account at most `JLORE_GAMES_DAILY_CAP` Jlore, every mode's together, over the UTC
+//!   day the game ended in ([[R1483000]]): the game that crosses it is paid the part that fits, the ones
+//!   after it no Jlore (and no Jlore row); XP and quests are paid in full. Quest and track Jlore neither
+//!   count nor stop.
 //! - A bot's side pays nothing ([[R1454]]).
 //! - Every number is a [`crate::config`] constant (CLAUDE.md rule 9).
 
@@ -30,7 +29,7 @@ use crate::economy::math::{level_for_xp, level_span_xp, xp_to_next_level};
 use crate::economy::quests::{GameTally, QuestDef, progress_of, quest_def, quest_xp, top_up_book};
 use crate::economy::track_rewards::{LevelReward, reward_for_level};
 
-/// Which kind of game finished, so the hook pays its rates (SPEC §14.8).
+/// Which kind of game finished (SPEC §14.8).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -70,37 +69,30 @@ pub enum GameMode {
 #[serde(rename_all = "camelCase")]
 pub struct GameSummary {
     pub mode: GameMode,
-    /// Whose account is paid.
     pub profile_id: String,
     pub player: PlayerId,
     /// `Some(true)` for a win, `Some(false)` for a loss, `None` for a draw ([[R1302000]]).
     pub won: Option<bool>,
-    /// How many actions the player took: the log's rows of their seat that
-    /// [`is_player_action`] counts.
+    /// How many actions the player took: the log's rows of their seat that [`is_player_action`] counts.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub actions: i64,
-    /// The match, for the ledger rows' `reference`.
     pub match_id: String,
-    /// When the game ended, for the ledger rows' `at`.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub at: i64,
-    /// A bot's side: never paid ([[R1454]]).
     pub bot: bool,
-    /// What the seat did, as the quests count it (§14.9).
     pub tally: GameTally,
     /// [[R3013000]]: the cards the seat played that count toward its proficiency, one id per play
     /// (`proficiency::proficiency_plays`); counted only in a mode that counts them.
     pub proficiency: Vec<String>,
-    /// [[R3335001]]: what the seat did that the Fleet track pays for (`fleet::fleet_play`), all zero in a mode
-    /// that pays none ([`crate::economy::fleet::counts_fleet`]) and in a summary written before #3335.
+    /// [[R3335001]]: what the seat did that the Fleet track pays for (`fleet::fleet_play`), all zero in
+    /// a mode that pays none ([`crate::economy::fleet::counts_fleet`]) and in a summary written before #3335.
     #[serde(default)]
     pub fleet: FleetPlay,
 }
 
-/// Where one set track stands (§14.7), as `GET /api/tracks` spells it (`api::economy::get_tracks`):
-/// its level and XP, the XP its level spans and the XP to the next level, so a client draws the bar
-/// without knowing the curve. A track on its last level, `SET_TRACK_LEVELS`, has neither
-/// ([[R1302005]]).
+/// Where one set track stands (§14.7), as `GET /api/tracks` spells it (`api::economy::get_tracks`): its level
+/// and XP, the XP its level spans and the XP to the next level, so a client draws the bar without the curve.
+/// A track on its last level, `SET_TRACK_LEVELS`, has neither ([[R1302005]]).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -131,7 +123,6 @@ impl TrackPoint {
     }
 }
 
-/// A level a payout reached and what it paid ([`reward_for_level`]).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -145,9 +136,9 @@ pub struct LevelReached {
     pub rewards: LevelReward,
 }
 
-/// How far one game's payout moved one set track, the XP of every quest it completed included:
-/// where the track stood before and after, and each level it paid, in order. A track the payout
-/// unlocked stood on its first level with no XP before, as `GET /api/tracks` reads a locked one.
+/// How far one game's payout moved one set track, quest XP included: where it stood before and after, and
+/// each level paid, in order. A track the payout unlocked stood on its first level with no XP before, as
+/// `GET /api/tracks` reads a locked one.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -162,7 +153,6 @@ pub struct TrackGain {
     pub levels: Vec<LevelReached>,
 }
 
-/// A quest a game completed (§14.9), named as `GET /api/quests` names it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -190,9 +180,9 @@ impl QuestPaid {
     }
 }
 
-/// What [`pay_game_rewards`] paid one game (#1657): its own Jlore and XP, whether the daily cap
-/// held some of that Jlore back ([[R1483000]]), each set track it moved and each quest it
-/// completed. All zero and empty for a bot's side.
+/// What [`pay_game_rewards`] paid one game (#1657): its own Jlore and XP, whether the daily cap held some
+/// Jlore back ([[R1483000]]), each set track it moved and each quest it completed. All zero and empty for a
+/// bot's side.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -201,22 +191,19 @@ impl QuestPaid {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct GameEconomy {
-    /// The Jlore written: the game's rate, or what was left under the daily cap.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub jlore: i64,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub xp: i64,
-    /// Whether the daily cap held part or all of the game's Jlore back.
     pub jlore_capped: bool,
-    /// One per track the payout moved, in catalog order, as `GET /api/tracks` lists them.
     pub tracks: Vec<TrackGain>,
     pub quests: Vec<QuestPaid>,
 }
 
-/// Whether a logged action is one the player took, so earns `XP_PER_ACTION` (SPEC §14.8,
-/// [[R1302004]]): every move of the game, an emote a card hears (MD-D29) among them. The server's
-/// own rows are not ([[R79]]), nor [[R345]]'s automatic-end setting, nor a practice sandbox's tool
-/// ([[R923000]]). Every kind is named, so a new one is counted or not by a decision, never by default.
+/// Whether a logged action is one the player took, so earns `XP_PER_ACTION` (SPEC §14.8, [[R1302004]]): every
+/// move of the game, an emote a card hears (MD-D29) among them. The server's own rows are not ([[R79]]), nor
+/// [[R345]]'s automatic-end setting, nor a practice sandbox's tool ([[R923000]]). Every kind is named, so a
+/// new one is counted or not by a decision, never by default.
 pub fn is_player_action(body: &ActionBody) -> bool {
     match body {
         ActionBody::Mulligan { .. }
@@ -243,17 +230,15 @@ pub fn is_player_action(body: &ActionBody) -> bool {
     }
 }
 
-/// The level a set track with `total_xp` XP stands on (SPEC §14.7, [[R1302005]]): the level
-/// curve's, never past the track's last level, `SET_TRACK_LEVELS`; XP past it lands but reaches no
-/// level.
+/// The level a set track with `total_xp` XP stands on (SPEC §14.7, [[R1302005]]): never past
+/// `SET_TRACK_LEVELS`; XP past it lands but reaches no level.
 pub fn track_level(total_xp: i64) -> i64 {
     i64::from(level_for_xp(total_xp).min(SET_TRACK_LEVELS))
 }
 
-/// A game's XP (SPEC §14.8): `XP_PER_ACTION` for each action taken, `XP_WIN_BONUS` more for a
-/// win, the total never above `XP_GAME_CAP`, so a loop of empty actions cannot farm it; a practice
-/// game earns that times `XP_PRACTICE_SCALE`, and a co-op game that times `XP_COOP_SCALE`, each
-/// rounded down ([[R1502000]]).
+/// A game's XP (SPEC §14.8): `XP_PER_ACTION` per action, `XP_WIN_BONUS` more for a win, never above
+/// `XP_GAME_CAP`, so a loop of empty actions cannot farm it; a practice game earns that times
+/// `XP_PRACTICE_SCALE`, a co-op game that times `XP_COOP_SCALE`, each rounded down ([[R1502000]]).
 pub fn game_xp(mode: GameMode, actions: i64, won: bool) -> i64 {
     let bonus = if won { i64::from(XP_WIN_BONUS) } else { 0 };
     let ladder = i64::from(XP_PER_ACTION)
@@ -267,8 +252,8 @@ pub fn game_xp(mode: GameMode, actions: i64, won: bool) -> i64 {
     }
 }
 
-/// A game's Jlore (SPEC §14.8): the mode's win rate for a win, its loss rate for a loss and for
-/// a draw ([[R1302000]]).
+/// A game's Jlore (SPEC §14.8): the mode's win rate for a win, its loss rate for a loss and a draw
+/// ([[R1302000]]).
 pub fn game_jlore(mode: GameMode, won: Option<bool>) -> i32 {
     match (mode, won == Some(true)) {
         (GameMode::Ladder, true) => JLORE_LADDER_WIN,
@@ -290,9 +275,8 @@ pub fn utc_day_bounds(at: i64) -> (i64, i64) {
     (start, start.saturating_add(MS_PER_DAY))
 }
 
-/// A [`TrackGain`] for each shipped set's track that differs from `before` to `after`, in catalog
-/// order, each read as [`pay_xp`] reads it ([`held_track`]). The levels a gain lists are those
-/// paid in between, `(claimed, claimed']`.
+/// A [`TrackGain`] for each shipped set's track that differs from `before` to `after`, in catalog order, each
+/// read as [`pay_xp`] reads it ([`held_track`]); levels are those paid in between, `(claimed, claimed']`.
 fn track_gains(before: &[SetTrack], after: &[SetTrack]) -> Vec<TrackGain> {
     SHIPPED_SETS
         .iter()
@@ -314,8 +298,8 @@ fn track_gains(before: &[SetTrack], after: &[SetTrack]) -> Vec<TrackGain> {
         .collect()
 }
 
-/// `set`'s track in `tracks` as `(xp, level, levels paid)`: its row's, or, with none, its first
-/// level with no XP and no level paid (§14.7).
+/// `set`'s track in `tracks` as `(xp, level, levels paid)`: its row's, or its first level with no XP and none
+/// paid (§14.7).
 fn held_track(tracks: &[SetTrack], set: SetName) -> (i64, i64, i64) {
     tracks
         .iter()
@@ -324,7 +308,7 @@ fn held_track(tracks: &[SetTrack], set: SetName) -> (i64, i64, i64) {
         .unwrap_or((0, SET_TRACK_FIRST_LEVEL, 0))
 }
 
-/// What the account's store holds that a finished game's pay reads: the Jlore its games already paid it in the
+/// What the store holds that a finished game's pay reads: the Jlore its games already paid the account in the
 /// UTC day the game ended in, not counting this match's own (R1483000), its set tracks and its quests.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
@@ -343,7 +327,6 @@ pub struct GameRecords {
     pub fleet: FleetTrack,
 }
 
-/// A finished game paid: what it paid, for a client to animate, and every write to make.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -353,13 +336,14 @@ pub struct GameRecords {
 #[serde(rename_all = "camelCase")]
 pub struct GamePayout {
     pub economy: GameEconomy,
-    /// The writes, in order: the game's Jlore, its XP on every active track and the levels it reached, its Fleet
-    /// XP and the levels' rewards (R3335001), the quests that arrived, then each quest's progress and completion with what a completion pays.
+    /// The writes, in order: the game's Jlore, its XP on every active track and the levels it reached,
+    /// its Fleet XP and the levels' rewards (R3335001), the quests that arrived, then each quest's progress
+    /// and completion with what it pays.
     pub grants: Vec<LedgerGrant>,
 }
 
-/// The tracks after a grant moves one: the row of `set_id`, written as the store writes it (a track not yet
-/// written starts at its first level with no XP and nothing paid).
+/// The tracks after a grant moves one, as the store writes it (a track not yet written starts at its first
+/// level).
 fn move_track(tracks: &mut Vec<SetTrack>, set_id: &str, xp: i64, levels: i64, rewards: i64) {
     match tracks.iter_mut().find(|track| track.set_id == set_id) {
         Some(track) => {
@@ -376,8 +360,7 @@ fn move_track(tracks: &mut Vec<SetTrack>, set_id: &str, xp: i64, levels: i64, re
     }
 }
 
-/// Pays the levels `(claimed, level]` reached of one track, each once: its Jlore, its packs of the track's own
-/// set and its card tokens, every row naming `reference` (the match, or the quest, or the signup).
+/// Pays the levels `(claimed, level]` reached of one track, each once, every row naming `reference`.
 fn level_rewards(grants: &mut Vec<LedgerGrant>, set: SetName, claimed: i64, level: i64, reference: &str) {
     for reached in claimed + 1..=level {
         let reward = reward_for_level(reached);
@@ -409,13 +392,13 @@ fn level_rewards(grants: &mut Vec<LedgerGrant>, set: SetName, claimed: i64, leve
     }
 }
 
-/// One XP payout onto every active set track (§14.7): a game's or a completed quest's. Every active track gains
-/// all of `xp`, the newest set's, active from the start, and every older shipped set that already has a row, each
+/// One XP payout onto every active set track (§14.7): a game's or a completed quest's. Every active track
+/// gains all of `xp`: the newest set's, active from the start, and every older shipped set with a row, each
 /// reaching the levels its XP now stands on and claiming their rewards. One older track unlocks at a time,
-/// nearest-older first, once the newest track reaches `SET_TRACK_UNLOCK_LEVEL`; it counts as active from this
-/// payout, carrying this payout's XP, and the payout that reaches the unlock level is the one that unlocks
-/// ([[R1302003]]). `cause` is the track rows' reason (`Track` for a game's XP, `Quest` for a quest's); the level
-/// rewards are always `Track`'s. No XP writes no track row. `tracks` moves as the store's rows will.
+/// nearest-older first, once the newest reaches `SET_TRACK_UNLOCK_LEVEL`; it is active from this payout,
+/// carrying its XP, and the payout that reaches the unlock level unlocks ([[R1302003]]). `cause` is the track
+/// rows' reason (`Track` for a game, `Quest` for a quest); level rewards are always `Track`'s. No XP writes
+/// no track row. `tracks` moves as the store's rows will.
 fn pay_xp_onto(
     tracks: &mut Vec<SetTrack>,
     grants: &mut Vec<LedgerGrant>,
@@ -426,7 +409,7 @@ fn pay_xp_onto(
     if xp <= 0 {
         return;
     }
-    // The tracks as this payout found them: every gate below reads them, not what the payout has moved.
+    // The tracks as this payout found them: every gate below reads them.
     let found = tracks.clone();
     let held = |set: SetName| held_track(&found, set);
     let newest = newest_shipped_set();
@@ -485,21 +468,18 @@ fn pay_xp_onto(
     }
 }
 
-/// A dev tool's or other XP payout onto the account's `tracks` (§14.7, [[R1302003]]): the writes
-/// ([`pay_xp_onto`]'s), each naming `reference`.
+/// A dev tool's or other XP payout onto `tracks` (§14.7, [[R1302003]]): [`pay_xp_onto`]'s writes.
 pub fn pay_xp(tracks: &[SetTrack], xp: i64, cause: Cause, reference: &str) -> Vec<LedgerGrant> {
     let mut grants = Vec::new();
     pay_xp_onto(&mut tracks.to_vec(), &mut grants, xp, cause, reference);
     grants
 }
 
-/// What the starting rewards' rows name as their `reference` ([`starting_rewards`]).
 pub const STARTING_REWARDS_REFERENCE: &str = "signup";
 
-/// A new account's tracks' first rewards (§14.12, [[R1310000]]): the newest set's track, active from the start,
-/// is marked paid through its first level (`SET_TRACK_FIRST_LEVEL`) and that level's [`reward_for_level`] is
-/// paid, as a payout reaching it would. A track already paid through its first level writes nothing, so it pays
-/// once.
+/// A new account's tracks' first rewards (§14.12, [[R1310000]]): the newest set's track, active from the
+/// start, is marked paid through its first level (`SET_TRACK_FIRST_LEVEL`) and that level's
+/// [`reward_for_level`] is paid. A track already paid through it writes nothing, so it pays once.
 pub fn starting_rewards(tracks: &[SetTrack]) -> Vec<LedgerGrant> {
     let newest = newest_shipped_set();
     let claimed = tracks
@@ -527,8 +507,8 @@ pub fn starting_rewards(tracks: &[SetTrack]) -> Vec<LedgerGrant> {
     grants
 }
 
-/// Completes the quest `def` and pays it onto `tracks`: its row (`cause`: a game's, or a dev tool's), its Jlore,
-/// and its XP onto every active track (§14.7), each row naming the quest.
+/// Completes the quest `def` and pays it onto `tracks`: its row, its Jlore and its XP onto every active track
+/// (§14.7).
 fn complete_onto(
     tracks: &mut Vec<SetTrack>,
     grants: &mut Vec<LedgerGrant>,
@@ -555,8 +535,7 @@ fn complete_onto(
     pay_xp_onto(tracks, grants, quest_xp(def), Cause::Quest, &def.id);
 }
 
-/// A dev tool's completion of the held quest `quest_id` (§14.10): the writes a completion makes, or `None` when
-/// `quests` does not hold it (or the pool no longer has it): a quest pays once.
+/// A dev tool's completion of the held quest `quest_id` (§14.10), or `None` when `quests` does not hold it.
 pub fn complete_quest(
     quests: &QuestBook,
     tracks: &[SetTrack],
@@ -572,14 +551,11 @@ pub fn complete_quest(
     Some(grants)
 }
 
-/// Pays one finished game's rewards ([[R1302006]]): its Jlore, held to the account's daily cap
-/// ([[R1483000]]), its XP on every active set track ([`pay_xp_onto`]), and then moves its quests, which may pay
-/// too ([[R1304001]]): the account is topped up at the game's end first (from `seed`), so a quest that fell due
-/// as it ended counts it too; a quest held with `arrived_at` after the game's end is skipped ([[R1304001]]);
-/// each held quest then moves by what the game did, never past its target, and
-/// completes and pays on reaching it. A bot's side pays nothing. Answers what it paid, each track's gain read
-/// off the tracks before and after the whole payout, so a completed quest's XP is in it, and the writes in
-/// order.
+/// Pays one finished game's rewards ([[R1302006]]): its Jlore, held to the daily cap ([[R1483000]]), its XP
+/// on every active set track ([`pay_xp_onto`]), then moves its quests, which may pay too ([[R1304001]]): the
+/// account is topped up at the game's end first (from `seed`), so a quest that fell due as it ended counts
+/// it; a quest held with `arrived_at` after the game's end is skipped ([[R1304001]]). A bot's side pays
+/// nothing. Each track's gain is read off the tracks before and after the whole payout.
 pub fn pay_game(records: &GameRecords, summary: &GameSummary, seed: &str) -> GamePayout {
     if summary.bot {
         return GamePayout::default();
@@ -597,7 +573,6 @@ pub fn pay_game(records: &GameRecords, summary: &GameSummary, seed: &str) -> Gam
     }
     let xp = game_xp(summary.mode, summary.actions, summary.won == Some(true));
     pay_xp_onto(&mut tracks, &mut grants, xp, Cause::Track, &summary.match_id);
-    // R3335001: a recorded 1v1 game's Fleet XP and the levels it reaches, apart from the set tracks.
     if counts_fleet(summary.mode) {
         grants.extend(pay_fleet(
             &records.fleet,
@@ -772,8 +747,6 @@ mod tests {
 
     #[test]
     fn the_win_bonus_and_the_cap_shape_the_payout() {
-        // The shape #1333's table states, as behavior: a win pays more than a loss even with no
-        // actions, and the cap binds.
         assert_eq!(game_xp(GameMode::Ladder, 0, true), i64::from(XP_WIN_BONUS));
         assert_eq!(game_xp(GameMode::Ladder, 0, false), 0);
         assert!(game_xp(GameMode::Ladder, 0, true) > game_xp(GameMode::Ladder, 0, false));
@@ -783,7 +756,6 @@ mod tests {
 
     #[test]
     fn game_summary_carries_the_seat_the_caller_counted() {
-        // The hook's input shape, as the practice and quest callers construct it.
         let summary = GameSummary {
             mode: GameMode::Ladder,
             profile_id: "profile-a".to_string(),
@@ -824,7 +796,6 @@ mod tests {
         }
     }
 
-    /// Records with every quest slot spoken for, so no top-up arrival draws.
     fn quiet() -> QuestBook {
         QuestBook {
             held: Vec::new(),
@@ -883,12 +854,10 @@ mod tests {
             "s",
         );
         assert!(jlore_of(&past.grants, Cause::Game).is_empty());
-        // Track Jlore neither counts nor stops: the first level's purse is paid under a spent cap.
         assert_eq!(jlore_of(&over.grants, Cause::Track).first(), Some(&100));
     }
 
-    /// R1302002, R1302005: a game's XP lands on the newest track, and each level it reaches pays its reward
-    /// once, in order, naming the match.
+    /// R1302002, R1302005: a game's XP lands on the newest track, each level it reaches paid once, in order.
     #[test]
     fn r1302006_a_game_pays_xp_on_the_newest_track_and_the_levels_it_reaches() {
         let paid = pay_game(
@@ -933,7 +902,6 @@ mod tests {
                 Some("match-1")
             )
         );
-        // The rewards of levels 1 to `level`, in order, each naming the match.
         let mut expected = Vec::new();
         for reached in 1..=level {
             let reward = reward_for_level(reached);
@@ -976,7 +944,6 @@ mod tests {
             })
             .collect();
         assert_eq!(rewards, expected);
-        // The answer reads the track off before and after.
         assert_eq!(paid.economy.tracks.len(), 1);
         let gain = &paid.economy.tracks[0];
         assert_eq!(
@@ -986,8 +953,8 @@ mod tests {
         assert_eq!(gain.levels.len() as i64, level);
     }
 
-    /// R1302003: the payout that takes the newest track to `SET_TRACK_UNLOCK_LEVEL` unlocks the nearest older
-    /// track without a row, carrying the payout's XP, and one at a time.
+    /// R1302003: the payout reaching `SET_TRACK_UNLOCK_LEVEL` unlocks the nearest older track without a row,
+    /// one at a time.
     #[test]
     fn r1302003_the_payout_that_reaches_the_unlock_level_unlocks_one_older_track() {
         let newest = newest_shipped_set();
@@ -1032,8 +999,6 @@ mod tests {
                 older_level
             )
         );
-        // With the older track already written, it is an active track like any other, and the next older one
-        // unlocks in its place.
         let mut both = tracks.clone();
         both.push(SetTrack {
             set_id: older.as_str().to_string(),
@@ -1057,13 +1022,11 @@ mod tests {
             .copied()
             .expect("a second older shipped set");
         assert_eq!(sets, [newest.as_str(), older.as_str(), next_older.as_str()]);
-        // No XP writes no track row.
         assert!(pay_xp(&tracks, 0, Cause::Track, "m").is_empty());
     }
 
-    /// R1302003: whether the payout unlocks an older track reads the newest track with the payout's XP
-    /// added, so one XP short of the unlock level and one XP more unlocks, as does the whole of it paid onto
-    /// a track not yet written.
+    /// R1302003: whether the payout unlocks an older track reads the newest track with the payout's XP added:
+    /// one XP short of the unlock level and one more unlocks, as does the whole paid onto an unwritten track.
     #[test]
     fn r1302003_the_unlock_reads_the_newest_track_with_the_payouts_xp_added() {
         let newest = newest_shipped_set();
@@ -1092,8 +1055,7 @@ mod tests {
         );
     }
 
-    /// R1302003, R1302006: a game that unlocks an older track shows it in its answer from its first level
-    /// with no XP to the level the game's XP reached, every level in between paid.
+    /// R1302003, R1302006: a game that unlocks an older track shows it in its answer from its first level.
     #[test]
     fn r1302003_r1302006_the_answer_shows_the_unlocked_track_at_the_level_its_xp_reached() {
         let newest = newest_shipped_set();
@@ -1130,8 +1092,7 @@ mod tests {
         assert_eq!(gain.levels.len() as i64, track_level(xp));
     }
 
-    /// R1304001: a held quest moves by what the game did, never past its target, and completes and pays on
-    /// reaching it: its row, its Jlore and its XP onto the tracks.
+    /// R1304001: a held quest moves by what the game did, never past its target, and pays on completing.
     #[test]
     fn r1304001_a_game_moves_a_held_quest_and_a_completion_pays() {
         let def = pool()
@@ -1146,7 +1107,6 @@ mod tests {
             }],
             next_due_at: Some(AT + 1000 * quest_interval_ms()),
         };
-        // One step short of the target: it progresses by the game's one and, reaching it, completes.
         let paid = pay_game(
             &records(0, Vec::new(), held(def.target - 1)),
             &summary(GameMode::Ladder, Some(false), 0),
@@ -1179,7 +1139,6 @@ mod tests {
         assert_eq!(jlore_of(&paid.grants, Cause::Quest), [i64::from(def.jlore)]);
         assert_eq!(paid.economy.quests.len(), 1);
         assert_eq!(paid.economy.quests[0].quest_id, def.id);
-        // The quest's XP lands on the track after the game's own.
         let xps: Vec<(i64, Cause)> = paid
             .grants
             .iter()
@@ -1189,7 +1148,6 @@ mod tests {
             })
             .collect();
         assert_eq!(xps.last(), Some(&(quest_xp(def), Cause::Quest)));
-        // Short of the target by more than the game moves: progress only.
         if def.target > 1 {
             let slower = pay_game(
                 &records(0, Vec::new(), held(0)),
@@ -1207,7 +1165,7 @@ mod tests {
         }
     }
 
-    /// R1304001: the account is topped up at the game's end first, so a quest that fell due counts the game.
+    /// R1304001: the account is topped up at the game's end first.
     #[test]
     fn r1304001_a_quest_due_as_the_game_ended_counts_it() {
         let due = QuestBook {
@@ -1238,7 +1196,6 @@ mod tests {
                 .iter()
                 .any(|grant| matches!(grant, LedgerGrant::QuestDue { .. }))
         );
-        // A bot's side pays nothing, and reads nothing.
         let mut bot = summary(GameMode::Ladder, Some(true), 3);
         bot.bot = true;
         assert_eq!(
@@ -1283,8 +1240,8 @@ mod tests {
         );
     }
 
-    /// R1310000: a new account's newest track is marked paid through its first level and that level's reward is
-    /// paid; a track already paid through it writes nothing.
+    /// R1310000: a new account's newest track is marked paid through its first level; a paid one writes
+    /// nothing.
     #[test]
     fn r1310000_the_starting_rewards_pay_the_first_level_once() {
         let grants = starting_rewards(&[]);
@@ -1317,7 +1274,6 @@ mod tests {
         assert!(starting_rewards(&paid).is_empty());
     }
 
-    /// A dev completion pays a held quest once: not held, nothing.
     #[test]
     fn a_completion_pays_a_held_quest_and_only_that() {
         let def = &pool()[0];
@@ -1344,8 +1300,8 @@ mod tests {
         assert_eq!(complete_quest(&book, &[], "no-such", Cause::Dev, None, AT), None);
     }
 
-    /// R1302005: a point below the last level shows its level's span and the XP to the next level; the last
-    /// level shows neither.
+    /// R1302005: below the last level a point shows its level's span and the XP to the next; the last
+    /// neither.
     #[test]
     fn r1302005_a_track_point_shows_the_next_level_until_the_last() {
         let last = i64::from(SET_TRACK_LEVELS);
@@ -1355,7 +1311,7 @@ mod tests {
         assert_eq!((at_last.level_xp, at_last.xp_to_next), (None, None));
     }
 
-    /// R1483000: the UTC day an instant falls in runs from that day's midnight to the next, before 1970 too.
+    /// R1483000: the UTC day an instant falls in runs midnight to midnight, before 1970 too.
     #[test]
     fn r1483000_a_utc_day_runs_from_its_midnight_to_the_next() {
         let midnight = 19_000 * MS_PER_DAY;
@@ -1365,9 +1321,7 @@ mod tests {
         assert_eq!(utc_day_bounds(-1), (-MS_PER_DAY, 0));
     }
 
-    /// R1304001, R1302003: a completed quest's XP lands on the track as the game's own XP left it. Its row
-    /// reads the level and the rewards the game moved the track to, and the payout's gain runs from the track
-    /// before the game to after the quest.
+    /// R1304001, R1302003: a completed quest's XP lands on the track as the game's own XP left it.
     #[test]
     fn r1304001_a_completed_quests_xp_lands_on_the_track_the_games_xp_moved() {
         let def = pool()
@@ -1375,7 +1329,6 @@ mod tests {
             .find(|quest| quest.goal == QuestGoal::PlayGames)
             .expect("a play-games quest");
         let newest = newest_shipped_set();
-        // The newest track at its second level, that level's rewards paid.
         let start_level = SET_TRACK_FIRST_LEVEL + 1;
         let start_xp = total_xp_for_level(2);
         let tracks = vec![SetTrack {
@@ -1450,8 +1403,7 @@ mod tests {
         assert_eq!(reached, (start_level + 1..=after_quest).collect::<Vec<_>>());
     }
 
-    /// R1304001: a game moves a held quest by what it did but never past its target, and a held quest the
-    /// game did not move writes no row.
+    /// R1304001: a game moves a held quest but never past its target; an unmoved quest writes no row.
     #[test]
     fn r1304001_a_quest_moves_no_further_than_its_target_and_one_not_moved_writes_nothing() {
         let attacks = pool()

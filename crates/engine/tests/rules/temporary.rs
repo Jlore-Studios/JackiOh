@@ -1,6 +1,6 @@
-//! Temporary (SPEC §6.1, R637): a card that is discarded from its owner's hand at the end of their turn.
-//! The card keyword, not temporary mana (§2.3).
+//! Temporary (SPEC §6.1, R637): discarded from hand at its owner's end of turn; not temporary mana (§2.3).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, temporary_body};
@@ -17,7 +17,7 @@ fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Value {
     )
 }
 
-/// Past the mulligans, in the main phase of turn 1.
+/// Past the mulligans, turn 1's main phase.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
@@ -40,9 +40,9 @@ mod r637_temporary {
     fn r637_each_temporary_card_in_the_ending_players_hand_is_discarded_at_the_end_of_their_turn_in_hand_order()
      {
         let mut state = playing("temporary-end");
-        let temporaries = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 2);
+        let temporaries = in_hand(&mut state, &temporary_body.id, P1, 2);
         let (first, second) = (temporaries[0].clone(), temporaries[1].clone());
-        let kept = in_hand(&mut state, &plain.id, PlayerId::P1, 1)[0].clone();
+        let kept = in_hand(&mut state, &plain.id, P1, 1)[0].clone();
         let hand_before = state.players.p1.hand.len();
 
         let ReduceResult {
@@ -54,7 +54,7 @@ mod r637_temporary {
         assert!(graveyard.contains(&second.id));
         assert!(ids(&after.players.p1.hand).contains(&kept.id));
         assert_eq!(after.players.p1.hand.len(), hand_before - 2);
-        // A discard (§6.3): one `discarded` event each, in hand order, so "whenever you discard" sees them.
+        // A discard (§6.3): one `discarded` each, in hand order, for "whenever you discard".
         assert_eq!(
             field_of(&events, GameEventType::Discarded, "instanceId"),
             json!([first.id, second.id])
@@ -64,7 +64,7 @@ mod r637_temporary {
     #[test]
     fn r637_it_waits_for_its_owners_own_turn_end_a_temporary_card_in_the_other_players_hand_stays() {
         let mut state = playing("temporary-other-hand");
-        let theirs = in_hand(&mut state, &temporary_body.id, PlayerId::P2, 1)[0].clone();
+        let theirs = in_hand(&mut state, &temporary_body.id, P2, 1)[0].clone();
 
         let after_mine = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert!(ids(&after_mine.players.p2.hand).contains(&theirs.id));
@@ -84,7 +84,7 @@ mod r637_temporary {
     #[test]
     fn r637_a_temporary_card_played_before_the_end_of_the_turn_escapes_and_it_does_nothing_on_the_field() {
         let mut state = playing("temporary-played");
-        let card = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
+        let card = in_hand(&mut state, &temporary_body.id, P1, 1)[0].clone();
 
         let mut next = act(
             &state,
@@ -106,12 +106,8 @@ mod r637_temporary {
     #[test]
     fn r637_it_does_nothing_in_a_deck_a_temporary_card_is_drawn_like_any_other() {
         let mut state = playing("temporary-deck");
-        let deck_card = set_library(
-            &mut state,
-            PlayerId::P1,
-            &[temporary_body.id.clone(), plain.id.clone()],
-        )[0]
-        .clone();
+        let deck_card =
+            set_library(&mut state, P1, &[temporary_body.id.clone(), plain.id.clone()])[0].clone();
         assert!(is_temporary_card(&state, &live(&state, &deck_card.id)));
         let after = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert!(ids(&after.players.p1.library).contains(&deck_card.id));
@@ -121,9 +117,9 @@ mod r637_temporary {
     #[test]
     fn r637_a_granted_temporary_counts_and_a_vanilla_card_loses_a_printed_one_but_keeps_a_given_one_10_4() {
         let mut state = playing("temporary-granted");
-        let granted = in_hand(&mut state, &plain.id, PlayerId::P1, 1)[0].clone();
-        let printed_vanilla = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
-        let given_vanilla = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
+        let granted = in_hand(&mut state, &plain.id, P1, 1)[0].clone();
+        let printed_vanilla = in_hand(&mut state, &temporary_body.id, P1, 1)[0].clone();
+        let given_vanilla = in_hand(&mut state, &temporary_body.id, P1, 1)[0].clone();
         assert!(!is_temporary_card(&state, &live(&state, &granted.id)));
         find_instance_mut(&mut state, &granted.id)
             .expect("granted")
@@ -151,8 +147,7 @@ mod r637_temporary {
     }
 }
 
-/// R2179001: Temporary X counts down at each end of its owner's turn in their hand, and the card is
-/// discarded at 0; a plain Temporary is Temporary 1.
+/// R2179001: Temporary X counts down at each of its owner's ends of turn, discarding at 0; plain is X = 1.
 mod r2179001_temporary_x {
     use super::*;
 
@@ -173,7 +168,7 @@ mod r2179001_temporary_x {
     #[test]
     fn r2179001_temporary_2_outlasts_its_owners_first_end_of_turn_at_1_and_is_discarded_at_the_next() {
         let mut state = playing("temporary-2");
-        let card = in_hand(&mut state, &plain.id, PlayerId::P1, 1)[0].clone();
+        let card = in_hand(&mut state, &plain.id, P1, 1)[0].clone();
         give(&mut state, &card.id, Keyword::Temporary { n: Some(2) });
         assert_eq!(
             temporary_of(&state, &card.id),
@@ -188,7 +183,7 @@ mod r2179001_temporary_x {
             vec![Keyword::Temporary { n: Some(1) }]
         );
 
-        // The opponent's end of turn counts nothing down.
+        // The opponent's end of turn counts nothing.
         let after_theirs = act(&after_mine, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(ids(&after_theirs.players.p1.hand).contains(&card.id));
         assert_eq!(live(&after_theirs, &card.id).temporary, Some(1));
@@ -223,9 +218,9 @@ mod r2179001_temporary_x {
         assert_eq!(keyword_key(&Keyword::Temporary { n: Some(2) }), "Temporary 2");
         assert_eq!(temporary_number(&[Keyword::TEMPORARY]), Some(1));
 
-        // Printed plain, it goes at its owner's first end of turn and stores no count.
+        // Plain: gone at its owner's first end of turn, no count stored.
         let mut state = playing("temporary-1");
-        let card = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
+        let card = in_hand(&mut state, &temporary_body.id, P1, 1)[0].clone();
         let after = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         let gone = after
             .players
@@ -240,7 +235,7 @@ mod r2179001_temporary_x {
     #[test]
     fn r2179001_one_temporary_is_kept_the_largest_number_and_the_count_left_stands_in_for_it() {
         let mut state = playing("temporary-merge");
-        let card = in_hand(&mut state, &temporary_body.id, PlayerId::P1, 1)[0].clone();
+        let card = in_hand(&mut state, &temporary_body.id, P1, 1)[0].clone();
         give(&mut state, &card.id, Keyword::Temporary { n: Some(3) });
         assert_eq!(
             temporary_of(&state, &card.id),

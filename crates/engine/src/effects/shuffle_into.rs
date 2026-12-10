@@ -14,8 +14,7 @@ use crate::wire::{AttackHealth, Enchantment, Zone};
 
 use super::targets::{PlayerSpec, player_of};
 
-/// R57 (B3.4 rule 4, R443): a copy carries its source's `tuning`, enchantments and `chinese` flag
-/// (ME-CN, R1300), never its Brittle count.
+/// R57 (B3.4 rule 4, R443): `tuning`, enchantments and `chinese` (ME-CN, R1300) carry; Brittle does not.
 fn carry_from(copy: &mut CardInstance, source: Option<&CardInstance>) {
     let Some(source) = source else {
         return;
@@ -24,7 +23,7 @@ fn carry_from(copy: &mut CardInstance, source: Option<&CardInstance>) {
         return;
     }
     copy.chinese = source.chinese;
-    // MD-B15, R923: a copy keeps the granted tags of the card copied.
+    // MD-B15, R923: granted tags too.
     copy.granted_tags = source.granted_tags.clone();
     if let Some(tuning) = copy_tuning(source.tuning.as_ref()) {
         copy.tuning = Some(tuning);
@@ -51,37 +50,31 @@ pub struct ShuffleIntoArgs {
     pub radiant: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_of: Option<String>,
-    /// R1246: written on each new card's `memory` (§10.1), so a card shuffled in remembers what made it
-    /// (Meditative #96's Journey Complete, `memory.journey`).
+    /// R1246: on each new card's `memory` (§10.1; Meditative #96, `memory.journey`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory: Option<IndexMap<String, Value>>,
-    /// ME-DECK-BOTTOM (Meditative #49): put the fresh card at this end of the library instead of
-    /// a random position. Absent is the shuffle.
+    /// ME-DECK-BOTTOM (Meditative #49): this end instead of a random place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position: Option<crate::ownership::LibraryEnd>,
-    /// R1106 (MD-D10, Meditative #54 Money Machine): the card goes in unseen, so its owner's list
-    /// counts it as unknown until it leaves (R312's `hide_from_owner`), not with what it is (R311).
-    /// Absent is the open shuffle-in every other card makes.
+    /// R1106 (MD-D10, Meditative #54): unseen, unknown to its owner until it leaves (R312's
+    /// `hide_from_owner`, not R311).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unseen: Option<bool>,
-    /// R4577002 (Infinite Assault #2 Scrap Prototype, "a copy of this with +1/+1"): added to each
-    /// fresh card's buffs, after R57's riders, which never carry buffs, so a copy of a copy is no
-    /// bigger than the first. Absent is no buff.
+    /// R4577002 (Infinite Assault #2): added after R57's riders, which carry no buffs, so a copy of a copy is
+    /// no bigger.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub buff: Option<AttackHealth>,
-    /// R4577002 (Infinite Assault #19 Infinite Scroll's Radiant face, "it costs (1) less"): added to
-    /// each fresh card's `cost_mod`, as `addToHand`'s `costMod` is. Absent is its printed price.
+    /// R4577002 (Infinite Assault #19's Radiant): added to `cost_mod`, as `addToHand`'s `costMod`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod: Option<i32>,
-    /// R5238004: put on each fresh card after R57's riders (a copy's own enchantments kept beside them),
-    /// so it rides the card from the library (`CastOnDraw` casts it as it is drawn, R58), as
-    /// `shuffleRandomFromCatalog`'s do. Absent is none.
+    /// R5238004: after R57's riders, riding from the library (`CastOnDraw`, R58) as
+    /// `shuffleRandomFromCatalog`'s do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
 }
 
-/// Shuffle fresh copies of a definition into a library. A copy a full library refuses is judged by
-/// `copy_of`, the card copied (R316), which may be a Trap just set face-down (#33).
+/// Shuffle fresh copies into a library; a refused one is judged by `copy_of` (R316), maybe a Trap just set
+/// face-down (#33).
 pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
     Effect::new("shuffleInto", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -92,7 +85,7 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
             }
             let source = source_of(ctx.state, args.copy_of.as_deref()).cloned();
             carry_from(&mut card, source.as_ref());
-            // R5238004: after `carry_from`, which writes a copy's enchantments whole.
+            // R5238004: after `carry_from` writes enchantments whole.
             for enchantment in args.enchantments.iter().flatten() {
                 crate::enchantments::add_enchantment(&mut card, enchantment);
             }
@@ -114,7 +107,7 @@ pub fn shuffle_into(args: ShuffleIntoArgs) -> Effect {
                 }
             };
             crate::generators::credit_creator(ctx, &card.id);
-            // R1106: an unseen card's record is cleared once it lies in the library.
+            // R1106: clear an unseen card's record once in the library.
             if args.unseen == Some(true)
                 && outcome == ShuffleInOutcome::Library
                 && let Some(live) = find_instance_mut(ctx.state, &card.id)

@@ -1,7 +1,5 @@
-//! Test-only cards for Stinkyscape+ E5 (issue #3548, R3548000–R3548004): Woozy spells and units,
-//! plain and priced units, an X Spell, the Warhero Token, Activate abilities with and without
-//! Refresh, and Field Spell and Unit cards giving infinite mana, so the engine never imports
-//! `crates/cards`. Ids are `e5-` from 35480, clear of every other fixture file's.
+//! Cards for Stinkyscape+ E5 (#3548, R3548000–R3548004), as the engine never imports `crates/cards`. Ids
+//! are `e5-` from 35480.
 
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
@@ -18,9 +16,9 @@ pub const PLAIN: &str = "e5-plain";
 pub const EXPENSIVE: &str = "e5-expensive";
 /// An (X) Spell with no text.
 pub const X_SPELL: &str = "e5-x-spell";
-/// The Warhero Token: a (0) Spell, worth the game-wide value.
+/// The Warhero Token: a (0) Spell worth the game-wide value.
 pub const WARHERO: &str = WARHERO_TOKEN_DEF_ID;
-/// A (0) Field Spell with "zap" (`Count(2)`) and nothing else.
+/// A (0) Field Spell with only "zap" (`Count(2)`).
 pub const ACTIVATOR: &str = "e5-activator";
 /// A (0) Field Spell with a mana-(3) ability (`Count(1)`).
 pub const PRICED: &str = "e5-priced";
@@ -192,7 +190,7 @@ pub fn defs() -> Vec<CardDef> {
     ]
 }
 
-/// The engine's fixture catalog (`harness::setup_catalog`) with these cards and scripts on top.
+/// The fixture catalog (`harness::setup_catalog`) plus these cards and scripts.
 pub fn register_e5_fixtures() {
     super::harness::setup_catalog();
     let mut catalog: CardDefs = registered_catalog().clone();

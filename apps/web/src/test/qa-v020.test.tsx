@@ -469,12 +469,12 @@ describe("QA v0.2.0, Card Cosmetic", () => {
     }
     const logged: GameEvent[] = [
       { type: "chaosRolled", player: "p2", instanceId: "c95", defId: CHAOS_CORE, effects },
-      { type: "chaosRolled", player: "p2", instanceId: "hidden", defId: "hidden", effects: ["Heal your hero 30"] },
+      { type: "chaosRolled", player: "p2", instanceId: "hidden", defId: "hidden", effects: ["Heal your hero 50"] },
     ];
     render(withCatalog(<Log view={withEvents(baseView(), logged)} revealed />));
     const lines = Array.from(document.querySelectorAll(".log li")).map((line) => line.textContent ?? "");
     expect(lines).toContain(`${nameOf(CHAOS_CORE)} rolled: ${names.join("; ")}`);
-    expect(lines).toContain(`${CHAOS_TEXT.title} rolled: Heal the caster's hero 30`);
+    expect(lines).toContain(`${CHAOS_TEXT.title} rolled: Heal the caster's hero 50`);
     cleanup();
 
     writeSettings({ reduceMotion: true });

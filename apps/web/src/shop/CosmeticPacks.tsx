@@ -18,7 +18,7 @@
 // Cancel first and its close, Confirm last. Open and the chase Buy wait, as the Shop's Buy does,
 // while one of the tab's spends is out (R2378000, `net/spending.ts`), and their handlers check again.
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 
@@ -56,18 +56,21 @@ import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import {
   REGISTRY,
+  buyableThere,
   chaseCandidates,
   cosmeticSlotOutcome,
   fittingCards,
   isPerCardKind,
-  nextThere,
   quantitiesOf,
   shardFull,
   shopTestid,
   type RegistryCosmetic,
 } from "./shop.ts";
 import { messageOf } from "../net/errors.ts";
-import "./shop.css";
+import "./cosmetics-tokens.css";
+
+/** The chase tiles' grid (#5821); every other id here is `shopTestid`'s. */
+export const cosmeticPacksTestid = { chaseGrid: "cosmetic-chase-grid" } as const;
 
 /**
  * The panel. `revision` is how many times the page has asked it to read again; `settled` is how many
@@ -111,13 +114,15 @@ export default function CosmeticPacks({
   // The points read before the last opening, where the bar plays from; none when it rests.
   const [shardFrom, setShardFrom] = useState<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
   // R2378000: Open and the chase Buy wait while one of the tab's spends is out.
   const spendOut = useSpendOut();
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     Promise.all([getCosmeticPacks(token), getCollection(token), getOwnedCosmetics(token)]).then(
       ([packs, collectionAnswer, ownedAnswer]) => {
         if (!canceled) {
@@ -126,12 +131,12 @@ export default function CosmeticPacks({
           setCollection(collectionAnswer);
           setOwned(ownedAnswer);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptInfo = cachedRead<CosmeticPacksResponse>(token, keptPaths.cosmeticPacks);
           const keptCollection = cachedRead<CollectionResponse>(token, keptPaths.collection);
@@ -150,22 +155,10 @@ export default function CosmeticPacks({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  // R3211000: only the chase choice reads these two (`ShardBar`), so they are read when the bar stands full.
-  const readChoice = (): void => {
-    Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
-      ([nextCollection, nextOwned]) => {
-        setCollection(nextCollection);
-        setOwned(nextOwned);
-      },
-      (cause: unknown) => {
-        setError(messageOf(cause));
-      },
-    );
-  };
-
-  // R3211000: the page settled an opening (a card pack's scene closed): the packs, read once.
+  // R3211000: the page settled an opening (a card pack's scene closed): the packs, read once, and
+  // only the chase choice's two reads with them, when the bar stands full.
   useEffect(() => {
     if (settled === 0) return undefined;
     let canceled = false;
@@ -173,7 +166,18 @@ export default function CosmeticPacks({
       (packs) => {
         if (canceled) return;
         setInfo(packs);
-        if (shardFull(packs.shardBar)) readChoice();
+        if (shardFull(packs.shardBar)) {
+          Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
+            ([nextCollection, nextOwned]) => {
+              if (canceled) return;
+              setCollection(nextCollection);
+              setOwned(nextOwned);
+            },
+            (cause: unknown) => {
+              if (!canceled) setError(messageOf(cause));
+            },
+          );
+        }
       },
       (cause: unknown) => {
         if (!canceled) setError(messageOf(cause));
@@ -205,7 +209,17 @@ export default function CosmeticPacks({
         );
         onChanged?.(next);
         // The collection and owned cosmetics moved too, but only a full bar's choice prices them: read them then.
-        if (shardFull(next.shardBar)) readChoice();
+        if (shardFull(next.shardBar)) {
+          Promise.all([getCollection(token), getOwnedCosmetics(token)]).then(
+            ([nextCollection, nextOwned]) => {
+              setCollection(nextCollection);
+              setOwned(nextOwned);
+            },
+            (cause: unknown) => {
+              setError(messageOf(cause));
+            },
+          );
+        }
       },
       (cause: unknown) => {
         setError(messageOf(cause));
@@ -238,7 +252,7 @@ export default function CosmeticPacks({
   };
 
   return (
-    <div className="form-card cosmetic-packs-panel" data-testid={shopTestid.packsPanel}>
+    <div className="shop-section cosmetic-packs-panel" data-testid={shopTestid.packsPanel}>
       <h2 className="shop-heading">{t("Cosmetic packs")}</h2>
       {loadError === null ? null : (
         <>
@@ -265,32 +279,39 @@ export default function CosmeticPacks({
         ) : null
       ) : (
         <>
-          <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
-            {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
-          </p>
           {info.unopened > 0 ? (
-            <>
+            <div className="cosmetic-held">
               <PackObject
                 pack={COSMETIC_PACK}
                 size="shelf"
                 state={busy === "open" ? "pressed" : "idle"}
                 testid={shopTestid.cosmeticPackObject}
               />
-              <div className="account-actions">
-                <button
-                  type="button"
-                  className="spend-wait"
-                  data-testid={shopTestid.open}
-                  disabled={busy !== null || spendOut}
-                  aria-busy={spendOut}
-                  onClick={open}
-                >
-                  {busy === "open" ? t("Opening…") : t("Open")}
-                </button>
+              <div className="cosmetic-held__info">
+                <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
+                  {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+                </p>
+                <div className="account-actions">
+                  <button
+                    type="button"
+                    className="spend-wait"
+                    data-testid={shopTestid.open}
+                    disabled={busy !== null || spendOut}
+                    aria-busy={spendOut}
+                    onClick={open}
+                  >
+                    {busy === "open" ? t("Opening…") : t("Open")}
+                  </button>
+                </div>
               </div>
-            </>
+            </div>
           ) : (
-            <EmptyState text={t("No unopened packs.")} />
+            <>
+              <p className="cosmetic-packs-held" data-testid={shopTestid.unopened}>
+                {t("{pack}: {count} unopened", { pack: t("Cosmetic pack"), count: info.unopened })}
+              </p>
+              <EmptyState text={t("No unopened packs.")} />
+            </>
           )}
           {opened === null ? null : (
             <div className="pack-slots" data-testid={shopTestid.reveal}>
@@ -452,7 +473,7 @@ function ShardBar({
   const filled = from !== undefined && from < size && full;
   const [reached, setReached] = useState(!filled);
   const reduced = useReducedMotion();
-  const reveal = useMemo(chaseReveal, []);
+  const [reveal] = useState(chaseReveal);
   const quantities = quantitiesOf(collection);
   const candidates = full && reached ? chaseCandidates(owned, quantities, registry) : [];
   // R2683000: the first press on a Buy asks, in the row's place; `asking` is the cosmetic asked about,
@@ -475,7 +496,7 @@ function ShardBar({
   };
   return (
     <>
-      <div className="shard-bar">
+      <div className="shard-bar shard-banner">
         <FillBar
           label={t("Chase Shard")}
           size={size}
@@ -501,87 +522,89 @@ function ShardBar({
         <div data-testid={shopTestid.shardChoice}>
           {/* The moment, with its sting, only for the opening that filled the bar; read full, the words at once. */}
           {filled ? <RewardReveal items={reveal} testid={shopTestid.shardReveal} /> : <p>{t("The bar is full — pick a chase:")}</p>}
-          {candidates.map((cosmetic) => {
-            const fits = fittingCards(cosmetic, quantities);
-            // R3015004: a level only on the cards where it is the next one.
-            const open = fits === null ? [] : fits.filter((cardId) => CATALOG[cardId] !== undefined && nextThere(cosmetic.id, cardId, owned));
-            const chosen =
-              cardFor[cosmetic.id] !== undefined && open.includes(cardFor[cosmetic.id]!)
-                ? cardFor[cosmetic.id]!
-                : open[0];
-            const cardId = fits === null ? undefined : chosen;
-            if (asking === cosmetic.id) {
-              // R3221000: drawn in the row's place, a dialog whose Escape answers Cancel and goes no further.
-              return (
-                <Dialog
-                  key={`ask-${cosmetic.id}`}
-                  role="alertdialog"
-                  testid={shopTestid.chaseAsk(cosmetic.id)}
-                  title={t("Buy {name}? This spends your full Chase Shard bar.", { name: t(cosmetic.name) })}
-                  onClose={cancel}
-                  cancel={{ label: t("Cancel"), kind: "secondary", testid: shopTestid.chaseCancel(cosmetic.id) }}
-                  actions={[
-                    {
-                      label: t("Confirm"),
-                      kind: "primary",
-                      onClick: () => {
-                        confirm(cosmetic, cardId);
+          <div className="chase-grid" data-testid={cosmeticPacksTestid.chaseGrid}>
+            {candidates.map((cosmetic) => {
+              const fits = fittingCards(cosmetic, quantities);
+              // R3015004: a level only on the cards where it is the next one and not already owned there.
+              const open = fits === null ? [] : fits.filter((cardId) => CATALOG[cardId] !== undefined && buyableThere(cosmetic.id, cardId, owned));
+              const chosen =
+                cardFor[cosmetic.id] !== undefined && open.includes(cardFor[cosmetic.id]!)
+                  ? cardFor[cosmetic.id]!
+                  : open[0];
+              const cardId = fits === null ? undefined : chosen;
+              if (asking === cosmetic.id) {
+                // R3221000: drawn in the row's place, a dialog whose Escape answers Cancel and goes no further.
+                return (
+                  <Dialog
+                    key={`ask-${cosmetic.id}`}
+                    role="alertdialog"
+                    testid={shopTestid.chaseAsk(cosmetic.id)}
+                    title={t("Buy {name}? This spends your full Chase Shard bar.", { name: t(cosmetic.name) })}
+                    onClose={cancel}
+                    cancel={{ label: t("Cancel"), kind: "secondary", testid: shopTestid.chaseCancel(cosmetic.id) }}
+                    actions={[
+                      {
+                        label: t("Confirm"),
+                        kind: "primary",
+                        onClick: () => {
+                          confirm(cosmetic, cardId);
+                        },
+                        testid: shopTestid.chaseConfirm(cosmetic.id),
+                        disabled: busy !== null || spendOut,
                       },
-                      testid: shopTestid.chaseConfirm(cosmetic.id),
-                      disabled: busy !== null || spendOut,
-                    },
-                  ]}
-                />
-              );
-            }
-            return (
-              <div key={cosmetic.id} className="token-row" data-rarity={cosmetic.rarity}>
-                <span>
-                  {t(cosmetic.name)} · {t(cosmetic.rarity)}
-                  {cosmetic.chase ? ` · ${t("Chase")}` : null}
-                </span>
-                {/* R1833000: the chase's look, a per-card one on the card it would go on. */}
-                {hasLook(cosmetic.id, chosen ?? null) ? (
-                  <div className="token-preview" data-testid={shopTestid.chasePreview(cosmetic.id)}>
-                    <CosmeticLook id={cosmetic.id} cardId={chosen ?? null} />
-                  </div>
-                ) : null}
-                {isPerCardKind(cosmetic.kind) && open.length > 1 ? (
-                  <label className="token-card-choice">
-                    {t("Card for {name}", { name: t(cosmetic.name) })}
-                    <select
-                      data-testid={shopTestid.chaseCards(cosmetic.id)}
-                      value={chosen ?? ""}
-                      onChange={(event) => {
-                        onCardFor({ ...cardFor, [cosmetic.id]: event.target.value });
+                    ]}
+                  />
+                );
+              }
+              return (
+                <div key={cosmetic.id} className="chase-tile" data-rarity={cosmetic.rarity}>
+                  <span>
+                    {t(cosmetic.name)} · {t(cosmetic.rarity)}
+                    {cosmetic.chase ? ` · ${t("Chase")}` : null}
+                  </span>
+                  {/* R1833000: the chase's look, a per-card one on the card it would go on. */}
+                  {hasLook(cosmetic.id, chosen ?? null) ? (
+                    <div className="chase-tile__preview" data-testid={shopTestid.chasePreview(cosmetic.id)}>
+                      <CosmeticLook id={cosmetic.id} cardId={chosen ?? null} />
+                    </div>
+                  ) : null}
+                  {isPerCardKind(cosmetic.kind) && open.length > 1 ? (
+                    <label className="chase-tile__cards">
+                      {t("Card for {name}", { name: t(cosmetic.name) })}
+                      <select
+                        data-testid={shopTestid.chaseCards(cosmetic.id)}
+                        value={chosen ?? ""}
+                        onChange={(event) => {
+                          onCardFor({ ...cardFor, [cosmetic.id]: event.target.value });
+                        }}
+                      >
+                        {open.map((cardId) => (
+                          <option key={cardId} value={cardId}>
+                            {cardNameOf(cardId)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  <div className="account-actions">
+                    <button
+                      type="button"
+                      className="spend-wait"
+                      data-testid={shopTestid.chasePick(cosmetic.id)}
+                      disabled={busy !== null || asking !== null || spendOut || (fits !== null && chosen === undefined)}
+                      aria-busy={spendOut && (fits === null || chosen !== undefined)}
+                      autoFocus={asked === cosmetic.id}
+                      onClick={() => {
+                        ask(cosmetic.id);
                       }}
                     >
-                      {open.map((cardId) => (
-                        <option key={cardId} value={cardId}>
-                          {cardNameOf(cardId)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <div className="account-actions">
-                  <button
-                    type="button"
-                    className="spend-wait"
-                    data-testid={shopTestid.chasePick(cosmetic.id)}
-                    disabled={busy !== null || asking !== null || spendOut || (fits !== null && chosen === undefined)}
-                    aria-busy={spendOut && (fits === null || chosen !== undefined)}
-                    autoFocus={asked === cosmetic.id}
-                    onClick={() => {
-                      ask(cosmetic.id);
-                    }}
-                  >
-                    {busy === cosmetic.id ? t("Buying…") : t("Buy")}
-                  </button>
+                      {busy === cosmetic.id ? t("Buying…") : t("Buy")}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </>

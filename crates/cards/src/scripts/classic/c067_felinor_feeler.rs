@@ -1,13 +1,5 @@
-//! C #67 Felinor Feeler (SPEC §8.6 row 67). (1) Unit, Human, Common, 2/4 → 4/8.
-//!   Base:    "Pierce\nCry: Switch every enemy Unit to Defense Position."
-//!   Radiant: "Pierce, Rush\nCry: Switch every enemy Unit to Defense Position."
-//!   Engine:  "An effect's switch, which spends no exertion (R20); units already in Defense stay (R91);
-//!            #65.1 Spikey Pillow never enters Defense. Tagged Human, not Felinor, as the designer
-//!            tagged it. Tunes: none."
-//!
-//! Keywords: Pierce (§6.1, R346: hits skip Armor), Rush. The Cry switches the top of each enemy pile (R13),
-//! animated cards included (R383), reading the set of units once (R113); Spikey Pillow (`neverDefense`, §4.1)
-//! is refused and stays in Attack. The Radiant face runs the same script.
+//! C #67 Felinor Feeler (SPEC §8.6 row 67; §6.1, §4.1; R13, R20, R91, R113, R346, R383).
+//! An effect's switch spends no exertion (R20); units already in Defense stay (R91). The Cry switches the top of each enemy pile (R13), animated cards included (R383), reading the units once (R113); Spikey Pillow (`neverDefense`, §4.1) is refused and stays in Attack. Pierce skips Armor (§6.1, R346). The Radiant face runs the same script.
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, switch_position_of};
 use jackioh_engine::prelude::*;
@@ -40,24 +32,16 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #67 Felinor Feeler (SPEC §8.6 row 67; BUILD M9 row C 67). (1) Unit, Human, Common, 2/4 → 4/8:
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FEELER: &str = "classic-067";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: can't be in Defense Position
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const STOCKPILE: &str = "core-005";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack; has the stats of all your Felinors
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": [VANILLA, VANILLA] })
@@ -71,8 +55,6 @@ mod tests {
         }
         side
     }
-
-    use crate::js;
 
     fn position(s: &Scenario, card: &CardInstance) -> Value {
         js(&s.stats(card).position)
@@ -113,14 +95,7 @@ mod tests {
                 s.play(FEELER, json!({}));
                 assert_eq!(position(&s, &s.unit_at(P2, 1)), "DEF");
                 assert_eq!(position(&s, &s.unit_at(P2, 2)), "DEF");
-                let switched: Vec<String> = s
-                    .last_events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::PositionSwitched { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let switched: Vec<String> = collect_events!(s.last_events(), GameEvent::PositionSwitched { instance_id, .. } => instance_id.clone());
                 assert_eq!(switched, vec![s.unit_at(P2, 2).id]);
             }
 

@@ -7,12 +7,11 @@
 //!
 //! Reads the loadouts people's seats froze over the last `BOT_COSMETIC_FIT_WINDOW_DAYS` (`matches.loadouts`,
 //! migration 0061; a ladder bot's seat is never one) and what each of those people owns now (the ledger),
-//! and buckets them by account age (`BOT_COSMETIC_AGE_BUCKETS_DAYS`): a seat by its account's age as its
-//! match began, a person by their age at their latest match. Each bucket of at least
+//! and buckets them by account age (`BOT_COSMETIC_AGE_BUCKETS_DAYS`). Each bucket of at least
 //! `BOT_COSMETIC_FIT_MIN_SAMPLES` seats prints one `CosmeticFit`, to be pasted into `BOT_COSMETIC_FITS` in
 //! `crates/shared/src/config.rs` by hand (CLAUDE.md rule 9); a smaller one prints a comment, so its row
-//! keeps the prior. Ownership is read now, so a full art or an earned foil, finish or border granted after
-//! a match counts as not worn there; `full_art_wear` is the share that printed that one of its card's
+//! keeps the prior. Ownership is read now, so a full art or earned foil, finish or border granted after a
+//! match counts as not worn there; `full_art_wear` is the share that printed that one of its card's
 //! tiers (R2655000).
 //!
 //! The output is aggregates only: no account id or username.
@@ -42,7 +41,6 @@ const USAGE: &str = "Usage: jackioh-server cosmetics-fit
 const HEADER: &str =
     "// jackioh-server cosmetics-fit: paste into BOT_COSMETIC_FITS, crates/shared/src/config.rs";
 
-/// One bucket's fit (`config::CosmeticFit`'s fields, as values).
 #[derive(Clone, Debug, PartialEq)]
 pub struct BucketCosmetics {
     pub max_age_days: Option<i64>,
@@ -51,10 +49,8 @@ pub struct BucketCosmetics {
     pub per_card_share: f64,
     pub cards_per_deck_mean: f64,
     pub card_picks: Vec<(String, f64)>,
-    /// Each earned foil, finish and border: the cosmetic, its card, and its wear there.
     pub earned_wear: Vec<(String, String, f64)>,
     pub full_art_wear: Vec<(String, f64)>,
-    /// Each holding: the cosmetic, its card for a per-card one, and its share.
     pub ownership: Vec<(String, Option<String>, f64)>,
 }
 
@@ -70,15 +66,13 @@ fn share(count: usize, of: usize) -> f64 {
     if of == 0 { 0.0 } else { count as f64 / of as f64 }
 }
 
-/// Whether a card's entry picks something of its own on the card (its full art aside).
 fn picks_on_the_card(picks: &crate::economy::store::CardPicks) -> bool {
     CARD_SLOT_KINDS.iter().any(|kind| picks.get(*kind).is_some())
 }
 
-/// R1834006: what people wear, one row per age bucket that holds a seat, in bucket order (the
-/// youngest first, the one past every bound last), from people's `samples` and what each owns
-/// (`owned`, by profile id; a person missing from it owns nothing). `registry` orders the shares
-/// and names the non-starters. A bot's seat is never a sample (`matches_loadout_samples`).
+/// R1834006: what people wear, one row per age bucket that holds a seat, in bucket order, from people's
+/// `samples` and what each owns (`owned`, by profile id; a person missing from it owns nothing).
+/// `registry` orders the shares and names the non-starters.
 pub fn fit_cosmetics(
     registry: &[Cosmetic],
     samples: &[LoadoutSample],
@@ -89,7 +83,6 @@ pub fn fit_cosmetics(
     let bucket_of = |sample: &LoadoutSample| {
         age_bucket((sample.match_created_at - sample.account_created_at) / MS_PER_DAY)
     };
-    // Each person's bucket: their age at their latest match (the samples come oldest first).
     let mut people: BTreeMap<&str, Option<i64>> = BTreeMap::new();
     for sample in samples {
         people.insert(sample.profile_id.as_str(), bucket_of(sample));
@@ -104,7 +97,6 @@ pub fn fit_cosmetics(
         if seats.is_empty() {
             continue;
         }
-        // Each cosmetic's share of its slot, in the registry's order.
         let mut slots = Vec::new();
         for cosmetic in registry {
             let kind = cosmetic.kind;
@@ -119,7 +111,6 @@ pub fn fit_cosmetics(
                 slots.push((cosmetic.id.clone(), share(wearing, seats.len())));
             }
         }
-        // The seats with a card of their own picks, and how many cards each holds.
         let picked: Vec<usize> = seats
             .iter()
             .map(|sample| {
@@ -138,8 +129,8 @@ pub fn fit_cosmetics(
             picked.iter().sum::<usize>() as f64 / picked.len() as f64
         };
         // Each default's and starter's foil, finish and border's share of the seats' picks on their
-        // cards of one, in the registry's order. An earned one is owned on one card only, so its
-        // share of the picks pooled over every card would hold on none: it is `earned_wear`'s.
+        // cards of one. An earned one is owned on one card only, so pooled over every card its share would
+        // hold on none: it is `earned_wear`'s.
         let every_card = |cosmetic: &Cosmetic| {
             CARD_SLOT_KINDS.contains(&cosmetic.kind) && (cosmetic.default || cosmetic.starter)
         };
@@ -165,8 +156,7 @@ pub fn fit_cosmetics(
             })
             .collect();
         // Each earned foil, finish and border on each card a seat's person owns it on: of the seats
-        // that own it there and play the card, the share whose card wears it, in the registry's
-        // order, then by card.
+        // that own it there and play the card, the share whose card wears it.
         let mut earned_wear = Vec::new();
         for earned in registry.iter().filter(|cosmetic| {
             CARD_SLOT_KINDS.contains(&cosmetic.kind) && !cosmetic.default && !cosmetic.starter
@@ -201,7 +191,6 @@ pub fn fit_cosmetics(
                 earned_wear.push((earned.id.clone(), card.to_string(), share(worn, could.len())));
             }
         }
-        // Each full art: of the seats that own it and play its card, the share that printed it.
         let mut full_art_wear = Vec::new();
         for full_art in registry
             .iter()
@@ -231,15 +220,13 @@ pub fn fit_cosmetics(
                         .loadout
                         .card(card)
                         .and_then(|picks| picks.full_art.as_ref())
-                        // R3015005: the level the full art maps to, under any shape a loadout froze it in
-                        // (`true` or its id before #3015, the level's id since).
+                        // R3015005: the level the full art maps to, under any shape a loadout froze it in.
                         .and_then(|pick| level_of_pick(registry, card, Some(pick), &[]))
                         .is_some_and(|worn| look.is_some_and(|look| look.id == worn.id))
                 })
                 .count();
             full_art_wear.push((full_art.id.clone(), share(printed, could.len())));
         }
-        // Each non-starter's share of the bucket's people, where they hold it.
         let mut holders: BTreeMap<(String, Option<String>), usize> = BTreeMap::new();
         let bucket_people: Vec<&str> = people
             .iter()
@@ -282,8 +269,6 @@ pub fn fit_cosmetics(
             ownership,
         });
     }
-    // A full art the registry knows of no card (never shipped so) names nothing: `full_art_of`
-    // keeps the two in step.
     debug_assert!(rows.iter().all(|row| row.full_art_wear.iter().all(|(id, _)| {
         registry.iter().any(|cosmetic| {
             cosmetic.id == *id
@@ -297,7 +282,6 @@ pub fn fit_cosmetics(
     rows
 }
 
-/// A bucket's words in the comments: "up to 7 days", "older than 90 days".
 fn bucket_words(bucket: Option<i64>) -> String {
     match bucket {
         Some(bound) => format!("accounts up to {bound} days"),
@@ -308,8 +292,8 @@ fn bucket_words(bucket: Option<i64>) -> String {
     }
 }
 
-/// R1834006: the rows as `BOT_COSMETIC_FITS` holds them, after one comment line, four decimals to a
-/// share; a bucket under `min_samples` seats prints a comment instead, so its row keeps the prior.
+/// R1834006: the rows as `BOT_COSMETIC_FITS` holds them, four decimals to a share; a bucket under
+/// `min_samples` seats prints a comment, so its row keeps the prior.
 pub fn render_cosmetic_fits(rows: &[BucketCosmetics], min_samples: usize) -> String {
     let mut out = String::from(HEADER);
     out.push('\n');
@@ -365,8 +349,6 @@ pub fn render_cosmetic_fits(rows: &[BucketCosmetics], min_samples: usize) -> Str
     out
 }
 
-/// What `cosmetics-fit` reads, in one transaction: people's frozen loadouts since `since`, and
-/// what each of those people owns.
 pub async fn read_samples(
     db: &Db,
     since: i64,

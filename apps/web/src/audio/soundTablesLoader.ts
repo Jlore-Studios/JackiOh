@@ -1,9 +1,5 @@
-// Sound tables loader (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md; #4130).
-//
-// The sound tables (`card-audio.json5`, `voice-manifest.json`, `voice-text.json`, `music-manifest.json`,
-// `music-cards.json`) and the JSON5 parser load lazily on first sound, first unlock or route intent,
-// keeping ~100 KB gzipped off the entry bundle. #4180: the tables parse against the module's catalog,
-// so the loader awaits it before the chunk.
+// Sound tables loader (docs/polish/2-sound.md; #4130): the tables and JSON5 load lazily, keeping ~100 KB
+// gzipped off the entry bundle. #4180: they parse against the module's catalog, so it is awaited first.
 
 import { useSyncExternalStore } from "react";
 
@@ -36,9 +32,8 @@ export function soundTablesNow(): SoundTables | null {
 }
 
 export function loadSoundTables(): Promise<SoundTables> {
-  // #4180: the chunk parses at its top level against `currentCatalog()`, so the module comes
-  // first. Every call starts (or reuses) the module load, so a route-intent prefetch counts one
-  // `loadWasm()` per engine route through here alone (`routes/chunks.tsx` starts no second one).
+  // #4180: the chunk parses against `currentCatalog()`, so the module comes first; this is the one
+  // `loadWasm()` per engine route (`routes/chunks.tsx` starts no second).
   const wasm = loadWasm();
   if (cachedTables !== null) {
     const cached = cachedTables;

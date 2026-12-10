@@ -1,38 +1,35 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1 Dormant, Starship Piece and Starship, §6.3
-//! Launch; R3539000–R3539002): (4) Spell, Terminus, Mythic.
-//!   Base:    "Exile your hand, deck and board, Dormant cards included. Summon {starships|random
-//!            Terminus Starship|random Terminus Starships}. They can't be launched by hand. Launch a
-//!            random one now and at the start of each of your turns."
-//!   Radiant: "Exile your hand, deck and board and your opponent's board, Dormant cards included.
-//!            Summon … They can't be launched by hand. Launch a random one now and at the end of each
-//!            of your turns."
-//!
-//! Engine: the board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no
-//! effect reaches; the ten Terminus Starships are summoned already holding their fixed loadouts
-//! (`summon_starships`, R3539001; five worth 5 mana of Starship Pieces and five worth 6 since issue #3951,
-//! 5 to 12 through v0.6.4c, which `script_v0_6_4c` keeps for those replays, R767000), sealed against a
-//! launch by hand (R3539000); one launches at the end of each of its caster's turns, this one's included
-//! (`launch_random_starship`, kept by `for_rest_of_game` with `atEnd`, R3539002, R1861002, R4440053), a
-//! free launch (R1852006), and one at once as well. The number summoned is the declared `starships`.
-//! Issue #4783 gave the base face its launch at once back and has its end-of-turn launches begin at the
-//! end of its caster's next turn, not the turn it is cast on (R4783030); `script_v0_6_13h` keeps the
-//! base face after v0.6.9n through v0.6.13h, which launched none at once and one at the end of the cast turn.
-//! Issue #5482 (Felinors vs Humans Balance Changes II, R5482002) moved the base face's rest-of-game launch
-//! to the start of each of its caster's turns, from the next on, beside its launch at once; the Radiant
-//! face's stays at the end of each, the turn it is cast on included. `script_before_5482` keeps the base
-//! face of issue #4783 through issue #5482 for those replays.
-//! Issue #4440 moved the launch from the start of each of its caster's turns from the next on to the end
-//! of each; `script_v0_6_9n` keeps the start for the replays of v0.6.9n and before. Issue #4154 took the
-//! base face's launch at once out; `script_v0_6_6h` keeps it for the replays of v0.6.6h and before
-//! (R767000).
+//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004).
+//! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
+//! `script_before_6216` keeps the ten and the random launch.
+//! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
+//! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
+//! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
+//! `launch_random_starship` (kept by `for_rest_of_game`, R3539002, R1861002, R4440053) repeats: the base
+//! face at the start of each of its caster's turns from the next on (R5482002), the Radiant face at the end
+//! of each, this turn's included. Both faces exile their caster's graveyard last (R5691003). Kept scripts
+//! (R767000): `script_before_5691`, `script_before_5482` (base face's end-of-turn
+//! launches from the next turn, R4783030), `script_v0_6_13h` (none at once, end of the cast turn too),
+//! `script_v0_6_9n` (start of turn), `script_v0_6_6h` (one at once on both faces), `script_v0_6_4c` (older
+//! loadouts, 5 to 12 mana).
 
+use jackioh_engine::effects::exile_matching;
 use jackioh_engine::prelude::*;
 
 use crate::scripts::stinkyscape_plus::t_terminus_starship_ark_of_ashes::{
     ID as ARK_ID, PIECES as ARK_PIECES,
 };
+use crate::scripts::stinkyscape_plus::t_terminus_starship_ashen_skiff::{
+    ID as SKIFF_ID, PIECES as SKIFF_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_cinder_barge::{
+    ID as BARGE_ID, PIECES as BARGE_PIECES,
+};
 use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_exodus::{
     ID as EXODUS_ID, PIECES as EXODUS_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::{ID as SUN_ID, PIECES as SUN_PIECES};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_dusk_tender::{
+    ID as TENDER_ID, PIECES as TENDER_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_dying_ember::{
     ID as EMBER_ID, PIECES as EMBER_PIECES,
@@ -43,8 +40,23 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_entropys_wake::{
 use crate::scripts::stinkyscape_plus::t_terminus_starship_farthest_shore::{
     ID as SHORE_ID, PIECES as SHORE_PIECES,
 };
+use crate::scripts::stinkyscape_plus::t_terminus_starship_final_ferry::{
+    ID as FERRY_ID, PIECES as FERRY_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_final_harvest::{
+    ID as HARVEST_ID, PIECES as HARVEST_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_grave_horizon::{
+    ID as HORIZON_ID, PIECES as HORIZON_PIECES,
+};
 use crate::scripts::stinkyscape_plus::t_terminus_starship_heat_death_pilgrim::{
     ID as PILGRIM_ID, PIECES as PILGRIM_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_last_light::{
+    ID as LIGHT_ID, PIECES as LIGHT_PIECES,
+};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_long_goodbye::{
+    ID as GOODBYE_ID, PIECES as GOODBYE_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_nightfall_covenant::{
     ID as COVENANT_ID, PIECES as COVENANT_PIECES,
@@ -55,15 +67,43 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_omega_drift::{
 use crate::scripts::stinkyscape_plus::t_terminus_starship_red_giant_requiem::{
     ID as REQUIEM_ID, PIECES as REQUIEM_PIECES,
 };
+use crate::scripts::stinkyscape_plus::t_terminus_starship_starless_hymn::{
+    ID as HYMN_ID, PIECES as HYMN_PIECES,
+};
 use crate::scripts::stinkyscape_plus::t_terminus_starship_vacuum_psalm::{
     ID as PSALM_ID, PIECES as PSALM_PIECES,
 };
 
 pub const ID: &str = "stinkyscapeplus-080";
 
-/// R3539001: the ten Terminus Starships, each hull and the fixed loadout it comes holding, five worth 5
-/// mana of Starship Pieces and five worth 6 (issue #3951).
-pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 10] = [
+/// R3539001, R6216004: the twenty Terminus Starships, each hull with its fixed loadout, weakest first: five of
+/// (4) mana of Pieces, five of (5), five of (6) and five of (7).
+pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 20] = [
+    (LIGHT_ID, LIGHT_PIECES),
+    (SKIFF_ID, SKIFF_PIECES),
+    (FERRY_ID, FERRY_PIECES),
+    (TENDER_ID, TENDER_PIECES),
+    (BARGE_ID, BARGE_PIECES),
+    (ARK_ID, ARK_PIECES),
+    (ENTROPY_ID, ENTROPY_PIECES),
+    (REQUIEM_ID, REQUIEM_PIECES),
+    (DRIFT_ID, DRIFT_PIECES),
+    (COVENANT_ID, COVENANT_PIECES),
+    (EMBER_ID, EMBER_PIECES),
+    (PILGRIM_ID, PILGRIM_PIECES),
+    (EXODUS_ID, EXODUS_PIECES),
+    (SHORE_ID, SHORE_PIECES),
+    (PSALM_ID, PSALM_PIECES),
+    (HORIZON_ID, HORIZON_PIECES),
+    (GOODBYE_ID, GOODBYE_PIECES),
+    (SUN_ID, SUN_PIECES),
+    (HARVEST_ID, HARVEST_PIECES),
+    (HYMN_ID, HYMN_PIECES),
+];
+
+/// R767000: the ten before #6216 (5 or 6 mana of Pieces); the kept scripts here and in `c155_the_far_vagabond`
+/// summon from it.
+pub const TERMINUS_STARSHIPS_BEFORE_6216: [(&str, &[&str]); 10] = [
     (ARK_ID, ARK_PIECES),
     (EMBER_ID, EMBER_PIECES),
     (PILGRIM_ID, PILGRIM_PIECES),
@@ -76,28 +116,86 @@ pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 10] = [
     (PSALM_ID, PSALM_PIECES),
 ];
 
-/// R767000: the ten Terminus Starships through v0.6.4c, each with the loadout it came holding then, worth
-/// 5 to 12 mana of Starship Pieces (issue #3951 cut eight of them to 5 or 6). `script_v0_6_4c` here and
-/// in `c155_the_far_vagabond` summon from it.
+/// R767000: the loadouts through v0.6.4c (5 to 12 mana); `script_v0_6_4c` here and in
+/// `c155_the_far_vagabond` summon from it.
 pub const TERMINUS_STARSHIPS_V0_6_4C: [(&str, &[&str]); 10] = [
     (ARK_ID, ARK_PIECES),
     (EMBER_ID, EMBER_PIECES),
-    (PILGRIM_ID, &["stinkyscape-108", "stinkyscape-107", "stinkyscape-043", "stinkyscape-122"]),
-    (ENTROPY_ID, &["stinkyscape-105", "stinkyscape-057", "stinkyscape-038", "stinkyscape-098"]),
-    (REQUIEM_ID, &["stinkyscape-060", "stinkyscape-108", "stinkyscape-133"]),
-    (EXODUS_ID, &["stinkyscape-175", "stinkyscape-104", "stinkyscape-132", "stinkyscape-054"]),
-    (DRIFT_ID, &["stinkyscape-058", "stinkyscape-106", "stinkyscape-136", "stinkyscape-107"]),
-    (SHORE_ID, &["stinkyscape-059", "stinkyscape-090", "stinkyscape-093", "stinkyscape-133", "stinkyscape-043"]),
-    (COVENANT_ID, &["stinkyscape-061", "stinkyscape-056", "stinkyscape-122", "stinkyscape-038", "stinkyscape-049"]),
-    (PSALM_ID, &["stinkyscape-060", "stinkyscape-058", "stinkyscape-061"]),
+    (
+        PILGRIM_ID,
+        &[
+            "stinkyscape-108",
+            "stinkyscape-107",
+            "stinkyscape-043",
+            "stinkyscape-122",
+        ],
+    ),
+    (
+        ENTROPY_ID,
+        &[
+            "stinkyscape-105",
+            "stinkyscape-057",
+            "stinkyscape-038",
+            "stinkyscape-098",
+        ],
+    ),
+    (
+        REQUIEM_ID,
+        &["stinkyscape-060", "stinkyscape-108", "stinkyscape-133"],
+    ),
+    (
+        EXODUS_ID,
+        &[
+            "stinkyscape-175",
+            "stinkyscape-104",
+            "stinkyscape-132",
+            "stinkyscape-054",
+        ],
+    ),
+    (
+        DRIFT_ID,
+        &[
+            "stinkyscape-058",
+            "stinkyscape-106",
+            "stinkyscape-136",
+            "stinkyscape-107",
+        ],
+    ),
+    (
+        SHORE_ID,
+        &[
+            "stinkyscape-059",
+            "stinkyscape-090",
+            "stinkyscape-093",
+            "stinkyscape-133",
+            "stinkyscape-043",
+        ],
+    ),
+    (
+        COVENANT_ID,
+        &[
+            "stinkyscape-061",
+            "stinkyscape-056",
+            "stinkyscape-122",
+            "stinkyscape-038",
+            "stinkyscape-049",
+        ],
+    ),
+    (
+        PSALM_ID,
+        &["stinkyscape-060", "stinkyscape-058", "stinkyscape-061"],
+    ),
 ];
 
-/// The blueprints `summon_starships` picks from.
 pub fn blueprints() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS)
 }
 
-/// The blueprints of a table of hulls and loadouts.
+/// R767000: the ten before #6216.
+pub fn blueprints_before_6216() -> Vec<StarshipBlueprint> {
+    blueprints_of(&TERMINUS_STARSHIPS_BEFORE_6216)
+}
+
 pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
     table
         .iter()
@@ -108,7 +206,7 @@ pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
         .collect()
 }
 
-/// The hulls `launch_random_starship` picks from.
+/// Every hull of the twenty, which holds the ten before #6216 too.
 fn hull_ids() -> Vec<String> {
     TERMINUS_STARSHIPS
         .iter()
@@ -116,8 +214,7 @@ fn hull_ids() -> Vec<String> {
         .collect()
 }
 
-/// R3539000: both faces of a Terminus Starship print Dormant, the hull and the seal: it can't be
-/// launched by hand.
+/// R3539000: both faces print Dormant, the hull and the seal: it can't be launched by hand.
 pub fn terminus_hull() -> CardScripts {
     let face = Script {
         static_flags: Some(StaticFlags {
@@ -134,19 +231,19 @@ pub fn terminus_hull() -> CardScripts {
     }
 }
 
-/// The badge its caster carries for the rest of the game, since issue #4440.
+/// The badge of the end-of-turn launch.
 const BADGE: &str = "End of turn: Launch a random Terminus Starship.";
-/// The badge of a launch at the start of each of its caster's turns: the base face's since issue #5482
-/// (R5482002), and both faces' through v0.6.9n.
+/// The badge of a start-of-turn launch (base face since #5482, R5482002; both faces through v0.6.9n).
 const BADGE_V0_6_9G: &str = "Start of turn: Launch a random Terminus Starship.";
+/// R6216004: the badges of the weakest-first launches.
+const BADGE_WEAKEST: &str = "End of turn: Launch your weakest Terminus Starship.";
+const BADGE_WEAKEST_START: &str = "Start of turn: Launch your weakest Terminus Starship.";
 
 /// R4783030: the key of the turn the base face was cast on, carried in its rest-of-game launch's data.
 const CAST_TURN: &str = "castTurn";
 
-/// When the rest-of-game launch comes: at the end of each of its caster's turns (the Radiant face since
-/// issue #4440), at the end of each after the turn it is cast on (the base face from issue #4783 through
-/// issue #5482, R4783030), or at the start of each from the next on (both faces through v0.6.9n, and the
-/// base face since issue #5482, R5482002).
+/// When the rest-of-game launch comes: every end of turn, every end of turn after the cast turn (R4783030),
+/// or every start of turn from the next on (R5482002).
 #[derive(Clone, Copy)]
 enum Launches {
     EndOfTurn,
@@ -154,15 +251,22 @@ enum Launches {
     StartOfTurn,
 }
 
-/// One face: `radiant` also exiles the opponent's board, `launch_now` launches one at once (the
-/// Radiant face's, and the base face's through v0.6.6h and since issue #4783), and `launches` is when the
-/// rest-of-game launch comes.
+/// One face: `radiant` also exiles the opponent's board, `graveyard` its caster's graveyard, `launch_now`
+/// launches one at once, `launches` is when the rest-of-game launch comes, `weakest` launches the weakest
+/// each time (R6216004) rather than any.
 fn voyage(
     radiant: bool,
+    graveyard: bool,
     launch_now: bool,
     launches: Launches,
     blueprints: fn() -> Vec<StarshipBlueprint>,
+    weakest: bool,
 ) -> Script {
+    let (badge, badge_start) = if weakest {
+        (BADGE_WEAKEST, BADGE_WEAKEST_START)
+    } else {
+        (BADGE, BADGE_V0_6_9G)
+    };
     Script {
         cry: Some(hook(move |ctx| {
             let starships = param(ctx, "starships");
@@ -176,6 +280,11 @@ fn voyage(
             if radiant {
                 effects.push(exile_board(json_as(json!({ "player": "enemy" }))));
             }
+            if graveyard {
+                effects.push(exile_matching(json_as(
+                    json!({ "zones": ["graveyard"], "player": "self" }),
+                )));
+            }
             effects.push(summon_starships(json_as(json!({
                 "blueprints": blueprints(),
                 "count": starships,
@@ -183,27 +292,29 @@ fn voyage(
             if launch_now {
                 effects.push(launch_random_starship(json_as(json!({
                     "hulls": hull_ids(),
+                    "weakest": weakest,
                 }))));
             }
             effects.push(for_rest_of_game(json_as(match launches {
-                Launches::EndOfTurn => json!({ "step": "launch", "label": BADGE, "atEnd": true }),
+                Launches::EndOfTurn => json!({ "step": "launch", "label": badge, "atEnd": true }),
                 Launches::EndOfLaterTurns => json!({
                     "step": "launch",
-                    "label": BADGE,
+                    "label": badge,
                     "atEnd": true,
                     "data": { "castTurn": ctx.state.turn },
                 }),
-                Launches::StartOfTurn => json!({ "step": "launch", "label": BADGE_V0_6_9G }),
+                Launches::StartOfTurn => json!({ "step": "launch", "label": badge_start }),
             })));
             effects
         })),
         // R4783030: an end of turn on the turn the base face was cast on launches nothing.
-        delayed: Some(hook(|ctx| {
+        delayed: Some(hook(move |ctx| {
             if ctx.data.get(CAST_TURN).and_then(Value::as_i64) == Some(i64::from(ctx.state.turn)) {
                 return Vec::new();
             }
             vec![launch_random_starship(json_as(json!({
                 "hulls": hull_ids(),
+                "weakest": weakest,
             })))]
         })),
         ..Script::default()
@@ -212,74 +323,181 @@ fn voyage(
 
 pub fn script() -> CardScripts {
     CardScripts {
-        // R5482002: the base face launches one now and one at the start of each of its caster's turns.
-        base: voyage(false, true, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        // R5482002: the base face launches one now and one at the start of each of its caster's turns;
+        // R6216004: of the twenty, the weakest each time.
+        base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
+        radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints, true),
     }
 }
 
-/// R767000: after v0.6.13h through issue #5482 the base face launched one at once and one at the end of
-/// each of its caster's turns after the turn it was cast on (issue #4783, R4783030). `KEPT_SCRIPTS` folds
-/// those replays under it.
+/// R767000: before #6216: the ten, a random one launched each time.
+pub fn script_before_6216() -> CardScripts {
+    CardScripts {
+        base: voyage(
+            false,
+            true,
+            true,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            true,
+            true,
+            Launches::EndOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+    }
+}
+
+/// R767000: before #5691.
+pub fn script_before_5691() -> CardScripts {
+    CardScripts {
+        base: voyage(
+            false,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::EndOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+    }
+}
+
+/// R767000: replays through #5482, whose base face launched at once and at each end of turn after the cast
+/// turn (R4783030).
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::EndOfLaterTurns, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        base: voyage(
+            false,
+            false,
+            true,
+            Launches::EndOfLaterTurns,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::EndOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
     }
 }
 
-/// R767000: after v0.6.9n through v0.6.13h the base face launched none at once and one at the end of
-/// each of its caster's turns, the turn it is cast on included (issue #4783, R4783030). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays after v0.6.9n through v0.6.13h: no launch at once, one at each end of turn, the cast
+/// turn's included (R4783030).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
-        base: voyage(false, false, Launches::EndOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::EndOfTurn, blueprints),
+        base: voyage(
+            false,
+            false,
+            false,
+            Launches::EndOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::EndOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
     }
 }
 
-/// R767000: after v0.6.6h through v0.6.9n the rest-of-game launch came at the start of each of its
-/// caster's turns from the next on (issue #4440). `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays after v0.6.6h through v0.6.9n: a launch at each start of turn from the next.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
-        base: voyage(false, false, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints),
+        base: voyage(
+            false,
+            false,
+            false,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
     }
 }
 
-/// R767000: after v0.6.4c through v0.6.6h the base face launched one at once too (issue #4154).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays after v0.6.4c through v0.6.6h: the base face also launched one at once.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::StartOfTurn, blueprints),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints),
+        base: voyage(
+            false,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_before_6216,
+            false,
+        ),
     }
 }
 
-/// R767000: the loadouts of v0.6.4c and before (issue #3951).
 pub fn blueprints_v0_6_4c() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS_V0_6_4C)
 }
 
-/// R767000: the scripts through v0.6.4c, summoning the loadouts of then (issue #3951). `KEPT_SCRIPTS`
-/// folds those replays under it.
+/// R767000: replays through v0.6.4c, with their loadouts.
 pub fn script_v0_6_4c() -> CardScripts {
     CardScripts {
-        base: voyage(false, true, Launches::StartOfTurn, blueprints_v0_6_4c),
-        radiant: voyage(true, true, Launches::StartOfTurn, blueprints_v0_6_4c),
+        base: voyage(
+            false,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_v0_6_4c,
+            false,
+        ),
+        radiant: voyage(
+            true,
+            false,
+            true,
+            Launches::StartOfTurn,
+            blueprints_v0_6_4c,
+            false,
+        ),
     }
 }
 
-// S+ #80 The Last Voyage — SPEC §8.12 row S+ #80 (R3539000–R3539002, R5482002).
-/// R3539001: the shared proof of the ten Terminus Starships, run from each token's file: a ship
-/// summoned holding `pieces` is Dormant, sealed against a launch by hand, and Radiant holding
-/// Radiant pieces on its Radiant face.
+/// R3539001: the shared proof of the ten Terminus Starships, run from each token's file: a ship holding
+/// `pieces` is Dormant and sealed against a launch by hand (Radiant pieces on its Radiant face).
 #[cfg(test)]
 pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
+    use crate::testing::*;
     use jackioh_engine::effects::{StarshipBlueprint, SummonStarshipsArgs, summon_starships};
-    use jackioh_engine::testkit::*;
 
-    let mut s = crate::scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
+    let mut s = scenario(json!({ "seed": "terminus", "p1": {}, "p2": {} }));
     crate::run_as(
         &mut s,
         summon_starships(SummonStarshipsArgs {
@@ -316,21 +534,14 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        BADGE, BADGE_V0_6_9G, ID, TERMINUS_STARSHIPS, blueprints, script_before_5482, script_v0_6_6h, script_v0_6_9n,
-        script_v0_6_13h,
+        BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, TERMINUS_STARSHIPS,
+        TERMINUS_STARSHIPS_BEFORE_6216, blueprints, script_before_5482, script_before_5691,
+        script_before_6216, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h,
     };
-    use crate::built_starship;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VOYAGE: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
-    /// Every ship on p1's side of the field.
     fn ships(s: &Scenario) -> Vec<CardInstance> {
         let side = &s.state().players.p1;
         side.units
@@ -346,8 +557,8 @@ mod tests {
         ships(s).iter().filter(|card| is_launched_starship(card)).count()
     }
 
-    /// p1's Dormant Starship built from one AP Rounds, holding Voyage and a filler, against p2's
-    /// vanilla and a Dormant vanilla; p1 to play, turns never ending by themselves.
+    /// p1's Dormant Starship built from one AP Rounds holding Voyage and a filler, against p2's vanilla and
+    /// Dormant vanilla; turns never end by themselves.
     fn voyaging(radiant: bool) -> (Scenario, String, String, Vec<String>, String, String, String) {
         let hand = if radiant {
             json!([{ "def": VOYAGE, "radiant": true }, FILLER])
@@ -372,32 +583,75 @@ mod tests {
             .find(|card| card.def_id == FILLER)
             .expect("a filler in hand")
             .id;
-        let library_ids: Vec<String> = s
-            .pile(P1, "library")
-            .into_iter()
-            .map(|card| card.id)
-            .collect();
+        let library_ids: Vec<String> = s.pile(P1, "library").into_iter().map(|card| card.id).collect();
         let vanilla_id = s.unit(P2, 1).expect("p2's vanilla fills lane 1").id;
         let dormant_id = s.unit(P2, 2).expect("p2's Dormant vanilla fills lane 2").id;
         (s, voyage_id, filler_id, library_ids, ship, vanilla_id, dormant_id)
     }
 
+    /// The mana a loadout's pieces print (`query_cost`), as `pieces_mana` sums it (R6216004).
+    fn loadout_mana(pieces: &[&str]) -> i32 {
+        pieces
+            .iter()
+            .map(|piece| query_cost(&crate::card_def(piece)))
+            .sum()
+    }
+
+    /// A Starship's held mana, its pieces' printed costs summed.
+    fn ship_mana(card: &CardInstance) -> i32 {
+        starship_pieces_of(card)
+            .iter()
+            .map(|record| query_cost(&crate::card_def(&record.def_id)))
+            .sum()
+    }
+
+    /// R3539001: every hull's printed text names the loadout it is summoned holding, on both faces.
     #[test]
-    fn r3539001_each_loadout_is_5_to_12_mana_of_shipped_starship_pieces() {
-        const TERMINUS_MIN_MANA: i32 = 5;
-        const TERMINUS_MAX_MANA: i32 = 12;
+    fn r3539001_each_hulls_text_names_its_loadout_on_both_faces() {
+        crate::register_all();
+        let listed = |names: Vec<String>| match names.split_last() {
+            Some((last, [])) => last.clone(),
+            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+            None => String::new(),
+        };
         for (id, pieces) in TERMINUS_STARSHIPS {
-            let total: i32 = pieces
-                .iter()
-                .map(|piece| query_cost(&crate::card_def(piece)))
-                .sum();
-            assert!(
-                (TERMINUS_MIN_MANA..=TERMINUS_MAX_MANA).contains(&total),
-                "{id} holds {total} mana of pieces"
+            let names: Vec<String> = pieces.iter().map(|piece| crate::card_def(piece).name).collect();
+            let radiant: Vec<String> = names.iter().map(|name| format!("Radiant {name}")).collect();
+            let def = crate::card_def(id);
+            for (text, list) in [(&def.base.text, listed(names)), (&def.radiant.text, listed(radiant))] {
+                let wanted = format!("It comes holding {list}, and can't be launched by hand");
+                assert!(text.contains(&wanted), "{id}: {text:?} names {wanted:?}");
+            }
+        }
+    }
+
+    /// R3539001, R6216004: the twenty loadouts are five each of (4), (5), (6) and (7) mana, weakest first, of
+    /// shipped Stinkyscape and Stinkyscape++ Starship Pieces, and the ten new ones hold some of Stinkyscape++'s.
+    #[test]
+    fn r3539001_r6216004_the_twenty_loadouts_are_five_each_of_4_to_7_mana_of_shipped_starship_pieces() {
+        const LADDER: [i32; 4] = [4, 5, 6, 7];
+        const EACH: usize = 5;
+        let totals: Vec<i32> = TERMINUS_STARSHIPS
+            .iter()
+            .map(|(_, pieces)| loadout_mana(pieces))
+            .collect();
+        let mut sorted = totals.clone();
+        sorted.sort_unstable();
+        assert_eq!(totals, sorted, "weakest first");
+        for mana in LADDER {
+            assert_eq!(
+                totals.iter().filter(|total| **total == mana).count(),
+                EACH,
+                "{EACH} of ({mana})"
             );
+        }
+        for (id, pieces) in TERMINUS_STARSHIPS {
             for piece in pieces {
                 let def = crate::card_def(piece);
-                assert_eq!(def.set, SetName::Stinkyscape, "{piece} is Stinkyscape's");
+                assert!(
+                    matches!(def.set, SetName::Stinkyscape | SetName::StinkyscapePlusPlus),
+                    "{id}: {piece} is Stinkyscape's or Stinkyscape++'s"
+                );
                 assert!(!def.token, "{piece} is no token");
                 assert!(
                     has_keyword(&def.base.keywords, KeywordKind::StarshipPiece),
@@ -405,10 +659,37 @@ mod tests {
                 );
             }
         }
+        let new: Vec<&(&str, &[&str])> = TERMINUS_STARSHIPS
+            .iter()
+            .filter(|(id, _)| !TERMINUS_STARSHIPS_BEFORE_6216.iter().any(|(old, _)| old == id))
+            .collect();
+        assert_eq!(new.len(), 10);
+        assert!(new.iter().any(|(_, pieces)| {
+            pieces
+                .iter()
+                .any(|piece| crate::card_def(piece).set == SetName::StinkyscapePlusPlus)
+        }));
+        let mut hulls: Vec<&str> = TERMINUS_STARSHIPS.iter().map(|(id, _)| *id).collect();
+        hulls.sort_unstable();
+        hulls.dedup();
+        assert_eq!(hulls.len(), 20, "twenty different hulls");
     }
 
+    /// R767000, R3539001: the ten before #6216 were 5 or 6 mana each.
     #[test]
-    fn r3539001_the_ten_are_ten_different_starships() {
+    fn r3539001_the_ten_before_6216_were_5_or_6_mana_of_stinkyscape_pieces() {
+        for (id, pieces) in TERMINUS_STARSHIPS_BEFORE_6216 {
+            let total = loadout_mana(pieces);
+            assert!((5..=6).contains(&total), "{id} holds {total} mana of pieces");
+            for piece in pieces {
+                assert_eq!(crate::card_def(piece).set, SetName::Stinkyscape, "{piece}");
+            }
+        }
+    }
+
+    /// R3539001, R6216004: the ten summoned are ten different Starships of the twenty.
+    #[test]
+    fn r3539001_r6216004_the_ten_are_ten_different_starships_of_the_twenty() {
         let (mut s, _, _, _, _, _, _) = voyaging(false);
         s.play(VOYAGE, json!({}));
         let mut defs: Vec<String> = ships(&s)
@@ -416,38 +697,94 @@ mod tests {
             .map(|card| hull_def_of(s.state(), &card.def_id))
             .collect();
         defs.sort();
-        let mut hulls: Vec<String> = blueprints()
+        defs.dedup();
+        assert_eq!(defs.len(), 10, "ten different hulls: {defs:?}");
+        let hulls: Vec<String> = blueprints()
             .into_iter()
             .map(|blueprint| blueprint.def_id)
             .collect();
-        hulls.sort();
-        assert_eq!(defs, hulls);
+        assert_eq!(hulls.len(), 20);
+        assert!(defs.iter().all(|def| hulls.contains(def)), "{defs:?}");
     }
 
-    /// Issue #4783 (R4783030): the base face launches one at once again, as it did through v0.6.6h.
+    /// R6216004: each launch, the one at once and each later one, takes a weakest of those still Dormant, so
+    /// the fleet launches from weakest to strongest.
+    #[test]
+    fn r6216004_both_faces_launch_the_weakest_first_and_on_up() {
+        for radiant in [false, true] {
+            let (mut s, _, _, _, _, _, _) = voyaging(radiant);
+            s.play(VOYAGE, json!({}));
+            let mut last = i32::MIN;
+            let mut seen: Vec<String> = Vec::new();
+            for launch in 1..=4 {
+                let launched: Vec<CardInstance> =
+                    ships(&s).into_iter().filter(is_launched_starship).collect();
+                assert_eq!(launched.len(), launch, "radiant {radiant}: launch {launch}");
+                let newest = launched
+                    .iter()
+                    .find(|card| !seen.contains(&card.id))
+                    .expect("the newly launched ship");
+                let mana = ship_mana(newest);
+                seen.push(newest.id.clone());
+                let dormant: Vec<i32> = dormant_starships_of(s.state(), P1)
+                    .into_iter()
+                    .map(ship_mana)
+                    .collect();
+                assert!(
+                    dormant.iter().all(|held| *held >= mana),
+                    "radiant {radiant}: launch {launch} took {mana}, the Dormant hold {dormant:?}"
+                );
+                assert!(mana >= last, "radiant {radiant}: weakest to strongest");
+                last = mana;
+                s.end_turn().end_turn();
+            }
+        }
+    }
+
+    /// R767000: the script kept before #6216 summons the ten of then and launches a random one.
+    #[test]
+    fn r767000_the_script_kept_before_issue_6216_summons_the_ten_of_then() {
+        crate::under_kept(ID, script_before_6216(), || {
+            let (mut s, _, _, _, _, _, _) = voyaging(false);
+            s.play(VOYAGE, json!({}));
+            let mut defs: Vec<String> = ships(&s)
+                .into_iter()
+                .map(|card| hull_def_of(s.state(), &card.def_id))
+                .collect();
+            defs.sort();
+            let mut ten: Vec<String> = TERMINUS_STARSHIPS_BEFORE_6216
+                .iter()
+                .map(|(id, _)| (*id).to_string())
+                .collect();
+            ten.sort();
+            assert_eq!(defs, ten);
+            assert_eq!(badge(&s), Some((BADGE_V0_6_9G.to_string(), None)));
+        });
+    }
+
+    /// R4783030: the base face launches one at once again.
     #[test]
     fn r3539002_r4783030_exiles_hand_deck_and_board_dormant_included_summons_ten_and_launches_one_now() {
-        let (mut s, voyage_id, filler_id, library_ids, ship, vanilla_id, _) = voyaging(false);
+        let (mut s, voyage_id, filler_id, library_ids, ship, vanilla_id, dormant_id) = voyaging(false);
         s.play(VOYAGE, json!({}));
         assert!(s.hand(P1).is_empty(), "the hand is exiled");
         assert!(s.pile(P1, "library").is_empty(), "the deck is exiled");
-        let exile: Vec<String> = s
-            .pile(P1, "exile")
-            .into_iter()
-            .map(|card| card.id)
-            .collect();
+        let exile: Vec<String> = s.pile(P1, "exile").into_iter().map(|card| card.id).collect();
         assert!(exile.contains(&filler_id), "the old hand reaches exile");
         for id in &library_ids {
             assert!(exile.contains(id), "the old deck reaches exile");
         }
         assert!(exile.contains(&ship), "the old Dormant board reaches exile");
-        let graves: Vec<String> = s
-            .pile(P1, "graveyard")
-            .into_iter()
-            .map(|card| card.id)
-            .collect();
-        assert!(graves.contains(&voyage_id), "the Spell itself resolves to its graveyard");
-        assert_eq!(ships(&s).len(), 10, "ten Starships fill 5 backrow and 5 unit zones");
+        let graves: Vec<String> = s.pile(P1, "graveyard").into_iter().map(|card| card.id).collect();
+        assert!(
+            graves.contains(&voyage_id),
+            "the Spell itself resolves to its graveyard"
+        );
+        assert_eq!(
+            ships(&s).len(),
+            10,
+            "ten Starships fill 5 backrow and 5 unit zones"
+        );
         assert_eq!(launched_count(&s), 1, "one launches now");
         assert_eq!(dormant_starships_of(s.state(), P1).len(), 9);
         assert_eq!(
@@ -455,37 +792,132 @@ mod tests {
             Some(vanilla_id),
             "p2's board is untouched"
         );
+        assert_eq!(
+            s.unit(P2, 2).map(|unit| unit.id),
+            Some(dormant_id),
+            "p2's Dormant card is untouched too"
+        );
     }
 
-    /// The badge its caster carries, and whether it comes due at an end of turn.
+    /// The exile of hand and deck is its caster's alone, on both faces: the opponent's stay as they were.
+    #[test]
+    fn neither_face_touches_the_opponents_hand_or_library() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                    "library": crate::filler(4),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER, VANILLA], "library": crate::filler(4) },
+            }));
+            s.state_mut().players.p1.auto_end_turn = Some(false);
+            let ids = |s: &Scenario, zone: &str| -> Vec<String> {
+                s.pile(P2, zone).into_iter().map(|card| card.id).collect()
+            };
+            let (hand, library) = (ids(&s, "hand"), ids(&s, "library"));
+            assert_eq!((hand.len(), library.len()), (2, 4));
+            s.play(VOYAGE, json!({}));
+            assert_eq!(ids(&s, "hand"), hand, "radiant {radiant}: p2's hand");
+            assert_eq!(ids(&s, "library"), library, "radiant {radiant}: p2's library");
+        }
+    }
+
+    fn graves_after_a_cast(radiant: bool) -> (Vec<String>, Vec<String>, String, String) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": VOYAGE, "radiant": radiant }, FILLER],
+                "graveyard": [VANILLA],
+                "library": crate::filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "graveyard": [VANILLA], "library": crate::filler(4) },
+        }));
+        let mine = s.pile(P1, "graveyard")[0].id.clone();
+        let theirs = s.pile(P2, "graveyard")[0].id.clone();
+        s.state_mut().players.p1.auto_end_turn = Some(false);
+        s.play(VOYAGE, json!({}));
+        let ids = |s: &Scenario, player| {
+            s.pile(player, "graveyard")
+                .into_iter()
+                .map(|card| card.id)
+                .collect()
+        };
+        (ids(&s, P1), ids(&s, P2), mine, theirs)
+    }
+
+    #[test]
+    fn r5691003_both_faces_exile_their_casters_graveyard_and_not_the_opponents() {
+        for radiant in [false, true] {
+            let (mine, theirs, my_card, their_card) = graves_after_a_cast(radiant);
+            assert!(
+                !mine.contains(&my_card),
+                "radiant {radiant}: p1's graveyard is exiled: {mine:?}"
+            );
+            assert_eq!(
+                mine.len(),
+                1,
+                "radiant {radiant}: only the Voyage itself: {mine:?}"
+            );
+            assert_eq!(
+                theirs,
+                vec![their_card],
+                "radiant {radiant}: p2's graveyard is untouched"
+            );
+        }
+    }
+
+    #[test]
+    fn r5691003_the_script_kept_before_issue_5691_leaves_the_graveyard() {
+        crate::under_kept(ID, script_before_5691(), || {
+            let (mine, _, my_card, _) = graves_after_a_cast(false);
+            assert!(mine.contains(&my_card), "{mine:?}");
+        });
+    }
+
     fn badge(s: &Scenario) -> Option<(String, Option<bool>)> {
-        s.state().players[P1].mods.iter().find_map(|modifier| match &modifier.kind {
-            ModifierKind::StartOfTurnEffect { label, at_end, .. } => Some((label.clone(), *at_end)),
-            _ => None,
-        })
+        s.state().players[P1]
+            .mods
+            .iter()
+            .find_map(|modifier| match &modifier.kind {
+                ModifierKind::StartOfTurnEffect { label, at_end, .. } => Some((label.clone(), *at_end)),
+                _ => None,
+            })
     }
 
-    /// R5482002: since issue #5482 the base face launches one now and then one at the start of each of its
-    /// caster's turns from the next on, and none at the opponent's or at any end of turn; its badge says so.
+    /// R5482002: the base face launches one now, then one at each start of its caster's turns from the next;
+    /// its badge says so.
     #[test]
     fn r5482002_the_base_face_launches_one_now_and_one_at_the_start_of_each_of_its_casters_turns() {
         let (mut s, _, _, _, _, _, _) = voyaging(false);
         s.play(VOYAGE, json!({}));
         assert_eq!(launched_count(&s), 1, "one as it is cast");
-        assert_eq!(badge(&s), Some((BADGE_V0_6_9G.to_string(), None)));
+        assert_eq!(badge(&s), Some((BADGE_WEAKEST_START.to_string(), None)));
         s.end_turn();
-        assert_eq!(launched_count(&s), 1, "none at the end of the turn it was cast on, or at the opponent's start");
+        assert_eq!(
+            launched_count(&s),
+            1,
+            "none at the end of the turn it was cast on, or at the opponent's start"
+        );
         s.end_turn();
         assert_eq!(launched_count(&s), 2, "one at its caster's next start");
         s.end_turn();
-        assert_eq!(launched_count(&s), 2, "none at its caster's end of turn, or at the opponent's start");
+        assert_eq!(
+            launched_count(&s),
+            2,
+            "none at its caster's end of turn, or at the opponent's start"
+        );
         s.end_turn();
-        assert_eq!(launched_count(&s), 3, "and another at its caster's start after that");
+        assert_eq!(
+            launched_count(&s),
+            3,
+            "and another at its caster's start after that"
+        );
     }
 
-    /// R767000, R4783030: from issue #4783 through issue #5482 the base face launched one now and then one at
-    /// the end of each of its caster's turns after the one it is cast on, and none at the opponent's; its
-    /// badge was the Radiant face's.
+    /// R767000, R4783030: through #5482 the base face launched one now and one at each end of its caster's
+    /// turns after the cast turn; its badge was the Radiant face's.
     #[test]
     fn r767000_r4783030_the_script_kept_from_before_issue_5482_skips_the_end_of_the_turn_it_is_cast_on() {
         crate::under_kept(ID, script_before_5482(), || {
@@ -494,33 +926,48 @@ mod tests {
             assert_eq!(launched_count(&s), 1, "one as it is cast");
             assert_eq!(badge(&s), Some((BADGE.to_string(), Some(true))));
             s.end_turn();
-            assert_eq!(launched_count(&s), 1, "none at the end of the turn it was cast on");
+            assert_eq!(
+                launched_count(&s),
+                1,
+                "none at the end of the turn it was cast on"
+            );
             s.end_turn();
-            assert_eq!(launched_count(&s), 1, "none at the opponent's end of turn, or at its caster's start");
+            assert_eq!(
+                launched_count(&s),
+                1,
+                "none at the opponent's end of turn, or at its caster's start"
+            );
             s.end_turn();
             assert_eq!(launched_count(&s), 2, "one at its caster's next end of turn");
         });
     }
 
-    /// R4440053, R1861002: since issue #4440 the rest-of-game launch comes at the end of each of its
-    /// caster's turns, on the Radiant face the turn it is cast on included, and none at the opponent's;
-    /// its badge says so.
+    /// R4440053, R1861002: the rest-of-game launch comes at each end of its caster's turns (Radiant: the cast
+    /// turn included), none at the opponent's; the badge says so.
     #[test]
     fn r4440053_radiant_launches_one_at_each_end_of_its_casters_turn_this_one_included() {
         let (mut s, _, _, _, _, _, _) = voyaging(true);
         s.play(VOYAGE, json!({}));
         assert_eq!(launched_count(&s), 1, "one as it is cast");
-        assert_eq!(badge(&s), Some((BADGE.to_string(), Some(true))));
+        assert_eq!(badge(&s), Some((BADGE_WEAKEST.to_string(), Some(true))));
         s.end_turn();
         assert_eq!(launched_count(&s), 2, "one at the end of the turn it was cast on");
         s.end_turn();
-        assert_eq!(launched_count(&s), 2, "none at the opponent's end of turn, or at its caster's start");
+        assert_eq!(
+            launched_count(&s),
+            2,
+            "none at the opponent's end of turn, or at its caster's start"
+        );
         s.end_turn();
-        assert_eq!(launched_count(&s), 3, "and another at its caster's next end of turn");
+        assert_eq!(
+            launched_count(&s),
+            3,
+            "and another at its caster's next end of turn"
+        );
     }
 
-    /// R767000, R4440053: after v0.6.9n through v0.6.13h the base face launched none at once and one at
-    /// the end of each of its caster's turns, the turn it is cast on included (issue #4783).
+    /// R767000, R4440053: after v0.6.9n through v0.6.13h none at once, one at each end of turn, the cast
+    /// turn's included.
     #[test]
     fn r767000_r4440053_the_script_kept_for_v0_6_13h_launches_none_now_and_one_at_the_end_of_the_cast_turn() {
         crate::under_kept(ID, script_v0_6_13h(), || {
@@ -534,12 +981,15 @@ mod tests {
             s.end_turn();
             assert_eq!(launched_count(&s), 1);
             s.end_turn();
-            assert_eq!(launched_count(&s), 2, "and another at its caster's next end of turn");
+            assert_eq!(
+                launched_count(&s),
+                2,
+                "and another at its caster's next end of turn"
+            );
         });
     }
 
-    /// R767000: after v0.6.6h through v0.6.9n one launched at the start of each of its caster's turns from
-    /// the next on (issue #4440).
+    /// R767000: after v0.6.6h through v0.6.9n one at each start of its caster's turns from the next.
     #[test]
     fn r767000_the_script_kept_for_v0_6_9n_launches_one_at_each_start_of_its_casters_turn_only() {
         crate::under_kept(ID, script_v0_6_9n(), || {
@@ -553,7 +1003,7 @@ mod tests {
         });
     }
 
-    /// R767000: through v0.6.6h the base face launched one at once too (issue #4154).
+    /// R767000: through v0.6.6h the base face also launched one at once.
     #[test]
     fn r767000_the_script_kept_for_v0_6_6h_launches_one_now_on_the_base_face() {
         crate::under_kept(ID, script_v0_6_6h(), || {
@@ -566,23 +1016,22 @@ mod tests {
         });
     }
 
-    /// The Radiant face launches one at once, as the base face does since issue #4783.
     #[test]
     fn radiant_also_exiles_the_opponents_board_dormant_included() {
         let (mut s, _, _, _, _, vanilla_id, dormant_id) = voyaging(true);
         s.play(VOYAGE, json!({}));
         assert!(s.unit(P2, 1).is_none(), "p2's board is exiled too");
         assert!(s.unit(P2, 2).is_none(), "p2's Dormant card with it");
-        let exile: Vec<String> = s
-            .pile(P2, "exile")
-            .into_iter()
-            .map(|card| card.id)
-            .collect();
+        let exile: Vec<String> = s.pile(P2, "exile").into_iter().map(|card| card.id).collect();
         assert!(exile.contains(&vanilla_id));
         assert!(exile.contains(&dormant_id));
         assert_eq!(ships(&s).len(), 10);
         assert_eq!(launched_count(&s), 1, "one launches now");
         s.end_turn();
-        assert_eq!(launched_count(&s), 2, "another at the end of the turn it was cast on (R4440053)");
+        assert_eq!(
+            launched_count(&s),
+            2,
+            "another at the end of the turn it was cast on (R4440053)"
+        );
     }
 }

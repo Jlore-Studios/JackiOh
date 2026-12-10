@@ -2,7 +2,4 @@
 import type { Phase } from "./Phase";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * Whose turn it is and in which phase: what a roll's caps are counted against.
- */
 export type Moment = { active: PlayerId, phase: Phase, };

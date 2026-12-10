@@ -24,6 +24,7 @@ import {
   themeFor,
   type ArtThemeId,
 } from "./themes.ts";
+import { def } from "../../test/catalog.ts";
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SVG_PREFIX = "data:image/svg+xml,";
@@ -35,12 +36,6 @@ const SHOWN = { left: 10, right: 90, top: 22, bottom: 78, figureBottom: 84 } as 
 
 /** The themes whose cards have no emblem of their own, so a motif becomes the emblem. */
 const PLAIN_THEMES: readonly ArtThemeId[] = ["unit", "spell", "field-spell", "trap", "field-trap", "token"];
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** One face's picture as CardFace draws it, from the face's own type (B2.7) and the card's own composition (R3338001). */
 function faceSpec(card: CardDef, radiant: boolean): ArtSpec {
@@ -90,8 +85,8 @@ describe("R503 the Book, Pancake and AI families", () => {
     // T-AI-1 to 10, Meditative+ #1.1 Base Camp, #1.2 Spa Day, #1.3 Garage Sale and #1.4 Leg Day,
     // the plans Bob's Plan offers (R1563003), and since its release the Stinkyscape set's ten AI cards
     // (R1857000), and #1.5 Star Chart, Bob's Plan's plan for Alteran Reach (R2521008), and since its
-    // release the Stinkyscape+ set's seven (#3573).
-    expect(DEFS.filter((card) => setShips(card.set) && themeFor(card.tags, card.type) === "ai")).toHaveLength(32);
+    // release the Stinkyscape+ set's seven (#3573), and #1.6 Stasis Field, Singularity's companion (R5720000).
+    expect(DEFS.filter((card) => setShips(card.set) && themeFor(card.tags, card.type) === "ai")).toHaveLength(33);
   });
 
   it("R503 each family has its palette, its own emblem first in its pool, a hue drift and its motes", () => {
@@ -234,7 +229,7 @@ describe("R503 a card's motif comes from its name", () => {
       ["classic-085", "crown"], // King Wagtoggle
       ["classic-079", "dice"], // Risky Die
       ["classic-052", "dice"], // Final Gambit
-      ["classicplus-073", "dice"], // Call to Chaos (Classic+ Edition)
+      ["classicplus-073", "dice"], // Call to Chaos (Classic Edition)
       ["classic-054", "clock"], // Rewind
       ["classicplus-035", "clock"], // Rollback
       ["classicplus-026", "clock"], // Tommy Tempo
@@ -408,6 +403,11 @@ describe("R503 one distinct picture per catalog entry", () => {
     expect(varietySalt("felinorsvshumans-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
     expect(varietySalt("felinorsvshumans-t-01")).toBe(varietySalt("felinorsvshumans-001"));
     expect(varietySalt("felinorsvshumans-012")).not.toBe(varietySalt("felinorsvshumans-001"));
+    // #5689: so does the held Stinkyscape++ set, its tokens on its cards' salt, and its redraw table moves a card on.
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("felinorsvshumans-001"));
+    expect(varietySalt("stinkyscapeplusplus-t-water")).toBe(varietySalt("stinkyscapeplusplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-008")).not.toBe(varietySalt("stinkyscapeplusplus-001"));
   });
 });
 

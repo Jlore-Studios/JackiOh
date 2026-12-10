@@ -1,8 +1,6 @@
-//! #892: `layers::AuraTable` over the shipped auras — Jlockeed's Weapons (core-014), Spikey Pillow
-//! (core-065-1), Siphon Squad (classic-088), Big D-fender (core-001) and Suppressive Aura (core-046) —
-//! reads every unit as `layers::unit_view` reads it alone, from both sides' units and backrows: a
-//! Vanilla'd source projects nothing (§6.1, §6.3) and a card dormant under a Stack takes no aura (§3.2,
-//! R13).
+//! #892: `layers::AuraTable` over the shipped auras reads every unit as `layers::unit_view` does alone, from
+//! both sides' units and backrows: a Vanilla'd source projects nothing (§6.1, §6.3) and a Stack-dormant
+//! card takes no aura (§3.2, R13).
 
 use jackioh_engine::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -20,14 +18,7 @@ const SIPHON: &str = "classic-088";
 const LIBRARY: [&str; 2] = [VANILLA; 2];
 
 fn view(attack: i32, max_health: i32, keywords: Vec<Keyword>, armor: i32, position: Position) -> UnitView {
-    UnitView {
-        attack,
-        max_health,
-        health: max_health,
-        keywords,
-        armor,
-        position,
-    }
+    UnitView { attack, max_health, health: max_health, keywords, armor, position }
 }
 
 #[test]
@@ -69,16 +60,8 @@ fn a_table_reads_the_shipped_auras_as_a_single_read_does() {
         all
     };
     let expected: Vec<(&str, CardInstance, UnitView)> = vec![
-        (
-            "p1 lane 1 Mr. Vanilla",
-            s.unit_at(P1, 1),
-            view(4, 3, armed(&[]), 0, Position::Atk),
-        ),
-        (
-            "p1 lane 2 Big D-fender",
-            s.unit_at(P1, 2),
-            view(0, 6, armed(&[]), 0, Position::Atk),
-        ),
+        ("p1 lane 1 Mr. Vanilla", s.unit_at(P1, 1), view(4, 3, armed(&[]), 0, Position::Atk)),
+        ("p1 lane 2 Big D-fender", s.unit_at(P1, 2), view(0, 6, armed(&[]), 0, Position::Atk)),
         (
             "p1 lane 3 Midrange Menace",
             s.unit_at(P1, 3),
@@ -99,34 +82,21 @@ fn a_table_reads_the_shipped_auras_as_a_single_read_does() {
         (
             "p1 lane 4 Back Breaker",
             s.unit_at(P1, 4),
-            // Taunt since issue #4665.
             view(3, 1, armed(&[Keyword::Stack, Keyword::Taunt]), 0, Position::Atk),
         ),
-        (
-            "p1 dormant Mr. Vanilla",
-            dormant,
-            view(4, 4, vec![], 0, Position::Atk),
-        ),
+        ("p1 dormant Mr. Vanilla", dormant, view(4, 4, vec![], 0, Position::Atk)),
         (
             "p2 lane 1 Spikey Pillow",
             s.unit_at(P2, 1),
             // Can't Defend since #2657 (R2657000).
             view(0, 1, vec![Keyword::CantDefend], 0, Position::Atk),
         ),
-        (
-            "p2 lane 2 Mr. Vanilla",
-            s.unit_at(P2, 2),
-            view(0, 3, vec![], 0, Position::Atk),
-        ),
+        ("p2 lane 2 Mr. Vanilla", s.unit_at(P2, 2), view(0, 3, vec![], 0, Position::Atk)),
     ];
     let table = AuraTable::new(state);
     for (what, card, want) in &expected {
         let single = layers::unit_view(state, card);
-        assert_eq!(
-            table.unit_view(card),
-            single,
-            "{what} through a table and read alone"
-        );
+        assert_eq!(table.unit_view(card), single, "{what} through a table and read alone");
         assert_eq!(&single, want, "{what} read alone");
     }
     assert_eq!(layers::unclamped_attack(state, &s.unit_at(P2, 1)), -7);

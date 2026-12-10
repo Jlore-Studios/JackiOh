@@ -7,8 +7,8 @@ import type { Standing } from "./Standing";
 
 /**
  * One call of this module as a host makes it through `jackioh-wasm-core`'s `ranked` body: the function and
- * its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds the
- * records (the standings, the seasons) and hands them back on every call; it passes the time in
- * (`nowMs`, epoch ms). The server calls the functions themselves.
+ * its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds
+ * the records (standings, seasons), hands them back on every call and passes `nowMs` (epoch ms). The
+ * server calls the functions themselves.
  */
 export type RankedCall = { "call": "rateGame", game: RateGameInput, } | { "call": "planSeason", patchVersion: string, seasons: Array<Season>, nowMs: number, } | { "call": "softReset", players: Array<ResetPlayer>, } | { "call": "visibleRank", rank?: SeasonRank, jloriousPosition?: number, } | { "call": "peakBadge", rank: SeasonRank, } | { "call": "jloriousOrder", standings: Array<Standing>, };

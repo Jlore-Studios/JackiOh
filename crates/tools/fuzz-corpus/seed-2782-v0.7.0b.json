@@ -1,0 +1,192 @@
+{
+  "seed": 2782,
+  "catalogVersion": "v0.7.0b",
+  "decks": [
+    [
+      "infiniteassault-009",
+      "meditativeplus-024",
+      "meditative-092",
+      "classic-086",
+      "classic-072",
+      "felinorsvshumans-045",
+      "felinorsvshumans-032",
+      "infiniteassault-072",
+      "stinkyscapeplus-127",
+      "stinkyscapeplus-144",
+      "stinkyscapeplus-097",
+      "infiniteassault-132",
+      "felinorsvshumans-142",
+      "stinkyscape-169",
+      "stinkyscapeplus-057",
+      "infiniteassault-163",
+      "classicplus-056",
+      "meditative-022",
+      "classicplus-070",
+      "classicplus-075",
+      "classic-022",
+      "meditative-055",
+      "felinorsvshumans-003",
+      "classicplus-035",
+      "stinkyscapeplus-148"
+    ],
+    [
+      "classic-060",
+      "classic-075",
+      "stinkyscapeplus-034",
+      "felinorsvshumans-049",
+      "meditativeplus-020",
+      "stinkyscape-147",
+      "meditative-007",
+      "traininggrounds-031",
+      "infiniteassault-232",
+      "stinkyscape-100",
+      "meditative-036",
+      "felinorsvshumans-035",
+      "traininggrounds-026",
+      "felinorsvshumans-039",
+      "felinorsvshumans-153",
+      "meditative-051",
+      "infiniteassault-182",
+      "stinkyscapeplus-162",
+      "core-096",
+      "infiniteassault-126",
+      "stinkyscapeplus-163",
+      "stinkyscape-081",
+      "core-045",
+      "traininggrounds-016",
+      "traininggrounds-045",
+      "stinkyscapeplus-112",
+      "infiniteassault-167",
+      "felinorsvshumans-096",
+      "core-065",
+      "core-063"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "stinkyscape-065",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-069",
+        "radiant": false
+      },
+      {
+        "defId": "classic-056",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-097-6",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-060",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscape-060",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscapeplus-059",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-048",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-049-1",
+        "radiant": true
+      },
+      {
+        "defId": "classic-020",
+        "radiant": false
+      },
+      {
+        "defId": "meditativeplus-013",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-030",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-123",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-070",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:meditative-051+felinorsvshumans-044",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "classicplus-075",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-086",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-069",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-056",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-058",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-229",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-026",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-020",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-071-1",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-035-1",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-152",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:infiniteassault-145+meditative-088",
+        "radiant": true
+      }
+    ]
+  ],
+  "handicaps": {
+    "p2": {
+      "deckSize": 30,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "the handicapped wave of fuzz 1/4's seeds (1-4900), run for issue #5344 on bot/issue-5344: I21 blamed M #7 Introspection's start-of-turn hit on S+ #127 Corvus, resumed after Core #63 Plastic Surgery's Cast on draw took its target, on the Surgery (R5344006)"
+}

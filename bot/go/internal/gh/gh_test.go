@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
@@ -348,6 +349,66 @@ func TestPaginate(t *testing.T) {
 	}
 }
 
+// A workflow's runs of a status, read to the list's end, and whether that was reached (#6037): a
+// page that is not full ends it, when GitHub's total names no more runs than were read; a list
+// cut at the limit, or whose total names more, is not whole, and neither is an answer with no list.
+func TestListRunsWholeSaysWhetherItReadTheListToItsEnd(t *testing.T) {
+	page := func(n int) []any {
+		runs := make([]any, n)
+		for i := range runs {
+			runs[i] = pyjson.New("id", i)
+		}
+		return runs
+	}
+	total := 130
+	o := &opener{answer: func(req *Request) (*Response, error) {
+		if strings.HasSuffix(req.URL, "&page=1") {
+			return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", page(100))), nil
+		}
+		return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", page(30))), nil
+	}}
+	client := NewGitHub("o/r", "t", false, o.open, nil, "")
+	runs, whole := client.ListRunsWhole("ci.yml", "queued", 1000)
+	if len(runs) != 130 || !whole {
+		t.Fatalf("read %d, whole %v", len(runs), whole)
+	}
+	want := "https://api.github.com/repos/o/r/actions/workflows/ci.yml/runs?status=queued&per_page=100&page="
+	if len(o.asked) != 2 || o.asked[0].URL != want+"1" || o.asked[1].URL != want+"2" {
+		t.Fatalf("asked %d, first %v", len(o.asked), o.asked[0].URL)
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 100); len(runs) != 100 || whole {
+		t.Fatalf("at the limit: read %d, whole %v", len(runs), whole)
+	}
+	total = 900 // GitHub holds more than the pages gave
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 130 || whole {
+		t.Fatalf("a total past the pages: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(*Request) (*Response, error) { return jsonAnswer([]any{}), nil }
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 0 || whole {
+		t.Fatalf("no list: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(*Request) (*Response, error) {
+		return jsonAnswer(pyjson.New("total_count", 0, "workflow_runs", []any{})), nil
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 0 || !whole {
+		t.Fatalf("an empty list: read %d, whole %v", len(runs), whole)
+	}
+	// A workflow GitHub does not know has no runs: a gate that took its 404 for blindness would
+	// start nothing for as long as one of its workflows' files was not on the default branch.
+	o.answer = func(req *Request) (*Response, error) {
+		return nil, &HTTPError{URL: req.URL, Code: 404, Msg: "Not Found", Body: []byte(`{"message": "Not Found"}`)}
+	}
+	if runs, whole = client.ListRunsWhole("comments.yml", "queued", 1000); len(runs) != 0 || !whole {
+		t.Fatalf("an unknown workflow: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(req *Request) (*Response, error) {
+		return nil, &HTTPError{URL: req.URL, Code: 403, Msg: "Forbidden", Body: []byte(`{"message": "rate limited"}`)}
+	}
+	if exc, failed := herr.Catch[*herr.GitHubError](func() { client.ListRunsWhole("ci.yml", "queued", 1000) }); !failed || exc.Status != 403 {
+		t.Fatalf("a refused list raises: %v %v", failed, exc)
+	}
+}
+
 // test_basics.py's test_a_file_over_1_mb_is_read_from_its_blob.
 func TestAFileOver1MBIsReadFromItsBlob(t *testing.T) {
 	big := strings.Repeat("é", 600_000)
@@ -427,21 +488,56 @@ func TestRequiredChecksAndQueueRemoval(t *testing.T) {
 	}
 }
 
+// The merge queue's refs are read by a conditional request (its ETag sent again, so an unchanged
+// queue costs no rate limit), and only their head commits kept.
+func TestQueueRefs(t *testing.T) {
+	Cached.Clear()
+	t.Cleanup(Cached.Clear)
+	var sent []string
+	o := &opener{answer: func(req *Request) (*Response, error) {
+		sent = append(sent, req.Header.Get("If-None-Match"))
+		if sent[len(sent)-1] == `"q1"` {
+			return nil, &HTTPError{URL: req.URL, Code: 304, Msg: "Not Modified"}
+		}
+		ref := func(sha string) *pyjson.Object {
+			return pyjson.New("ref", "refs/heads/gh-readonly-queue/main/pr-7-aaaa", "object", pyjson.New("sha", sha))
+		}
+		resp := jsonAnswer([]any{ref("b7"), ref("")})
+		resp.Header.Set("ETag", `"q1"`)
+		return resp, nil
+	}}
+	client := NewGitHub("o/r", "token-for-queue-refs", false, o.open, nil, "")
+	for i := 0; i < 2; i++ {
+		if got := client.QueueRefs("main"); !reflect.DeepEqual(got, []string{"b7"}) {
+			t.Fatalf("refs %v", got)
+		}
+	}
+	if !reflect.DeepEqual(sent, []string{"", `"q1"`}) {
+		t.Fatalf("If-None-Match %q", sent)
+	}
+	if !strings.HasSuffix(o.asked[0].URL, "/repos/o/r/git/matching-refs/heads/gh-readonly-queue/main") {
+		t.Fatalf("url %s", o.asked[0].URL)
+	}
+}
+
 // The merge queue's pull requests come in their positions' order, whatever order GitHub lists
 // them in; a branch with no queue has none.
 func TestQueueOrder(t *testing.T) {
-	entry := func(position, number int) *pyjson.Object {
-		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number))
+	entry := func(position, number int, built any) *pyjson.Object {
+		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number), "headCommit", built)
 	}
 	answer := pyjson.New("data", pyjson.New("repository", pyjson.New("mergeQueue", pyjson.New("entries",
-		pyjson.New("nodes", []any{entry(2, 41), entry(1, 7), entry(3, 12)})))))
+		pyjson.New("nodes", []any{entry(2, 41, pyjson.New("oid", "b41", "committedDate", "2026-12-07T19:13:00Z")),
+			entry(1, 7, pyjson.New("oid", "b7", "committedDate", "2026-12-07T19:10:00Z")), entry(3, 12, nil)})))))
 	o := &opener{answer: func(req *Request) (*Response, error) { return jsonAnswer(answer), nil }}
 	client := NewGitHub("o/r", "t", false, o.open, nil, "")
-	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, []int{7, 41, 12}) {
+	at := func(text string) time.Time { built, _ := time.Parse(time.RFC3339, text); return built }
+	want := []QueueEntry{{7, "b7", at("2026-12-07T19:10:00Z")}, {41, "b41", at("2026-12-07T19:13:00Z")}, {12, "", time.Time{}}}
+	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("order %v", got)
 	}
 	sent := string(o.asked[0].Body)
-	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)"} {
+	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)", "headCommit { oid committedDate }"} {
 		if !strings.Contains(sent, want) {
 			t.Fatalf("%s not in %s", want, sent)
 		}

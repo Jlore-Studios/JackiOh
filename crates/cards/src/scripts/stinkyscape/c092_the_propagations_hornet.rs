@@ -1,16 +1,6 @@
-//! S #92 The Propagation's Hornet (SPEC §8.10 row 92): (2) Unit, Swarm, Rare, 1/3 → 2/6 (2/3 → 4/6 until issue #4154; 3/3 → 6/6 until
-//! issue #3996; 3/4 → 6/8 until #3041; 4/4 → 8/8 until #2657), of the Stinkyscape set.
-//!   Base:    "Rush / After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//!   Radiant: "Rush / After this attacks, summon a copy of this, then evolve. / Evolve: Gain Flying."
-//! Engine: S #91 The Propagation's Wasp's script; Rush is a catalog keyword. `after_attack`
-//! (R1849001): once the state check closing each of its combats has run, declared or forced,
-//! `summon_copy` of it (R57, into R64's zone, no Cry, R1), made from it before it evolves, then `evolve`
-//! on it, which runs its `Script.evolve` hook: Gain Flying (`grant_keyword`). The copy has no Flying and
-//! the original has it; one that died attacking does nothing, neither copy nor evolve (R2285001); a
-//! full unit row summons no copy. It evolves once: a later attack copies it again but evolves nothing
-//! (R3536000). The copy has Rush too, a copy of
-//! the card, so it may attack a Unit that turn and copy again. Radiant: the same text, the copy of a
-//! Radiant Hornet a Radiant 4/6.
+//! S #92 The Propagation's Hornet (SPEC §8.10 row 92; R1849001, R57, R64, R1, R2285001, R3536000).
+//! S #91's script: `after_attack` copies it, then `evolve` grants Flying; a copy made from the card has
+//! Rush too (a catalog keyword), so it may attack a Unit that turn and copy again.
 
 use jackioh_engine::prelude::*;
 
@@ -40,15 +30,9 @@ pub fn script() -> CardScripts {
 // S #92 The Propagation's Hornet — SPEC §8.10 row 92, BUILD M12 row S 92.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt: kills a Hornet that attacks it.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -64,13 +48,7 @@ mod tests {
     }
 
     fn copies(s: &Scenario) -> Vec<CardInstance> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => s.card(instance_id).clone())
     }
 
     mod base {

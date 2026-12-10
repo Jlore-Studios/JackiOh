@@ -2,13 +2,13 @@
 // The stylesheet test covers DOM and CSS; this, legibility, overlap, animation and reduced motion.
 
 import { CATALOG } from "@jackioh/cards";
-import { KEYWORD_KINDS, type Keyword, type KeywordKind, type UnitView } from "@jackioh/shared";
+import { KEYWORD_KINDS, type KeywordKind, type UnitView } from "@jackioh/shared";
 import { isFullArtCard } from "../../../apps/web/src/cards/fullArt.ts";
 import { MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { AMBIENT_MAX, KEYWORD_VISUALS } from "../../../apps/web/src/cards/keywordVisuals.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
-import { unit } from "../../../apps/web/src/test/fixtures.ts";
+import { keywordOf, unit } from "../../../apps/web/src/test/fixtures.ts";
 
 const SHOTS = ["1", "true"].includes(String(Cypress.expose("shots") ?? ""));
 
@@ -40,24 +40,6 @@ const UNDER_THE_PICTURE: readonly KeywordKind[] = ["Stack"];
 /** R2577000: the kinds a unit on the field draws; the rest have no treatment there. */
 const FIELD_KINDS = KEYWORD_KINDS.filter((kind) => KEYWORD_VISUALS[kind].onField);
 
-function keywordOf(kind: KeywordKind): Keyword {
-  switch (kind) {
-    case "Armor":
-    case "Lucky":
-    case "Brittle":
-    case "Spell Damage":
-    case "Burn":
-    case "Toxic":
-    case "Woozy":
-    case "Durability":
-    case "Unlucky":
-      // R5264500: Durability's uses left and Unlucky's number sit on Lucky's corner badge too.
-      return { kind, n: 2 };
-    default:
-      return { kind } as Keyword;
-  }
-}
-
 type Row = { id: string; unit: Partial<UnitView> };
 
 const ROWS: readonly Row[] = [
@@ -65,7 +47,7 @@ const ROWS: readonly Row[] = [
     id: kind,
     unit: { keywords: [keywordOf(kind)], armor: kind === "Armor" ? 2 : 0 },
   })),
-  { id: "every keyword", unit: { keywords: KEYWORD_KINDS.map(keywordOf), armor: 2, counters: { plague: 2, grade: 3 } } },
+  { id: "every keyword", unit: { keywords: KEYWORD_KINDS.map((kind) => keywordOf(kind)), armor: 2, counters: { plague: 2, grade: 3 } } },
   { id: "Poisonous Lifesteal Charge", unit: { keywords: [{ kind: "Poisonous" }, { kind: "Lifesteal" }, { kind: "Charge" }] } },
   { id: "Taunt Reborn Pierce Cleave", unit: { keywords: [{ kind: "Taunt" }, { kind: "Reborn" }, { kind: "Pierce" }, { kind: "Cleave" }] } },
   { id: "Brittle 1", unit: { keywords: [{ kind: "Brittle", n: 3 }], brittle: 1 } },

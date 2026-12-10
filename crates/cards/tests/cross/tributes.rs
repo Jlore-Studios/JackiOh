@@ -1,28 +1,19 @@
 //! A Tribute's deaths and the targets they take with them (SPEC §6.3 Tribute, §10.5 steps 1, 2 and 5,
-//! R68, R90, R101, R174).
-//! Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
-//!  - R68, R101: the tributed set dies together, its Death hooks in R68's order, so the order a play
-//!    lists it in means nothing: `legalActions` offers each set once, `reduce` accepts any listing.
-//!  - R174: a target the play's own Tribute sacrificed has left the field, so the effect aimed at it
-//!    fizzles (§8 Conventions) instead of landing on a card in a graveyard.
-//!  - §6.3 Vanilla, §7: a Sheep Token's "worth 2 Tributes" is its text, so a Vanilla copy of one is
-//!    worth 1 like any other unit.
-//!  - R119, R210: a play's arrivals are counted from the moment it begins, so the copies a tributed
-//!    Cube's Death puts on the field at step 2 answer neither its step 4 (#41), its step 5 (#38) nor
-//!    its step 7 (#33).
+//! R68, R90, R101, R174). Paths and testkit: docs/v0.3.0/SURFACE.md §4.1, §8.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::*;
 
-const STOCKPILE: &str = "core-005"; // Stockpile: keeps a hand non-empty, so no turn auto-ends (§2.5)
+const STOCKPILE: &str = "core-005"; // Stockpile: a non-empty hand, so no turn auto-ends (§2.5)
 const GARY: &str = "core-004";
 const RENO: &str = "core-053";
 const LAVA_GOLEM: &str = "core-055";
 const TWISTED_SORCERER: &str = "core-068";
 const RADIANT_SAINTESS: &str = "core-081";
 const RIGHT_HOUSE: &str = "core-003";
-const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: radiant: "choose any unit on the field; summon a Vanilla copy"
-const SHEEP: &str = "core-t-sheep"; // Sheep Token: "Worth 2 Tributes while on the field."
+const POSTDOC: &str = "core-061";
+const SHEEP: &str = "core-t-sheep";
 
 use super::{craft_fused, scenario};
 
@@ -33,16 +24,12 @@ fn sorted_join(ids: &[String]) -> String {
 }
 
 fn offers_tribute_set(state: &GameState, card: &CardInstance, pair: &str) -> bool {
-    legal_actions(state, PlayerId::P1)
-        .iter()
-        .any(|action| match action {
-            ActionBody::Play {
-                instance_id,
-                tributes,
-                ..
-            } => *instance_id == card.id && sorted_join(tributes.as_deref().unwrap_or(&[])) == pair,
-            _ => false,
-        })
+    legal_actions(state, PlayerId::P1).iter().any(|action| match action {
+        ActionBody::Play { instance_id, tributes, .. } => {
+            *instance_id == card.id && sorted_join(tributes.as_deref().unwrap_or(&[])) == pair
+        }
+        _ => false,
+    })
 }
 
 struct TributeIds {
@@ -59,8 +46,8 @@ mod r68_a_tribute_s_deaths_resolve_in_lane_order_whatever_order_the_play_lists_t
             "p1": {
                 "hand": [LAVA_GOLEM, STOCKPILE],
                 "field": [
-                    { "def": RADIANT_SAINTESS, "lane": 1 }, // Death: Make your other Units Radiant
-                    { "def": RIGHT_HOUSE, "radiant": true, "lane": 2 }, // Reborn; Death: summon a base Right-house defender
+                    { "def": RADIANT_SAINTESS, "lane": 1 },
+                    { "def": RIGHT_HOUSE, "radiant": true, "lane": 2 },
                     { "def": GARY, "lane": 3 },
                     { "def": GARY, "lane": 4 },
                 ],
@@ -85,11 +72,9 @@ mod r68_a_tribute_s_deaths_resolve_in_lane_order_whatever_order_the_play_lists_t
             tribute_game(|ids| vec![ids.defender.clone(), ids.saintess.clone(), ids.gary.clone()]);
 
         for g in [&in_lane_order, &defender_first] {
-            // The summoned base defender takes the leftmost free zone, the Saintess's lane 1 (R64); the
-            // Reborn body keeps lane 2.
-            let summoned = g
-                .unit(PlayerId::P1, 1)
-                .map(|card| (card.def_id.clone(), card.radiant));
+            // The base defender takes the leftmost free zone, the Saintess's lane 1 (R64); the Reborn body
+            // keeps lane 2.
+            let summoned = g.unit(PlayerId::P1, 1).map(|card| (card.def_id.clone(), card.radiant));
             assert_eq!(summoned, Some((RIGHT_HOUSE.to_string(), false)));
             assert_eq!(g.unit(PlayerId::P1, 2).map(|card| card.radiant), Some(true));
         }
@@ -114,14 +99,11 @@ mod r174_a_target_the_play_s_own_tribute_sacrificed_is_no_longer_a_target {
             },
             "p2": { "hand": [RENO], "field": [{ "def": RENO, "lane": 1 }] },
         }));
-        // Craft a Card's result for Lava Golem and Twisted Sorcerer, made directly (R77): the test is about
-        // the fused card, not about which two Discover offers the pools of every set (R380) make.
+        // Craft a Card's result made directly (R77): the test is about the fused card, not the Discover
+        // offers of every set's pools (R380).
         craft_fused(&mut g, PlayerId::P1, &[LAVA_GOLEM, TWISTED_SORCERER]);
         let card: CardInstance = must(
-            g.hand(PlayerId::P1)
-                .iter()
-                .find(|held| held.def_id.starts_with("t-"))
-                .cloned(),
+            g.hand(PlayerId::P1).iter().find(|held| held.def_id.starts_with("t-")).cloned(),
             "the crafted card",
         );
         let first = must(g.unit(PlayerId::P1, 1), "Gary").id.clone();
@@ -130,13 +112,9 @@ mod r174_a_target_the_play_s_own_tribute_sacrificed_is_no_longer_a_target {
         let target = json!([{ "pick": "instance", "instanceId": reno.id }]);
         let before = g.events().len();
 
-        // Lava Golem may tribute enemy units (§8 #55), and the Sorcerer may target any unit. Step 1
-        // checks the two declarations each on its own (R90), so the play is legal; step 2 sacrifices
-        // the Reno before step 5 resolves the Sorcerer's damage, which then has no unit to hit.
-        g.play(
-            &card.id,
-            json!({ "zone": 3, "tributes": [first, second, reno.id], "targets": target }),
-        );
+        // Step 1 checks Lava Golem's enemy Tribute (§8 #55) and the Sorcerer's target each on its own (R90);
+        // step 2 sacrifices the Reno before step 5's damage, which has no unit left to hit.
+        g.play(&card.id, json!({ "zone": 3, "tributes": [first, second, reno.id], "targets": target }));
 
         let hits = g.events()[before..]
             .iter()
@@ -167,23 +145,17 @@ mod s6_3_vanilla_a_vanilla_sheep_token_has_no_text_so_it_is_worth_1_tribute {
         let gary = must(s.unit(PlayerId::P1, 2), "Gary");
         assert_eq!(tribute_value_of(s.state(), &sheep), 2);
 
-        s.play(
-            POSTDOC,
-            json!({ "zone": 4, "targets": [{ "pick": "instance", "instanceId": sheep.id }] }),
-        );
+        s.play(POSTDOC, json!({ "zone": 4, "targets": [{ "pick": "instance", "instanceId": sheep.id }] }));
         let copy = must(s.unit(PlayerId::P1, 3), "the Vanilla copy");
         assert_eq!((copy.def_id.clone(), copy.vanilla), (SHEEP.to_string(), true));
 
-        // §6.3 Vanilla "removes a unit's text", and "Worth 2 Tributes while on the field" is the Sheep's
-        // text (§7), so the copy is worth 1 (§3.2 reads the worth off the face that is up).
+        // §6.3 Vanilla removes the text, and the Sheep's worth is text (§7), so the copy is worth 1 (§3.2
+        // reads the face that is up).
         assert_eq!(tribute_value_of(s.state(), s.card(&copy.id)), 1);
 
         // The copy and Gary pay 2 of the 3: R101 refuses the play, and `legalActions` does not offer it.
         let golem = must(
-            s.hand(PlayerId::P1)
-                .iter()
-                .find(|card| card.def_id == LAVA_GOLEM)
-                .cloned(),
+            s.hand(PlayerId::P1).iter().find(|card| card.def_id == LAVA_GOLEM).cloned(),
             "Lava Golem in hand",
         );
         let pair = sorted_join(&[copy.id.clone(), gary.id.clone()]);
@@ -243,35 +215,24 @@ mod r102_3_2_a_sheep_s_worth_is_its_text_and_a_fuse_keeps_it {
         assert_ne!(fused.def_id, SHEEP);
         assert!(g.unit(PlayerId::P2, 1).is_none());
 
-        // R77/R102: the fused card's text is both texts joined, and "nothing about an ingredient is
-        // silently dropped" — the Sheep's "worth 2 Tributes" (§7, §3.2) is part of that text.
+        // R77/R102: the fused text is both texts joined, nothing silently dropped, the Sheep's worth (§7,
+        // §3.2) among it.
         assert_eq!(tribute_value_of(g.state(), &fused), 2);
 
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P1);
-        let Some(golem) = g
-            .hand(PlayerId::P1)
-            .iter()
-            .find(|card| card.def_id == LAVA_GOLEM)
-            .cloned()
-        else {
+        let Some(golem) = g.hand(PlayerId::P1).iter().find(|card| card.def_id == LAVA_GOLEM).cloned() else {
             panic!("setup: Lava Golem in hand");
         };
         let pair = sorted_join(&[fused.id.clone(), vanilla.id.clone()]);
         let offered = offers_tribute_set(g.state(), &golem, &pair);
         assert!(offered);
-        g.play(
-            &golem.id,
-            json!({ "zone": 3, "tributes": [fused.id, vanilla.id] }),
-        );
-        assert_eq!(
-            g.unit(PlayerId::P1, 3).map(|card| card.def_id.clone()),
-            Some(LAVA_GOLEM.to_string())
-        );
+        g.play(&golem.id, json!({ "zone": 3, "tributes": [fused.id, vanilla.id] }));
+        assert_eq!(g.unit(PlayerId::P1, 3).map(|card| card.def_id.clone()), Some(LAVA_GOLEM.to_string()));
     }
 }
 
-// What a Tribute's Death puts on the field is an arrival (R119, R210)
+// Fixtures for the R119 and R210 tests below.
 
 const MR_VANILLA: &str = "core-008";
 const TEMPO_TIMMY: &str = "core-011";
@@ -283,26 +244,14 @@ const SHEEPISH: &str = "core-041";
 const THE_ROCK: &str = "core-066";
 const SHEEP_TOKEN: &str = "core-t-sheep";
 
-const R119_LIBRARY: [&str; 6] = [
-    MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA,
-];
+const R119_LIBRARY: [&str; 6] = [MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA];
 
 fn summoned_defs(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, .. } => def_id.clone())
 }
 
 fn of_type(events: &[GameEvent], type_: GameEventType) -> Vec<GameEvent> {
-    events
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .cloned()
-        .collect()
+    events.iter().filter(|event| event.event_type() == type_).cloned().collect()
 }
 
 fn backrow_defs(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {
@@ -323,17 +272,12 @@ fn quickstrikers_of(s: &Scenario, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// R428: Carnivorous Cube eats Units only, so a backrow card reaches its Death's copies as the text of
-/// a Unit it was fused onto (R77: the target keeps its instance and its type, and carries the text).
+/// R428: the Cube eats Units only, so a backrow card reaches its Death's copies as the text of a Unit
+/// it was fused onto (R77).
 fn unit_carrying(s: &mut Scenario, player: PlayerId, unit_lane: i32, backrow_lane: i32) -> CardInstance {
-    let unit = must(
-        s.unit(player, unit_lane),
-        &format!("{player}'s lane-{unit_lane} unit"),
-    );
-    let carried = must(
-        s.backrow(player, backrow_lane),
-        &format!("{player}'s backrow card in lane {backrow_lane}"),
-    );
+    let unit = must(s.unit(player, unit_lane), &format!("{player}'s lane-{unit_lane} unit"));
+    let carried =
+        must(s.backrow(player, backrow_lane), &format!("{player}'s backrow card in lane {backrow_lane}"));
     let state = s.state_mut();
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -341,11 +285,7 @@ fn unit_carrying(s: &mut Scenario, player: PlayerId, unit_lane: i32, backrow_lan
     must(
         fuse(
             &mut sink,
-            FuseArgs {
-                ingredients: vec![unit.clone(), carried],
-                target: Some(unit),
-                ..Default::default()
-            },
+            FuseArgs { ingredients: vec![unit.clone(), carried], target: Some(unit), ..Default::default() },
         ),
         "the Unit carrying the text",
     )
@@ -357,8 +297,8 @@ mod r119_r210_what_a_tribute_s_death_puts_on_the_field_does_not_answer_the_play_
     #[test]
     fn r119_r210_a_sheepish_text_a_tributed_carnivorous_cube_s_death_copies_at_step_2_does_not_turn_the_lava_golem_being_played_into_a_sheep()
      {
-        // p2's Cube eats p2's own Midrange Menace carrying Sheepish's text (R428: a Unit), so its Death
-        // summons two copies of it into p2's unit row, each answering an opponent's resolved Unit play.
+        // p2's Cube eats p2's Midrange Menace carrying Sheepish's text (R428), so its Death summons two
+        // copies answering an opponent's resolved Unit play.
         let mut s = scenario(json!({
             "active": "p2",
             "p1": {
@@ -387,53 +327,26 @@ mod r119_r210_what_a_tribute_s_death_puts_on_the_field_does_not_answer_the_play_
         let cube = must(s.unit(PlayerId::P2, 1), "p2's Carnivorous Cube");
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
-        assert_eq!(
-            s.state()
-                .players
-                .p2
-                .units
-                .iter()
-                .filter(|pile| pile.is_some())
-                .count(),
-            1
-        );
+        assert_eq!(s.state().players.p2.units.iter().filter(|pile| pile.is_some()).count(), 1);
 
-        // §8 #55: Lava Golem "can use opposing Units as Tributes", so the Cube is one of its three.
+        // Lava Golem may tribute opposing Units (§8 #55): the Cube is one of its three.
         let golem = must(
-            s.hand(PlayerId::P1)
-                .iter()
-                .find(|card| card.def_id == LAVA_GOLEM)
-                .cloned(),
+            s.hand(PlayerId::P1).iter().find(|card| card.def_id == LAVA_GOLEM).cloned(),
             "p1's Lava Golem",
         );
         let first = must(s.unit(PlayerId::P1, 1), "p1's lane-1 Mr. Vanilla");
         let second = must(s.unit(PlayerId::P1, 2), "p1's lane-2 Mr. Vanilla");
-        s.play(
-            &golem.id,
-            json!({ "zone": 4, "tributes": [cube.id, first.id, second.id] }),
-        );
+        s.play(&golem.id, json!({ "zone": 4, "tributes": [cube.id, first.id, second.id] }));
 
         // Step 2 paid the Tribute and the Cube's Death summoned its two copies (R41, R210).
         assert_eq!(
-            summoned_defs(s.last_events())
-                .iter()
-                .filter(|def_id| **def_id == carrier.def_id)
-                .count(),
+            summoned_defs(s.last_events()).iter().filter(|def_id| **def_id == carrier.def_id).count(),
             2
         );
-        // R119: those copies arrived while this play resolved, so they start counting from the next play:
-        assert_eq!(
-            of_type(s.last_events(), GameEventType::Transformed),
-            Vec::<GameEvent>::new()
-        );
-        assert_eq!(
-            s.unit(PlayerId::P1, 4).map(|card| card.def_id.clone()),
-            Some(LAVA_GOLEM.to_string())
-        );
-        assert_ne!(
-            s.unit(PlayerId::P1, 4).map(|card| card.def_id.clone()),
-            Some(SHEEP_TOKEN.to_string())
-        );
+        // R119: those copies arrived during this play, so they count from the next one:
+        assert_eq!(of_type(s.last_events(), GameEventType::Transformed), Vec::<GameEvent>::new());
+        assert_eq!(s.unit(PlayerId::P1, 4).map(|card| card.def_id.clone()), Some(LAVA_GOLEM.to_string()));
+        assert_ne!(s.unit(PlayerId::P1, 4).map(|card| card.def_id.clone()), Some(SHEEP_TOKEN.to_string()));
     }
 
     #[test]
@@ -449,35 +362,26 @@ mod r119_r210_what_a_tribute_s_death_puts_on_the_field_does_not_answer_the_play_
             },
             "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
         }));
-        // The Cube eats the Mr. Vanilla carrying the Clone Machine's text (R428), so none is on the field
-        // when The Rock is played.
+        // The Cube eats the Mr. Vanilla carrying the Clone Machine's text (R428), so none is on the field for
+        // The Rock.
         let carrier = unit_carrying(&mut s, PlayerId::P1, 3, 1);
         s.play(
             CARNIVOROUS_CUBE,
             json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": carrier.id }] }),
         );
         let cube = must(s.unit(PlayerId::P1, 1), "p1's Carnivorous Cube");
-        assert_eq!(
-            backrow_defs(&s, PlayerId::P1),
-            vec![None::<String>, None, None, None, None]
-        );
+        assert_eq!(backrow_defs(&s, PlayerId::P1), vec![None::<String>, None, None, None, None]);
         let library = s.pile(PlayerId::P1, "library").len();
 
-        // §8 #66: The Rock's Tribute 1 is the Cube, whose Death summons two copies of its meal.
+        // The Rock's Tribute 1 is the Cube, whose Death copies its meal (§8 #66).
         s.play(THE_ROCK, json!({ "zone": 4, "tributes": [cube.id] }));
 
         assert_eq!(
-            summoned_defs(s.last_events())
-                .iter()
-                .filter(|def_id| **def_id == carrier.def_id)
-                .count(),
+            summoned_defs(s.last_events()).iter().filter(|def_id| **def_id == carrier.def_id).count(),
             2
         );
-        // R119: "After you play a card" — both copies arrived during this play, so neither answers it.
-        assert_eq!(
-            of_type(s.last_events(), GameEventType::ShuffledIn),
-            Vec::<GameEvent>::new()
-        );
+        // R119: both copies arrived during this play, so neither answers it.
+        assert_eq!(of_type(s.last_events(), GameEventType::ShuffledIn), Vec::<GameEvent>::new());
         assert_eq!(s.pile(PlayerId::P1, "library").len(), library);
     }
 
@@ -507,13 +411,10 @@ mod r119_r210_what_a_tribute_s_death_puts_on_the_field_does_not_answer_the_play_
         s.play(THE_ROCK, json!({ "zone": 4, "tributes": [cube.id] }));
 
         assert_eq!(
-            summoned_defs(s.last_events())
-                .iter()
-                .filter(|def_id| **def_id == carrier.def_id)
-                .count(),
+            summoned_defs(s.last_events()).iter().filter(|def_id| **def_id == carrier.def_id).count(),
             2
         );
-        // R119: they start counting from the next play, so The Rock's step 5 deals no Combo damage.
+        // R119: they count from the next play, so The Rock's step 5 deals no Combo damage.
         let hits: Vec<GameEvent> = s
             .last_events()
             .iter()

@@ -1,34 +1,25 @@
 //! C #9 Income Tax (SPEC §8.6 row 9, §6.3 Steal, §10.6; R12, R33, R58, R61, R78, R97, R99, R317,
-//! R521, R1279000, R4814000). Trap, cost 2 (3 until issue #3996), Legendary.
-//!   Base:    "Activates when the cards your opponent has drawn in a turn reach {draws}: They keep one
-//!            card of their choice and give you the rest of their hand."
-//!   Radiant: the same, then "The cards you get cost ({discount}) less."
-//!
+//! R386, R521, R1279000, R4814000).
 //! The condition (R99, a trap's `when`) is the engine's draw count per player per turn (§10.1, B5 E4),
-//! on either turn, riding each `drawn` event as `turnDraw`: it counts the start-of-turn draw and a burned
-//! or cast-on-draw card, not a draw a limit stops; an empty-deck draw counts but draws no card, so it
-//! fires nothing (R521). A card cast on it goes first (R58). The opponent keeps one hand card, its
-//! options theirs alone to read (R177); `giveFromHand` (B5 E16) gives you the rest as yours (R12,
-//! §3.2), your hand cap burning the overflow (R317), unread by them (R97); one card or none asks
-//! nothing (R61). The Radiant `costMod` (R78) is read at firing and carried to the answer: the trap is
-//! in the graveyard by then.
-//!
-//! THE WAIT (R1279000): the keep is the drawer's choice, so while it is not their turn no prompt opens
-//! at once. The firing schedules the keep with the engine's `delay` (at the start of the drawer's next
-//! turn) carrying the discount exactly as the prompt's data does, and the `deferred` resume step opens
-//! the identical keep prompt when that turn starts. On the drawer's own turn it asks at once, as before.
-//! The faces do not print the wait: the sentence would put both over the face's text limit (R1017000).
-//! Inside the drawer's own random cast the keep is answered at random for them (R452), and the giving
-//! still runs as this card's controller (R4814000).
+//! on either turn, riding each `drawn` as `turnDraw`: it counts the start-of-turn draw and a burned or
+//! cast-on-draw card, not a draw a limit stops (§2.4); an empty-deck draw counts but fires nothing
+//! (R521). A card cast on it goes first (R58). The opponent keeps one hand card, its options theirs
+//! alone (R177); `giveFromHand` (B5 E16) gives you the rest as yours (R12, §3.2), your cap burning the
+//! overflow (R317), unread by them (R97); one card or none asks nothing (R61). The Radiant `costMod`
+//! (R78) is read at firing and carried, the trap being in the graveyard by the answer. R1279000: off the
+//! drawer's turn the keep is `delay`ed to their next turn's start, the discount carried as the prompt's
+//! data, and the `deferred` step opens the same prompt; the faces leave the wait unprinted for the text
+//! limit (R1017000). Inside the drawer's own random cast the keep is random for them (R452), the giving
+//! still run as this card's controller (R4814000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-009";
 
-/// Where the Radiant face's discount travels from the firing to the answer (§10.6).
+/// The discount's key in the prompt's data (§10.6).
 const DISCOUNT: &str = "discount";
 
-/// The deferred keep's step in the `resume` table (R1279000).
+/// In the `resume` table (R1279000).
 const DEFERRED_STEP: &str = "deferred";
 
 fn taxes(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
@@ -39,7 +30,7 @@ fn taxes(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     )
 }
 
-/// The keep-one prompt the firing opens, and the deferred step opens again (§10.6).
+/// Opened by the firing and again by the deferred step (§10.6).
 fn keep_prompt(data: Value) -> Effect {
     choose_from_hand(json_as(json!({
         "of": "enemy",
@@ -51,7 +42,7 @@ fn keep_prompt(data: Value) -> Effect {
     })))
 }
 
-/// The deferred step's data back as the prompt's data (§10.6's data is JSON).
+/// The deferred step's data, as the prompt's (§10.6).
 fn carried_data(ctx: &EffectContext<'_>) -> Value {
     Value::Object(ctx.data.clone().into_iter().collect())
 }
@@ -59,9 +50,8 @@ fn carried_data(ctx: &EffectContext<'_>) -> Value {
 /// R2476000: the words the count follows on both faces.
 const DRAWN: &str = "the cards your opponent has drawn in a turn";
 
-/// R2476000: the cards the opponent has drawn this turn so far (`draws_this_turn`, the count `taxes`
-/// matches as `turnDraw`), in its owner's hand and, face-down, to its controller alone. Draws are
-/// public. A count past `draws` means this turn's has gone by.
+/// R2476000: `draws_this_turn`, the count `taxes` matches, shown in hand and, face-down, to its
+/// controller alone (draws are public). Past `draws`, this turn's has gone by.
 fn preview() -> PreviewHook {
     condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         let drawn = jackioh_engine::draw::draws_this_turn(ctx.state, opponent_of(ctx.controller));
@@ -78,8 +68,7 @@ fn tax(radiant: bool) -> TriggerDef {
         if radiant {
             data[DISCOUNT] = json!(param(&*ctx, "discount"));
         }
-        // R1279000: the keep is the drawer's choice, so while it is not their turn it waits for
-        // the start of their next turn, carrying the discount; on their turn it asks at once.
+        // R1279000: off their turn the keep waits for their next turn's start, carrying the discount.
         if ctx.state.active == opponent_of(ctx.controller) {
             return vec![keep_prompt(data)];
         }
@@ -105,8 +94,7 @@ fn discount_of(ctx: &EffectContext<'_>) -> i32 {
     }
 }
 
-/// R1279000: the wait is over; the identical keep prompt opens, read off the later hand. A hand
-/// of one card or none still asks nothing (R61): there is nothing to keep from.
+/// R1279000: the same prompt, read off the later hand; one card or none still asks nothing (R61).
 fn deferred() -> Hook {
     hook(|ctx| {
         if zone_count(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand) <= 1 {
@@ -151,8 +139,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: the scripts v0.3.16 and every version before it ran, kept for their replays: the keep
-/// prompt opened at once on either player's turn.
+/// R767000: v0.3.16's and earlier replays, the keep prompt opening at once on either turn.
 pub fn script_v0_3_16() -> CardScripts {
     fn tax_old(radiant: bool) -> TriggerDef {
         TriggerDef::new("income-tax", &[GameEventType::Drawn], move |ctx, _event| {
@@ -192,35 +179,22 @@ pub fn script_v0_3_16() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #9 Income Tax — SPEC §8.6 row 9, BUILD M9 Classic row C 9 (R58, §2.4, R1279000, R12, R317, R78,
-// R386). Here p2 sets the trap, p1 draws.
+// p2 sets the trap, p1 draws.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TAX: &str = "classic-009";
-    const PALANTIR: &str = "classic-004"; // Palantir: "Aura: Your opponent can't draw more than 1 card each turn."
-    const STOCKPILE: &str = "core-005"; // Stockpile: "Draw 2. Heal your hero 2."
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: "Cast on draw: Make a random card in your hand Radiant. Lose 7 health."
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const PALANTIR: &str = "classic-004"; // Palantir: a draw limit of 1
+    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: cast on draw
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const JOGG: &str = "classicplus-047"; // Jogg's Box
+    const JOGG: &str = "classicplus-047";
 
     fn open(s: &Scenario) -> PendingChoice {
         must(s.state().pending.clone(), "open prompt")
     }
-
-    use crate::js;
 
     fn tax_board(opts: Value) -> Scenario {
         let radiant_face = opts.get("radiantFace").and_then(Value::as_bool) == Some(true);
@@ -241,7 +215,7 @@ mod tests {
         }))
     }
 
-    // Differs from Scenario::count: whether any trap fired (a bool), not how many.
+    // Any trap fired, not how many (unlike Scenario::count).
     fn fired(s: &Scenario) -> bool {
         s.events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
@@ -326,8 +300,7 @@ mod tests {
             s.expect_in_zone(TAX, "graveyard");
         }
 
-        /// R2476000: face-down, its controller reads the opponent's draws this turn after "the cards your
-        /// opponent has drawn in a turn": 1 after their start-of-turn draw. The opponent reads nothing.
+        /// R2476000: 1 after their start-of-turn draw.
         #[test]
         fn r2476000_it_previews_the_opponents_draws_this_turn_to_its_controller_alone() {
             for radiant in [false, true] {
@@ -361,8 +334,8 @@ mod tests {
 
         #[test]
         fn r1279000_firing_on_your_turn_defers_the_keep_to_their_next_turn_start() {
-            // p1's Palantir steals p2's Stockpile, made a (2) Cost one by a `costMod` of 1, and casts it
-            // (R831001, R3139000), so p1 draws 2 on p2's turn.
+            // p1's Palantir casts p2's Stockpile, made (2) by a `costMod` of 1 (R831001, R3139000),
+            // so p1 draws 2 on p2's turn.
             let mut s = scenario(json!({
                 "active": "p2",
                 "p1": {
@@ -401,12 +374,11 @@ mod tests {
         }
 
         #[test]
-        fn r1279000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_the_keep_opening_at_once_off_turn() {
+        fn r1279000_r5710000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_the_keep_drawn_at_random_off_turn() {
             crate::register_all();
             let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
             jackioh_engine::with_shipped(Some(shipped), || {
-                // p1's Palantir steals p2's Stockpile and casts it (R831001), so p1 draws 2 on
-                // p2's turn; the old script asked at once.
+                // p1's Palantir casts p2's Stockpile (R831001); the old script's keep is drawn (R5710000).
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": {
@@ -423,18 +395,20 @@ mod tests {
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(drawn_by(s.events(), P1), 2);
                 assert_eq!(s.state().active, P2);
-                let keep = open(&s);
-                assert_eq!(keep.player_id, P1);
-                assert_eq!(keep.resume.def_id, TAX);
-                answer_with(&mut s, MENACE);
+                assert!(s.state().pending.is_none(), "R5710000: p1 is not asked on p2's turn");
+                assert!(
+                    s.last_events().iter().any(|event| matches!(event, GameEvent::PromptAnswered { player: P1, .. })),
+                    "the keep was asked and answered inside p2's action"
+                );
                 s.expect_in_zone(TAX, "graveyard");
-                assert_eq!(def_ids(&s.hand(P1)), [MENACE]);
+                let kept = def_ids(&s.hand(P1));
+                assert_eq!(kept.len(), 1, "one card kept: {kept:?}");
+                assert!([VANILLA, MENACE, FELINORS, SEVEN].contains(&kept[0].as_str()));
             });
         }
 
-        /// R4814000: on the drawer's own turn the keep opens at once (R1279000); inside their own random
-        /// cast (C+ #47 Jogg's Box) it is answered for them at random (R452), and the step still runs as
-        /// this trap's controller: every card the firing moves goes from the drawer to you, on either face.
+        /// R4814000: on the drawer's turn (R1279000), inside C+ #47's random cast (R452); every card the
+        /// firing moves goes from the drawer to you, on either face.
         #[test]
         fn r4814000_fired_inside_the_drawers_random_cast_the_keep_is_drawn_at_random_and_the_rest_still_comes_to_you() {
             let board = |seed: &str, radiant: bool| {
@@ -611,14 +585,7 @@ mod tests {
             s.play(VANILLA, json!({}));
             assert_eq!(s.pile(P1, "library").len(), 3);
             s.play(STOCKPILE, json!({}));
-            let drawn: Vec<Option<i32>> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Drawn { turn_draw, .. } => Some(*turn_draw),
-                    _ => None,
-                })
-                .collect();
+            let drawn: Vec<Option<i32>> = collect_events!(s.events(), GameEvent::Drawn { turn_draw, .. } => *turn_draw);
             assert_eq!(drawn, vec![Some(2), Some(3)]);
             assert!(fired(&s));
             assert_eq!(open(&s).player_id, P1);
@@ -645,9 +612,8 @@ mod tests {
 
         #[test]
         fn r97_once_in_your_hand_the_moved_cards_are_named_in_none_of_the_opponent_s_view_but_the_steal_itself() {
-            // The `stolen` event is read by a player who could read the card where it was taken from or
-            // where it is now (R97 extended to E2), so the opponent reads the steal of their own hand
-            // cards; every other event and their view of your hand name none of them.
+            // R97 extended to E2: the opponent reads `stolen`, as they could read the card where it was taken
+            // from; nothing else names them.
             let mut s = tax_board(json!({}));
             s.play(STOCKPILE, json!({}));
             let moved: Vec<CardInstance> = [SEVEN, FELINORS]
@@ -673,15 +639,7 @@ mod tests {
                 assert!(!not_steals.contains(&card.def_id));
             }
             for viewer in [P1, P2] {
-                let mut steals: Vec<String> = s
-                    .view(viewer)
-                    .events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Stolen { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let mut steals: Vec<String> = collect_events!(s.view(viewer).events, GameEvent::Stolen { instance_id, .. } => instance_id.clone());
                 steals.sort();
                 let mut ids: Vec<String> = moved.iter().map(|card| card.id.clone()).collect();
                 ids.sort();
@@ -782,8 +740,7 @@ mod tests {
             assert_eq!(s.card(&seven).cost_mod, -2);
         }
 
-        /// R78: the discount rides the keep prompt's data as JSON and comes back narrowed (SURFACE §4.4
-        /// item 10): a whole number written as a float still counts, a fraction counts as no discount.
+        /// R78, SURFACE §4.4 item 10: the carried JSON is narrowed.
         #[test]
         fn r78_a_carried_discount_counts_only_as_a_whole_number_2_0_is_2_and_1_5_is_none() {
             for (carried, cost_mod) in [(json!(2.0), -2), (json!(1.5), 0)] {

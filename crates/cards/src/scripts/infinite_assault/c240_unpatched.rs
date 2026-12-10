@@ -1,23 +1,14 @@
-//! IA #240 Unpatched (SPEC §8.13 row 240), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Reveals when your opponent plays a Spell: Counter it. Cast it for yourself."
-//!   Radiant: "Reveals when your opponent plays a Spell: Counter it. Cast it for yourself, and add
-//!            a copy of it to your hand."
-//!
-//! Any opponent's announced Spell springs it — its own controller's Spells never do (R448). The
-//! counter takes the Spell to the thief's hand (as Wormhole's does, stinkyscape #139), and the cast
-//! aims it freely at once: a target prompt opens for the thief, with no `friendsOnly` fence. A full
-//! hand burns the countered card, and the cast still resolves from the graveyard. On the Radiant
-//! face a copy is read off the countered card before the counter moves it — the copy keeping its
-//! face (R57) — and added to the thief's hand.
-//!
-//! Engine: `counterPlay`, `cast`, `addToHand` (R4594015). Built by C10 (#4594).
+//! IA #240 Unpatched (SPEC §8.13 row 240, R4577000, R448, R57, R4594015).
+//! Any opponent's announced Spell springs it, its controller's never (R448). The counter takes
+//! the Spell to the thief's hand (as Wormhole's, stinkyscape #139) and the cast aims it freely at
+//! once, with no `friendsOnly` fence, drawn in the thief's favor (R5710000). A full hand burns the
+//! countered card; the cast still resolves from the graveyard. Radiant reads a copy off the countered card before the counter
+//! moves it, keeping its face (R57).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-240";
 
-/// An opponent's announced Spell, by instance.
 fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announced> {
     let GameEvent::CardAnnounced { player, instance_id, card_type, .. } = event else {
         return None;
@@ -29,7 +20,6 @@ fn opponents_spell(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<Announc
     Some(Announced { instance_id: instance_id.clone(), def_id: card.def_id.clone(), radiant: card.radiant })
 }
 
-/// The announced Spell, read before the counter moves it.
 struct Announced {
     instance_id: String,
     def_id: String,
@@ -51,7 +41,6 @@ fn unpatched(radiant: bool) -> Script {
                     "target": card.clone(),
                 })))];
                 if radiant {
-                    // Read before the counter moves it: the copy keeps the face (R57).
                     effects.push(add_to_hand(json_as(json!({
                         "defId": announced.def_id,
                         "radiant": announced.radiant,
@@ -70,18 +59,14 @@ pub fn script() -> CardScripts {
     CardScripts { base: unpatched(false), radiant: unpatched(true) }
 }
 
-// IA #240 Unpatched — SPEC §8.13 row 240 (R4594015).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const STATS: &str = "classicplus-057"; // Book of Stats: the Spell it counters
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn trapped(radiant: bool, seed: &str, p1_extra: Value, p2_extra: Value) -> Scenario {
         scenario(json!({
@@ -111,12 +96,13 @@ mod tests {
         }
 
         #[test]
-        fn r4594015_the_recast_asks_p1_with_free_aim() {
+        /// R5710000, R656: the recast's aim is drawn in p1's favor: a helping buff lands on p1's Unit.
+        fn r4594015_r5710000_the_recast_aims_freely_for_p1_drawn_at_random_in_its_favor() {
             let mut s = trapped(false, "unpatched-stats", json!([STOCKPILE]), json!([STATS]));
             let theirs = s.unit_at(P2, 1);
             s.play(STATS, json!({ "targets": pick::instance(&theirs) }));
+            assert!(s.state().pending.is_none(), "p1 is not asked on p2's turn");
             let mine = s.unit_at(P1, 1);
-            s.answer(pick::instance(&mine));
             s.expect_stats(&mine, json!({ "attack": 4 + 5, "health": 4 + 5 }));
             s.expect_stats(&theirs, json!({ "attack": 4, "health": 4 }));
         }

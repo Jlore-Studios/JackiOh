@@ -105,8 +105,7 @@ mod r943_a_hidden_cards_created_flag_goes_with_its_face {
             .unwrap_or_else(|| panic!("expected a unit"))
             .id
             .clone();
-        // The public unit is marked on both sides, so the two true states differ only in the
-        // hidden cards' marks.
+        // The public unit is marked on both sides, so the true states differ only in the hidden marks.
         let mut base = base;
         find_instance_mut(&mut base, &unit_id)
             .expect("the unit is on the field")

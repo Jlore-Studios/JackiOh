@@ -2,26 +2,21 @@
 import type { ActivationSource } from "./ActivationSource";
 
 /**
- * B3.2, R384: one Activate ability as its controller's client needs it. `usesLeft` is how many more
- * times it may be used this turn, null for Activate ♾️ (bounded only by `ACTIVATE_UNLIMITED_CAP`).
- * `usable` is `legalActions`' answer now; `reason` says why not when it is false.
+ * B3.2, R384: one Activate ability for its controller's client: `usesLeft` this turn, null for Activate ♾️
+ * (capped by `ACTIVATE_UNLIMITED_CAP`); `usable` is `legalActions`' answer, `reason` why not.
  */
 export type ActivationView = { ability: string, label: string, usesLeft: number | null, usable: boolean, reason?: string, 
 /**
- * R3550003: how many of its user's turns the ability still sits out. Absent when it is not
- * cooling down.
+ * R3550003: the user's turns the ability still sits out; absent when not cooling down.
  */
 cooldownTurnsLeft?: number, 
 /**
- * R3291000: the fused ingredient whose text prints the ability (a Starship's Weapon piece, an
- * Equipped Unit's Weapon), whose art the Activate picker's choice card wears. Absent when the
- * ability is the card's own text or the engine's (the Dormant Starship's launch, a Cloaked card's
- * reveal): the picker then wears the card's own art.
+ * R3291000: the fused ingredient whose text prints the ability, whose art the picker wears; absent for
+ * the card's own or the engine's abilities.
  */
 printedOn?: ActivationSource, 
 /**
- * R5236001: the Durability the card has left, one counter every Activate of it shares
- * (`subsystems::activate::durability_left`); `Some(0)` once spent, when the ability is refused.
- * Absent for a card without Durability and for the engine's own abilities (R5236000).
+ * R5236001: the Durability left, one counter all its Activates share, `Some(0)` once spent and the
+ * ability refused. Absent without Durability and on engine abilities (R5236000).
  */
 durabilityLeft?: number, };

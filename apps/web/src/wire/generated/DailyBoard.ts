@@ -3,7 +3,7 @@ import type { GameResult } from "./GameResult";
 import type { PerPlayer } from "./PerPlayer";
 
 /**
- * What a daily game's row in a list shows of its board without folding it: the turn, each seat's
- * hero's life and whether the accounts hold each other's seat (R677), all public, and its result.
+ * What a daily game's list row shows of its board without folding it: the turn, each seat's hero life and
+ * whether the accounts hold each other's seat (R677), all public, and its result.
  */
 export type DailyBoard = { turn: number, life: PerPlayer<number>, seatsSwapped: boolean, result: GameResult | null, };

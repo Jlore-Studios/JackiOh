@@ -18,6 +18,7 @@
 // It anchors on the board, the heroes, the hand piles and the zones the view shows, never on a card's face,
 // and flies only card backs (R202).
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId } from "@jackioh/shared";
 
 import { animTestid } from "../../../game/animations.ts";
@@ -59,7 +60,6 @@ type Key = keyof typeof MYTHIC_TRAUMA;
 const centre = (): FxAnchor => tid(testid.board, FX_CENTER);
 const heroOf = (p: CardFxPlan, player: PlayerId): FxAnchor => tid(testid.hero(sideOf(p.view, player)));
 const handOf = (p: CardFxPlan, player: PlayerId): FxAnchor => tid(animTestid.hand(sideOf(p.view, player)));
-const otherOf = (player: PlayerId): PlayerId => (player === "p1" ? "p2" : "p1");
 
 /** R2722001: where in its entry a Mythic's cast starts: after its takeover's hold. */
 const holdOf = (p: CardFxPlan): number => p.entry.setPiece?.holdMs ?? 0;
@@ -84,7 +84,7 @@ function crossing(p: CardFxPlan, player: PlayerId): FxCue[] {
   const hold = holdOf(p);
   const leave = hold + frac(GHOST_AT, p.D - hold);
   const mine = handOf(p, player);
-  const theirs = handOf(p, otherOf(player));
+  const theirs = handOf(p, opponentOf(player));
   return [
     { kind: "ghost", from: mine, to: theirs, delayMs: leave, durationMs: p.D - leave },
     { kind: "ghost", from: theirs, to: mine, delayMs: leave, durationMs: p.D - leave },
@@ -97,7 +97,7 @@ const ownPlay = (event: GameEvent, play: { instanceId: string }): boolean => eve
 export const egoSwap: CardRecipe = (event, p, play) => {
   if (!ownPlay(event, play)) return null;
   const hold = holdOf(p);
-  const piles = [handOf(p, play.player), handOf(p, otherOf(play.player))];
+  const piles = [handOf(p, play.player), handOf(p, opponentOf(play.player))];
   return replace([
     ...piles.map((at) => burst(p, "circuit", "Tech/glitch", at, hold, MYTHIC_TUNING.beat)),
     ...crossing(p, play.player),

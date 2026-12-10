@@ -61,17 +61,13 @@ function Opening({ bars, flights = [], play = true, testid }: OpeningBarsProps):
   const [rewards, setRewards] = useState<readonly RevealItem[]>([]);
   const hud = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (phase === "waiting" && play) setPhase(next);
-  }, [phase, play, next]);
+  // Told to play, a held opening starts; motion turned off mid-flight lands every flight at once.
+  if (phase === "waiting" && play) setPhase(next);
+  if (phase === "flights" && !moving) setPhase("fill");
 
-  // The bars fill once the last flight has landed; motion turned off mid-flight lands them all at once.
+  // The bars fill once the last flight has landed.
   useEffect(() => {
-    if (phase !== "flights") return undefined;
-    if (!moving) {
-      setPhase("fill");
-      return undefined;
-    }
+    if (phase !== "flights" || !moving) return undefined;
     const timer = window.setTimeout(() => {
       setPhase("fill");
     }, flightsMs(flights.length));

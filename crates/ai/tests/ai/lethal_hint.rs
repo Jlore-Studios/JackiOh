@@ -1,10 +1,7 @@
-//! R2102000: the practice AI's lethal hint (`lethal_hint`, SPEC §9.9): whether the human has a
-//! sure win this turn by what they can see, and the same answer whatever the AI's hidden cards are.
-//!
-//! The human in p2 has Tempo Timmy 3/3 and Mr. Vanilla 4/4 ready, 7 to the face; the AI in p1 has an
-//! empty field and the observe tests' two sets of hidden cards (#2 Speciesist and #11 Tempo Timmy against
-//! #53 Reno and #20 Pointmaster, a face-down #41 Sheepish against #60 Bear Honeypot, the same cost).
-//! `observe.rs` holds the property over real states.
+//! R2102000: the practice AI's lethal hint (`lethal_hint`, SPEC §9.9): whether the human has a sure win
+//! this turn by what they can see, the same whatever the AI's hidden cards are. The human in p2 has Tempo
+//! Timmy 3/3 and Mr. Vanilla 4/4 ready, 7 to the face; the AI in p1 has an empty field and the observe
+//! tests' two sets of hidden cards (`observe.rs` holds the property over real states).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -46,21 +43,71 @@ fn board(seed: &str, active: PlayerId, hidden: &Hidden, trapped: bool, health: i
     .clone()
 }
 
-/// R2102000: two swings for 7 at an AI on 6, with nothing in the way, light the hint
+/// R2102000: two swings for 7 at an AI on 6 light the hint
 #[test]
 fn r2102000_a_board_the_human_wins_this_turn_lights_the_hint() {
     let state = board("lethal-hint", PlayerId::P2, &SET_A, false, 6);
     assert!(lethal_hint(&state, HUMAN, None));
 }
 
-/// R2102000: 7 to the face of an AI on 20 is no win, so the hint stays dark
+/// R2102000: a prompt the human must answer first darkens the hint though its answer would win: it lights
+/// only in the human's own Main with nothing pending (SPEC §9.9)
+#[test]
+fn r2102000_an_open_prompt_darkens_the_hint_whose_answer_would_win() {
+    register_cards();
+    let state = scenario(json!({
+        "seed": "lethal-hint-prompt",
+        "active": HUMAN,
+        "p1": { "library": SET_A.library, "health": 4 },
+        "p2": { "field": ["core-008"], "hand": ["core-007"], "mana": 1 },
+    }))
+    .state()
+    .clone();
+    assert!(
+        lethal_hint(&state, HUMAN, None),
+        "the Vanilla's 4 into an AI on 4"
+    );
+    let scarab = state.players[HUMAN]
+        .hand
+        .first()
+        .map(|card| card.id.clone())
+        .unwrap_or_default();
+    let play = legal_actions(&state, HUMAN)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == scarab))
+        .expect("the Scarab can be played");
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    let prompted = simulate(&state, HUMAN, &play, &counter, Prices::NONE)
+        .and_then(Result::ok)
+        .expect("the play runs");
+    assert_eq!(
+        prompted.pending.as_ref().map(|pending| pending.player_id),
+        Some(HUMAN),
+        "the Cry's Discover is the human's to answer"
+    );
+    assert_eq!((prompted.active, prompted.phase), (HUMAN, Phase::Main));
+    let counter = create_node_counter(LETHAL_HINT_NODES, None);
+    assert!(
+        find_lethal(
+            std::slice::from_ref(&prompted),
+            HUMAN,
+            &counter,
+            LETHAL_HINT_NODES,
+            Prices::NONE
+        )
+        .is_some(),
+        "an answer, then the Vanilla's swing, wins"
+    );
+    assert!(!lethal_hint(&prompted, HUMAN, None));
+}
+
 #[test]
 fn r2102000_a_board_the_human_cannot_win_this_turn_lights_nothing() {
     let state = board("lethal-hint", PlayerId::P2, &SET_A, false, 20);
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R2102000: a clock that has run out (the browser's cap) stops the search, which lights nothing
+/// R2102000: a clock that has run out stops the search, which lights nothing
 #[test]
 fn r2102000_a_search_the_clock_stops_lights_nothing() {
     let state = board("lethal-hint", PlayerId::P2, &SET_A, false, 6);
@@ -70,15 +117,13 @@ fn r2102000_a_search_the_clock_stops_lights_nothing() {
     assert!(lethal_hint(&state, HUMAN, Some(&running)));
 }
 
-/// R2102000: on the AI's turn the human can win nothing this turn, whatever their board would deal
+/// R2102000: on the AI's turn the human can win nothing this turn
 #[test]
 fn r2102000_off_the_humans_own_turn_the_hint_is_dark() {
     let state = board("lethal-hint", PlayerId::P1, &SET_A, false, 6);
     assert!(!lethal_hint(&state, HUMAN, None));
 }
 
-/// R2102000, R185: states that differ only in the AI's hidden cards and the seed redact alike and give
-/// one answer
 #[test]
 fn r2102000_two_states_that_differ_only_in_the_ais_hidden_cards_give_one_answer() {
     for trapped in [false, true] {
@@ -101,8 +146,8 @@ fn r2102000_two_states_that_differ_only_in_the_ais_hidden_cards_give_one_answer(
     }
 }
 
-// R4595000: an Infinite Assault enemy's deck is dealt from its own set, which the game names, so the
-// hint (and the AI) resample its unseen cards from Infinite Assault cards alone.
+// R4595000: an Infinite Assault enemy's deck is dealt from its own set, so the hint and the AI resample its
+// unseen cards from Infinite Assault cards alone.
 
 const ASSAULT_A: Hidden = Hidden {
     hand: ["infiniteassault-001", "infiniteassault-002"],
@@ -124,14 +169,12 @@ const ASSAULT_B: Hidden = Hidden {
     trap: "infiniteassault-148",
 };
 
-/// `board`, the AI's deck named as dealt from the Infinite Assault (R4595000).
 fn assault_board(seed: &str, hidden: &Hidden, trapped: bool, health: i32) -> GameState {
     let mut state = board(seed, PlayerId::P2, hidden, trapped, health);
     state.players.p1.deck_sets = Some(vec![SetName::InfiniteAssault]);
     state
 }
 
-/// The AI's cards the human cannot see, in one determinization of `state` from the human's seat.
 fn sampled_hidden(state: &GameState, rng: &mut Rng) -> Vec<String> {
     let world = determinize(&redact(state, HUMAN), HUMAN, rng, DeterminizeOptions::default());
     let ai = &world.players.p1;
@@ -144,8 +187,7 @@ fn sampled_hidden(state: &GameState, rng: &mut Rng) -> Vec<String> {
 }
 
 /// R4595000: the hint's worlds deal an Assault deck's hand, library and face-down card from Infinite
-/// Assault cards alone, the face-down card from its Traps of the cost it shows; a deck that names no
-/// set samples every set
+/// Assault cards alone, the face-down card from its Traps of the cost it shows; no set named samples all
 #[test]
 fn r4595000_the_lethal_hint_against_an_assault_deck_samples_infinite_assault_cards() {
     let assault = assault_board("assault-hint", &ASSAULT_A, true, 6);
@@ -174,8 +216,8 @@ fn r4595000_the_lethal_hint_against_an_assault_deck_samples_infinite_assault_car
     assert!(other_sets, "a deck that names no set samples every set");
 }
 
-/// R4595000, R185: against an Assault deck the hint still answers from what the human sees alone,
-/// whichever Infinite Assault cards the AI hides, and lights a lethal no face-down card can stop
+/// R4595000, R185: against an Assault deck the hint answers from what the human sees alone and lights a
+/// lethal no face-down card can stop
 #[test]
 fn r4595000_the_lethal_hint_against_an_assault_deck_reads_only_what_the_human_sees() {
     for trapped in [false, true] {
@@ -198,8 +240,7 @@ fn r4595000_the_lethal_hint_against_an_assault_deck_reads_only_what_the_human_se
 }
 
 /// R4595000 (the sweep), R185: an Assault board whose Glitch Specter (IA #32) reads its controller's
-/// face-down cards, redacted for the human, counts the hidden card as face-down and determinizes
-/// without reading the placeholder's definition
+/// face-down cards, redacted for the human, determinizes without reading the placeholder's definition
 #[test]
 fn r4595000_a_redacted_face_down_card_counts_for_glitch_specter() {
     register_cards();

@@ -1,21 +1,16 @@
-//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54): (1) Unit, Human, Common, 2/3 → 2/6. Built by S08 (#5258).
-//!   Base:    "The first time you play a Spell, gain +{attack} Attack and Divine Shield." — attack 3
-//!   Radiant: "After you play a Spell, gain +{attack} Attack and Divine Shield." — attack 6
-//!
-//! A trigger on its controller's `cardPlayed` of a Spell (typed by `played_type_of`, R783005), a cast
-//! included, since a cast is a play (R70); while it stands on the field. It runs a permanent `buff` of
-//! its Attack by the declared `attack` (§10.4 layer 4), then `grant_keyword` Divine Shield, which brings
-//! a spent shield back and leaves a standing one one (§6.1). Base: once per stay on the field, an
-//! instance memory mark that leaving the field clears (R78); Radiant: every Spell.
+//! FvH #54 Intrepid Initiate (SPEC §8.14 row 54; R783005, R70, R78).
+//! Triggers on its controller's `cardPlayed` of a Spell (`played_type_of`), a cast included (R70): a
+//! permanent `buff` of Attack (§10.4 layer 4), then `grant_keyword` Divine Shield, which restores a
+//! spent shield (§6.1). Base: once per stay on the field, an instance memory mark that leaving clears
+//! (R78); Radiant: every Spell.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-054";
 
-/// The base face's mark: it has answered its first Spell on this stay.
+/// The base face's mark: it has answered its first Spell.
 const ANSWERED: &str = "firstSpell";
 
-/// A Spell its controller played, as the play counts.
 fn spell_by_you(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardPlayed { player, .. } = event else {
         return false;
@@ -27,7 +22,6 @@ fn answered(ctx: &EffectContext<'_>) -> bool {
     recalled(ctx, ANSWERED) == Some(Value::Bool(true))
 }
 
-/// "Gain +{attack} Attack and Divine Shield", marked once on the base face.
 fn embolden(ctx: &EffectContext<'_>, once: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
     if once {
@@ -73,13 +67,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
+    const FLOOD: &str = "core-017"; // Flood: returns the Initiate to its owner's hand.
+    /// Recurring Felinor (Classic #47): its Cry casts Ancient Acquisition, a Spell.
+    const CASTER: &str = "classic-047";
 
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {
@@ -92,6 +87,30 @@ mod tests {
     fn shielded(s: &Scenario) -> bool {
         s.stats(ID).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
             && s.card(ID).divine_shield_spent != Some(true)
+    }
+
+    /// R70: p1 plays Recurring Felinor (Classic #47), a Unit whose Cry casts Ancient Acquisition, a Spell:
+    /// that cast is a Spell played.
+    fn a_cast_counts(radiant: bool, attack: i32) {
+        let mut s = scenario(json!({
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant }],
+                "hand": [CASTER, FILLER],
+                "library": filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(3) },
+        }));
+        let before = s.stats(ID).attack;
+        s.play(CASTER, json!({ "zone": 2 }));
+        assert_eq!(s.stats(ID).attack, before + attack, "radiant {radiant}");
+        assert!(shielded(&s), "radiant {radiant}");
+    }
+
+    #[test]
+    fn r70_a_spell_cast_by_a_cry_counts() {
+        a_cast_counts(false, 3);
+        a_cast_counts(true, 6);
     }
 
     mod base {
@@ -136,6 +155,25 @@ mod tests {
             s.play(SPELL, json!({}));
             assert_eq!(s.stats(ID).attack, before);
             assert!(!shielded(&s));
+        }
+
+        #[test]
+        fn r78_its_mark_clears_when_it_leaves_so_played_again_it_answers_a_first_spell_again() {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": ID }], "hand": [SPELL, FLOOD, SPELL, FILLER], "mana": 10 },
+                "p2": { "hand": [SPELL, FILLER] },
+            }));
+            let initiate = s.card(ID).clone();
+            let before = s.stats(ID).attack;
+            s.play(SPELL, json!({}));
+            assert_eq!(s.stats(ID).attack, before + 3);
+            s.play(FLOOD, json!({}));
+            s.expect_in_zone(&initiate, "hand");
+            s.play(&initiate, json!({}));
+            assert!(!shielded(&s));
+            s.play(SPELL, json!({}));
+            assert_eq!(s.stats(ID).attack, before + 3, "a new stay answers its first Spell");
+            assert!(shielded(&s));
         }
 
         #[test]

@@ -17,10 +17,11 @@ import {
 import { currentCatalog } from "../../../apps/web/src/game/currentCatalog.ts";
 import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { decksResponse, savedDeck } from "../../../apps/web/src/game/deckbuilder/testkit.ts";
-import { DB_SEARCH } from "../../../apps/web/src/game/deckbuilder/testids.ts";
+import { DB_SEARCH, DB_SORT } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
 import CollectionRoute from "../../../apps/web/src/routes/collection.tsx";
 import { cosmeticPacksInfo, ownedCosmeticsOf, walletInfo } from "../../../apps/web/src/shop/fixtures.ts";
+import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../support/focusZoom.ts";
 
 const VIEWPORTS = [
   { width: 360, height: 740 },
@@ -220,4 +221,32 @@ describe("R3734000 the collection screen's tabs fit every size", () => {
       expectNoPageScroll(viewport);
     });
   }
+});
+
+describe("#5748 the collection's search and sort menu do not make iOS zoom the page", () => {
+  afterEach(() => {
+    openAt(null);
+  });
+
+  it("#5748 at 390x844 the search and the sort menu are 16 px or larger", () => {
+    cy.viewport(390, 844);
+    openAt(null);
+    serveFixtures();
+    cy.mount(<CollectionRoute token="token-1" />);
+    cy.get(byTestid(DB_SEARCH)).should("be.visible");
+    cy.get(byTestid(DB_SORT)).should("be.visible");
+    expectNoFocusZoom(byTestid(DB_SEARCH));
+    expectNoFocusZoom(byTestid(DB_SORT));
+  });
+
+  it("#5748 at 1280x720 the search and the sort menu keep their 14 px", () => {
+    cy.viewport(1280, 720);
+    openAt(null);
+    serveFixtures();
+    cy.mount(<CollectionRoute token="token-1" />);
+    cy.get(byTestid(DB_SEARCH)).should("be.visible");
+    cy.get(byTestid(DB_SORT)).should("be.visible");
+    expectFontPx(byTestid(DB_SEARCH), DESKTOP_FIELD_FONT_PX);
+    expectFontPx(byTestid(DB_SORT), DESKTOP_FIELD_FONT_PX);
+  });
 });

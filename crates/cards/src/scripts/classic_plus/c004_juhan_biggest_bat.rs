@@ -1,7 +1,6 @@
-//! C+ #4 Juhan Biggest Bat (SPEC §8.7 row 4). (3) Unit, CN, Common, 9/6 → 18/12, Stack (+ First Strike).
-//! Played onto a pile, every dormant card beneath becomes a copy of this on its face (E24): owner and
-//! controller kept, still dormant, no Cry (R1), Immutable ones untouched (R23). Onto an empty zone it
-//! does nothing. Its Cry is the arrival: only a play fires it (R1).
+//! C+ #4 Juhan Biggest Bat (SPEC §8.7 row 4).
+//! Played onto a pile, it turns every dormant card beneath into a copy in place (E24): owner and controller
+//! kept, still dormant, no Cry (R1), Immutable ones untouched (R23). Only a play fires its Cry (R1).
 
 use jackioh_engine::prelude::*;
 
@@ -12,34 +11,23 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|_ctx| vec![transform_beneath(Default::default())])),
         ..Script::default()
     };
-    // The Radiant face adds First Strike and doubles the stats (catalog data); its copies are Radiant as it is.
+    // The same script: Radiant's First Strike and stats are catalog data; its copies are Radiant as it is.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// C+ #4 Juhan Biggest Bat — SPEC §8.7 row 4, BUILD M9 Classic+ row C+ 4.
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::def_ids;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::sync::Arc;
 
     const JUHAN: &str = "classicplus-004";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant: Taunt, Immutable
-    const MIND_CONTROL: &str = "core-049"; // Snom Bunny Mind Control: Float reduces cost. Steal an enemy card.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy target Unit.
+    const MIND_CONTROL: &str = "core-049";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     const LANE_1: ZoneSlot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
-
-    use crate::merged;
 
     fn setup(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
         scenario(json!({
@@ -73,7 +61,6 @@ mod tests {
         );
         assert_eq!(kinds(&def.base.keywords), vec![KeywordKind::Stack]);
         assert_eq!(kinds(&def.radiant.keywords), vec![KeywordKind::Stack, KeywordKind::FirstStrike]);
-        // The Radiant face is the base face's very script.
         let scripts = script();
         assert!(matches!(
             (&scripts.base.cry, &scripts.radiant.cry),
@@ -116,14 +103,7 @@ mod tests {
             assert_eq!(s.count("cardPlayed"), 1);
             assert_eq!(s.count("transformed"), 2);
             // The one `summoned` is the played Juhan's own arrival; a copy is made in place, not summoned.
-            let summoned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let summoned: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { instance_id, .. } => instance_id.clone());
             assert_eq!(summoned, vec![juhan.id.clone()]);
         }
 
@@ -189,8 +169,7 @@ mod tests {
             s.expect_stats(&next, json!({ "attack": 9, "health": 6 }));
         }
 
-        // R1829000 (issue #1829): the copy that resumes on a later turn of its controller's is summoning
-        // sick then, as a card that entered the field on that turn is, so it does not attack at once.
+        // R1829000: summoning sick, as a card that entered the field that turn is.
         #[test]
         fn r1829000_the_juhan_beneath_resumes_summoning_sick_when_the_top_dies_on_a_later_turn() {
             crate::register_all();

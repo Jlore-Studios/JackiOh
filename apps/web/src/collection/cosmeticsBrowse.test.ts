@@ -1,6 +1,8 @@
 // Issue #3734 (R3734000): the Cosmetics tab's search, rarity, ownership and sort over the account's tiles.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { accountTiles } from "./collection.ts";
@@ -70,5 +72,28 @@ describe("R3734000 the Cosmetics tab's browse", () => {
       if (before === undefined || after === undefined || before.cosmetic.rarity !== after.cosmetic.rarity) continue;
       expect(TILES.indexOf(before)).toBeLessThan(TILES.indexOf(after));
     }
+  });
+});
+
+describe("R3734000 the Cosmetics search folds case, accents and apostrophes (#5856)", () => {
+  /** The full arts as tiles: their names carry the straight apostrophe a phone never types. */
+  const ARTS = COSMETICS.filter((cosmetic) => cosmetic.kind === "fullArt").map((cosmetic) => ({ cosmetic, owned: false }));
+  const PAPAYA = "full-art-kys-papaya";
+  const found = (search: string): string[] =>
+    browseTiles(ARTS, { ...DEFAULT_COSMETICS_BROWSE, search }).map((tile) => tile.cosmetic.id);
+
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  it("R3734000 keeps KY's Papaya full art for ky\u2019s papaya, a phone's curly apostrophe", () => {
+    expect(ARTS.map((tile) => tile.cosmetic.id)).toContain(PAPAYA);
+    expect(found("ky\u2019s papaya")).toContain(PAPAYA);
+    expect(found("KY's PAPAYA")).toContain(PAPAYA);
+  });
+
+  it("R3734000 a Chinese query still finds a Chinese name", async () => {
+    await setLocale("zh-CN");
+    expect(found("\u6728\u74DC")).toContain(PAPAYA);
   });
 });

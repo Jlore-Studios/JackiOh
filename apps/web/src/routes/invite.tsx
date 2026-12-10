@@ -3,7 +3,7 @@
 // R192/R109/R194: waits and messages come from the server; renew or retry once.
 // R191 reads input without guessing; config is R79/R104 (CLAUDE.md rule 9).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { readCodeInput } from "@jackioh/shared";
 
@@ -92,14 +92,18 @@ function recheckAt(read: StatusRead | null): number | null {
   return Math.max(Math.min(...due), read.at + CODE_STATUS_RECHECK_FLOOR_SECONDS * MS_PER_SECOND);
 }
 
-function msUntil(deadline: number | null, now: number): number | null {
-  return deadline === null ? null : Math.max(0, deadline - now);
+/** The wait left until `deadline` in whole seconds as ms (every wait shown is in minutes or more), null with none. */
+function useMsUntil(deadline: number | null): number | null {
+  const seconds = useSecondsUntil(deadline);
+  return deadline === null ? null : seconds * MS_PER_SECOND;
 }
 
 /** Runs when a deadline passes or the page wakes; retry is throttled so a failed re-read is not final. */
 function useWhenDue(deadline: number | null, onDue: () => void): void {
   const latest = useRef(onDue);
-  latest.current = onDue;
+  useLayoutEffect(() => {
+    latest.current = onDue;
+  }, [onDue]);
   const lastRun = useRef<number | null>(null);
 
   useEffect(() => {
@@ -199,7 +203,9 @@ function InviteScreen({ account }: { account: Account }) {
   const [emailCheck, setEmailCheck] = useState<EmailCheck>("idle");
   const [confirmedHere, setConfirmedHere] = useState(false);
   const codeRef = useRef(code);
-  codeRef.current = code;
+  useLayoutEffect(() => {
+    codeRef.current = code;
+  }, [code]);
   /** A refusal puts the caret back in the field once it unlocks. */
   const focusField = useRef(false);
   const [redeemed, setRedeemed] = useState(false);
@@ -209,12 +215,15 @@ function InviteScreen({ account }: { account: Account }) {
     if (redeemed) redeemedRef.current?.focus();
   }, [redeemed]);
 
+  // A fresh account read starts the unverified address's checks over.
   const me = account.kind === "ready" ? account.me : null;
-  useEffect(() => {
+  const [meSeen, setMeSeen] = useState(me);
+  if (me !== meSeen) {
+    setMeSeen(me);
     setUnverifiedRefusal(false);
     setConfirmedHere(false);
     setEmailCheck((check) => (check === "checking" ? check : "idle"));
-  }, [me]);
+  }
 
   useEffect(() => {
     if (submitting || !focusField.current) return;
@@ -260,12 +269,9 @@ function InviteScreen({ account }: { account: Account }) {
   });
 
   const { pausedUntil, triesBackAt } = statusDeadlines(statusRead);
-  const lastDeadline = Math.max(pausedUntil ?? 0, triesBackAt ?? 0, rateLimit?.until ?? 0);
-  useSecondsUntil(lastDeadline > 0 ? lastDeadline : null);
-  const now = Date.now();
-  const pausedLeftMs = msUntil(pausedUntil, now);
-  const triesBackInMs = msUntil(triesBackAt, now);
-  const rateLimitLeftMs = msUntil(rateLimit?.until ?? null, now);
+  const pausedLeftMs = useMsUntil(pausedUntil);
+  const triesBackInMs = useMsUntil(triesBackAt);
+  const rateLimitLeftMs = useMsUntil(rateLimit?.until ?? null);
 
   const complete = readCodeInput(code, INVITE_CODE_FORMAT).complete;
   const paused = status !== null && !status.redemptionEnabled;

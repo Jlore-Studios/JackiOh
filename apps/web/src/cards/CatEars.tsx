@@ -1,8 +1,9 @@
 // R5264500: the cat ears a granted Felinor tag puts on a card (Felinors vs Humans #64 Fiender Artist's discovered
 // Unit, #68 Closeted Commentator's Evolve, #79 Post Human Aesthetist's Human): the scene kit's own "cat-ears" part
-// (art/sceneKitInkCharacters.ts), standing on the card's top edge, on the board and in a hand alike. It holds still,
-// takes no pointer and says nothing: the tags line already names the tag. Presentation only (CLAUDE.md rule 7): it
-// reads the view's tags and the definition's printed ones, never a rule.
+// (art/sceneKitInkCharacters.ts), standing on the card's top edge, wholly inside it since the card clips what leaves
+// its box (R5691030), on the board and in a hand alike. It holds still, takes no pointer and says nothing: the tags
+// line already names the tag. Presentation only (CLAUDE.md rule 7): it reads the view's tags and the definition's
+// printed ones, never a rule.
 
 import { memo, useMemo, type ReactElement } from "react";
 

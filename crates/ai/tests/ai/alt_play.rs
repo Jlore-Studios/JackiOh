@@ -1,11 +1,11 @@
 //! Face-down plays through the AI's eyes (R1046, R783009, R4237000, R4327000).
 //!
-//! A set card redacts to a placeholder with no `setAs`, and `determinize` samples for a hidden backrow
-//! card a Trap, a card that prints Cloaked whatever acts (R783009), or a card an aura lends Cloaked to
-//! in that side's hand now: every Unit while Knowledge Breaker Prime acts there (R1046). A Unit the AI reveals
-//! is summoning sick that turn, so it plans an attack by it only with Rush or Charge (R4237000). A card a
-//! summon set face-down by its Cloaked (S+ #76 Ayys LMAO) is offered its Reveal like a played one, and
-//! which card it is changes no decision of its opponent's (R4327000).
+//! A set card redacts to a placeholder with no `setAs`, and `determinize` samples for a hidden backrow card
+//! a Trap, a card that prints Cloaked whatever acts (R783009), or a card an aura lends Cloaked to in that
+//! side's hand now: every Unit while Knowledge Breaker Prime acts there (R1046). A Unit the AI reveals is
+//! summoning sick that turn, so it plans an attack by it only with Rush or Charge (R4237000). A card a
+//! summon set face-down by its Cloaked (S+ #76 Ayys LMAO) is offered its Reveal like a played one, and which
+//! card it is changes no decision of its opponent's (R4327000).
 
 use jackioh_ai::{
     AI_BUDGET, AiOptions, DeterminizeOptions, decide, determinize, lethal_hint, play_ai_turn, redact,
@@ -17,13 +17,11 @@ use jackioh_engine::testkit::{
 
 use super::support::{AI, HUMAN, ai_options, register_cards, run_puzzle, scenario, trace};
 
-/// M #45.1 Knowledge Breaker Prime, whose Aura lends its controller's hand Units Cloaked (Knowledge
-/// Breaker's did through v0.6.13h, issue #4783).
+/// M #45.1 Knowledge Breaker Prime, whose Aura lends its controller's hand Units Cloaked.
 const BREAKER: &str = "meditative-045-1";
 const VANILLA: &str = "core-008";
 const SHEEPISH: &str = "core-041";
 
-/// p1 with a face-up Breaker Prime acting and a vanilla set by the Cloaked it lends in the backrow, seen by p2.
 fn set_state(seed: &str) -> GameState {
     register_cards();
     let mut state = scenario(json!({
@@ -87,7 +85,6 @@ fn r1046_redact_drops_set_as_and_determinize_samples_units_only_under_the_breake
     let js = serde_json::to_value(hidden).expect("a placeholder serializes");
     assert!(js.get("setAs").is_none());
 
-    // Determinized worlds may hold a Unit while the Breaker acts, stamped `cloaked`...
     let options = DeterminizeOptions {
         match_shown_cost: Some(false),
     };
@@ -112,7 +109,6 @@ fn r1046_redact_drops_set_as_and_determinize_samples_units_only_under_the_breake
     }
     assert!(units > 0, "no Unit sampled in 50 worlds under the Breaker");
 
-    // ...and without it, only a Trap or a card that prints Cloaked.
     register_cards();
     let plain = scenario(json!({
         "seed": "alt-play-no-grant",
@@ -151,7 +147,6 @@ fn r1046_redact_drops_set_as_and_determinize_samples_units_only_under_the_breake
     assert!(!offered.is_empty());
 }
 
-/// Whether the definition prints Cloaked on a face (Cloaked Toe Cracker does, R783009).
 fn prints_cloaked(state: &GameState, def_id: &str) -> bool {
     let def = find_def(Some(state), def_id).expect("a def");
     [&def.base, &def.radiant]
@@ -159,7 +154,7 @@ fn prints_cloaked(state: &GameState, def_id: &str) -> bool {
         .any(|face| face.keywords.contains(&Keyword::Cloaked))
 }
 
-/// R783009: a vanilla that prints Cloaked, registered beside the real cards on this thread only.
+/// R783009: a vanilla that prints Cloaked, registered on this thread only.
 const CLOAKED: &str = "ai-cloaked";
 
 fn register_cloaked() {
@@ -177,7 +172,6 @@ fn register_cloaked() {
     register_scripts(scripts);
 }
 
-/// R4237000: `CLOAKED` with Charge too.
 const CLOAKED_CHARGE: &str = "ai-cloaked-charge";
 
 fn register_cloaked_charge() {
@@ -195,8 +189,8 @@ fn register_cloaked_charge() {
     register_scripts(scripts);
 }
 
-/// R4237000: p1, the AI, set `def_id` (a 4/4) face-down by its Cloaked on its turn 7, and both seats
-/// ended their turns: p1's turn 9, p2's hero at 4 with no Unit. The state and the set card's id.
+/// R4237000: p1, the AI, set `def_id` (a 4/4) face-down by its Cloaked on turn 7, and both seats ended their
+/// turns: p1's turn 9, p2's hero at 4 with no Unit. The state and the set card's id.
 fn set_two_turns_ago(seed: &str, def_id: &str) -> (GameState, String) {
     let state = scenario(json!({
         "seed": seed,
@@ -240,7 +234,6 @@ fn set_two_turns_ago(seed: &str, def_id: &str) -> (GameState, String) {
     (back, set_id)
 }
 
-/// Whether the AI's turn declared, or planned in a line, an attack by `attacker`.
 fn planned_attack_by(turn: &jackioh_ai::AiTurnResult, attacker: &str) -> bool {
     turn.decisions.iter().any(|decision| {
         std::iter::once(&decision.action)
@@ -300,7 +293,6 @@ fn r783009_determinize_samples_a_printed_cloaked_card_stamped_cloaked() {
         .find(|card| card.def_id == CLOAKED)
         .cloned()
         .expect("the Cloaked card");
-    // No permission acts: Cloaked alone offers the face-down play.
     assert!(legal_actions(&state, AI).iter().any(|action| matches!(
         action,
         ActionBody::Play { instance_id, face_down: Some(RevealAt::Cloaked), .. } if *instance_id == card.id
@@ -332,7 +324,6 @@ fn r783009_determinize_samples_a_printed_cloaked_card_stamped_cloaked() {
         ActionBody::Activate { instance_id, ability, .. } if *instance_id == set.id && ability.as_deref() == Some("reveal")
     )));
 
-    // The opponent's worlds may hold it, stamped `cloaked`; every other sample is a Trap, unstamped.
     let public = redact(&state, HUMAN);
     let options = DeterminizeOptions {
         match_shown_cost: Some(false),
@@ -348,7 +339,6 @@ fn r783009_determinize_samples_a_printed_cloaked_card_stamped_cloaked() {
         } else {
             let def = find_def(Some(&world), &sampled.def_id).expect("a sampled def");
             if prints_cloaked(&world, &sampled.def_id) {
-                // Another card that prints Cloaked (Cloaked Toe Cracker), stamped the same way.
                 assert_eq!(sampled.set_as.map(|stamp| stamp.reveal), Some(RevealAt::Cloaked));
             } else {
                 assert!(
@@ -481,7 +471,6 @@ fn r4327000_the_ai_is_offered_each_reveal_and_its_opponent_sees_placeholders() {
 fn r4327000_which_card_each_set_summon_is_changes_no_decision_of_its_opponent() {
     let a = super::support::act(&ayys_cast("r4327000-ai-blind"), AI, ActionBody::EndTurn);
     assert_eq!(a.active, HUMAN);
-    // The same backs, each the other card: an Ayy for an asteroid given Cloaked, and back.
     let mut b = a.clone();
     for card in b.players[AI].backrow.iter_mut().flatten() {
         let ayy = card.def_id == AYY;

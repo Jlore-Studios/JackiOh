@@ -1,14 +1,11 @@
-//! Stinkyscape #148 Alteran Reach's starscape map (#1847, R1847000–R1847002). No card reaches it
-//! until the Stinkyscape set ships (R1420); its fixture card proves it (`tests/rules/starscape.rs`).
+//! Stinkyscape #148 Alteran Reach's starscape map (#1847, R1847000–R1847002), unreached until Stinkyscape
+//! ships (R1420); `tests/rules/starscape.rs` proves it.
 //!
-//! Each player has one public map (R1847000) on `PlayerState.starscape`, absent until their first
-//! travel (D14), shared by every card's travel and kept when the card leaves. It is charted once from
-//! the match rng and stored, so a simulation or a replay of a later travel sees the same map. A travel
-//! (R1847001) takes one node's reward, at the edge the card the ability names (a full hand burns it,
-//! §2.4); nothing travels past the edge. A card may make its controller's first travels each turn free
-//! (R1847002: one on the Radiant face through v0.6.6h; since issue #4154 one on the base face and two on
-//! the Radiant face, R4154203), as two abilities `has` switches between (R752), so the card has one at a
-//! time.
+//! Each player's public map (R1847000), `PlayerState.starscape`, is absent until their first travel (D14),
+//! shared by their cards and kept after. Charted once from the match rng and stored, so replays see the same
+//! map. A travel (R1847001) takes a node's reward; the edge gives the named card (a full hand burns it,
+//! §2.4). First travels each turn may be free (R1847002; R4154203: one base, two Radiant), via two abilities
+//! `has` switches between (R752).
 
 use crate::config::{
     STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347, STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS,
@@ -24,13 +21,12 @@ use crate::state::GameState;
 use crate::subsystems::activate::ability_uses_this_turn;
 use crate::wire::{PlayerId, StarscapeNodeView, StarscapeReward, StarscapeView};
 
-/// R1847002: the paid travel's ability id, the base face's only one.
+/// R1847002: the paid travel's id.
 pub const STARSCAPE_TRAVEL_ABILITY: &str = "travel";
-/// R1847002: the Radiant face's free first travel each turn.
+/// R1847002: the free travel's id.
 pub const STARSCAPE_FREE_TRAVEL_ABILITY: &str = "free-travel";
 
-/// R1847000: a new map, its nodes drawn uniformly from `charted` (`STARSCAPE_CHART` since issue #5347,
-/// R5347010), the edge last.
+/// R1847000: a new map from `charted` (R5347010), edge last.
 pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<StarscapeReward> {
     let mut nodes: Vec<StarscapeReward> = (1..STARSCAPE_EDGE_TRAVELS)
         .filter_map(|_| rng.pick(charted).copied())
@@ -39,7 +35,7 @@ pub(crate) fn chart(rng: &mut Rng, charted: &[StarscapeReward]) -> Vec<Starscape
     nodes
 }
 
-/// R1847000: how much a node's reward gives; the edge gives a card, and no number.
+/// R1847000: a node's amount; none for the edge.
 pub fn starscape_amount(reward: StarscapeReward) -> Option<i32> {
     STARSCAPE_REWARDS
         .iter()
@@ -47,8 +43,7 @@ pub fn starscape_amount(reward: StarscapeReward) -> Option<i32> {
         .map(|&(_, amount)| amount)
 }
 
-/// R1847001: whether `player` has a node left to travel to: true before their map is charted, false
-/// once they stand on the edge.
+/// R1847001: a node is left (true before charting).
 pub fn can_travel_starscape(state: &GameState, player: PlayerId) -> bool {
     state.players[player]
         .starscape
@@ -64,8 +59,7 @@ pub fn starscape_traveled_this_turn(state: &GameState, player: PlayerId) -> bool
         .is_some_and(|map| map.travelled_on == state.turn)
 }
 
-/// One travel ability: Activate ♾️, no targets or modes, while a node is left (R1847001); a map it charts
-/// is drawn from `charted` (R5347010).
+/// A travel ability (Activate ♾️) while a node is left (R1847001), charting from `charted` (R5347010).
 fn travel_ability(
     id: &str,
     label: &str,
@@ -89,8 +83,7 @@ fn travel_ability(
     }
 }
 
-/// R4154203: how many times the cards acting on `player`'s field have used a travel ability this turn,
-/// each card's own count of its uses (R1751000), free and paid alike.
+/// R4154203: travel-ability uses this turn by `player`'s field cards (R1751000), free or paid.
 pub fn starscape_activations_this_turn(state: &GameState, player: PlayerId) -> i32 {
     crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
         .into_iter()
@@ -101,10 +94,9 @@ pub fn starscape_activations_this_turn(state: &GameState, player: PlayerId) -> i
         .sum()
 }
 
-/// R1847002, R4154203: whether `player`'s next travel is free while their first `free` travels each turn
-/// are: before their first travel this turn, and after it while the travels their travel abilities made
-/// this turn number at least one and fewer than `free`. A travel no ability made (Meditative+ #1.5 Star
-/// Chart's) spends the first free travel when it is the turn's first, and counts toward no later one.
+/// R1847002, R4154203: whether the next travel is free given `free` a turn: before the turn's first travel,
+/// or while ability travels number 1 to `free`−1. A non-ability travel (Meditative+ #1.5 Star Chart) spends
+/// the first free one if first, and no later one.
 pub fn starscape_travel_free(state: &GameState, player: PlayerId, free: i32) -> bool {
     if free <= 0 {
         return false;
@@ -116,24 +108,19 @@ pub fn starscape_travel_free(state: &GameState, player: PlayerId, free: i32) -> 
     made >= 1 && made < free
 }
 
-/// R1847002: the abilities a card declares to travel its controller's map, the edge giving
-/// `edge_def_id`: the paid travel, and on the Radiant face a free one before this turn's first travel.
-/// The scripts through v0.6.6h (`starscape_abilities_free` since issue #4154), charting as they did, Mana
-/// among the rewards (`STARSCAPE_CHART_BEFORE_5347`, R5347010).
+/// R1847002: the abilities through v0.6.6h: paid, plus a Radiant free first travel; Mana charted
+/// (`STARSCAPE_CHART_BEFORE_5347`, R5347010).
 pub fn starscape_abilities(radiant: bool, edge_def_id: &'static str) -> Vec<ActivationDecl> {
     starscape_abilities_charting(i32::from(radiant), edge_def_id, STARSCAPE_CHART_BEFORE_5347)
 }
 
-/// R1847002, R4154203: the abilities a card declares to travel its controller's map, the edge giving
-/// `edge_def_id`: the paid travel, and, when its controller's first `free` travels each turn are free
-/// (`starscape_travel_free`), a free one in its place while the next travel is. A map they chart is
-/// drawn from `STARSCAPE_CHART`, with no Mana (R5347010).
+/// R1847002, R4154203: the paid travel, or a free one while `starscape_travel_free` holds; no Mana
+/// (R5347010).
 pub fn starscape_abilities_free(free: i32, edge_def_id: &'static str) -> Vec<ActivationDecl> {
     starscape_abilities_charting(free, edge_def_id, STARSCAPE_CHART)
 }
 
-/// R1847002, R4154203, R5347010: `starscape_abilities_free`, a map they chart drawn from `charted`: the
-/// scripts kept for the replays before issue #5347 chart from `STARSCAPE_CHART_BEFORE_5347`.
+/// R1847002, R4154203, R5347010: `starscape_abilities_free` charting from `charted`.
 pub fn starscape_abilities_charting(
     free: i32,
     edge_def_id: &'static str,
@@ -177,8 +164,7 @@ pub fn starscape_abilities_charting(
     ]
 }
 
-/// R1847000: `player`'s map as both seats see it, each node with its reward's amount; absent before
-/// their first travel (D14).
+/// R1847000: `player`'s map with amounts; absent before travel (D14).
 pub fn starscape_view(state: &GameState, player: PlayerId) -> Option<StarscapeView> {
     let map = state.players[player].starscape.as_ref()?;
     Some(StarscapeView {

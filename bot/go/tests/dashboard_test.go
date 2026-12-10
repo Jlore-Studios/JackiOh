@@ -95,78 +95,6 @@ func dashboardAfter(t *testing.T, text, sep string) string {
 
 func dashboardBefore(text, sep string) string { return strings.SplitN(text, sep, 2)[0] }
 
-// dashboardTrainingSetUp is TrainingBoxTests.setUp: the lanes' drafts as drawn until #1677
-// stopped them.
-func dashboardTrainingSetUp(t *testing.T) {
-	patch(t, &dashboard.TrainingLanes, []string{"improve", "unban"})
-}
-
-func dashboardBoxes(gh *fakes.FakeGitHub) string {
-	return strings.Join(dashboard.TrainingBoxes(testsupport.MakeCtx(gh, testsupport.Ctx{
-		At: testsupport.Night, Cfg: testsupport.MakeConfig()})), "\n")
-}
-
-func dashboardLane(gh *fakes.FakeGitHub, number int, lane, title string, draft bool,
-	updated time.Duration) {
-	pull := gh.AddPull(number, "ai/"+lane, fakes.Pull{Title: title})
-	pull.Update(pyjson.New("draft", draft, "updated_at", clock.ISO(testsupport.Night.Add(-updated))))
-}
-
-func TestDashboard_ADraftIsASessionAtWorkAndAnIdleTitleSaysSo(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 70, "improve", "AI gen 3 (improve): in training, nothing promoted yet",
-		true, 20*time.Minute)
-	dashboardLane(gh, 71, "unban", "AI gen 9 (unban): idle, the AI on main bans no card",
-		true, 3*24*time.Hour)
-	body := dashboardBoxes(gh)
-	assertIn(t, `subgraph training["The training box, on Muse: 1 of 2 lanes working"]`, body)
-	assertIn(t, `t0["<b>improve</b><br/>🟢 a Muse session on #70<br/>updated`, body)
-	assertIn(t, ":::busy", body)
-	assertIn(t, `t1["<b>unban</b><br/>⏸️ idle on #71<br/>the AI on main bans no card"]`+
-		`:::paused`, body)
-	assertIn(t, "t0 ~~~ t1", body)
-	assertNotIn(t, "gather", body) // on GitHub's runners now: the runners section draws it
-}
-
-func TestDashboard_APromotionWaitsOnCIAndADraftLeftUnchangedIsAStoppedLane(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 72, "improve", "AI gen 4 (improve): the opening plays its two-drops first",
-		false, 5*time.Minute)
-	dashboardLane(gh, 73, "unban", "AI gen 9 (unban): in training, nothing promoted yet",
-		true, dashboard.TrainingStale+time.Hour)
-	body := dashboardBoxes(gh)
-	assertIn(t, "0 of 2 lanes working", body)
-	assertIn(t, `t0["<b>improve</b><br/>▶️ promotion #72<br/>waiting on CI<br/>updated`,
-		body)
-	assertIn(t, ":::next", body)
-	assertIn(t, `t1["<b>unban</b><br/>⛔ #73 unchanged<br/>updated`, body)
-	assertIn(t, "is the lane running?\"]:::broken", body)
-}
-
-// #1677 stopped `improve` and `unban`, and gather left the box (gather.yml): an `ai/` draft left
-// open draws nothing, nor does the box.
-func TestDashboard_WithTheLanesStoppedNoTrainingBoxIsDrawn(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	dashboardLane(gh, 74, "improve", "AI gen 14 (improve): in training, nothing promoted yet",
-		true, 20*time.Minute)
-	restore := patch(t, &dashboard.TrainingLanes, []string{})
-	assertEqual(t, dashboardBoxes(gh), "")
-	restore()
-}
-
-func TestDashboard_UnreadablePullRequestsDrawNoTrainingBox(t *testing.T) {
-	dashboardTrainingSetUp(t)
-	gh := fakes.NewFakeGitHub()
-	gh.Patch.ListPulls = func(string, string, int) []*pyjson.Object {
-		panic(dashboardGitHubError("boom", 0))
-	}
-	assertEqual(t, dashboardBoxes(gh), "")
-	gh.Patch.ListPulls = nil
-}
-
 func dashboardSetUp() (*fakes.FakeGitHub, *hctx.Context) {
 	gh := fakes.NewFakeGitHub()
 	return gh, testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Night})
@@ -317,8 +245,6 @@ func TestDashboard_TheVisuals(t *testing.T) {
 		`<br/>7d not read yet"]:::busy`, body)
 	assertIn(t, "m0 ~~~ m1 ~~~ m2 ~~~ m3", body)
 	assertNotIn(t, ":::free", body) // no empty slot is drawn as a free subscription
-	assertNotIn(t, "subgraph training", body)
-	assertNotIn(t, "machine ~~~ training", body)
 	assertIn(t, "Lanes on GitHub's runners: 1 of 16 in use", body)
 	assertNotIn(t, "pie", body)
 	assertIn(t, "| `claude-1` |", body)
@@ -985,7 +911,7 @@ func newDashboardRunners(t *testing.T) *dashboardRunners {
 	// The tests' weak subscription has runners on the night box that take no slot of their own, as
 	// the committed weak one's did until #2129.
 	patch(t, &dashboard.BoxSlots, []dashboard.BoxSlot{
-		{Place: "night box", Owners: []string{"gpt", "agy", "muse"}, Extras: []string{testsupport.Weak}},
+		{Place: "night box", Owners: []string{"gpt", "agy", "muse"}, Extras: []string{testsupport.Lite}},
 		{Place: "Muse box", Owners: []string{"muse", "muse", "muse"}, Extras: []string{}}})
 	ago := dashboardAgo
 
@@ -1036,6 +962,30 @@ func newDashboardRunners(t *testing.T) *dashboardRunners {
 
 func (r *dashboardRunners) section() string {
 	return dashboard.RunnersSection(r.ctx, r.ctx.Store.Load(), nil, dashboardRoom)
+}
+
+// The runners section shows the runner gate's budget and the runs holding it, each with its size
+// in jobs (#6037, #6038), from the runs and jobs it read: CI's run holds its jobs (here a full run's,
+// with no `gate` job read), the bots' none, and a dead one (queued with no job for
+// `cigate.DeadAfter`) is shown apart, not counted.
+func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
+	r := newDashboardRunners(t)
+	assertIn(t, "🚦 **The runner gate: 58 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 58\n",
+		r.section())
+	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
+		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
+		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
+	section := r.section()
+	assertIn(t, "🚦 **The runner gate: 58 of 45 job(s) budgeted**, by run 103 Patch", section)
+	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
+		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
+	// It reads as the gate does (`cigate.Read`), so a gate that cannot see shows here too (#6037).
+	r.gh.Patch.ListRunsWhole = func(workflow, status string, limit int) ([]*pyjson.Object, bool) {
+		runs, _ := r.gh.Own().ListRunsWhole(workflow, status, limit)
+		return runs, false
+	}
+	assertIn(t, "🚦 **The runner gate is blind**: the gate cannot see the runs going (a list of them could not "+
+		"be read to its end), so it starts none\n", r.section())
 }
 
 func (r *dashboardRunners) diagram() string {

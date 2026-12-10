@@ -4,28 +4,13 @@ import type { RatingRecord } from "./RatingRecord";
 import type { SeasonRank } from "./SeasonRank";
 import type { SideOutcome } from "./SideOutcome";
 
+export type RatedDecision = { sides: [SideOutcome, SideOutcome], ranks: Array<SeasonRank>, peaks: Array<PeakWrite>, 
 /**
- * What a rated game writes, decided before any of it is written.
- */
-export type RatedDecision = { sides: [SideOutcome, SideOutcome], 
-/**
- * The season rows the game moved, in side order: one per side that holds one, with the Jlorious peak it
- * has just held.
- */
-ranks: Array<SeasonRank>, 
-/**
- * Bystanders whose Jlorious position this game improved: their peaks to write.
- */
-peaks: Array<PeakWrite>, 
-/**
- * R2755000: the people this game leaves Jlorious who may not own the Jlorious card back yet: its own
- * people in Jlorious and each bystander whose peak it writes. The host leaves it out while its economy
- * is off (§14.12).
+ * R2755000: people this game leaves in Jlorious who may not own the Jlorious card yet. The host leaves
+ * it out while its economy is off (§14.12).
  */
 jlorious: Array<string>, 
 /**
- * The rating records to write to a leaderboard store (`board.rs`): the sides' that hold a row, and each
- * bystander the game brings into Jlorious or pushes out of it, whose key moves with it. Any other record
- * keeps its key.
+ * Rating records for a leaderboard store (`board.rs`): the sides', and bystanders whose key moves.
  */
 records: Array<RatingRecord>, };

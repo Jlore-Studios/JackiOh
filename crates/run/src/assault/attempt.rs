@@ -1,5 +1,5 @@
-//! IA6: the attempt's state machine, the day's record and the fold ([[R4579002]]). A refused
-//! action changes nothing, as a dungeon run's does.
+//! IA6: the attempt's state machine, the day's record and the fold ([[R4579002]]). A refused action
+//! changes nothing, as a dungeon run's does.
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::{HUMAN_HANDICAP, MAX_COPIES};
@@ -15,9 +15,9 @@ use crate::assault::{
 use crate::config::{ASSAULT_LEVELS, ASSAULT_SET};
 use crate::fight::{VOIDED_FIGHT, fight_report};
 
-/// IA6: an attempt at its start: the setup checked against the day and the record. The deck is
-/// checked at create, as a dungeon run's starting deck is: an attempt lasts one day, so
-/// [[R3496000]]'s filtering is refused here instead ([[R4579002]]).
+/// IA6: an attempt at its start: the setup checked against the day and the record. The deck is checked at
+/// create, as a dungeon run's is: an attempt lasts one day, so [[R3496000]]'s filtering is refused here
+/// instead ([[R4579002]]).
 pub fn assault_create(
     setup: &AssaultSetup,
     record: &AssaultRecord,
@@ -63,9 +63,9 @@ pub fn assault_create(
     })
 }
 
-/// IA6: the attempt after one action, or why it is refused, the state unchanged. A win moves to
-/// the next level's briefing, or repels the Assault at the top; a loss ends the attempt lost. An
-/// ended attempt refuses every action.
+/// IA6: the attempt after one action, or why it is refused, the state unchanged. A win moves to the next
+/// level's briefing, or repels the Assault at the top; a loss ends the attempt lost. An ended attempt
+/// refuses every action.
 pub fn assault_reduce(
     state: &AssaultState,
     day: &AssaultDay,
@@ -115,7 +115,6 @@ pub fn assault_reduce(
     Ok(next)
 }
 
-/// The action's kind, for a refusal that names it.
 fn action_kind(action: &AssaultAction) -> &'static str {
     match action {
         AssaultAction::Fight => "fight",
@@ -124,10 +123,9 @@ fn action_kind(action: &AssaultAction) -> &'static str {
     }
 }
 
-/// IA6: the day's record folded with a finished or running attempt: the larger attempt number, the
-/// highest level beaten, each beaten Commander level below the top as its next level's
-/// checkpoint, and the smaller repelling attempt. Idempotent: folding the same state twice reads
-/// the same record.
+/// IA6: the day's record folded with an attempt, finished or running: the larger attempt number, the
+/// highest level beaten, each beaten Commander level below the top as its next level's checkpoint, and the
+/// smaller repelling attempt. Idempotent.
 pub fn assault_record(record: &AssaultRecord, state: &AssaultState) -> AssaultRecord {
     if state.setup.date != record.date {
         return record.clone();
@@ -155,8 +153,6 @@ pub fn assault_record(record: &AssaultRecord, state: &AssaultState) -> AssaultRe
     next
 }
 
-/// IA6: an attempt file replayed from its start, as `run_fold` replays a run's: create, then each
-/// action, the error naming the first refused step.
 pub fn assault_fold(file: &AssaultFile, day: &AssaultDay) -> Result<AssaultState, String> {
     let mut state = assault_create(&file.setup, &file.record, day)?;
     for (step, action) in file.actions.iter().enumerate() {
@@ -165,9 +161,9 @@ pub fn assault_fold(file: &AssaultFile, day: &AssaultDay) -> Result<AssaultState
     Ok(state)
 }
 
-/// IA6: the setup of the fight being played, `None` in any other phase, on another day, or at a
-/// level the day does not hold. The human plays its deck at `HUMAN_HANDICAP` in P1, as a dungeon
-/// fight's human does; the enemy plays the level's deck, handicap and marks.
+/// IA6: the setup of the fight being played, `None` in any other phase, on another day or at a level the
+/// day lacks. The human plays its deck at `HUMAN_HANDICAP` in P1, as a dungeon fight's does; the enemy
+/// plays the level's deck, handicap and marks.
 pub fn assault_fight_setup(state: &AssaultState, day: &AssaultDay) -> Option<AssaultFightSetup> {
     if state.phase != AssaultPhase::Fight || state.setup.date != day.date {
         return None;
@@ -175,16 +171,13 @@ pub fn assault_fight_setup(state: &AssaultState, day: &AssaultDay) -> Option<Ass
     let level = day.levels.iter().find(|row| row.level == state.level)?.clone();
     Some(AssaultFightSetup {
         seed: format!("{}-L{}-A{}", day.seed, state.level, state.setup.attempt),
-        human_handicap: jackioh_engine::config::Handicap {
-            deck_size: state.setup.deck.len() as i32,
-            ..HUMAN_HANDICAP
-        },
+        human_handicap: HUMAN_HANDICAP,
         human_deck: state.setup.deck.clone(),
         enemy_deck: level.deck.clone(),
         enemy_handicap: level.handicap,
         enemy_marks: level.marks.clone(),
-        // R4595000, R4597001: the enemy's deck is the Assault's set, and the game says so, which lets the
-        // seat hold the set's cards; a deck of the placeholder's shipped stand-ins names none.
+        // R4595000, R4597001: the enemy's deck is the Assault's set and the game says so, letting the seat
+        // hold the set's cards; a deck of the placeholder's shipped stand-ins names none.
         enemy_sets: if level.deck.iter().all(|id| {
             registered_catalog()
                 .get(id)
@@ -198,16 +191,15 @@ pub fn assault_fight_setup(state: &AssaultState, day: &AssaultDay) -> Option<Ass
     })
 }
 
-/// IA6, IA15: the `AssaultAction::FightOver` a finished fight sends, folded from its record as a
-/// dungeon fight's is. A draw at the turn cap is a loss: no winner is the human's win. A fight a Glitch
-/// voids never happened ([[R679]]): it is refused, and the attempt deals it again from the same setup
-/// ([[R4999000]]).
+/// IA6, IA15: the `AssaultAction::FightOver` a finished fight sends, folded as a dungeon fight's is. A draw
+/// at the turn cap is a loss (no winner is the human's win). A fight a Glitch voids never happened
+/// ([[R679]]): it is refused and the attempt deals it again from the same setup ([[R4999000]]).
 pub fn assault_fight_report(game: &ReplayInput, human: PlayerId) -> Result<AssaultAction, String> {
     let (reason, RunAction::FightOver { won, turns, .. }) = fight_report(game, human)? else {
         return Err("the fight is not over: only a finished fight reports".into());
     };
-    // R4999000: a voided fight never happened (R679): it reports nothing, and the caller deals
-    // the same level again from the same setup, as a dungeon run does (R4852000).
+    // R4999000: a voided fight never happened (R679): it reports nothing; the caller deals the same level
+    // again from the same setup, as a dungeon run does (R4852000).
     if reason == GameOverReason::Voided {
         return Err(VOIDED_FIGHT.to_string());
     }

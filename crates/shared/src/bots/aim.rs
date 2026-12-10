@@ -9,7 +9,6 @@ use jackioh_engine::{
     attack_target_of, find_instance, slot_of,
 };
 
-/// Where a card stands on the field, by zone, on either side; `None` off the field.
 fn field_end(state: &GameState, instance_id: &str) -> Option<AimEnd> {
     let instance = find_instance(state, instance_id)?;
     let slot = slot_of(state, instance)?;
@@ -20,8 +19,7 @@ fn field_end(state: &GameState, instance_id: &str) -> Option<AimEnd> {
     })
 }
 
-/// The end one declared target names: a hero, a zone, or the zone of a field card (`None` for a card
-/// off the field). A mode, a recipe or an empty pick is no target at all.
+/// The end one declared target names: a hero, a zone, or the zone of a field card (`None` off the field).
 fn target_end(state: &GameState, selection: &Selection) -> Option<Option<AimEnd>> {
     match selection {
         Selection::Hero { player } => Some(Some(AimEnd::Hero { player: *player })),
@@ -35,7 +33,6 @@ fn target_end(state: &GameState, selection: &Selection) -> Option<Option<AimEnd>
     }
 }
 
-/// The aim of a move that declares targets: its last target's end, or `None` when it declares none.
 fn declared(state: &GameState, source: AimEnd, targets: Option<&Vec<Selection>>) -> Option<Aim> {
     let target = targets?
         .iter()
@@ -44,9 +41,9 @@ fn declared(state: &GameState, source: AimEnd, targets: Option<&Vec<Selection>>)
     Some(Aim { source, target })
 }
 
-/// R639000, R738: the aim `seat` shows before `body`, on `state` as the bot decided it, or `None` for
-/// a move a person's client shows no aim for: an attack at a random target, a play, an Activate or a
-/// hero power with no declared target, and every other move.
+/// R639000, R738: the aim `seat` shows before `body`, on `state` as the bot decided it, or `None` for a
+/// move a person's client shows no aim for (a random-target attack, a play, an Activate or a hero power
+/// with no declared target).
 pub fn bot_aim(state: &GameState, seat: PlayerId, body: &ActionBody) -> Option<Aim> {
     match body {
         ActionBody::Attack {
@@ -79,7 +76,6 @@ pub fn bot_aim(state: &GameState, seat: PlayerId, body: &ActionBody) -> Option<A
             instance_id, targets, ..
         } => declared(state, field_end(state, instance_id)?, targets.as_ref()),
         ActionBody::ActivatePower { instance_id, targets } => {
-            // A hero's power has no zone: the aim starts at the hero, as the client's does.
             let source = field_end(state, instance_id).unwrap_or(AimEnd::Hero { player: seat });
             declared(state, source, targets.as_ref())
         }

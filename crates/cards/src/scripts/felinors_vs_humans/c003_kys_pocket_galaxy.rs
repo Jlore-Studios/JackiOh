@@ -1,24 +1,17 @@
-//! SPEC §8.14 FvH #3 KY's Pocket Galaxy ((3) Spell, KY, Legendary), a card of the Felinors vs Humans set
-//! (R5235000).
-//!   Base:    "Every card in your hand and deck now costs ({setCost})." (2)
-//!   Radiant: "Every card in your hand and deck now costs ({setCost}). Replenish your mana."
-//!
-//! M+ #3 Wondrous Wand's shape: `for_each_card` over the caster's hand and deck as the Spell resolves, a
-//! `set_cost_override` of the declared `setCost` on each, so a price change after it still moves it
-//! (R65) and an Embiggened price follows the normal one (R5109000); a card that reaches the hand or deck
-//! later keeps its own. It is how a Travertine Stack (FvH #16.1, (9999)) is played. Radiant: then §6.3
-//! Replenish (R364), every spent crystal back up to max mana, as C+ #27 Zephrys Zealotism's.
+//! SPEC §8.14 FvH #3 KY's Pocket Galaxy (R5235000, R1748003).
+//! `for_each_card` over the caster's hand and deck as it resolves, a `set_cost_override` on each, so a later
+//! price change still moves it (R65) and an Embiggened price follows the normal one (R5109000); a card that
+//! arrives later keeps its own. Radiant: then §6.3 Replenish (R364).
 
 use jackioh_engine::effects::{ForEachCardArgs, for_each_card, refresh_mana, set_cost_override};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-003";
 
-/// "Replenish your mana": every spent crystal, capped at max mana (R364). Half of `i32::MAX`, as the
-/// Replenish adds this to current mana before capping and the sum must stay in range (C+ #27's).
+/// Half of `i32::MAX`: Replenish adds it to current mana before capping (R364), so the sum must not overflow.
 const ALL_MANA: i32 = i32::MAX / 2;
 
-/// The caster's hand and deck, by id, as the Spell resolves (the Spell itself is resolving, in neither).
+/// As the Spell resolves, so the Spell itself is in neither.
 fn hand_and_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
     [OffFieldZone::Hand, OffFieldZone::Library]
         .into_iter()
@@ -27,7 +20,6 @@ fn hand_and_deck(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// One face; `replenish` adds the Radiant face's last sentence.
 fn face(replenish: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -57,25 +49,22 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #3 KY's Pocket Galaxy — SPEC §8.14 row 3 (R65, R364, R1748003).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     const DEAR: &str = "stand-in (5) 5/5";
     const CHEAP: &str = "stand-in (0) Spell";
     const STACK: &str = "felinorsvshumans-016-1"; // Travertine Stack: played only at a lowered price
+    const TRAVERTINE: &str = "felinorsvshumans-016"; // Travertine: an embiggen card
+    const WHIMSY_AND_JOY: &str = "felinorsvshumans-009"; // Whimsy and Joy!: adds two cards later
 
     fn price(s: &Scenario, card: &CardInstance) -> i32 {
         effective_cost(s.state(), s.card(card), CostOptions::default())
     }
 
-    /// p1 holds the Galaxy (`radiant` its face), DEAR and CHEAP, with DEAR and CHEAP in the deck; p2 holds
-    /// a DEAR too.
+    /// p1: the Galaxy, DEAR and CHEAP in hand, DEAR and CHEAP in deck; p2: a DEAR in hand.
     fn galaxy(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
@@ -84,15 +73,63 @@ mod tests {
         )
     }
 
-    /// Every card of p1's hand and deck.
     fn mine(s: &Scenario) -> Vec<CardInstance> {
         let mut cards = s.hand(P1);
         cards.extend(s.pile(P1, "library"));
         cards
     }
 
+    /// R5109000: Travertine's Embiggened price follows its normal one, (2) plus the (+3).
+    fn an_embiggened_price_follows(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh003-embiggen",
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, TRAVERTINE], "mana": 10 }),
+            json!({ "hand": [DEAR] }),
+        );
+        s.play(ID, json!({}));
+        let travertine = s.card(TRAVERTINE).clone();
+        assert_eq!(price(&s, &travertine), 2, "radiant {radiant}: the normal price");
+        s.card_mut(&travertine).embiggened = Some(true);
+        assert_eq!(
+            price(&s, &travertine),
+            2 + 3,
+            "radiant {radiant}: the Embiggened price"
+        );
+    }
+
+    /// Whimsy and Joy!, played after it, adds a Whimsy! and a Joy! that keep their printed (1).
+    fn later_arrivals_keep_their_price(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh003-later",
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, WHIMSY_AND_JOY], "mana": 10 }),
+            json!({ "hand": [DEAR] }),
+        );
+        s.play(ID, json!({}));
+        s.play(WHIMSY_AND_JOY, json!({}));
+        let arrived: Vec<CardInstance> = s
+            .hand(P1)
+            .into_iter()
+            .filter(|card| card.def_id != WHIMSY_AND_JOY)
+            .collect();
+        assert_eq!(arrived.len(), 2, "radiant {radiant}");
+        for card in nonempty(arrived, "the cards added after the cast") {
+            assert_eq!(card.cost_override, None, "radiant {radiant}: {}", card.def_id);
+            assert_eq!(price(&s, &card), 1, "radiant {radiant}: {}", card.def_id);
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5109000_an_embiggened_price_is_the_new_price_plus_the_premium() {
+            an_embiggened_price_follows(false);
+        }
+
+        #[test]
+        fn a_card_that_reaches_the_hand_later_keeps_its_price() {
+            later_arrivals_keep_their_price(false);
+        }
 
         #[test]
         fn every_card_in_your_hand_and_deck_now_costs_2() {
@@ -162,13 +199,23 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r5109000_an_embiggened_price_is_the_new_price_plus_the_premium() {
+            an_embiggened_price_follows(true);
+        }
+
+        #[test]
+        fn a_card_that_reaches_the_hand_later_keeps_its_price() {
+            later_arrivals_keep_their_price(true);
+        }
+
+        #[test]
         fn r364_every_card_costs_2_and_your_mana_is_replenished() {
             let mut s = galaxy("fvh003-radiant", true);
             s.play(ID, json!({}));
             for card in nonempty(mine(&s), "p1's hand and deck") {
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            // The (3) paid, then every crystal back, up to max mana.
+            // The (3) paid, then Replenished.
             s.expect_mana(P1, MAX_MANA);
         }
     }

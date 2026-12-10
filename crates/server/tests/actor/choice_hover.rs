@@ -1,6 +1,5 @@
-//! R2739001: the opponent's choice hover through the actor (§9.5), R738's aim relay copied onto the
-//! option of an open card picker the other seat is shown a count for (R2739000).
-//! Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
+//! R2739001: the opponent's choice hover via the actor (§9.5), R738's aim relay on an open picker's option
+//! the other seat sees a count for (R2739000). Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
 
 use std::sync::Arc;
 
@@ -19,26 +18,22 @@ use crate::support::store::sleep_settled;
 
 const MATCH_ID: &str = "match-choice-hover";
 
-/// How many times `settle` yields: enough for every task woken at this instant to run.
 const SETTLE_YIELDS: usize = 8;
 
-/// How many options `TEST_PROMPT_SELF`'s Choose One offers (`support::engine::PROMPT_OPTIONS`), each
-/// a mode, asked by a Spell resolving face up: a count the other seat is shown (R2739000).
+/// The options `TEST_PROMPT_SELF`'s Choose One offers (`support::engine::PROMPT_OPTIONS`), each a
+/// mode, asked by a Spell resolving face up: a count the other seat is shown (R2739000).
 const OPTION_COUNT: i64 = 2;
 
-/// `AIM_RELAY_INTERVAL_MS`, in the milliseconds the tests count in.
 fn hover_interval() -> i64 {
     AIM_RELAY_INTERVAL_MS
 }
 
-/// Lets every task woken at this instant run (the actor, its relay timers, the sockets' channels).
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
     }
 }
 
-/// One client's end of a fake socket (`support::socket`), read as the JSON frames the server sent.
 struct Client(FakeSocket);
 
 impl Client {
@@ -46,12 +41,10 @@ impl Client {
         Client(create_fake_socket())
     }
 
-    /// The half the actor holds.
     fn socket(&self) -> Socket {
         self.0.socket()
     }
 
-    /// Frames of one `type`, parsed, in order.
     fn of_type(&self, kind: &str) -> Vec<Value> {
         self.0
             .sent()
@@ -61,12 +54,10 @@ impl Client {
             .collect()
     }
 
-    /// Simulate the client sending JSON.
     fn receive_json(&self, value: Value) {
         self.0.receive(&value.to_string());
     }
 
-    /// Simulate the transport dropping.
     fn drop_transport(&self) {
         self.0.drop();
     }
@@ -83,7 +74,6 @@ struct Harness {
     p2: Client,
 }
 
-/// One action through `submit`, which must be acked.
 async fn submit_ok(actor: &MatchActor, player: PlayerId, nonce: &str, body: Value) {
     let body: ActionBody = serde_json::from_value(body).expect("an ActionBody");
     let reply = serde_json::to_value(actor.submit(player, nonce.to_string(), body).await)
@@ -95,7 +85,6 @@ fn view_json(actor: &MatchActor, player: PlayerId) -> Value {
     serde_json::to_value(actor.view_for(player)).expect("PlayerView serializes")
 }
 
-/// The instance ids of the viewer's own hand, in hand order.
 fn hand_ids(view: &Value) -> Vec<Value> {
     view["you"]["hand"]
         .as_array()
@@ -105,8 +94,6 @@ fn hand_ids(view: &Value) -> Vec<Value> {
         .collect()
 }
 
-/// p1's turn 1, both sockets attached and their frames cleared, as `walk_setup` walks it: no auto end
-/// of turn, and both mulligans keeping the whole hand.
 async fn harness() -> Harness {
     install_test_cards();
     let app = test_app().await;
@@ -155,15 +142,12 @@ async fn harness() -> Harness {
 }
 
 impl Harness {
-    /// The frames sent so far have been handled and what they pushed has arrived.
     async fn idle(&self) {
         settle().await;
         self.actor.idle().await;
         settle().await;
     }
 
-    /// p1 plays `TEST_PROMPT_SELF`, opening its Choose One, which p2 is shown `OPTION_COUNT` backs of;
-    /// the frames the play pushed are cleared.
     async fn open_the_prompt(&self) {
         let card = view_json(&self.actor, PlayerId::P1)["you"]["hand"]
             .as_array()
@@ -172,13 +156,8 @@ impl Harness {
             .find(|card| card["defId"] == TEST_PROMPT_SELF)
             .map(|card| card["instanceId"].clone())
             .expect("the prompt card is in p1's opening hand");
-        submit_ok(
-            &self.actor,
-            PlayerId::P1,
-            "play-prompt",
-            json!({ "type": "play", "instanceId": card }),
-        )
-        .await;
+        submit_ok(&self.actor, PlayerId::P1, "play-prompt", json!({ "type": "play", "instanceId": card }))
+            .await;
         self.idle().await;
         assert_eq!(
             view_json(&self.actor, PlayerId::P2)["pending"],
@@ -193,7 +172,6 @@ impl Harness {
     }
 }
 
-/// The rows `match_actions` holds for this match.
 async fn match_actions(app: &App) -> usize {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let rows = tx.matches_actions(MATCH_ID).await.expect("matches.actions");
@@ -206,10 +184,7 @@ fn relays(socket: &Client) -> Vec<Value> {
 }
 
 fn relayed_indexes(socket: &Client) -> Vec<Value> {
-    relays(socket)
-        .into_iter()
-        .map(|frame| frame["index"].clone())
-        .collect()
+    relays(socket).into_iter().map(|frame| frame["index"].clone()).collect()
 }
 
 fn errors(socket: &Client) -> Vec<Value> {
@@ -229,10 +204,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         h.hover(&h.p1, json!(1));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "choiceHover", "from": "p1", "index": 1 })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "choiceHover", "from": "p1", "index": 1 })]);
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(h.p1.of_type("ack"), Vec::<Value>::new());
@@ -259,12 +231,12 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         sleep_settled(1).await;
         assert_eq!(relayed_indexes(&h.p2), vec![json!(0), json!(1)]);
 
-        // 0, 1, 0: the 1 is coalesced away, and the newest is what p2 was last told, so nothing more.
         sleep_settled(hover_interval()).await;
         h.hover(&h.p1, json!(0));
         h.hover(&h.p1, json!(1));
         h.hover(&h.p1, json!(0));
         h.idle().await;
+        // 0, 1, 0: the 1 is coalesced away and the newest is what p2 was last told, so nothing more.
         sleep_settled(hover_interval()).await;
         assert_eq!(relayed_indexes(&h.p2), vec![json!(0), json!(1), json!(0)]);
     }
@@ -287,7 +259,6 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p2), Vec::<Value>::new());
 
-        // In range it goes, and one out of range after it clears the outline instead.
         sleep_settled(hover_interval()).await;
         h.hover(&h.p1, json!(OPTION_COUNT - 1));
         h.idle().await;
@@ -297,7 +268,6 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         assert_eq!(relayed_indexes(&h.p2), vec![json!(OPTION_COUNT - 1), Value::Null]);
     }
 
-    /// A real p2 `PlayerView`, its `pending` replaced by the notice of a prompt `pending_for` holds.
     fn p2_view_of(pending_for: PlayerId, option_count: Option<i32>) -> PlayerView {
         install_test_cards();
         let state = begun_game("r2739001-shown", (fake_deck(&[TEST_PROMPT_SELF]), fake_deck(&[])));
@@ -324,10 +294,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         let own = p2_view_of(PlayerId::P2, Some(2));
         assert!(!hover_is_shown(1, PlayerId::P1, &own));
 
-        let none = PlayerView {
-            pending: None,
-            ..counted
-        };
+        let none = PlayerView { pending: None, ..counted };
         assert!(!hover_is_shown(0, PlayerId::P1, &none));
     }
 
@@ -340,10 +307,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
             h.hover(&h.p1, index);
         }
         h.idle().await;
-        let codes: Vec<Value> = errors(&h.p1)
-            .into_iter()
-            .map(|error| error["code"].clone())
-            .collect();
+        let codes: Vec<Value> = errors(&h.p1).into_iter().map(|error| error["code"].clone()).collect();
         assert_eq!(codes, vec![json!("malformed"); 4]);
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
 
@@ -352,7 +316,6 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         assert_eq!(relayed_indexes(&h.p2), vec![json!(1)]);
     }
 
-    /// How a test ends the hover's prompt.
     #[derive(Clone, Copy, Debug)]
     enum End {
         Answer,

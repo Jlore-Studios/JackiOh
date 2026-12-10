@@ -54,7 +54,7 @@
 // kept unseen) and Comic in a burst (cards.css). R2942002: Animated, a foil, a finish and a border layer on each.
 // R4596000: an Infinite Assault face wears its set's glitch accent (`data-set-accent`, setMark.ts `setAccentOf`,
 // setmark.css) under every look but Glitch's own.
-// R2943001: Set showcase draws the card in its set's own look (`data-showcase`, pictures.ts `showcaseFamilyOf`): the
+// R2943001: Set showcase draws the card in its set's own look (`data-set-look`, pictures.ts `showcaseFamilyOf`): the
 // picture in its set's treatment (`artPictureOf` by the face's set), and on a base face the set's edge, bezel and name
 // banner (cards.css). Out of frame draws the picture's backdrop in a smaller window and its subject cut out over the
 // frame (`.cf-art--cutout`, CardArt's `part`), inside the art frame, so under the cost gem, crest, name, stats and rules
@@ -523,7 +523,7 @@ function CardFace({
       data-full-art-tier={tier ?? undefined}
       data-version={look.version ?? undefined}
       data-level={look.level ?? undefined}
-      data-showcase={showcase ?? undefined}
+      data-set-look={showcase ?? undefined}
       data-set-accent={glitch ? undefined : setAccentOf(face.set)}
       data-full-art-motion={moving || signed ? (faceMotion.moving ? "animated" : "static") : undefined}
       data-art-motion={artMoves || engaged ? (faceMotion.moving ? "animated" : "static") : undefined}

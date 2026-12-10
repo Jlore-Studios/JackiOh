@@ -11,6 +11,7 @@ import {
   flightsMs,
   flightsOf,
   fraction,
+  mergeOpeningBars,
   segmentMs,
   segments,
   sizeAt,
@@ -164,7 +165,75 @@ describe("#1658 an opening's bars and rewards", () => {
     expect(legendary).toEqual({ key: "cosmetic-3", kind: "cosmeticToken", label: "Legendary token", rarity: "Legendary" });
     expect(stingOf(legendary!)).toBe("Legendary");
   });
+});
 
+describe("R5627000 the haul's merged bars", () => {
+  /**
+   * Three openings in a row: the first pays a card token and crosses the cosmetic bar's Rare
+   * step, the second crosses its Epic step paying nothing new on the card bar, the third pays a
+   * Legendary token on a bar that then rests at the pack step's size.
+   */
+  function threeOpenings(): [OpeningBarsAnswer, OpeningBarsAnswer, OpeningBarsAnswer] {
+    return [
+      answer({
+        card: { before: 150, after: 30, size: 200, pays: 1 },
+        cosmetic: { before: 40, after: 10, size: 75, pays: 1 },
+        cosmeticPaid: ["rare"],
+        cosmeticSizes: [50, 75],
+        slotPoints: [0, 0, 0, 4, 0],
+      }),
+      answer({
+        card: { before: 30, after: 60, size: 200, pays: 0 },
+        cosmetic: { before: 10, after: 60, size: 100, pays: 1 },
+        cosmeticPaid: ["epic"],
+        cosmeticSizes: [75, 100],
+        slotPoints: [0, 0, 0, 0, 0],
+      }),
+      answer({
+        card: { before: 60, after: 90, size: 200, pays: 0 },
+        cosmetic: { before: 60, after: 25, size: 100, pays: 1 },
+        cosmeticPaid: ["legendary"],
+        cosmeticSizes: [100, 100],
+        slotPoints: [0, 0, 0, 0, 0],
+      }),
+    ];
+  }
+
+  it("R5627000 merges three openings' bars into the sweep the three played in turn would draw", () => {
+    const merged = mergeOpeningBars(threeOpenings());
+    expect(merged.card).toEqual({ before: 150, after: 90, size: 200, pays: 1 });
+    expect(merged.cosmetic).toEqual({ before: 40, after: 25, size: 100, pays: 3 });
+    expect(merged.cosmeticPaid).toEqual(["rare", "epic", "legendary"]);
+    // Each opening's resting step gives way to the next opening's list (R2728000).
+    expect(merged.cosmeticSizes).toEqual([50, 75, 100, 100]);
+    expect(merged.slotPoints).toEqual([]);
+    // The merged answer reveals every reward the three openings paid, in order.
+    expect(fillReward(merged, "card", 1)).toEqual({ key: "card-1", kind: "cardToken", label: "Card token" });
+    expect(fillReward(merged, "card", 2)).toBeNull();
+    expect(fillReward(merged, "cosmetic", 1)).toMatchObject({ key: "cosmetic-1", kind: "cosmeticToken", rarity: "Rare" });
+    expect(fillReward(merged, "cosmetic", 2)).toMatchObject({ key: "cosmetic-2", kind: "cosmeticToken", rarity: "Epic" });
+    expect(fillReward(merged, "cosmetic", 3)).toMatchObject({
+      key: "cosmetic-3",
+      kind: "cosmeticToken",
+      rarity: "Legendary",
+    });
+    expect(fillReward(merged, "cosmetic", 4)).toBeNull();
+  });
+
+  it("R5627000 a missing cosmeticSizes leaves the merged field out, sizing every sweep at size", () => {
+    const [first, second, third] = threeOpenings();
+    const merged = mergeOpeningBars([first, { ...second, cosmeticSizes: undefined }, third]);
+    expect(merged.card).toEqual({ before: 150, after: 90, size: 200, pays: 1 });
+    expect(merged.cosmetic).toEqual({ before: 40, after: 25, size: 100, pays: 3 });
+    expect(merged.cosmeticPaid).toEqual(["rare", "epic", "legendary"]);
+    expect(merged, "an answer kept from before #2728 has no sizes to join").not.toHaveProperty("cosmeticSizes");
+    expect(merged.slotPoints).toEqual([]);
+    // The rewards do not depend on the sizes.
+    expect(fillReward(merged, "cosmetic", 2)).toMatchObject({ key: "cosmetic-2", rarity: "Epic" });
+  });
+});
+
+describe("#1658 an opening's bars and rewards", () => {
   it("a reward's sting is its rarity's when it names a printed one, else its kind's", () => {
     const item = (over: Partial<RevealItem>): RevealItem => ({ key: "k", kind: "jlore", label: "Jlore", ...over });
     expect(stingOf(item({ rarity: "Epic" }))).toBe("Epic");

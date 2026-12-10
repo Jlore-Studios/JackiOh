@@ -5,19 +5,18 @@ import type { CreatedStats } from "./CreatedStats";
 
 export type CardStatsReport = { filter: CardStatsFilter, 
 /**
- * Records the filter read with at least one seat it counts.
+ * Records read with a counted seat.
  */
 games: number, 
 /**
- * Seats counted across them: the decks every card's figures are drawn from.
+ * Seats counted: the decks every card's figures come from.
  */
 decks: number, 
 /**
- * One entry per card some counted deck held, by catalog id.
+ * Each card a counted deck held, by catalog id.
  */
 cards: Array<CardStats>, 
 /**
- * R2089000: one entry per card some counted seat made a Created copy of, by catalog id, apart
- * from `cards`. Absent from a report written before it.
+ * R2089000: each card a counted seat made a Created copy of, apart from `cards`; absent if older.
  */
 created: Array<CreatedStats>, };

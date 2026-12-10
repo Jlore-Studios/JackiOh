@@ -1,12 +1,13 @@
-// What setup deals and what it sets aside (SPEC §2.1, §2.4, R9, R225, R635, R640, R748).
-//  - R635: a card that casts on draw is not dealt by setup while another card is left; it stays in the
-//    library and is shuffled in once both mulligans are resolved. Setup never deals a fatigue draw.
-//  - R748: a hand the other cards cannot fill takes cast-on-draw cards uncast, cast at the start of the game.
-//  - R640: a Quickdraw card replaces one of the opening draws, so a seat is dealt at most a hand's worth.
-// Decks hold a card once (§2.6 L3), so the fixtures are one def each: `fx-cod-N` casts on draw,
-// `fx-qd-N` is a Quickdraw Field Spell, `fx-dual` is both.
+// What setup deals and sets aside (SPEC §2.1, §2.4, R9, R225, R635, R640, R748).
+//  - R635: no cast-on-draw card is dealt while another is left; it is shuffled in once both mulligans
+//    resolve. No fatigue draw is dealt.
+//  - R748: a hand the rest cannot fill takes cast-on-draw cards uncast, cast at game start.
+//  - R640: a Quickdraw card replaces an opening draw: at most a hand per seat.
+// Decks hold a card once (§2.6 L3), so fixtures are one def each: `fx-cod-N` casts on draw, `fx-qd-N` is a
+// Quickdraw Field Spell, `fx-dual` is both.
 
 use jackioh_engine::effects::choose_mode;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
@@ -14,7 +15,7 @@ use crate::rules::fixtures::harness::{act_logged, ids_of, setup_catalog};
 
 const POOL: i32 = 30;
 const DUAL: &str = "fx-dual";
-/// A cast-on-draw Spell whose cast asks its caster something (R748's casts at the start of the game).
+/// A cast-on-draw Spell whose cast asks (R748's start-of-game casts).
 const ASKS: &str = "fx-cod-ask";
 
 fn cod(n: i32) -> String {
@@ -49,7 +50,7 @@ fn spell(id: &str, tags: Value, type_: &str) -> CardDef {
     }))
 }
 
-/// The shared fixture catalog, plus POOL cast-on-draw Spells, POOL Quickdraw Field Spells and the dual card.
+/// Shared fixtures, POOL cast-on-draw Spells, POOL Quickdraw Field Spells and the dual card.
 fn register() {
     setup_catalog();
     let mut defs: Vec<CardDef> = Vec::new();
@@ -112,7 +113,7 @@ fn register() {
     register_scripts(registry);
 }
 
-/// `size` cards: `quick` Quickdraw cards, `cast` cast-on-draw ones, the rest vanilla Units.
+/// `size` cards: `quick` Quickdraw, `cast` cast-on-draw, the rest vanilla Units.
 fn deck_of(quick: i32, cast: i32, size: Option<i32>) -> Vec<String> {
     let rest = size.unwrap_or(DECK_SIZE) - quick - cast;
     let mut deck: Vec<String> = (0..quick).map(|at| qd(at + 1)).collect();
@@ -146,12 +147,12 @@ struct Answered {
     log: Vec<Action>,
 }
 
-/// Both seats answer: `keep.p1`/`keep.p2` are the ids kept, every card of the hand by default.
+/// Both seats answer, keeping `keep.p1`/`keep.p2` (the whole hand by default).
 fn answer_both(state: &GameState, keep: PerPlayerOpt<Vec<String>>) -> Answered {
     let mut events = Vec::new();
     let mut log = Vec::new();
     let mut next = state.clone();
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let kept = keep.get(player).cloned().unwrap_or_else(|| {
             next.players[player]
                 .hand
@@ -192,7 +193,7 @@ fn keep_p2(ids: Vec<String>) -> PerPlayerOpt<Vec<String>> {
     }
 }
 
-/// What happened in setup: the events up to, and not including, turn 1's start.
+/// Setup's events, up to turn 1's start.
 fn before_turn_one(events: &[GameEvent]) -> Vec<GameEvent> {
     match events
         .iter()
@@ -213,7 +214,7 @@ fn defs_of(cards: &[CardInstance]) -> Vec<String> {
 
 /// Each event `p1` is shown, as `type` or `type:player`.
 fn viewed_types(state: &GameState) -> Vec<String> {
-    view_for(state, PlayerId::P1)
+    view_for(state, P1)
         .events
         .iter()
         .map(|event| {
@@ -228,26 +229,20 @@ fn viewed_types(state: &GameState) -> Vec<String> {
 }
 
 fn opponent_hand(state: &GameState) -> Value {
-    serde_json::to_value(&view_for(state, PlayerId::P1).opponent.hand).unwrap()
+    serde_json::to_value(&view_for(state, P1).opponent.hand).unwrap()
 }
 
 fn opponent_library_count(state: &GameState) -> i32 {
-    view_for(state, PlayerId::P1).opponent.library_count
+    view_for(state, P1).opponent.library_count
 }
 
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<(String, String)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Drawn {
-                player: who,
-                instance_id,
-                def_id,
-                ..
-            } if *who == player => Some((instance_id.clone(), def_id.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Drawn { player: who, instance_id, def_id, .. } if *who == player => {
+            (instance_id.clone(), def_id.clone())
+        },
+    )
 }
 
 mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulligan {
@@ -268,12 +263,12 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
             let bottom = &side.library[side.library.len() - 8..];
             assert!(defs_of(bottom).iter().all(|d| is_cod(d)));
 
-            // The mulligan returns the whole hand: three replacements, none of them a cast-on-draw card, and
-            // nothing cast on the way (turn 1's own draw comes after setup's last event).
+            // The mulligan returns the hand: three replacements, none cast-on-draw, nothing cast (turn 1's
+            // draw follows setup).
             let returned = ids_of(&side.hand);
             let answered = answer_both(state, keep_p1(vec![]));
             let dealt = before_turn_one(&answered.events);
-            let replacements = drawn_by(&dealt, PlayerId::P1);
+            let replacements = drawn_by(&dealt, P1);
             assert_eq!(replacements.len(), returned.len());
             assert!(replacements.iter().all(|(_, def_id)| !is_cod(def_id)));
             assert_eq!(count(&dealt, GameEventType::CardPlayed), 0);
@@ -284,8 +279,8 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
 
     #[test]
     fn r635_shuffles_them_into_the_library_once_both_mulligans_are_resolved_at_random_places() {
-        // p2 draws first on turn 2, so its library is as setup left it. Left at the bottom, the six sit at
-        // indices 10 to 15 whatever the seed; shuffled in, their mean place in 16 cards is 7.5.
+        // p2 draws first on turn 2, so its library is as setup left it: at the bottom the six sit at 10 to
+        // 15; shuffled in, their mean place in 16 is 7.5.
         let mut places = 0usize;
         let mut seen = 0usize;
         let mut at_top = 0usize;
@@ -306,7 +301,7 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
             }
         }
         assert_eq!(seen, 150 * 6);
-        // At random places, a card's mean place is the middle of the library.
+        // Randomly placed, a card's mean place is mid-library.
         let middle = f64::from(DECK_SIZE - OPENING_DRAW[1] - 1) / 2.0;
         let mean = places as f64 / seen as f64;
         assert!(mean > middle - 0.5, "{mean}");
@@ -369,8 +364,7 @@ mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulli
             );
             assert!(begun.state.players.p2.graveyard.is_empty());
 
-            // Returned by the mulligan, it is a cast-on-draw card in the library like the rest of them: it
-            // goes back among them and is shuffled in, not cast.
+            // Returned by the mulligan it is a cast-on-draw card like the rest: shuffled back in, not cast.
             let dual = hand
                 .iter()
                 .find(|card| card.def_id == DUAL)
@@ -431,20 +425,14 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
     use super::*;
 
     fn played_in(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::CardPlayed { instance_id, .. } => instance_id.clone())
     }
 
     #[test]
     fn r748_an_all_cast_on_draw_deck_deals_a_full_hand_of_them_uncast_and_casts_them_at_the_start_of_the_game()
      {
-        // A 20-card deck (TUTORIAL_HUMAN's, R1705005), so the library past the hand is one chain under
-        // R58's cap (the next test is a library past it).
+        // A 20-card deck (TUTORIAL_HUMAN's, R1705005): one chain under R58's cap past the hand (the next test
+        // exceeds it).
         let size = TUTORIAL_HUMAN.deck_size;
         let begun = start(
             "r748-all",
@@ -459,15 +447,12 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
 
         assert_eq!(hand.len() as i32, OPENING_DRAW[0]);
         assert!(defs_of(hand).iter().all(|d| is_cod(d)));
-        assert_eq!(
-            drawn_by(&begun.events, PlayerId::P1).len() as i32,
-            OPENING_DRAW[0]
-        );
+        assert_eq!(drawn_by(&begun.events, P1).len() as i32, OPENING_DRAW[0]);
         assert_eq!(state.players.p1.library.len() as i32, size - hand.len() as i32);
         assert_eq!(state.players.p1.fatigue_count, 0);
         assert_eq!(count(&begun.events, GameEventType::Fatigue), 0);
         assert_eq!(count(&begun.events, GameEventType::CardPlayed), 0);
-        let offered: Option<Vec<String>> = mulligan_prompt_for(state, PlayerId::P1)
+        let offered: Option<Vec<String>> = mulligan_prompt_for(state, P1)
             .map(|prompt| prompt.options.iter().map(|option| option.key.clone()).collect());
         assert_eq!(offered, Some(ids_of(hand)));
 
@@ -477,9 +462,8 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             count(&before_turn_one(&answered.events), GameEventType::Fatigue),
             0
         );
-        assert!(drawn_by(&before_turn_one(&answered.events), PlayerId::P1).is_empty());
-        // Turn 1's draw meets the other seventeen: it casts them all, and the draw after the last one
-        // finds the library empty.
+        assert!(drawn_by(&before_turn_one(&answered.events), P1).is_empty());
+        // Turn 1's draw casts the other seventeen, and the draw after the last finds the library empty.
         let from = answered
             .events
             .iter()
@@ -505,16 +489,11 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             decks: (deck_of(0, DECK_SIZE, None), other()),
             ..Default::default()
         });
-        // More, as a Unstable Clone Machine's or a Super-Virus's copies would add, until the library past the
-        // hand holds R58's cap and two: all of them cast on draw.
+        // More, as Unstable Clone Machine or Super-Virus copies add, until the library past the hand is R58's
+        // cap and two, all cast-on-draw.
         let more = OPENING_DRAW[0] + CAST_ON_DRAW_CHAIN_CAP + 2 - DECK_SIZE;
         for def_id in (1..=more).map(cod) {
-            let card = new_instance(
-                &mut game,
-                &def_id,
-                PlayerId::P1,
-                Zone::Library { player: PlayerId::P1 },
-            );
+            let card = new_instance(&mut game, &def_id, P1, Zone::Library { player: P1 });
             game.players.p1.library.push(card);
         }
         let begun = begin_game(&game);
@@ -525,8 +504,8 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
         );
 
         let settled = answer_both(&begun.state, keep_all()).state;
-        // The hand's three at the start of the game, then turn 1's twenty casts; the next card goes to the
-        // hand uncast, which ends the chain.
+        // The hand's three at game start, then turn 1's twenty; the next goes to hand uncast, ending the
+        // chain.
         assert_eq!(
             settled.players.p1.graveyard.len() as i32,
             OPENING_DRAW[0] + CAST_ON_DRAW_CHAIN_CAP
@@ -604,7 +583,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
 
         let answered = answer_both(state, keep_p1(vec![]));
         let dealt = before_turn_one(&answered.events);
-        let replacements = drawn_by(&dealt, PlayerId::P1);
+        let replacements = drawn_by(&dealt, P1);
         assert_eq!(replacements.len() as i32, OPENING_DRAW[0]);
         let filled: Vec<String> = replacements
             .iter()
@@ -636,8 +615,8 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
             ),
         );
         let dealt = before_turn_one(&answered.events);
-        // The replacement is another of them, uncast; the returned one is shuffled back and not cast.
-        let replacement = drawn_by(&dealt, PlayerId::P2);
+        // The replacement is another, uncast; the returned one is shuffled back, not cast.
+        let replacement = drawn_by(&dealt, P2);
         assert_eq!(replacement.len(), 1);
         assert!(is_cod(&replacement[0].1));
         assert!(dealt.iter().any(|event| matches!(
@@ -680,7 +659,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
         let answered = answer_both(&begun.state, keep_all());
         let pending = answered.state.pending.clone().expect("a prompt");
         assert_eq!(pending.kind, PromptKind::Mode);
-        assert_eq!(pending.player_id, PlayerId::P1);
+        assert_eq!(pending.player_id, P1);
         assert_eq!(answered.state.turn, 0);
         assert_eq!(count(&answered.events, GameEventType::TurnStarted), 0);
         // A paused setup is plain data (R113).
@@ -741,14 +720,14 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
             assert_eq!(quick_in(&p2.library), 1);
             assert_eq!(p1.library.len() as i32, DECK_SIZE - 3);
             assert_eq!(p2.library.len() as i32, DECK_SIZE - 4);
-            assert_eq!(drawn_by(&begun.events, PlayerId::P1).len(), 3);
-            assert_eq!(drawn_by(&begun.events, PlayerId::P2).len(), 4);
+            assert_eq!(drawn_by(&begun.events, P1).len(), 3);
+            assert_eq!(drawn_by(&begun.events, P2).len(), 4);
             assert_eq!(count(&begun.events, GameEventType::Burned), 0);
             let mut defs = defs_of(&p1.hand);
             defs.sort();
             hands.insert(defs.join(","));
         }
-        // Which of the five fill the hand is the shuffle's choice, not always the same three.
+        // The shuffle picks which three of the five fill the hand.
         assert!(hands.len() > 3);
     }
 
@@ -784,7 +763,7 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
             let seed = format!("r636-view-{n}");
             let five = start(&seed, (other(), deck_of(5, 0, None)), None);
             let none = start(&seed, (other(), deck_of(0, 0, None)), None);
-            // Were every Quickdraw card added to the hand, a hand of five would say p2 holds at least two.
+            // Were every Quickdraw card added, a hand of five would say p2 holds at least two.
             assert_eq!(opponent_hand(&five.state), json!({ "count": 4 }), "{seed}");
             assert_eq!(
                 opponent_library_count(&five.state),
@@ -808,8 +787,8 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
     #[test]
     fn r640_the_quickdraw_cards_that_were_not_dealt_are_ordinary_cards_a_mulligans_replacements_can_draw_them()
      {
-        // Twice the hand's Quickdraw cards, so the ones not dealt reach the top of the library on some
-        // seeds: the shuffle deals the hand the first three it meets, and a mulligan draws from the top.
+        // Twice the hand's Quickdraw cards, so undealt ones top the library on some seeds: the shuffle deals
+        // the first three it meets, and a mulligan draws from the top.
         let mut drawn_surplus = 0;
         for n in 0..60 {
             let begun = start(
@@ -826,7 +805,7 @@ mod r640_a_quickdraw_card_replaces_one_of_the_opening_draws {
                 .map(|card| card.id.clone())
                 .collect();
             let answered = answer_both(&begun.state, keep_p1(vec![]));
-            let replacements = drawn_by(&before_turn_one(&answered.events), PlayerId::P1);
+            let replacements = drawn_by(&before_turn_one(&answered.events), P1);
             assert_eq!(replacements.len() as i32, OPENING_DRAW[0]);
             for (instance_id, def_id) in &replacements {
                 if is_qd(def_id) && !dealt.contains(instance_id) {

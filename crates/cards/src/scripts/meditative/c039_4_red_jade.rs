@@ -1,11 +1,6 @@
-//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4). (0) Spell, CN, Token (printed Mythic).
-//!
-//!   Base:    "Add {jade} to your Jade Counter." — jade 5
-//!   Radiant: "Add {jade} to your Jade Counter." — jade 10
-//!
-//! Engine: ME-JADE `add_jade`. From 0, the Radiant face's 10 crosses both thresholds in one add:
-//! the summon at 5 happens first, then the ascension at 10 (MD-C3).
-//! Tunes: jade 5 ↑.
+//! Meditative #39.4 Red Jade (SPEC §8.8 row 39.4; MD-C3).
+//! ME-JADE `add_jade`. From 0, the Radiant face's 10 crosses both thresholds in one add: the summon at 5
+//! first, then the ascension at 10 (MD-C3).
 
 use jackioh_engine::prelude::*;
 
@@ -28,15 +23,10 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Meditative #39.4 Red Jade — SPEC §8.8 row 39.4, BUILD M10 row M 39.4.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const BEAUTY: &str = "meditative-039-5";
     const FILLER: &str = "core-008";
@@ -74,15 +64,7 @@ mod tests {
         let summoned = beauties(&s);
         assert_eq!(summoned.len(), 1);
         assert!(summoned[0].radiant);
-        let order: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } if def_id == BEAUTY => Some("summoned".to_string()),
-                GameEvent::RadiantSet { .. } => Some("radiantSet".to_string()),
-                _ => None,
-            })
-            .collect();
+        let order: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } if def_id == BEAUTY => "summoned".to_string(), GameEvent::RadiantSet { .. } => "radiantSet".to_string());
         assert_eq!(order, vec!["summoned", "radiantSet"]);
     }
 

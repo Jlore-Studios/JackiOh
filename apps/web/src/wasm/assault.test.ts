@@ -139,9 +139,9 @@ describe("assault WebAssembly exports", () => {
 
     const hash = fnv1a(day1);
     // The deal of 2026-11-23 on the set's real cards (R4597000), as the module answered it; a change to
-    // the set's cards or to the deal moves it (R4597002: a Commander's two upgrades and its health,
-    // 40 + five times the level).
-    expect(hash).toBe("7847881e");
+    // the set's cards or to the deal moves it (R4597002: a Commander's two upgrades; R5156001: its health,
+    // 40 + six times the level).
+    expect(hash).toBe("ac6ff301");
   });
 
   it("the day deck has DECK_SIZE distinct ids, is equal twice, and every id is in the catalog", () => {

@@ -1,6 +1,5 @@
-// R3336000: the Drone Battleship's sounds. Every row of `battleshipCues` names one SfxId for one beat of the
-// great ship, each read from the event and the viewer's `PlayerView` alone, so a card the view cannot show
-// (R97's sentinel, or an id it cannot place) sounds nothing (R203).
+// R3336000: the Drone Battleship's sounds, one SfxId per beat, from the event and `PlayerView` alone, so an
+// unshowable card (R97's sentinel, an unplaced id) sounds nothing (R203).
 
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
@@ -174,7 +173,7 @@ describe("R3336000 the Drone Battleship's sounds", () => {
       activated(HIDDEN_DEF_ID, HIDDEN_DEF_ID),
       attackDeclared(HIDDEN_DEF_ID),
       destroyed(HIDDEN_DEF_ID, HIDDEN_DEF_ID),
-      // A layer the view shows nowhere (it is under another card or not yet arrived) is not placed either.
+      // A layer the view shows nowhere is not placed either.
       redirected(goneShield.instanceId),
       damage(goneShield.instanceId, 5),
       damage(melt.instanceId, 5, { sourceId: melt.instanceId }),

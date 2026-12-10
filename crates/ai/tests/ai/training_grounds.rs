@@ -1,7 +1,7 @@
-//! The Training Grounds set (issue #2193) meets the AI (issue #2203). The set's prompts and choices need
-//! nothing new in the search: `legal_actions` lists every play they allow (a declared target, a lane, a
-//! face-down set), and the search tries each through `reduce`, so a card whose Cry reads its lane is
-//! placed by the evaluation of what each lane's play leaves.
+//! The Training Grounds set (#2193) meets the AI (#2203). The set's prompts and choices need nothing new in
+//! the search: `legal_actions` lists every play they allow (a declared target, a lane, a face-down set), and
+//! the search tries each through `reduce`, so a card whose Cry reads its lane is placed by the evaluation of
+//! what each lane's play leaves.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -22,17 +22,12 @@ const HOPEFUL_JELLY_BEAN: &str = "traininggrounds-027";
 const FLOODGATES: &str = "traininggrounds-030";
 const DINO_SIZE: &str = "traininggrounds-034";
 const SEANCE: &str = "traininggrounds-037";
-/// TG #38 Tutorial Master: a (4) 4/16 Human.
 const TUTORIAL_MASTER: &str = "traininggrounds-038";
 const EASTERNER: &str = "traininggrounds-029";
 const CALL_TO_CHAOS: &str = "traininggrounds-039";
-/// TG #8 Clobberer: a (3) 14/7 Human, the hand card Goliath Situation makes cheap.
 const CLOBBERER: &str = "traininggrounds-008";
-/// Core #8 Mr. Vanilla: a (1) 4/4 with no text, the hand, library and field filler.
 const VANILLA: &str = "core-008";
-/// Core #16 Hit Job: (3) Spell, "Destroy a Unit."
 const HIT_JOB: &str = "core-016";
-/// Core #43 Big Felinor: a (4) Unit, dearer than Clobberer.
 const BIG_FELINOR: &str = "core-043";
 
 fn library() -> Value {
@@ -63,7 +58,6 @@ fn played_lane(decision: &Decision, card: &str) -> Option<i32> {
     }
 }
 
-/// Every lane the search's root tries `card` in: one per distinct placement (#1635).
 fn candidate_lanes(state: &GameState, card: &str) -> Vec<i32> {
     let mut lanes: Vec<i32> = root_candidate_set(state, AI)
         .into_iter()
@@ -113,7 +107,7 @@ fn r2203001_the_ai_plays_midlane_menace_into_the_midlane() {
         json!([{ "def": VANILLA, "lane": 1 }]),
     );
     let menace = in_hand(&state, MIDLANE_MENACE);
-    // Lanes 2, 3 and 4 are one placement, and the midlane is the one tried (R685).
+    // Lanes 2, 3 and 4 are one placement (R685).
     assert_eq!(candidate_lanes(&state, &menace), [1, 3, 5]);
     let decision = decide_at(&state, "ai-tg-midlane");
     assert!(is_legal(&state, AI, &decision.action));
@@ -264,11 +258,8 @@ fn r2203001_the_ai_sets_goliath_situation_and_plays_the_hand_it_makes_cheap() {
     assert!(is_legal(&state, AI, &decision.action));
     random_and_timeout_answer(&state, "ai-tg-goliath-set");
 
-    // The human plays a (4) Unit into it: the AI's (3) Clobberer costs (0), and the AI's turn plays it.
-    // R4132000: its turn plays the Clobberer and the Mr. Vanilla it draws, the vanilla first since that
-    // change: the reply's places that held those two plays in each other's lanes now hold a line that
-    // sets the vanilla in Defense Position opposite the Felinor, which the reply scores above every line
-    // it held before.
+    // The human plays a (4) Unit into it: the AI's (3) Clobberer costs (0), and the AI plays it and the Mr.
+    // Vanilla it draws, the vanilla first (R4132000).
     let mut s = scenario(json!({
         "seed": "ai-tg-goliath",
         "active": "p2",
@@ -341,7 +332,6 @@ fn r2203001_after_each_call_to_chaos_entry_the_ai_finishes_its_turn_cleanly() {
     }
 }
 
-/// The Calls to Chaos in the AI's hand.
 fn calls_held(state: &GameState) -> Vec<CardInstance> {
     state.players[AI]
         .hand
@@ -371,7 +361,6 @@ fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_gi
     s.state_mut().rng_cursor = cursor;
     s.play(CALL_TO_CHAOS, json!({}));
     let mut state = s.state().clone();
-    // Nothing came as the card resolved.
     assert!(calls_held(&state).is_empty());
     let mut options = AiOptions::new(create_rng(seed, 0));
     for round in 0..3 {
@@ -392,7 +381,6 @@ fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_gi
         if turn.state.result.is_some() {
             return;
         }
-        // The human passes; the AI's next turn begins with one more Call, at its printed price.
         state = act(&turn.state, HUMAN, ActionBody::EndTurn);
         assert_eq!(state.active, AI, "round {round}");
         let held = calls_held(&state);
@@ -584,7 +572,6 @@ fn r2203001_the_ai_copies_a_permanent_with_seance() {
     let decision = decide_at(&state, "ai-tg-seance");
     assert!(is_legal(&state, AI, &decision.action));
     random_and_timeout_answer(&state, "ai-tg-seance");
-    // Played, the copy is the AI's: a Clobberer in its hand.
     let clobberer = unit_in(&state, HUMAN, 3);
     let play = candidate_actions(&state, AI, Prices::NONE)
         .into_iter()

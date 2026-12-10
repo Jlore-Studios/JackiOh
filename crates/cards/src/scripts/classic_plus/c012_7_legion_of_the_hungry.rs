@@ -1,21 +1,17 @@
-//! C+ #12.7 Legion of the Hungry (SPEC §8.7 row 12.7, R408): (2) Spell, Pancake, Token (printed Legendary),
-//! a Field Spell until patch v0.3.10 (#831), whose text was its Cry.
-//!   Base:    "Exile {cards} random cards from your deck. Summon the Units among them."
-//!   Radiant: "… Summon the Units among them and make them Radiant."
-//! R408's reading, now the Spell's resolution (the script's `cry`, as every Spell's). Five different cards (R60), all of them if fewer; the Units among them are
-//! summoned out of exile in the order they were exiled (no Cry, R1), per R64, until the board is full,
-//! the rest staying exiled; a unit-token card exiled from a deck has ceased to exist (R11).
+//! C+ #12.7 Legion of the Hungry (SPEC §8.7 row 12.7, R408, R129, R97, R60, R64, R1, R11).
+//! R408's reading, now the Spell's resolution (the script's `cry`). Five different cards (R60), all of
+//! them if fewer; the Units among them are summoned out of exile in the order exiled (no Cry, R1), per
+//! R64, until the board is full, the rest staying exiled; a unit-token card exiled from a deck has
+//! ceased to exist (R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-012-7";
 
-/// `forEachCard`'s `cards`, typed: instance ids.
 fn cards_of(f: impl Fn(&mut EffectContext<'_>) -> Vec<String> + Send + Sync + 'static) -> ForEachCardCards {
     Arc::new(f)
 }
 
-/// `forEachCard`'s `each`, typed.
 fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEach {
     Arc::new(f)
 }
@@ -23,7 +19,7 @@ fn each_of(f: impl Fn(&str) -> Effect + Send + Sync + 'static) -> ForEachCardEac
 fn legion(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // maxi-tail: the picks are drawn as it resolves; nothing in this list can pause between them.
+            // Every pick is drawn as it resolves, which holds while nothing in this list can pause between them.
             let library = zone_cards(ctx.state, ctx.controller, OffFieldZone::Library);
             let shuffled = ctx.rng.shuffle(&library);
             let count = param(&*ctx, "cards").max(0) as usize;
@@ -64,24 +60,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// C+ #12.7 Legion of the Hungry — SPEC §8.7 row 12.7, R408, BUILD M9 Classic+ row C+ 12.7 (R129, R97).
 #[cfg(test)]
 mod tests {
-    use crate::def_ids;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const LEGION: &str = "classicplus-012-7";
-    const TOKENS: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const TOKENS: &str = "core-015";
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const RUSH: &str = "core-t-rush";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::merged;
 
     fn legion(radiant: bool, library: Value, p1: Value, seed: Option<&str>) -> Scenario {
         crate::register_all();
@@ -157,14 +143,7 @@ mod tests {
                     Some(&format!("legion-{i}")),
                 );
                 // Two open zones (3 and 4) for three Units: the first two exiled are summoned, the third stays.
-                let exiled_order: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let exiled_order: Vec<String> = collect_events!(s.events(), GameEvent::Exiled { instance_id, .. } => instance_id.clone());
                 assert_eq!(s.unit(P1, 3).map(|unit| unit.id), exiled_order.first().cloned());
                 assert_eq!(s.unit(P1, 4).map(|unit| unit.id), exiled_order.get(1).cloned());
                 assert_eq!(

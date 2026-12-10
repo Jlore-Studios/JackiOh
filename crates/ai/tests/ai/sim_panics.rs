@@ -1,24 +1,20 @@
-//! #1429: the search counts the panics it catches apart from the simulations the reducer only
-//! refuses (`SearchStats.sim_panics`, a part of `sim_errors`), and keeps the first one's message. In
-//! WebAssembly a panic is a trap no `catch_unwind` sees, so the gates fail on any.
+//! #1429: the search counts the panics it catches apart from the simulations the reducer only refuses
+//! (`SearchStats.sim_panics`, part of `sim_errors`), and keeps the first one's message. In WebAssembly a
+//! panic is a trap no `catch_unwind` sees, so the gates fail on any.
 //!
-//! Each test swaps one card's script for one that panics, through the testkit's `register_scripts`,
-//! which holds for its own thread only: The Coin's play, or Mr. Vanilla's end of turn.
+//! Each test swaps one card's script for one that panics, through the testkit's `register_scripts`
+//! (this thread only): The Coin's play, or Mr. Vanilla's end of turn.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, act, is_legal, random_decks};
 
-/// The panic The Coin's swapped script raises when it is played.
 pub const COIN_PANIC: &str = "ai-test #1429: The Coin's play panicked";
-/// The panic Mr. Vanilla's swapped script raises at its controller's end of turn.
 const END_PANIC: &str = "ai-test #1429: Mr. Vanilla's end of turn panicked";
-/// #8 Mr. Vanilla, a vanilla Unit.
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &["core-011", "core-020", "core-011", "core-020"];
 const TURN: i32 = 9;
-/// A small budget, so a whole match stays quick.
 const MATCH_BUDGET: SearchBudget = SearchBudget {
     nodes: 120,
     lethal_nodes: 20,
@@ -26,7 +22,6 @@ const MATCH_BUDGET: SearchBudget = SearchBudget {
 };
 const MATCH_ACTIONS: usize = 60;
 
-/// `def_id`'s script, base and Radiant, is `script` on this thread.
 fn install_with(def_id: &str, script: Script) {
     jackioh_cards::register_all();
     let mut scripts = registered_scripts();
@@ -51,7 +46,7 @@ pub fn install_panicking_coin() {
     );
 }
 
-/// The AI's turn 9 with The Coin and Tempo Timmy in hand and 1 crystal: The Coin's play panics.
+/// The AI's turn 9 with The Coin and Tempo Timmy in hand and 1 crystal.
 fn coin_in_hand(seed: &str) -> GameState {
     jackioh_cards::register_all();
     let state = scenario(json!({
@@ -107,7 +102,7 @@ fn a_panicking_simulated_play_is_counted_apart_and_decide_still_answers_a_legal_
 fn a_refused_simulation_counts_in_sim_errors_and_not_in_sim_panics() {
     let state = coin_in_hand("sim-panics-refused");
     let counter = create_node_counter(AI_BUDGET.nodes, None);
-    // p2 may not end p1's turn: the reducer refuses it, and nothing panics.
+    // p2 may not end p1's turn: the reducer refuses it, nothing panics.
     let step = simulate(&state, HUMAN, &ActionBody::EndTurn, &counter, Prices::NONE);
     assert!(matches!(step, Some(Err(_))), "{step:?}");
     assert_eq!(counter.sim_errors(), 1);
@@ -138,8 +133,8 @@ fn a_panic_in_the_opponents_reply_is_counted_and_keeps_its_message() {
     let counter = create_node_counter(20, None);
     let after =
         simulate_reply(&handed, AI, &counter, &hidden_card_ids(&handed, AI), Prices::NONE).expect("a reply");
-    // Mr. Vanilla attacks, then its end of turn panics inside the reply's endTurn: the reply stops
-    // where it stands, still p2's turn.
+    // Vanilla attacks, then its end of turn panics inside the reply's endTurn: the reply stops there,
+    // still p2's turn.
     assert_eq!(after.active, HUMAN);
     assert_eq!(counter.sim_panics(), 1);
     assert_eq!(counter.sim_errors(), 1);

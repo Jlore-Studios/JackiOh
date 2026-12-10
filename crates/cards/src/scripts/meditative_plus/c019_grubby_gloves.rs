@@ -1,22 +1,15 @@
-//! M+ #19 Grubby Gloves (SPEC §8.9 row 19, BUILD M11 row M+ 19): (1, Embiggened 2)
-//! Spell, Common.
-//!   Base:    "Steal the top {cards|card|cards} of your opponent's deck. Embiggened (+1): Steal
-//!            {cards|random card|random cards} from their hand instead." (2/3)
-//!   Radiant: the same, each card taken costing (0).
-//!
-//! Normal price steals top library cards (C+ #12.3, R1179004); Embiggened steals from hand (M+ #10, R12, R97, §2.4).
-//! Radiant sets cost_override to 0 (R386, R1748003, R824000). Keeps script_v0_4_4b for replays (R767000).
+//! Meditative+ #19 Grubby Gloves (SPEC §8.9 row 19, §6.3, R1179004, R12, R386, R1748003, R767000).
+//! Normal price steals top library cards (C+ #12.3, R1179004); Embiggened steals from hand (M+ #10, R12,
+//! R97, §2.4). Radiant sets cost_override to 0 (R386, R1748003, R824000). Keeps script_v0_4_4b (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-019";
 
-/// The Radiant face's price for each card taken, "They cost (0)" as v0.4.4b printed it before it was
-/// the declared `setCost` (R1748003).
+/// The Radiant face's price per card taken: (0) as v0.4.4b printed it, before the declared `setCost` (R1748003).
 const TAKEN_COST: i32 = 0;
 
-/// One face; the Radiant face's cards are priced at the declared `setCost`, or at the printed (0)
-/// when `declared` is off.
+/// One face; Radiant cards cost the declared `setCost`, or the printed (0) when `declared` is off.
 fn gloves(radiant: bool, declared: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -46,8 +39,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: through v0.4.4b its Radiant face's (0) was printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.4.4b its Radiant (0) was printed; `KEPT_SCRIPTS`.
 pub fn script_v0_4_4b() -> CardScripts {
     CardScripts {
         base: gloves(false, false),
@@ -55,28 +47,29 @@ pub fn script_v0_4_4b() -> CardScripts {
     }
 }
 
-// M+ #19 Grubby Gloves — SPEC §8.9 row 19, BUILD M11 row M+ 19 (R97).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GLOVES: &str = "meditativeplus-019";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
-
-    use crate::js;
+    const VANILLA: &str = "core-008";
 
     fn taken(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.owner == P1 && card.def_id != FILLER).collect()
     }
+
+    fn taken_prices_after_a_nerf() -> Vec<Option<i32>> {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
+            "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
+        }));
+        crate::degrade_number(&mut s, GLOVES, "setCost");
+        s.play(GLOVES, json!({}));
+        taken(&s).iter().map(|card| card.cost_override).collect()
+    }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1179004_takes_the_top_2_of_the_opponents_deck_with_no_random_number() {
@@ -194,7 +187,18 @@ mod tests {
     }
 
     #[test]
-    fn radiant_takes_3_each_costing_0() {
+    fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_set_cost() {
+        crate::under_kept(GLOVES, super::super::script_v0_4_4b(), || {
+            assert_eq!(taken_prices_after_a_nerf(), [Some(0); 3], "the kept script prints (0)");
+        });
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn r1179004_r1748003_radiant_takes_3_each_costing_0() {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
             "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
@@ -205,16 +209,6 @@ mod tests {
             assert_eq!(card.cost_override, Some(0));
             assert_eq!(effective_cost(s.state(), &card, Default::default()), 0);
         }
-    }
-
-    fn taken_prices_after_a_nerf() -> Vec<Option<i32>> {
-        let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
-            "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
-        }));
-        crate::degrade_number(&mut s, GLOVES, "setCost");
-        s.play(GLOVES, json!({}));
-        taken(&s).iter().map(|card| card.cost_override).collect()
     }
 
     #[test]
@@ -228,14 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_set_cost() {
-        crate::under_kept(GLOVES, super::script_v0_4_4b(), || {
-            assert_eq!(taken_prices_after_a_nerf(), [Some(0); 3], "the kept script prints (0)");
-        });
-    }
-
-    #[test]
-    fn radiant_embiggened_takes_3_random_each_costing_0() {
+    fn r1179004_r1748003_radiant_embiggened_takes_3_random_each_costing_0() {
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
             "p2": { "hand": [MENACE, LUNAR, VANILLA], "library": [FILLER, FILLER] },
@@ -251,5 +238,6 @@ mod tests {
             assert_eq!(card.owner, P1);
         }
         assert_eq!(def_ids(&s.hand(P2)), Vec::<String>::new());
+    }
     }
 }

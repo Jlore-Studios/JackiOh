@@ -122,14 +122,13 @@ describe("R277 the word diff", () => {
     // (§8.12) adds three of the designer's: #31 Soul Read's (less the Tribute when another seen card comes first), #72
     // Foreshadow's (less Can't attack) and #85 Body Snatch's (less "in Defense Position"); #73 Ripple's was one (less
     // Can't attack) until issue #5382 took Can't attack from both faces, which now print the same text. Classic+
-    // #73.1 Classic Golem's is its base text less "Radiant" since issue #4292 gave it First Strike back in place of
-    // Divine Shield: the Unit it attacks becomes a base-face one, and its doubled stats carry its marks. The
+    // #73.1 Classic Golem's was one (less "Radiant", issue #4292) until issue #5700's Lucky 1 marked it. The
     // Infinite Assault (§8.13, #4601) adds five of the designer's: #36 Deepfake's, #86 Replica Hatchery's, #94 Batch
     // Monarch's and #189 Clone Vat's (less the copy's Brittle) and #166 Aegis Prime's (less "While you control
-    // another Taunt Unit,"). The held Felinors vs Humans (§8.14) adds eight of the designer's: #37 Old Grum's (less
-    // Untributable), #85 and #86's Living potions (less the Tribute), #112.1 Recursion Module's (less its no-Cry line),
-    // #115 Call to Chaos Vending Machine's (less "Pay (2) to") and the reprints #143, #161 and #186 (less the copy's
-    // Brittle, as their originals).
+    // another Taunt Unit,"). The held Felinors vs Humans (§8.14) adds seven of the designer's: #37 Old Grum's (less
+    // Untributable), #85 and #86's Living potions (less the Tribute), #112.1 Recursion Module's (less its no-Cry line)
+    // and the reprints #143, #161 and #186 (less the copy's Brittle, as their originals); #115 Chaos Vending
+    // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it.
     expect(silent).toEqual([
       "core-055",
       "core-079",
@@ -137,7 +136,6 @@ describe("R277 the word diff", () => {
       "classic-060",
       "classicplus-005",
       "classicplus-034",
-      "classicplus-073-1",
       "meditative-022-1",
       "meditative-047",
       "meditative-089",
@@ -154,7 +152,6 @@ describe("R277 the word diff", () => {
       "felinorsvshumans-085",
       "felinorsvshumans-086",
       "felinorsvshumans-112-1",
-      "felinorsvshumans-115",
       "felinorsvshumans-143",
       "felinorsvshumans-161",
       "felinorsvshumans-186",

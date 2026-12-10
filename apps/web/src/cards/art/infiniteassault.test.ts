@@ -15,21 +15,10 @@ import { FULL_ART_MOTION } from "./motion.ts";
 import { ART_DETAIL_MAX_BYTES, ART_DETAIL_MIN, ART_DETAIL_SHORT, artElements } from "./richness.ts";
 import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse, type SceneLayer, type SceneRecipe } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
-
-const SVG_PREFIX = "data:image/svg+xml,";
+import { recipe, svgOf } from "../../test/artScene.tsx";
 
 /** Every catalog entry of the set, tokens included, in catalog order. */
 const SET: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Infinite Assault");
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
 
 describe("R4577009 the Infinite Assault set's placeholder art", () => {
   it("R4577009 the table is the set's every entry, tokens included, each drawn from a recipe of its own", () => {

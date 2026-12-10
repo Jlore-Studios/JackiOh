@@ -16,9 +16,11 @@
 // nothing (CLAUDE.md rule 7): ownership is the owned-cosmetics read (`useCanEquip`), the held tokens and the bar are
 // the server's answers, and a refusal shows the server's words and changes nothing. R3221000: the screen is a `dialog`
 // drawn through `Dialog.tsx`, over the preview it may open from, and Buy's question an `alertdialog` over the screen,
-// Cancel first and its close, Confirm last: Escape and Back close the top one alone.
+// Cancel first and its close, Confirm last: Escape and Back close the top one alone. R3349000: a bought level then
+// reveals the card wearing it (`GrantReveal`) and marks the level new, as the token offer and the Shop do; the screen
+// stays open under it.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { MAX_COPIES } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
@@ -27,6 +29,7 @@ import { readerName } from "../cards/chinese.ts";
 import { useCanEquip, useCardPicks, writeCardLevel } from "../cards/cosmetics.ts";
 import { faceModel } from "../cards/index.ts";
 import { rereadOwnedCosmetics } from "../cards/ownedFullArt.ts";
+import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { buyChase, getCosmeticPacks, redeemCosmeticToken, type CosmeticTokenTier, type TokenBarState } from "../net/api.ts";
@@ -36,7 +39,8 @@ import { spendOutNow } from "../net/spending.ts";
 import { REGISTRY, type RegistryCosmetic } from "../shop/shop.ts";
 import { NO_FULL_ART_ID, cardLadders, collectionTestid as T, equippedRung, type Rung } from "./collection.ts";
 import { LookHoverPanel, useLookHover, type LookHoverTrigger } from "./LookHover.tsx";
-import { coveringTiers, heldOf, useHeldTokens, type HeldTokens } from "./TokenOffer.tsx";
+import { markNewLevels } from "./newLevels.ts";
+import { coveringTiers, heldOf, useHeldTokens, type HeldTokens, type ReadState } from "./TokenOffer.tsx";
 import { RungPicture } from "./VariantLadders.tsx";
 
 /** R3016001: one way to pay for a level: a held cosmetic token of a tier, or the full Chase Shard bar. */
@@ -92,9 +96,14 @@ function questionWords(way: PayWay, name: string): string {
   }
 }
 
-/** The Chase Shard bar `token`'s account fills, read once; null with no token, while unread, or after a failed read. */
-function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void] {
+/**
+ * The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000);
+ * null with no token, while unread, or after a failed read.
+ */
+function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void, ReadState, () => void] {
   const [bar, setBar] = useState<TokenBarState | null>(null);
+  const [tries, setTries] = useState(0);
+  const [failedTry, setFailedTry] = useState<number | null>(null);
   useEffect(() => {
     if (token === null) return undefined;
     let current = true;
@@ -104,13 +113,28 @@ function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBa
       },
       () => {
         // No bar read, so no chase is offered: the Shop still shows the bar.
+        if (current) setFailedTry(tries);
       },
     );
     return () => {
       current = false;
     };
-  }, [token]);
-  return [bar, setBar];
+  }, [token, tries]);
+  const state: ReadState = bar !== null ? "read" : failedTry === tries ? "failed" : "reading";
+  const retry = useCallback((): void => {
+    setTries((count) => count + 1);
+  }, []);
+  return [bar, setBar, state, retry];
+}
+
+/**
+ * R5857000: where the reads a next level's Buy waits on stand: the held tokens, and for a chase the bar too. A
+ * failed read is "failed" whatever the other does; else one not answered is "reading".
+ */
+export function payRead(cosmetic: RegistryCosmetic | undefined, tokens: ReadState, bar: ReadState): ReadState {
+  const reads = cosmetic?.chase === true ? [tokens, bar] : [tokens];
+  if (reads.includes("failed")) return "failed";
+  return reads.includes("reading") ? "reading" : "read";
 }
 
 type Asking = { id: string; way: PayWay };
@@ -172,6 +196,8 @@ function RungRow({
   copies,
   asking,
   held,
+  read,
+  retry,
   busy,
   error,
   hover,
@@ -189,6 +215,9 @@ function RungRow({
   copies: number;
   asking: Asking | null;
   held: HeldTokens | null;
+  /** R5857000: where the reads this level's Buy waits on stand (`payRead`), and how to read them again. */
+  read: ReadState;
+  retry: () => void;
   busy: boolean;
   error: string | null;
   hover: LookHoverTrigger;
@@ -235,8 +264,17 @@ function RungRow({
         </button>
         {first === undefined ? (
           <span id={missingId} className="collection-looks__missing" data-testid={T.looksMissing(rung.id)}>
-            {missingWords(cosmetic, copies)}
+            {copies < MAX_COPIES || read === "read"
+              ? missingWords(cosmetic, copies)
+              : read === "reading"
+                ? t("Checking your tokens…")
+                : t("Your tokens could not be read.")}
           </span>
+        ) : null}
+        {first === undefined && copies >= MAX_COPIES && read === "failed" ? (
+          <button type="button" className="button-secondary" data-testid={T.looksRetry(rung.id)} onClick={retry}>
+            {t("Try again")}
+          </button>
         ) : null}
       </span>
     );
@@ -296,10 +334,12 @@ export default function LooksScreen({
   const cosmeticOf = (id: string): RegistryCosmetic | undefined => REGISTRY.find((cosmetic) => cosmetic.id === id);
   const nexts = ladders.flatMap((ladder) => ladder.rungs).filter((rung) => rung.next);
   const buying = token !== null && copies >= MAX_COPIES && nexts.length > 0;
-  const [held, setHeld] = useHeldTokens(buying ? token : null);
-  const [shard, setShard] = useShardBar(buying && nexts.some((rung) => cosmeticOf(rung.id)?.chase === true) ? token : null);
+  const [held, setHeld, heldRead, retryHeld] = useHeldTokens(buying ? token : null);
+  const [shard, setShard, shardRead, retryShard] = useShardBar(buying && nexts.some((rung) => cosmeticOf(rung.id)?.chase === true) ? token : null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [busy, setBusy] = useState(false);
+  // R3349000: a bought level reveals the card wearing it; the screen stays open under it.
+  const [grant, setGrant] = useState<GrantItem | null>(null);
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
   const hover = useLookHover();
   const root = useRef<HTMLElement>(null);
@@ -319,14 +359,15 @@ export default function LooksScreen({
     },
     [opener],
   );
-  // Cancel, Escape and an answer give the focus back to the rung's Buy, or its Equip once it is owned.
+  // Cancel, Escape and an answer give the focus back to the rung's Buy, or its Equip once it is owned. While a reveal
+  // plays it keeps the focus (it takes Enter and Space); the focus goes to the rung when the reveal ends.
   useEffect(() => {
     const id = refocus.current;
-    if (asking !== null || id === null) return;
+    if (asking !== null || grant !== null || id === null) return;
     refocus.current = null;
     const button = root.current?.querySelector<HTMLElement>(`[data-testid="${T.looksBuy(id)}"], [data-testid="${T.looksEquip(id)}"]`);
     button?.focus();
-  }, [asking]);
+  }, [asking, grant]);
 
   const equip = (rung: Rung): void => {
     if (rung.owned) writeCardLevel(def.id, rung.id === NO_FULL_ART_ID ? null : rung.id);
@@ -359,6 +400,11 @@ export default function LooksScreen({
       .then(
         () => {
           rereadOwnedCosmetics();
+          const entry = cosmeticOf(id);
+          if (entry !== undefined) {
+            markNewLevels(token, [{ id, cardId: def.id }]);
+            setGrant({ cosmeticId: id, cardId: def.id, rarity: entry.rarity, chase: entry.chase, name: t(entry.name) });
+          }
         },
         (cause: unknown) => {
           setError({ id, message: messageOf(cause) });
@@ -374,48 +420,63 @@ export default function LooksScreen({
   const hovered = hover.hovered;
   // Escape, Back (R2127000) and the ✕ close this screen alone: a preview under it stays open.
   return (
-    <Dialog
-      role="dialog"
-      testid={T.looks}
-      data={{ "data-card": def.id }}
-      closeTestid={T.looksClose}
-      className="collection-looks__panel"
-      panelRef={root}
-      title={t("Looks for {name}", { name: readerName(def) })}
-      onClose={onClose}
-      actions={[]}
-    >
-      {ladders.map((ladder) => (
-        <section key={ladder.variant} className="collection-looks__ladder" data-variant={ladder.variant} aria-label={ladder.name}>
-          <h4 className="collection-looks__variant">{ladder.name}</h4>
-          <ol className="collection-looks__rungs">
-            {ladder.rungs.map((rung) => (
-              <RungRow
-                key={rung.id}
-                def={def}
-                rung={rung}
-                equipped={rung.id === equipped}
-                ways={payWays(rung, cosmeticOf(rung.id), copies, held, shard)}
-                cosmetic={cosmeticOf(rung.id)}
-                copies={copies}
-                asking={asking}
-                held={held}
-                busy={busy}
-                error={error?.id === rung.id ? error.message : null}
-                hover={hover.trigger(rung.id)}
-                equip={equip}
-                ask={ask}
-                choose={choose}
-                confirm={confirm}
-                cancel={cancel}
-              />
-            ))}
-          </ol>
-        </section>
-      ))}
-      {hovered === null || asking !== null ? null : (
-        <LookHoverPanel key={hovered.id} def={def} owned={copies > 0} anchor={hovered.anchor} hover={hover} level={hovered.id} />
+    <>
+      <Dialog
+        role="dialog"
+        testid={T.looks}
+        data={{ "data-card": def.id }}
+        closeTestid={T.looksClose}
+        className="collection-looks__panel"
+        panelRef={root}
+        title={t("Looks for {name}", { name: readerName(def) })}
+        onClose={onClose}
+        actions={[]}
+      >
+        {ladders.map((ladder) => (
+          <section key={ladder.variant} className="collection-looks__ladder" data-variant={ladder.variant} aria-label={ladder.name}>
+            <h4 className="collection-looks__variant">{ladder.name}</h4>
+            <ol className="collection-looks__rungs">
+              {ladder.rungs.map((rung) => (
+                <RungRow
+                  key={rung.id}
+                  def={def}
+                  rung={rung}
+                  equipped={rung.id === equipped}
+                  ways={payWays(rung, cosmeticOf(rung.id), copies, held, shard)}
+                  cosmetic={cosmeticOf(rung.id)}
+                  copies={copies}
+                  asking={asking}
+                  held={held}
+                  read={buying ? payRead(cosmeticOf(rung.id), heldRead, shardRead) : "read"}
+                  retry={() => {
+                    if (heldRead === "failed") retryHeld();
+                    if (shardRead === "failed") retryShard();
+                  }}
+                  busy={busy}
+                  error={error?.id === rung.id ? error.message : null}
+                  hover={hover.trigger(rung.id)}
+                  equip={equip}
+                  ask={ask}
+                  choose={choose}
+                  confirm={confirm}
+                  cancel={cancel}
+                />
+              ))}
+            </ol>
+          </section>
+        ))}
+        {hovered === null || asking !== null ? null : (
+          <LookHoverPanel key={hovered.id} def={def} owned={copies > 0} anchor={hovered.anchor} hover={hover} level={hovered.id} />
+        )}
+      </Dialog>
+      {grant === null ? null : (
+        <GrantReveal
+          items={[grant]}
+          onDone={() => {
+            setGrant(null);
+          }}
+        />
       )}
-    </Dialog>
+    </>
   );
 }

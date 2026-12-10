@@ -18,7 +18,7 @@ import { isUrgent, perMoveRowText } from "../daily/order.ts";
 import { moveLine } from "../daily/DailyClockPill.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { getLocale, t, useLocale } from "../i18n/i18n.ts";
 import { declineDailyChallenge } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { getDecks, joinRoom } from "../net/api.ts";
@@ -29,14 +29,14 @@ import { acceptFriendRequest, declineChallenge, declineFriendRequest } from "../
 import { followInApp } from "../routes/nav.tsx";
 import { gameAfterJoin, rememberedChoice, type SavedPicks } from "../together/challengeAnswer.ts";
 import { rememberChallengeChoice } from "../together/challengeChoice.ts";
-import { reloadSocial } from "../together/socialPoll.ts";
+import { notificationAnswered, reloadSocial } from "../together/socialPoll.ts";
 import { sharedWithMePath } from "../together/anchors.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
 import { dropInvite } from "./invites.ts";
 import { challengeLeftText, type InboxItem } from "./order.ts";
 import { RecentSection } from "./RecentSection.tsx";
-import { markSeen, refreshInbox } from "./store.ts";
+import { markSeen, refreshInbox, type InboxSource } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
 
 import "../auth/tavern.css";
@@ -263,7 +263,7 @@ function DailyChallengeRow({ item, panel }: { item: Item<"dailyChallenge">; pane
           disabled={busy !== null}
           aria-busy={busy === item.key}
           onClick={() => {
-            answer(item.key, () => declineDailyChallenge(invite.id));
+            answer(item.key, () => declineDailyChallenge(invite.id).then(() => { notificationAnswered("dailyChallenge", invite.id); }));
           }}
         >
           {t("Decline")}
@@ -291,7 +291,7 @@ function RequestRow({ item, panel }: { item: Item<"request">; panel: Answering }
           disabled={busy !== null}
           aria-busy={busy === item.key}
           onClick={() => {
-            answer(item.key, () => acceptFriendRequest(request.requestId));
+            answer(item.key, () => acceptFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
           }}
         >
           {t("Accept")}
@@ -301,7 +301,7 @@ function RequestRow({ item, panel }: { item: Item<"request">; panel: Answering }
           data-testid={inboxTestid.decline}
           disabled={busy !== null}
           onClick={() => {
-            answer(item.key, () => declineFriendRequest(request.requestId));
+            answer(item.key, () => declineFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
           }}
         >
           {t("Decline")}
@@ -344,10 +344,44 @@ export type InboxPanelProps = {
   /** What is waiting, in the inbox's order (`inboxItems`), as of `now`. */
   items: readonly InboxItem[];
   now: number;
+  /** R5857000: a list still on its first read, and the lists never answered whose read failed (`inboxStatus`). */
+  status: { checking: boolean; unchecked: readonly InboxSource[] };
   onClose: () => void;
 };
 
-export function InboxPanel({ id, items, now, onClose }: InboxPanelProps): ReactElement {
+/** What each list holds, as the failure notice names it. */
+function sourceWords(source: InboxSource): string {
+  switch (source) {
+    case "daily":
+      return t("your daily games");
+    case "friends":
+      return t("your friend requests");
+    case "shared":
+      return t("your shared replays");
+  }
+}
+
+/** R5857000: the lists the inbox could not check, named in one sentence, with Try again. */
+function UncheckedNotice({ unchecked }: { unchecked: readonly InboxSource[] }): ReactElement {
+  const lists = new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(unchecked.map(sourceWords));
+  return (
+    <div className="notice" data-testid={inboxTestid.unchecked} role="alert">
+      <p>{t("Could not check {lists}.", { lists })}</p>
+      <button
+        type="button"
+        className="button-secondary"
+        data-testid={inboxTestid.retry}
+        onClick={() => {
+          void refreshInbox(true);
+        }}
+      >
+        {t("Try again")}
+      </button>
+    </div>
+  );
+}
+
+export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps): ReactElement {
   useLocale();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -422,8 +456,15 @@ export function InboxPanel({ id, items, now, onClose }: InboxPanelProps): ReactE
         </p>
       )}
       <h3 className="inbox-panel__heading">{t("Waiting on you")}</h3>
+      {status.unchecked.length === 0 ? null : <UncheckedNotice unchecked={status.unchecked} />}
+      {status.checking ? (
+        <p className="inbox-recent__empty" data-testid={inboxTestid.checking} role="status">
+          {t("Checking…")}
+        </p>
+      ) : null}
       {shown.length === 0 ? (
-        <EmptyState text={t("Nothing is waiting for you.")} testId={inboxTestid.empty} />
+        // R5857000: nothing is waiting only once every list has answered.
+        status.checking || status.unchecked.length > 0 ? null : <EmptyState text={t("Nothing is waiting for you.")} testId={inboxTestid.empty} />
       ) : (
         <ul className="together-list">
           {shown.map((item) => {

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EMOTE_IDS, type GameEvent, type PlayerId } from "@jackioh/shared";
+import { EMOTE_IDS, type EmoteId, type GameEvent, type PlayerId } from "@jackioh/shared";
 
 import { bots, practiceConstants } from "../wasm/index.ts";
 import { baseView, withEvents } from "../test/fixtures.ts";
@@ -28,7 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
  * so the test decides exactly which intents are pending and when. Disabled, every call goes to
  * the real module, so the block above keeps proving the shipped persona.
  */
-const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][] }));
+const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][], replies: [] as AiEmote[] }));
 
 /**
  * `receive` is the only path to a bubble and a sound, so a stubbed session with a spy on it
@@ -36,6 +36,9 @@ const plan = vi.hoisted(() => ({ enabled: false, scripted: [] as AiEmote[][] }))
  * making the tests order-dependent.
  */
 const receiveSpy = vi.hoisted(() => vi.fn(() => true));
+
+/** The `emit` the hook hands `useEmotes`, which the real `send` calls once the gate admits the player's emote. */
+const emitted = vi.hoisted(() => ({ emit: null as ((emote: EmoteId) => void) | null }));
 
 vi.mock("../wasm/index.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../wasm/index.ts")>();
@@ -54,7 +57,10 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
         const emotes = request.fresh.length > 0 ? (plan.scripted.shift() ?? []) : [];
         return { answer: "persona", persona: request.persona, emotes };
       }
-      if (request.call === "personaPlayerEmote" || request.call === "personaTurnLong") {
+      if (request.call === "personaPlayerEmote") {
+        return { answer: "persona", persona: request.persona, emotes: [...plan.replies] };
+      }
+      if (request.call === "personaTurnLong") {
         return { answer: "persona", persona: request.persona, emotes: [] };
       }
       return actual.bots(request);
@@ -63,17 +69,20 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
 });
 
 vi.mock("../emotes/useEmotes.ts", () => ({
-  useEmotes: () => ({
-    visible: () => null,
-    send: () => false,
-    receive: receiveSpy,
-    mute: () => undefined,
-    muted: () => false,
-    gate: () => ({ ok: true }),
-    portraitOf: () => "vanilla",
-    handOf: () => [],
-    session: {},
-  }),
+  useEmotes: (opts: { emit?: (emote: EmoteId) => void }) => {
+    emitted.emit = opts.emit ?? null;
+    return {
+      visible: () => null,
+      send: () => false,
+      receive: receiveSpy,
+      mute: () => undefined,
+      muted: () => false,
+      gate: () => ({ ok: true }),
+      portraitOf: () => "vanilla",
+      handOf: () => [],
+      session: {},
+    };
+  },
 }));
 
 /** Each declaration in `files` of a persona table or roll that `jackioh-shared` owns. */
@@ -132,13 +141,21 @@ const DAMAGE: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1",
 const FIRST: AiEmote = { emote: "greetings", delayMs: 1000 };
 const SECOND: AiEmote = { emote: "laugh", delayMs: 5000 };
 
-function snapshotWith(events: GameEvent[]): PracticeSnapshot {
-  return { view: withEvents(baseView({ viewer: "p1" }), events), legal: [], aiToAct: false, error: null };
+function snapshotWith(events: GameEvent[], viewer: PlayerId = "p1"): PracticeSnapshot {
+  return { view: withEvents(baseView({ viewer }), events), legal: [], aiToAct: false, error: null };
 }
 
 function renderEmotes(initial: HookProps) {
   return renderHook((props: HookProps) => usePracticeEmotes(props.config, props.snapshot, props.aiSeat, null), {
     initialProps: initial,
+  });
+}
+
+/** The player's send: the mock hands over the hook's `emit`, which `useEmotes.send` calls after the gate admits an emote. */
+function playerSends(emote: EmoteId): void {
+  act(() => {
+    if (emitted.emit === null) throw new Error("the hook handed useEmotes no emit");
+    emitted.emit(emote);
   });
 }
 
@@ -234,5 +251,56 @@ describe("a queued AI emote belongs to its game", () => {
     });
     expect(receiveSpy).toHaveBeenCalledTimes(2);
     expect(receiveSpy).toHaveBeenLastCalledWith("p2", "laugh");
+  });
+});
+
+/**
+ * R677: after an odd number of Glitch swaps the player plays the other seat than the one dealt
+ * (`config.humanSeat`), and the worker's view is drawn for the seat played now, so the AI's answer
+ * to the player's emote goes to the seat across from `view.viewer`.
+ */
+describe("R677 the answer to the player's emote follows the seat the player plays now", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    receiveSpy.mockClear();
+    plan.enabled = true;
+    plan.scripted = [];
+    plan.replies = [];
+    emitted.emit = null;
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    receiveSpy.mockClear();
+    plan.enabled = false;
+    plan.scripted = [];
+    plan.replies = [];
+    emitted.emit = null;
+  });
+
+  it("R677 after a Glitch swap the answer reaches the AI's seat now and never the player's own", () => {
+    plan.replies = [FIRST];
+    // Dealt at p1 (CONFIG_A.humanSeat), played on from p2 after one swap: the AI is at p1 now.
+    renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([], "p2"), aiSeat: "p2" });
+    playerSends("thanks");
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(1);
+    expect(receiveSpy).toHaveBeenCalledWith("p1", "greetings");
+    expect(receiveSpy).not.toHaveBeenCalledWith("p2", "greetings");
+  });
+
+  it("R677 with no swap the answer still reaches the AI's dealt seat", () => {
+    plan.replies = [FIRST];
+    renderEmotes({ config: CONFIG_A, snapshot: snapshotWith([], "p1"), aiSeat: "p2" });
+    playerSends("thanks");
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(receiveSpy).toHaveBeenCalledTimes(1);
+    expect(receiveSpy).toHaveBeenCalledWith("p2", "greetings");
+    expect(receiveSpy).not.toHaveBeenCalledWith("p1", "greetings");
   });
 });

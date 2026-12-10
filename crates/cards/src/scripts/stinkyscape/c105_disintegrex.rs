@@ -1,13 +1,8 @@
-//! S #105 Disintegrex (SPEC §8.10 row 105): (2) Unit, Epic, 6/3 → 12/6, of the Stinkyscape set.
-//!   Base:    "Starship Piece / Aura: Anything that would be destroyed is exiled instead."
-//!   Radiant: "Starship Piece / Aura: Any enemy permanent that would be destroyed is exiled instead."
-//! Engine: Starship Piece (R1852000) is a catalog keyword. `StaticFlags.destroyed_exiled` (R1849002):
-//! while it acts on the field, every card §4.5 step 1 collects that no would-die replacement took is
-//! exiled instead of going to its graveyard, this card too when it dies in the same pass, every card
-//! judged before any moves. Each was destroyed all the same (R4207000): its Death fires, Reborn returns
-//! it from exile, `destroyed` reports it, and this card, a Starship Piece, still fuses. A Tribute, a
-//! discard and a spent Trap are not destroyed and still reach the graveyard. Radiant:
-//! `enemy_destroyed_exiled`, its controller's opponent's cards only, its own side destroyed as usual.
+//! S #105 Disintegrex (SPEC §8.10 row 105; R1852000, R1849002, R4207000).
+//! `StaticFlags.destroyed_exiled`: every card §4.5 step 1 collects that no would-die replacement took is
+//! exiled, this card too, all judged before any moves. Each was destroyed all the same (R4207000): Death
+//! fires, Reborn returns it from exile, `destroyed` reports it, and this Starship Piece still fuses. A
+//! Tribute, discard and spent Trap are not destroyed. Radiant: `enemy_destroyed_exiled`, the opponent's only.
 
 use jackioh_engine::prelude::*;
 
@@ -31,25 +26,17 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #105 Disintegrex — SPEC §8.10 row 105, BUILD M12 row S 105.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SAINTESS: &str = "core-081"; // Radiant Saintess: "Death: Make your other Units Radiant."
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SHATTER: &str = "core-036"; // Magic Jammed: Destroy a backrow card. Lock its zone.
     const ARMAGEDDON: &str = "core-088"; // Twisting Nether: Destroy all permanents.
     const RESERVES: &str = "core-075"; // Infinite Reserves: a backrow card to destroy
-    const ROCK: &str = "core-066"; // The Rock: Tribute 1
-    const BAUBLE: &str = "classicplus-061"; // Bauble Bubble
+    const BAUBLE: &str = "classicplus-061";
 
     fn board(radiant: bool, p1_hand: Value, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -75,8 +62,6 @@ mod tests {
         s.events().iter().any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == card.id))
     }
 
-    /// R4207000: p2's backrow card with Death, destroyed under either face (an enemy permanent to the
-    /// Radiant one), is exiled, destroyed all the same, and its Death adds its two Stockpiles.
     fn a_destroyed_backrow_card_with_death_fires_it_and_is_exiled(radiant: bool) {
         let mut s = crate::scenario(json!({
             "p1": {
@@ -135,11 +120,9 @@ mod tests {
                 s.expect_in_zone(card, "exile");
                 assert!(destroyed(&s, card), "{} was destroyed", card.def_id);
             }
-            // Reborn takes the Defender back out of the exile pile it died into.
             assert!(destroyed(&s, &defender));
             assert_eq!(s.unit_at(P2, 1).id, defender.id, "the Reborn body is back");
             s.expect_in_zone(&defender, "field");
-            // Destroyed, so it died: this Starship Piece fuses (R1852000).
             assert!(s.events().iter().any(|event| matches!(event, GameEvent::StarshipFused { .. })));
         }
 
@@ -196,7 +179,6 @@ mod tests {
             s.state_mut().players.p1.mana.current = 4;
             s.play(HIT_JOB, json!({ "targets": pick::instance(&defender) }));
             assert!(exiled(&s, &defender) && destroyed(&s, &defender));
-            // Reborn takes it back out of the exile pile it died into.
             assert_eq!(s.unit_at(P2, 3).id, defender.id, "the Reborn body is back");
             s.expect_in_zone(&defender, "field");
         }

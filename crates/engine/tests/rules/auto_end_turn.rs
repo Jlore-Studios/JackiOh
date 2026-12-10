@@ -1,4 +1,4 @@
-//! R345: R82's automatic turn end is each player's to turn off (SPEC §2.5, §10.2, §10.8).
+//! R345: a player may turn off R82's automatic turn end (SPEC §2.5, §10.2, §10.8).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -30,7 +30,7 @@ fn mulligans(state: &GameState) -> Vec<Action> {
         .collect()
 }
 
-/// Past both mulligans, in p1's first main phase.
+/// p1's first main phase.
 fn started() -> GameState {
     let mut state = begin_game(&new_game(SEED, Some(decks()))).state;
     for answer in mulligans(&state) {
@@ -42,7 +42,7 @@ fn started() -> GameState {
     state
 }
 
-/// p1's first turn with nothing left in it but ending it, conceding and offering a draw (R82).
+/// p1's first turn, only end, concede and draw offer left (R82).
 fn idle_turn() -> GameState {
     let mut state = started();
     state.players.p1.hand = Vec::new();
@@ -91,7 +91,7 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
 
     #[test]
     fn r345_the_default_is_r82s_and_the_preference_is_the_senders_own() {
-        // p2 turning it off for p2 leaves p1's idle turn to end by itself, as R82 says.
+        // p2's off switch leaves p1's idle turn ending itself (R82).
         let result = act_ok(
             &idle_turn(),
             input(json!({ "type": "setAutoEndTurn", "enabled": false, "playerId": "p2" })),
@@ -181,7 +181,7 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
         assert!(b.errors.is_empty());
         assert_eq!(hash_state(&b.state), hash_state(&a.state));
 
-        // Left off, it is part of the state, so the fold says so.
+        // Off, it is state: the fold shows it.
         let mut left_off_log = vec![toggled[0].clone()];
         left_off_log.extend(mulligans(&setup));
         let left_off = fold(&FoldArgs {
@@ -195,13 +195,13 @@ mod r345_the_automatic_turn_end_is_each_players_to_turn_off {
     }
 }
 
-// #188: `auto_end_due` stops `each_legal_action` at the first action holding the turn open, so a card
-// past it is never priced: the walk runs after every action the AI simulates.
+// `auto_end_due` stops `each_legal_action` at the first turn-holding action, later cards unpriced; it runs
+// after every simulated action.
 fn priced_def() -> CardDef {
     spell_def(0, json!({ "id": "fx-priced", "name": "Fixture Priced Spell" }))
 }
 
-/// How many times the fixture's cost hook has run.
+/// The cost hook's run count.
 static PRICED: AtomicU32 = AtomicU32::new(0);
 
 fn priced_script() -> Script {
@@ -249,7 +249,7 @@ mod r82_the_automatic_turn_end_looks_no_further_than_the_first_action_that_holds
         assert_eq!(result.state.active, P1);
         assert_eq!(PRICED.load(Ordering::SeqCst), 0);
 
-        // The card is still on offer: the full list prices it and lists its play.
+        // Still offered: the full list prices and lists its play.
         let plays: Vec<ActionBody> = plays_in(&result.state, P1, &later.id);
         assert!(!plays.is_empty());
         assert!(PRICED.load(Ordering::SeqCst) > 0);

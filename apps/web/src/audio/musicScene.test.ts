@@ -1,6 +1,5 @@
-// R4606000 (SPEC §10.11 "Music"): a board leaving hands the music back on a microtask. The board
-// tests prove it through a mounted `Game`, which holds the menu theme itself (`useGameAudio` →
-// `retainAppAudio`); this file proves it on `musicScene.ts` alone, with no board and no incidental hold.
+// R4606000 (SPEC §10.11 "Music"): a leaving board hands the music back on a microtask, proven here on
+// `musicScene.ts` alone, without a `Game`'s own hold on the menu theme.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -131,7 +130,7 @@ describe("R3332002 a board leaving stops the sting it started", () => {
   let fetch = new FakeFetch();
   let live: { dispose(): void; engineDispose(): void } | null = null;
 
-  /** A real player on a fake context: with no track requested, the only started source with a gain is the sting. */
+  /** A real player on a fake context: with no track, the only started source with a gain is the sting. */
   async function realRig(): Promise<void> {
     const engine = createAudioEngine({ createContext: factory.create, speech: null, visibility: () => "visible" });
     fetch = new FakeFetch();

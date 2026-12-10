@@ -33,7 +33,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `face(call)` | #3106: one call of `jackioh-shared`'s card face model (`crates/shared/src/face`): a `FaceCall` (`{ "call": "card", "source": …, "locale": "zh-CN" }`, or `live`, `view`, `named`, `text`, `wordDiff`) answered as a `FaceAnswer` (`{ "answer": "face", "face": … }`, `faces`, `rich`, `diff`, `noFace`). The catalog is the one `init` registered and the locale an argument, so the answer is final text as spans in the reader's words (`crates/shared/README.md`, the host contract). The C module binds it as `face(call_ptr, call_len)` |
 | `game_log(call)` | #3108: one call of `jackioh-shared`'s game log (`crates/shared/src/log`): a `LogCall` (`{ "call": "view", "view": …, "locale": "zh-CN" }` or `gap`) answered as a `LogAnswer` (`{ "answer": "lines", "lines": [ … ] }`, a line or `null` for each event of the view's window, or `{ "answer": "line", "line": … }`). The catalog is the one `init` registered and the locale an argument, so each line is final text as spans in the reader's words, naming only what the view lets its viewer read (`crates/shared/README.md`, the host contract). The C module binds it as `game_log(call_ptr, call_len)` |
 | `economy(call)` | #3104: one call of `jackioh-shared`'s collection economy (SPEC §14.3 to §14.7): an `EconomyCall` (`{ "call": "openCardPack", "records": …, "pack": "global", "seed": "…", "now": … }`; `openCosmeticPack`, `fillBar`, `levelReward`, `payGame` (a finished game's Jlore, XP, track levels and quests), `payXp`, `startingRewards` and the quest calls `topUpQuests`, `replaceQuest`, `giveQuest` and `completeQuest` beside it), answered as an `EconomyAnswer` (`{ "opened": … }`, `{ "cosmeticOpened": … }`, `{ "filled": … }`, `{ "reward": … }`, `{ "paid": … }`, `{ "granted": … }` (the writes, in order), `{ "toppedUp": … }` or `{ "refused": … }`). The host reads the records from its store, passes the seed and the time in (`crates/shared/README.md`, the host contract) and writes the answer's `grants` back; a pool, registry or catalog version a call leaves out is the compiled-in one, and a rules refusal is the returned `refused`, never thrown. The C module binds it as `economy(call_ptr, call_len)` |
-| `constants()`, `engine_tables()` | every rules, AI and run number a client reads, as one flat object (#3093): the AI budgets, shadow-ban ids and deck builder's numbers (`AI_BUDGET`, `AI_GATE_BUDGET`, `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `AI_DECK`), `RUN` (`run_constants`'s object) and each constant of `apps/web/src/wire/engineConfig.ts` under its own name (`DECK_SIZE`, …), so a host restates none (CLAUDE.md rule 9); the three Call to Chaos tables (Core's, Classic+'s and Meditative's) and the Heroic Power table the web's tests check the card text against (`wire/engine.ts`'s `subsystems`) |
+| `constants()`, `engine_tables()` | every rules, AI and run number a client reads, as one flat object (#3093): the AI budgets, shadow-ban ids and deck builder's numbers (`AI_BUDGET`, `AI_GATE_BUDGET`, `SHADOW_BAN_IDS`, `FIXTURE_BANNED_IDS`, `FIXTURE_GATED_SETS`, `AI_DECK`), `RUN` (`run_constants`'s object) and each constant of `apps/web/src/wire/engineConfig.ts` under its own name (`DECK_SIZE`, …), so a host restates none (CLAUDE.md rule 9); the three Call to Chaos tables (Core's, Classic+'s and Meditative's) and the Heroic Power table the web's tests check the card text against (`wire/engine.ts`'s `subsystems`) |
 | `preview_sets(sets)` | R1400, R1420: treat `SetName[]` as shipped for the module's life (the dev hotseat's E2E injection); a module built without the `preview` feature refuses any set |
 | `duos_create(options)`, `duos_begin(state)`, `duos_reduce(state, action)`, `duos_legal_actions(state, seat)`, `duos_view_for(state, seat)` | #936: the Duos wrapper for `/dev/duos`: a `DuosState` (its four decks and handicaps checked first, as `create_game`'s setup is), then `{ state, events, error? }`, `DuosActionBody[]` and `DuosView`; the seat crosses as its string (`"a1"`). Built only with the `duos` feature (the dev server's build only: `JACKIOH_WASM_DUOS=1`, off by default); without it each throws the reason |
 | `craft_preview(recipe, cost, prompt)` | ME-CRAFT (Meditative #17, R880): the engine's own verdict on a recipe — a `CraftPreview` — so the block editor shows what the reducer will say; `prompt` is the open prompt's `{ craftMode, craftOffer }`, its frame, points (R3043000) and offer (R1563007) |
@@ -44,6 +44,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `run_fight_setup(state, content)` | the fight being played (`RunFightSetup`), or `null` outside one |
 | `run_fight_report(game, human)` | the `FightOver` a finished fight sends: `{ action }` |
 | `run_score(state, content)`, `run_embers(score)`, `run_max_hp(state, content)`, `run_shop_prices(state, content)` | the run's score, the Embers a score pays, the run's max HP, what a shop's services cost |
+| `run_slot_fill(starter, level, content)` | R5737000: each slot's count of the deck's cards, from Common to Anything, as the run places them; the start screen's meter |
 | `run_level_cost(level)`, `run_constants()` | the Embers one level costs (or `null` at the top), and the run's numbers the screens show |
 | `run_seed(source)`, `run_daily_seed(date, n)` | a seed of capital letters, or the daily run's seed |
 | `assault_day_seed(date)` | `"2026-11-23"` -> `"assault-2026-11-23"`, or refused |
@@ -98,7 +99,16 @@ It keeps nothing between builds itself: both deploys build on GitHub's runners, 
 restores `target/`, so cargo rebuilds only what changed.
 
 `apps/web/src/wasm/index.ts` is the only caller: `loadWasm()` (or `loadWasmSync(bytes)` under jsdom)
-and one typed function per binding, named as the TypeScript engine named it. `apps/web/src/wire/`
+and one typed function for each binding the client calls, named as the TypeScript engine named it.
+Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the engine's read helper:
+`CardInstance` JSON, or `"null"` when no card has that id), `run_fight_report` (the dungeon run's
+`FightOver`-to-action report, which the client receives through the practice machine behind `host`,
+so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
+`economy` (one call each of `jackioh-shared`'s Conquest series rules, loadout rule, ranked ladder,
+ladder-bot move and collection economy, which the server calls natively; they stay bound in both
+wasm modules so `tests/export_parity.rs` holds and non-JavaScript hosts such as the Roblox port in
+#2898 can call them). `bots`, the practice persona, is wrapped; `bot_decide`, the ladder bot's move,
+is not. `apps/web/src/wire/`
 maps the client's `@jackioh/*` imports onto those functions and the generated types
 (`apps/web/README.md`).
 

@@ -1,7 +1,7 @@
 // Concurrent Conquest picks mirror the mulligan: confirm seals them, only pick status is revealed,
 // and a shared server clock runs (SPEC §9.5, R263, R265, R266, R331–R333, R338; CLAUDE.md rule 7).
 
-import { useEffect, useId, useState, type ReactElement } from "react";
+import { useId, useState, type ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import type { SeriesView } from "../net/api.ts";
@@ -75,14 +75,10 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn }: Seri
   const decks = [...view.you.decks].sort((a, b) => a.slot - b.slot);
   const open = decks.filter((deck) => !deck.won);
   // The server auto-picks the final deck (R332).
-  const [selected, setSelected] = useState<number | null>(null);
+  const [picked, setSelected] = useState<number | null>(null);
+  // A server update that closes the chosen deck clears the selection (a won deck never opens again).
+  const selected = picked !== null && open.some((deck) => deck.slot === picked) ? picked : null;
   const pick = view.you.pick;
-
-  // Clear a selection invalidated by a server update.
-  const openSlots = open.map((deck) => deck.slot).join(",");
-  useEffect(() => {
-    if (selected !== null && !openSlots.split(",").includes(String(selected))) setSelected(null);
-  }, [selected, openSlots]);
 
   if (pick !== null) {
     const name = decks.find((deck) => deck.slot === pick)?.name ?? t("Deck {number}", { number: String(pick + 1) });

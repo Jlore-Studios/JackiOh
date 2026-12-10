@@ -1,12 +1,7 @@
-//! `state.pending`, the ten prompt kinds and the serializable continuation that makes answering one
-//! re-enter the script that asked (SPEC §10.6, BUILD M3-T3): a state with an open prompt survives a
-//! JSON round trip and answering still works; the opponent's `viewFor` shows `pendingFor: playerId`
-//! and no options; an `answer` with an option not in `options` errors; `legalActions` lists every
-//! option. Around those: `resume` is a script id, a step name and captured data and never a closure
-//! (§9.3), chained prompts run to the end of the chain, a prompt in the middle of an effect list
-//! parks the tail rather than skipping it, R81's split between play choices and resolution choices,
-//! and R98's "a card that asks a question while it resolves is still itself".
-//! The fixture cards are this file's own, not a shared fixture's (BUILD §0).
+//! `state.pending`, the prompt kinds and the serializable continuation (SPEC §10.6, BUILD M3-T3): prompts
+//! survive JSON, hide their options from the opponent and list each as a legal action; `resume` is data,
+//! never a closure (§9.3); a mid-list prompt parks its tail; R81's play choices; R98's "a card that asks a
+//! question while it resolves is still itself". Fixtures are this file's (BUILD §0).
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -20,20 +15,17 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put, run_effect, slot,
+    act_result, both, hand_ids, in_hand, json_of, matches_object, new_game, put_at, run_effect, slot,
 };
 use crate::rules::fixtures::scripts::{going_long, x_bolt};
 
-// Fixture definitions
-
-/// Copies `extra`'s keys over `into`'s.
 fn merge(into: &mut Value, extra: Value) {
     if let (Some(into), Value::Object(extra)) = (into.as_object_mut(), extra) {
         into.extend(extra);
     }
 }
 
-/// Each fixture's index, from 1400, is written out where it is defined.
+/// Each fixture's index, from 1400, is written where it is defined.
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let mut card = json!({
         "id": format!("pr-{name}"),
@@ -61,17 +53,17 @@ fn unit(name: &str, index: u32, extra: Value) -> CardDef {
     def(name, "Unit", index, faces)
 }
 
-/// #26 KY's Private Tutor's shape: three chained steps, each one carrying the last one's pick.
+/// #26 KY's Private Tutor's shape: three chained steps, each carrying the last pick.
 fn tutor() -> CardDef {
     def("tutor", "Spell", 1401, json!({}))
 }
 
-/// #66 Craft a Card's shape: two Discovers, the first one's pick carried into the second.
+/// #66 Craft a Card's shape: two Discovers, the first pick carried into the second.
 fn crafter() -> CardDef {
     def("crafter", "Spell", 1402, json!({}))
 }
 
-/// A prompt in the middle of an effect list, so the tail has to be parked (§9.3).
+/// A mid-list prompt, so the tail must park (§9.3).
 fn mid_list() -> CardDef {
     def("mid-list", "Spell", 1403, json!({}))
 }
@@ -81,17 +73,17 @@ fn asker() -> CardDef {
     def("asker", "Spell", 1404, json!({}))
 }
 
-/// R81: a card whose direction travels in the play action (#52 Silly Silas's shape).
+/// R81: its direction travels in the play action (#52 Silly Silas's shape).
 fn director() -> CardDef {
     def("director", "Spell", 1405, json!({}))
 }
 
-/// R81: a card that pays a Tribute, which is also a play choice.
+/// R81: a Tribute, also a play choice.
 fn tributer() -> CardDef {
     unit("tributer", 1406, json!({ "cost": 2 }))
 }
 
-/// What the chain hands over when every step's pick arrived, and what it hands over otherwise.
+/// What the chain hands over when every step's pick arrived, or not.
 fn prize() -> CardDef {
     unit("prize", 1407, json!({}))
 }
@@ -113,9 +105,7 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-// Fixture scripts
-
-/// The picks every step of a chain has made so far, oldest first (§10.6's "captured data").
+/// The chain's picks so far, oldest first (§10.6's "captured data").
 fn picked_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut picked: Vec<String> = match ctx.data.get("picked") {
         Some(Value::Array(held)) => held
@@ -152,7 +142,7 @@ fn tutor_script() -> Script {
             })))]
         }),
     );
-    // The prize proves that all three picks reached the last step, in the order they were made.
+    // The prize proves all three picks reached the last step, in order.
     resume.insert(
         "done",
         hook(|ctx| {
@@ -247,7 +237,7 @@ fn mid_list_script() -> Script {
                 choose_mode(json_as(
                     json!({ "options": ["left", "right"], "step": "after", "prompt": "mid-list" }),
                 )),
-                // The tail: it must run after the answer, not before it and not never.
+                // The tail: it must run after the answer, not before, not never.
                 damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 2 }))),
             ]
         })),
@@ -256,7 +246,7 @@ fn mid_list_script() -> Script {
     }
 }
 
-/// R98: `remember` writes on `ctx.self`, so it writes nothing at all when the card is gone.
+/// R98: `remember` writes on `ctx.self`, so nothing when the card is gone.
 fn asker_script(face: &'static str) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
@@ -341,8 +331,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness
-
 fn register() {
     let mut catalog = registered_catalog().clone();
     for card in defs() {
@@ -363,7 +351,7 @@ fn four_mana() -> ManaState {
     }
 }
 
-/// p1's main phase on turn 3 with 4 mana; `new_game` re-registers the fixtures, so `register` is after.
+/// p1's main phase, turn 3, 4 mana; `new_game` re-registers the fixtures, so `register` comes after.
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register();
@@ -394,7 +382,6 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// `resolving_card`'s options.
 #[derive(Default)]
 struct Resolving {
     player: Option<PlayerId>,
@@ -403,7 +390,7 @@ struct Resolving {
     grade: Option<i32>,
 }
 
-/// §10.5 step 4: a Spell between its play and its graveyard, which is where a Cry's prompt opens.
+/// §10.5 step 4: a Spell between play and graveyard, where a Cry's prompt opens.
 fn resolving_card(state: &mut GameState, def_id: &str, options: Resolving) -> CardInstance {
     let player = options.player.unwrap_or(P1);
     let mut card = new_instance(state, def_id, player, Zone::Resolving { player });
@@ -442,7 +429,7 @@ fn mode_option(option: &str) -> PromptOption {
     }
 }
 
-/// A continuation no script services: answering such a prompt just closes it (§10.6).
+/// A continuation no script services: answering just closes the prompt (§10.6).
 fn inert_resume() -> Resume {
     Resume {
         def_id: "pr-nothing".to_string(),
@@ -493,7 +480,7 @@ fn refusal(
         .map(|why| why.to_string())
 }
 
-/// Answer the open prompt by option key, the way a client would send back what it was offered.
+/// Answer the open prompt by option key.
 fn answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, keys: &[&str]) -> Option<String> {
     let selection = keys
         .iter()
@@ -512,21 +499,18 @@ fn answer(sink: &mut EngineSink<'_>, pending: &PendingChoice, keys: &[&str]) -> 
         .map(|error| error.to_string())
 }
 
-/// Apply one effect outside a card.
 fn run(state: &mut GameState, effect: Effect, controller: PlayerId) {
     run_effect(state, effect, controller);
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce does; nothing writes its cursor back.
+/// A sink; nothing writes its rng back.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
 
-/// The fragment is plain data, which serializes and reads back equal (§9.3): no closure can be a
-/// field of a serializable type.
+/// Plain data serializes and reads back equal (§9.3): no closure can be a serializable field.
 fn expect_plain_data<T: Serialize + DeserializeOwned + PartialEq + std::fmt::Debug>(value: &T) {
     let json = serde_json::to_value(value).expect("serializable");
     let back: T = serde_json::from_value(json).expect("deserializable");
@@ -537,7 +521,7 @@ fn keys(options: &[PromptOption]) -> Vec<String> {
     options.iter().map(|option| option.key.clone()).collect()
 }
 
-/// The ids a Discover offered (its `mode` selections' options).
+/// A Discover's offered ids (its `mode` options).
 fn mode_ids(options: &[PromptOption]) -> Vec<String> {
     options
         .iter()
@@ -548,7 +532,6 @@ fn mode_ids(options: &[PromptOption]) -> Vec<String> {
         .collect()
 }
 
-/// The selection an `answer` action carries.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),
@@ -579,7 +562,7 @@ mod prompts_s10_6_m3_t3 {
         assert_eq!(cell_option_label(P1, Row::Units, 3, P1), "Your Unit lane 3");
         assert_eq!(cell_option_label(P2, Row::Backrow, 2, P1), "Enemy Backrow lane 2");
 
-        // A refusal names the pick the same way, to the player who made it.
+        // A refusal names the pick the same way, to its chooser.
         let pending = PendingChoice {
             id: "q1".to_string(),
             player_id: P2,
@@ -630,13 +613,13 @@ mod prompts_s10_6_m3_t3 {
         .expect("Private Tutor's first prompt");
         assert_eq!(pending.prompt, "Private Tutor 1");
 
-        // §10.1 keeps the state JSON-only, so the round trip is lossless.
+        // §10.1 keeps the state JSON-only: the round trip is lossless.
         let mut clone: GameState =
             serde_json::from_str(&serde_json::to_string(&state).expect("a state")).expect("a state");
         assert_eq!(clone, state);
         assert_eq!(clone.pending.as_ref(), Some(&pending));
 
-        // And the clone still answers: the continuation was data, so nothing was left behind.
+        // The clone still answers: the continuation was data.
         with_sink(&mut clone, |clone_sink| {
             let clone_pending = clone_sink
                 .state
@@ -650,7 +633,7 @@ mod prompts_s10_6_m3_t3 {
             );
         });
 
-        // Answering the clone left the original alone, which is what makes a replay reproducible.
+        // Answering the clone left the original alone, so replays reproduce.
         assert_eq!(
             state.pending.as_ref().expect("the original prompt").prompt,
             "Private Tutor 1"
@@ -666,12 +649,11 @@ mod prompts_s10_6_m3_t3 {
         });
         let pending = state.pending.clone().expect("the mid-list prompt");
 
-        // The prompt, its options and its continuation are all plain data.
         expect_plain_data(&pending);
         assert_eq!(state.work.len(), 1);
         expect_plain_data(&state.work);
 
-        // "script id + step + captured data" (§10.6), and nothing else at all.
+        // "script id + step + captured data" (§10.6), nothing else.
         let resume = json_of(&pending.resume);
         assert!(matches_object(
             &resume,
@@ -732,7 +714,7 @@ mod prompts_s10_6_m3_t3 {
                     .contains("not one of the options offered")
             );
 
-            // The wrong player, a stale choice id and the wrong number of picks are all refused (§10.6).
+            // The wrong player, a stale choice id and a wrong pick count are refused (§10.6).
             assert!(
                 refusal(&pending, P2, &pending.id, vec![offered.clone()])
                     .unwrap_or_default()
@@ -796,7 +778,6 @@ mod prompts_s10_6_m3_t3 {
             None
         );
         assert_eq!(state.pending.as_ref(), Some(&pending));
-        // The sink is over this very state.
         let state_at: *const GameState = &state;
         with_sink(&mut state, |sink| assert!(std::ptr::eq(&*sink.state, state_at)));
     }
@@ -823,7 +804,7 @@ mod prompts_s10_6_m3_t3 {
                 |action| matches!(action, ActionBody::Answer { choice_id, .. } if *choice_id == one.id)
             ));
 
-            // "Choose 1 or 2": the singles first, then the pairs, each pair in offered order.
+            // "Choose 1 or 2": singles, then pairs, each in offered order.
             sink.state.pending = None;
             let up_to_two = open_prompt(
                 sink,
@@ -865,7 +846,7 @@ mod prompts_s10_6_m3_t3 {
             assert!(prompt_answers(&up_to_two).len() <= MAX_PROMPT_ANSWERS);
         });
 
-        // §2.1: a mulligan has its own action, so it is not enumerated as an `answer`.
+        // §2.1: a mulligan has its own action, so it is no `answer`.
         let started = begin_game(&new_game("enumeration-mulligan", None)).state;
         let mulligan = mulligan_prompt_for(&started, P1).expect("the mulligan prompt");
         assert_eq!(mulligan.kind, PromptKind::Mulligan);
@@ -888,10 +869,8 @@ mod prompts_s10_6_m3_t3 {
         })
         .expect("the mode prompt");
 
-        // §10.7: with a prompt open the policy draws from that prompt's answers alone, which is what
-        // BUILD M3-T3's "legalActions lists every option" and R44's uniform answering both rest on.
-        // R211: `reduce` accepts a concede from either seat while the prompt is open, so both are
-        // offered it too — and the policy never takes it (R84).
+        // §10.7: with a prompt open the policy draws from its answers alone (BUILD M3-T3, R44). R211: either
+        // seat may concede meanwhile; the policy never does (R84).
         let mut expected = prompt_answers(&pending);
         expected.push(ActionBody::Concede);
         assert_eq!(legal_actions(&state, P1), expected);
@@ -928,7 +907,7 @@ mod prompts_s10_6_m3_t3 {
         for option in ["first", "second", "third", "Discover a card"] {
             assert!(!theirs.contains(option));
         }
-        // The chooser gets the whole prompt, which is the half that makes the hiding meaningful.
+        // The chooser gets the whole prompt: what gives the hiding meaning.
         let mine = json_of(&view_for(&state, P1).pending);
         assert!(matches_object(
             &mine,
@@ -986,14 +965,14 @@ mod prompts_s10_6_m3_t3 {
             assert_eq!(second.kind, PromptKind::Discover);
             assert_eq!(second.options.len(), 3);
             let second_ids = mode_ids(&second.options);
-            // A different pool: the first Discover offered Units, the second Spells (§5.1's query).
+            // A different pool: Units first, then Spells (§5.1's query).
             assert!(!second_ids.iter().any(|id| first_ids.contains(id)));
 
             assert_eq!(answer(sink, &second, &[second.options[1].key.as_str()]), None);
             (first_ids, second_ids)
         });
         assert!(state.pending.is_none());
-        // Both picks landed: the first came out of `resume.data`, the second out of the answer.
+        // Both picks landed: the first from `resume.data`, the second from the answer.
         let hand = hand_defs(&state, P1);
         assert!(hand.contains(&first_ids[0]));
         assert!(hand.contains(&second_ids[1]));
@@ -1015,8 +994,7 @@ mod prompts_s10_6_m3_t3 {
             ));
 
             assert_eq!(answer(sink, &pending, &["mode:left"]), None);
-            // The answered step ran, then the parked tail: 1 + 4 + 2, and nothing ran twice. The tail runs
-            // because answering continues what the prompt interrupted (R113) — nothing else drains here.
+            // The answered step, then the parked tail: 1 + 4 + 2, none twice; nothing else drains (R113).
             assert_eq!(sink.state.players.p2.hero.health, HERO_HEALTH - 7);
             assert!(sink.state.pending.is_none());
             assert!(sink.state.work.is_empty());
@@ -1033,9 +1011,7 @@ mod prompts_s10_6_m3_t3 {
         });
         let owed = state.work[0].clone();
 
-        // The parked tail's hook is the card's own (`cry`), which no engine sequence claims. R113 raises
-        // rather than dropping an item nobody can resume, so a lost wiring turns every mid-list prompt
-        // into an error: assert the wiring, not just the behavior.
+        // The tail's hook is the card's (`cry`): R113 raises on an unresumable item, so assert the wiring.
         assert!(can_resume(&state, &owed.resume));
         let mut nobody = owed.resume.clone();
         nobody.hook = "__noSuchHook".to_string();
@@ -1045,7 +1021,7 @@ mod prompts_s10_6_m3_t3 {
     #[test]
     fn r98_a_card_that_asks_a_question_while_it_resolves_is_still_itself() {
         let mut state = board("r98-self");
-        // §10.5 step 4 parks a resolving card in `resolving`, which `find_instance` searches (R98).
+        // §10.5 step 4 parks it in `resolving`, which `find_instance` searches (R98).
         let card = resolving_card(
             &mut state,
             &asker().id,
@@ -1063,7 +1039,7 @@ mod prompts_s10_6_m3_t3 {
             assert_eq!(answer(sink, &pending, &["mode:ask-a"]), None);
         });
 
-        // The resumed step found the card, with its counters, its X and its radiant face.
+        // The resumed step found the card with its counters, X and radiant face.
         let live = find_instance(&state, &card.id).expect("the resolving card");
         assert_eq!(
             live.memory.get("sawSelf"),
@@ -1088,13 +1064,12 @@ mod prompts_s10_6_m3_t3 {
             run_hook_resumable(sink, &card, "cry", Default::default());
             let pending = sink.state.pending.clone().expect("the resolving card's prompt");
 
-            // The card ceases to exist before its own question is answered (R11's `gone`).
+            // The card ceases to exist before its question is answered (R11's `gone`).
             sink.state.players.p1.resolving.retain(|held| held.id != card.id);
             assert_eq!(answer(sink, &pending, &["mode:ask-b"]), None);
         });
 
-        // `remember` writes on `ctx.self`, so an empty memory is the proof that self was null: the card
-        // is nowhere in the state, and nothing in the state remembers.
+        // `remember` writes on `ctx.self`, so an empty memory proves self was null.
         assert!(!card.memory.contains_key("sawSelf"));
         assert!(find_instance(&state, &card.id).is_none());
         assert!(
@@ -1102,7 +1077,7 @@ mod prompts_s10_6_m3_t3 {
                 .expect("a state")
                 .contains("sawSelf")
         );
-        // The step still ran, on what the Cry captured in `resume.data` rather than on the instance.
+        // The step still ran, on the Cry's `resume.data`, not the instance.
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 2);
         assert!(state.pending.is_none());
     }
@@ -1126,7 +1101,7 @@ mod prompts_s10_6_m3_t3 {
             assert_eq!(sink.state.pending.as_ref(), Some(&first));
         });
 
-        // §6.3: with nothing to offer the effect fizzles and no prompt opens at all.
+        // §6.3: with nothing to offer the effect fizzles; no prompt opens.
         let mut empty = board("no-options");
         let opened = with_sink(&mut empty, |sink| {
             open_prompt(
@@ -1136,7 +1111,7 @@ mod prompts_s10_6_m3_t3 {
         });
         assert_eq!(opened, None);
         assert!(empty.pending.is_none());
-        // The same through the effects library: an empty board offers no target (§6.3, §10.6).
+        // Likewise through the effects library (§6.3, §10.6).
         run(
             &mut empty,
             choose_target(json_as(
@@ -1149,8 +1124,8 @@ mod prompts_s10_6_m3_t3 {
 
     #[test]
     fn r81_opens_discover_target_mode_and_hand_prompts_and_never_one_of_the_five_play_choices() {
-        // §10.6 lists sixteen kinds; the module names all sixteen, since the five play choices stay for later sets,
-        // and B5 E18's five new ones (`prompt_kinds.rs` proves each of those), plus ME-CRAFT's `craft`.
+        // §10.6's sixteen kinds, all named: five play choices kept for later sets, B5 E18's five
+        // (`prompt_kinds.rs`), and ME-CRAFT's `craft`.
         let mut all: Vec<String> = PROMPT_KINDS.iter().map(|kind| kind.to_string()).collect();
         all.sort();
         assert_eq!(
@@ -1205,8 +1180,8 @@ mod prompts_s10_6_m3_t3 {
         for (name, effect) in &openers {
             let mut state = board(&format!("kind-{name}"));
             in_hand(&mut state, &plain.id, P1, 2);
-            put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-            put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+            put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
             let buried = new_instance(&mut state, &plain.id, P1, Zone::Graveyard { player: P1 });
             state.players.p1.graveyard.push(buried);
             run(&mut state, effect.clone(), P1);
@@ -1218,7 +1193,7 @@ mod prompts_s10_6_m3_t3 {
                     .kind,
             );
         }
-        // Every kind the effects library can open, plus the mulligan §2.1 opens for itself.
+        // Every kind the effects library opens, plus §2.1's mulligan.
         let mut opened: Vec<String> = kinds.iter().map(|kind| kind.to_string()).collect();
         opened.sort();
         assert_eq!(opened, ["discover", "hand", "mode", "target"]);
@@ -1228,8 +1203,8 @@ mod prompts_s10_6_m3_t3 {
             PromptKind::Mulligan
         );
 
-        // R81: "No Core card opens an `x`, `embiggen`, `zone`, `tribute` or `direction` prompt, since
-        // all five are play choices." Nothing in the effects library can, so nothing built from it can.
+        // R81: "No Core card opens an `x`, `embiggen`, `zone`, `tribute` or `direction` prompt, since all
+        // five are play choices." The effects library cannot either.
         for kind in [
             PromptKind::X,
             PromptKind::Embiggen,
@@ -1298,12 +1273,10 @@ mod prompts_s10_6_m3_t3 {
         assert!(dir_played.state.pending.is_none());
         assert_eq!(dir_played.state.players.p2.hero.health, HERO_HEALTH - 3);
 
-        // Tribute: the units sacrificed travel in `play.tributes`, and the declaration that names them
-        // is answered in `targets` like every other declared pick (#22's meal is read off `ctx.targets`
-        // that way), the action shape `legalActions` enumerates. The sacrifice itself is the play
-        // validator's (§10.5 step 2, R90); R81 says neither half pauses the play with a prompt.
+        // Tribute: the sacrificed units travel in `play.tributes`, their declaration in `targets` (#22's meal
+        // reads `ctx.targets`); the validator sacrifices (§10.5 step 2, R90); R81: neither pauses the play.
         let mut trib_state = playing("r81-tribute");
-        let fodder = put(&mut trib_state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let fodder = put_at(&mut trib_state, &plain.id, slot(P1, Row::Units, 1));
         let summoner = in_hand(&mut trib_state, &tributer().id, P1, 1).remove(0);
         let trib_played = act_result(
             &trib_state,
@@ -1342,8 +1315,7 @@ mod prompts_s10_6_m3_t3 {
         let pending = played.state.pending.clone().expect("the prompt the Cry opened");
         assert_eq!(pending.prompt, "Private Tutor 1");
 
-        // §10.2's `answer {choiceId, selection}`: an option the prompt never offered comes back as an
-        // error on the result, with the state untouched.
+        // §10.2's `answer {choiceId, selection}`: an unoffered option errors, the state untouched.
         let bad = act_result(
             &played.state,
             json!({
@@ -1356,7 +1328,7 @@ mod prompts_s10_6_m3_t3 {
         assert!(error_text(&bad).contains("not one of the options offered"));
         assert_eq!(bad.state, played.state);
 
-        // A prompt blocks every other action while it is open (§9.3).
+        // An open prompt blocks every other action (§9.3).
         assert!(
             error_text(&act_result(
                 &played.state,
@@ -1364,7 +1336,7 @@ mod prompts_s10_6_m3_t3 {
             ))
             .contains("a prompt is open")
         );
-        // And it is answerable only by its own player (§10.6).
+        // Only its own player may answer it (§10.6).
         assert!(
             error_text(&act_result(
                 &played.state,
@@ -1378,7 +1350,7 @@ mod prompts_s10_6_m3_t3 {
             .contains("belongs to the other player")
         );
 
-        // A legal answer re-invokes the script, which opens the next step of the chain.
+        // A legal answer re-invokes the script, opening the chain's next step.
         let good = act_result(
             &played.state,
             json!({
@@ -1392,6 +1364,85 @@ mod prompts_s10_6_m3_t3 {
         assert_eq!(
             good.state.pending.as_ref().expect("step 2").prompt,
             "Private Tutor 2"
+        );
+    }
+}
+
+/// R5718000: I24, a choice of places the client could only list, and the view's `at` that lets it not.
+mod board_places_r5718000 {
+    use super::*;
+
+    const SLASH_PROMPT: &str = "Slash the board: choose the lane";
+
+    fn mode_prompt(question: &str, label: &str) -> GameState {
+        let mut state = new_game("r5718000", None);
+        state.pending = Some(PendingChoice {
+            id: "q1".to_string(),
+            player_id: P1,
+            kind: PromptKind::Mode,
+            prompt: question.to_string(),
+            options: vec![PromptOption {
+                key: "mode:3".to_string(),
+                label: label.to_string(),
+                selection: Selection::Mode {
+                    option: "3".to_string(),
+                },
+                cost: None,
+                radiant: None,
+            }],
+            min: 1,
+            max: 1,
+            budget: None,
+            craft_mode: None,
+            craft_offer: None,
+            streak: None,
+            resume: inert_resume(),
+        });
+        state
+    }
+
+    #[test]
+    fn r5718000_a_mode_option_captioned_as_a_lane_or_zone_must_name_its_place() {
+        for caption in [
+            "Lane 3",
+            "Your lane 3",
+            "Enemy lane 3",
+            "Lane 3, enemy Units",
+            "zone 3",
+        ] {
+            let found = prompt_place_findings(&mode_prompt("Choose one", caption));
+            assert!(
+                found.first().is_some_and(|line| line.starts_with("I24")),
+                "{caption}: {found:?}"
+            );
+            assert!(
+                prompt_place_findings(&mode_prompt(SLASH_PROMPT, caption)).is_empty(),
+                "{caption}"
+            );
+        }
+        for caption in ["3", "Discover a set", "Lane", "Every lane"] {
+            assert!(
+                prompt_place_findings(&mode_prompt("Choose one", caption)).is_empty(),
+                "{caption}"
+            );
+        }
+    }
+
+    #[test]
+    fn r5718000_the_chooser_sees_each_place_as_the_options_at_and_state_holds_none() {
+        let state = mode_prompt(SLASH_PROMPT, "Lane 3");
+        let Some(PendingView::ForYou(mine)) = view_for(&state, P1).pending else {
+            panic!("the prompt is the chooser's");
+        };
+        assert_eq!(mine.options[0].at, Some(BoardPlace::lane(3)));
+        assert!(matches!(
+            view_for(&state, P2).pending,
+            Some(PendingView::Elsewhere(_))
+        ));
+        let stored = serde_json::to_string(&state.pending).expect("a prompt serializes");
+        assert!(
+            !stored.contains("places") && !stored.contains("\"at\""),
+            "{stored}"
         );
     }
 }

@@ -1,8 +1,5 @@
-// scripts/server-image.sh, the server image the two deploy jobs (deploy-staging.yml, promote-production.yml)
-// reuse instead of building: its tag named by its inputs, the three ways it gets an image, the rewrite of
-// wrangler.jsonc, and what `prune` deletes. Each case runs the script in a repository of its own (a small
-// Dockerfile, its inputs and the real wrangler.jsonc), with stand-ins for `pnpm` (wrangler), `docker`, `gh`
-// and `curl` on PATH that record each call and answer from files, so neither Docker nor Cloudflare is needed.
+// scripts/server-image.sh, the image both deploys reuse: its input-named tag, how it gets an image, the
+// wrangler.jsonc rewrite and `prune`. Stand-ins for wrangler, docker, gh and curl record each call.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,8 +16,7 @@ const ROOT = join(HERE, "../../../..");
 const SCRIPT = join(ROOT, "scripts/server-image.sh");
 const TAG = /^[0-9]{14}-[0-9a-f]{12}$/u;
 
-// A Dockerfile shaped as crates/server/Dockerfile: a `COPY` of several sources, one of a directory, and one
-// `--from` a stage, which copies nothing from the context.
+// Shaped as crates/server/Dockerfile; the `--from` copy takes nothing from the context.
 const DOCKERFILE = `FROM rust AS build
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
@@ -56,11 +52,15 @@ if [ "$1" = load ]; then echo "Loaded image: jackioh-server:rehearsal"; fi
   gh: `#!/bin/bash
 echo "gh $*" >> "$FAKE/calls"
 case "$1 $2" in
-  "run list") echo "\${FAKE_RUN:-}" ;;
+  "run list")
+    # FAKE_RUN is the commit's push run, FAKE_QUEUE_RUN its merge-queue build.
+    case " $* " in *" --event merge_group "*) echo "\${FAKE_QUEUE_RUN:-}" ;; *) echo "\${FAKE_RUN:-}" ;; esac ;;
   "run download")
-    shift 2; dir=""
+    run=$3; shift 2; dir=""
     while [ $# -gt 0 ]; do case $1 in -D) dir=$2; shift 2 ;; *) shift ;; esac; done
-    if [ -n "\${FAKE_ARTIFACT:-}" ]; then echo tar > "$dir/deploy-image.tar"; else exit 1; fi ;;
+    # FAKE_ARTIFACT: every run kept a deploy-image; FAKE_ARTIFACT_RUNS: only the runs it lists.
+    case " \${FAKE_ARTIFACT_RUNS:-} " in *" $run "*) kept=1 ;; *) kept=\${FAKE_ARTIFACT:-} ;; esac
+    if [ -n "$kept" ]; then echo tar > "$dir/deploy-image.tar"; else exit 1; fi ;;
 esac
 `,
   // Registry credentials, and HEAD manifests/<tag> from $FAKE/digests (\`repository:tag digest\` lines).
@@ -89,9 +89,8 @@ beforeAll(() => {
 afterAll(() => rmSync(bin, { recursive: true, force: true }));
 
 interface World {
-  /** The repository the script runs in, its HEAD the inputs it hashes. */
+  /** Its HEAD holds the hashed inputs. */
   repo: string;
-  /** The stand-ins' answers and their record of calls. */
   fake: string;
   images?: { name: string; tags: string[] }[];
   apps?: { image: string }[];
@@ -170,7 +169,7 @@ function containers(w: World): { production: Container; staging: Container } {
   return { production: c.containers[0] as Container, staging: c.env.staging.containers[0] as Container };
 }
 
-/** The hash the tag ends in: each input's object at HEAD, one a line, in the order above. */
+/** Each input's object at HEAD, one a line. */
 function inputsHash(w: World): string {
   const objects = INPUTS.map((p) => `${git(w, "rev-parse", `HEAD:${p}`)}\n`).join("");
   return createHash("sha256").update(objects).digest("hex").slice(0, 12);
@@ -237,6 +236,38 @@ describe("scripts/server-image.sh use", () => {
     }
   });
 
+  const QUEUE_RUN =
+    "gh run list --workflow ci.yml --event merge_group --status success --commit abc --limit 1 --json databaseId --jq .[0].databaseId // empty";
+
+  it("#6039 loads the merge-queue build's deploy-image when the push run has not passed", () => {
+    // The push run of the commit has not ended: only its queue build is green.
+    const early = run(world(), ["use", "jackioh-staging-server"], { IMAGE_COMMIT: "abc", FAKE_QUEUE_RUN: "77", FAKE_ARTIFACT_RUNS: "77" });
+    expect(early.status, early.text).toBe(0);
+    expect(early.calls).toContain(QUEUE_RUN);
+    expect(early.calls.some((c) => c.startsWith("gh run download 77 "))).toBe(true);
+    expect(early.text).toContain("loaded CI run 77's");
+    expect(early.calls).toContain(`docker tag jackioh-server:rehearsal jackioh-server:${early.out.tag}`);
+    expect(early.calls.some((c) => /^docker (buildx )?build/u.test(c))).toBe(false);
+    // The push run passed and kept its image: the queue's build is never asked.
+    const pushed = run(world(), ["use", "jackioh-staging-server"], { IMAGE_COMMIT: "abc", FAKE_RUN: "123", FAKE_QUEUE_RUN: "77", FAKE_ARTIFACT: "1" });
+    expect(pushed.status, pushed.text).toBe(0);
+    expect(pushed.text).toContain("loaded CI run 123's");
+    expect(pushed.calls).not.toContain(QUEUE_RUN);
+  });
+
+  it("#6039 loads the merge-queue build's deploy-image when the push run kept none, and builds when neither did", () => {
+    // The push run kept none (its artifact expired): the queue's, when that build made one.
+    const expired = run(world(), ["use", "jackioh-staging-server"], { IMAGE_COMMIT: "abc", FAKE_RUN: "123", FAKE_QUEUE_RUN: "77", FAKE_ARTIFACT_RUNS: "77" });
+    expect(expired.status, expired.text).toBe(0);
+    expect(expired.text).toContain("loaded CI run 77's");
+    expect(expired.calls).toContain(QUEUE_RUN);
+    // A queue build that skipped the rehearsal kept none either: the image is built, and never waited for.
+    const none = run(world(), ["use", "jackioh-staging-server"], { IMAGE_COMMIT: "abc", FAKE_QUEUE_RUN: "77" });
+    expect(none.status, none.text).toBe(0);
+    expect(none.text).toContain("CI run 77 kept no deploy-image");
+    expect(none.calls).toContain(`docker build -t jackioh-server:${none.out.tag} -f crates/server/Dockerfile .`);
+  });
+
   it("builds on the layer cache when CI kept no image, and plainly without a cache", () => {
     const cached = run(world(), ["use", "jackioh-staging-server"], {
       IMAGE_COMMIT: "abc",
@@ -287,8 +318,7 @@ describe("scripts/server-image.sh prune", () => {
       { name: "jackioh-staging-server", tags: ["05a67597", "082c1cff"] },
     ];
     w.digests = Object.fromEntries(mine.map((t, i) => [`jackioh-server:${t}`, `sha256:d${10 + i}`]));
-    // 12 shares the deployed 15's digest. One site runs a0816719 by its digest, as wrangler's own push
-    // left it; the other runs 10 by its tag, as `use` leaves it, older than every tag kept.
+    // 12 shares 15's digest; one site runs by digest, the other runs 10 by tag.
     w.digests["jackioh-server:20261103000012-aaaaaaaaaa12"] = "sha256:d15";
     w.digests["jackioh-server:a0816719"] = "sha256:aaaa1";
     w.digests["jackioh-staging-server:05a67597"] = "sha256:cccc3";

@@ -1,34 +1,28 @@
-//! SPEC §8.14 FvH #34 Half-True Craft a Card ((4) Spell, Mythic), a card of the held Felinors vs Humans set
-//! (R5235000). Built by S09 (#5259).
-//!   Base:    "Discover 2 cards. Fuse them and add the result to your hand. It costs (0)."
-//!   Radiant: "Discover 3 cards. Fuse them and add the result to your hand. It costs (0)."
-//!
-//! Engine: Core #99 Craft a Card's chain (§10.6) with a pool of any type: each Discover a
-//! `discover_from_catalog` with an empty query, the non-token cards of every shipped set (R380), never this
-//! card (R387, the Discover's own rule), three options each, one Discover after another, the picks riding the
-//! resume data. The last answer fuses them (`fuse_cards`, R102) into one transient definition, to the
-//! caster's hand at (0) (R77, R352). A Spell fused with a Unit takes the first pick's type (`subsystems/
-//! fuse.rs`' fallback). Its 2, 3 and (0) are the engine's Discover and Fuse table, as Core #99's, fixed
-//! (R1748003, `tests/cross/params.rs`). Tunes: none.
+//! SPEC §8.14 FvH #34 Half-True Craft a Card (R5235000).
+//! Core #99's chain (§10.6) with a pool of any type: each a `discover_from_catalog` of an empty query, the
+//! non-token cards of every shipped set (R380), never this card (R387), one Discover after another, the
+//! picks riding the resume data. The last answer fuses them (`fuse_cards`, R102) into one transient
+//! definition, to the hand at (0) (R77, R352); a Spell fused with a Unit takes the first pick's type. Its
+//! 2, 3 and (0) are the engine's Discover and Fuse table, fixed (R1748003, `tests/cross/params.rs`).
+//! R5888003: Overload of the declared `mana` (§6.3, `next_turn_mana`, as Core #2 and M #51 do) as the Cast
+//! begins, before the first Discover; `script_before_5888` keeps the craft with no Overload (R767000).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-034";
 
-/// One resume step per Discover, named for the Discover whose answer it receives (§10.6).
+/// §10.6: one resume step per Discover, named for the one it answers.
 const FIRST: &str = "first";
 const SECOND: &str = "second";
 const THIRD: &str = "third";
 
-/// The `data` key the picks travel in.
 const PICKS: &str = "picks";
 
-/// How many Discovers each face makes before the fusion.
 const DISCOVERS: usize = 2;
 const RADIANT_DISCOVERS: usize = 3;
 
-/// §6.3 Discover: 1 of 3 cards of any type. An empty query draws no token (§5.1).
+/// §6.3 Discover; an empty query draws no token (§5.1).
 fn discover_card(step: &'static str, picks: &[String]) -> Effect {
     discover_from_catalog(json_as(json!({
         "step": step,
@@ -38,7 +32,6 @@ fn discover_card(step: &'static str, picks: &[String]) -> Effect {
     })))
 }
 
-/// The ids picked so far, read back out of the captured data.
 fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
     let Some(Value::Array(stored)) = ctx.data.get(PICKS) else {
         return vec![];
@@ -49,7 +42,6 @@ fn picks_of(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Those ids plus the one this step was answered with.
 fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     let mut picks = picks_of(ctx);
     if let Some(picked) = chosen_options(ctx).into_iter().next() {
@@ -58,8 +50,7 @@ fn with_answer(ctx: &EffectContext<'_>) -> Vec<String> {
     picks
 }
 
-/// R77: the picks fused into a fresh hand card at (0); fewer than two is no fusion, and the Spell still
-/// counts as played (§8 Conventions).
+/// R77. Fewer than two is no fusion, and the Spell still counts as played (§8 Conventions).
 fn craft(picks: &[String]) -> Vec<Effect> {
     if picks.len() < subsystems::FUSE_MIN_INGREDIENTS {
         return vec![];
@@ -67,7 +58,7 @@ fn craft(picks: &[String]) -> Vec<Effect> {
     vec![fuse_cards(json_as(json!({ "defIds": picks, "toHand": "self" })))]
 }
 
-fn half_true(discovers: usize) -> Script {
+fn half_true(discovers: usize, overload: bool) -> Script {
     let open_second: Hook = hook(|ctx| vec![discover_card(SECOND, &with_answer(ctx))]);
     let open_third: Hook = hook(|ctx| vec![discover_card(THIRD, &with_answer(ctx))]);
     let fuse_them: Hook = hook(|ctx| craft(&with_answer(ctx)));
@@ -82,7 +73,14 @@ fn half_true(discovers: usize) -> Script {
     }
 
     Script {
-        cry: Some(hook(|_ctx| vec![discover_card(FIRST, &[])])),
+        cry: Some(hook(move |ctx| {
+            let mut effects = Vec::new();
+            if overload {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+            }
+            effects.push(discover_card(FIRST, &[]));
+            effects
+        })),
         resume,
         ..Script::default()
     }
@@ -90,21 +88,26 @@ fn half_true(discovers: usize) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: half_true(DISCOVERS),
-        radiant: half_true(RADIANT_DISCOVERS),
+        base: half_true(DISCOVERS, true),
+        radiant: half_true(RADIANT_DISCOVERS, true),
     }
 }
 
-// FvH #34 Half-True Craft a Card — SPEC §8.14 row 34 (R77, R102, R352, R380, R387, R1748003).
+/// R767000: before #5888 it had no Overload (R5888003); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: half_true(DISCOVERS, false),
+        radiant: half_true(RADIANT_DISCOVERS, false),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{DISCOVERS, ID, RADIANT_DISCOVERS};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const SPARE: &str = "core-005"; // Stockpile: a card kept in hand, so no turn ends by itself
+    const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
+    const OVERLOAD: i32 = 2;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -114,8 +117,8 @@ mod tests {
         }))
     }
 
-    /// Plays the card and answers each Discover with its first option, checking every offer on the way:
-    /// three options, each a non-token catalog card and never this one. Returns the picks.
+    /// Answers each Discover with its first option, checking each offer is three non-token catalog cards,
+    /// never this one. Returns the picks.
     fn crafted(radiant: bool) -> (Scenario, Vec<String>) {
         let discovers = if radiant { RADIANT_DISCOVERS } else { DISCOVERS };
         let mut s = board(radiant);
@@ -152,9 +155,22 @@ mod tests {
         )
     }
 
+    /// R5888003: the mana its caster is short at their next refresh.
+    fn overloaded(s: &mut Scenario) -> i32 {
+        crate::next_turn_of(s, P1);
+        let mana = &s.state().players[P1].mana;
+        mana.max - mana.current
+    }
+
+    /// R5888003: Overload (2) on both faces; the kept script none.
     #[test]
-    fn declares_no_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn r5888003_it_overloads_2_on_both_faces_and_the_kept_script_none() {
+        for radiant in [false, true] {
+            let (mut s, _) = crafted(radiant);
+            assert_eq!(overloaded(&mut s), OVERLOAD, "Radiant {radiant}");
+            let (mut kept, _) = crate::under_kept(ID, super::script_before_5888(), || crafted(radiant));
+            assert_eq!(overloaded(&mut kept), 0, "kept, Radiant {radiant}");
+        }
     }
 
     mod base {

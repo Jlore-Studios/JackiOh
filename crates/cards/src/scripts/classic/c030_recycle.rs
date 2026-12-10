@@ -1,15 +1,10 @@
-//! C #30 Recycle (SPEC §8.6 row 30). (1) Spell, Rare.
-//!   Base:    "Shuffle your graveyard into your deck. Draw {draw}." — draw 1
-//!   Radiant: "Shuffle your graveyard into your deck. They cost ({discount}) less. Draw {draw}." — 1, 1
-//!   Engine:  "Every card in your graveyard (this Spell is resolving, not in it) at random positions;
-//!            R80's cap: cards that don't fit stay in the graveyard, each reported by `libraryOverflow`
-//!            (R316). Radiant: `costMod` −1 on each shuffled card. Then the draw."
-//!
-//! The graveyard is read once, as the Spell begins to resolve, so the Spell itself (in the resolving
-//! zone, §10.5) is not among the cards. Each is shuffled in at its own random position, keeping its
-//! `costMod` (R78), openly to its owner (R311) at a slot neither player reads (R97).
-//! Radiant: "They" are the cards that went in, so a card the cap left behind gets no discount, and a
-//! change made inside a library is read by nobody (R177). Then the draw (§2.4's pipeline).
+//! C #30 Recycle (SPEC §8.6 row 30; R80, R316, R78, R311, R97, R177).
+//! The graveyard is read once as the Spell begins to resolve, so the Spell itself (§10.5) is not in it.
+//! Each card is shuffled in at its own random position, keeping its `costMod` (R78), openly to its owner
+//! (R311) at a slot neither player reads (R97). R80's cap: cards that don't fit stay in the graveyard,
+//! each reported by `libraryOverflow` (R316). Radiant: "They" are the cards that went in, so a card the
+//! cap left behind gets no discount, and a change inside a library is read by nobody (R177). Then the
+//! draw (§2.4).
 
 use jackioh_engine::prelude::*;
 
@@ -64,23 +59,13 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #30 Recycle — SPEC §8.6 row 30, BUILD M9 Classic row C 30 (R80, R311, R78, R386). Its name is a
-// rules word, and C #64's "Recycler" is no reference to it (R381).
+// R80, R311, R78, R386. Its name is a rules word; C #64's "Recycler" is no reference to it (R381).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RECYCLE: &str = "classic-030";
-    const FILLER: &str = "core-005";
     const X: &str = "core-008";
     const Y: &str = "core-011";
     const A: &str = "core-019";

@@ -32,7 +32,7 @@ import {
   IMMERSIVE_TILT_RANGE_DEG,
   IMMERSIVE_TILT_REST_DEG,
 } from "./constants.ts";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { IMMERSIVE_X_PROPERTY, IMMERSIVE_Y_PROPERTY, pointerShift, tiltShift } from "./immersive.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
@@ -56,12 +56,8 @@ import {
   isFullBleed,
   offeredOn,
 } from "./versions.ts";
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
+import { rulePairs } from "../test/cssSheet.ts";
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2944000: #2944's two versions, in the registry's order. */
 const PART_FIVE = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID] as const;
@@ -116,29 +112,9 @@ function nearOf(cf: HTMLElement): HTMLElement | null {
   return cf.querySelector<HTMLElement>(".cf-art-frame > .cf-immersive > .cf-art--near");
 }
 
-/**
- * Every `selector { body }` pair of `css` (#4009: `/([^{}]*)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run); the selector may be empty.
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
-
 /** Every rule of `css` whose selector matches `pattern`: its selector (comments dropped) and declarations. */
 function rulesMatching(css: string, pattern: RegExp): { selector: string; body: string }[] {
-  return rulePairs(css)
+  return rulePairs(css, true)
     .map(([selector, body]) => ({ selector: selector.replace(/\/\*[^]*?\*\//g, "").trim(), body }))
     .filter((rule) => pattern.test(rule.selector));
 }

@@ -1,23 +1,18 @@
-//! The "draw complete" point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9 Income Tax).
+//! The "draw complete" point of a cast-on-draw draw (SPEC §2.4, R58, R70; Classic #9).
 //!
-//! R58: a cast-on-draw card is cast the moment it is drawn, and the draw is complete once that cast
-//! has resolved, so a trap or trigger answering its `drawn` answers it after the cast, never inside
-//! it (each of the cast's windows offers every event so far to the traps, R70). So the draw holds its
-//! `drawn` back from every dispatch (`triggers::dispatch_new_events` keeps its place) until the cast's
-//! pipeline has finished (`play_steps::drive`).
+//! R58: the draw completes once its cast resolves, so its `drawn` is answered after the cast, not inside it
+//! (R70). `triggers::dispatch_new_events` holds it until `play_steps::drive` finishes.
 //!
-//! A leaf over `state.held_draws`: the ids the drawn cards had when drawn (a cast Trap set face-down
-//! takes a fresh id, R227, and a Devil's Pact replacement is a new card, R449; neither moves the hold).
-//! Plain JSON, so a cast that pauses keeps its draw held across the answer.
+//! Keyed by the drawn ids (`state.held_draws`); a fresh id (R227) or replacement (R449) moves no hold. Plain
+//! JSON, so a paused cast keeps the hold.
 
 use crate::state::GameState;
 use crate::wire::GameEvent;
 
-/// Where a cast-on-draw cast carries the id its card was drawn under (`resolve::cast_card`'s options
-/// data), so the play pipeline knows which draw its finish completes.
+/// The drawn id a cast-on-draw cast carries in its options data.
 pub const CAST_ON_DRAW_KEY: &str = "__castOnDraw";
 
-/// R58: hold this draw's `drawn` until the cast of the card it drew has resolved.
+/// R58: hold this draw's `drawn` until its cast resolves.
 pub fn hold_draw(state: &mut GameState, instance_id: &str) {
     let mut held = state.held_draws.clone().unwrap_or_default();
     if !held.iter().any(|id| id == instance_id) {
@@ -26,7 +21,7 @@ pub fn hold_draw(state: &mut GameState, instance_id: &str) {
     }
 }
 
-/// R58: the cast has resolved, so the draw is complete and its `drawn` may be answered.
+/// R58: the cast resolved; release the `drawn`.
 pub fn release_draw(state: &mut GameState, instance_id: &str) {
     let Some(held) = state.held_draws.as_ref() else {
         return;
@@ -42,7 +37,7 @@ pub fn release_draw(state: &mut GameState, instance_id: &str) {
     }
 }
 
-/// Whether a dispatch must pass over this event for now: the `drawn` of a draw not yet complete.
+/// Whether a dispatch skips this event: an incomplete draw's `drawn`.
 pub fn held_back(state: &GameState, event: &GameEvent) -> bool {
     match event {
         GameEvent::Drawn { instance_id, .. } => state

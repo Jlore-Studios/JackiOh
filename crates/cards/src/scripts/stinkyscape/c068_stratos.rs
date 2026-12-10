@@ -1,9 +1,7 @@
-//! SPEC §8.10 Stinkyscape 68 Stratos, a card of the Stinkyscape set.
-//! (1) Unit, Common, 3/1 → 6/2: Flying, Ranged.
-//!
-//! Keywords only (§6.1): its script is empty. Flying: only a Flying or Ranged Unit in Attack Position
-//! may attack it (R783002); Ranged: it takes no strike back from a defender without Ranged (R783000).
-//! Since #2521 it is no Starship Piece: its death fuses nothing (R1852000 reads the keyword).
+//! SPEC §8.10 Stinkyscape 68 Stratos (§6.1, R783002, R783000, R1852000).
+//! Keywords only: its script is empty. Flying: only a Flying or Ranged Unit in Attack Position may
+//! attack it; Ranged: it takes no strike back from a defender without Ranged. No Starship Piece, so
+//! its death fuses nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -11,24 +9,17 @@ pub const ID: &str = "stinkyscape-068";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face doubles the stats: catalog data only.
+    // Radiant stats are catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// Stinkyscape #68 Stratos — SPEC §8.10 row 68, BUILD M12 row S 68 (R783002, R783000, #2521).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const STRATOS: &str = "stinkyscape-068";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit, Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn kinds_of(keywords: &[Keyword]) -> Vec<String> {

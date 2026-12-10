@@ -1,6 +1,5 @@
 //! The retention purge (`crates/server/src/api/retention.rs`): which cutoffs it hands the store
-//! (docs/v0.3.0/SURFACE.md §11.2). What the store then deletes is asserted in `tests/store/contract.rs`
-//! and `tests/sql/07_retention_purge.sql`.
+//! (docs/v0.3.0/SURFACE.md §11.2). What the store then deletes is asserted in `tests/store/contract.rs`.
 
 use std::time::Duration;
 
@@ -26,8 +25,6 @@ const DAY_MS: i64 = 86_400_000;
 const HOUR_MS: i64 = 3_600_000;
 const MINUTE_MS: i64 = 60_000;
 
-// Harness (a private copy per file)
-
 fn finished_match(id: &str, finished_at: Option<i64>) -> MatchRow {
     from(json!({
         "id": id,
@@ -43,7 +40,7 @@ fn finished_match(id: &str, finished_at: Option<i64>) -> MatchRow {
     }))
 }
 
-/// One private lobby row (SPEC §9.5, §13.9, R3730004), shaped like `tests/store/contract.rs`'s.
+/// One private lobby row (SPEC §9.5, §13.9, R3730004).
 fn lobby(code: &str, host: &str, at: i64, expires_at: i64) -> Lobby {
     from(json!({
         "code": code,
@@ -70,7 +67,6 @@ fn action_row(match_id: &str) -> MatchActionRow {
     )
 }
 
-/// R1442: one seat's end-of-game signals, the smallest row of a match's play telemetry.
 fn signals_row(match_id: &str) -> MatchSignalRow {
     from(json!({
         "matchId": match_id,
@@ -84,7 +80,6 @@ fn signals_row(match_id: &str) -> MatchSignalRow {
     }))
 }
 
-/// A live game record with nothing in it but its id.
 fn game_record(id: &str) -> GameRecord {
     from(json!({
         "id": id,
@@ -105,7 +100,6 @@ fn game_record(id: &str) -> GameRecord {
     }))
 }
 
-/// Logs one code attempt in a transaction of its own.
 async fn log_attempt(app: &App, ip_hash: &str, at: i64) {
     let attempt: CodeAttempt = from(
         json!({ "profileId": null, "ipHash": ip_hash, "result": "rejected", "reason": "missing", "at": at }),
@@ -115,7 +109,6 @@ async fn log_attempt(app: &App, ip_hash: &str, at: i64) {
     t.commit().await.expect("commit");
 }
 
-/// Whether the ticket's row is still held.
 async fn holds_ticket(app: &App, ticket_id: &str) -> bool {
     let mut tx = app.db.begin(None).await.expect("begin");
     let held = tx.tickets_get(ticket_id).await.expect("tickets.get").is_some();
@@ -123,15 +116,13 @@ async fn holds_ticket(app: &App, ticket_id: &str) -> bool {
     held
 }
 
-// The retention purge
-
 mod the_retention_purge {
     use super::*;
 
     #[tokio::test(start_paused = true)]
     async fn asks_the_store_for_the_cutoffs_config_ts_names_counted_back_from_now() {
-        // The store is an enum with no spy seam, so the cutoffs are pinned from outside: a row exactly
-        // at each is kept and one a millisecond older is purged.
+        // The store has no spy seam, so the cutoffs are pinned from outside: a row exactly at each is kept
+        // and one a millisecond older is purged.
         let app = test_app().await;
         let now = now_ms();
         let code_attempts_before = now - CODE_ATTEMPT_RETENTION_DAYS * DAY_MS;
@@ -142,40 +133,26 @@ mod the_retention_purge {
         log_attempt(&app, "past-cutoff", code_attempts_before - 1).await;
         {
             let mut data = fake_lock(&app).await;
-            data.tables
-                .matches
-                .push(finished_match("m-at-cutoff", Some(match_actions_ended_before)));
-            data.tables.matches.push(finished_match(
-                "m-past-cutoff",
-                Some(match_actions_ended_before - 1),
-            ));
+            data.tables.matches.push(finished_match("m-at-cutoff", Some(match_actions_ended_before)));
+            data.tables.matches.push(finished_match("m-past-cutoff", Some(match_actions_ended_before - 1)));
             for match_id in ["m-at-cutoff", "m-past-cutoff"] {
                 data.tables.match_actions.push(action_row(match_id));
             }
             // R1442: the play telemetry's own cutoff, on matches with no log left.
-            data.tables
-                .matches
-                .push(finished_match("t-at-cutoff", Some(play_telemetry_ended_before)));
-            data.tables.matches.push(finished_match(
-                "t-past-cutoff",
-                Some(play_telemetry_ended_before - 1),
-            ));
+            data.tables.matches.push(finished_match("t-at-cutoff", Some(play_telemetry_ended_before)));
+            data.tables.matches.push(finished_match("t-past-cutoff", Some(play_telemetry_ended_before - 1)));
             for match_id in ["t-at-cutoff", "t-past-cutoff"] {
                 data.tables.match_signals.push(signals_row(match_id));
             }
         }
-        // R1044001: a game record's detail, on its own cutoff, written then dated by hand.
+        // R1044001: a game record's detail has its own cutoff.
         let game_records_recorded_before = now - GAME_RECORD_RAW_RETENTION_DAYS * DAY_MS;
         for (id, recorded_at) in [
             ("g-at-cutoff", game_records_recorded_before),
             ("g-past-cutoff", game_records_recorded_before - 1),
         ] {
             let mut t = app.db.begin(None).await.expect("begin");
-            assert!(
-                t.game_records_insert(&game_record(id))
-                    .await
-                    .expect("gameRecords.insert")
-            );
+            assert!(t.game_records_insert(&game_record(id)).await.expect("gameRecords.insert"));
             t.commit().await.expect("commit");
             fake_lock(&app).await.tables.game_record_ledger[id].recorded_at = recorded_at;
         }
@@ -186,35 +163,14 @@ mod the_retention_purge {
             json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 1, "gameRecords": 1 })
         );
         let data = fake_lock(&app).await;
-        let attempts: Vec<String> = data
-            .tables
-            .attempts
-            .iter()
-            .map(|row| row.ip_hash.clone())
-            .collect();
+        let attempts: Vec<String> = data.tables.attempts.iter().map(|row| row.ip_hash.clone()).collect();
         assert_eq!(attempts, vec!["at-cutoff".to_string()]);
-        let actions: Vec<String> = data
-            .tables
-            .match_actions
-            .iter()
-            .map(|row| row.match_id.clone())
-            .collect();
+        let actions: Vec<String> = data.tables.match_actions.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(actions, vec!["m-at-cutoff".to_string()]);
-        let signals: Vec<String> = data
-            .tables
-            .match_signals
-            .iter()
-            .map(|row| row.match_id.clone())
-            .collect();
+        let signals: Vec<String> = data.tables.match_signals.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(signals, vec!["t-at-cutoff".to_string()]);
-        let records: Vec<String> = data
-            .tables
-            .game_records
-            .iter()
-            .map(|row| row.id.clone())
-            .collect();
+        let records: Vec<String> = data.tables.game_records.iter().map(|row| row.id.clone()).collect();
         assert_eq!(records, vec!["g-at-cutoff".to_string()]);
-        // The emptied record's row stays, so the same game is never written again.
         assert!(data.tables.game_record_ledger.contains_key("g-past-cutoff"));
     }
 
@@ -230,12 +186,8 @@ mod the_retention_purge {
         }
         {
             let mut data = fake_lock(&app).await;
-            data.tables
-                .matches
-                .push(finished_match("m-old", Some(at(match_days + 1))));
-            data.tables
-                .matches
-                .push(finished_match("m-recent", Some(at(match_days - 1))));
+            data.tables.matches.push(finished_match("m-old", Some(at(match_days + 1))));
+            data.tables.matches.push(finished_match("m-recent", Some(at(match_days - 1))));
             data.tables.matches.push(finished_match("m-live", None));
             for match_id in ["m-old", "m-recent", "m-live"] {
                 data.tables.match_actions.push(action_row(match_id));
@@ -248,19 +200,9 @@ mod the_retention_purge {
             json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
         let data = fake_lock(&app).await;
-        let attempts: Vec<String> = data
-            .tables
-            .attempts
-            .iter()
-            .map(|row| row.ip_hash.clone())
-            .collect();
+        let attempts: Vec<String> = data.tables.attempts.iter().map(|row| row.ip_hash.clone()).collect();
         assert_eq!(attempts, vec!["recent".to_string()]);
-        let actions: Vec<String> = data
-            .tables
-            .match_actions
-            .iter()
-            .map(|row| row.match_id.clone())
-            .collect();
+        let actions: Vec<String> = data.tables.match_actions.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(actions, vec!["m-recent".to_string(), "m-live".to_string()]);
     }
 
@@ -275,21 +217,13 @@ mod the_retention_purge {
                 "route": "/api/packs/buy", "bodyHash": "ab".repeat(32), "status": 200,
                 "body": { "pack": "Core", "jlore": 0, "unopened": n }, "createdAt": created_at,
             }));
-            t.economy_idempotency_put(&row)
-                .await
-                .expect("economy.idempotencyKeys.put");
+            t.economy_idempotency_put(&row).await.expect("economy.idempotencyKeys.put");
         }
         t.commit().await.expect("commit");
 
         assert_eq!(sweep_expired(&app).await.expect("the sweep"), 1);
-        let kept: Vec<i64> = fake_lock(&app)
-            .await
-            .tables
-            .economy
-            .idempotency_keys
-            .iter()
-            .map(|row| row.created_at)
-            .collect();
+        let kept: Vec<i64> =
+            fake_lock(&app).await.tables.economy.idempotency_keys.iter().map(|row| row.created_at).collect();
         assert_eq!(kept, vec![cutoff, cutoff + MINUTE_MS]);
         assert_eq!(sweep_expired(&app).await.expect("the sweep again"), 0);
     }
@@ -311,19 +245,15 @@ mod the_retention_purge {
             tx.lobbies_create(&lobby("LOBBCC", &host.id, now - 900_000, now + 900_000))
                 .await
                 .expect("lobbies.create started");
-            // The fake's `lobbies_create` drops `started_at`/`match_id`, so a started row is
-            // created live then marked started, as `tests/store/contract.rs` does.
+            // The fake's `lobbies_create` drops `started_at`/`match_id`, so a started row is created live
+            // then marked started.
             let mut started = lobby("LOBBCC", &host.id, now - 900_000, now + 900_000);
             started.guest = Some(guest.id.clone());
             started.rev = 1;
             started.started_at = Some(now - 600_000);
             started.expires_at = now - 1;
             started.match_id = Some(uuid(43));
-            assert!(
-                tx.lobbies_update(&started, 0)
-                    .await
-                    .expect("lobbies.update started")
-            );
+            assert!(tx.lobbies_update(&started, 0).await.expect("lobbies.update started"));
             tx.commit().await.expect("commit");
         }
 
@@ -356,9 +286,7 @@ mod the_retention_purge {
             tx.lobbies_create(&lobby("LOBBXD", &host.id, now - 900_000, now - 1))
                 .await
                 .expect("lobbies.create expired");
-            tx.profiles_set_in_match(&host.id, Some("match-1"))
-                .await
-                .expect("profiles.setInMatch");
+            tx.profiles_set_in_match(&host.id, Some("match-1")).await.expect("profiles.setInMatch");
             tx.commit().await.expect("commit");
         }
 
@@ -379,8 +307,8 @@ mod the_retention_purge {
         );
     }
 
-    /// R4390001: the share step deletes a share whose match's log the purge took, and keeps one whose
-    /// log is held. It reads no clock: the purge's cutoff alone decides which log is gone.
+    /// R4390001: the share step deletes a share whose match's log the purge took, and keeps one whose log
+    /// is held. It reads no clock.
     #[tokio::test(start_paused = true)]
     async fn r4390001_the_share_step_takes_a_share_whose_log_the_purge_took_and_keeps_one_whose_log_is_held()
     {
@@ -388,13 +316,10 @@ mod the_retention_purge {
         let now = now_ms();
         {
             let mut data = fake_lock(&app).await;
-            data.tables.matches.push(finished_match(
-                "m-old",
-                Some(now - (MATCH_ACTION_RETENTION_DAYS + 1) * DAY_MS),
-            ));
             data.tables
                 .matches
-                .push(finished_match("m-recent", Some(now - DAY_MS)));
+                .push(finished_match("m-old", Some(now - (MATCH_ACTION_RETENTION_DAYS + 1) * DAY_MS)));
+            data.tables.matches.push(finished_match("m-recent", Some(now - DAY_MS)));
             for match_id in ["m-old", "m-recent"] {
                 data.tables.match_actions.push(action_row(match_id));
                 data.tables.replay_shares.push(from::<ReplayShare>(json!({
@@ -406,20 +331,14 @@ mod the_retention_purge {
         assert_eq!(purge_shares(&app).await.expect("the share step"), 0);
         assert_eq!(purge_expired(&app).await.expect("purgeExpired").match_actions, 1);
         assert_eq!(purge_shares(&app).await.expect("the share step"), 1);
-        let shared: Vec<String> = fake_lock(&app)
-            .await
-            .tables
-            .replay_shares
-            .iter()
-            .map(|row| row.match_id.clone())
-            .collect();
+        let shared: Vec<String> =
+            fake_lock(&app).await.tables.replay_shares.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(shared, vec!["m-recent".to_string()]);
         assert_eq!(purge_shares(&app).await.expect("the share step"), 0);
     }
 
-    /// R4446000: the ticket step deletes a ticket `DELETE /api/queue` cancelled once it was enqueued
-    /// more than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, and not a moment before; the account then
-    /// queues, leaves and queues again as it did.
+    /// R4446000: the ticket step deletes a ticket `DELETE /api/queue` cancelled once it was enqueued more
+    /// than `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, and not before.
     #[tokio::test(start_paused = true)]
     async fn r4446000_the_ticket_step_takes_a_ticket_left_by_delete_queue_once_past_its_keep_and_the_account_queues_again()
      {
@@ -436,24 +355,15 @@ mod the_retention_purge {
         assert_eq!(left["cancelled"], json!(true));
 
         assert_eq!(purge_tickets(&app).await.expect("the ticket step"), 0);
-        assert!(
-            holds_ticket(&app, &ticket_id).await,
-            "a ticket just cancelled stays"
-        );
+        assert!(holds_ticket(&app, &ticket_id).await, "a ticket just cancelled stays");
 
         advance(QUEUE_TICKET_CANCELLED_KEEP_SECONDS * MS_PER_SECOND - MS_PER_SECOND).await;
         assert_eq!(purge_tickets(&app).await.expect("the ticket step"), 0);
-        assert!(
-            holds_ticket(&app, &ticket_id).await,
-            "a ticket a second inside its keep stays"
-        );
+        assert!(holds_ticket(&app, &ticket_id).await, "a ticket a second inside its keep stays");
 
         advance(2 * MS_PER_SECOND).await;
         assert_eq!(purge_tickets(&app).await.expect("the ticket step"), 1);
-        assert!(
-            !holds_ticket(&app, &ticket_id).await,
-            "a ticket past its keep is gone"
-        );
+        assert!(!holds_ticket(&app, &ticket_id).await, "a ticket past its keep is gone");
         assert_eq!(purge_tickets(&app).await.expect("the ticket step"), 0);
 
         let (status, _, second) = call(&app, "POST", "/api/queue", Some(&ana.token), body.clone()).await;
@@ -477,14 +387,8 @@ mod the_retention_purge {
         let logs = record_logs();
         let app = test_app().await;
         let ana = account(&app, 62, "Ana").await;
-        let (status, _, queued) = call(
-            &app,
-            "POST",
-            "/api/queue",
-            Some(&ana.token),
-            json!({ "mode": "random" }),
-        )
-        .await;
+        let (status, _, queued) =
+            call(&app, "POST", "/api/queue", Some(&ana.token), json!({ "mode": "random" })).await;
         assert_eq!(status, 200);
         let ticket_id = queued["ticketId"].as_str().expect("a ticket id").to_string();
         let (status, _, _) = call(&app, "DELETE", "/api/queue", Some(&ana.token), Value::Null).await;

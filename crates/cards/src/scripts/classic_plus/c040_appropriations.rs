@@ -1,27 +1,14 @@
 //! C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R58, R60, R80, R81, R177, R311, R348, R380, R581,
-//! R3135002, R3563000, R3996201, R4154105, R4666000). (X) Spell, Epic. Choose one, with the play (R81); X is
-//! at least 1 (R348); no number below 1; ⌊ ⌋ rounds down:
-//!   Military:   your Units on the field and in your hand get +(2X−2) Attack and Rush.
-//!   Education:  shuffle ⌊5X/3⌋−2 random Radiant Books into your deck; they have Cast on draw and aim at
-//!               enemies when they harm and at your side when they help.
-//!   Culture:    each card on your field, in your hand and in your deck has a 6X% chance to become Radiant.
-//!   Healthcare: your Units on the field and in your hand get +(2X−2) Health and Armor X.
-//!   Radiant:    +(4X−3) Attack; ⌊17X/5⌋−2 Books; 16X%; +(5X−1) Health and Armor 2X.
-//! Issue #4666 took Military and Healthcare off the deck and gave them and Culture back the numbers #3996
-//! and #4154 took, Education unchanged (R4666000); `script_v0_6_12b` keeps the script before it, Military
-//! and Healthcare on the deck too at +(⌊5X/3⌋−2) [+(⌊17X/5⌋−4)] and +(⌊5X/3⌋−2) [+⌊17X/5⌋], Culture
-//! ⌊17X/4⌋% [12X%]. Issue #4154 had cut each about 15% again, the Armor kept (R4154105; `script_v0_6_6h`
-//! keeps the numbers before it, +(2X−3) [+(4X−5)], 2X−3 [4X−3], 5X% [14X%] and +(2X−3) [+4X]), and issue
-//! #3996 about 15% at X = 4 (R3996201; `script_v0_6_5b` keeps the numbers before it, +(2X−2) [+(4X−3)],
-//! 2X−2 [4X−1], 6X% [16X%] and +(2X−2) [+(5X−1)]).
-//!
+//! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000).
+//! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. `script_before_5700`,
+//! `script_v0_6_12b`, `script_v0_6_6h` and `script_v0_6_5b` keep the numbers before #5700 (R5700000), #4666
+//! (R4666000), #4154 (R4154105) and #3996 (R3996201) for replays.
 //! Military and Healthcare are E38's buffs and grants over your field (tops of piles) and hand, a hand
 //! card's carried onto the field as it enters, silent where a card is hidden (R440). Education's Books are
 //! non-token Books of every set (R380), unique until the pool runs out (R3563000), each Radiant and
 //! enchanted (E39), R80's cap turning the rest away. Culture is `radiantChance`'s roll per card, #42
 //! Selective Breeding's reading (R177, R581): every card is rolled, a Radiant one too, so neither the draws
 //! nor the cues count the hidden Radiant cards; a library card made Radiant is listed as it went in (R311).
-//! Tunes: none beyond X.
 
 use jackioh_engine::effects::{
     buff_cards, chosen_options, grant_keyword_cards, radiant_chance, shuffle_random_from_catalog,
@@ -50,12 +37,12 @@ struct Face {
     armor: PerX,
 }
 
-/// R4666000: 2X−2 [4X−3], ⌊5X/3⌋−2 [⌊17X/5⌋−2], 6X% [16X%], 2X−2 [5X−1], X [2X]: v0.6.5b's Attack,
-/// percent and Health (R3996201) with v0.6.12b's Books and the Armor of every version.
-const BASE: Face = Face { attack: (2, 1, 2), books: (5, 3, 2), percent: (6, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
-const RADIANT: Face = Face { attack: (4, 1, 3), books: (17, 5, 2), percent: (16, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
-/// R767000: the numbers through v0.6.12b, before #4666 (R4154105): ⌊5X/3⌋−2 [⌊17X/5⌋−4], ⌊5X/3⌋−2
-/// [⌊17X/5⌋−2], ⌊17X/4⌋% [12X%], ⌊5X/3⌋−2 [⌊17X/5⌋], X [2X].
+/// R5700000: Military X−1 (Radiant 3X−3), Culture 8X% (20X%).
+const BASE: Face = Face { attack: (1, 1, 1), books: (5, 3, 2), percent: (8, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
+const RADIANT: Face = Face { attack: (3, 1, 3), books: (17, 5, 2), percent: (20, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
+const BASE_BEFORE_5700: Face = Face { attack: (2, 1, 2), books: (5, 3, 2), percent: (6, 1, 0), health: (2, 1, 2), armor: (1, 1, 0) };
+const RADIANT_BEFORE_5700: Face = Face { attack: (4, 1, 3), books: (17, 5, 2), percent: (16, 1, 0), health: (5, 1, 1), armor: (2, 1, 0) };
+/// R767000: the numbers through v0.6.12b, before #4666 (R4154105).
 const BASE_V0_6_12B: Face = Face { attack: (5, 3, 2), books: (5, 3, 2), percent: (17, 4, 0), health: (5, 3, 2), armor: (1, 1, 0) };
 const RADIANT_V0_6_12B: Face = Face { attack: (17, 5, 4), books: (17, 5, 2), percent: (12, 1, 0), health: (17, 5, 0), armor: (2, 1, 0) };
 /// R767000: the numbers through v0.6.6h, before #4154's nerf (R3996201).
@@ -76,9 +63,8 @@ const RADIANT_V0_3_7B: Face = Face { attack: (5, 1, 0), books: (5, 1, 0), percen
 const ALL: i32 = 100;
 
 /// A face's number at `x`: "2X−3" is `(2, 1, 3)` and "⌊5X/3⌋−2" `(5, 3, 2)`, the division rounding down
-/// (R4154105). No number is below 1 (R3135002): at X = 1 the base face's "2X−2" reads 1, not 0. The
-/// floor has stood since #3135, so it reads v0.6.5b's and v0.6.6h's faces as they ran (their "2X−2" and
-/// "2X−3" at X = 1 read 1 then too); no older kept face comes near it, so it moves none of their numbers.
+/// (R4154105). No number is below 1 (R3135002): at X = 1 the base "X−1" reads 1, not 0. The floor has
+/// stood since #3135, so v0.6.5b's and v0.6.6h's faces read as they ran; no older kept face comes near it.
 fn at((per_x, over, less): PerX, x: i32) -> i32 {
     (per_x * x / over - less).max(1)
 }
@@ -133,10 +119,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.12b and the versions before it back to the one after v0.6.6h's ran,
-/// Military and Healthcare on your deck too at +(⌊5X/3⌋−2) Attack [+(⌊17X/5⌋−4)] and +(⌊5X/3⌋−2) Health
-/// [+⌊17X/5⌋], Culture ⌊17X/4⌋% [12X%], each at least 1 (R3135002); `KEPT_SCRIPTS` folds those versions'
-/// replays under it (R4666000).
+pub fn script_before_5700() -> CardScripts {
+    CardScripts {
+        base: appropriations(BASE_BEFORE_5700, REACH),
+        radiant: appropriations(RADIANT_BEFORE_5700, REACH),
+    }
+}
+
+/// R767000: the scripts through v0.6.12b, Military and Healthcare on your deck too; `KEPT_SCRIPTS` folds
+/// those replays under it (R4666000, R3135002).
 pub fn script_v0_6_12b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_12B, REACH_V0_6_12B),
@@ -144,9 +135,7 @@ pub fn script_v0_6_12b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.6h and the versions before it back to the one after v0.6.5b's ran, +(2X−3)
-/// Attack [+(4X−5)], 2X−3 Books [4X−3], 5X% [14X%] and +(2X−3) Health [+4X], each at least 1 (R3135002);
-/// `KEPT_SCRIPTS` folds those versions' replays under it (R4154105).
+/// R767000: the scripts through v0.6.6h; `KEPT_SCRIPTS` folds those replays under it (R4154105).
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_6H, REACH_V0_6_12B),
@@ -154,9 +143,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.6.5b and the versions before it back to the one after v0.5.11r's ran, +(2X−2)
-/// Attack [+(4X−3)], 2X−2 Books [4X−1], 6X% [16X%] and +(2X−2) Health [+(5X−1)], each at least 1
-/// (R3135002); `KEPT_SCRIPTS` folds those versions' replays under it (R3996201).
+/// R767000: the scripts through v0.6.5b; `KEPT_SCRIPTS` folds those replays under it (R3996201).
 pub fn script_v0_6_5b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_6_5B, REACH_V0_6_12B),
@@ -164,9 +151,7 @@ pub fn script_v0_6_5b() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.5.11r and the versions before it back to the one after v0.4.0f's ran, +(2X−1)
-/// Attack [+(4X−2)], 2X−1 Books [4X], 7X% [17X%] and +(2X−1) Health [+5X]; `KEPT_SCRIPTS` folds those
-/// versions' replays under it.
+/// R767000: the scripts through v0.5.11r; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_5_11o() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_5_11O, REACH_V0_6_12B),
@@ -174,9 +159,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.4.0f and the versions before it back to `script_v0_3_7b`'s ran, +2X
-/// Attack [+4X], 2X Books [5X], 8X% [20X%] and +2X Health [+6X]; `KEPT_SCRIPTS` folds those versions'
-/// replays under them.
+/// R767000: the scripts through v0.4.0f; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_4_0f() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_4_0F, REACH_V0_6_12B),
@@ -184,9 +167,7 @@ pub fn script_v0_4_0f() -> CardScripts {
     }
 }
 
-/// R767000: the scripts v0.3.7b and every version before it ran, Culture at 10X% [25X%], the Radiant's
-/// Military at +5X Attack and its Healthcare at +7X Health; `KEPT_SCRIPTS` folds those versions'
-/// replays under them.
+/// R767000: the scripts through v0.3.7b, Culture at 10X% [25X%]; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_v0_3_7b() -> CardScripts {
     CardScripts {
         base: appropriations(BASE_V0_3_7B, REACH_V0_6_12B),
@@ -194,29 +175,16 @@ pub fn script_v0_3_7b() -> CardScripts {
     }
 }
 
-// C+ #40 Appropriations — SPEC §8.7 row 40, E38, E39, R60, R80, R81, R97, R177, R311, R348, R380,
-// R440, R581, R3135002, R3996201, R4154105, R4666000, BUILD M9 row C+ 40.
+// C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R60, R80, R81, R97, R177, R311, R348, R380, R440, R581,
+// R3135002, R3996201, R4154105, R4666000).
 #[cfg(test)]
 mod tests {
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const APPROPRIATIONS: &str = "classicplus-040";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse: a Spell
-    const FILLER: &str = "core-005";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-
-    use crate::scenario;
-
-    use crate::merged;
+    const ECLIPSE: &str = "core-035";
 
     fn appropriations(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({
@@ -356,7 +324,6 @@ mod tests {
         });
         let (base, radiant) = (super::BASE_V0_6_5B, super::RADIANT_V0_6_5B);
         assert_eq!((super::at(base.percent, 4), super::at(radiant.percent, 4)), (24, 64));
-        // The floor reads its 2X−2 at X = 1 as 1, as v0.6.5b did.
         assert_eq!(super::at(base.attack, 1), 1);
     }
 
@@ -395,14 +362,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn e38_r4666000_your_units_on_the_field_and_in_your_hand_get_2x_less_2_attack_and_rush_your_deck_spells_and_the_opponents_units_do_not() {
+        fn e38_r5700000_your_units_on_the_field_and_in_your_hand_get_x_less_1_attack_and_rush_your_deck_spells_and_the_opponents_units_do_not() {
             let mut s = appropriations(false, json!({}), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Military"] }));
             let timmy = unit(&s, P1, 1);
-            s.expect_stats(&timmy, json!({ "attack": 7, "health": 3 }));
+            s.expect_stats(&timmy, json!({ "attack": 5, "health": 3 }));
             assert!(keywords_of(&s, &timmy).contains(&"Rush".to_string()));
             let held = mine(&s, VANILLA, "hand");
-            assert_eq!(held.buffs.attack, 4);
+            assert_eq!(held.buffs.attack, 2);
             assert!(held.granted_keywords.iter().map(kind_of).any(|kind| kind == "Rush"));
             let deck = mine(&s, MENACE, "library");
             assert_eq!(deck.buffs.attack, 0);
@@ -427,7 +394,7 @@ mod tests {
             assert_eq!(s.card(timmy.as_str()).buffs.attack, 0);
             assert!(!s.card(timmy.as_str()).granted_keywords.iter().map(kind_of).any(|kind| kind == "Rush"));
             let held = s.card(held.as_str()).clone();
-            assert_eq!(held.buffs.attack, 4);
+            assert_eq!(held.buffs.attack, 2);
             assert!(held.granted_keywords.iter().map(kind_of).any(|kind| kind == "Rush"));
         }
 
@@ -449,15 +416,14 @@ mod tests {
             let timmy = unit(&s, P1, 1).id;
             crate::stand_in_backrow(&mut s, &timmy, 2);
             s.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Military"] }));
-            assert_eq!(s.card(timmy.as_str()).buffs.attack, 4);
-            s.expect_stats(timmy.as_str(), json!({ "attack": 7, "health": 3 }));
+            assert_eq!(s.card(timmy.as_str()).buffs.attack, 2);
+            s.expect_stats(timmy.as_str(), json!({ "attack": 5, "health": 3 }));
             assert!(keywords_of(&s, s.card(timmy.as_str())).contains(&"Rush".to_string()));
         }
 
         #[test]
         fn e38_r3135002_a_hand_unit_carries_the_buff_and_rush_onto_the_field_as_it_enters() {
             let mut s = appropriations(false, json!({}), json!({}));
-            // 2X−2 is 0 at X = 1: the floor of 1 (R3135002).
             s.play(APPROPRIATIONS, json!({ "x": 1, "modes": ["Military"] }));
             s.play(VANILLA, json!({ "zone": 2 }));
             let vanilla = unit(&s, P1, 2);
@@ -484,20 +450,24 @@ mod tests {
             assert!(listed(&s).contains(&json!({ "defId": MENACE, "radiant": false, "count": 1 })));
         }
 
-        /// R4666000: 4X−3 at X = 2 is 5 (⌊17X/5⌋−4's 2 through v0.6.12b).
+        /// R5700000: 3X−3 at X = 2 is 3 (4X−3, 5, before #5700).
         #[test]
-        fn r4666000_radiant_4x_less_3_attack_and_rush() {
+        fn r5700000_radiant_3x_less_3_attack_and_rush() {
             let mut s = appropriations(true, json!({}), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Military"] }));
             let timmy = unit(&s, P1, 1);
-            s.expect_stats(&timmy, json!({ "attack": 8 }));
+            s.expect_stats(&timmy, json!({ "attack": 6 }));
             assert!(keywords_of(&s, &timmy).contains(&"Rush".to_string()));
-            assert_eq!(mine(&s, VANILLA, "hand").buffs.attack, 5);
+            assert_eq!(mine(&s, VANILLA, "hand").buffs.attack, 3);
             assert_eq!(mine(&s, MENACE, "library").buffs.attack, 0);
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
+                let mut s = appropriations(true, json!({}), json!({}));
+                s.play(APPROPRIATIONS, json!({ "x": 2, "modes": ["Military"] }));
+                s.expect_stats(unit(&s, P1, 1), json!({ "attack": 8 }));
+            });
         }
 
-        /// R767000, R4154105: through v0.6.12b the Radiant face's ⌊17X/5⌋−4 at X = 2 was 2, and it reached
-        /// the deck too, Rush and all.
+        /// R767000, R4154105: through v0.6.12b the Radiant ⌊17X/5⌋−4 at X = 2 was 2, and reached the deck too.
         #[test]
         fn r767000_r4154105_the_kept_v0_6_12b_script_gives_radiant_17x_over_5_less_4_attack_and_rush_to_the_deck_too() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_6_12b(), || {
@@ -581,7 +551,6 @@ mod tests {
             let timmy = unit(&s, P1, 1);
             find_instance_mut(s.state_mut(), &timmy.id).expect("Timmy").damage = 1;
             s.end_turn().end_turn();
-            // The draw casts the Book, which asks its caster for a target aimed at friends.
             let pending = s.state().pending.clone();
             assert_eq!(pending.as_ref().map(|prompt| prompt.kind), Some(PromptKind::Target));
             let selections: Vec<Selection> = pending
@@ -642,7 +611,6 @@ mod tests {
                 .filter_map(|event| event["instanceId"].as_str().map(str::to_string))
                 .filter(|id| books.contains(id))
                 .collect();
-            // The turn's draw casts one; a Book that draws casts the next as it comes (R58's chain).
             let library: Vec<String> = s.pile(P1, "library").into_iter().map(|card| card.id).collect();
             let mut drawn: Vec<String> = books.iter().filter(|id| !library.contains(id)).cloned().collect();
             assert!(!drawn.is_empty());
@@ -658,11 +626,10 @@ mod tests {
             let mut s = appropriations(false, json!({ "library": library }), json!({}));
             s.play(APPROPRIATIONS, json!({ "x": 3, "modes": ["Education"] }));
             assert_eq!(s.pile(P1, "library").len(), LIBRARY_CAP as usize);
-            // Three Books, one room: two turned away.
             assert_eq!(events_json(&s).iter().filter(|event| event["type"] == "libraryOverflow").count(), 2);
         }
 
-        /// R4154105: ⌊17X/5⌋−2 at X = 2 is 4 (4X−3's 5 through v0.6.6h).
+        /// R4154105: ⌊17X/5⌋−2 at X = 2 is 4 (5 through v0.6.6h).
         #[test]
         fn r4154105_radiant_17x_over_5_less_2_books() {
             let mut s = appropriations(true, json!({ "library": [] }), json!({}));
@@ -703,8 +670,7 @@ mod tests {
             assert!(stayed > 0);
         }
 
-        /// Culture at `x` on seed `n`: how many of p1's five cards (field 1, hand 2, deck 2) turned
-        /// Radiant, and how many stayed.
+        /// Culture at `x` on seed `n`: how many of p1's five cards turned Radiant, and how many stayed.
         fn culture(radiant: bool, x: i32, n: u32) -> (usize, usize) {
             let mut s = scenario(json!({
                 "seed": format!("culture-step-{n}"),
@@ -724,11 +690,14 @@ mod tests {
             (turned, cards.len() - turned)
         }
 
-        /// R5148000: X stops at the mana ceiling, 15, where the base face's 6X is 90, so some card can
-        /// always stay; 16, where it was 96, is no X to choose.
+        /// R5148000: X stops at the mana ceiling, 15, where 6X was 90, so some card could stay.
         #[test]
-        fn r4666000_r5148000_base_6x_is_90_at_x_15_the_ceiling_so_some_card_stays_over_seeds_and_x_16_is_refused() {
-            assert!((0..200).any(|n| culture(false, MANA_CEILING, n).1 > 0));
+        fn r5700000_r5148000_base_8x_is_96_at_x_12_so_some_card_stays_over_seeds_and_x_16_is_refused() {
+            assert!((0..200).any(|n| culture(false, 12, n).1 > 0));
+            assert_eq!(culture(false, 13, 0), (5, 0));
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
+                assert!((0..200).any(|n| culture(false, MANA_CEILING, n).1 > 0));
+            });
             let mut s = scenario(json!({
                 "seed": "culture-ceiling",
                 "p1": { "hand": [APPROPRIATIONS, VANILLA, ECLIPSE], "field": [TIMMY], "mana": MANA_CEILING },
@@ -738,9 +707,13 @@ mod tests {
         }
 
         #[test]
-        fn r4666000_radiant_16x_at_x_6_is_96_so_some_card_stays_over_seeds_and_at_x_7_every_card_turns() {
-            assert!((0..200).any(|n| culture(true, 6, n).1 > 0));
-            assert_eq!(culture(true, 7, 0), (5, 0));
+        fn r5700000_radiant_20x_at_x_4_is_80_so_some_card_stays_over_seeds_and_at_x_5_every_card_turns() {
+            assert!((0..200).any(|n| culture(true, 4, n).1 > 0));
+            assert_eq!(culture(true, 5, 0), (5, 0));
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
+                assert!((0..200).any(|n| culture(true, 6, n).1 > 0));
+                assert_eq!(culture(true, 7, 0), (5, 0));
+            });
         }
 
         /// R5148000: the base face's 17X/4 never reaches 100 below the mana ceiling.
@@ -768,12 +741,13 @@ mod tests {
         }
 
         #[test]
-        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_7x_so_every_card_turns_at_x_15_where_5x_leaves_some() {
+        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_7x_so_every_card_turns_at_x_15_where_6x_leaves_some() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_5_11o(), || {
                 assert_eq!(culture(false, 15, 0), (5, 0));
             });
-            // Today's 6X% is 90% there: some card stays over the seeds.
-            assert!((0..80).any(|n| culture(false, 15, n).1 > 0));
+            crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
+                assert!((0..80).any(|n| culture(false, 15, n).1 > 0));
+            });
         }
 
         #[test]
@@ -792,15 +766,14 @@ mod tests {
                 s.play(APPROPRIATIONS, json!({ "x": 1, "modes": ["Culture"] }));
                 s.state().rng_cursor - cursor
             };
-            // Field 1 + hand 2 + deck 2: five rolls whether or not the hand's Vanilla is Radiant already.
             assert_eq!(rolls(false), 5);
             assert_eq!(rolls(true), 5);
         }
 
         #[test]
         fn r4453000_culture_never_rolls_your_immune_field_unit() {
-            // §6.1: 108% turns every card it rolls, so the immune Unit stays as it is only because the
-            // Spell passes it by; the hand and the deck are no field and still turn.
+            // §6.1: 108% turns every card it rolls, so the immune Unit stays only because the Spell passes it
+            // by; the hand and the deck are no field and still turn.
             let mut s = appropriations(true, json!({ "mana": 9 }), json!({}));
             let timmy = unit(&s, P1, 1).id;
             s.card_mut(timmy.as_str()).granted_keywords.push(Keyword::ImmuneToSpells);
@@ -833,7 +806,6 @@ mod tests {
             }
             let hand_ids: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
             let cues: Vec<Value> = view_events(&s, P2).into_iter().filter(|event| event["type"] == "radiantSet").collect();
-            // Field 1 + hand 2 + deck 2: every card is cued, the hand's and the deck's under the sentinel.
             assert_eq!(cues.len(), 5);
             for event in &cues {
                 let id = event["instanceId"].as_str().unwrap_or_default().to_string();
@@ -892,7 +864,7 @@ mod tests {
             assert_eq!(s.stats(&vanilla).armor, 2);
         }
 
-        /// R4666000: 5X−1 at X = 2 is 9 (⌊17X/5⌋'s 6 through v0.6.12b); the Armor 2X is kept.
+        /// R4666000: 5X−1 at X = 2 is 9 (6 through v0.6.12b); the Armor 2X is kept.
         #[test]
         fn r4666000_radiant_5x_less_1_health_and_armor_2x() {
             let mut s = appropriations(true, json!({}), json!({}));
@@ -903,8 +875,7 @@ mod tests {
             assert_eq!(mine(&s, MENACE, "library").buffs.health, 0);
         }
 
-        /// R767000, R4154105: through v0.6.12b the Radiant face's ⌊17X/5⌋ at X = 2 was 6, and it reached
-        /// the deck too, Armor and all.
+        /// R767000, R4154105: through v0.6.12b the Radiant ⌊17X/5⌋ at X = 2 was 6, and reached the deck too.
         #[test]
         fn r767000_r4154105_the_kept_v0_6_12b_script_gives_radiant_17x_over_5_health_and_armor_2x_to_the_deck_too() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_6_12b(), || {
@@ -920,14 +891,21 @@ mod tests {
         }
     }
 
-    /// R3135002, R4666000: each number at X = 1, 4 and 6 on both faces, played end to end.
+    /// R3135002, R4666000: each number at X = 1, 4 and 6 on both faces, end to end.
     mod the_numbers {
         use super::*;
         use crate::scripts::classic_plus::c040_appropriations as card;
 
-        /// (radiant, X, Attack, Books, Health, Armor) by the formulas: 2X−2 [4X−3], ⌊5X/3⌋−2 [⌊17X/5⌋−2],
-        /// 2X−2 [5X−1] and X [2X], each at least 1 (R4666000).
+        /// (radiant, X, Attack, Books, Health, Armor) by the formulas, each at least 1 (R4666000).
         const ROWS: [(bool, i32, i32, usize, i32, i32); 6] = [
+            (false, 1, 1, 1, 1, 1),
+            (false, 4, 3, 4, 6, 4),
+            (false, 6, 5, 8, 10, 6),
+            (true, 1, 1, 1, 4, 2),
+            (true, 4, 9, 11, 19, 8),
+            (true, 6, 15, 18, 29, 12),
+        ];
+        const ROWS_BEFORE_5700: [(bool, i32, i32, usize, i32, i32); 6] = [
             (false, 1, 1, 1, 1, 1),
             (false, 4, 6, 4, 6, 4),
             (false, 6, 10, 8, 10, 6),
@@ -935,8 +913,7 @@ mod tests {
             (true, 4, 13, 11, 19, 8),
             (true, 6, 21, 18, 29, 12),
         ];
-        /// R767000, R4154105: the same through v0.6.12b: ⌊5X/3⌋−2 [⌊17X/5⌋−4], ⌊5X/3⌋−2 [⌊17X/5⌋−2],
-        /// ⌊5X/3⌋−2 [⌊17X/5⌋] and X [2X].
+        /// R767000, R4154105: the same through v0.6.12b.
         const ROWS_V0_6_12B: [(bool, i32, i32, usize, i32, i32); 6] = [
             (false, 1, 1, 1, 1, 1),
             (false, 4, 4, 4, 4, 4),
@@ -945,7 +922,7 @@ mod tests {
             (true, 4, 9, 11, 13, 8),
             (true, 6, 16, 18, 20, 12),
         ];
-        /// R767000, R3996201: the same through v0.6.6h: 2X−3 [4X−5], 2X−3 [4X−3], 2X−3 [4X] and X [2X].
+        /// R767000, R3996201: the same through v0.6.6h.
         const ROWS_V0_6_6H: [(bool, i32, i32, usize, i32, i32); 6] = [
             (false, 1, 1, 1, 1, 1),
             (false, 4, 5, 5, 5, 4),
@@ -956,8 +933,9 @@ mod tests {
         ];
 
         #[test]
-        fn r4666000_military_education_and_healthcare_at_x_1_4_and_6_on_both_faces_none_on_the_deck() {
+        fn r5700000_military_education_and_healthcare_at_x_1_4_and_6_on_both_faces_none_on_the_deck() {
             played_rows(ROWS, false);
+            crate::under_kept(APPROPRIATIONS, card::script_before_5700(), || played_rows(ROWS_BEFORE_5700, false));
         }
 
         #[test]
@@ -970,8 +948,7 @@ mod tests {
             crate::under_kept(APPROPRIATIONS, card::script_v0_6_6h(), || played_rows(ROWS_V0_6_6H, true));
         }
 
-        /// Each row's Military, Education and Healthcare, played end to end; `deck` is whether Military
-        /// and Healthcare reach the deck's Unit.
+        /// Each row's three modes, end to end; `deck` is whether Military and Healthcare reach the deck.
         fn played_rows(rows: [(bool, i32, i32, usize, i32, i32); 6], deck: bool) {
             let on_deck = |n: i32| if deck { n } else { 0 };
             for (radiant, x, attack, books, health, armor) in rows {
@@ -994,32 +971,33 @@ mod tests {
         }
 
         #[test]
-        fn r4666000_culture_is_6x_percent_and_radiant_16x_percent_at_x_1_4_and_6() {
+        fn r5700000_culture_is_8x_percent_and_radiant_20x_percent_at_x_1_4_and_6() {
             for (radiant, x, percent) in [
-                (false, 1, 6),
-                (false, 4, 24),
-                (false, 6, 36),
-                (true, 1, 16),
-                (true, 4, 64),
-                (true, 6, 96),
+                (false, 1, 8),
+                (false, 4, 32),
+                (false, 6, 48),
+                (true, 1, 20),
+                (true, 4, 80),
+                (true, 6, 120),
             ] {
                 let face = if radiant { card::RADIANT } else { card::BASE };
                 assert_eq!(card::at(face.percent, x), percent, "radiant {radiant} X {x}");
             }
-            // Through v0.6.12b: ⌊17X/4⌋% and 12X% (R4154105); through v0.6.6h: 5X% and 14X%.
+            let (base, radiant) = (card::BASE_BEFORE_5700, card::RADIANT_BEFORE_5700);
+            assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (24, 64));
+            // Through v0.6.12b: ⌊17X/4⌋% and 12X% (R4154105).
             let (base, radiant) = (card::BASE_V0_6_12B, card::RADIANT_V0_6_12B);
             assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (17, 48));
             let (base, radiant) = (card::BASE_V0_6_6H, card::RADIANT_V0_6_6H);
             assert_eq!((card::at(base.percent, 4), card::at(radiant.percent, 4)), (20, 56));
         }
 
-        /// R4666000: Military's, Culture's and Healthcare's numbers are v0.6.5b's (R3996201) at every X,
-        /// Education's v0.6.12b's, and the Armor every version's.
+        /// R4666000: Military, Culture and Healthcare are v0.6.5b's (R3996201) at every X, Education v0.6.12b's.
         #[test]
         fn r4666000_the_numbers_given_back_are_v0_6_5bs_and_education_keeps_v0_6_12bs() {
             let faces = [
-                (card::BASE, card::BASE_V0_6_5B, card::BASE_V0_6_12B),
-                (card::RADIANT, card::RADIANT_V0_6_5B, card::RADIANT_V0_6_12B),
+                (card::BASE_BEFORE_5700, card::BASE_V0_6_5B, card::BASE_V0_6_12B),
+                (card::RADIANT_BEFORE_5700, card::RADIANT_V0_6_5B, card::RADIANT_V0_6_12B),
             ];
             for (now, given_back, before) in faces {
                 for x in 1..=30 {
@@ -1037,8 +1015,7 @@ mod tests {
             }
         }
 
-        /// R4154105: no number of either face through v0.6.12b is above what it was through v0.6.6h at any
-        /// X, the Armor the same.
+        /// R4154105: no number through v0.6.12b exceeds v0.6.6h's at any X.
         #[test]
         fn r4154105_no_v0_6_12b_number_is_above_its_v0_6_6h_value_at_any_x() {
             let pairs = [
@@ -1065,6 +1042,8 @@ mod tests {
             for face in [
                 card::BASE,
                 card::RADIANT,
+                card::BASE_BEFORE_5700,
+                card::RADIANT_BEFORE_5700,
                 card::BASE_V0_6_12B,
                 card::RADIANT_V0_6_12B,
                 card::BASE_V0_6_6H,

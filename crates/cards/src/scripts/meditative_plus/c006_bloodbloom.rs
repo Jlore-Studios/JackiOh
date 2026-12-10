@@ -1,17 +1,12 @@
-//! M+ #6 Bloodbloom (SPEC §8.9 row 6, BUILD M11 row M+ 6): (0) Spell, Epic.
-//!   Base:    "Your next Spell costs Health equal to {multiple|time|times} its Cost instead of mana."
-//!   Radiant: "Your next Spell costs Health equal to {multiple|time|times} its Cost instead of mana,
-//!            and has Echo 1."
-//!
-//! Health as price via price_next_spell_in_health (R1180004): HealthPrice modifier on caster (R65, R18, R70).
-//! Radiant price gives that Spell Echo 1 (R30).
+//! Meditative+ #6 Bloodbloom (SPEC §8.9 row 6, R1180004, R65, R70, R30, R386).
+//! Health as price via price_next_spell_in_health (R1180004): HealthPrice modifier on caster (R65, R18,
+//! R70). Radiant gives that Spell Echo 1 (R30).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-006";
 
-/// The Radiant face's "and has Echo 1": a printed keyword number (§6.2 Echo X), as a card's
-/// printed Echo is.
+/// The Radiant face's Echo 1 (§6.2 Echo X).
 const RADIANT_ECHO: i32 = 1;
 
 fn bloodbloom(radiant: bool) -> Script {
@@ -33,20 +28,15 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M+ #6 Bloodbloom — SPEC §8.9 row 6, BUILD M11 row M+ 6 (R65).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const INJECTION: &str = "core-090";
-    /// A Super-Virus Injection at (2), the price these cases are written at: it costs (1) since #2657, and
-    /// a `costMod` of 1 puts it back.
+    /// A Super-Virus Injection at (2), from (0) (R5691005).
     fn injection() -> Value {
-        json!({ "def": INJECTION, "costMod": 1 })
+        json!({ "def": INJECTION, "costMod": 2 })
     }
     const SUPER_VIRUS: &str = "core-090-1";
     const FULLSEND: &str = "core-078";
@@ -100,6 +90,9 @@ mod tests {
             _ => false,
         })
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn r1180004_the_next_spell_costs_no_mana_and_three_times_its_cost_in_health() {
@@ -204,7 +197,7 @@ mod tests {
     }
 
     #[test]
-    fn multiple_reads_through_param() {
+    fn r386_multiple_reads_through_param() {
         let mut s = game("m+006-param", json!({ "hand": [ID, injection()] }));
         let bloom = s.card(ID).id.clone();
         set_param(s.card_mut(&bloom), "multiple", 2);
@@ -214,6 +207,18 @@ mod tests {
     }
 
     #[test]
+    fn base_the_spell_it_prices_resolves_once() {
+        let mut s = game("m+006-base-once", json!({ "hand": [ID, injection()] }));
+        s.play(ID, json!({}));
+        s.play(INJECTION, json!({}));
+        assert_eq!(viruses(&s), 1);
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
     fn radiant_the_spell_it_prices_resolves_twice() {
         let mut s = game("m+006-radiant", json!({ "hand": [{ "def": ID, "radiant": true }, injection()] }));
         s.play(ID, json!({}));
@@ -221,12 +226,5 @@ mod tests {
         assert_eq!(health(&s, P1), 24);
         assert_eq!(viruses(&s), 2);
     }
-
-    #[test]
-    fn base_the_spell_it_prices_resolves_once() {
-        let mut s = game("m+006-base-once", json!({ "hand": [ID, injection()] }));
-        s.play(ID, json!({}));
-        s.play(INJECTION, json!({}));
-        assert_eq!(viruses(&s), 1);
     }
 }

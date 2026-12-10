@@ -1,29 +1,23 @@
-//! IA #26 Phantom Lancer (SPEC §8.13 row 26), a card of the held Infinite Assault set
-//! (R4577000).
-//!   Base:    "Cloaked. When this is revealed, deal {damage} damage to an enemy Unit." (3)
-//!   Radiant: "Cloaked. When this is revealed, deal {damage} damage to an enemy Unit." (6)
-//!
-//! Cloaked is catalog data. The reveal fires as a trap firing (R4586002): a trigger on its own
-//! `trapFired` opens the enemy-Unit pick as it resolves, and the resume deals the declared
-//! `damage`. A face-up play never fires it, and with no target nothing happens (R61).
-//!
-//! Engine: `chooseTarget` + `damage` (R4586002). Built by C2 (#4586).
+//! IA #26 Phantom Lancer (SPEC §8.13 row 26) (R4577000).
+//! Cloaked is catalog data. The reveal fires as a trap firing (R4586002): a trigger on its own `trapFired`
+//! opens the enemy-Unit pick, and the resume deals `damage`. A face-up play never fires it, and with no
+//! target nothing happens (R61). A Field Trap's later firing of this text (`trapFired.again`) is no reveal
+//! (R2657001), so it answers nothing; answering it fed each firing the next (R5344004).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-026";
 
-/// The resume step answering the reveal's pick.
 const LANCER: &str = "lancer";
 
-/// Its own Cloaked reveal's firing.
+/// Its own reveal only: a firing again is no reveal (R2657001).
 fn own_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let Some(me) = &ctx.self_ else {
         return false;
     };
     matches!(
         event,
-        GameEvent::TrapFired { instance_id, .. } if *instance_id == me.id
+        GameEvent::TrapFired { instance_id, again, .. } if *instance_id == me.id && *again != Some(true)
     )
 }
 
@@ -65,19 +59,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #26 Phantom Lancer — SPEC §8.13 row 26 (R4586002).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use super::{ID, LANCER};
-    use crate::scenario;
+    use super::{ID, LANCER, own_reveal};
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     /// A body that outlives the Radiant face's 6.
     const VANILLA: &str = "stand-in (1) 4/10";
-
 
     fn health_of(s: &Scenario, lane: i32) -> i32 {
         unit_view(s.state(), &s.unit_at(PlayerId::P2, lane)).health
@@ -141,6 +130,29 @@ mod tests {
             let set = crate::set_cloaked(&mut s, P1, ID, 1);
             s.activate(&set, json!({ "ability": jackioh_engine::alt_play::CLOAKED_REVEAL }));
             assert!(s.state().pending.is_none(), "no target, no prompt (R61)");
+        }
+
+        /// R5344004: a fused Field Trap's firing again opened a pick each time, forever (fuzz seed 3736).
+        #[test]
+        fn r5344004_a_firing_again_is_no_reveal_and_answers_nothing() {
+            let s = revealed(false, "lancer-again");
+            let mut state = s.state().clone();
+            let me = s.card(ID).clone();
+            let fired = |again: Option<bool>| GameEvent::TrapFired {
+                instance_id: me.id.clone(),
+                def_id: me.def_id.clone(),
+                controller: P1,
+                row: Row::Units,
+                lane: 1,
+                again,
+                attacker_id: None,
+            };
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let mut ctx = make_context(&mut sink, Some(&me), HookOptions::default());
+            assert!(own_reveal(&mut ctx, &fired(None)), "the reveal");
+            assert!(!own_reveal(&mut ctx, &fired(Some(true))), "a firing again");
         }
 
         #[test]

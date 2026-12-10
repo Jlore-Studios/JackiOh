@@ -1,6 +1,4 @@
-// A room shared as a link (R767): the link's shape, how it is read off the address bar and kept for
-// this tab, and what it sends. The lobby's use of it is `routes/play.test.tsx`'s; its trip through a
-// sign-in is `routes/shell-gate.test.tsx`'s.
+// Room links (R767); the lobby's use is in play.test.tsx, sign-in in shell-gate.test.tsx.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -293,9 +291,7 @@ describe("R2094000 a room link in chat text", () => {
   });
 
   it("#4009 findRoomLinkInText is linear on long adversarial chat text", () => {
-    // Another player's message reaches this scan, so a punctuation run must not stall the tab: the
-    // old `/[.,;:!?)\]]+$/u` strip rescanned a failed trailing run from every position, so the
-    // adversarial input is a long punctuation run closed by a non-punctuation character (#4009).
+    // Another player's text: a long punctuation run closed by a non-punctuation character (#4009).
     const tripping = `${".".repeat(50_000)}y`;
     const started = performance.now();
     expect(findRoomLinkInText(`/lobby/${tripping}`, origin)).toBeNull();
@@ -303,7 +299,7 @@ describe("R2094000 a room link in chat text", () => {
     const elapsed = performance.now() - started;
     console.log(`findRoomLinkInText adversarial: ${elapsed.toFixed(1)}ms`);
     expect(elapsed).toBeLessThan(REDOS_BUDGET_MS);
-    // The trailing non-punctuation keeps the candidate unchanged, exactly as the old strip did.
+    // The trailing non-punctuation keeps the candidate unchanged.
     expect(stripTrailingPunct(tripping)).toBe(tripping);
     expect(stripTrailingPunct("...")).toBe("");
     expect(stripTrailingPunct("abc")).toBe("abc");

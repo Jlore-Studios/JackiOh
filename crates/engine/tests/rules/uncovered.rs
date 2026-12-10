@@ -1,7 +1,6 @@
-//! R1829000 (issue #1829): a card a Stack pile uncovers, as the cards above it leave, is summoning sick
-//! as a card that entered the field on that turn is (§3.2, §4.1, R83): Rush lets it attack a unit and
-//! not the hero, it keeps the exertion it spent before it was covered, and it attacks freely on its
-//! controller's next turn.
+//! R1829000 (#1829): a card a Stack pile uncovers is summoning sick as if it entered that turn (§3.2, §4.1,
+//! R83): Rush lets it hit a unit, not the hero; it keeps the exertion spent before it was covered, and
+//! attacks freely next turn.
 
 mod r1829000_a_card_a_stack_pile_uncovers_is_summoning_sick {
     use jackioh_engine::effects::move_::bounce_card;
@@ -11,8 +10,7 @@ mod r1829000_a_card_a_stack_pile_uncovers_is_summoning_sick {
     use crate::rules::fixtures::combat::{plain, rusher, stacker};
     use crate::rules::fixtures::harness::{setup_catalog, sink_for};
 
-    /// p1 holds `p1_hand` and has `p1_field`; p2 holds one plain unit and has another in lane 5. It is
-    /// p1's main phase.
+    /// p1 holds `p1_hand`, fields `p1_field`; p2 one plain unit in hand, one in lane 5; p1's main phase.
     fn board(seed: &str, p1_hand: Value, p1_field: Value) -> Scenario {
         setup_catalog();
         scenario(json!({
@@ -26,7 +24,7 @@ mod r1829000_a_card_a_stack_pile_uncovers_is_summoning_sick {
         }))
     }
 
-    /// `under` in p1's lane 1 beneath a Stacker one hit from death (5/7 with 6 damage).
+    /// `under` in p1's lane 1 beneath a Stacker one hit from death (5/7, 6 damage).
     fn pile(under: &str) -> Value {
         json!([{ "def": under, "lane": 1 }, { "def": stacker.id, "stack": true, "damage": 6 }])
     }
@@ -36,7 +34,7 @@ mod r1829000_a_card_a_stack_pile_uncovers_is_summoning_sick {
             .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
     }
 
-    /// Bounce `card` to its owner's hand, as a card's script would.
+    /// Bounces `card` to its owner's hand, script-style.
     fn bounce(s: &mut Scenario, card: &CardInstance) {
         let mut sink = sink_for(s.state_mut());
         bounce_card(&mut sink, card);

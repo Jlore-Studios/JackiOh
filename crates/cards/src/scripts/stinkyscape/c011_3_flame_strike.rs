@@ -1,10 +1,6 @@
-//! S #11.3 Flame Strike (SPEC §8.10 row S 11.3; §4.4): (2) Spell, Other-Origins, Token
-//! (printed Epic).
-//!   Base and Radiant: "Deal {damage} damage to all enemy Units." — 5, 10 on the Radiant face.
-//!
-//! Engine: `damage_all` over the enemy's Units, one hit each, before one state check (R59); no hero
-//! (§6.3's `heroes` stays off). Spell Damage raises each hit (§4.4 step 0). Both faces run this one
-//! script: the Radiant face's 10 is its declared `damage` (R386).
+//! S #11.3 Flame Strike (SPEC §8.10 row S 11.3; §4.4).
+//! `damage_all` over the enemy's Units before one state check (R59), no hero (§6.3's `heroes` off);
+//! Spell Damage raises each hit (§4.4 step 0).
 
 use jackioh_engine::prelude::*;
 
@@ -25,21 +21,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// S #11.3 Flame Strike — SPEC §8.10 row S 11.3, BUILD M12 row S 11.3.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STRIKE: &str = "stinkyscape-011-3";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-056"; // Jilliax: Divine Shield
-    const FILLER: &str = "core-005";
 
     mod base {
         use super::*;

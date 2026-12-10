@@ -3,12 +3,25 @@ package providers
 // The private stand-ins for Python's behaviour, against answers taken from Python 3.13.
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 	_ "time/tzdata"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
+
+// pinnedZones is clock's copy of the zones Python's answers were taken under (clock.PinnedZones):
+// these answers hold for those rules, not for whatever tzdata the host has.
+const pinnedZones = "../clock/testdata/zoneinfo"
+
+func TestMain(m *testing.M) {
+	if err := os.Setenv("ZONEINFO", pinnedZones); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
 
 func TestLocalTimeIsFoldZero(t *testing.T) {
 	// datetime(y, m, d, h, mi, tzinfo=ZoneInfo(zone)).astimezone(timezone.utc). Go's time.Date
@@ -33,6 +46,9 @@ func TestLocalTimeIsFoldZero(t *testing.T) {
 		{"Asia/Kolkata", 2026, 10, 30, 12, 0, "2026-10-30T06:30:00Z"},
 		{"UTC", 2026, 10, 30, 12, 0, "2026-10-30T12:00:00Z"},
 	} {
+		if _, err := os.Stat(filepath.Join(pinnedZones, c.zone)); err != nil && c.zone != "UTC" {
+			t.Fatalf("%s is not pinned in %s: %v", c.zone, pinnedZones, err)
+		}
 		zone, err := time.LoadLocation(c.zone)
 		if err != nil {
 			t.Fatal(err)

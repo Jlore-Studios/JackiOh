@@ -31,9 +31,10 @@
 #             `--write` refuses (more than half a set banned, or a ban of a set that may not hold bans yet,
 #             as a set that just shipped until a ruling adds it) opens an issue for a person instead.
 #
-# Pushing sweep/shadow-ban and opening its pull request take LEARN_LANE_TOKEN (docs/repository-secrets.md):
-# a pull request opened with the run's own token would start no CI. Without it, a changed record stops
-# at its artifact (`sweep-<run>/record.patch`) and the run says so in red.
+# Pushing sweep/shadow-ban and opening its pull request take BOT_GITHUB_TOKEN, @jgoetzmann-bot's
+# (docs/repository-secrets.md): a pull request opened with the run's own token would start no CI.
+# Without it, a changed record stops at its artifact (`sweep-<run>/record.patch`) and the run says so
+# in red.
 name: shadow-ban sweep
 
 on:
@@ -71,9 +72,10 @@ concurrency:
 
 jobs:
   due:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.ref == 'refs/heads/main') }}
     name: what is due
     # The AI that ships: a dispatch from another branch would sweep that branch's and write to main's.
-    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -196,9 +198,10 @@ jobs:
   # it cut and `times-<pass>-<shard>` (`source`-able, epoch seconds). The names never clash across shards,
   # so `merge-multiple` puts them side by side.
   pass1:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.due.outputs.run == 'true') }}
     name: pass 1 (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: due
-    if: ${{ needs.due.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     # Each shard job has its own limit; the step's is under it, so a slow shard still uploads what it finished.
     timeout-minutes: 350
@@ -273,10 +276,11 @@ jobs:
           retention-days: 3
 
   pass2:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (!cancelled() && needs.due.outputs.run == 'true') }}
     name: pass 2 (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [due, pass1]
     # On with the pass-1 shards that finished: a lost one's cards are cut short.
-    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -363,9 +367,10 @@ jobs:
           retention-days: 3
 
   record:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.due.outputs.run == 'true') }}
     name: report, deliver
     needs: [due, pass1, pass2]
-    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -546,10 +551,17 @@ jobs:
         # Before deliver pushes the branch again, which would close it without a word.
         run: |
           gh pr close "$SUPERSEDED" -R "$REPO" --comment "A newer sweep of record swept this one's cards again ($RUN_URL), so this one is closed (R1678000)." || true
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        if: ${{ steps.record.outputs.changed == 'true' }}
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - name: deliver (push sweep/shadow-ban, open its pull request, auto-merge)
         if: ${{ steps.record.outputs.changed == 'true' }}
         env:
-          LEARN_LANE_TOKEN: ${{ secrets.LEARN_LANE_TOKEN }}
+          BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           WHY: ${{ needs.due.outputs.why }}
           IDS: ${{ needs.due.outputs.ids }}
@@ -564,19 +576,19 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit --quiet -m "Patch: the shadow ban swept again after $WHY" -m "R1678000: $REPORT ($RUN_URL)."
           git format-patch -1 --stdout > "$out/record.patch"
-          if [ -z "$LEARN_LANE_TOKEN" ]; then
-            echo "::error::the tables changed, but LEARN_LANE_TOKEN is not set: the record is the run's artifact (record.patch)"
+          if [ -z "$BOT_GITHUB_TOKEN" ]; then
+            echo "::error::the tables changed, but BOT_GITHUB_TOKEN is not set: the record is the run's artifact (record.patch)"
             exit 1
           fi
           title="Patch: the shadow ban swept again after $WHY"
-          remote="https://x-access-token:${LEARN_LANE_TOKEN}@github.com/${REPO}.git"
+          remote="https://x-access-token:${BOT_GITHUB_TOKEN}@github.com/${REPO}.git"
           # Pushed as a new branch: only the sweep's commit is new.
           git push --quiet "$remote" --delete "$SWEEP_BRANCH" 2> /dev/null || true
           if ! git push "$remote" "HEAD:refs/heads/$SWEEP_BRANCH"; then
-            echo "::error::LEARN_LANE_TOKEN could not push $SWEEP_BRANCH: it may have expired (docs/repository-secrets.md)"
+            echo "::error::BOT_GITHUB_TOKEN could not push $SWEEP_BRANCH: it may have expired (docs/repository-secrets.md)"
             exit 1
           fi
-          export GH_TOKEN="$LEARN_LANE_TOKEN"
+          export GH_TOKEN="$BOT_GITHUB_TOKEN"
           {
             echo "The sweep of record after $WHY (R1678000, [run]($RUN_URL)): $SUMMARY."
             echo
@@ -596,6 +608,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           WHY: ${{ needs.due.outputs.why }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -610,8 +624,15 @@ jobs:
             echo
             echo "A ban of a set outside the sets that may hold bans needs a ruling that adds it (R732000, R1186000); more than half of a set banned means the AI is improved until it bans no more (R732000). The report is the run's \`sweep-${{ github.run_number }}\` artifact (\`report-of-record.md\`)."
           } > "$out/issue.md"
-          gh issue create -R "$REPO" --title "Patch: the shadow ban's sweep after $WHY is refused by sweep --write" \
-            --label human --body-file "$out/issue.md"
+          url=$(gh issue create -R "$REPO" --title "Patch: the shadow ban's sweep after $WHY is refused by sweep --write" \
+            --label human --body-file "$out/issue.md")
+          echo "opened $url"
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "::error::sweep --write refused the record: an issue is open for it"
           exit 1
       - uses: actions/upload-artifact@v4

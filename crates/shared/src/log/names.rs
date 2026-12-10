@@ -1,6 +1,5 @@
-//! What the log may call a card, a hero or a seat (SPEC §10.10, R97): every name is read off the event's
-//! payload and the public board the view carries, so a card the viewer may not read is never named. The
-//! sentinel (`hidden`) names no card, and an id is never printed.
+//! What the log may call a card, a hero or a seat (SPEC §10.10, R97): names are read off the event's payload
+//! and the public board, so an unreadable card is never named; the sentinel names none.
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{
@@ -14,18 +13,16 @@ use crate::face::live::{HIDDEN_CARD, NamedCard};
 use crate::face::types::DefMap;
 use crate::face::words::Words;
 
-/// A card the view lists face up, as far as a name reads it.
 pub struct Seen<'a> {
     pub def_id: &'a str,
     pub radiant: bool,
-    /// R1301: the view says the card is shown in Chinese.
+    /// R1301: the view shows the card in Chinese.
     pub chinese: bool,
     pub quest: Option<&'a QuestView>,
 }
 
 /// The instance the view lists face up anywhere a card is public: the field, the piles (the resolving pile
-/// among them when `resolving`) and the viewer's own hand. None when the view shows it nowhere, which is also
-/// what a hidden card gives.
+/// when `resolving`) and the viewer's own hand. None when shown nowhere, as for a hidden card.
 pub fn find_card<'a>(view: &'a PlayerView, instance_id: &str, resolving: bool) -> Option<Seen<'a>> {
     if instance_id == HIDDEN_CARD {
         return None;
@@ -76,8 +73,6 @@ pub fn find_card<'a>(view: &'a PlayerView, instance_id: &str, resolving: bool) -
     None
 }
 
-/// The card an event about a public zone names by instance and definition: what `public_names` notes
-/// and `Names::card_of` opens.
 fn moved_card(event: &GameEvent) -> Option<(&str, &str)> {
     match event {
         GameEvent::CardPlayed {
@@ -114,9 +109,8 @@ fn moved_card(event: &GameEvent) -> Option<(&str, &str)> {
     }
 }
 
-/// Instance to definition, from the window's events about public zones, so a unit that has since left the
-/// board is still named. The hand's own events (`drawn`, `addedToHand`, `shuffledIn`) are not read, and
-/// neither is the sentinel.
+/// Instance to definition, from the window's events about public zones, so a unit that left the board is
+/// still named. The hand's own events and the sentinel are not read.
 pub fn public_names(events: &[GameEvent]) -> IndexMap<String, String> {
     let mut names = IndexMap::new();
     let mut note = |instance_id: &str, def_id: &str| {
@@ -155,10 +149,9 @@ pub fn public_names(events: &[GameEvent]) -> IndexMap<String, String> {
     names
 }
 
-/// For each `cardPlayed` of the window, the targets its own announce declared. Paired by the play itself (its
-/// index), so a card played twice in one window pairs each play with its own. A face-down set (the other seat
-/// reads its targets as the sentinel, and its play takes a fresh id, R97, R227) and a hidden announce pair
-/// with nothing, nor does a play whose announce has left the window.
+/// For each `cardPlayed`, the targets its own announce declared, paired by the play's index. A face-down
+/// set (targets read as the sentinel, a fresh play id, R97, R227), a hidden announce and a play whose
+/// announce left the window pair with nothing.
 pub fn announced_aims(events: &[GameEvent]) -> Vec<Option<&[String]>> {
     let mut declared: IndexMap<&str, &[String]> = IndexMap::new();
     let mut aims = vec![None; events.len()];
@@ -183,7 +176,6 @@ pub fn announced_aims(events: &[GameEvent]) -> Vec<Option<&[String]>> {
     aims
 }
 
-/// What the lines of one view call a thing in the reader's words.
 pub struct Names<'a> {
     pub view: &'a PlayerView,
     pub words: Words,
@@ -201,15 +193,14 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// The definition `def_id` names: the catalog's, else the match's own (R243).
+    /// R243: the catalog's, else the match's own.
     fn definition(&self, def_id: &str) -> Option<&'a CardDef> {
         jackioh_engine::catalog::find_def(None, def_id).or_else(|| self.defs.get(def_id))
     }
 
-    /// A card's printed name, or its def id when nothing names it; Glitch's, corrupted as a lookup answers for
-    /// it (`face/glitch.rs`); a fusion holding the Dormant Starship, the hull's (R3045000: the engine joins the
-    /// pieces' names onto the hull's, and the card is named for the hull, as its face is, `face/model.rs`); a
-    /// unit holding gear, the card it was equipped into (R5050000).
+    /// A card's printed name, else its def id; Glitch's, corrupted (`face/glitch.rs`); a fusion holding the
+    /// Dormant Starship, the hull's (R3045000, `face/model.rs`); a unit holding gear, its equipped card
+    /// (R5050000).
     fn english(&self, def_id: &str) -> (String, Option<&'a CardDef>) {
         let def = self.definition(def_id);
         let name = if is_glitch(def_id) {
@@ -217,7 +208,6 @@ impl<'a> Names<'a> {
         } else {
             match def {
                 Some(def) if holds_dormant_starship(def) => DORMANT_STARSHIP_NAME.to_string(),
-                // R5050000: a unit holding gear is named for the card it was equipped into.
                 Some(def) => equipped_host(def).map_or_else(|| def.name.clone(), |host| host.name),
                 None => def_id.to_string(),
             }
@@ -225,12 +215,10 @@ impl<'a> Names<'a> {
         (name, def)
     }
 
-    /// `a_card` words: the reader's.
     pub fn say(&self, english: &str) -> String {
         self.words.say(english)
     }
 
-    /// A card by its printed name, in Chinese for a reader of Chinese (R711000).
     pub fn def(&self, def_id: &str) -> String {
         if def_id == HIDDEN_CARD {
             return self.say("a hidden card");
@@ -243,8 +231,7 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// As `def` names it, but in Chinese while the view shows that instance in Chinese (R1301), so the lines
-    /// about one card name it as the board does, whichever field the event carries (#552).
+    /// As `def`, but in Chinese while the view shows that instance so (R1301), as the board does (#552).
     pub fn card(&self, instance_id: &str, def_id: &str) -> String {
         if def_id == HIDDEN_CARD || instance_id == HIDDEN_CARD {
             return self.def(def_id);
@@ -257,7 +244,6 @@ impl<'a> Names<'a> {
         chinese_name(def_id, &english, def)
     }
 
-    /// The definition of an instance the view lists or the window named, if any.
     pub fn def_id_of(&self, instance_id: &str) -> Option<String> {
         if let Some(seen) = find_card(self.view, instance_id, false) {
             return Some(seen.def_id.to_string());
@@ -265,8 +251,6 @@ impl<'a> Names<'a> {
         self.remembered.get(instance_id).cloned()
     }
 
-    /// A card as `instance` names it, a hero as a seat's; None where nothing public names it (R97: never the
-    /// sentinel).
     pub fn known(&self, instance_id: &str) -> Option<String> {
         if instance_id == format!("hero-{}", self.view.you.player) {
             return Some(self.say("your hero"));
@@ -288,13 +272,11 @@ impl<'a> Names<'a> {
         })
     }
 
-    /// A card by name where it is public, else `unknown` (or "a unit"). Heroes read as a seat's.
     pub fn instance(&self, instance_id: &str, unknown: Option<&str>) -> String {
         self.known(instance_id)
             .unwrap_or_else(|| self.say(unknown.unwrap_or("a unit")))
     }
 
-    /// A card an overflow names: by name where the viewer reads it, else "a card" (R97).
     pub fn named(&self, def_id: &str) -> String {
         if def_id == HIDDEN_CARD {
             self.say("a card")
@@ -303,7 +285,6 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// The same, naming the card as the board shows that instance (R1301's Chinese name included).
     pub fn named_card(&self, instance_id: &str, def_id: &str) -> String {
         if def_id == HIDDEN_CARD {
             self.say("a card")
@@ -312,7 +293,6 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// A seat, as the subject of a line.
     pub fn seat(&self, player: PlayerId) -> String {
         if self.is_you(player) {
             self.say("You")
@@ -321,7 +301,6 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// A seat, as the owner of what the line is about.
     pub fn whose(&self, player: PlayerId) -> String {
         if self.is_you(player) {
             self.say("your")
@@ -330,7 +309,7 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// R1843000: the player a vote would remove, as the object of the line.
+    /// R1843000: the player a vote would remove.
     pub fn removed(&self, player: PlayerId) -> String {
         if self.is_you(player) {
             self.say("you")
@@ -343,8 +322,7 @@ impl<'a> Names<'a> {
         player == self.view.viewer
     }
 
-    /// R370: the cost the view gives the face-down card in `player`'s backrow lane `lane`, while one stands
-    /// there.
+    /// R370: the face-down card's cost in `player`'s backrow lane `lane`, while one stands.
     pub fn face_down_cost(&self, player: PlayerId, lane: i32) -> Option<i32> {
         let side: &SideView = if self.is_you(player) {
             &self.view.you
@@ -358,8 +336,7 @@ impl<'a> Names<'a> {
         }
     }
 
-    /// The card the line about `event` opens, if it names one: it reads the same sources the names do, so it
-    /// can never open a card the line does not print (R97: the sentinel is none).
+    /// The card the line about `event` opens, if any; it never opens a card the line does not print (R97).
     pub fn card_of(&self, event: &GameEvent) -> Option<NamedCard> {
         let by_def = |def_id: &str, instance_id: Option<&str>| -> Option<NamedCard> {
             if def_id == HIDDEN_CARD {
@@ -425,7 +402,7 @@ impl<'a> Names<'a> {
             GameEvent::Damage { target_id, .. }
             | GameEvent::DamageAbsorbed { target_id, .. }
             | GameEvent::Healed { target_id, .. } => by_instance(target_id),
-            // R5045000: the line opens with the pool card.
+            // R5045000
             GameEvent::DamageNullified { instance_id, .. } => by_instance(instance_id),
             GameEvent::DivineShieldLost { instance_id }
             | GameEvent::Buffed { instance_id, .. }

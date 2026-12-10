@@ -1,11 +1,8 @@
-//! Duos co-op (#936, #946; fullsend SPEC S6, B33–B42): two people against an AI team or, in a 2v2 from
-//! a private lobby, against two more people (R3731002), as two 1v1 duels side by side (the engine's `DuosState` wrapper), served by its own rooms, its own socket
-//! (`/ws/duos`) and one actor per match (`registry`, `protocol`, `engine`, `store`).
-//!
-//! Submodules: `rooms` (HTTP routes), `again` (R2092000), `replay` (B41), `ws` (B35), `actor` (B35–B40),
-//! `checkpoint` (#4169).
-//! Nothing touches a 1v1 match (S6: co-op games are unranked). Its result pays every person
-//! through the reward hook (`finish_match`, [[R1502000]], R3731003).
+//! Duos co-op (#936, #946; fullsend SPEC S6, B33–B42): two people against an AI team or, in a 2v2 from a
+//! private lobby, two more people (R3731002), as two 1v1 duels side by side (the engine's `DuosState`),
+//! served by its own rooms, socket (`/ws/duos`) and one actor per match. Nothing touches a 1v1 match (S6:
+//! unranked). Its result pays every person through the reward hook (`finish_match`, [[R1502000]],
+//! R3731003). See `again` (R2092000), `replay` (B41), `ws` (B35), `actor` (B35–B40), `checkpoint` (#4169).
 
 pub mod actor;
 pub mod again;
@@ -46,8 +43,8 @@ use crate::loops::FailingStreak;
 
 pub use registry::{DuosRegistry, registry};
 
-/// When `row`'s match reaches the hard ceiling (§9.5, R79). R1047000: derived from the row and never
-/// stored, so a rebuilt actor keeps the match's own deadline.
+/// When `row`'s match reaches the hard ceiling (§9.5, R79). R1047000: derived, never stored, so a rebuilt
+/// actor keeps the match's deadline.
 pub fn ceiling_at(row: &DuosMatch) -> i64 {
     row.created_at + MATCH_CEILING_MS
 }
@@ -60,10 +57,9 @@ pub async fn live_match_of(app: &App, profile_id: &str) -> Result<Option<String>
     Ok(live)
 }
 
-/// The retention purge's co-op half (`api::retention::run_purge`): a co-op match's log goes
-/// `MATCH_ACTION_RETENTION_DAYS` after the match ended, as a 1v1 match's does; the match row, its
-/// result with it, stays, and its replay then answers 410 (`duos::replay`). The replays opened from
-/// the logs it took go with them. Answers how many log rows went.
+/// The retention purge's co-op half (`api::retention::run_purge`): a match's log goes
+/// `MATCH_ACTION_RETENTION_DAYS` after it ended, as a 1v1's does; the row and result stay, and the replay
+/// then answers 410 (`duos::replay`). Opened replays go too. Returns the rows purged.
 pub async fn purge_expired_logs(app: &Arc<App>) -> Result<u64, StoreError> {
     let before = now_ms() - MATCH_ACTION_RETENTION_DAYS * MS_PER_DAY;
     let purged = one_tx!(app.db, |t| t.duos_actions_purge(before).await?)?;
@@ -73,7 +69,7 @@ pub async fn purge_expired_logs(app: &Arc<App>) -> Result<u64, StoreError> {
     Ok(purged)
 }
 
-/// R1047000's `ceiling` draw, as R1047001's sweep and R1253000 write it without the engine.
+/// R1047000's `ceiling` draw, as R1047001's sweep and R1253000 write it.
 pub fn ceiling_draw() -> DuosResult {
     DuosResult {
         outcome: DuosOutcome::Draw,
@@ -82,9 +78,9 @@ pub fn ceiling_draw() -> DuosResult {
     }
 }
 
-/// B40, §14.8, [[R1502000]]: writes `result` and `ended_at` once; the write pays every person in the
-/// same transaction when `ECONOMY_LIVE` is on ([[R1302006]]), rolling back on failure. Void pays
-/// nothing ([[R679]]). Paid each person by `slot` (#1657, R3731003), or None.
+/// B40, §14.8, [[R1502000]]: writes `result` and `ended_at` once; the write pays every person in the same
+/// transaction when `ECONOMY_LIVE` is on ([[R1302006]]), rolling back on failure. Void pays nothing
+/// ([[R679]]). Returns each pay by `slot` (#1657, R3731003), or None.
 pub async fn finish_match(
     t: &mut Tx<'_>,
     app: &App,
@@ -102,9 +98,9 @@ pub async fn finish_match(
     Ok(Some(Default::default()))
 }
 
-/// R1483000: whether the daily Jlore cap held back each person's pay for finished match `match_id`,
-/// by `slot`. Held back when the `game` row is below `GameMode::Coop`'s rate and UTC day has
-/// reached `JLORE_GAMES_DAILY_CAP`.
+/// R1483000: whether the daily Jlore cap held back each person's pay for finished match `match_id`, by
+/// `slot`: when the `game` row is below `GameMode::Coop`'s rate and the UTC day has reached
+/// `JLORE_GAMES_DAILY_CAP`.
 pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[bool; 4]> {
     let none = [false; 4];
     if !app.economy_live {
@@ -141,9 +137,9 @@ pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[boo
     Ok(capped)
 }
 
-/// [[R1502000]]: each person paid for their own seat at `GameMode::Coop`'s rates, a win when their
-/// team won (R3731003: a 2v2's four people alike). A co-op log is not folded into what a seat played,
-/// so its quests count the result and the seat's attacks alone. Answers what each was paid, by `slot`.
+/// [[R1502000]]: each person paid for their own seat at `GameMode::Coop`'s rates, a win when their team
+/// won (R3731003: a 2v2's four people alike). The log is not folded, so quests count the result and the
+/// seat's attacks alone. Returns each pay by `slot`.
 async fn pay_coop(
     t: &mut Tx<'_>,
     row: &DuosMatch,
@@ -193,10 +189,9 @@ async fn pay_coop(
     Ok(paid)
 }
 
-/// [[R1502000]], [[R1302004]]: the moves `seat`'s person sent in `log`, and its attacks. A row under
-/// the server's nonce (R270: the AI's moves for the seat, the ceiling) is no one's; a duel action
-/// counts as `is_player_action` says, a pass and the team's concede count. A row that does not read
-/// as an action counts as none, so an unreadable log never stops a result.
+/// [[R1502000]], [[R1302004]]: the moves `seat`'s person sent in `log`, and its attacks. A row under the
+/// server's nonce (R270) is no one's; a duel action counts as `is_player_action` says, a pass and the
+/// team's concede count. An unreadable row counts as none, so a bad log never stops a result.
 fn seat_moves(log: &[DuosActionRow], seat: DuosSeat) -> (i64, i64) {
     let (mut moves, mut attacks) = (0, 0);
     for action in log.iter().filter_map(|row| action_of(&row.action).ok()) {
@@ -218,10 +213,9 @@ fn seat_moves(log: &[DuosActionRow], seat: DuosSeat) -> (i64, i64) {
     (moves, attacks)
 }
 
-/// R1047001: an abandoned live match past its ceiling (R1047000) ends as the ceiling's draw (§9.5).
-/// `duos_matches_finish` writes once; before the ceiling nothing is written and the next sweep
-/// folds the match back again. A store failure is logged and answered (#3826): the match is wedged,
-/// and the sweeper counts a pass with one as failed.
+/// R1047001: an abandoned live match past its ceiling (R1047000) ends as the ceiling's draw (§9.5);
+/// `duos_matches_finish` writes once, and before the ceiling nothing is written. A store failure is logged
+/// and answered (#3826): the match is wedged, and the sweeper counts the pass as failed.
 async fn end_abandoned(app: &Arc<App>, match_id: &str, now: i64) -> Result<(), StoreError> {
     let ended = one_tx!(app.db, |t| {
         match t.duos_matches_get(match_id).await? {
@@ -261,9 +255,9 @@ async fn end_abandoned(app: &Arc<App>, match_id: &str, now: i64) -> Result<(), S
     }
 }
 
-/// One sweep: reaps B34's expired rooms, drops finished actors, and folds back live matches with no
-/// actor so the AI plays them out (B37). Matches that cannot fold back end past ceiling (R1047000, R1047001).
-/// Answers the ids of the matches that would not end (#3826), as the 1v1 reaper's report names its failed.
+/// One sweep: reaps B34's expired rooms, drops finished actors, and folds back live matches with no actor
+/// so the AI plays them out (B37). Matches that cannot fold back end past ceiling (R1047000, R1047001).
+/// Returns the ids that would not end (#3826).
 pub async fn sweep(app: &Arc<App>) -> Result<Vec<String>, StoreError> {
     let now = now_ms();
     let reaped = one_tx!(app.db, |t| t.duos_rooms_reap(now, now - DUOS_ROOM_TTL_MS).await?)?;
@@ -288,11 +282,10 @@ pub async fn sweep(app: &Arc<App>) -> Result<Vec<String>, StoreError> {
     Ok(wedged)
 }
 
-/// The co-op sweeper, at the 1v1 reaper's pace (`MATCH_REAPER_INTERVAL_SECONDS`), started by
-/// `app::serve` through `loops::spawn_supervised`. A failed sweep is logged and tried again on the
-/// next tick.
+/// The co-op sweeper, at the 1v1 reaper's pace (`MATCH_REAPER_INTERVAL_SECONDS`), started by `app::serve`
+/// through `loops::spawn_supervised`; a failed sweep is retried next tick.
 pub async fn run_sweeper(app: Arc<App>) {
-    // #3770: a sweep that fails on every pass for a while is an alert, not just a warning each time.
+    // #3770: a sweep that fails every pass for a while is an alert, not a warning each time.
     let mut sweeping = FailingStreak::new("duos.sweeper");
     loop {
         tokio::time::sleep(Duration::from_secs(

@@ -393,10 +393,11 @@ begin
                            'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                            'action_timings', 'emote_events', 'match_signals', 'bots',
                            'age_checks', 'terms_acceptances',
-                           'record_totals', 'card_tallies', 'card_totals', 'decklist_totals', 'practice_seeds',
+                           'record_totals', 'card_tallies', 'card_totals', 'card_rollups', 'card_thin_tallies',
+                           'decklist_totals', 'practice_seeds',
                            'game_record_batches', 'game_totals', 'idempotency_keys',
                            'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
-                           'stats_answers', 'stats_totals_generation'] loop
+                           'stats_answers', 'stats_totals_generation', 'run_daily'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -430,16 +431,19 @@ declare
   -- `lobbies` (0090, R3730000): each member's frozen pick, whole decklists, as `matches`.
   -- `stats_answers` and `stats_totals_generation` (0105, R5364000): the card statistics' public answers
   -- as the server kept them and the totals' generation, which the server alone writes and serves.
-  -- `card_tallies` (0106, R5366000): the card totals' tallies, as the totals tables.
+  -- `card_tallies` (0106, R5366000): the card totals' tallies, as the totals tables. `card_rollups` and
+  -- `card_thin_tallies` (0107, R5368000): the card totals of the versions rolled up, as the totals tables.
+  -- `run_daily` (0108, R6027000): how many runs finished each day, which the server alone writes and reads.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
                                      'action_timings', 'emote_events', 'match_signals', 'bots',
                                      'age_checks', 'terms_acceptances',
-                                     'record_totals', 'card_tallies', 'card_totals', 'decklist_totals', 'practice_seeds',
+                                     'record_totals', 'card_tallies', 'card_totals', 'card_rollups',
+                                     'card_thin_tallies', 'decklist_totals', 'practice_seeds',
                                      'game_record_batches', 'game_totals', 'idempotency_keys',
                                      'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
-                                     'stats_answers', 'stats_totals_generation'];
+                                     'stats_answers', 'stats_totals_generation', 'run_daily'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

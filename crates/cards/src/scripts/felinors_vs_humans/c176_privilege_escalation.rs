@@ -1,59 +1,67 @@
-//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 Privilege Escalation
-//! (R2195003, FV4), a card of the held Felinors vs Humans set, built by #5235.
-//!
-//! The code is a copy of the IA card's as it stood when the set was founded, not a re-export, so a later IA
-//! patch does not move it (R2195003). Its `ID` is its own, so every read of it names this card; it is named
-//! `Plagiarized: Privilege Escalation`, tagged Plagiarized only, and a token it makes stays the IA token. Its
-//! change from IA #131: none. The IA file's notes, as they stood:
-//!
-//! SPEC §8.13 IA #131 Privilege Escalation ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Steal an enemy Unit that costs (2) or less."
-//!   Radiant: "Steal an enemy Unit that costs (3) or less."
-//!
-//! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3 Steal, R15, R65),
-//! stolen as it is picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); the text is
-//! reworded to "(N) Cost or less" (R432, IA11 rule 7).
+//! SPEC §8.14 FvH #176 Plagiarized: Privilege Escalation, a frozen copy of IA #131 (R2195003, R4577000, FV4; §8.13).
+//! A copy, not a re-export, so later IA patches do not move it.
+//! A declared enemy Unit under the face's cost cap (#49 Snom Bunny's shape, §6.3, R15, R65), stolen as
+//! picked. The caps are fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or
+//! less" (R432, IA11 rule 7). R6216001: Overload of the declared `mana` as it resolves, before the steal
+//! (§6.3, `next_turn_mana`, as FvH #34 does); `script_before_6216` keeps the steal with none (R767000).
 
 use jackioh_engine::effects::steal;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-176";
 
-/// "Costs (2) or less" (base) or "(3) or less" (Radiant): R65's cost where the Unit stands.
+/// The cap, by R65's cost where the Unit stands.
 const CAP: i32 = 2;
 const RADIANT_CAP: i32 = 3;
 
 fn targets(cap: i32) -> Vec<TargetDecl> {
     vec![TargetDecl {
         aim: Some(TargetAim::Harm),
-        ..TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"], "costRange": { "max": cap } }))
+        ..TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"], "costRange": { "max": cap } }),
+        )
     }]
 }
 
-fn escalation(cap: i32) -> Script {
+fn escalation(cap: i32, overload: bool) -> Script {
     Script {
         targets: targets(cap),
-        cry: Some(hook(|_ctx| vec![steal(json_as(json!({ "target": { "of": "chosen" } })))])),
+        cry: Some(hook(move |ctx| {
+            let mut effects = Vec::new();
+            if overload {
+                effects.push(next_turn_mana(json_as(
+                    json!({ "amount": -param(&*ctx, "mana") }),
+                )));
+            }
+            effects.push(steal(json_as(json!({ "target": { "of": "chosen" } }))));
+            effects
+        })),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: escalation(CAP),
-        radiant: escalation(RADIANT_CAP),
+        base: escalation(CAP, true),
+        radiant: escalation(RADIANT_CAP, true),
     }
 }
 
-// FvH #176 Plagiarized: Privilege Escalation — SPEC §8.14 row 176; IA #131's tests (SPEC §8.13 row 131,
-// R432), on this card.
+/// R767000: before #6216 it had no Overload (R6216001); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_6216() -> CardScripts {
+    CardScripts {
+        base: escalation(CAP, false),
+        radiant: escalation(RADIANT_CAP, false),
+    }
+}
+
+// IA #131's tests (R432), on this card.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const CHEAP: &str = "stand-in (2) 3/3 R6/6";
     const PRICEY: &str = "stand-in (3) 6/6 R12/12";
@@ -64,6 +72,31 @@ mod tests {
             "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
             "p2": { "field": [CHEAP, PRICEY] },
         }))
+    }
+
+    /// R6216001: the mana its caster is short at their next refresh, after a steal of the cheap Unit.
+    fn overloaded(radiant: bool) -> i32 {
+        let mut s = scenario(json!({
+            "seed": "privilege-escalation-overload",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(4), "mana": 10 },
+            "p2": { "field": [CHEAP], "library": crate::filler(4) },
+        }));
+        let cheap = s.unit_at(P2, 1).id;
+        s.play(ID, pick::targets(pick::id(&cheap)));
+        crate::next_turn_of(&mut s, P1);
+        let mana = &s.state().players[P1].mana;
+        mana.max - mana.current
+    }
+
+    /// R6216001: Overload (2) on both faces; the kept script none.
+    #[test]
+    fn r6216001_it_overloads_2_on_both_faces_and_the_kept_script_none() {
+        const OVERLOAD: i32 = 2;
+        for radiant in [false, true] {
+            assert_eq!(overloaded(radiant), OVERLOAD, "Radiant {radiant}");
+            let kept = crate::under_kept(ID, super::script_before_6216(), || overloaded(radiant));
+            assert_eq!(kept, 0, "kept, Radiant {radiant}");
+        }
     }
 
     mod base {

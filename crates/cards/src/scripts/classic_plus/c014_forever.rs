@@ -1,10 +1,7 @@
-//! C+ #14 Forever& (SPEC §8.7 row 14, R410): (1) Spell, Epic.
-//!   Base:    "The next Spell you play gains "After this resolves, return it to hand. This can't
-//!            cost less than ({floor})."" — floor 2.
-//!   Radiant: floor 1, no Draw (balance patch 1).
+//! C+ #14 Forever& (SPEC §8.7 row 14, R410, R65, R386, R4).
 //! A player modifier that waits until used (not turn-scoped) stamps E39's enchantment on the next Spell
-//! played, a cast included (`enchantNextSpell`); the enchantment rides the card in every zone and its
-//! floor applies after every discount (R65). Installed as this resolves, so Forever& never stamps itself.
+//! played, a cast included (`enchantNextSpell`); it rides the card in every zone and its floor applies
+//! after every discount (R65). Installed as this resolves, so Forever& never stamps itself.
 
 use jackioh_engine::effects::enchant_next_spell;
 use jackioh_engine::prelude::*;
@@ -31,31 +28,17 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #14 Forever& — SPEC §8.7 row 14, R4, R410.
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FOREVER: &str = "classicplus-014";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: 3 damage; your next Spell this turn costs 1 less
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal 2
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw: draw 4, then discard 4 at random
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell: counters the opponent's Spell
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean: a Spell, cast on draw: make a random hand card Radiant, lose 7 health
-    const FILLER: &str = "core-008"; // Mr. Vanilla: a Unit, inert
-
-    use crate::scenario;
-
-    use crate::merged;
+    const RAPID_DRAW: &str = "classic-026";
+    const COUNTERSPELL: &str = "classic-017";
+    const JELLY_BEAN: &str = "core-027";
+    const FILLER: &str = "core-008";
 
     fn forever(radiant: bool, hand: &[&str], p1: Value, p2: Value) -> Scenario {
         let mut cards = vec![json!({ "def": FOREVER, "radiant": radiant })];
@@ -155,7 +138,6 @@ mod tests {
             assert_eq!(s.card(&id).zone.z(), ZoneName::Hand);
         }
 
-        /// R65 its floor applies after every discount: a (1) Spell stamped costs (2), and a discount can't lower it
         #[test]
         fn r65_its_floor_applies_after_every_discount_a_1_spell_stamped_costs_2_and_a_discount_cant_lower_it() {
             let mut s = forever(false, &[LUNAR, LUNAR], json!({}), json!({}));
@@ -256,7 +238,6 @@ mod tests {
             assert_eq!(cost_of(&s, &id), 1);
         }
 
-        /// R386 the floor reads through param(): a Degrade raises the Radiant floor to (2)
         #[test]
         fn r386_the_floor_reads_through_param_a_degrade_raises_the_radiant_floor_to_2() {
             let mut s = scenario(json!({

@@ -1,27 +1,25 @@
-//! §4.5's check at a point of an effect list, then the rest on a stay that begins after it —
-//! `after_state_check`, the verb Classic #43 Plague Nuke needs ("Destroy all Units. … Then summon …
-//! each of those Units … from its owner's graveyard"). SPEC §4.5; R59, R78, R113, R174.
-//!
-//! Fixtures are this file's own: defs are prefixed `ac-` and indexed from 5300, so they cannot collide
-//! with another test file's catalog (BUILD §0).
+//! §4.5's check at a point of an effect list, the rest on a stay after it: `after_state_check`, the verb
+//! Classic #43 Plague Nuke needs (destroy all Units, then summon each from its owner's graveyard).
+//! SPEC §4.5; R59, R78, R113, R174. Defs are `ac-`, indexed from 5300 so they cannot collide (BUILD §0).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, after_state_check, destroy_all, for_each_card, gain_mana, summon,
 };
 use std::sync::Arc;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, both, events_of_type, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_result, both, events_of_type, in_hand, new_game, put_at, slot};
 
 const LOG_CARD: &str = "ac-log";
 const ASKER: &str = "ac-asker";
 const QUIET: &str = "ac-quiet";
-/// Destroy all Units, then — after the check — note what the graveyards hold and gain 1 mana.
+/// Destroy all Units, then, after the check, note the graveyards and gain 1 mana.
 const SWEEP: &str = "ac-sweep";
-/// Destroy all Units, then — after the check — summon every Unit card in p2's graveyard for p1.
+/// Destroy all Units, then, after the check, summon p2's graveyard Units for p1.
 const SWEEP_AND_TAKE: &str = "ac-sweep-take";
-/// The control: the same summon in the same list with no check between, aimed at the ids read first.
+/// The control: the same summon with no check between, aimed at the ids read first.
 const SWEEP_NO_CHECK: &str = "ac-sweep-no-check";
 
 fn def(name: &str, type_: &str, index: u32) -> CardDef {
@@ -59,7 +57,7 @@ fn defs() -> Vec<CardDef> {
 const NOTE_LANE: usize = 5;
 
 fn write(state: &mut GameState, entry: &str) {
-    let Some(log) = state.players[PlayerId::P1]
+    let Some(log) = state.players[P1]
         .backrow
         .get_mut(NOTE_LANE - 1)
         .and_then(|slot| slot.as_mut())
@@ -77,7 +75,7 @@ fn write(state: &mut GameState, entry: &str) {
 }
 
 fn notes(state: &GameState) -> Vec<String> {
-    let log = state.players[PlayerId::P1]
+    let log = state.players[P1]
         .backrow
         .get(NOTE_LANE - 1)
         .and_then(|slot| slot.as_ref());
@@ -127,7 +125,7 @@ fn ask_controller() -> Effect {
     })
 }
 
-/// The ids of `player`'s graveyard cards that are this file's Units.
+/// `player`'s graveyard cards that are this file's Units.
 fn unit_cards_in(ctx: &EffectContext, player: PlayerId) -> Vec<String> {
     zone_cards(ctx.state, player, OffFieldZone::Graveyard)
         .into_iter()
@@ -155,7 +153,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
                     destroy_all(json_as(json!({ "side": "any" }))),
                     after_state_check(|ctx| {
                         vec![
-                            note(format!("rest:{}", unit_cards_in(ctx, PlayerId::P2).len())),
+                            note(format!("rest:{}", unit_cards_in(ctx, P2).len())),
                             gain_mana(json_as(json!({ "amount": 1 }))),
                         ]
                     }),
@@ -171,7 +169,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
                 vec![
                     destroy_all(json_as(json!({ "side": "any" }))),
                     after_state_check(|ctx| {
-                        unit_cards_in(ctx, PlayerId::P2)
+                        unit_cards_in(ctx, P2)
                             .into_iter()
                             .map(|id| {
                                 summon(json_as(json!({
@@ -190,7 +188,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
         SWEEP_NO_CHECK.to_string(),
         both(Script {
             cry: Some(hook(|ctx| {
-                let ids: Vec<String> = ctx.state.players[PlayerId::P2]
+                let ids: Vec<String> = ctx.state.players[P2]
                     .units
                     .iter()
                     .flat_map(|pile| pile.iter().flatten().map(|card| card.id.clone()))
@@ -229,7 +227,7 @@ fn game(seed: &str) -> GameState {
 
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
-    for player_id in [PlayerId::P1, PlayerId::P2] {
+    for player_id in [P1, P2] {
         let keep: Vec<String> = state.players[player_id]
             .hand
             .iter()
@@ -244,17 +242,12 @@ fn playing(seed: &str) -> GameState {
         }
         state = result.state;
     }
-    put(
-        &mut state,
-        LOG_CARD,
-        slot(PlayerId::P1, Row::Backrow, NOTE_LANE as i32),
-        json!({}),
-    );
+    put_at(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE as i32));
     state
 }
 
 fn play_spell(state: &mut GameState, def_id: &str) -> ReduceResult {
-    let Some(card) = in_hand(state, def_id, PlayerId::P1, 1).into_iter().next() else {
+    let Some(card) = in_hand(state, def_id, P1, 1).into_iter().next() else {
         panic!("no spell");
     };
     let result = act_result(
@@ -286,8 +279,8 @@ mod after_state_check_c_43_plague_nuke {
     fn r59_runs_the_check_at_its_point_of_the_list_the_rest_finds_the_destroyed_units_in_their_graveyard_after_their_deaths()
      {
         let mut state = playing("after-check-order");
-        put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 2), json!({}));
+        put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
+        put_at(&mut state, QUIET, slot(P2, Row::Units, 2));
 
         let ReduceResult {
             state: after, events, ..
@@ -305,14 +298,14 @@ mod after_state_check_c_43_plague_nuke {
     #[test]
     fn r174_the_rest_is_a_new_stay_a_unit_the_check_sent_to_its_graveyard_is_nameable_there_by_id() {
         let mut state = playing("after-check-stay");
-        let a = put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let b = put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let a = put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
+        let b = put_at(&mut state, QUIET, slot(P2, Row::Units, 3));
 
         let after = play_spell(&mut state, SWEEP_AND_TAKE).state;
 
-        assert_eq!(top_id(&after, PlayerId::P1, 1), Some(a.id.clone()));
-        assert_eq!(top_id(&after, PlayerId::P1, 2), Some(b.id.clone()));
-        let quiet_in_graveyard: Vec<&CardInstance> = after.players[PlayerId::P2]
+        assert_eq!(top_id(&after, P1, 1), Some(a.id.clone()));
+        assert_eq!(top_id(&after, P1, 2), Some(b.id.clone()));
+        let quiet_in_graveyard: Vec<&CardInstance> = after.players[P2]
             .graveyard
             .iter()
             .filter(|card| card.def_id == QUIET)
@@ -324,18 +317,13 @@ mod after_state_check_c_43_plague_nuke {
     fn the_control_without_the_check_in_between_the_same_summon_finds_the_units_still_on_the_field_and_takes_nothing()
      {
         let mut state = playing("after-check-control");
-        put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 1), json!({}));
+        put_at(&mut state, QUIET, slot(P2, Row::Units, 1));
 
         let after = play_spell(&mut state, SWEEP_NO_CHECK).state;
 
-        assert!(
-            after.players[PlayerId::P1]
-                .units
-                .iter()
-                .all(|pile| pile.is_none())
-        );
+        assert!(after.players[P1].units.iter().all(|pile| pile.is_none()));
         assert_eq!(
-            after.players[PlayerId::P2]
+            after.players[P2]
                 .graveyard
                 .iter()
                 .filter(|card| card.def_id == QUIET)
@@ -345,33 +333,13 @@ mod after_state_check_c_43_plague_nuke {
     }
 
     #[test]
-    fn r113_a_death_hook_asking_inside_the_check_parks_the_rest_behind_the_pass_after_the_answer_the_rest_runs_once_and_the_pause_survives_json()
+    fn r113_r5710000_a_death_hook_asking_inside_the_check_parks_the_rest_behind_the_pass_and_the_rest_runs_once_after_the_answer()
      {
         let mut state = playing("after-check-pause");
-        put(&mut state, ASKER, slot(PlayerId::P2, Row::Units, 1), json!({}));
-        put(&mut state, QUIET, slot(PlayerId::P2, Row::Units, 2), json!({}));
+        put_at(&mut state, ASKER, slot(P2, Row::Units, 1));
+        put_at(&mut state, QUIET, slot(P2, Row::Units, 2));
 
-        let paused = play_spell(&mut state, SWEEP).state;
-
-        assert_eq!(notes(&paused), vec!["ask".to_string()]);
-        assert!(paused.pending.is_some());
-        assert_eq!(owed_work(&paused, Some(DEATHS_WORK)).len(), 1);
-        assert!(paused.work.len() >= 2);
-
-        let revived: GameState = serde_json::from_value(serde_json::to_value(&paused).unwrap()).unwrap();
-        assert_eq!(revived, paused);
-        let Some(pending) = revived.pending.clone() else {
-            panic!("a prompt");
-        };
-        let answered = act_result(
-            &revived,
-            json!({
-                "type": "answer",
-                "choiceId": pending.id,
-                "selection": [{ "pick": "none" }],
-                "playerId": pending.player_id,
-            }),
-        );
+        let answered = play_spell(&mut state, SWEEP);
 
         assert_eq!(answered.error, None);
         assert_eq!(
@@ -385,7 +353,11 @@ mod after_state_check_c_43_plague_nuke {
         );
         assert!(answered.state.pending.is_none());
         assert!(answered.state.work.is_empty());
-        let events: &Vec<GameEvent> = &answered.events;
-        assert!(!events_of_type(events, GameEventType::ManaChanged).is_empty());
+        assert!(
+            answered
+                .events
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
+        );
     }
 }

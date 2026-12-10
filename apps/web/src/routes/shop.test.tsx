@@ -5,6 +5,7 @@
 // that show it and the page reads the rest once, when the opening closes (the last describe).
 
 import { CATALOG } from "@jackioh/cards";
+import { PACK_SLOTS } from "@jackioh/server-config";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,11 +21,17 @@ import {
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
 import { collectionTestid } from "../collection/collection.ts";
 import { jlorePillTestid } from "../economy/JlorePill.tsx";
+import { __resetWalletForTests } from "../economy/wallet.ts";
 import type { PacksResponse } from "../net/api.ts";
 import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
-import { packTestid } from "../packs/packs.ts";
+import { resetTrayForTests } from "../packs/HeldPacksTray.tsx";
+import { packName, packTestid } from "../packs/packs.ts";
+import { featuredHeroTestid } from "../shop/FeaturedHero.tsx";
+import { storefrontNavTestid } from "../shop/StorefrontNav.tsx";
+import { storefrontTopBarTestid } from "../shop/StorefrontTopBar.tsx";
+import { newestShippedSet } from "../wire/catalog.ts";
 import {
   collectionOwningAllBut,
   cosmeticPacksInfo,
@@ -46,6 +53,19 @@ const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 const SLOW = { timeout: 5_000 } as const;
 
 const TOKEN = "token-1";
+
+/** The tray open with Core brought forward, ready for its Open buttons, from whatever state it is in. */
+async function openTrayWithCore(): Promise<void> {
+  await waitFor(() => {
+    expect(
+      screen.queryByTestId(packTestid.trayEntry) ?? screen.queryByTestId(packTestid.stack("Core")),
+      "the tray read",
+    ).not.toBeNull();
+  }, SLOW);
+  const entry = screen.queryByTestId(packTestid.trayEntry);
+  if (entry !== null) fireEvent.click(entry);
+  fireEvent.click(await screen.findByTestId(packTestid.stack("Core"), undefined, SLOW));
+}
 
 /** The six reads the Shop screen's four panels make, answered from the fixtures. */
 function shopRead(call: Call): Reply | undefined {
@@ -95,6 +115,8 @@ beforeEach(() => {
   resetUsernamePromptForTests();
   resetOwnedFullArtForTests();
   resetCosmeticsForTests();
+  resetTrayForTests();
+  __resetWalletForTests();
   at("/");
 });
 
@@ -107,13 +129,26 @@ afterEach(() => {
 });
 
 describe("#1577 the shop screen", () => {
+  /** The packs tab holds today's Shop and pack-opening panels; the route opens on Featured. */
+  async function openPacksTab(): Promise<void> {
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    await screen.findByTestId(shopTestid.panel, undefined, SLOW);
+  }
+
+
   it("R1580000 every panel reads with the caller's token", async () => {
     const server = serveShop();
     render(<ShopRoute token={TOKEN} />);
+    await openPacksTab();
 
     expect(await screen.findByTestId(shopTestid.wallet, undefined, SLOW)).toHaveTextContent("37 Jlore");
+    await openTrayWithCore();
     expect(await screen.findByTestId(packTestid.open("Core"), undefined, SLOW)).toBeInTheDocument();
+    for (const category of ["cosmetics", "tokens"] as const) {
+      fireEvent.click(screen.getByTestId(storefrontNavTestid.tab(category)));
+    }
     expect(await screen.findByTestId(shopTestid.cardBar, undefined, SLOW)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     expect(await screen.findByTestId(shopTestid.packsPanel, undefined, SLOW)).toBeInTheDocument();
     for (const path of [
       "/api/packs",
@@ -141,6 +176,11 @@ describe("#1577 the shop screen", () => {
     });
     render(<ShopRoute token={TOKEN} />);
 
+    // Featured opens first: the hero says why, and the packs tab's panels say it too.
+    expect(await screen.findByTestId(featuredHeroTestid.loadError, undefined, SLOW)).toHaveTextContent(
+      "the shop is closed",
+    );
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(await screen.findByTestId(shopTestid.loadError, undefined, SLOW)).toHaveTextContent(
       "the shop is closed",
     );
@@ -153,21 +193,34 @@ describe("#1577 the shop screen", () => {
   it("R3223000 the screen has one visible h1, the PageTitle", async () => {
     serveShop();
     render(<ShopRoute token={TOKEN} />);
+    await openPacksTab();
 
     expect(await screen.findByTestId(shopTestid.wallet, undefined, SLOW)).toHaveTextContent("37 Jlore");
     expectOnePageTitle("Shop");
   });
 
-  it("R1580000 buying and opening are on the Shop, and the opening plays over the screen", async () => {
+  it("R1580000 the categories hold the panels, and the opening plays over the screen", async () => {
     serveShop();
     render(<ShopRoute token={TOKEN} />);
 
-    const body = await screen.findByTestId(shopTestid.body, undefined, SLOW);
-    for (const testid of [shopTestid.panel, packTestid.panel, shopTestid.packsPanel, shopTestid.tokenPanel]) {
+    const body = screen.getByTestId(shopTestid.body);
+    expect(await screen.findByTestId(featuredHeroTestid.hero, undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    for (const testid of [shopTestid.panel, packTestid.panel]) {
       expect(within(body).getByTestId(testid), testid).toBeInTheDocument();
     }
+    fireEvent.click(await screen.findByTestId(shopTestid.tile("Core"), undefined, SLOW));
     expect(await screen.findByTestId(shopTestid.buy("Core"), undefined, SLOW)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
+    expect(await screen.findByTestId(shopTestid.packsPanel, undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
+    expect(await screen.findByTestId(shopTestid.tokenPanel, undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    await openTrayWithCore();
     fireEvent.click(await screen.findByTestId(packTestid.open("Core"), undefined, SLOW));
     const scene = await screen.findByTestId(packTestid.scene, undefined, SLOW);
     expect(scene.parentElement, "the scene is drawn over the page, not inside the body").toBe(document.body);
@@ -198,10 +251,14 @@ describe("#1577 the shop screen", () => {
       return shopRead(call);
     });
     render(<ShopRoute token={TOKEN} />);
+    await openPacksTab();
     expect(await screen.findByTestId(packTestid.none, undefined, SLOW)).toHaveTextContent("No unopened packs.");
     await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
 
+    fireEvent.click(await screen.findByTestId(shopTestid.tile("Core"), undefined, SLOW));
     fireEvent.click(await screen.findByTestId(shopTestid.buy("Core"), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.confirm, undefined, SLOW));
+    await openTrayWithCore();
     expect(
       await screen.findByTestId(packTestid.open("Core"), undefined, SLOW),
       "the opening holds the bought pack",
@@ -211,13 +268,20 @@ describe("#1577 the shop screen", () => {
     // which the opening's read then found fresh: the screen shows what the server holds with one read.
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
 
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
     expect(await screen.findByTestId(shopTestid.cardBar, undefined, SLOW)).toHaveTextContent("149 / 150");
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     fireEvent.click(await screen.findByTestId(shopTestid.open, undefined, SLOW));
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.cardBar), "the picker reads the bars the opening filled").toHaveTextContent(
         "3 / 150",
       );
     }, SLOW);
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("0 Jlore");
   });
 
@@ -233,6 +297,7 @@ describe("#1577 the shop screen", () => {
     expect(fetchOwned, "the session's answer is kept").toHaveBeenCalledTimes(1);
 
     render(<ShopRoute token={TOKEN} />);
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     fireEvent.click(await screen.findByTestId(shopTestid.open, undefined, SLOW));
     await screen.findByTestId(shopTestid.reveal, undefined, SLOW);
 
@@ -282,6 +347,7 @@ describe("#1577 the shop screen", () => {
         </ViewerAccountCosmetics>
       </ViewerFullArt>,
     );
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     await waitFor(() => {
       expect(screen.getByTestId(collectionTestid.tile("table-chessboard"))).toHaveAttribute("data-owned", "true");
     }, SLOW);
@@ -306,29 +372,31 @@ describe("#1577 the shop screen", () => {
     serveShop();
     render(<ShopRoute token={TOKEN} />);
 
-    // Every panel has read, so anything drawn only on an answer would be here.
-    await screen.findByTestId(packTestid.open("Core"), undefined, SLOW);
-    await screen.findByTestId(shopTestid.unopened, undefined, SLOW);
-    await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
-    await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
-
     const link = screen.getByTestId(shopRouteTestid.purchases);
     expect(link).toHaveAttribute("href", paths.purchases);
     expect(link).toHaveTextContent("Odds & pity");
     expect(screen.getByTestId(shopTestid.body), "the link is at the foot, outside the scrolling body").not.toContainElement(link);
 
+    // The packs tab has read, so anything drawn only on an answer would be here.
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    await openTrayWithCore();
+    await screen.findByTestId(packTestid.open("Core"), undefined, SLOW);
+    await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
+
+    // The tokens tab neither.
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
+    await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
     for (const key of ["epic", "legendary", "mythic"]) {
       expect(screen.queryByTestId(packTestid.pity(key)), `pity ${key}`).toBeNull();
     }
-    for (const testid of [
-      packTestid.pityPanel,
-      packTestid.pityLine,
-      packTestid.odds,
-      packTestid.oddsRow("common"),
-      packTestid.duplicate,
-      shopTestid.odds,
-      shopTestid.flooredOdds,
-    ]) {
+    for (const testid of [packTestid.pityPanel, packTestid.pityLine, packTestid.odds, packTestid.oddsRow("common"), packTestid.duplicate]) {
+      expect(screen.queryByTestId(testid), testid).toBeNull();
+    }
+
+    // The cosmetics tab neither: its panel draws no odds.
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
+    await screen.findByTestId(shopTestid.unopened, undefined, SLOW);
+    for (const testid of [shopTestid.odds, shopTestid.flooredOdds]) {
       expect(screen.queryByTestId(testid), testid).toBeNull();
     }
     expect(screen.queryByRole("table")).toBeNull();
@@ -341,6 +409,235 @@ describe("#1577 the shop screen", () => {
   });
 });
 
+describe("#5818 the storefront frame", () => {
+  it("the category nav renders four tabs, Featured selected", async () => {
+    serveShop();
+    render(<ShopRoute token={TOKEN} />);
+    await screen.findByTestId(featuredHeroTestid.hero, undefined, SLOW);
+
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Featured", "Card packs", "Cosmetics", "Tokens"]);
+    expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
+    for (const category of ["packs", "cosmetics", "tokens"] as const) {
+      expect(screen.getByTestId(storefrontNavTestid.tab(category))).toHaveAttribute("aria-selected", "false");
+    }
+    expect(screen.getByTestId(storefrontNavTestid.nav)).toHaveAttribute("aria-label", "Shop categories");
+  });
+
+  it("arrow keys move between tabs, wrapping with focus", async () => {
+    serveShop();
+    render(<ShopRoute token={TOKEN} />);
+    await screen.findByTestId(featuredHeroTestid.hero, undefined, SLOW);
+
+    const list = screen.getByTestId(storefrontNavTestid.nav);
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("packs"))).toHaveAttribute("aria-selected", "true");
+    expect(document.activeElement).toBe(screen.getByTestId(storefrontNavTestid.tab("packs")));
+
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("tokens"))).toHaveAttribute("aria-selected", "true");
+
+    // Past the end wraps to the start, and back the other way.
+    fireEvent.keyDown(list, { key: "ArrowRight" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(list, { key: "ArrowLeft" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("tokens"))).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(list, { key: "Home" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(list, { key: "End" });
+    expect(screen.getByTestId(storefrontNavTestid.tab("tokens"))).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("the URL's category selects the tab, and a tab press writes the URL", async () => {
+    serveShop();
+    at("/shop?c=cosmetics");
+    render(<ShopRoute token={TOKEN} />);
+    expect(await screen.findByTestId(shopTestid.packsPanel, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByTestId(storefrontNavTestid.tab("cosmetics"))).toHaveAttribute("aria-selected", "true");
+
+    cleanup();
+    at("/shop?c=tokens");
+    render(<ShopRoute token={TOKEN} />);
+    expect(await screen.findByTestId(shopTestid.tokenPanel, undefined, SLOW)).toBeInTheDocument();
+
+    cleanup();
+    at("/shop?c=bogus");
+    render(<ShopRoute token={TOKEN} />);
+    expect(await screen.findByTestId(featuredHeroTestid.hero, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    expect(window.location.search).toBe("?c=packs");
+    expect(await screen.findByTestId(shopTestid.panel, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("the top bar shows the wallet and the held-packs total", async () => {
+    serveShop();
+    signIn(TOKEN);
+    render(<ShopRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(jlorePillTestid, undefined, SLOW)).toHaveAccessibleName("37 Jlore");
+    const badge = await screen.findByTestId(storefrontTopBarTestid.badge, undefined, SLOW);
+    expect(badge).toHaveTextContent("3");
+    expect(badge).toHaveAttribute("aria-label", "3 unopened packs");
+    expect(badge).toHaveAttribute("href", "/shop?c=packs");
+  });
+
+  it("the badge opens the held-packs tray on the Card Packs category", async () => {
+    serveShop();
+    signIn(TOKEN);
+    render(<ShopRoute token={TOKEN} />);
+    const badge = await screen.findByTestId(storefrontTopBarTestid.badge, undefined, SLOW);
+
+    fireEvent.click(badge);
+    expect(window.location.search).toBe("?c=packs");
+    expect(screen.getByTestId(storefrontNavTestid.tab("packs"))).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByTestId(packTestid.tray, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByTestId(packTestid.trayEntry), "open, no entry").toBeNull();
+  });
+
+  it("#5816 with no packs held the badge still shows the count, zero", async () => {
+    stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+      if (call.method === "GET" && call.path === "/api/packs") {
+        return { status: 200, body: { ...packsInfo(), unopened: [] } };
+      }
+      return shopRead(call);
+    });
+    signIn(TOKEN);
+    render(<ShopRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(jlorePillTestid, undefined, SLOW)).toHaveAccessibleName("37 Jlore");
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
+    expect(await screen.findByTestId(packTestid.none, undefined, SLOW)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByTestId(storefrontTopBarTestid.badge), "the top bar always shows the count").toHaveTextContent("0");
+    }, SLOW);
+    expect(screen.getByTestId(storefrontTopBarTestid.badge)).toHaveAttribute("aria-label", "0 unopened packs");
+  });
+
+  it("the hero names the newest set's pack and its server price, short of it", async () => {
+    serveShop();
+    render(<ShopRoute token={TOKEN} />);
+    const featured = newestShippedSet();
+
+    expect(await screen.findByTestId(featuredHeroTestid.name, undefined, SLOW)).toHaveTextContent(
+      packName(featured),
+    );
+    expect(screen.getByTestId(featuredHeroTestid.price)).toHaveTextContent(`${String(packsInfo().price)} Jlore`);
+    // The fixture wallet holds 37 Jlore, short of every pack's price: no Buy without the price.
+    expect(screen.getByTestId(featuredHeroTestid.buy(featured))).toBeDisabled();
+    expect(screen.getByTestId(featuredHeroTestid.shortfall)).toBeInTheDocument();
+  });
+
+  it("the hero Buy opens the featured pack's detail, whose Confirm spends one pack and folds the answer", async () => {
+    // The session's token is the route's: the wallet pill and the panels share one account's reads.
+    signIn(TOKEN);
+    const featured = newestShippedSet();
+    const info = packsInfo();
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 12, unopened: 1 } };
+      }
+      return shopRead(call);
+    });
+    render(<ShopRoute token={TOKEN} />);
+
+    expect(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW)).toBeEnabled();
+    expect(await screen.findByTestId(storefrontTopBarTestid.badge, undefined, SLOW)).toHaveTextContent("3");
+
+    fireEvent.click(screen.getByTestId(featuredHeroTestid.buy(featured)));
+    expect(await screen.findByTestId(shopTestid.detail, undefined, SLOW)).toHaveTextContent(packName(featured));
+    expect(server.to("POST", "/api/packs/buy"), "opening the detail spends nothing").toHaveLength(0);
+    fireEvent.click(screen.getByTestId(shopTestid.buy(featured)));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
+    expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: featured, count: 1 });
+    // The buy's answer folds: the badge rises, the wallet moves, and no pack is read again.
+    await waitFor(() => {
+      expect(screen.getByTestId(storefrontTopBarTestid.badge)).toHaveTextContent("4");
+    }, SLOW);
+    expect(await screen.findByTestId(jlorePillTestid, undefined, SLOW)).toHaveAccessibleName("12 Jlore");
+    expect(server.to("GET", "/api/packs")).toHaveLength(1);
+  });
+
+  it("#5816 Open now after a Featured buy goes to Card Packs, the bought pack forward with its Open", async () => {
+    signIn(TOKEN);
+    const featured = newestShippedSet();
+    const info = packsInfo();
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 50, unopened: 1 } };
+      }
+      return shopRead(call);
+    });
+    render(<ShopRoute token={TOKEN} />);
+
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search, "the tray is the Card Packs category's").toBe("?c=packs");
+    expect(screen.getByTestId(storefrontNavTestid.tab("packs"))).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByTestId(packTestid.stack(featured), undefined, SLOW)).toHaveAttribute("aria-pressed", "true");
+    const open = await screen.findByTestId(packTestid.open(featured), undefined, SLOW);
+    await waitFor(() => {
+      expect(open, "the focus waits on the bought pack's Open").toHaveFocus();
+    }, SLOW);
+  });
+
+  it("#5816 Open now brings the bought pack forward even after another stack was picked by hand", async () => {
+    signIn(TOKEN);
+    const featured = newestShippedSet();
+    const info = packsInfo();
+    const other = info.unopened.find((entry) => entry.pack !== featured)?.pack;
+    if (other === undefined) throw new Error("the fixture holds a kind besides the featured one");
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 50, unopened: 1 } };
+      }
+      return shopRead(call);
+    });
+    at("/shop?c=packs");
+    render(<ShopRoute token={TOKEN} />);
+
+    fireEvent.click(await screen.findByTestId(packTestid.trayEntry, undefined, SLOW));
+    fireEvent.click(screen.getByTestId(packTestid.stack(other)));
+    expect(screen.getByTestId(packTestid.stack(other))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(packTestid.trayClose));
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search).toBe("?c=packs");
+    expect(await screen.findByTestId(packTestid.stack(featured), undefined, SLOW)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(packTestid.stack(other)), "the hand-picked stack steps back").toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.queryByTestId(packTestid.open(other))).toBeNull();
+    const open = await screen.findByTestId(packTestid.open(featured), undefined, SLOW);
+    await waitFor(() => {
+      expect(open, "the focus waits on the bought pack's Open").toHaveFocus();
+    }, SLOW);
+  });
+});
+
 describe("#1577 the /shop route through the route table", () => {
   it("an active account at /shop sees the shop, not the 404 panel", async () => {
     const server = serveShop();
@@ -349,9 +646,10 @@ describe("#1577 the /shop route through the route table", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { name: "Shop" }, SLOW)).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId(storefrontNavTestid.tab("packs"), undefined, SLOW));
     expect(await screen.findByTestId(shopTestid.wallet, undefined, SLOW)).toHaveTextContent("37 Jlore");
     expect(window.location.pathname).toBe(paths.shop);
-    // R3206000: the shop's panel and the opening's share the one read.
+    // R3206000: the badge, the hero, the shop's panel and the opening's share the one read.
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
   });
 
@@ -361,6 +659,8 @@ describe("#1577 the /shop route through the route table", () => {
     at(paths.shop);
     render(<App />);
 
+    fireEvent.click(await screen.findByTestId(storefrontNavTestid.tab("packs"), undefined, SLOW));
+    await openTrayWithCore();
     expect(await screen.findByTestId(packTestid.open("Core"), undefined, SLOW)).toBeInTheDocument();
     for (const call of server.to("GET", "/api/packs")) {
       expect(call.headers.authorization).toBe("Bearer e2e-token");
@@ -499,11 +799,13 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
   /** The Shop with every panel read, so what is counted from here is what the spends cost. */
   async function shopUp(): Promise<void> {
+    // The spends below start on Card packs; every category stays mounted, so all four have read.
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
     await screen.findByTestId(shopTestid.unopened, undefined, SLOW);
     await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
     await waitFor(() => {
-      expect(screen.queryByTestId(packTestid.held) ?? screen.queryByTestId(packTestid.none)).not.toBeNull();
+      expect(screen.queryByTestId(packTestid.trayEntry) ?? screen.queryByTestId(packTestid.none)).not.toBeNull();
     }, SLOW);
   }
 
@@ -515,19 +817,23 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     account.mark();
 
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
     fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("12 Jlore");
     }, SLOW);
-    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 1 unopened");
+    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("1 owned");
+    fireEvent.click(screen.getByTestId(packTestid.trayEntry));
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 1 unopened");
     }, SLOW);
     expect(account.reads(), "a buy's answer is folded, nothing is read").toEqual([]);
 
+    await openTrayWithCore();
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     expect(account.reads(), "nothing is read while the scene is open").toEqual([]);
 
     fireEvent.click(screen.getByTestId(packTestid.close));
@@ -549,25 +855,33 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     account.mark();
 
+    await openTrayWithCore();
     fireEvent.click(screen.getByTestId(packTestid.openAll("Core")));
     for (let pack = 1; pack <= 10; pack += 1) {
       fireEvent.click(await screen.findByTestId(packTestid.skipAll, undefined, SLOW));
-      await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
       if (pack < 10) {
+        await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
         fireEvent.click(screen.getByTestId(packTestid.next));
         await waitFor(() => {
-          expect(screen.queryByTestId(packTestid.outcome(0))).toBeNull();
+          expect(screen.queryByTestId(packTestid.stamp(0))).toBeNull();
         }, SLOW);
+      } else {
+        // R5570000: the last pack's reveal-all ends on the haul, not the slots grid.
+        await screen.findByTestId(packTestid.haul, undefined, SLOW);
+        expect(screen.queryByTestId(packTestid.stamp(0)), "the haul replaces the grid").toBeNull();
+        expect(
+          screen.getByTestId(packTestid.haul).querySelectorAll(".pack-haul__face"),
+          "every pull of the batch",
+        ).toHaveLength(10 * PACK_SLOTS);
       }
     }
     expect(account.spends()).toEqual(["/api/packs/open-all"]);
     expect(account.reads(), "no read while the scene is open").toEqual([]);
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.none), "the opening folded its count to none").toBeInTheDocument();
-      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 0 unopened");
+      expect(screen.queryByTestId(shopTestid.held("Core")), "none held, no badge").toBeNull();
       expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
     }, SLOW);
-
     // The ledger of owned cosmetics is read again once for the scene, not once for each opening.
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned, "no opening forgot it yet").toHaveBeenCalledTimes(1);
@@ -601,27 +915,104 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     const readsBefore = server.calls.filter((call) => call.method === "GET").length;
 
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
     fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("12 Jlore");
     }, SLOW);
-    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 3 unopened");
+    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("3 owned");
+    fireEvent.click(screen.getByTestId(packTestid.trayEntry));
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 3 unopened");
     }, SLOW);
 
+    await openTrayWithCore();
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     // The open's answer holds 2 unopened, and the bars it settled: the shelf, the opening and the picker take them.
     await waitFor(() => {
-      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 2 unopened");
+      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("2 owned");
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 2 unopened");
       expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
       expect(screen.getByTestId(shopTestid.cosmeticBar)).toHaveTextContent("77 / 150");
     }, SLOW);
+    // The Tokens category shows the folded bars on its next visit, with no read.
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
+    expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(screen.getByTestId(shopTestid.wallet), "an opening spends no Jlore").toHaveTextContent("12 Jlore");
     expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(readsBefore);
+  });
+
+  /**
+   * Every read answers the account as it was at the start, rich enough for one pack; a buy answers 7
+   * Jlore and 7 held of the pack it bought, so only a folded answer can move a panel.
+   */
+  function serveOneBuy(): StubServer {
+    const info = packsInfo();
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 7, unopened: 7 } };
+      }
+      return shopRead(call);
+    });
+  }
+
+  it("R3211000 a Featured buy's answer folds into the Card packs grid's wallet and held count", async () => {
+    const featured = newestShippedSet();
+    const server = serveOneBuy();
+    render(<ShopRoute token={TOKEN} />);
+    await shopUp();
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    const readsBefore = server.calls.filter((call) => call.method === "GET").length;
+
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search).toBe("?c=packs");
+    await waitFor(() => {
+      expect(screen.getByTestId(shopTestid.wallet), "the grid's wallet is the answer's").toHaveTextContent("7 Jlore");
+      expect(screen.getByTestId(shopTestid.held(featured)), "the grid's count is the answer's").toHaveTextContent("7 owned");
+    }, SLOW);
+    expect(server.calls.filter((call) => call.method === "GET"), "the answer is folded, nothing is read").toHaveLength(
+      readsBefore,
+    );
+  });
+
+  it("R3211000 a Card packs buy's answer folds into the Featured hero's wallet", async () => {
+    const info = packsInfo();
+    const featured = newestShippedSet();
+    const server = serveOneBuy();
+    render(<ShopRoute token={TOKEN} />);
+    await shopUp();
+    await screen.findByTestId(featuredHeroTestid.price, undefined, SLOW);
+    expect(screen.getByTestId(featuredHeroTestid.buy(featured)), "the hero starts rich enough").toBeEnabled();
+    const readsBefore = server.calls.filter((call) => call.method === "GET").length;
+
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    await waitFor(() => {
+      expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("7 Jlore");
+    }, SLOW);
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    await waitFor(() => {
+      expect(screen.getByTestId(featuredHeroTestid.shortfall), "the hero's wallet is the answer's").toHaveTextContent(
+        `Short by ${String(info.price - 7)} Jlore`,
+      );
+    }, SLOW);
+    expect(screen.getByTestId(featuredHeroTestid.buy(featured))).toBeDisabled();
+    expect(server.calls.filter((call) => call.method === "GET"), "the answer is folded, nothing is read").toHaveLength(
+      readsBefore,
+    );
   });
 
   it("R3211000 a cosmetic pack's opening folds its bars and reads the tokens once, and neither the packs nor the wallet", async () => {
@@ -638,6 +1029,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     const mark = server.calls.length;
 
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     fireEvent.click(await screen.findByTestId(shopTestid.open, undefined, SLOW));
     await screen.findByTestId(shopTestid.reveal, undefined, SLOW);
     await waitFor(() => {
@@ -663,9 +1055,10 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     await readOwnedFullArt(TOKEN, fetchOwned);
 
+    await openTrayWithCore();
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned, "the scene is open: nothing forgot the ledger").toHaveBeenCalledTimes(1);
 
@@ -681,9 +1074,10 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     const shop = render(<ShopRoute token={TOKEN} />);
     await shopUp();
 
+    await openTrayWithCore();
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
-    await screen.findByTestId(packTestid.outcome(0), undefined, SLOW);
+    await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     fireEvent.click(screen.getByTestId(packTestid.close));
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned).toHaveBeenCalledTimes(1);

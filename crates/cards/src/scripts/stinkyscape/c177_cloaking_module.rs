@@ -1,14 +1,8 @@
-//! S #177 Cloaking Module (SPEC §8.10 row 177): (1) Unit, Rare, 3/2 → 6/4 (2/2 → 4/4 until issue #4783,
-//! catalog data the shipped catalogs keep, R767000), a card of the Stinkyscape set (#2521).
-//!   Base:    "Starship Piece, Cloaked, Immutable"
-//!   Radiant: "Starship Piece, Cloaked, Immutable, Immune to Spells"
-//!
-//! Keywords only (§6.1): its script is empty. Equip (R1086, R77): played onto one of your Units it fuses
-//! into it, Starship Piece only into a piece (R1852001). Cloaked (R783004–R783006): it may be set
-//! face-down and revealed into a unit zone. Immutable (R23, R4353001): nothing fuses onto it, and it bars
-//! no targeting, so a Spell may aim at it in play. Starship Piece: played alone, its death fuses its base
-//! version into its owner's Dormant Starship (R1852000, R2521000). Immune to Spells (E35): no Spell
-//! targets or affects it.
+//! S #177 Cloaking Module (SPEC §8.10 row 177; §6.1; R1086, R77, R1852001, R783004–R783006, R23, R4353001, R1852000, R2521000, R767000).
+//! Keywords only, empty script. It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one
+//! fuses it into a Unit (Starship Piece only into a piece); random-piece pools offer it (R1878000).
+//! Immutable bars no targeting, so a Spell may aim at it. Played alone, its death fuses its base version
+//! into its owner's Dormant Starship. Immune to Spells (E35).
 
 use jackioh_engine::prelude::*;
 
@@ -16,26 +10,17 @@ pub const ID: &str = "stinkyscape-177";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face differs in catalog data only.
+    // Radiant differs in catalog data only.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// S #177 Cloaking Module — SPEC §8.10 row 177, BUILD M12 row S 177 (R1852001, R1852000).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MODULE: &str = "stinkyscape-177";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const NETHER: &str = "core-088"; // Twisting Nether: Destroy all permanents.
     const POWDER_SPRAY: &str = "classicplus-012-4"; // Powder Spray: Deal 3 damage to each enemy
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 

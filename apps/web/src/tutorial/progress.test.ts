@@ -24,12 +24,7 @@ import {
   setTutorialHidden,
   useTutorialProgress,
 } from "./progress.ts";
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
+import { lesson } from "../test/lookups.ts";
 
 function stored(): unknown {
   const raw = window.localStorage.getItem(TUTORIAL_PROGRESS_KEY);
@@ -197,6 +192,23 @@ describe("R294 tutorial progress is kept on this device", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: null }));
     });
     expect(result.current.completed).toEqual([]);
+  });
+
+  it("R294 a lesson won here survives another tab's write made without it", () => {
+    const { result } = renderHook(() => useTutorialProgress());
+    act(() => {
+      markLessonComplete(lesson(1).id);
+    });
+    const theirs = JSON.stringify({ v: 1, completed: [lesson(2).id] });
+    act(() => {
+      window.localStorage.setItem(TUTORIAL_PROGRESS_KEY, theirs);
+      window.dispatchEvent(new StorageEvent("storage", { key: TUTORIAL_PROGRESS_KEY, newValue: theirs }));
+    });
+
+    const both = [lesson(1).id, lesson(2).id];
+    expect(result.current.completed).toEqual(both);
+    expect(readTutorialProgress().completed).toEqual(both);
+    expect(JSON.parse(window.localStorage.getItem(TUTORIAL_PROGRESS_KEY) ?? "null")).toMatchObject({ completed: both });
   });
 
   it("R294 the hook re-renders on this tab's own win and keeps its snapshot otherwise", () => {

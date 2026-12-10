@@ -12,7 +12,7 @@ import {
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { TOKEN_NAMES, tokenId } from "../../support/cards.ts";
 import type { InstalledLoadout } from "../../support/commands.ts";
-import { openQueuePanel } from "../../support/play.ts";
+import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
   E2E_RESEED_PATH,
   accounts,
@@ -249,13 +249,6 @@ function findMatch(): void {
   cy.get(ts(PLAY_STATUS), { timeout: timeouts.view }).should("be.visible");
 }
 
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
-}
-
 /** §2.5 stamps the socket's seat; `playerId` is only action-shape data (R335). */
 function seatTwoConcedes(): void {
   cy.wsPlayer({ action: "send", name: SEAT_TWO, body: { type: "concede", playerId: "p2" } });
@@ -363,7 +356,7 @@ describe("19 queue modes and series — Best of 1, All random, Conquest and room
           expect(hand.length, "seat two was dealt a deck and drew from it").to.be.at.least(constants.OPENING_DRAW[0]);
           for (const card of hand) {
             // R258/R380 can deal from every set.
-            expect(card, "a catalog id").to.match(/^(core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus|felinorsvshumans)-\d{3}$/);
+            expect(card, "a catalog id").to.match(/^(core|classic|classicplus|meditative|meditativeplus|stinkyscape|traininggrounds|stinkyscapeplus|felinorsvshumans|stinkyscapeplusplus)-\d{3}$/);
           }
         },
       );

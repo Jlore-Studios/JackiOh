@@ -1,14 +1,8 @@
-//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2): (2) Unit, CN, Token (printed Mythic),
-//! 0/8 → 0/16, Can't attack.
-//!
-//! "Can't attack. Start of turn: Deal {damage} damage to your hero and each adjacent Unit that isn't
-//! a Yile's Virus. Always in Attack Position. Activate: Destroy this. Death: Discard
-//! {discards|random card|random cards}."
-//! Engine: "can't be in Defense Position" is #65.1 Spikey Pillow's `neverDefense` flag, so the
-//! token never has Defense's Taunt. Activate (R384) works once a turn in its controller's main
-//! phase. Death discards at random (R682), firing though the token vanishes (R11, §6.2). Adjacent
-//! is beside it on its side and row (§3.1). "Your" is the Virus's controller, its victim, since
-//! M #49 and M #49.1 make it for the opponent (R12); forced attacks still make it attack (R53).
+//! M #49.2 Yile's Virus (SPEC §8.8 row 49.2, §6.2, §3.1; R11, R12, R53, R384, R682).
+//! `neverDefense` (as #65.1 Spikey Pillow) keeps it out of Defense's Taunt. Activate (R384) works once a turn in its
+//! controller's main phase. Death discards at random (R682), firing though the token vanishes (R11, §6.2).
+//! Adjacent is beside it on its side and row (§3.1). "Your" is its controller, the victim, since M #49 and M #49.1
+//! make it for the opponent (R12); forced attacks still make it attack (R53).
 
 use jackioh_engine::effects::{damage, destroy, discard_random, for_each_card};
 use jackioh_engine::prelude::*;
@@ -30,8 +24,8 @@ fn destroy_self() -> ActivationDecl {
 }
 
 pub fn script() -> CardScripts {
-    // Both faces share the one script: only the declared `discards` and `damage` differ. The amount
-    // is read as the hook resolves and moved into each hit, so a Nerf or Buff moves every hit (R386).
+    // Same script: the declared `discards` and `damage` differ. The amount is read as the hook resolves and moved
+    // into each hit, so a Nerf or Buff moves every hit (R386).
     let virus = Script {
         static_flags: Some(StaticFlags {
             never_defense: Some(true),
@@ -75,21 +69,14 @@ pub fn script() -> CardScripts {
     }
 }
 
-// M #49.2 Yile's Virus — SPEC §8.8 row 49.2, BUILD M10 row M 49.2.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VIRUS: &str = "meditative-049-2";
-    const TAMED: &str = "meditative-049"; // YileGPT: "Cry: Summon a Yile's Virus for your opponent across from this."
-    const GIRLFRIEND: &str = "meditative-049-3"; // AI Girlfriend: every enemy Unit attacks it at its start of turn.
+    const TAMED: &str = "meditative-049";
+    const GIRLFRIEND: &str = "meditative-049-3";
     const NEIGHBOUR: &str = "core-012"; // Duplicating Felinors: standing beside the Virus
-    const FILLER: &str = "core-005";
 
     /// p1's Virus in lane 2 with non-Virus neighbours in lanes 1 and 3, p1 to move.
     fn yard(seed: &str, radiant_face: bool) -> Scenario {
@@ -226,7 +213,7 @@ mod tests {
                 s.expect_health(P1, 30);
                 let before = s.hand(P2).len();
                 s.activate(&virus, json!({}));
-                assert_eq!(s.hand(P2).len(), before - 1);
+                assert_eq!(s.hand(P2).len(), before - 2);
             }
 
             #[test]
@@ -243,16 +230,16 @@ mod tests {
                 s.expect_health(P1, 27);
                 let before = s.hand(P1).len();
                 s.activate(&virus, json!({}));
-                assert_eq!(s.hand(P1).len(), before - 2);
+                assert_eq!(s.hand(P1).len(), before - 3);
             }
 
             #[test]
-            fn r384_activate_destroys_this_and_its_death_discards_a_random_card() {
+            fn r384_r5700001_activate_destroys_this_and_its_death_discards_2_random_cards() {
                 let mut s = scenario(json!({
                     "seed": "virus-activate",
                     "p1": {
                         "field": [{ "def": VIRUS, "lane": 1 }],
-                        "hand": [FILLER, FILLER],
+                        "hand": [FILLER, FILLER, FILLER],
                         "library": [FILLER, FILLER],
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
@@ -261,7 +248,7 @@ mod tests {
 
                 s.activate(&virus, json!({}));
 
-                // It destroyed itself (a token: ceased to exist, R11) and its Death discarded one.
+                // It destroyed itself (a token: ceased to exist, R11) and its Death discarded two.
                 assert!(s.unit(P1, 1).is_none());
                 assert_eq!(s.hand(P1).len(), 1);
             }
@@ -307,12 +294,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn radiant_discards_2_and_deals_4() {
+            fn r5700001_radiant_discards_4_and_deals_4() {
                 let mut s = scenario(json!({
                     "seed": "virus-radiant-activate",
                     "p1": {
                         "field": [{ "def": VIRUS, "radiant": true, "lane": 1 }],
-                        "hand": [FILLER, FILLER, FILLER],
+                        "hand": [FILLER, FILLER, FILLER, FILLER, FILLER],
                         "library": [FILLER, FILLER],
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },

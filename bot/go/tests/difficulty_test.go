@@ -110,9 +110,6 @@ type difficultySeat [3]string
 func difficultySeats(planned *pyjson.Object) map[string]any {
 	out := map[string]any{}
 	planned.Obj("seats").Items(func(role string, v any) bool {
-		if role == "self_check" {
-			return true
-		}
 		if seat := pyjson.Obj(v); pyjson.Truthy(v) && seat != nil {
 			out[role] = difficultySeat{pyjson.Str(seat.Get("provider")), pyjson.Str(seat.Get("model")),
 				pyjson.Str(seat.Get("tier"))}
@@ -181,7 +178,7 @@ func TestDifficulty_NoLabelIsMediumAndTheHardestCounts(t *testing.T) {
 	assertEqual(t, queue.DifficultyOf(of(difficultyEasy), "medium"), "medium")
 	assertEqual(t, queue.DifficultyOf(of(config.LabelPR), "easy"), "medium") // an old record's
 	assertEqual(t, config.Difficulties, []string{"medium", "hard"})
-	assertEqual(t, config.MinTier, map[string]string{"medium": "medium", "hard": "strong"}) // nothing at weak
+	assertEqual(t, config.MinTier, map[string]string{"medium": "medium", "hard": "strong"})
 }
 
 func TestDifficulty_PriorityNeverDecidesWhoMayTakeIt(t *testing.T) {
@@ -236,7 +233,7 @@ func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 		"claude-2", 53, "claude-2", 56)
 	difficultyQueue(gh, ctx, 3, true, difficultyHard)
 	planned := flowMake(ctx)
-	assertEqual(t, planned.Get("action"), "none") // agy and muse are free and medium, gpt weak
+	assertEqual(t, planned.Get("action"), "none") // agy and muse are free and medium
 	assertIn(t, "no subscription can take the queue now", difficultyStr(planned, "reason"))
 }
 
@@ -245,8 +242,8 @@ func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 // only then their second lanes: at night each account has two in force by its 5-hour cap
 // (`lanes_by_cap`, #2748) but claude-5, whose 40% gives it one; with every account's room level,
 // the load balancer gives the next run to one holding the fewest (`plan.balance`); claude-2
-// builds only after all of them (`build_last`). The weak one takes none (#2748). Past that every
-// lane is held, and the rest wait.
+// builds only after all of them (`build_last`), and the tests' own subscription (`Lite`) last, on its
+// one lane. Past that every lane is held, and the rest wait.
 func TestDifficulty_TheUsageOrder(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
@@ -283,7 +280,7 @@ func TestDifficulty_TheUsageOrder(t *testing.T) {
 		{"claude-3", "sonnet"}, {"claude-7", "sonnet"}, {"claude-8", "sonnet"}, {"claude-1", "sonnet"},
 		{"claude-4", "sonnet"}, {"claude-6", "sonnet"}, {"claude-5", "sonnet"}, {"claude-3", "sonnet"},
 		{"claude-7", "sonnet"}, {"claude-8", "sonnet"}, {"claude-1", "sonnet"}, {"claude-4", "sonnet"},
-		{"claude-6", "sonnet"}, {"claude-2", "sonnet"}, {"claude-2", "sonnet"}} {
+		{"claude-6", "sonnet"}, {"claude-2", "sonnet"}, {"claude-2", "sonnet"}, {"lite", "lite-1"}} {
 		want = append(want, []any{p[0], p[1]})
 	}
 	assertEqual(t, order, want)
@@ -318,8 +315,8 @@ func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
 		"claude-8", 74, "claude-8", 75)
 	difficultyQueue(gh, ctx, 3, true)
 	assertEqual(t, difficultySeats(flowMake(ctx))["build"], difficultySeat{"claude-1", "sonnet", "medium"})
-	// Neither open and the medium models busy: claude-2 (build_last) builds it on its Sonnet seat;
-	// the weak one, which builds nothing (#2748), stays idle.
+	// Neither open and the medium models busy: claude-2 (build_last) builds it on its Sonnet seat,
+	// ahead of the tests' own subscription, last in the usage order.
 	gh = fakes.NewFakeGitHub()
 	ctx = difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 63, "claude-7", 72, "claude-7", 73,
@@ -335,8 +332,8 @@ func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
 	assertEqual(t, difficultySeats(flowMake(ctx))["build"], difficultySeat{"claude-2", "sonnet", "medium"})
 }
 
-// The weak one is weak, so a medium item passes it by: claude-2 builds it, on Sonnet.
-func TestDifficulty_Claude2BuildsAMediumItemTheWeakOneMayNot(t *testing.T) {
+// claude-2 builds a medium item on Sonnet ahead of the tests' own subscription, last in the usage order.
+func TestDifficulty_Claude2BuildsAMediumItemBeforeTheLastSubscription(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
 	ctx = difficultyWithPool(gh, testsupport.Night, ctx.Cfg, func(p *providers.Pool) {
@@ -385,16 +382,11 @@ func TestDifficulty_APersonsPullRequestIsRevisedOnlyWithAReviewerInTheRun(t *tes
 	gh.AddPull(10, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, "bot:revise"}})
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("number"), planned.Get("provider")}, []any{10, "agy"})
-	gh = fakes.NewFakeGitHub()
-	ctx = difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
-		Machine: []string{"lite"}})
-	gh.AddPull(10, "bot/issue-1", fakes.Pull{Labels: []string{config.LabelPR, "bot:revise", difficultyEasy}})
-	assertEqual(t, flowMake(ctx).Get("action"), "none")
 }
 
 func TestDifficulty_RevisionsFollowTheBuildingRule(t *testing.T) {
 	// The lane's weakest medium seat revises a pull request, Muse (#695), also one still labelled
-	// `difficulty:easy`; the weak one never does (#2748).
+	// `difficulty:easy`, ahead of the tests' own subscription, last in the usage order.
 	for _, machine := range [][]string{{"lite", "muse"}, testsupport.Machine} {
 		gh := fakes.NewFakeGitHub()
 		ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: machine})
@@ -450,15 +442,6 @@ func TestDifficulty_AMediumModelPlansARatedMediumItemInItsRun(t *testing.T) {
 	difficultyQueue(gh, ctx, 4, false, difficultyEasy)
 	planned = flowMake(ctx)
 	assertEqual(t, []any{planned.Get("number"), difficultySeatOf(t, planned, "plan")[2]}, []any{4, "medium"})
-}
-
-func TestDifficulty_WithNoPlannerFreeNothingIsBuilt(t *testing.T) {
-	gh := fakes.NewFakeGitHub()
-	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
-		Machine: []string{"lite"}})
-	difficultyQueue(gh, ctx, 3, false)
-	planned := flowMake(ctx)
-	assertEqual(t, planned.Get("action"), "none") // the weak one neither plans nor builds
 }
 
 func TestDifficulty_APlanningRunHandsItsPlanToTheBuilder(t *testing.T) {
@@ -620,37 +603,17 @@ func TestDifficulty_AHardPullRequestWaitsForStrong(t *testing.T) {
 	assertEqual(t, flowMake(ctx).Get("action"), "none")
 }
 
-func TestDifficulty_NoWeakReviewRunsGoOut(t *testing.T) {
-	reviewWithTheWeakOneOnly := func(labels []string, votes *pyjson.Object) *pyjson.Object {
-		gh := fakes.NewFakeGitHub()
-		ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
-			Machine: []string{"lite"}})
-		difficultyPull(gh, ctx, labels, votes)
-		return flowMake(ctx)
-	}
-	assertEqual(t, reviewWithTheWeakOneOnly([]string{difficultyEasy}, nil).Get("action"), "none")
-	assertEqual(t, reviewWithTheWeakOneOnly(nil, nil).Get("action"), "none")
-	assertEqual(t, reviewWithTheWeakOneOnly([]string{difficultyHard}, nil).Get("action"), "none")
-	gh := fakes.NewFakeGitHub()
-	ctx := difficultyCtxFor(gh, difficultyCtxOpts{At: testsupport.Day, Env: providersSecrets(),
-		Machine: []string{"lite", "agy"}})
-	difficultyPull(gh, ctx, []string{difficultyEasy}, nil)
-	planned := flowMake(ctx)
-	assertEqual(t, []any{planned.Get("action"), difficultySeats(planned)["review"]},
-		[]any{"review", difficultySeat{"agy", "gemini-3.8-flash-high", "medium"}})
-}
-
 func TestDifficulty_WhetherTheReviewersSetUpCouldStillShipIt(t *testing.T) {
-	// A strong reviewer ships anything; a medium one a medium item (#2748). Anything weaker never
+	// A strong reviewer ships anything; a medium one a medium item (#2748). A vote with no tier never
 	// ships.
 	assertTrue(t, reviewrule.Reachable([]string{}, []string{"strong"}, "hard"))
 	assertTrue(t, reviewrule.Reachable([]string{}, []string{"strong"}, "medium"))
 	assertFalse(t, reviewrule.Reachable([]string{}, []string{"medium"}, "hard"))
 	assertTrue(t, reviewrule.Reachable([]string{}, []string{"medium"}, "medium"))
-	assertTrue(t, reviewrule.Reachable([]string{"medium"}, []string{"weak"}, "medium")) // already met
-	assertFalse(t, reviewrule.Reachable([]string{"medium"}, []string{"weak"}, "hard"))
-	assertFalse(t, reviewrule.Reachable([]string{}, []string{"weak"}, "medium")) // weak alone never ships it
-	assertFalse(t, reviewrule.Reachable([]string{"weak"}, []string{}, "medium"))
+	assertTrue(t, reviewrule.Reachable([]string{"medium"}, []string{""}, "medium")) // already met
+	assertFalse(t, reviewrule.Reachable([]string{"medium"}, []string{""}, "hard"))
+	assertFalse(t, reviewrule.Reachable([]string{}, []string{""}, "medium")) // no tier alone never ships it
+	assertFalse(t, reviewrule.Reachable([]string{""}, []string{}, "medium"))
 	assertEqual(t, reviewrule.Who([][2]string{{"muse", "medium"}, {"muse", "medium"}, {"claude", "strong"}}),
 		"`muse` (medium) twice, `claude` (strong)")
 }
@@ -683,16 +646,16 @@ func TestDifficulty_TheRule(t *testing.T) {
 	}
 	opus2, opus3 := vote{"claude", "strong", "claude-2"}, vote{"claude", "strong", "claude-3"}
 	sonnet2 := vote{"claude", "medium", "claude-2"}
-	gemini, muse, lite := vote{"gemini", "medium", "agy"}, vote{"muse", "medium", "muse"},
-		vote{"lite", "weak", "lite"}
+	gemini, muse, untiered := vote{"gemini", "medium", "agy"}, vote{"muse", "medium", "muse"},
+		vote{"nobody", "", "nobody"}
 	// #2748: one medium or strong approval ships a medium item, one strong approval a hard one, from
-	// any subscription, the builder's own lane's included; a weak approval never ships.
+	// any subscription, the builder's own lane's included; an approval with no tier never ships.
 	assertTrue(t, rule(reviews("muse", gemini), "medium"))
 	assertTrue(t, rule(reviews("claude-3", sonnet2), "medium"))
 	assertTrue(t, rule(reviews("muse", opus2), "medium"))
 	assertTrue(t, rule(reviews("muse", muse), "medium")) // its own lane's
 	assertTrue(t, rule(reviews("claude-3", opus3), "medium"))
-	assertFalse(t, rule(reviews("muse", lite, lite), "medium"))
+	assertFalse(t, rule(reviews("muse", untiered, untiered), "medium"))
 	assertTrue(t, rule(reviews("muse", muse, gemini), "medium"))
 	assertTrue(t, rule(reviews("claude-3", opus3, opus2), "hard"))
 	assertTrue(t, rule(reviews("claude-3", opus3), "hard")) // Opus on the same account
@@ -708,12 +671,12 @@ func TestDifficulty_TheRule(t *testing.T) {
 		assertTrue(t, rule(reviews("", opus3), difficulty))
 		assertFalse(t, rule(reviews("", gemini, muse), difficulty))
 		assertFalse(t, rule(reviews("", muse, muse), difficulty))
-		assertFalse(t, rule(reviews("", lite, gemini), difficulty))
+		assertFalse(t, rule(reviews("", untiered, gemini), difficulty))
 	}
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gemini", "muse"},
 		"tiers", pyjson.New("gemini", "medium", "muse", "medium")), "hard"))
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gemini", "lite"},
-		"tiers", pyjson.New("gemini", "medium", "lite", "weak")), "medium"))
+		"tiers", pyjson.New("gemini", "medium", "lite", "")), "medium"))
 	assertFalse(t, rule(pyjson.New("approvals", []any{"claude"}, "rejections", []any{"gemini"},
 		"tiers", pyjson.New("claude", "strong")), "medium"))
 	assertFalse(t, rule(reviews("muse", gemini).Set("rejections", []any{"claude"}), "medium"))
@@ -721,162 +684,28 @@ func TestDifficulty_TheRule(t *testing.T) {
 	assertFalse(t, rule(pyjson.New("approvals", []any{"gpt"}), "medium"))
 }
 
-// A builder whose seat has `self_check` (the tests' weak one; no committed seat sets it) checks
-// its own change before any review.
-
-type difficultySelfCheck struct {
-	t      *testing.T
-	root   string
-	origin string
-	clone  string
-	out    string
-}
-
-func newDifficultySelfCheck(t *testing.T) *difficultySelfCheck {
-	s := &difficultySelfCheck{t: t, root: t.TempDir()}
-	s.origin, s.clone = fakes.MakeOrigin(s.root)
-	s.out = filepath.Join(s.root, "out")
-	return s
-}
-
-type difficultyWorkerOpts struct {
-	Provider string // provider = "lite"
-	Review   bool   // review = None
-	Rounds   int    // rounds = 3
-	Action   string // action = "build"
-}
-
-func (s *difficultySelfCheck) worker(r *runner.FakeRunner, opts ...difficultyWorkerOpts) *work.Worker {
-	var o difficultyWorkerOpts
-	if len(opts) > 0 {
-		o = opts[0]
-	}
-	if o.Provider == "" {
-		o.Provider = "lite"
-	}
-	if o.Rounds == 0 {
-		o.Rounds = 3
-	}
-	if o.Action == "" {
-		o.Action = "build"
-	}
-	raw := testsupport.WithWeak(testsupport.RawProviders())
-	if o.Provider == "agy" {
-		raw.Obj("providers").Obj("agy").Set("self_check", true) // a self-checker with a reviewer too
-	}
-	cfg := testsupport.MakeConfig(testsupport.Config{Machine: testsupport.AllMachine, Overrides: pyjson.New(
-		"gates", workGates, "install", pyjson.New("run", "true", "timeout_minutes", 1),
-		"max_review_cycles", 3, "max_self_check_rounds", o.Rounds)})
-	replaced := *cfg
-	replaced.Pool = providers.Parse(raw)
-	build := replaced.Pool.Seats(replaced.Pool.Get(o.Provider))[0]
-	var review any
-	if o.Review {
-		review = build.ToDict()
-	}
-	planned := pyjson.New("action", o.Action, "number", 12, "title", "Rules v2", "branch", "bot/issue-12",
-		"thread", "Please make the rules v2.", "provider", o.Provider,
-		"seats", pyjson.New("plan", nil, "build", build.ToDict(), "review", review, "self_check", true))
-	if o.Action == "revise" {
-		fakes.PushBranch(s.origin, s.root, "bot/issue-12", map[string]string{"src/game.txt": "v1\n"})
-		fakes.Git(s.clone, "fetch", "-q", "origin")
-		planned.Update(pyjson.New("source", "request", "pull", "p", "issue", "", "feedback", "f"))
-	}
-	return work.NewWorker(&replaced, planned, r, s.clone, filepath.Join(s.root, "work"), s.out, nil, nil,
-		nil, nil, nil, nil)
-}
-
-func TestDifficulty_ACleanFirstSelfCheck(t *testing.T) {
-	s := newDifficultySelfCheck(t)
-	r := workFake(map[string][]runner.Handler{
-		"build":      difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2\n"})),
-		"self_check": difficultyOne(workReviewer(workApprove))})
-	result := s.worker(r).Run()
-	calls := []any{}
-	for _, c := range r.Calls {
-		calls = append(calls, []any{c.Role, c.Model})
-	}
-	assertEqual(t, calls, []any{[]any{"build", "lite-1"}, []any{"self_check", "lite-1"}})
-	assertIn(t, "This is a self check, not a review", r.Calls[1].Prompt)
-	assertEqual(t, result.Get("status"), "built")
-	assertEqual(t, len(pyjson.Obj(result.List("cycles")[0]).List("self_check")), 1)
-	assertEqual(t, result.Get("self_check_findings"), []any{})
-	_, err := os.Stat(filepath.Join(s.out, "branch.bundle"))
-	assertTrue(t, err == nil, err)
-}
-
-func TestDifficulty_FlaggedThenFixed(t *testing.T) {
-	s := newDifficultySelfCheck(t)
-	r := workFake(map[string][]runner.Handler{
-		"build": difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2 (half)\n"})),
-		"fix":   difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2\n"})),
-		"self_check": {workReviewer(workChanges("Only half the rules.")),
-			workReviewer(workApprove)}})
-	result := s.worker(r).Run()
-	assertEqual(t, workRoles(r), []string{"build", "self_check", "fix", "self_check"})
-	assertIn(t, "Only half the rules.", r.Calls[2].Prompt)
-	assertIn(t, "Your self check's blocking findings", r.Calls[2].Prompt)
-	assertEqual(t, []any{result.Get("status"), result.Get("self_check_findings")}, []any{"built", []any{}})
-	rounds := pyjson.Obj(result.List("cycles")[0]).List("self_check")
-	flagged := []any{}
-	for _, round := range rounds {
-		flagged = append(flagged, pyjson.Obj(round).Get("flagged"))
-	}
-	assertEqual(t, flagged, []any{1, 0})
-}
-
-func TestDifficulty_TheCapSendsItToReviewWithTheOpenFindings(t *testing.T) {
-	s := newDifficultySelfCheck(t)
-	r := workFake(map[string][]runner.Handler{
-		"build":      difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2\n"})),
-		"fix":        difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2 again\n"})),
-		"self_check": difficultyOne(workReviewer(workChanges("Still not sure about the Coin."))),
-		"review":     difficultyOne(workReviewer(workApprove))})
-	result := s.worker(r, difficultyWorkerOpts{Provider: "agy", Review: true, Rounds: 2}).Run()
-	assertEqual(t, workRoles(r), []string{"build", "self_check", "fix", "self_check", "review"})
-	reviewPrompt := r.Calls[len(r.Calls)-1].Prompt
-	assertIn(t, "ran out with these findings still open", reviewPrompt)
-	assertIn(t, "Still not sure about the Coin.", reviewPrompt)
-	assertEqual(t, result.Get("status"), "approved")
-	assertEqual(t, pyjson.Obj(result.List("self_check_findings")[0]).Get("claim"), "Still not sure about the Coin.")
-}
-
-func TestDifficulty_ACleanSelfCheckIsNotAnApproval(t *testing.T) {
-	s := newDifficultySelfCheck(t)
-	r := workFake(map[string][]runner.Handler{
-		"build":      difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2\n"})),
-		"fix":        difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2 fixed\n"})),
-		"self_check": difficultyOne(workReviewer(workApprove)),
-		"review": {workReviewer(workChanges("The Coin is wrong.")),
-			workReviewer(workApprove)}})
-	result := s.worker(r, difficultyWorkerOpts{Provider: "agy", Review: true}).Run()
-	assertEqual(t, workRoles(r), []string{"build", "self_check", "review", "fix", "self_check", "review"})
-	assertEqual(t, result.Get("status"), "approved")
-	assertEqual(t, len(result.List("cycles")), 2)
-}
-
-func TestDifficulty_ARevisionChecksItselfToo(t *testing.T) {
-	s := newDifficultySelfCheck(t)
-	r := workFake(map[string][]runner.Handler{
-		"revise":     difficultyOne(workBuilder(map[string]string{"src/game.txt": "v2\n"})),
-		"self_check": difficultyOne(workReviewer(workApprove))})
-	result := s.worker(r, difficultyWorkerOpts{Action: "revise"}).Run()
-	assertEqual(t, workRoles(r), []string{"revise", "self_check"})
-	assertEqual(t, result.Get("status"), "built")
-}
-
-func TestDifficulty_MaxSelfCheckRounds(t *testing.T) {
-	assertEqual(t, testsupport.MakeConfig().MaxSelfCheckRounds, 3)
-	assertEqual(t, testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("max_self_check_rounds", 5)}).MaxSelfCheckRounds, 5)
-	assertRaises[*herr.ConfigError](t, func() {
-		testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("max_self_check_rounds", 0)})
+// A stale config that still sets the retired self-check loop or the retired weak tier fails loudly (#5783).
+func TestDifficulty_TheRetiredSelfCheckAndWeakTierFailLoudly(t *testing.T) {
+	err := herr.Try(func() {
+		testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("max_self_check_rounds", 3)})
 	})
+	assertIn(t, "max_self_check_rounds is retired", fmt.Sprint(err))
+	for _, set := range []func(*pyjson.Object){
+		func(raw *pyjson.Object) { raw.Obj("providers").Obj("agy").Set("self_check", true) },
+		func(raw *pyjson.Object) { raw.Obj("providers").Obj("agy").Set("tier", "weak") },
+		func(raw *pyjson.Object) { raw.Obj("tiers").Set("weak", []any{}) },
+	} {
+		raw := testsupport.RawProviders()
+		set(raw)
+		err := herr.Try(func() { providers.Parse(raw) })
+		assertIn(t, "retired", fmt.Sprint(err))
+	}
 }
 
-func TestDifficulty_StatusAndProvidersShowTiersAndSelfCheck(t *testing.T) {
+func TestDifficulty_StatusAndProvidersShowTiers(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	text := status.Report(difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine}))
-	assertIn(t, "`lite` (codex: `lite-1` weak, self-check;", text)
+	assertIn(t, "`lite` (codex: `lite-1` medium;", text)
 	assertIn(t, "`claude-3` (claude: `opus` strong, `sonnet` medium;", text)
 	out, restore := capture(t, &cli.Stdout)
 	assertEqual(t, cli.CmdProviders(testsupport.MakeConfig(testsupport.Config{
@@ -884,9 +713,10 @@ func TestDifficulty_StatusAndProvidersShowTiersAndSelfCheck(t *testing.T) {
 		&cli.Args{Offline: true}), 0)
 	restore()
 	printed := out.String()
-	assertIn(t, "lite-1 weak self-check", printed)
-	assertIn(t, "weak tier, tried in this order:", printed)
-	assertIn(t, "lite-1 (self-check)", printed)
+	assertIn(t, "lite-1 medium", printed)
+	assertIn(t, "medium tier, tried in this order:", printed)
+	assertNotIn(t, "weak", printed)
+	assertNotIn(t, "self-check", printed)
 }
 
 func TestDifficulty_PeekShowsTheDifficultyAndEachRolesTier(t *testing.T) {

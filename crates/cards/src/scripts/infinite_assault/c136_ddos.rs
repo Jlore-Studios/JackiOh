@@ -1,10 +1,6 @@
-//! SPEC §8.13 IA #136 DDoS ((3) Spell, Rare), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Freeze every enemy Unit."
-//!   Radiant: "Freeze every enemy Unit and deal {damage} damage to them."
-//!
+//! SPEC §8.13 IA #136 DDoS (R4577000).
 //! S #1 Freeze Ray's Radiant shape: `freezeAll` over the enemy's Units (§6.3 Freeze, R1174000);
-//! on the Radiant face the same Units then take the card's declared `damage` (M+ T-AI-3's shape,
-//! §6.3 Damage).
+//! Radiant then deals `damage` to the same Units (M+ T-AI-3's shape, §6.3 Damage).
 
 use jackioh_engine::effects::{damage_all, freeze_all};
 use jackioh_engine::prelude::*;
@@ -34,16 +30,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #136 DDoS — SPEC §8.13 row 136.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

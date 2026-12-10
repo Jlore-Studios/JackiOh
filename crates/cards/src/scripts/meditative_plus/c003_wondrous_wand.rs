@@ -1,9 +1,6 @@
-//! M+ #3 Wondrous Wand (SPEC §8.9 row 3, BUILD M11 row M+ 3): (1, Embiggened 3) Spell, Epic ((2, Embiggened 4) until issue #3996).
-//!   Base and Radiant: "Draw {draw|card|cards}. They cost ({setCost}). Embiggened (+2): Draw
-//!   {embiggenedDraw} instead." (1/2, (1); 2/4, (0) since issue #2179: (0) and 2/5 before)
-//!
-//! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get costOverride (R766).
-//! Declared parameters read via param (R386, R1748003, #2179). Keeps script_v0_4_4b for replays (R767000).
+//! Meditative+ #3 Wondrous Wand (SPEC §8.9 row 3, §6.3, §2.4, R58, R386, R1748003, R767000).
+//! C #79 Risky Die pattern: library noted in remember, draws run (R81, R58, §2.4), then drawn cards get
+//! costOverride (R766). Declared parameters via param (R386, R1748003). Keeps script_v0_4_4b (R767000).
 
 use jackioh_engine::effects::{ForEachCardArgs, draw, for_each_card, remember, set_cost_override};
 use jackioh_engine::prelude::*;
@@ -11,14 +8,11 @@ use indexmap::IndexSet;
 
 pub const ID: &str = "meditativeplus-003";
 
-/// Where the resolving card notes its controller's library as the Spell begins.
 const LIBRARY_KEY: &str = "wandLibrary";
 
-/// The drawn cards' price in the hand, "They cost (0)" as v0.4.4b printed it before it was the
-/// declared `setCost` (R1748003).
+/// The drawn cards' price: (0) as v0.4.4b printed it, before the declared `setCost` (R1748003).
 const DRAWN_COST: i32 = 0;
 
-/// "They": the cards in its controller's hand now that were in their library as the Spell began.
 fn drawn_into_hand(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let noted = recalled(ctx, LIBRARY_KEY);
     let library: IndexSet<String> = noted
@@ -33,14 +27,11 @@ fn drawn_into_hand(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
         .collect()
 }
 
-/// The Spell; the drawn cards' price is the declared `setCost`, or the printed (0) when `declared` is
-/// off.
 fn cry(ctx: &mut EffectContext<'_>, declared: bool) -> Vec<Effect> {
     let library: Vec<String> = zone_cards(&*ctx.state, ctx.controller, OffFieldZone::Library)
         .iter()
         .map(|card| card.id.clone())
         .collect();
-    // The draw count is the Embiggened one when the play paid the dearer price (R81).
     let key = if ctx.embiggened { "embiggenedDraw" } else { "draw" };
     let count = param(&*ctx, key);
     let cost = if declared {
@@ -71,14 +62,13 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // The same script: the Radiant face differs only in its declared counts, read through `param`.
+    // Same script: the Radiant face differs only in its declared counts.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
 }
 
-/// R767000: through v0.4.4b its drawn cards' (0) was printed; `KEPT_SCRIPTS` folds those replays
-/// under it.
+/// R767000: through v0.4.4b its drawn cards' (0) was printed; `KEPT_SCRIPTS`.
 pub fn script_v0_4_4b() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| cry(ctx, false))),
@@ -88,31 +78,20 @@ pub fn script_v0_4_4b() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// M+ #3 Wondrous Wand — SPEC §8.9 row 3, BUILD M11 row M+ 3 (R58).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const WAND: &str = "meditativeplus-003";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus: a Spell, Cast on draw
-
-    use crate::scenario;
+    const STOCKPILE: &str = "core-073";
+    const SUPER_VIRUS: &str = "core-090-1";
 
     fn drawn_ids(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { player: p, instance_id, .. } if *p == player => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Drawn { player: p, instance_id, .. } if *p == player => instance_id.clone())
     }
+
+    mod base {
+        use super::*;
 
     #[test]
     fn draws_1_and_the_drawn_card_costs_1() {
@@ -128,7 +107,7 @@ mod tests {
     #[test]
     fn played_embiggened_at_3_draws_2_both_cost_1() {
         crate::register_all();
-        // Mana to spare, so the (1) cards do not leave a turn with nothing to do, which ends itself (R82).
+        // Mana to spare, so the (1) cards leave a turn something to do (R82).
         let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER], "mana": 10 } }));
         s.play(WAND, json!({ "embiggen": true }));
         s.expect_mana(P1, 7);
@@ -189,7 +168,7 @@ mod tests {
     #[test]
     fn r1748003_set_cost_moves_with_a_buff_or_a_nerf() {
         let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
-        // A Nerf makes the drawn card cost (2) on the base face; a Buff (0), its floor (#2179's (1)).
+        // A Nerf makes the drawn card cost (2) on the base face; a Buff (0), its floor.
         assert_eq!(crate::degrade_number(&mut s, WAND, "setCost"), 2);
         s.play(WAND, json!({}));
         assert_eq!(s.card(FILLER).cost_override, Some(2));
@@ -203,13 +182,17 @@ mod tests {
 
     #[test]
     fn r1748003_r767000_the_v0_4_4b_kept_script_keeps_its_printed_set_cost() {
-        crate::under_kept(WAND, super::script_v0_4_4b(), || {
+        crate::under_kept(WAND, super::super::script_v0_4_4b(), || {
             let mut s = scenario(json!({ "p1": { "hand": [WAND, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
             crate::degrade_number(&mut s, WAND, "setCost");
             s.play(WAND, json!({}));
             assert_eq!(s.card(FILLER).cost_override, Some(0), "the kept script prints (0)");
         });
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_draws_2_each_costing_0() {
@@ -240,5 +223,6 @@ mod tests {
                 assert_eq!(card.cost_override, Some(0));
             }
         }
+    }
     }
 }

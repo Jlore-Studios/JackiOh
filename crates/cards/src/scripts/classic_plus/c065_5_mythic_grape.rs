@@ -1,23 +1,16 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5). (0) Spell, Fruit, Token (printed Mythic).
-//!   Base:    "Replace your hand with random Mythic cards. They cost (0)."
-//!   Radiant: "Replace your hand with random Radiant Mythic cards. They cost (0)."
-//!   Engine:  "Each other card in your hand goes to your graveyard (a unit-token card ceases to exist,
-//!            R11) and is replaced one for one by a random non-token Mythic of every set (R380), #76 Field
-//!            of Dreams' reading; repeats allowed (R60); `costOverride` 0. An empty hand gets nothing.
-//!            Tunes: none."
-//!
-//! The Grape is resolving, not in the hand, so "each other card" is the whole hand as it resolves.
-//! `replaceHandWithRandom` MOVES each card to the graveyard — not a discard, so nothing that answers a
-//! discard sees it (BUILD M9) — then adds as many fresh random Mythics. A token's printed rarity never
-//! feeds a pool (§5), so no Grape is ever one of them, this one included (R387). An empty hand moves
-//! nothing and draws nothing from the rng (R129).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, R3563000, §5).
+//! The Grape is resolving, so "each other card" is the whole hand. `replaceHandWithRandom` MOVES each card to
+//! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
+//! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
+//! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
+//! moves nothing and draws nothing from the rng (R129).
 
 use jackioh_engine::effects::replace_hand_with_random;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-5";
 
-/// §8.7: "They cost (0)": the declared number `setCost` (R386), less being better.
+/// "They cost (0)": the declared `setCost` (R386).
 fn mythic_grape(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -39,23 +32,14 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C+ #65.5 Mythic Grape — SPEC §8.7 row 65.5, BUILD M9 Classic+ row C+ 65.5 (R97).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MYTHIC_GRAPE: &str = "classicplus-065-5";
-    const FILLER: &str = "core-005";
     const TIMMY: &str = "core-011";
     const RUSH: &str = "core-t-rush"; // Rush Token: a unit-token card
-
-    use crate::js;
 
     fn has_event(events: &[GameEvent], kind: &str) -> bool {
         events.iter().any(|event| event.event_type().as_str() == kind)
@@ -106,14 +90,7 @@ mod tests {
                 .collect();
             s.play(MYTHIC_GRAPE, json!({}));
             assert!(!has_event(s.last_events(), "discarded"));
-            let landed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::EnteredGraveyard { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let landed: Vec<String> = collect_events!(s.last_events(), GameEvent::EnteredGraveyard { instance_id, .. } => instance_id.clone());
             assert!(old.iter().all(|id| landed.contains(id)));
         }
 
@@ -184,6 +161,20 @@ mod tests {
             let mythic = s.hand(P1).first().map(|card| card.id.clone()).unwrap_or_else(|| "?".to_string());
             assert!(!serde_json::to_string(&theirs).unwrap().contains(&mythic));
         }
+
+        #[test]
+        fn r3563000_one_cast_hands_out_distinct_mythics() {
+            for i in 0..20 {
+                let mut s = scenario(json!({
+                    "seed": format!("distinct-{i}"),
+                    "p1": { "hand": [MYTHIC_GRAPE, FILLER, FILLER, FILLER, FILLER, FILLER] },
+                    "p2": { "hand": [FILLER] }
+                }));
+                s.play(MYTHIC_GRAPE, json!({}));
+                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(ids.len(), 5, "seed distinct-{i}: a Mythic repeats");
+            }
+        }
     }
 
     mod radiant {
@@ -200,6 +191,20 @@ mod tests {
             assert_eq!(hand.len(), 2);
             assert!(hand.iter().all(|card| card.radiant && card.cost_override == Some(0)));
             assert!(hand.iter().all(|card| def_of(Some(s.state()), &card.def_id).rarity == Rarity::Mythic));
+        }
+
+        #[test]
+        fn r3563000_one_cast_hands_out_distinct_radiant_mythics() {
+            for i in 0..20 {
+                let mut s = scenario(json!({
+                    "seed": format!("distinct-r-{i}"),
+                    "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, FILLER, FILLER, FILLER, FILLER] },
+                    "p2": { "hand": [FILLER] }
+                }));
+                s.play(MYTHIC_GRAPE, json!({}));
+                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(ids.len(), 5, "seed distinct-r-{i}: a Mythic repeats");
+            }
         }
 
         #[test]

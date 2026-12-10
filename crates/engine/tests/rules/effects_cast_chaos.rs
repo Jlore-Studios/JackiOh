@@ -1,16 +1,16 @@
-//! R28 meets R452: a Call to Chaos that a random cast makes (Classic+ #47 Jogg's Box's `castRandom`) is a
-//! cast of the Call to Chaos chain, the first, so its own recursion stops at CALL_TO_CHAOS_CHAIN_CAP casts
-//! in all. Through fixture cards.
+//! R28 meets R452: a Call to Chaos from a random cast (Classic+ #47 Jogg's Box's `castRandom`) is the chain's
+//! first, so it stops at CALL_TO_CHAOS_CHAIN_CAP casts in all.
 
 use std::sync::mpsc;
 
 use jackioh_engine::effects::cast_random;
 use jackioh_engine::subsystems::call_to_chaos::{cast_random_call_to_chaos, chaos_chain_of};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{events_of_type, new_game, set_library};
 
-/// A Common 1-cost Spell named after its id, `extra`'s keys laid over it.
+/// A Common 1-cost Spell named after its id, `extra` laid over it.
 fn spell(id: &str, extra: Value) -> CardDef {
     let mut def = json!({
         "id": id,
@@ -47,7 +47,7 @@ fn box_def() -> CardDef {
     spell(BOX, json!({ "rarity": "Legendary", "cost": 4 }))
 }
 
-/// A game whose only Call to Chaos runs `cry`, and where the box's pool is that card alone.
+/// A game whose only Call to Chaos runs `cry`, the box's pool that card alone.
 fn game(seed: &str, cry: Hook) -> GameState {
     let mut state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -70,23 +70,22 @@ fn game(seed: &str, cry: Hook) -> GameState {
     );
     register_scripts(scripts);
     state.turn = 4;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
-    set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+    set_library(&mut state, P1, &[] as &[&str]);
     state
 }
 
 fn cast_from_box(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let self_ = new_instance(state, BOX, PlayerId::P1, Zone::Resolving { player: PlayerId::P1 });
+    let (mut events, mut rng) = events_and_rng(state);
+    let self_ = new_instance(state, BOX, P1, Zone::Resolving { player: P1 });
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
             &mut sink,
             Some(&self_),
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );

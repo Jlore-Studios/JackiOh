@@ -306,6 +306,10 @@ func (x *Worker) seedNotes() {
 	}
 	if draft := py.OrStr(handoff.Get("draft"), ""); strings.TrimSpace(draft) != "" {
 		writeText(filepath.Join(cwd, PlanDraftFile), py.Rstrip(draft)+"\n")
+	} else if earlier := x.earlierPlan(); earlier != "" {
+		// The plan this run plans again is its planner's draft (#6087): it corrects one, and writes none.
+		writeText(filepath.Join(cwd, PlanDraftFile), py.Rstrip(earlier)+"\n")
+		x.EarlierPlan = true
 	}
 	if text := py.OrStr(x.Plan.Get("journal"), ""); strings.TrimSpace(text) != "" {
 		writeText(filepath.Join(cwd, journal.JournalFile), py.Rstrip(text)+"\n")
@@ -342,7 +346,7 @@ func (x *Worker) Handoff() *pyjson.Object {
 	if draft != "" {
 		handoff.Set("draft", redact.Redact(draft, nil))
 	}
-	if draft != "" || (x.Planning && !isObj(x.Result.Get("plan"))) {
+	if draft != "" || (x.Planning && !x.planned()) {
 		handoff.Set("planning", true)
 	}
 	return handoff
@@ -353,8 +357,8 @@ func (x *Worker) draft() string {
 		return ""
 	}
 	path := filepath.Join(x.Wt.Cwd, PlanDraftFile)
-	if !isFile(path) || isObj(x.Result.Get("plan")) {
-		return ""
+	if !isFile(path) || x.planned() || (x.EarlierPlan && x.ratedOnly()) {
+		return "" // a plan in the result, or the description's own plan untouched, which the next planner is given
 	}
 	text := strings.TrimSpace(readText(path, true))
 	if py.Len(text) > issueplan.PlanChars {
@@ -427,6 +431,9 @@ func (x *Worker) journalText(builder bool /* = True */) string {
 }
 
 func (x *Worker) handoffSection(builder bool /* = True */) string {
+	if !builder && x.EarlierPlan {
+		return x.earlierSection(pyjson.Obj(x.Plan.Get("handoff")))
+	}
 	handoff, ok := x.Plan.Get("handoff").(*pyjson.Object)
 	if !ok || handoff == nil {
 		return ""
@@ -447,8 +454,8 @@ func (x *Worker) handoffSection(builder bool /* = True */) string {
 			return "\n\n## The plan\n\nThis was planned before anyone built it. " +
 				"The plan is the **Plan** section of the issue's description above (a " +
 				"person may have edited it since, and that version is the plan), and it is " +
-				"at the top of `" + NotesFile + "`, which you keep going. Follow it step by " +
-				"step unless the code shows it is wrong, and say where you departed from " +
+				"at the top of `" + NotesFile + "`, which you keep going. Build from it " +
+				"unless the code shows it is wrong, and say where you departed from " +
 				"it and why."
 		}
 		return "\n\n## The plan\n\nA planning run on `" + provider + "` (" + family + ") wrote the " +
@@ -508,6 +515,9 @@ func (x *Worker) GateList() string {
 	for _, g := range x.Gates {
 		lines = append(lines, "- "+g.Name+": `"+g.Run+"`")
 	}
+	if gates.AnyScoped(x.Gates) {
+		lines = append(lines, gates.ScopeNote)
+	}
 	lines = append(lines, "CI on the pull request also runs 200 fuzz seeds, the web's typecheck, "+
 		"eslint and unit tests, the e2e smoke specs and, when the change touches the "+
 		"database, the Postgres suites before anything merges; the AI gates, "+
@@ -530,10 +540,10 @@ func (x *Worker) GateList() string {
 	return strings.Join(lines, "\n")
 }
 
-// runsGate is `g in self.gates` (a dataclass: equal fields).
+// runsGate is `g in self.gates`, by name (a gate's parts make it no longer comparable field by field, #6045).
 func (x *Worker) runsGate(g *config.Gate) bool {
 	for _, mine := range x.Gates {
-		if *mine == *g {
+		if mine.Name == g.Name {
 			return true
 		}
 	}
@@ -594,7 +604,8 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 		prompt := x.Render("revise", pyjson.New(
 			"number", number, "repo", x.Cfg.Repo, "branch", x.planItem("branch"), "base", x.BaseSHA,
 			"source", plan.GetOr("source", "request"), "pull", plan.GetOr("pull", ""),
-			"issue", plan.GetOr("issue", ""), "feedback", plan.GetOr("feedback", ""),
+			"issue", threads.For(x.reviseReads(), py.OrStr(plan.Get("issue"), "")),
+			"feedback", plan.GetOr("feedback", ""),
 			"conflicts", conflictText, "branch_state", x.branchState(),
 			"gate_list", x.GateList(),
 		))
@@ -640,6 +651,7 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 			backticked(conflicts) + ". Resolve them, keeping both sides' meaning. Do not commit."
 	}
 	previous += x.resolvedNote()
+	chained := previous // what a build that goes on in its planner's own session is told (`chainFrom`)
 	if x.PlanText != "" {
 		previous += "\n\nA planner wrote the plan below for this change before you started; " +
 			"it is also at the top of `" + NotesFile + "`. Follow it unless the code " +
@@ -677,6 +689,7 @@ func (x *Worker) FirstPrompt(conflicts []string) (string, string) {
 		prompt = x.Render("reconcile", values)
 	} else {
 		prompt = x.Render("build", values)
+		x.session.chain = x.chainPrompt(values, chained)
 	}
 	return "build", prompt + x.HandoffText(true)
 }
@@ -826,7 +839,11 @@ func (x *Worker) checks() []*gates.GateResult {
 			return results
 		}
 	}
-	results = append(results, gates.RunAll(x.Gates, x.Wt.Cwd, x.Env, x.SecondsLeft)...)
+	x.ScopedGates = x.Gates
+	if gates.AnyScoped(x.Gates) {
+		x.ScopedGates = gates.ForChange(x.Gates, gates.ReadChange(x.Wt.Cwd, x.BaseSHA, x.Env))
+	}
+	results = append(results, gates.RunAll(x.ScopedGates, x.Wt.Cwd, x.Env, x.SecondsLeft)...)
 	x.readMemory() // the install and the typecheck are what a machine job's memory goes on
 	x.MarkPreExisting(results)
 	x.checksStep(results)
@@ -858,21 +875,20 @@ func (x *Worker) checksStep(results []*gates.GateResult) {
 	x.checkpoint()
 }
 
-// MarkPreExisting runs each gate this change left red again on the untouched base. A gate that timed out is
-// not: it is inconclusive (`gates.mark_inconclusive`), and on the base it would only spend its whole timeout
-// again.
+// MarkPreExisting runs each gate this change left red again on the untouched base, as the change ran it
+// (`ScopedGates`). A gate that timed out is not: it is inconclusive (`gates.RunAll`, #6045), and on the base it
+// would only spend its whole timeout again.
 func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
-	names := map[string]bool{}
-	for _, g := range x.Gates {
-		names[g.Name] = true
+	ran := x.ScopedGates
+	if ran == nil {
+		ran = x.Gates
 	}
-	gates.MarkInconclusive(results, names)
 	for _, result := range results {
-		if result.OK || result.Skipped != "" || result.Inconclusive || result.Name == x.Cfg.Install.Name {
+		if result.OK || result.Skipped != "" || result.TimedOutRun() || result.Name == x.Cfg.Install.Name {
 			continue
 		}
 		var gate *config.Gate
-		for _, g := range x.Gates {
+		for _, g := range ran {
 			if g.Name == result.Name {
 				gate = g
 				break
@@ -881,16 +897,17 @@ func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
 		if gate == nil {
 			continue
 		}
-		if !x.BaseGateCache.Has(result.Name) {
+		key := gate.Name + "\x00" + gate.Run // a scoped gate's command follows the change
+		if !x.BaseGateCache.Has(key) {
 			base := x.baseWorktree()
 			if base == nil {
 				return
 			}
 			timeout := int(x.SecondsLeft())
 			again := gates.RunGate(gate, base.Cwd, x.Env, &timeout)
-			x.BaseGateCache.Set(result.Name, !again.OK)
+			x.BaseGateCache.Set(key, !again.OK)
 		}
-		result.PreExisting = x.BaseGateCache.Bool(result.Name)
+		result.PreExisting = x.BaseGateCache.Bool(key)
 	}
 }
 
@@ -982,7 +999,7 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 	prompt := x.Render(template, pyjson.New(
 		"number", x.planItem("number"), "repo", x.Cfg.Repo, "cycle", cycle,
 		"max_cycles", cycles, "branch", x.planItem("branch"),
-		"base", x.BaseSHA, "thread", x.Plan.GetOr("thread", ""),
+		"base", x.BaseSHA, "thread", threads.For(threads.Reviewer, py.OrStr(x.Plan.Get("thread"), "")),
 		"report", prompts.Data(or(report.Body, "(the builder wrote no report)"), "Builder's report"),
 		"gates", gatesText,
 		"previous_findings", previousFindings,
@@ -991,9 +1008,6 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 	head := x.Wt.Head()
 	review := &verdicts.Review{Readable: false, Verdict: "unreadable", Findings: []*verdicts.Finding{}}
 	what := "review"
-	if role == "self_check" {
-		what = "self check"
-	}
 	for attempt := 0; attempt < 2; attempt++ {
 		why := what + " of round " + strconv.Itoa(cycle) + ", on `" + first12(head) + "`"
 		if attempt > 0 {
@@ -1016,9 +1030,12 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 	return review
 }
 
-// A planning session before any building: the planner reads the task and the code and writes the plan, which
-// the harness puts at the top of the notes file for the builder. It keeps a draft as it goes
-// (`PLAN_DRAFT_FILE`), which a cut-off run hands on for the next planner.
+// A planning session before any building: the planner reads the task and the code, rates the item first
+// (#6087) and writes the plan into its draft (`PLAN_DRAFT_FILE`): the draft is the plan, and the planner's
+// final message is one line (#6046). The harness puts the plan at the top of the notes file for the builder
+// and keeps it for the description. A cut-off run hands the draft on for the next planner. A planner that
+// rates the item above its seat stops at the rating (`ratedAbove`): the result's plan then holds the rating
+// and no text.
 func (x *Worker) planning() {
 	x.Check()
 	seat := x.SeatFor("plan")
@@ -1026,32 +1043,54 @@ func (x *Worker) planning() {
 		"number", x.planItem("number"), "repo", x.Cfg.Repo, "branch", x.planItem("branch"),
 		"base", x.BaseSHA, "thread", x.Plan.GetOr("thread", ""),
 		"branch_state", x.branchState(), "gate_list", x.GateList(),
-		"difficulty", py.OrStr(x.Plan.Get("difficulty"), "medium"),
 		"rating", x.ratingAsk(), "difficulty_rule", x.difficultyRule(),
-		"plan_words", py.Thousands(issueplan.PlanWords), "plan_chars", py.Thousands(issueplan.PlanChars),
-		"draft_file", PlanDraftFile,
+		"plan_words_medium", py.Thousands(issueplan.PlanWords["medium"]),
+		"plan_words_hard", py.Thousands(issueplan.PlanWords["hard"]),
+		"plan_chars", py.Thousands(issueplan.PlanChars),
+		"draft_file", PlanDraftFile, "final_line", x.finalLine(),
 	)) + x.HandoffText(false)
 	head := x.Wt.Head()
 	x.Planning = true
 	why := "plan the item before anyone builds it"
-	if isFile(filepath.Join(x.Wt.Cwd, PlanDraftFile)) {
+	if x.EarlierPlan {
+		why += ", correcting the plan an earlier planner wrote"
+	} else if isFile(filepath.Join(x.Wt.Cwd, PlanDraftFile)) {
 		why += ", going on from the last planner's draft"
 	}
+	before := x.draftFile()
 	result := x.Call("plan", prompt, x.Wt.Cwd, true, why, true)
 	x.resetTo(head)
-	rated, text := verdicts.Rating(redact.Redact(strings.TrimSpace(result.Text), nil))
-	if py.Len(text) > issueplan.PlanChars {
-		text = py.Rstrip(py.SliceTo(text, issueplan.PlanChars-py.Len(PlanCut))) + PlanCut
-	}
-	if !result.OK || text == "" {
-		msg := "the planner on " + seat.Model + " wrote no plan"
-		if result.Error != "" {
-			msg += ": " + result.Error
-		}
-		herr.Raise(&py.Error{Type: "RuntimeError", Msg: msg})
+	rated, said := verdicts.Rating(redact.Redact(strings.TrimSpace(result.Text), nil))
+	inDraft, draft := verdicts.Rating(redact.Redact(x.draftFile(), nil))
+	if len(rated) == 0 {
+		rated = inDraft // a planner that put its rating line at the top of its draft
 	}
 	if len(rated) > 0 && x.ratingSource() == "person" {
 		rated = nil // a person's label stands; the planner was told not to rate it
+	}
+	// One write (#6046): the draft is the plan. A final message that is itself a plan (a session from before
+	// the card, or a model that wrote it there all the same) is the plan, as it was.
+	text := said
+	if draft != "" && !issueplan.IsPlan(said) {
+		text = draft
+	}
+	if py.Len(text) > issueplan.PlanChars {
+		text = py.Rstrip(py.SliceTo(text, issueplan.PlanChars-py.Len(PlanCut))) + PlanCut
+	}
+	plan := pyjson.New("seat", seat.ToDict(), "text", text)
+	if len(rated) > 0 {
+		plan.Set("rating", pyjson.New("difficulty", rated["difficulty"], "why", rated["why"]))
+	}
+	if result.OK && x.ratedAbove(rated, seat) && !issueplan.IsPlan(said) && x.draftFile() == before {
+		// It stopped at the rating (#6087): no plan of its own, and a draft it was handed stays for the next.
+		plan.Set("text", "")
+		plan.Set("rated_only", true)
+		x.Result.Set("plan", plan)
+		x.cameOfIt("rated difficulty:" + rated["difficulty"] + " and stopped there: above this seat")
+		return
+	}
+	if !result.OK || text == "" || (draft == "" && oneLine.MatchString(said)) {
+		herr.Raise(&py.Error{Type: "RuntimeError", Msg: x.noPlan(seat, result)})
 	}
 	x.PlanText = text
 	notes := filepath.Join(x.Wt.Cwd, NotesFile)
@@ -1060,11 +1099,8 @@ func (x *Worker) planning() {
 		earlier = readText(notes, true)
 	}
 	writeText(notes, "# Plan ("+seat.Model+", "+seat.Tier+")\n\n"+text+"\n\n# Notes\n\n"+earlier)
-	plan := pyjson.New("seat", seat.ToDict(), "text", text)
 	x.Result.Set("plan", plan)
-	if len(rated) > 0 {
-		plan.Set("rating", pyjson.New("difficulty", rated["difficulty"], "why", rated["why"]))
-	}
+	x.planSession(result, seat)
 	unlinkMissingOK(filepath.Join(x.Wt.Cwd, PlanDraftFile))
 }
 
@@ -1083,8 +1119,9 @@ func (x *Worker) ratingAsk() string {
 	}
 	line := "    <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one line: the rule's line that " +
 		"decides it, and why\"} -->"
-	ask := "Rate how hard it is, by the rule below. The very first line of your answer is a " +
-		"single HTML comment carrying JSON, with nothing before it, then the plan:\n\n" +
+	ask := "Rate how hard it is, by the rule below, before you plan: read what the rule needs and no " +
+		"more, then say your rating and its reason before you write anything else. Your final " +
+		"message is that rating: a single HTML comment carrying JSON, with nothing before it:\n\n" +
 		line + "\n\n`difficulty` is `medium` or `hard`. The rating decides who builds and " +
 		"approves it: a medium item goes to a medium model, whose approval ships it; a hard item " +
 		"goes to Opus alone. When in doubt between " +
@@ -1096,6 +1133,12 @@ func (x *Worker) ratingAsk() string {
 		}
 		ask += " The bot rated it `difficulty:" + difficulty + "` already" + by +
 			": you may rate it higher, never lower."
+	}
+	if seat := x.SeatFor("plan"); x.ratedAbove(map[string]string{"difficulty": "hard"}, seat) {
+		ask += "\n\n**If you rate it hard, stop there.** This run plans on `" + seat.Model + "`, a " +
+			seat.Tier + " model, and a " + config.PlanFloor["hard"] + " model plans a hard item. So " +
+			"write no plan and no draft: end at once with that one line, and a " +
+			config.PlanFloor["hard"] + " model plans it next, from the end of your session."
 	}
 	return ask
 }
@@ -1163,6 +1206,10 @@ func (x *Worker) planRun() {
 	if !x.needsAPerson() {
 		x.Result.Set("status", "planned")
 		x.Result.Set("reason", "planned on "+x.SeatFor("plan").Model)
+		if x.ratedOnly() {
+			x.Result.Set("reason", "rated difficulty:"+x.Difficulty()+" on "+x.SeatFor("plan").Model+
+				", which needs a stronger model to plan it: it stopped at the rating")
+		}
 	}
 	x.finish()
 }
@@ -1192,7 +1239,7 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 		"model", x.BuildSeat.Model, "tier", x.BuildSeat.Tier)
 	entry := pyjson.New("n", cycle, "builder", builder)
 	if !built.OK && !built.TimedOut && x.Wt.Head() == before && len(x.Wt.Dirty()) == 0 {
-		// A session that failed and changed nothing is no pass (#317 part 1): the checks and self check would only
+		// A session that failed and changed nothing is no pass (#317 part 1): the checks would only
 		// judge the branch as it was. One that failed after doing work (Claude's turn limit) keeps it.
 		builder.Set("changed", false)
 		x.Result.Set("status", "failed")
@@ -1299,51 +1346,6 @@ func (x *Worker) mergePass(cycle int) (*verdicts.BuildReport, *pyjson.Object) {
 	return &verdicts.BuildReport{Status: "done", Title: "", Question: "", Body: body}, entry
 }
 
-// Self checks until one is clean: a fresh session of the builder's own model reads the change as a reviewer
-// would; on findings the builder fixes them, the checks run and the self check goes again, up to
-// `max_self_check_rounds`. Returns the last report, checks and path guard, and the findings still open. The
-// report is nil when a fix stopped to ask a person.
-func (x *Worker) selfCheckLoop(cycle int, entry *pyjson.Object, report *verdicts.BuildReport, results []*gates.GateResult, guard []*verdicts.Finding) (*verdicts.BuildReport, []*gates.GateResult, []*verdicts.Finding, []*verdicts.Finding) {
-	limit := x.Cfg.MaxSelfCheckRounds
-	rounds := []any{}
-	entry.Set("self_check", rounds)
-	flagged := []*verdicts.Finding{}
-	for n := 1; n <= limit; n++ {
-		x.Check()
-		verdict := x.review(cycle, report, results, []*verdicts.Finding{},
-			pyFormat(SelfCheckContext, map[string]any{"n": n, "cap": limit}), nil, "self_check")
-		flagged = append(append([]*verdicts.Finding{}, guard...), verdict.Blocking()...)
-		if !verdict.Readable {
-			flagged = append(flagged, newFinding("blocking", "self check",
-				"The self check gave no verdict: "+verdict.WhyUnreadable()+".", "the harness"))
-		}
-		if !gates.Green(results) {
-			flagged = append(flagged, newFinding("blocking", "checks", "Checks this change turned red "+
-				"must pass.", "the harness's gate run"))
-		}
-		round := pyjson.New("n", n, "review", verdict.ToDict(), "flagged", len(flagged))
-		rounds = append(rounds, round)
-		entry.Set("self_check", rounds)
-		if len(flagged) == 0 || n == limit {
-			break
-		}
-		x.Check()
-		fixed, fixEntry := x.buildPass(cycle, "fix",
-			x.fixPrompt(cycle, flagged, gates.FailuresText(results), "Your self check's blocking findings"),
-			fixWhy(fmt.Sprintf("self check %d of round %d", n, cycle), flagged))
-		round.Set("fix", fixEntry.Get("builder"))
-		if fixed == nil {
-			return nil, results, guard, flagged
-		}
-		report = fixed
-		guard = Guard(x)
-		x.Check()
-		results = x.checks()
-		round.Set("gates", gateDicts(results))
-	}
-	return report, results, guard, flagged
-}
-
 // Item is work.Worker._item: a build or a revision.
 func (x *Worker) Item() {
 	mode := py.OrStr(x.Plan.Get("mode"), "")
@@ -1359,10 +1361,11 @@ func (x *Worker) Item() {
 	x.CarryBuild, x.CarryReview = x.clearedNotes(conflicts)
 	if x.PlanSeat != nil {
 		x.planning()
-		if x.needsAPerson() || x.ratedOut() {
+		if x.needsAPerson() || x.ratedOut() || x.readFirst() {
 			x.finish()
 			return
 		}
+		x.checkpoint() // the plan is in `result.json` before any file changes (#6046)
 	}
 	if x.roundsSpent() >= x.CyclesCap() && x.planIn("action", "build", "revise") {
 		status, reason := x.roundsOut(x.roundsSpent())
@@ -1430,11 +1433,7 @@ func (x *Worker) builtGates() []*gates.GateResult {
 	}
 	var out []*gates.GateResult
 	for _, g := range pyjson.Objs(x.Plan.Get("built_gates")) {
-		out = append(out, &gates.GateResult{
-			Name: py.Str(g.Get("name")), Run: py.Str(g.Get("run")), OK: g.Truthy("ok"),
-			ExitCode: g.Int("exit_code"), Seconds: g.Float("seconds"), Tail: py.OrStr(g.Get("tail"), ""),
-			PreExisting: g.Truthy("pre_existing"), Skipped: py.OrStr(g.Get("skipped"), ""),
-			Inconclusive: g.Truthy("inconclusive")})
+		out = append(out, gates.FromDict(g))
 	}
 	return out
 }
@@ -1452,7 +1451,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	report := &verdicts.BuildReport{Status: "unknown", Title: "", Question: "", Body: ""}
 	var review *verdicts.Review
 	results := []*gates.GateResult{}
-	openSelfCheck := []*verdicts.Finding{}
 	ownerTier := x.BuildSeat.Tier
 	used := x.roundsSpent()
 	laneVerdicts := 0
@@ -1531,14 +1529,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			results = x.checks()
 		}
 		entry.Set("gates", gateDicts(results))
-		if x.SelfCheck && !harnessRound && !handedRound && !settledRound {
-			var checked *verdicts.BuildReport
-			checked, results, guard, openSelfCheck = x.selfCheckLoop(cycle, entry, report, results, guard)
-			if checked == nil {
-				return
-			}
-			report = checked
-		}
 		if chained {
 			after = "checks"
 			findings = append([]*verdicts.Finding{}, guard...)
@@ -1562,8 +1552,7 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 		}
 		if x.ReviewSeat == nil {
 			// No seat here reviews in the run: a review run judges it. But never with conflict markers left in it (#317
-			// part 2): its self checks may run out with them still open, as a weak builder's did on #203, #214 and
-			// #287, and nothing after this would catch them before CI.
+			// part 2): nothing after this would catch them before CI.
 			var left *verdicts.Finding
 			left, report = x.clearMarkers(cycle, entry, report)
 			if report == nil {
@@ -1577,23 +1566,12 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 			}
 			reason := "built; no model on this subscription may approve it, so it waits for its " +
 				"final audit"
-			if len(openSelfCheck) > 0 {
-				reason += fmt.Sprintf(", with %d self-check finding(s) still open", len(openSelfCheck))
-			}
 			x.Result.Set("status", "built")
 			x.Result.Set("reason", reason)
 			break
 		}
 		x.Check()
 		context := ""
-		if len(openSelfCheck) > 0 {
-			if len(findings) > 0 {
-				context = x.findingsText(findings, "Blocking findings") + "\n\n"
-			}
-			context += "The builder's own self checks ran out with these findings still " +
-				"open; judge them too:\n\n" +
-				x.findingsText(openSelfCheck, "Open self-check findings")
-		}
 		if x.CarryReview != "" {
 			context = x.withEarlier(context, findings, x.CarryReview)
 		}
@@ -1676,7 +1654,6 @@ func (x *Worker) rounds(conflicts []string, handed bool) {
 	x.Result.Set("review", reviewDict)
 	x.Result.Set("gates", gateList)
 	x.Result.Set("findings", kept)
-	x.Result.Set("self_check_findings", findingDicts(openSelfCheck))
 	x.finish()
 }
 
@@ -1807,15 +1784,6 @@ func (x *Worker) SecondReview() {
 		context += "\n\nA person asked for this review (`" + config.Slash + " review`) with " +
 			"these notes:\n\n" + prompts.Data(notes, "Their notes")
 	}
-	var openFindings []*verdicts.Finding
-	for _, f := range pyjson.List(x.Plan.Get("self_check_findings")) {
-		openFindings = append(openFindings, finding(f))
-	}
-	if len(openFindings) > 0 {
-		context += "\n\nThe builder's own self checks ran out with these findings still " +
-			"open; judge them too:\n\n" +
-			x.findingsText(openFindings, "Open self-check findings")
-	}
 	report := &verdicts.BuildReport{Status: "done", Title: py.OrStr(x.Plan.Get("title"), ""),
 		Question: "", Body: py.OrStr(x.Plan.Get("pull"), "")}
 	one := 1
@@ -1890,7 +1858,7 @@ func (x *Worker) Split() {
 }
 
 // Part is a fullsend part (#505): one builder pass from its tree's branch (`onto`, the base `_prepare` set),
-// and the path guard, and nothing else: no checks, self check, catch-up with `main` or review. The parts land
+// and the path guard, and nothing else: no checks, catch-up with `main` or review. The parts land
 // on that branch blind to each other, and the tree's reconcile checks and reviews them all at once. The
 // deliver job lands it (`deliver.Deliverer._land_part`).
 func (x *Worker) Part() {

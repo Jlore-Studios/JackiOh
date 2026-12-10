@@ -1,7 +1,6 @@
-//! R4590000–R4590003: the Jailbreak verbs IA #134, #130/#142, #135 and #138 add to the engine.
-//!
-//! A revealed Unit's `revealed` hook, a count of mana crystals stolen, a control swap between two
-//! Units, and declared Spell targets drawn at random for one player only.
+//! R4590000–R4590003, the Jailbreak verbs of IA #134, #130/#142, #135 and #138: a revealed Unit's
+//! `revealed` hook, a count of stolen mana crystals, a two-Unit control swap, and declared Spell targets
+//! drawn at random for one player only.
 
 use jackioh_engine::alt_play::CLOAKED_REVEAL;
 use jackioh_engine::effects::{
@@ -10,7 +9,7 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, by, in_hand, put, run_with_options, sink_for, slot};
+use super::fixtures::harness::{act, by, in_hand, put_at, run_with_options, sink_for, slot};
 use super::fixtures::keywords_783::{
     board_783 as jailbreak_board, cloaked_bolt, grunt, random_targets_aura, revealed_drawer, sniper,
 };
@@ -18,7 +17,7 @@ use super::fixtures::keywords_783::{
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// The revealed-drawer's fresh id in `state`'s backrow lane, set face-down by its Cloaked.
+/// The revealed-drawer's fresh id in `state`'s backrow lane, set face-down by Cloaked.
 fn set_drawer(state: &GameState, id: &str) -> GameState {
     act(
         state,
@@ -91,8 +90,8 @@ fn random_spell_setup(seed: &str) -> (GameState, CardInstance, CardInstance, Car
     let bolt = in_hand(&mut state, &cloaked_bolt().id, P1, 1)
         .pop()
         .expect("a bolt in hand");
-    let first = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-    let second = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
+    let first = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+    let second = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
     (state, bolt, first, second)
 }
 
@@ -106,7 +105,6 @@ fn random_targets_live(state: &GameState, player: PlayerId) -> usize {
         .count()
 }
 
-/// The ids of the field Units of both sides that carry damage.
 fn damaged(state: &GameState) -> Vec<String> {
     [P1, P2]
         .into_iter()
@@ -116,7 +114,6 @@ fn damaged(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The ids of `player`'s field Units that carry damage.
 fn damaged_of(state: &GameState, player: PlayerId) -> Vec<String> {
     zones::units_on_field_of(state, player)
         .into_iter()
@@ -163,13 +160,8 @@ fn r4590001_a_next_spell_modifier_draws_one_spells_targets_and_is_spent() {
 #[test]
 fn r4590001_the_aura_draws_only_the_opponents_spells_and_lists_them_untargeted() {
     let mut state = jailbreak_board("jb-aura-draw");
-    put(
-        &mut state,
-        &random_targets_aura().id,
-        slot(P1, Row::Units, 1),
-        json!({}),
-    );
-    put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+    put_at(&mut state, &random_targets_aura().id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
     let enemy_bolt = in_hand(&mut state, &cloaked_bolt().id, P2, 1)
         .pop()
         .expect("p2's bolt");
@@ -238,7 +230,7 @@ fn r4590001_a_unit_play_and_a_face_down_set_keep_their_targets() {
                 .all(|play| matches!(play, ActionBody::Play { targets: Some(_), .. })),
         "the Unit still lists each target: {sniper_plays:?}"
     );
-    // The Unit's chosen target is honored, and the modifier waits for a Spell.
+    // The Unit's chosen target is honored; the modifier waits for a Spell.
     let state = act(
         &state,
         json!({
@@ -319,7 +311,7 @@ fn r4590002_one_crystal_from_turn_six_leaves_three_and_returns_next_turn() {
         1,
         "the thief holds it"
     );
-    // The victim's own crystals come back one a turn.
+    // The victim's crystals come back one a turn.
     state.players[P2].turns_started = 7;
     assert_eq!(mana::mana_crystal_count(&state.players[P2]), 4);
 }
@@ -341,8 +333,8 @@ fn swap_setup(seed: &str) -> (GameState, Vec<String>, Vec<String>) {
     let mut p1 = Vec::new();
     let mut p2 = Vec::new();
     for lane in 1..=5 {
-        p1.push(put(&mut state, &grunt().id, slot(P1, Row::Units, lane), json!({})).id);
-        p2.push(put(&mut state, &grunt().id, slot(P2, Row::Units, lane), json!({})).id);
+        p1.push(put_at(&mut state, &grunt().id, slot(P1, Row::Units, lane)).id);
+        p2.push(put_at(&mut state, &grunt().id, slot(P2, Row::Units, lane)).id);
     }
     (state, p1, p2)
 }

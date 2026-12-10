@@ -22,6 +22,7 @@ import { closeInspect, isInspectKey, useInspectTrigger, type InspectOptions, typ
 import { CardDetail } from "./CardDetail.tsx";
 import {
   INSPECT_CLOSE,
+  INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
   INSPECT_FACE,
   INSPECT_FACE_BASE,
@@ -180,6 +181,7 @@ function Scene({ children }: { children: ReactNode }): ReactElement {
       <button type="button" data-testid="outside">
         outside
       </button>
+      <ol data-testid="beside" />
     </div>
   );
 }
@@ -301,11 +303,43 @@ describe("hover preview (B22)", () => {
     advance(HOVER_DELAY_MS);
     expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
     expect(screen.queryByTestId(INSPECT_LOC)).toBeNull();
+    // R5558000: the level hides with the lines of code.
+    expect(screen.queryByTestId(INSPECT_COMPLEXITY)).toBeNull();
     leave(screen.getByTestId("a"), "mouse");
 
     enter(screen.getByTestId("b"), "mouse");
     advance(HOVER_DELAY_MS);
     expect(screen.getByTestId(INSPECT_LOC)).toHaveTextContent(/lines of code/);
+    // R5558000: the level shows beside the lines of code by default.
+    expect(screen.getByTestId(INSPECT_COMPLEXITY).textContent).not.toBe("");
+    expect(screen.getByTestId(INSPECT_COMPLEXITY)).toHaveAttribute("title", "From the card's current script");
+  });
+
+  it("R5558000 the hover preview prints a Simple card's and a Complicated card's level", () => {
+    // core-019, not core-008: a vanilla card with no text, keywords or flavour in view renders no side
+    // panel, so the hover preview shows no LocLine for it at all (the sheet and the detail still do).
+    // Nor core-006: its only glossary line was Start of turn, which has none since R5722000.
+    render(
+      <Scene>
+        <Trigger id="a" subject={subjectOf("lvl-a", "core-019")} />
+        <Trigger id="b" subject={subjectOf("lvl-b", "meditative-053")} />
+      </Scene>,
+    );
+
+    enter(screen.getByTestId("a"), "mouse");
+    advance(HOVER_DELAY_MS);
+    expect(screen.getByTestId(INSPECT_LOC)).toHaveTextContent(/lines of code/);
+    const simple = screen.getByTestId(INSPECT_COMPLEXITY);
+    expect(simple).toHaveTextContent("Simple");
+    expect(simple).toHaveAttribute("title", "From the card's current script");
+    leave(screen.getByTestId("a"), "mouse");
+
+    enter(screen.getByTestId("b"), "mouse");
+    advance(HOVER_DELAY_MS);
+    const complicated = screen.getByTestId(INSPECT_COMPLEXITY);
+    expect(complicated).toHaveTextContent("Complicated");
+    expect(complicated).toHaveAttribute("title", "From the card's current script");
+    leave(screen.getByTestId("b"), "mouse");
   });
 
   for (const row of [
@@ -478,7 +512,7 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
     },
     { name: "a window blur", key: "b23-blur", close: () => fireEvent.blur(window) },
     {
-      name: "a scroll anywhere in the page",
+      name: "a scroll of a box that holds the card",
       key: "b23-scroll",
       // `scroll` does not bubble: only a capturing listener sees one fired on an inner region.
       close: () => fireEvent.scroll(screen.getByTestId("scroller")),
@@ -490,6 +524,14 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
       expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
     });
   }
+
+  it("R5815000 a scroll of a box beside the card (the log keeping its newest line in view) leaves the preview open", () => {
+    openPreview("r5815000-beside");
+    fireEvent.scroll(screen.getByTestId("beside"));
+    expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
+    fireEvent.scroll(document);
+    expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
+  });
 
   it("B23 the page turning hidden closes the preview", () => {
     openPreview("b23-hidden");
@@ -1296,11 +1338,37 @@ describe("the glossary (B26)", () => {
 
   it("B26 a keyword the text already names is listed once", () => {
     const def = defOf("core-003");
-    // R4747000: the keyword line prints Can't Defend first.
-    expect(def.base.text).toBe("Can't Defend, Taunt, Divine Shield, Reborn");
+    // R4747000: the keyword line prints Can't attack and Can't Defend first.
+    expect(def.base.text).toBe("Can't attack, Can't Defend, Taunt, Divine Shield, Reborn");
     render(<Trigger id="a" subject={{ key: "b26-once", face: faceOf("core-003") }} />);
     hover(screen.getByTestId("a"));
-    expect(glossaryTerms(screen.getByTestId(INSPECT_HOVER))).toEqual(["Can't Defend", "Taunt", "Divine Shield", "Reborn"]);
+    // R5722000: Can't attack and Can't Defend print bold and have no line.
+    expect(glossaryTerms(screen.getByTestId(INSPECT_HOVER))).toEqual(["Taunt", "Divine Shield", "Reborn"]);
+  });
+
+  it("R5722000 B26 the glossary panel leaves out a term that prints bold with no tooltip", () => {
+    const face = probe(
+      "glossary-notip-probe",
+      "Glossary No-tip Probe",
+      "Steal an enemy Unit. Start of turn: Buff this. Taunt.",
+      [{ kind: "Taunt" }, { kind: "Can't Defend" }],
+      false,
+    );
+    expect(glossaryFor(face).map((entry) => entry.id)).toEqual(["Taunt"]);
+
+    render(<Trigger id="a" subject={{ key: "r5722000-hover", face }} />);
+    hover(screen.getByTestId("a"));
+    const preview = screen.getByTestId(INSPECT_HOVER);
+    expect(glossaryTerms(preview)).toEqual(["Taunt"]);
+    expect(preview.querySelector('.cf-term[data-term="Steal"]')).not.toBeNull();
+    act(() => {
+      closeInspect();
+    });
+    cleanup();
+
+    render(<Trigger id="a" subject={{ key: "r5722000-sheet", face }} />);
+    openSheetBy(screen.getByTestId("a"));
+    expect(glossaryTerms(screen.getByTestId(INSPECT_SHEET))).toEqual(["Taunt"]);
   });
 
   it("B26 a face with no terms and no keywords renders no inspect-glossary at all", () => {

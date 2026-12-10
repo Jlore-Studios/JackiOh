@@ -73,7 +73,7 @@ func newLoginsWorld(t *testing.T) *loginsWorld {
 		pool:  pool,
 		home:  filepath.Join(t.TempDir(), "logins"),
 		codex: ts.SecretLogin(pool.Get("gpt"), "CODEX_AUTH_JSON"),
-		muse:  ts.SecretLogin(pool.Get("muse"), "MUSE_AUTH"),
+		muse:  pool.Get("muse-1"), // committed on GitHub's runners, from MUSE_1 (#5779)
 	}
 }
 
@@ -133,8 +133,9 @@ func TestLogins_ARotatedLoginIsSealedAndUsedNextTime(t *testing.T) {
 
 func TestLogins_AMachineLoginWritesNothingAndLeavesTheCLIItsOwnHome(t *testing.T) {
 	w := newLoginsWorld(t)
+	machine := providers.Parse(ts.RawProviders()) // the tests' Muse is on the machine (ts.MachineMuse)
 	for _, name := range []string{"gpt", "agy", "muse"} {
-		provider := w.pool.Get(name)
+		provider := machine.Get(name)
 		assertEqual(t, provider.Login, "machine")
 		login := logins.Prepare(provider, "", "a vault it must not open", filepath.Join(w.home, name))
 		assertEqual(t, login.Files.Len(), 0)
@@ -145,7 +146,7 @@ func TestLogins_AMachineLoginWritesNothingAndLeavesTheCLIItsOwnHome(t *testing.T
 		}
 		assertIsNone(t, logins.Seal(login)) // nothing of it leaves the machine
 	}
-	assertEqual(t, logins.Prepare(w.pool.Get("muse"), "", "", w.home).Env,
+	assertEqual(t, logins.Prepare(machine.Get("muse"), "", "", w.home).Env,
 		map[string]string{"MUSE_NO_AUTO_UPDATE": "1"})
 }
 

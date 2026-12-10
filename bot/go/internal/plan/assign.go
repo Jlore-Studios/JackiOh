@@ -3,6 +3,7 @@ package plan
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
@@ -50,11 +51,6 @@ func (x *Assignment) LaneAction() string {
 	return x.Action
 }
 
-// SelfCheck is plan.Assignment.self_check.
-func (x *Assignment) SelfCheck() bool {
-	return x.Build != nil && x.Build.SelfCheck
-}
-
 // FillsIn is: it runs in another subscription's lane, on its fill-in runners
 // (`Provider.fill_in`).
 func (x *Assignment) FillsIn() bool {
@@ -74,11 +70,7 @@ func (x *Assignment) Describe() string {
 		}
 	}
 	if x.Build != nil && x.Review == nil && x.Action != "review" {
-		part := "review in a review run"
-		if x.SelfCheck() {
-			part += " after its self check"
-		}
-		parts = append(parts, part)
+		parts = append(parts, "review in a review run")
 	}
 	if len(parts) == 0 {
 		return "on " + x.Provider.Describe()
@@ -97,7 +89,7 @@ func seatDict(seat *providers.Seat) any {
 // Seats is what the model job runs each role on (`work.py`).
 func (x *Assignment) Seats() *pyjson.Object {
 	return pyjson.New("plan", seatDict(x.Plan), "build", seatDict(x.Build),
-		"review", seatDict(x.Review), "self_check", x.SelfCheck())
+		"review", seatDict(x.Review))
 }
 
 // FreeProviders is plan.free_providers.
@@ -210,7 +202,7 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 	}
 
 	strongest := func(provider *providers.Provider) int {
-		if seat := pool.BestSeat(provider, "weak"); seat != nil {
+		if seat := pool.BestSeat(provider, providers.Tiers[0]); seat != nil {
 			return tierRank[seat.Tier]
 		}
 		return 0
@@ -655,9 +647,14 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 	for _, c := range order {
 		owning[c.Number] = Owning(ctx, state, c, lanes, force, quietOK)
 	}
+	now := ctx.Now()
 	order = filter(order, func(c *queue.Candidate) bool {
 		own := owning[c.Number]
-		return own.Hold == nil && !(c.Waiting && !own.Free)
+		// A build that waits behind work that edits the same files (#6085, `WaitBehind`) is in no pair until
+		// `SyncBehind` lifts its wait; one forced never waits.
+		behind := c.Kind == "build" && !(force || c.Forced) &&
+			queue.FileWaiting(recordOf(state, strconv.Itoa(c.Number)), now)
+		return own.Hold == nil && !(c.Waiting && !own.Free) && !behind
 	})
 	elsewhere := func(c *queue.Candidate, a *Assignment) bool {
 		return c.Waiting && a.Provider.ID != owning[c.Number].Owner
@@ -669,9 +666,12 @@ func Pairs(ctx *hctx.Context, state *pyjson.Object, q []*queue.Candidate, lanes 
 				continue
 			}
 			fitting := filter(seats, func(s *providers.Seat) bool {
-				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced, "plan")
+				return Fits(ctx, state, s.Provider, candidate.Difficulty, force || candidate.Forced,
+					planRoles(ctx.Cfg, candidate)...)
 			})
-			if a := inLanePlan(candidate, fitting, owning[candidate.Number].Owner); a != nil && !elsewhere(candidate, a) {
+			// With `plan_and_build`, the run that plans it there builds it too (#6046, `planAndBuild`).
+			a := planAndBuild(ctx, state, candidate, inLanePlan(candidate, fitting, owning[candidate.Number].Owner), lanes)
+			if a != nil && !elsewhere(candidate, a) {
 				inLane[candidate.Number] = a
 			}
 		}
@@ -783,8 +783,8 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 }
 
 // SurveyProvider is the subscription a survey runs on (#4026): one with a lane spare (`spare`, from `Spare`),
-// a strong seat's before a medium one's, then the one with the most room and the fewest runs (`Balance_`),
-// then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's first.
+// the ones `suggestions.survey_on` names first (#5841), then a strong seat's before a medium one's, then the
+// one with the most room and the fewest runs (`Balance_`), then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's first.
 //
 // A survey runs on excess compute alone (#5337): on a subscription whose survey seat is strong, and whose
 // 5-hour window holds the survey and, after it, the dearest run work could still need there before the reset,
@@ -792,10 +792,13 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string,
 	spare []SpareLanes) *providers.Provider {
 	spread := Balance_(ctx, state, lanes)
+	surveyOn := ctx.Cfg.SuggestionsSurveyOn
 	ranked := py.SortedBy(spare, func(s SpareLanes) []any {
-		tier := 1
-		if s.Hard {
-			tier = 0
+		tier := 2
+		if slices.Contains(surveyOn, s.Provider.ID) {
+			tier = 0 // the subscriptions `suggestions.survey_on` names survey first (#5841)
+		} else if s.Hard {
+			tier = 1
 		}
 		return []any{tier, spread.place(s.Provider.ID)}
 	})
@@ -818,14 +821,19 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 
 // SurveyExcess is why `provider` may not run a survey on its excess compute now, or "" when it may (#5337):
 // its survey seat is not strong, or its windows have no room that work would leave unused (`providers.Excess`,
-// by `run_costs`; with no cost for a survey, its spare lanes alone decide).
+// by `run_costs`, keeping `suggestions.work_reserve` of the dearest run free; with no cost for a survey, its
+// spare lanes alone decide). A subscription `suggestions.survey_on` names may always (#5841): Muse surveys
+// and builds what it suggests.
 func SurveyExcess(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider) string {
 	pool := ctx.Cfg.Pool
+	if slices.Contains(ctx.Cfg.SuggestionsSurveyOn, provider.ID) {
+		return ""
+	}
 	if seats := pool.Seats(provider); len(seats) == 0 || !providers.TierAtLeast(seats[0].Tier, "strong") {
 		return "its survey seat is not strong: surveys run on Opus, as their judge does"
 	}
 	return providers.Excess(provider, providers.PeekRecord(state, provider.ID), ctx.Now(), ctx.Cfg.Timezone,
-		pool.RunCosts)
+		pool.RunCosts, ctx.Cfg.SuggestionsWorkReserve)
 }
 
 // MachineFull is: `provider` runs on the bot's machine (the night box), and its `machine_parallel` slots are

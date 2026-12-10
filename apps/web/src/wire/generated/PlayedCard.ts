@@ -2,9 +2,6 @@
 import type { CardType } from "./CardType";
 import type { SetName } from "./SetName";
 
-/**
- * One card a seat played from its hand.
- */
 export type PlayedCard = { cardType: CardType, set: SetName, 
 /**
  * Played on its Radiant face (R1147000).

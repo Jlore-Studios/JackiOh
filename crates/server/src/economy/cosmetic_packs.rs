@@ -1,12 +1,12 @@
-//! Cosmetic packs and the Chase Shard bar (SPEC §14.2, §14.6; #1306): opening the pack the
-//! cosmetic token cycle's last step pays, the bar each opening fills and the chase it buys.
+//! Cosmetic packs and the Chase Shard bar (SPEC §14.2, §14.6): opening the pack the cosmetic token
+//! cycle's last step pays, the bar each opening fills and the chase it buys.
 //!
-//! - The roll and the decision around it are `jackioh_shared::economy` (`cosmetic_pack::roll_cosmetic_pack`,
-//!   `open::open_cosmetic_pack`, #3104): the pure roll from the shipped sets' pool, the account's holdings and
-//!   a seed to what each slot grants (R1306000, R1306001), and every write an opening makes. This module
-//!   reads the records, calls the decision and writes its grants.
-//! - [`open_cosmetic_pack_once`] and [`buy_chase_once`], each under an optional `Idempotency-Key`,
-//!   under which a retry answers as its first try did and spends nothing again (R2124000).
+//! - The roll and the decision around it are `jackioh_shared::economy`'s
+//!   (`cosmetic_pack::roll_cosmetic_pack`, `open::open_cosmetic_pack`): the pure roll from the shipped
+//!   sets' pool, the holdings and a seed to what each slot grants (R1306000, R1306001), and every write
+//!   an opening makes. This module reads the records, calls the decision and writes its grants.
+//! - [`open_cosmetic_pack_once`] and [`buy_chase_once`] each take an optional `Idempotency-Key`, under
+//!   which a retry answers as its first try did and spends nothing again (R2124000).
 //! - The routes, all `AuthLevel::Active`, each spend in the account's turn (`economy::spend_slots`,
 //!   R2378000).
 //!
@@ -37,9 +37,7 @@ use crate::economy::idempotency::{RequestKey, Spent, keep, replayed};
 use crate::economy::store::{CosmeticGrant, EconomyReason};
 use crate::economy::tokens::{choice_of, conflict, held, next_level_only, unsold};
 
-/// What opening a cosmetic pack answers: its slots in order, the Chase Shard bar's points before
-/// it and the bar after it, the cosmetic packs still held and what the opening did to both token
-/// bars.
+/// What opening a cosmetic pack answers.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedCosmeticPack {
@@ -52,9 +50,9 @@ pub struct OpenedCosmeticPack {
     pub bars: BarsSettled,
 }
 
-/// A cosmetic pack's odds as `GET /api/cosmetic-packs` shows them (R1339000): one roll of a slot
-/// and of the floored slot on `COSMETIC_TIER_WEIGHTS`, the fallback included. R3015003: and `level_skip`, the
-/// chance a slot that finds a level past the next one open grants that level and every level below it.
+/// A cosmetic pack's odds as `GET /api/cosmetic-packs` shows them (R1339000): one roll of a slot and of
+/// the floored slot on `COSMETIC_TIER_WEIGHTS`, the fallback included. R3015003: `level_skip`, the
+/// chance a slot that finds a level past the next one open grants it and every level below it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CosmeticPackOdds {
@@ -81,15 +79,13 @@ fn no_pack_held() -> ApiError {
     ApiError::new(ApiErrorCode::Conflict, "no unopened cosmetic pack")
 }
 
-/// §14.6: opens one unopened cosmetic pack, in one transaction. Under the account's lock (R1301003) it
-/// rolls the opening from `seed` (`jackioh_shared`'s `open_cosmetic_pack` over the shipped sets' pool) and
-/// writes every grant: the pack spent, the new cards (the collection and its ledger, reason `pack`), the cosmetics, the
-/// Chase Shard bar's one, and both token bars' points, each full bar paying its tokens with the overflow
-/// kept (R1305000, R1306001). Every economy row's `ref` is the opening's log; the collection's rows have no
-/// `ref` and share the opening's `at`. No pack held is 409, writing nothing. Under an
-/// `Idempotency-Key` (R2124000): right after the account's lock, before the pack held is read (a retry
-/// finds the pack its first try spent gone), a key already committed answers the opening it kept, and
-/// an opening's answer is kept in its own transaction.
+/// §14.6: opens one unopened cosmetic pack in one transaction. Under the account's lock (R1301003) it
+/// rolls the opening from `seed` (`jackioh_shared`'s `open_cosmetic_pack` over the shipped sets' pool)
+/// and writes every grant: the pack spent, the new cards (collection and ledger, reason `pack`), the
+/// cosmetics, the Chase Shard bar's one, and both token bars' points, each full bar paying its tokens
+/// with the overflow kept (R1305000, R1306001). Economy rows' `ref` is the opening's log; the
+/// collection's rows have none and share its `at`. No pack held is 409, writing nothing. Under an
+/// `Idempotency-Key` (R2124000) as `packs::open_pack_once`.
 pub async fn open_cosmetic_pack_once(
     app: &App,
     profile_id: &str,
@@ -174,16 +170,14 @@ pub async fn open_cosmetic_pack_once(
     Ok(Spent::Now(opened))
 }
 
-/// §14.6: a full Chase Shard bar buys any chase cosmetic (Legendary or Mythic, R1333000) the account does
-/// not own, per-card for a card the account owns (a full art names its own card alone, R1313000) or on the
-/// account, in one transaction: the cosmetic's grant, then the bar emptied (R1306002). An unknown cosmetic
-/// id is 400. Refuses with 409, writing nothing, when the bar is not full, the cosmetic sits below
-/// Legendary, a per-card cosmetic names no owned card, an account cosmetic is given one, or it is already
-/// owned (a ledger row, or a default or starter, which §14.2 gives every account), in that order.
-/// Under an `Idempotency-Key` (R2124000), answering the bar and packs after it, read in its
-/// transaction: right after the account's lock, before the bar is read (a retry finds the bar its
-/// first try emptied), a key already committed answers what it kept, and a purchase's answer is kept
-/// in its own transaction.
+/// §14.6: a full Chase Shard bar buys any chase cosmetic (Legendary or Mythic, R1333000) the account
+/// does not own, per-card for a card it owns (a full art names its own card alone, R1313000) or on the
+/// account, in one transaction: the cosmetic's grant, then the bar emptied (R1306002). An unknown
+/// cosmetic id is 400. Refuses with 409, writing nothing, when the bar is not full, the cosmetic sits
+/// below Legendary, a per-card cosmetic names no owned card, an account cosmetic is given one, or it is
+/// already owned (a ledger row, or a default or starter, which §14.2 gives every account), in that
+/// order. Answers the bar and packs after it, read in its transaction. Under an `Idempotency-Key`
+/// (R2124000) as an opening, the key read before the bar (a retry finds the bar its first try emptied).
 pub async fn buy_chase_once(
     app: &App,
     profile_id: &str,
@@ -264,7 +258,7 @@ async fn read_cosmetic_packs(app: &App, profile_id: &str) -> Result<CosmeticPack
     Ok(packs)
 }
 
-/// [`CosmeticPacks`] as `tx` reads them. A chase's purchase reads its answer through it before its
+/// [`CosmeticPacks`] as `tx` reads them; a chase's purchase reads its answer through it before its
 /// commit.
 async fn cosmetic_packs_in(tx: &mut Tx<'_>, profile_id: &str) -> Result<CosmeticPacks, ApiError> {
     let counters = counters_of(&tx.economy_counters_get(profile_id).await?);
@@ -289,10 +283,10 @@ pub async fn get_cosmetic_packs(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&read_cosmetic_packs(app, &profile.id).await?)
 }
 
-/// `POST /api/cosmetic-packs/open` (`AuthLevel::Active`): [`open_cosmetic_pack_once`] over the shipped
-/// registry, from a fresh seed (`SystemIds::seed`, 16 random bytes), so no seed the account can
-/// read foretells a later roll (§14.11), with an optional `Idempotency-Key` (R2124000);
-/// [`open_cosmetic_pack_once`], in the account's spend turn (R2378000).
+/// `POST /api/cosmetic-packs/open` (`AuthLevel::Active`), with an optional `Idempotency-Key`
+/// (R2124000): [`open_cosmetic_pack_once`] over the shipped registry in the account's spend turn
+/// (R2378000), from a fresh seed (`SystemIds::seed`, 16 random bytes), so no seed the account can read
+/// foretells a later roll (§14.11).
 pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let request = RequestKey::of(app, &req, "/api/cosmetic-packs/open")?;
@@ -304,9 +298,9 @@ pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
         .answer()
 }
 
-/// `POST /api/cosmetic-packs/chase` (`AuthLevel::Active`): `{ cosmeticId, cardId? }` over the
-/// shipped registry, with an optional `Idempotency-Key` (R2124000); [`buy_chase_once`], in the
-/// account's spend turn (R2378000), answering the bar and packs after it.
+/// `POST /api/cosmetic-packs/chase` (`AuthLevel::Active`): `{ cosmeticId, cardId? }` over the shipped
+/// registry, with an optional `Idempotency-Key` (R2124000); [`buy_chase_once`] in the account's spend
+/// turn (R2378000).
 pub async fn post_chase(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let cosmetic_id = str(&req.body, "cosmeticId")?;

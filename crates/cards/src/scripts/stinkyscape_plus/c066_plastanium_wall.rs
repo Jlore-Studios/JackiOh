@@ -1,51 +1,51 @@
-//! SPEC §8.12 S+ #66 Plastanium Wall, a card of the Stinkyscape+ set (R1420, R3535000). Built by S08 (#3555).
-//! 0/4 embiggen 0/16  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **End of turn:** Gain **Divine Shield**  
-//! **Embiggen: GIGA**  
-//! \~\~\~  
-//! 0/8 embiggen 0/32  
-//! **Can’t attack**  
-//! **Can’t defend**  
-//! **End of turn:** Gain **Divine Shield**  
-//! **Armor 2**  
-//! **Embiggen: GIGA**
-//!
-//! The Walls' shared embiggened text (R3555001) plus S+ #13's end of turn (R62): `grant_keyword`
-//! Divine Shield on itself, which brings back a spent shield and does nothing to a standing one
-//! (§6.1). Armor 2 on the Radiant face is catalog data.
+//! SPEC §8.12 S+ #66 Plastanium Wall (R1420, R3535000, R3555001, R5700009).
+//! The Walls' shared embiggened text plus S+ #13's end of turn (R62): `grant_keyword` Divine Shield on
+//! itself, which restores a spent shield and does nothing to a standing one (§6.1); embiggened, also
+//! when it survives an attack (S #38's, R1026).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-066";
 
-fn plastanium_wall(text: Script) -> Script {
+fn shield() -> Vec<Effect> {
+    vec![grant_keyword(json_as(json!({
+        "target": { "of": "self" },
+        "keyword": { "kind": "Divine Shield" },
+    })))]
+}
+
+fn embiggened(ctx: &EffectContext<'_>) -> bool {
+    ctx.live_self().is_some_and(|me| me.embiggened == Some(true))
+}
+
+pub(crate) fn plastanium_wall(text: Script, survives: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(|_ctx| {
-            vec![grant_keyword(json_as(json!({
-                "target": { "of": "self" },
-                "keyword": { "kind": "Divine Shield" },
-            })))]
-        })),
+        end_of_turn: Some(hook(|_ctx| shield())),
+        after_attack: survives.then(|| {
+            hook(|ctx| {
+                let survived = after_attack_of(ctx).is_some_and(|facts| facts.survived);
+                if survived && embiggened(ctx) { shield() } else { vec![] }
+            })
+        }),
+        after_attacked: survives.then(|| {
+            hook(|ctx| if !ctx.data.contains_key(SELF_KEY) && embiggened(ctx) { shield() } else { vec![] })
+        }),
         ..text
     }
 }
 
 pub fn script() -> CardScripts {
-    // Armor 2 on the Radiant face is catalog data.
     CardScripts {
-        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall()),
-        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall()),
+        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall(), true),
+        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall(), true),
     }
 }
 
-/// R767000: the scripts through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (issue #3935).
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: replays through v0.6.5c, whose Walls' bonus a set or a Buff multiplied (#3935).
 pub fn script_v0_6_5c() -> CardScripts {
     CardScripts {
-        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c()),
-        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c()),
+        base: plastanium_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c(), false),
+        radiant: plastanium_wall(super::c065_thorium_wall::embiggened_wall_v0_6_5c(), false),
     }
 }
 
@@ -53,12 +53,7 @@ pub fn script_v0_6_5c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{next_turn_of, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOUGH: &str = "stand-in (1) 2/30";
 
@@ -82,6 +77,48 @@ mod tests {
     #[test]
     fn r3935000_a_buff_counts_once() {
         super::super::c065_thorium_wall::fixture::assert_a_buff_counts_once(ID, [4, 8]);
+    }
+
+    fn shielded_after_a_hit(radiant: bool, embiggen: bool) -> bool {
+        let mut s = weapon_board(
+            &format!("s66-survives-{radiant}-{embiggen}"),
+            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "field": [TOUGH] }),
+        );
+        s.play(ID, json!({ "zone": 1, "embiggen": embiggen }));
+        s.end_turn();
+        assert!(shielded(&s, ID));
+        let attacker = s.unit_at(P2, 1).id;
+        s.attack(attacker.as_str(), ID);
+        s.expect_in_zone(ID, "field");
+        shielded(&s, ID)
+    }
+
+    #[test]
+    fn r5700009_embiggened_it_gains_divine_shield_whenever_it_survives_an_attack() {
+        for radiant in [false, true] {
+            assert!(shielded_after_a_hit(radiant, true), "radiant {radiant}");
+            assert!(!shielded_after_a_hit(radiant, false), "radiant {radiant}: the hit spent it");
+        }
+        crate::under_kept(ID, crate::history::plastanium_wall_before_5700(), || {
+            assert!(!shielded_after_a_hit(false, true), "not before #5700");
+        });
+    }
+
+    #[test]
+    fn r62_the_opponents_end_of_turn_never_restores_a_spent_shield() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = standing(radiant, "s66-p2-end");
+            s.end_turn();
+            assert!(shielded(&s, ID), "radiant {radiant}: its own end shielded it");
+            let attacker = s.unit_at(P2, 1).id;
+            s.attack(attacker.as_str(), ID);
+            assert!(!shielded(&s, ID), "radiant {radiant}: the hit spent the shield");
+            s.end_turn();
+            assert_eq!(s.state().active, P1);
+            assert!(!shielded(&s, ID), "radiant {radiant}: p2's end leaves the shield spent");
+        }
     }
 
     mod base {

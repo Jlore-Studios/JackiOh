@@ -1,13 +1,12 @@
-//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): the handicap's `poolHold`. While either
-//! seat sets it, every random pool the game draws from, the weighted tables and the Marketplace
-//! included, leaves out Legendary and Mythic cards. An unheld game still offers them.
+//! A lesson's random pools (SPEC §5.1, §9.10; R2201001): the handicap's `poolHold`. While either seat sets
+//! it, every random pool (weighted tables and the Marketplace too) leaves out Legendary and Mythic cards.
 //!
-//! The hold is read through a thread-local that `reduce`, `reduce_unpiloted` and `begin_game` set
-//! for their one call and put back after it (`catalog::with_pool_hold`), so held and unheld games
-//! stepped one after the other on one thread, a nested step and a panic all read their own game's.
+//! The hold is a thread-local `reduce`, `reduce_unpiloted` and `begin_game` set for one call and put back
+//! (`catalog::with_pool_hold`), so games in turn on one thread, a nested step and a panic each read their
+//! own.
 //!
-//! Fixtures: the vanilla catalog plus this file's `ph-` cards: cost-9 Units and Spells of every
-//! rarity (the pools), and four cost-0 Spells whose Cry draws from them through each verb.
+//! Fixtures: `ph-` cost-9 Units and Spells of every rarity (the pools) and four cost-0 Spells drawing from
+//! them, one per verb.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -16,6 +15,7 @@ use jackioh_engine::config::{MarketLot, MarketPool, RollOdds};
 use jackioh_engine::effects::{add_random_from_catalog, cast_random, discover_from_catalog, summon_random};
 use jackioh_engine::marketplace::roll_offers;
 use jackioh_engine::rng::Rng;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{unit_def, vanilla_deck};
@@ -126,7 +126,7 @@ fn human(hold: bool) -> Handicap {
     }
 }
 
-/// A game in p1's main phase on turn 1, p1 the held (or unheld) human.
+/// p1's main phase, turn 1, p1 the held (or unheld) human.
 fn playing(seed: &str, hold: bool) -> GameState {
     register();
     let created = create_game(&CreateGameOptions {
@@ -143,7 +143,7 @@ fn playing(seed: &str, hold: bool) -> GameState {
     });
     let mut state = begin_game(&created).state;
     assert!(!pool_held(), "begin_game puts the hold back");
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -163,25 +163,20 @@ fn playing(seed: &str, hold: bool) -> GameState {
 
 fn played(seed: &str, hold: bool, verb: &str) -> GameState {
     let mut state = playing(seed, hold);
-    let card = state::new_instance(
-        &mut state,
-        verb,
-        PlayerId::P1,
-        Zone::Hand { player: PlayerId::P1 },
-    );
+    let card = state::new_instance(&mut state, verb, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(card.clone());
     let next = act(
         &state,
         ActionInput {
             body: json_as(json!({ "type": "play", "instanceId": card.id })),
-            player_id: PlayerId::P1,
+            player_id: P1,
         },
     );
     assert!(!pool_held(), "reduce puts the hold back");
     next
 }
 
-/// Which of the held rarities' pool cards the state names anywhere.
+/// The held rarities' pool cards the state names anywhere.
 fn held_seen(state: &GameState) -> Vec<&'static str> {
     let text = serde_json::to_string(state).expect("serializes");
     [
@@ -210,7 +205,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             let mut unheld_seen = 0;
             for n in 0..SEEDS {
                 let seed = format!("r2201001-{verb}-{n}");
-                // A held step, then an unheld one, on the same thread.
+                // A held step, then an unheld one, on one thread.
                 let held = played(&seed, true, verb);
                 assert!(state::holds_pools(&held));
                 assert!(any_pool_card_seen(&held), "{seed}: the held pool still draws");
@@ -253,7 +248,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             assert_eq!(held_ids(&held, shape), Vec::<String>::new(), "held {shape}");
             assert!(!held_ids(&unheld, shape).is_empty(), "unheld {shape}");
         }
-        // A query naming one card is a lookup of it, not a pool.
+        // A query naming one card is a lookup, not a pool.
         let lookup = json!({ "defId": "ph-unit-legendary" });
         assert_eq!(held_ids(&held, &lookup), vec!["ph-unit-legendary".to_string()]);
     }
@@ -295,7 +290,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             let mut rng = Rng::new(&format!("r2201001-roll-{n}"), 0);
             let rolled = with_pool_hold(&held, || roll_weighted(&mut rng, TABLE, 0));
             assert_eq!(rolled, "ph-unit-common", "held roll {n}");
-            let offers = with_pool_hold(&held, || roll_offers(&held, &mut rng, LOTS, PlayerId::P1));
+            let offers = with_pool_hold(&held, || roll_offers(&held, &mut rng, LOTS, P1));
             let ids: Vec<&str> = offers.iter().map(|offer| offer.def_id.as_str()).collect();
             assert_eq!(ids.len(), 2, "held offer {n}: {ids:?}");
             assert!(
@@ -305,7 +300,7 @@ mod r2201001_a_held_game_draws_no_legendary_or_mythic_card {
             );
 
             let rolled = with_pool_hold(&unheld, || roll_weighted(&mut rng, TABLE, 0));
-            let offers = with_pool_hold(&unheld, || roll_offers(&unheld, &mut rng, LOTS, PlayerId::P1));
+            let offers = with_pool_hold(&unheld, || roll_offers(&unheld, &mut rng, LOTS, P1));
             if rolled != "ph-unit-common" || offers.iter().any(|offer| offer.def_id.contains("legendary")) {
                 unheld_rolled += 1;
             }
@@ -332,16 +327,13 @@ mod r2201001_the_hold_is_the_calls_own {
             assert!(pool_held());
             with_pool_hold(&unheld, || assert!(!pool_held(), "the inner game is unheld"));
             assert!(pool_held(), "the outer hold is put back");
-            // A whole reduce of an unheld game inside a held step, as the AI's search runs one.
-            let result = reduce(
-                &unheld,
-                &Action::new(ActionBody::EndTurn, PlayerId::P1, "nested-1"),
-            );
+            // A whole unheld reduce inside a held step, as the AI's search runs.
+            let result = reduce(&unheld, &Action::new(ActionBody::EndTurn, P1, "nested-1"));
             assert!(result.error.is_none());
             assert!(pool_held(), "the outer hold survives the inner reduce");
         });
         with_pool_hold(&unheld, || {
-            let result = reduce_unpiloted(&held, &Action::new(ActionBody::EndTurn, PlayerId::P1, "nested-2"));
+            let result = reduce_unpiloted(&held, &Action::new(ActionBody::EndTurn, P1, "nested-2"));
             assert!(result.error.is_none());
             assert!(!pool_held(), "and the reverse");
         });
@@ -409,7 +401,7 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
         register();
         let held = playing("r2386001-ends", true);
         let unheld = playing("r2386001-ends", false);
-        // The Legendary leads the table and the Mythic trails it.
+        // The Legendary leads the table, the Mythic trails it.
         register_win_rates(table(vec![
             row("ph-unit-legendary", 40, 40),
             row("ph-unit-epic", 30, 40),
@@ -433,7 +425,7 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
                 Some("ph-unit-mythic".to_string())
             )
         );
-        // With only held cards ranked, a held game names none; an unheld one still does.
+        // With only held cards ranked, a held game names none; an unheld one does.
         register_win_rates(table(vec![
             row("ph-unit-legendary", 40, 40),
             row("ph-unit-mythic", 0, 40),
@@ -446,5 +438,124 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
                 Some("ph-unit-mythic".to_string())
             )
         );
+    }
+}
+
+mod r2201001_the_pareto_hint_scores_under_the_hold {
+    use super::*;
+
+    use jackioh_engine::subsystems::pareto::judge_play;
+
+    /// A cost-0 Spell summoning a random one of `HINT_POOL`, both 9/9 Charge Units.
+    const HINT_SUMMON: &str = "ph-hint-summon";
+    const HINT_POOL: [(&str, &str); 2] = [("ph-hint-legendary", "Legendary"), ("ph-hint-mythic", "Mythic")];
+    /// Below a 9/9 Charge's hit: the summon is lethal whenever its pool is in reach.
+    const ENEMY_HEALTH: i32 = 5;
+
+    fn register_hint() {
+        let mut catalog = registered_catalog().clone();
+        for (n, (id, rarity)) in HINT_POOL.iter().enumerate() {
+            let unit = unit_def(
+                3130 + n as i32,
+                json!({
+                    "id": id,
+                    "rarity": rarity,
+                    "cost": 8,
+                    "attack": 9,
+                    "health": 9,
+                    "keywords": [{ "kind": "Charge" }],
+                }),
+            );
+            catalog.insert(unit.id.clone(), unit);
+        }
+        catalog.insert(HINT_SUMMON.to_string(), spell(HINT_SUMMON, 3132, "Common", 0));
+        register_catalog(catalog);
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            HINT_SUMMON.to_string(),
+            both(Script {
+                cry: Some(hook(|_| {
+                    vec![summon_random(json_as(json!({
+                        "query": { "defId": HINT_POOL.map(|(id, _)| id) },
+                    })))]
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+    }
+
+    /// `playing`'s game with `HINT_SUMMON` in p1's hand, p2 at `ENEMY_HEALTH` and p1's hint on; its id.
+    fn hinting(seed: &str, hold: bool) -> (GameState, String) {
+        let mut state = playing(seed, hold);
+        register_hint();
+        let card = state::new_instance(
+            &mut state,
+            HINT_SUMMON,
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        state.players.p1.hand.push(card.clone());
+        state.players.p2.hero.health = ENEMY_HEALTH;
+        state.players.p1.pareto_hint = Some(state.turn);
+        (state, card.id)
+    }
+
+    /// The hand cards p1's view marks, in hand order.
+    fn marked(state: &GameState) -> Vec<String> {
+        let HandView::Cards(hand) = view_for(state, PlayerId::P1).you.hand else {
+            panic!("p1's own hand is full cards");
+        };
+        hand.into_iter()
+            .filter(|card| card.pareto_optimal == Some(true))
+            .map(|card| card.instance_id)
+            .collect()
+    }
+
+    /// The playable hand cards `judge_play` calls optimal under the game's hold, in hand order.
+    fn judged(state: &GameState) -> Vec<String> {
+        let playable: Vec<String> = legal_actions(state, PlayerId::P1)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Play { instance_id, .. } => Some(instance_id),
+                _ => None,
+            })
+            .collect();
+        state
+            .players
+            .p1
+            .hand
+            .iter()
+            .map(|card| card.id.clone())
+            .filter(|id| playable.contains(id))
+            .filter(|id| with_pool_hold(state, || judge_play(state, PlayerId::P1, id)))
+            .collect()
+    }
+
+    #[test]
+    fn r2201001_the_pareto_hint_read_outside_any_step_marks_what_the_judge_calls_optimal_under_the_hold() {
+        // Unheld, the dry run summons a 9/9 Charge: lethal, so the Spell alone is optimal.
+        let (unheld, summon) = hinting("r2201001-hint", false);
+        assert_eq!(
+            judged(&unheld),
+            vec![summon.clone()],
+            "the pool card makes it lethal"
+        );
+        assert_eq!(marked(&unheld), vec![summon]);
+
+        // Held, its pool is empty and the vanilla Units outscore it.
+        let (held, summon) = hinting("r2201001-hint", true);
+        assert!(state::holds_pools(&held));
+        let optimal = judged(&held);
+        assert!(!optimal.is_empty(), "a vanilla Unit is playable");
+        assert!(!optimal.contains(&summon), "the held judge finds no lethal");
+        assert!(!pool_held(), "outside every call");
+        assert_eq!(marked(&held), optimal, "the hint scores under its game's hold");
+        assert!(!pool_held(), "and puts it back");
+        // Inside an unheld game's call, the view still reads its own game's hold.
+        with_pool_hold(&unheld, || {
+            assert_eq!(marked(&held), optimal);
+            assert!(!pool_held(), "the outer call's hold is put back");
+        });
     }
 }

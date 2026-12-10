@@ -1,23 +1,18 @@
 //! Catalog loader. Copies the card catalog into `public.cards`, stamping every row with the catalog
 //! version. `jackioh-server seed-catalog`, and the second step of `jackioh-server release`.
 //!
-//! SPEC §9.4: "catalog is static, versioned, shipped with the client". The client renders card text from
-//! its own bundled copy; this table exists so `collection.card_id` and `loadout_deck_cards.card_id` have
-//! something to reference and so the server can run L6 ("every card exists in the current catalog version
-//! and is not banned") in SQL. Nothing here is a source of truth for card rules.
+//! SPEC §9.4: "catalog is static, versioned, shipped with the client". This table exists so
+//! `collection.card_id` and `loadout_deck_cards.card_id` have something to reference and so the server can
+//! run L6 ("every card exists in the current catalog version and is not banned") in SQL.
 //!
-//! With no argument it seeds the catalog compiled into this binary (`jackioh_cards::catalog_json()`) at the
-//! version compiled in with it (`jackioh_cards::catalog_version()`, the newest entry of
-//! crates/cards/patches/patches.json). A `CATALOG_VERSION` in the environment that names another version is
-//! reported and ignored, as the server ignores it. With a path, it seeds that file instead (a fixture
-//! catalog), at `CATALOG_VERSION`, which is then required.
+//! With no argument it seeds the catalog compiled into this binary, at the version compiled in with it (a
+//! `CATALOG_VERSION` that names another is reported and ignored, as the server ignores it). With a path,
+//! it seeds that file (a fixture catalog) at `CATALOG_VERSION`, which is then required.
 //!
-//! R1310000: it writes the starter cards where R111's activation grant reads them, so the list has one
-//! source. The stamp grants no account anything (R1310001; R481, R1300001).
-//! Surface contract: docs/v0.3.0/SURFACE.md §11.3.
+//! R1310000: it writes the starter cards where R111's activation grant reads them. The stamp grants no
+//! account anything (R1310001; R481, R1300001). Surface contract: docs/v0.3.0/SURFACE.md §11.3.
 //!
-//! R5435000: every tag is checked against the engine's `Tag::ALL` before the connection opens;
-//! `public.cards` keeps no tag check of its own.
+//! R5435000: every tag is checked against the engine's `Tag::ALL` before the connection opens.
 
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
@@ -66,8 +61,6 @@ fn is_entry(value: &Value) -> bool {
         && row.contains_key("cost")
 }
 
-/// R1420: whether a row's set ships. A row whose `set` names no set the engine knows is left to the
-/// schema checks, so it is kept here.
 fn ships(row: &Value) -> bool {
     match row.get("set").cloned().map(serde_json::from_value::<SetName>) {
         Some(Ok(set)) => set_ships(set),
@@ -98,10 +91,8 @@ fn entry_of(value: &Value) -> CatalogEntry {
     }
 }
 
-/// The three shapes a catalog file may arrive in, reduced to a list of entries. `None` means none of them.
-/// The third, the one that matters, is a **record keyed by card id**, as `CardDefs` is and
-/// `src/api/catalog.rs` parses it. `text` is the file's text again: a record is re-read into an `IndexMap`
-/// so its entries keep the file's order (serde_json's own map sorts its keys).
+/// The shapes a catalog file may arrive in, reduced to a list of entries. The one that matters is a
+/// **record keyed by card id**, as `CardDefs` is and `src/api/catalog.rs` parses it; `text` is re-read to keep the file's order.
 fn catalog_rows(parsed: &Value, text: &str, path: &str) -> Result<Option<Vec<Value>>> {
     if let Some(rows) = parsed.as_array() {
         return Ok(Some(rows.clone()));
@@ -119,9 +110,8 @@ fn catalog_rows(parsed: &Value, text: &str, path: &str) -> Result<Option<Vec<Val
         return Ok(None);
     }
 
-    // The key and the entry's own `id` must agree. `seed_catalog` inserts `card.id`, so a record
-    // that disagrees with itself would seed a row under an id nothing else in the catalog uses,
-    // and `collection.card_id`'s foreign key would point at the wrong card rather than fail.
+    // The key and the entry's own `id` must agree, or `collection.card_id`'s foreign key would point at
+    // the wrong card rather than fail.
     for (key, value) in &entries {
         if let Some(id) = value.get("id").and_then(Value::as_str)
             && id != key
@@ -147,8 +137,6 @@ pub async fn read_catalog(path: &str) -> Result<Vec<CatalogEntry>> {
     parse_catalog(&text, path)
 }
 
-/// `read_catalog` after the read: the text of a catalog, named `path` in every refusal. The
-/// compiled-in catalog goes through here too, so the seeder holds it to the same schema as a file.
 pub fn parse_catalog(text: &str, path: &str) -> Result<Vec<CatalogEntry>> {
     let parsed: Value = serde_json::from_str(text)?;
     let Some(rows) = catalog_rows(&parsed, text, path)? else {
@@ -164,7 +152,7 @@ pub fn parse_catalog(text: &str, path: &str) -> Result<Vec<CatalogEntry>> {
             return Err(anyhow!("{path}: entry {i} does not match the M4-T1 card schema"));
         }
         // R1420: a card of a set that has not shipped is not seeded, so no account is granted it
-        // (0016's grant trigger) until the patch that ships its set.
+        // (0016's grant trigger).
         if !ships(row) {
             continue;
         }
@@ -173,8 +161,6 @@ pub fn parse_catalog(text: &str, path: &str) -> Result<Vec<CatalogEntry>> {
     Ok(entries)
 }
 
-/// R5435000: every tag of every entry is one the engine names (`Tag::ALL`), checked before
-/// anything connects, so a refused catalog writes nothing. The table keeps no tag list.
 pub fn check_tags(entries: &[CatalogEntry]) -> Result<()> {
     for entry in entries {
         for tag in &entry.tags {
@@ -210,14 +196,12 @@ async fn write_catalog(
     catalog_version: &str,
     entries: &[CatalogEntry],
 ) -> Result<usize> {
-    // One transaction: either the whole catalog version is present or none of it is, so a queue or
-    // save request can never see half a catalog (§9.4, "stale catalog version is rejected"). An
-    // error drops `tx` uncommitted, which rolls it back.
+    // One transaction, so a queue or save request never sees half a catalog (§9.4, "stale catalog
+    // version is rejected").
     let mut tx = client.begin().await?;
     // One statement for every card, and a row already as the catalog has it is not rewritten, so a wake
-    // with nothing new writes no card (#2926). A duplicate id keeps its last entry, as the one-row-at-a-time
-    // loop it replaced did: one statement cannot touch a row twice. A JSON `null` cost reads as SQL NULL
-    // in a recordset, so it is put back to the jsonb `null` the loop stored.
+    // with nothing new writes no card (#2926). A duplicate id keeps its last entry. A JSON `null` cost
+    // reads as SQL NULL in a recordset, so it is put back to the jsonb `null`.
     let latest: IndexMap<&str, &CatalogEntry> = entries.iter().map(|card| (card.id.as_str(), card)).collect();
     sqlx::query(
         r#"insert into public.cards
@@ -247,10 +231,9 @@ async fn write_catalog(
     .bind(catalog_version)
     .execute(&mut *tx)
     .await?;
-    // SPEC §14.2: the cosmetics registry (`cosmetics.json`, R1295000) beside the catalog, in
-    // migration 0045's `public.cosmetics`, so an owned cosmetic has a real foreign key. Upserted and
-    // never deleted, as a card is. `chase` keeps its default: nothing reads the column, and the
-    // registry's mark is its rarity's (R1333000).
+    // SPEC §14.2: the cosmetics registry (`cosmetics.json`, R1295000) in migration 0045's
+    // `public.cosmetics`, so an owned cosmetic has a real foreign key. Upserted, never deleted.
+    // `chase` keeps its default: nothing reads the column (R1333000).
     let cosmetics = crate::cosmetics::shipped().map_err(|error| anyhow!("cosmetics.json: {error}"))?;
     sqlx::query(
         r#"insert into public.cosmetics (id, kind, name, rarity, is_default)
@@ -266,7 +249,7 @@ async fn write_catalog(
     .bind(serde_json::to_string(&cosmetics)?)
     .execute(&mut *tx)
     .await?;
-    // R1310000: the starter cards a new account's activation grant reads (migration 0050).
+    // R1310000: the starter cards the activation grant reads (migration 0050).
     sqlx::query(
         "insert into app.settings (key, value) values ('starter_cards', $1::jsonb)
        on conflict (key) do update set value = excluded.value, updated_at = now()",
@@ -274,7 +257,7 @@ async fn write_catalog(
     .bind(serde_json::to_string(crate::config::STARTER_CARDS)?)
     .execute(&mut *tx)
     .await?;
-    // The version the server and the client compare against (`app.assert_catalog_version`).
+    // The version the server and the client compare (`app.assert_catalog_version`).
     sqlx::query(
         "insert into app.settings (key, value) values ('catalog_version', $1::jsonb)
        on conflict (key) do update set value = excluded.value, updated_at = now()",

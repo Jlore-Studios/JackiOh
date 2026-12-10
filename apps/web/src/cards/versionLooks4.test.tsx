@@ -1,6 +1,6 @@
 // R2943001 (#2943): the faces of the Set showcase and Out of frame versions: every card each is offered draws it, base
 // and Radiant, apart from its normal face and every other version; each keeps every part of the normal face. Set
-// showcase wears its set's own look (`data-showcase`): its picture in its set's treatment and, on a base face, its
+// showcase wears its set's own look (`data-set-look`): its picture in its set's treatment and, on a base face, its
 // set's edge, bezel, ring and name banner; Out of frame draws its picture's backdrop in a smaller window and its subject
 // cut out over the frame, inside the card's rim and under the gem, crest, name, stats and rules box. R2943002: a foil,
 // a finish and a border layer on each. R2725004 holds under each: a Radiant face keeps every Radiant mark, a base face
@@ -23,7 +23,7 @@ import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { showcaseFamilyOf, type ShowcaseFamily } from "./art/pictures.ts";
 import { CardFace } from "./CardFace.tsx";
 import { OUT_OF_FRAME_SUBJECT_PCT, OUT_OF_FRAME_SUBJECT_SINK_PCT, OUT_OF_FRAME_WINDOW_SIDE_PCT, OUT_OF_FRAME_WINDOW_TOP_PCT } from "./constants.ts";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
@@ -45,6 +45,8 @@ import {
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
 import { legacyText } from "../test/faceData.ts";
+import { rulePairs } from "../test/cssSheet.ts";
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2943000: #2943's two versions, in the registry's order. */
 const PART_FOUR = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID] as const;
@@ -68,12 +70,6 @@ const FILTER: Readonly<Record<ShowcaseFamily, string>> = {
   "training-grounds": "sc-wood",
 };
 const FAMILIES = Object.keys(FILTER) as ShowcaseFamily[];
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const cardsCss = readFileSync(join(HERE, "cards.css"), "utf8");
@@ -105,29 +101,9 @@ function cutoutOf(cf: HTMLElement): HTMLElement | null {
   return cf.querySelector<HTMLElement>(".cf-art--cutout");
 }
 
-/**
- * Every `selector { body }` pair of `css` (#4009: `/([^{}]*)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run); the selector may be empty.
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
-
 /** Every rule of `css` whose selector matches `pattern`: its selector (comments dropped) and declarations. */
 function rulesMatching(css: string, pattern: RegExp): { selector: string; body: string }[] {
-  return rulePairs(css)
+  return rulePairs(css, true)
     .map(([selector, body]) => ({ selector: selector.replace(/\/\*[^]*?\*\//g, "").trim(), body }))
     .filter((rule) => pattern.test(rule.selector));
 }
@@ -199,7 +175,7 @@ describe("R2943001 every card offered a part 4 version draws it", () => {
         const where = `${id} ${radiant ? "Radiant" : "base"}`;
         writeCardLevel(id, null);
         const normal = faceIn(id, radiant);
-        expect(normal.getAttribute("data-showcase"), where).toBeNull();
+        expect(normal.getAttribute("data-set-look"), where).toBeNull();
         expect(cutoutOf(normal), where).toBeNull();
         const faces = new Map<string, { markup: string; picture: string }>([["normal", { markup: normal.outerHTML, picture: pictureOf(normal) }]]);
         cleanup();
@@ -224,12 +200,12 @@ describe("R2943001 every card offered a part 4 version draws it", () => {
             // Its set's own look, its picture under its set's filter.
             const family = showcaseFamilyOf(set);
             expect(family, at).not.toBeNull();
-            expect(cf.getAttribute("data-showcase"), at).toBe(family);
+            expect(cf.getAttribute("data-set-look"), at).toBe(family);
             expect(art?.getAttribute("data-art-picture"), at).toBe(artPictureOf(version, set));
             expect(drawn, at).toContain(`filter="url(#${FILTER[family ?? "core"]})"`);
             expect(cutoutOf(cf), at).toBeNull();
           } else {
-            expect(cf.getAttribute("data-showcase"), at).toBeNull();
+            expect(cf.getAttribute("data-set-look"), at).toBeNull();
           }
           if (version === VERSION_OUT_OF_FRAME_ID) {
             // The window draws the backdrop, and the subject is cut out over it inside the art frame.
@@ -352,7 +328,7 @@ describe("R2943001 Set showcase's name banners", () => {
 
   it("R2943001 each Set showcase name banner keeps its name at AA contrast", () => {
     for (const family of FAMILIES) {
-      const body = bodyOf(cardsCss, `.cf[data-showcase="${family}"]:not([data-radiant-face="true"]) .card-name`);
+      const body = bodyOf(cardsCss, `.cf[data-set-look="${family}"]:not([data-radiant-face="true"]) .card-name`);
       const background = colourOf(body, /(?:^|[;\s])background:([^;]*);/);
       const ink = colourOf(body, /(?:^|[;\s])color:([^;]*);/);
       expect(background, family).toMatch(/^#[0-9a-f]{6}$/i);
@@ -360,10 +336,10 @@ describe("R2943001 Set showcase's name banners", () => {
       const [light, dark] = [luminance(background ?? ""), luminance(ink ?? "")].sort((a, b) => b - a);
       expect(((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05), family).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
       // The banner's shape and lettering are the set's on either face; its colours a base face's alone.
-      expect(rulesMatching(cardsCss, new RegExp(`^\\.cf\\[data-showcase="${family}"\\] \\.card-name$`)), family).toHaveLength(1);
+      expect(rulesMatching(cardsCss, new RegExp(`^\\.cf\\[data-set-look="${family}"\\] \\.card-name$`)), family).toHaveLength(1);
     }
     // Nothing sets the type's panel colour or a size of its own: the name's fitting stands.
-    for (const rule of rulesMatching(cardsCss, /\[data-showcase=|\[data-version="version-out-of-frame"\]/)) {
+    for (const rule of rulesMatching(cardsCss, /\[data-set-look=|\[data-version="version-out-of-frame"\]/)) {
       expect(rule.body, rule.selector).not.toMatch(/--cf-frame\s*:|--cf-type\s*:|font-size\s*:/);
     }
   });
@@ -422,7 +398,7 @@ describe("R2943002 R3015000 the levels of part 4's variants", () => {
 
   it("R2943002 a worn border keeps its edge and bezel on Set showcase, and Out of frame sets neither", () => {
     for (const family of FAMILIES) {
-      const frames = rulesMatching(cardsCss, new RegExp(`\\[data-showcase="${family}"\\]`));
+      const frames = rulesMatching(cardsCss, new RegExp(`\\[data-set-look="${family}"\\]`));
       const setting = frames.filter((rule) => /--cf-(bezel|edge)\s*:/.test(rule.body));
       expect(setting, family).toHaveLength(1);
       for (const rule of setting) {

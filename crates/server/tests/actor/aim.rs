@@ -19,27 +19,22 @@ use crate::support::store::sleep_settled;
 
 const MATCH_ID: &str = "match-aim";
 
-/// How many times `settle` yields: enough for every task woken at this instant to run.
 const SETTLE_YIELDS: usize = 8;
 
-/// A config number as milliseconds' arithmetic wants it, whatever integer type `config.rs` gives it.
 fn int(value: impl Into<i64>) -> i64 {
     value.into()
 }
 
-/// `AIM_RELAY_INTERVAL_MS`, in the milliseconds the tests count in.
 fn aim_interval() -> i64 {
     int(AIM_RELAY_INTERVAL_MS)
 }
 
-/// Lets every task woken at this instant run (the actor, its aim timers, the sockets' channels).
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
     }
 }
 
-/// One client's end of a fake socket (`support::socket`), read as the JSON frames the server sent.
 struct Client(FakeSocket);
 
 impl Client {
@@ -47,34 +42,22 @@ impl Client {
         Client(create_fake_socket())
     }
 
-    /// The half the actor holds.
     fn socket(&self) -> Socket {
         self.0.socket()
     }
 
-    /// Every frame the server sent, parsed, in order.
     fn messages(&self) -> Vec<Value> {
-        self.0
-            .sent()
-            .iter()
-            .map(|text| serde_json::from_str(text).expect("every frame is JSON"))
-            .collect()
+        self.0.sent().iter().map(|text| serde_json::from_str(text).expect("every frame is JSON")).collect()
     }
 
-    /// Frames of one `type`, parsed.
     fn of_type(&self, kind: &str) -> Vec<Value> {
-        self.messages()
-            .into_iter()
-            .filter(|message| message["type"] == kind)
-            .collect()
+        self.messages().into_iter().filter(|message| message["type"] == kind).collect()
     }
 
-    /// Simulate the client sending JSON.
     fn receive_json(&self, value: Value) {
         self.0.receive(&value.to_string());
     }
 
-    /// Simulate the transport dropping.
     fn drop_transport(&self) {
         self.0.drop();
     }
@@ -119,7 +102,6 @@ async fn harness() -> Harness {
 }
 
 impl Harness {
-    /// The frames sent so far have been handled and what they pushed has arrived.
     async fn idle(&self) {
         settle().await;
         self.actor.idle().await;
@@ -127,14 +109,11 @@ impl Harness {
     }
 }
 
-/// The rows `match_actions` holds for this match, as JSON.
 async fn match_actions(app: &App, match_id: &str) -> Vec<Value> {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
     let rows = tx.matches_actions(match_id).await.expect("matches.actions");
     tx.commit().await.expect("commit");
-    rows.iter()
-        .map(|row| serde_json::to_value(row).expect("MatchActionRow serializes"))
-        .collect()
+    rows.iter().map(|row| serde_json::to_value(row).expect("MatchActionRow serializes")).collect()
 }
 
 fn relays(socket: &Client) -> Vec<Value> {
@@ -142,10 +121,7 @@ fn relays(socket: &Client) -> Vec<Value> {
 }
 
 fn relayed_aims(socket: &Client) -> Vec<Value> {
-    relays(socket)
-        .into_iter()
-        .map(|frame| frame["aim"].clone())
-        .collect()
+    relays(socket).into_iter().map(|frame| frame["aim"].clone()).collect()
 }
 
 fn errors(socket: &Client) -> Vec<Value> {
@@ -177,10 +153,7 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         h.p1.receive_json(json!({ "type": "aim", "aim": at_hero() }));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "aim", "from": "p1", "aim": at_hero() })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "aim", "from": "p1", "aim": at_hero() })]);
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(h.p1.of_type("ack"), Vec::<Value>::new());
@@ -191,10 +164,7 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         sleep_settled(aim_interval()).await;
         h.p1.receive_json(json!({ "type": "aim", "aim": null }));
         h.idle().await;
-        assert_eq!(
-            relays(&h.p2).last(),
-            Some(&json!({ "type": "aim", "from": "p1", "aim": null }))
-        );
+        assert_eq!(relays(&h.p2).last(), Some(&json!({ "type": "aim", "from": "p1", "aim": null })));
         // Nothing changed the game since the seats were greeted: the relays read the views they have.
         assert_eq!(h.actor.seat_views_built(), built);
     }
@@ -215,10 +185,7 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         }
         h.p1.receive_json(json!({ "type": "aim" }));
         h.idle().await;
-        let codes: Vec<Value> = errors(&h.p1)
-            .into_iter()
-            .map(|error| error["code"].clone())
-            .collect();
+        let codes: Vec<Value> = errors(&h.p1).into_iter().map(|error| error["code"].clone()).collect();
         assert_eq!(codes, vec![json!("malformed"); 8]);
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
     }
@@ -282,10 +249,7 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         h.p2.receive_json(json!({ "type": "aim", "aim": from_p2 }));
         h.idle().await;
         assert_eq!(relays(&h.p2).len(), 1);
-        assert_eq!(
-            relays(&h.p1),
-            vec![json!({ "type": "aim", "from": "p2", "aim": from_p2 })]
-        );
+        assert_eq!(relays(&h.p1), vec![json!({ "type": "aim", "from": "p2", "aim": from_p2 })]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -315,7 +279,6 @@ mod r738_the_opponents_aim_through_the_actor_9_5 {
         assert_eq!(relayed_aims(&h.p2), vec![from_hand("p1", count - 1), Value::Null]);
     }
 
-    /// A real `PlayerView` for `viewer`, its hands and lanes cut down; the rest is a real deal's.
     fn cut_down_view(viewer: PlayerId) -> PlayerView {
         const DECK_SIZE: usize = jackioh_engine::config::DECK_SIZE as usize;
         jackioh_cards::register_all();

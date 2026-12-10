@@ -1,16 +1,10 @@
-//! C #47 Recurring Felinor (SPEC §8.6 row 47; §6.3 Cast; R4, R68, R70, R78, R87, R386). Unit, Felinor,
-//! 3/2 → 6/4, cost 2, Rare.
-//!   Base:    "Cry: Cast Ancient Acquisition.\nWhile this is in your graveyard: When one of your Traps
-//!            reveals, return this to hand."
-//!   Radiant: "… return this to hand. It costs ({returnCost})." (0)
-//!   Engine:  the Cry casts a generated C #34 on its base face, free, returning 2 random cards (R684),
-//!            then to your graveyard (R70, R87). The return is a graveyard trigger on your `trapFired`, a
-//!            Field Trap's firing included, live only while this card is in your graveyard; the hand cap
-//!            applies (R4). Radiant: it returns with `costOverride` 0, which persists in every zone (R78).
-//!
-//! A graveyard trigger's `when` is not consulted outside the trap window, so "one of your Traps" is
-//! checked in `run`, which answers anything else with no effects. R2657001: a Field Trap reveals once,
-//! the first time it fires, so a face-up one firing again (`trapFired.again`) returns nothing.
+//! C #47 Recurring Felinor (SPEC §8.6 row 47; §6.3 Cast; R4, R68, R70, R78, R87, R386, R684).
+//! The Cry casts a generated C #34 on its base face, free, returning 2 random cards (R684), then to
+//! your graveyard (R70, R87). The return is a graveyard trigger on your `trapFired`, live only while
+//! this card is in your graveyard; the hand cap applies (R4). Radiant returns it with `costOverride` 0,
+//! which persists in every zone (R78). A graveyard trigger's `when` is not consulted outside the trap
+//! window, so "one of your Traps" is checked in `run` (R68). R2657001: a Field Trap reveals once, so a
+//! face-up one firing again (`trapFired.again`) returns nothing.
 
 use jackioh_engine::effects::{CastDef, CastHow, CastNewArgs, CastNewDef, add_to_hand, cast_new};
 use jackioh_engine::prelude::*;
@@ -21,8 +15,7 @@ const ANCIENT_ACQUISITION: &str = "classic-034";
 
 type ReturnCost = Arc<dyn Fn(&EffectContext<'_>) -> i32 + Send + Sync>;
 
-/// The return. `reveals_only` (R2657001) leaves out a Field Trap's later firings, which reveal nothing;
-/// the script v0.5.9f shipped answered every firing.
+/// The return. `reveals_only` (R2657001) leaves out a Field Trap's later firings.
 fn recur(cost_override: Option<ReturnCost>, reveals_only: bool) -> TriggerDef {
     TriggerDef::new("recurring-felinor", &[GameEventType::TrapFired], move |ctx, event| {
         let GameEvent::TrapFired { controller, again, .. } = event else {
@@ -75,37 +68,24 @@ pub fn script() -> CardScripts {
     scripts(true)
 }
 
-/// R767000: through v0.5.9f every firing of one of your Traps returned it, a Field Trap's later ones
-/// included, before R2657001 made those plain triggers; `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: kept for replays through v0.5.9f, which answered a Field Trap's later firings too.
 pub fn script_v0_5_9f() -> CardScripts {
     scripts(false)
 }
 
-// BUILD M9 Classic row C 47 (SPEC §8.6 row 47): the Cry casts a free generated C #34 (R70, R684, R87);
-// the graveyard return answers your own Traps and Field Traps only (R68) and follows R97 in the
-// opponent's view; radiant costs (0) through `param()` (R386). C #34 has its own tests; the traps that
-// fire are Core's Sheepish and Bread and Butter, and C #52 Final Gambit.
+// R70, R684, R87: the Cry casts a free generated C #34; the return answers your own Traps and Field
+// Traps only (R68) and follows R97 in the opponent's view; radiant cost 0 via `param()` (R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FELINOR: &str = "classic-047";
     const ACQUISITION: &str = "classic-034";
     const GAMBIT: &str = "classic-052";
     const REWIND: &str = "classic-054";
-    const SHEEPISH: &str = "core-041"; // Sheepish: when your opponent plays a Unit, after its Cry: transform it into a Sheep
-    const BREAD: &str = "core-018"; // Bread and Butter: when a turn ends with mana unspent, summon a Bread Token
+    const BREAD: &str = "core-018";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
-
-    use crate::js;
 
     fn sheepish_fires(felinor: Value, p1_hand: Vec<&str>) -> Scenario {
         let mut s = scenario(json!({
@@ -136,17 +116,9 @@ mod tests {
                 s.play(FELINOR, json!({}));
                 s.expect_mana(P1, 2);
                 assert_eq!(cards_played_this_turn(s.state(), P1), 2);
-                let played: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![FELINOR, ACQUISITION]);
 
-                // R684: no prompt — two random cards return, one stays.
                 assert!(s.state().pending.is_none());
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(graveyard(&s, P1).len(), 2);
@@ -217,14 +189,7 @@ mod tests {
                     "p2": { "hand": [FILLER], "library": [FILLER] },
                 }));
                 s.end_turn();
-                let again: Vec<Option<bool>> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::TrapFired { again, .. } => Some(*again),
-                        _ => None,
-                    })
-                    .collect();
+                let again: Vec<Option<bool>> = collect_events!(s.events(), GameEvent::TrapFired { again, .. } => *again);
                 assert_eq!(again, vec![Some(true)], "Bread and Butter fires again, as a plain trigger");
                 s.expect_in_zone(FELINOR, "graveyard");
             }
@@ -306,8 +271,8 @@ mod tests {
                 assert!(!graveyard_defs.contains(&json!(FELINOR)));
             }
 
-            // Issue #3182's seed 118: Rewind triggers this Cry out of the graveyard, where it runs with
-            // no card, and the Ancient Acquisition it casts returns this card to its owner's hand.
+            // Seed 118 (#3182): Rewind triggers this Cry out of the graveyard with no card; Ancient
+            // Acquisition returns this card to its owner's hand.
             #[test]
             fn r3182000_rewound_out_of_your_graveyard_its_cry_returns_it_and_the_opponent_never_reads_whose_hook_ran() {
                 let mut s = scenario(json!({

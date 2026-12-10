@@ -74,7 +74,6 @@ pub(crate) mod js {
     /// Up to here a double is an exact integer and prints without a fraction.
     const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
-    /// A JSON object, keys in the order the text wrote them.
     pub type Object = IndexMap<String, Json>;
 
     /// A JSON value whose objects keep insertion order: serde_json's `Value` sorts keys (no
@@ -263,12 +262,10 @@ pub(crate) mod js {
         serde_json::from_str(text)
     }
 
-    /// Compact JSON for anything serde writes in field order (fields serialize in declaration order).
     pub fn stringify<T: serde::Serialize + ?Sized>(value: &T) -> String {
         serde_json::to_string(value).unwrap_or_else(|error| panic!("JSON.stringify: {error}"))
     }
 
-    /// Pretty JSON in the two-space form.
     pub fn stringify_pretty<T: serde::Serialize + ?Sized>(value: &T) -> String {
         serde_json::to_string_pretty(value).unwrap_or_else(|error| panic!("JSON.stringify: {error}"))
     }
@@ -280,7 +277,7 @@ pub(crate) mod js {
     }
 
     /// Integers print as integers; a fraction as Rust's shortest round-trip form, which equals JS's for
-    /// every number the catalog holds (JS uses exponents below 1e-6 and from 1e21, Rust never does).
+    /// every number the catalog holds.
     pub fn number_string(n: f64) -> String {
         if n.is_nan() {
             return "NaN".to_string();
@@ -306,7 +303,6 @@ pub(crate) mod js {
         }
     }
 
-    /// Each item as `String(item)`, `null` as the empty string.
     pub fn join(items: &[Json], separator: &str) -> String {
         items
             .iter()
@@ -324,7 +320,6 @@ pub(crate) mod js {
         matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}')
     }
 
-    /// `^\d+$`: one or more ASCII digits and nothing else (JS's `\d` is ASCII).
     pub fn is_digits(text: &str) -> bool {
         !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
     }
@@ -339,9 +334,7 @@ pub(crate) mod js {
         pub words: Option<(&'t str, &'t str)>,
     }
 
-    /// `PARAM_PLACEHOLDER` anchored at `start` (which holds `{`). The key class excludes `|` and `}`,
-    /// so the key is maximal and needs no backtracking; the agreeing group's two classes exclude
-    /// `|{}`.
+    /// `PARAM_PLACEHOLDER` anchored at `start` (which holds `{`); the key is maximal, so no backtracking.
     fn placeholder_at(text: &str, start: usize) -> Option<Placeholder<'_>> {
         let bytes = text.as_bytes();
         let mut at = start + 1;
@@ -390,8 +383,7 @@ pub(crate) mod js {
         }
     }
 
-    /// Every non-overlapping match of `PARAM_PLACEHOLDER`, left to right, as `matchAll` and a global
-    /// `replace` find them.
+    /// Every non-overlapping match of `PARAM_PLACEHOLDER`, left to right.
     pub fn placeholder_spans(text: &str) -> Vec<Placeholder<'_>> {
         let mut out = Vec::new();
         let mut at = 0;
@@ -411,12 +403,11 @@ pub(crate) mod js {
 
 /* patch */
 
-/// Every file that carries the catalog version (B4.2, R388, R646), and how to rewrite it there:
-/// `patches ship` bumps them to the newest shipped patch, and the patch tests hold them to it. Every
-/// binary compiles the version in from `patches.json` (SURFACE §11.3); the string lives on only in the
-/// server's `.env.example` (which the deploy rehearsal, `crates/server/tests/deploy/rehearse.sh`, reads
-/// as the version the image must serve) and, when
-/// the web build names it, `apps/web/.env.production`'s `VITE_CATALOG_VERSION`.
+/// Every file that carries the catalog version (B4.2, R388, R646): `patches ship` bumps them to the
+/// newest shipped patch, and the patch tests hold them to it. Every binary compiles the version in from
+/// `patches.json` (SURFACE §11.3); the string lives on only in the server's `.env.example` (which the
+/// deploy rehearsal, `crates/server/tests/deploy/rehearse.sh`, reads as the version the image must serve)
+/// and, when the web build names it, `apps/web/.env.production`'s `VITE_CATALOG_VERSION`.
 pub mod patch {
     use std::fs;
     use std::path::Path;
@@ -427,16 +418,14 @@ pub mod patch {
     #[cfg(test)]
     use jackioh_engine::wire::is_js_space;
 
-    /// How a site's pattern finds the version.
     #[derive(Clone, Copy, Debug)]
     pub enum SitePattern {
         /// The first line that starts with the key (`CATALOG_VERSION=`); the key is kept.
         Line(&'static str),
     }
 
-    /// One file that carries the catalog version. `optional` sites are rewritten when they carry
-    /// it and skipped when they do not (the web's `.env.production` names it only if a build reads
-    /// it); every other site must carry it.
+    /// One file that carries the catalog version. An `optional` site is skipped when it does not carry
+    /// it; every other site must.
     #[derive(Clone, Copy, Debug)]
     pub struct VersionSite {
         pub file: &'static str,
@@ -457,7 +446,6 @@ pub mod patch {
         },
     ];
 
-    /// One match of a site's pattern: its byte span, and where the version starts inside it (everything before is kept).
     struct SiteMatch {
         #[cfg_attr(
             not(test),
@@ -479,7 +467,6 @@ pub mod patch {
         }
     }
 
-    /// The first line holding `key` at its start (the text's start or just after a line terminator), up to its terminator.
     fn locate_line(text: &str, key: &str) -> Option<SiteMatch> {
         let mut starts = vec![0];
         for (at, c) in text.char_indices() {
@@ -511,7 +498,6 @@ pub mod patch {
             .map_or(text.len(), |(at, _)| at)
     }
 
-    /// The version a site's match carries: the first alternative (`"v"` or `=v`) matching at the leftmost position.
     #[cfg(test)]
     fn version_in(matched: &str) -> Option<String> {
         for (at, _) in matched.char_indices() {
@@ -538,8 +524,6 @@ pub mod patch {
         pub version: Option<String>,
     }
 
-    /// The version each site carries now, or `None` where the pattern finds none. An optional site
-    /// that is missing or carries no version is left out.
     #[cfg(test)]
     pub fn versions_at_sites(repo_root: &Path) -> anyhow::Result<Vec<SiteVersion>> {
         let mut out = Vec::new();
@@ -563,9 +547,8 @@ pub mod patch {
         Ok(out)
     }
 
-    /// Rewrites `CATALOG_VERSION` everywhere the string lives (promotion bumps it, R646). Every site
-    /// is read and matched before the first one is written, so a missing site leaves all of them
-    /// alone.
+    /// Rewrites `CATALOG_VERSION` everywhere the string lives (promotion bumps it, R646). Every site is
+    /// read and matched before the first is written, so a missing site leaves all alone.
     pub fn bump_sites(version: &str, repo_root: &Path) -> anyhow::Result<()> {
         let mut rewritten = Vec::new();
         for site in VERSION_SITES {
@@ -612,11 +595,10 @@ pub mod patch {
 /// ```
 ///
 /// The order of patches is `patches.json`'s and nothing else: a version is an opaque string, compared
-/// for equality only and never parsed or sorted (R105, R388). `changes` and `index.json` are derived
-/// from the snapshots (`rebuild_derived`), and shipped snapshots are never amended. A snapshot, the
-/// whole catalog as its patch left it, is the fold of its delta and every one before it
-/// (`read_snapshot`, `snapshots`; R5268000), never a file of its own. I/O lives in the
-/// tools (CLAUDE.md rule 4); the patch tests read the same files through these.
+/// for equality only (R105, R388). `changes` and `index.json` are derived from the snapshots
+/// (`rebuild_derived`); shipped snapshots are never amended. A snapshot, the whole catalog as its patch
+/// left it, is the fold of its delta and every one before it (`read_snapshot`, `snapshots`; R5268000),
+/// never a file of its own. I/O lives in the tools (CLAUDE.md rule 4).
 pub mod patches_io {
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -629,7 +611,6 @@ pub mod patches_io {
     use super::js::{self, Json, Object};
     use crate::classify::Tier;
 
-    /// `crates/cards/patches/`.
     #[cfg(test)]
     pub fn patches_dir() -> PathBuf {
         super::repo_root().join("crates/cards/patches")
@@ -645,19 +626,16 @@ pub mod patches_io {
         patches_dir().join("index.json")
     }
 
-    /// Pending fragments: one file per patch being built, never edited after it ships (R646).
     #[cfg(test)]
     pub fn pending_dir() -> PathBuf {
         patches_dir().join("pending")
     }
 
-    /// Every shipped patch's provenance: the commit that shipped it and its snapshot's blob (R646).
     #[cfg(test)]
     pub fn shipped_json() -> PathBuf {
         patches_dir().join("shipped.json")
     }
 
-    /// A catalog as a snapshot holds it: entries by id, each entry's fields in the file's order.
     pub type Catalog = IndexMap<String, Object>;
 
     #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -668,9 +646,8 @@ pub mod patches_io {
         Changed,
     }
 
-    /// One card's line in a patch: added, changed (with the fields that moved) or removed. A struct,
-    /// not a tagged enum, so it writes `{ id, name, kind, fields }` in the order `patches.json`
-    /// carries (serde writes an internal tag first). `fields` is present exactly on `changed` lines.
+    /// One card's line in a patch: added, changed (with the fields that moved) or removed. A struct, not
+    /// a tagged enum, so it writes `{ id, name, kind, fields }` in `patches.json`'s order.
     #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
     #[serde(rename_all = "camelCase")]
     pub struct PatchChange {
@@ -709,15 +686,13 @@ pub mod patches_io {
             }
         }
 
-        /// The fields a `changed` line lists; none for the other kinds.
         #[cfg(test)]
         pub fn fields(&self) -> &[String] {
             self.fields.as_deref().unwrap_or(&[])
         }
     }
 
-    /// R724001: what players read of a patch, apart from its record. A short title and one fact per
-    /// line under the page's fixed headings, in this order.
+    /// R724001: what players read of a patch, apart from its record: a short title and one fact per line.
     #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
     #[serde(rename_all = "camelCase")]
     pub struct PlayerNote {
@@ -742,7 +717,6 @@ pub mod patches_io {
     pub const PLAYER_LINE_MAX: usize = 200;
 
     impl PlayerNote {
-        /// Every line, section by section in the note's order.
         pub fn lines(&self) -> impl Iterator<Item = &String> {
             self.new
                 .iter()
@@ -766,9 +740,7 @@ pub mod patches_io {
         })
     }
 
-    /// R724001: every way a player note is not one players can read, or [] when it is. A note
-    /// carries a title and at least one line, and no line is blank, names a ruling, an issue or
-    /// card number or the spec, or runs past `PLAYER_LINE_MAX`.
+    /// R724001: every way a player note is not one players can read, or [] when it is.
     pub fn player_note_problems(note: &PlayerNote) -> Vec<String> {
         let mut problems = Vec::new();
         if note.title.trim().is_empty() {
@@ -809,48 +781,37 @@ pub mod patches_io {
     pub struct PatchEntry {
         /// The catalog version this patch set, e.g. "v0.2.0" (R388). Opaque (R105).
         pub version: String,
-        /// The day it shipped, YYYY-MM-DD.
         pub date: String,
         pub title: String,
-        /// Where it came from: the issue, the PR, the commits.
         pub source: String,
-        /// What the patch did, in the designer's and the players' words.
         pub notes: String,
         /// R724001: what players read of the patch on the Patch notes page, apart from this record.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub player: Option<PlayerNote>,
-        /// The first-parent commits that shipped this patch; new promotions carry one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub commits: Option<Vec<String>>,
-        /// Whether the entry was rebuilt from historical catalog data instead of promoted.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub reconstructed: Option<bool>,
-        /// R1366000: the tier `patches ship` named this patch's version from. Later readers (the
-        /// stats windows, the Patch notes page) read it instead of parsing the version (R105). Absent
-        /// on every patch shipped before it was recorded.
+        /// R1366000: the tier `patches ship` named this patch's version from; read instead of parsing
+        /// the version (R105). Absent on patches shipped before it was recorded.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub tier: Option<Tier>,
-        /// R1366000: the card families that play differently in this patch, sorted: its catalog
-        /// changes to a field that plays and its fragment's `plays` (R1365000). Recorded with `tier`.
+        /// R1366000: the sorted card families that play differently in this patch (R1365000).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub plays: Option<Vec<String>>,
         /// R2529000: a system the owner names (`classify::SYSTEM_RELEASES`) alone made this patch one.
-        /// Card statistics read it as a micro over its `plays`, since it moves no other card. Never set
-        /// since R3944000, which ships a system as a micro.
+        /// Never set since R3944000, which ships a system as a micro.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pub system: bool,
-        /// R3944000: the micros this major or daily patch rolls up, oldest first: exactly the micro
-        /// entries between the major or patch before it and itself, which the Patch notes page nests
-        /// under it as its snapshots. Absent on every version shipped before #3944, and on a micro.
+        /// R3944000: the micros this major or daily patch rolls up, oldest first, which the Patch notes
+        /// page nests under it. Absent before #3944 and on a micro.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub includes: Option<Vec<String>>,
-        /// R4779000: the stem of the pending fragment this version shipped from (its file name under
-        /// `pending/` without `.json`), which a kept script's `"fragment:<stem>"` key names. Absent on
-        /// every version shipped before #4779, and on a cut, which ships no fragment.
+        /// R4779000: the stem of the pending fragment this version shipped from, which a kept script's
+        /// `"fragment:<stem>"` key names. Absent before #4779 and on a cut.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub fragment: Option<String>,
-        /// GENERATED from the snapshots: every card the patch added, changed or removed, in catalog
-        /// order.
+        /// GENERATED from the snapshots: every card the patch added, changed or removed.
         #[serde(default)]
         pub changes: Vec<PatchChange>,
     }
@@ -874,10 +835,8 @@ pub mod patches_io {
         serde_json::from_str(&text).with_context(|| format!("{} is not a patch list", path.display()))
     }
 
-    /// R5268000: the folder beside `patches.json` that holds each shipped version's delta.
     pub const DELTAS_DIR: &str = "deltas";
 
-    /// R5268000: every card id a version ever shipped, in the one order each snapshot lists its own.
     pub const ORDER_FILE: &str = "order.json";
 
     /// R5268000: what one shipped version changed from the one before it in `patches.json`'s order:
@@ -891,7 +850,6 @@ pub mod patches_io {
         pub unset: Vec<String>,
     }
 
-    /// R5268000: `deltas/<version>.json` under `dir`.
     pub fn delta_path(version: &str, dir: &Path) -> anyhow::Result<PathBuf> {
         snapshot_path(version, &dir.join(DELTAS_DIR))
     }
@@ -902,7 +860,6 @@ pub mod patches_io {
         serde_json::from_str(&text).with_context(|| format!("{} is not a delta", path.display()))
     }
 
-    /// R5268000: `order.json` under `dir`; none yet is the empty order.
     pub fn read_order(dir: &Path) -> anyhow::Result<IndexSet<String>> {
         let path = dir.join(ORDER_FILE);
         match fs::read_to_string(&path) {
@@ -1004,8 +961,6 @@ pub mod patches_io {
         Ok(snapshot_text(snapshot))
     }
 
-    /// R5268000: every shipped snapshot under `dir`, in `patches.json`'s order, each the fold of its
-    /// version's delta and every one before it.
     pub fn snapshots(dir: &Path) -> anyhow::Result<Snapshots> {
         let versions: Vec<String> = read_patches(&dir.join("patches.json"))?
             .into_iter()
@@ -1019,7 +974,6 @@ pub mod patches_io {
         })
     }
 
-    /// The fold `snapshots` walks.
     pub struct Snapshots {
         dir: PathBuf,
         order: IndexSet<String>,
@@ -1028,7 +982,6 @@ pub mod patches_io {
     }
 
     impl Snapshots {
-        /// Folds on to `version`, the snapshot it shipped.
         pub fn until(mut self, version: &str) -> anyhow::Result<Catalog> {
             loop {
                 let Some(next) = self.versions.next() else {
@@ -1056,22 +1009,19 @@ pub mod patches_io {
         }
     }
 
-    /// R5268000: the snapshot `version` shipped, folded from the deltas.
     pub fn read_snapshot(version: &str, dir: &Path) -> anyhow::Result<Catalog> {
         snapshots(dir)?.until(version)
     }
 
-    /// R5268000: the shipped versions whose snapshot file was formatted by hand (`"tags": ["Human"]` on
-    /// one line), so the `blob` `shipped.json` keeps for each hashes bytes the fold does not rebuild.
-    /// The fold rebuilds the same JSON, and git keeps the original bytes under that blob.
+    /// R5268000: the shipped versions whose snapshot file was formatted by hand, so the `blob` in
+    /// `shipped.json` hashes bytes the fold does not rebuild (git keeps the original under that blob).
     #[cfg(test)]
     pub const HAND_FORMATTED: &[&str] = &["v0.4.0b", "v0.4.0c", "v0.4.0d"];
 
-    /// R5268000: `patches encode`. Every whole-catalog snapshot file still under `dir`
-    /// (`<version>.json`, as each version was kept before R5268000) becomes that version's delta,
-    /// and its ids join `order.json`. Each is proved before any is deleted: the fold of its delta
-    /// and those before it gives the snapshot back, the same entries in the same order. A version
-    /// with no such file keeps its delta. Returns the versions encoded; a second run encodes none.
+    /// R5268000: `patches encode`. Every whole-catalog snapshot file still under `dir` (`<version>.json`)
+    /// becomes that version's delta and its ids join `order.json`. Each is proved (the fold gives the
+    /// snapshot back, the same entries in the same order) before any is deleted. A version with no such
+    /// file keeps its delta. Returns the versions encoded; a second run encodes none.
     pub fn encode_history(dir: &Path) -> anyhow::Result<Vec<String>> {
         let versions: Vec<String> = read_patches(&dir.join("patches.json"))?
             .into_iter()
@@ -1127,18 +1077,16 @@ pub mod patches_io {
         Ok(names)
     }
 
-    /// R1329000: the file under `dir` holding the win-rate table `version` shipped with, through
+    /// R1329000: the file holding the win-rate table `version` shipped with, through
     /// `win_rates/versions.json` (R5268001); a version with no table names a file that is not there.
     pub fn win_rates_path(version: &str, dir: &Path) -> anyhow::Result<PathBuf> {
         table_path(version, &dir.join("win_rates"))
     }
 
-    /// R5268001: the file in a folder of per-version tables (`win_rates/`, `card_metrics/`) that
-    /// maps each version holding one to the file holding its bytes, so a table that did not change
-    /// is kept once.
+    /// R5268001: the file in a folder of per-version tables (`win_rates/`, `card_metrics/`) that maps
+    /// each version to the file holding its bytes, so an unchanged table is kept once.
     pub const TABLE_VERSIONS_FILE: &str = "versions.json";
 
-    /// R5268001: a table folder's `versions.json`; none yet is the empty map.
     pub fn read_table_map(folder: &Path) -> anyhow::Result<IndexMap<String, String>> {
         let path = folder.join(TABLE_VERSIONS_FILE);
         match fs::read_to_string(&path) {
@@ -1149,15 +1097,11 @@ pub mod patches_io {
         }
     }
 
-    /// R5268001: the file in `folder` holding `version`'s table: the one `versions.json` names, else
-    /// the version's own, which a version that shipped none lacks.
     pub fn table_path(version: &str, folder: &Path) -> anyhow::Result<PathBuf> {
         let map = read_table_map(folder)?;
         snapshot_path(map.get(version).map_or(version, String::as_str), folder)
     }
 
-    /// R5268001: keeps `text` as `version`'s table in `folder`: the file of `previous` (the version
-    /// shipped before it) when its bytes are the same, else a file of its own.
     pub fn write_table(
         version: &str,
         previous: Option<&str>,
@@ -1188,10 +1132,9 @@ pub mod patches_io {
         )
     }
 
-    /// R5268001: `patches encode`'s pass over a table folder. In `versions`' order, every version
-    /// with a file of its own joins `versions.json`, and one whose file is the same bytes as the
-    /// file of the version before it is mapped to that file and its own deleted. Returns how many
-    /// files it deleted; a second run deletes none.
+    /// R5268001: `patches encode`'s pass over a table folder. In `versions`' order, every version with a
+    /// file of its own joins `versions.json`, and one whose file has the same bytes as the one before it is
+    /// mapped to that file and its own deleted. Returns how many files it deleted; a second run deletes none.
     pub fn encode_tables(folder: &Path, versions: &[String]) -> anyhow::Result<usize> {
         if !folder.is_dir() {
             return Ok(0);
@@ -1239,20 +1182,16 @@ pub mod patches_io {
         Ok(removed.len())
     }
 
-    /// R3882000: the folder beside the snapshots that holds each version's win rates of record.
     pub const RECORDS_DIR: &str = "records";
 
-    /// R3882000: `records/<version>.json` under `dir`, the win rates of record `version` shipped.
     pub fn records_path(version: &str, dir: &Path) -> anyhow::Result<PathBuf> {
         snapshot_path(version, &dir.join(RECORDS_DIR))
     }
 
-    /// R1329000: the empty table's text, as a version with no table file shipped with.
     pub fn empty_win_rates_text() -> String {
         format!("{}\n", js::stringify_pretty(&WinRateTable::default()))
     }
 
-    /// R1329000: a win-rate table file's text and table; a file that is not there holds the empty one.
     pub fn read_win_rates(path: &Path) -> anyhow::Result<(String, WinRateTable)> {
         let text = match fs::read_to_string(path) {
             Ok(text) => text,
@@ -1268,23 +1207,20 @@ pub mod patches_io {
         Ok((text, table))
     }
 
-    /// R1329000: two tables a fold reads alike: the same rows. `patch` and `source` are labels.
+    /// R1329000: two tables a fold reads alike: the same rows (`patch` and `source` are labels).
     pub fn same_win_rates(a: &WinRateTable, b: &WinRateTable) -> bool {
         a.cards == b.cards
     }
 
-    /// Writes pretty JSON and a newline through a temporary file, so a reader never sees half a file.
     pub fn write_json<T: Serialize + ?Sized>(path: &Path, value: &T) -> anyhow::Result<()> {
         write_text(path, &format!("{}\n", js::stringify_pretty(value)))
     }
 
-    /// R5289000: writes JSON laid out a record per line, its records `depth` levels down
-    /// (`format_json.rs` names each file's), as `write_json` writes, through a temporary file.
+    /// R5289000: `write_json` for JSON laid out a record per line, `depth` levels down (`format_json.rs`).
     pub fn write_records<T: Serialize + ?Sized>(path: &Path, value: &T, depth: usize) -> anyhow::Result<()> {
         write_text(path, &js::stringify_records(value, depth))
     }
 
-    /// Writes `text` through a temporary file, so a reader never sees half a file.
     fn write_text(path: &Path, text: &str) -> anyhow::Result<()> {
         let mut temp = path.as_os_str().to_owned();
         temp.push(format!(".{}.tmp", std::process::id()));
@@ -1293,15 +1229,13 @@ pub mod patches_io {
         fs::rename(&temp, path).with_context(|| format!("{} cannot be written", path.display()))
     }
 
-    /// Whether two values stringify equal, a missing value being equal only to another.
     fn same(a: Option<&Json>, b: Option<&Json>) -> bool {
         a.map(js::stringify) == b.map(js::stringify)
     }
 
-    /// Fills a raw entry's face text from the entry's printed values: `{key|singular|plural}` takes the
-    /// singular wording at 1 and the plural at any other value; unknown keys are left as written. A
-    /// private copy (the engine's `fill_params` takes a typed `CardDef`, which a snapshot entry, or a
-    /// test's partial one, need not deserialize into).
+    /// Fills a raw entry's face text from its printed values: `{key|singular|plural}` takes the singular
+    /// at 1 and the plural otherwise; unknown keys stay. A private copy: the engine's `fill_params` takes
+    /// a typed `CardDef`, which a partial entry need not deserialize into.
     fn fill_params(def: &Object, face: &str) -> String {
         let text = def
             .get(face)
@@ -1345,14 +1279,13 @@ pub mod patches_io {
         out
     }
 
-    /// R1437000: the catalog field a patch leaves out: a card's flavor, display only, so a change to
-    /// it alone claims no card, is in no snapshot and ships no version.
+    /// R1437000: the catalog field a patch leaves out: a card's flavor, display only, so a change to it
+    /// alone claims no card and ships no version.
     pub const FLAVOR_FIELD: &str = "flavor";
 
-    /// The fields of one entry that differ, one level into its faces ("base.text", "cost"). A face's
-    /// text is compared as it prints, its `{key}` numbers filled in (`fillParams`, as the
-    /// patch-notes diff does): a patch that moves only a param's value still rewords the faces that
-    /// print it, so the face counts as changed. A `flavor` is left out (R1437000).
+    /// The fields of one entry that differ, one level into its faces ("base.text", "cost"). A face's text
+    /// is compared as it prints, its `{key}` numbers filled in: a patch that moves only a param's value
+    /// still rewords the faces that print it. A `flavor` is left out (R1437000).
     pub fn changed_fields(before: &Object, after: &Object) -> Vec<String> {
         let mut fields = Vec::new();
         let keys: IndexSet<&String> = before.keys().chain(after.keys()).collect();
@@ -1385,7 +1318,6 @@ pub mod patches_io {
         fields
     }
 
-    /// What `after` changed against `before`, in `after`'s order, removals last.
     pub fn diff_catalogs(before: Option<&Catalog>, after: &Catalog) -> Vec<PatchChange> {
         let name_of = |def: Option<&Object>, id: &str| -> String {
             def.and_then(|def| def.get("name"))
@@ -1415,7 +1347,6 @@ pub mod patches_io {
         out
     }
 
-    /// For each card id, the versions in which it was added or changed, in patch order.
     pub fn build_index(patches: &[PatchEntry]) -> IndexMap<String, Vec<String>> {
         let mut index: IndexMap<String, Vec<String>> = IndexMap::new();
         for patch in patches {
@@ -1432,8 +1363,6 @@ pub mod patches_io {
         index
     }
 
-    /// Recomputes every patch's `changes` from the snapshots, in patches.json's order, and rewrites
-    /// `index.json`. Returns the patches as written.
     pub fn rebuild_derived(dir: &Path) -> anyhow::Result<Vec<PatchEntry>> {
         let patches = read_patches(&dir.join("patches.json"))?;
         let mut previous: Option<Catalog> = None;
@@ -1457,76 +1386,60 @@ pub mod patches_io {
         Ok(next)
     }
 
-    /// A patch not yet shipped: what it does, and what it claims. No version: `patches ship` names
-    /// it from the patch's tier (R1366000).
+    /// A patch not yet shipped: what it does, and what it claims. No version: `patches ship` names it
+    /// from the tier (R1366000).
     #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
     #[serde(rename_all = "camelCase")]
     pub struct PendingFragment {
-        /// The version a fragment written before R1366000 named. Read and ignored, never written.
+        /// A version a fragment written before R1366000 named: read, ignored, never written.
         #[serde(default, skip_serializing)]
         pub version: Option<String>,
         pub title: String,
-        /// Where the patch came from: the issue, the PR, the commits. One string, as `source` below.
         pub sources: String,
-        /// What the patch does, in the designer's and the players' words.
         pub notes: String,
-        /// R724001: what players will read of the patch, written by hand; it becomes the shipped
-        /// patch's `player`.
+        /// R724001: what players will read of the patch, by hand; it becomes the shipped `player`.
         #[serde(default)]
         pub player: PlayerNote,
-        /// The catalog ids the patch creates, changes or removes, in catalog order.
         pub cards: Vec<String>,
-        /// R1366000: the shipped cards whose play changed with no catalog change, through their script
-        /// or the engine (`cargo jackioh classify`'s second stage, R1365000).
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub plays: Vec<String>,
-        /// R1366000: divergences no card explains, a rule every game meets, which makes a patch: in
-        /// `classify`'s stage 2, they hold a quarter of its unforced games (R2455000).
+        /// R1366000: divergences no card explains, a rule every game meets, which makes a patch (R2455000).
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pub rule: bool,
         /// R2529000: the patch changes how cards look (`classify::CARD_VISUALS`), a micro.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pub visual: bool,
-        /// R2529000: the tracker issue of a system the owner names (`classify::SYSTEM_RELEASES`); a
-        /// micro since R3944000, like every fragment that ships no set.
+        /// R2529000: the tracker issue of a system the owner names (`classify::SYSTEM_RELEASES`); a micro
+        /// since R3944000.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub system: Option<u32>,
-        /// R3882000: the win rates of record the patch ships (`records/<version>.json`), which
-        /// `cargo jackioh winrates --refresh` writes in. They count as a claim of their own.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub records: Option<WinRateTable>,
     }
 
-    /// One shipped patch's provenance: the commit that shipped it and its snapshot's blob.
     #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
     #[serde(rename_all = "camelCase")]
     pub struct ShippedEntry {
-        /// The patch's version as `patches.json` lists it, revisions ("v0.2.0b") included.
         pub version: String,
-        /// The first-parent commit on main that shipped it (for old patches, the one that holds them).
         pub commit: String,
-        /// The git blob hash (`git hash-object`) of its snapshot file's bytes.
         pub blob: String,
-        /// R1329000: the git blob of `win_rates/<version>.json`; none on a patch with no table file,
-        /// as every one before v0.3.15.
+        /// R1329000: the git blob of `win_rates/<version>.json`; none on a patch with no table file.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub win_rates_blob: Option<String>,
-        /// R2173000: the git blob of `card_metrics/<version>.json`; none on a patch with no lists
-        /// file, as every one shipped before the first card that reads them.
+        /// R2173000: the git blob of `card_metrics/<version>.json`; none on a patch with no lists file.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub card_metrics_blob: Option<String>,
-        /// R3882000: the git blob of `records/<version>.json`; none on a patch that shipped no win
-        /// rates of record, as every one before the first refresh.
+        /// R3882000: the git blob of `records/<version>.json`; none on a patch that shipped no win rates
+        /// of record.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub records_blob: Option<String>,
     }
 
-    /// R1366000: the longest slug a fragment's file name takes from its title.
     pub const SLUG_MAX: usize = 60;
 
-    /// R1366000: a fragment's file name, `<slug>.json`, the slug its title's words lower-cased and
-    /// joined by dashes, without the `Patch …:` prefix a title opens with: "Patch v0.3.X: Speciesist costs
-    /// (3)" is `speciesist-costs-3.json`. Writing the same title again writes the same fragment.
+    /// R1366000: a fragment's file name, `<slug>.json`, the slug its title's words lower-cased and joined
+    /// by dashes, without the `Patch …:` prefix: "Patch v0.3.X: Speciesist costs (3)" is
+    /// `speciesist-costs-3.json`.
     pub fn fragment_name(title: &str) -> String {
         let after_prefix = match title.split_once(':') {
             Some((prefix, rest)) if prefix.trim_start().starts_with("Patch") && !rest.trim().is_empty() => {
@@ -1554,16 +1467,13 @@ pub mod patches_io {
         format!("{slug}.json")
     }
 
-    /// R4779000: a fragment's stem, its file name without `.json`: what `patches ship` records as a
-    /// version's `fragment` and a kept script's `"fragment:<stem>"` key names.
     pub fn fragment_stem(name: &str) -> &str {
         name.strip_suffix(".json").unwrap_or(name)
     }
 
     /// R4844000: whether one of `keys`, `KEPT_SCRIPTS` keys, is `"fragment:<stem>"` (R4779000). Such a
-    /// fragment claims a change though it claims no card, play or rule: a script it ships changes only
-    /// what no game `classify` plays reaches (a stolen or random cast, say), so no card's statistics
-    /// restart, yet replays fold the kept script around the version it ships as.
+    /// fragment claims a change though it claims no card, play or rule: its script changes only what no
+    /// game `classify` plays reaches, yet replays fold the kept script around the version it ships as.
     pub fn keyed_by_kept_scripts<'a>(stem: &str, mut keys: impl Iterator<Item = &'a str>) -> bool {
         keys.any(|key| key.strip_prefix(jackioh_cards::FRAGMENT_KEY) == Some(stem))
     }
@@ -1579,14 +1489,12 @@ pub mod patches_io {
             && matches!(fragment.get("cards"), Some(Json::Array(cards)) if cards.iter().all(|id| matches!(id, Json::String(_))))
     }
 
-    /// One fragment file: its name under `pending/` and what it holds.
     #[derive(Clone, Debug, PartialEq)]
     pub struct NamedFragment {
         pub name: String,
         pub fragment: PendingFragment,
     }
 
-    /// Every pending fragment by file name, or [] when `pending/` does not exist yet.
     pub fn read_fragments(dir: &Path) -> anyhow::Result<Vec<NamedFragment>> {
         let Ok(listing) = fs::read_dir(dir) else {
             return Ok(Vec::new());
@@ -1633,13 +1541,11 @@ pub mod patches_io {
             .map_err(|_| anyhow!("shipped.json is not a list of {{ version, commit, blob }}"))
     }
 
-    /// Removes a file that is there, and never complains about one that is not.
     pub fn remove_file(path: &Path) {
-        // Already gone: promotion deletes each fragment once, and a second `ship` finds none.
         let _ = fs::remove_file(path);
     }
 
-    /// SHA-1 (FIPS 180-4) in lower-case hex: the tools take no hash crate (SURFACE §2), and git names a blob by this digest.
+    /// SHA-1 (FIPS 180-4) in lower-case hex: the tools take no hash crate (SURFACE §2); git names a blob so.
     fn sha1_hex(data: &[u8]) -> String {
         let mut state: [u32; 5] = [0x6745_2301, 0xEFCD_AB89, 0x98BA_DCFE, 0x1032_5476, 0xC3D2_E1F0];
         let bit_length = (data.len() as u64).wrapping_mul(8);
@@ -1684,18 +1590,15 @@ pub mod patches_io {
         state.iter().map(|word| format!("{word:08x}")).collect()
     }
 
-    /// The git blob hash of a file's text: the sha1 of `blob <bytes>\0<text>`, as `git hash-object`
-    /// prints it. `shipped.json` carries one per snapshot, so a rewritten snapshot fails the proof.
     pub fn git_blob_hash(text: &str) -> String {
         let mut data = format!("blob {}\0", text.len()).into_bytes();
         data.extend_from_slice(text.as_bytes());
         sha1_hex(&data)
     }
 
-    /// R5289000: the blobs `shipped.json` may hold for a table file's text (a win-rate table, a card
-    /// list, a records table): its own bytes, as a table ships from R5289000 on, and its two-space form
-    /// with the final newline, as every table shipped before it was written (R646: a shipped entry is
-    /// never amended).
+    /// R5289000: the blobs `shipped.json` may hold for a table file's text: its own bytes (from R5289000
+    /// on) and its two-space form with the final newline, as every earlier table was written (R646: a
+    /// shipped entry is never amended).
     #[cfg(test)]
     pub fn table_blobs(text: &str) -> [String; 2] {
         [
@@ -1707,10 +1610,9 @@ pub mod patches_io {
         ]
     }
 
-    /// The name a fragment ships under (R646): the name its tier gives (R1366000), unless that name
-    /// already shipped, in which case the next revision letters — the first revision of v0.2.0 is
-    /// "v0.2.0b", then "v0.2.0c", and after "v0.2.0z" "v0.2.0aa" (R3631000). A shipped version
-    /// never reopens, and the letters never run out.
+    /// The name a fragment ships under (R646): the name its tier gives (R1366000), unless that already
+    /// shipped, in which case the next revision letters: "v0.2.0b", "v0.2.0c", after "v0.2.0z" "v0.2.0aa"
+    /// (R3631000). A shipped version never reopens.
     pub fn next_ship_name(taken: &IndexSet<String>, version: &str) -> anyhow::Result<String> {
         let mut letters = String::new();
         let mut name = version.to_string();
@@ -1723,8 +1625,7 @@ pub mod patches_io {
 
     /// The ids whose entry is not the same bytes in both catalogs (added, removed, or any field moved,
     /// key order and a reworded `{key}` included), in `after`'s order, removals last. This is what a
-    /// fragment claims: `diff_catalogs` reports changes the way players read them, but every entry that
-    /// would make the next snapshot differ must belong to a patch. `same_catalog` agrees with this one.
+    /// fragment claims: every entry that would make the next snapshot differ must belong to a patch.
     pub fn differing_ids(before: &Catalog, after: &Catalog) -> Vec<String> {
         let mut out: Vec<String> = after
             .iter()
@@ -1739,7 +1640,6 @@ pub mod patches_io {
         out
     }
 
-    /// Two catalogs hold the same entries, key order aside.
     #[cfg(test)]
     pub fn same_catalog(a: &Catalog, b: &Catalog) -> bool {
         if a.len() != b.len() {
@@ -1751,9 +1651,6 @@ pub mod patches_io {
         })
     }
 
-    /// The working catalog with every pending-claimed entry reverted to the newest shipped
-    /// snapshot: entries the snapshots hold come back, created ones go away. With no fragments it
-    /// is the catalog as it stands.
     #[cfg(test)]
     pub fn revert_pending(catalog: &Catalog, newest: &Catalog, claimed: &IndexSet<String>) -> Catalog {
         let mut out = Catalog::new();
@@ -1770,8 +1667,6 @@ pub mod patches_io {
         out
     }
 
-    /// The input of `check_fragments`: the fragment files, the working catalog and the newest shipped
-    /// snapshot.
     pub struct CheckFragmentsArgs<'a> {
         pub files: &'a [NamedFragment],
         pub catalog: &'a Catalog,
@@ -1779,13 +1674,11 @@ pub mod patches_io {
     }
 
     /// Every way the pending fragments disagree with the newest shipped snapshot, each naming the card
-    /// (and the fragment) at fault, or [] when the tree is shippable; the rules are `patches check`'s
-    /// (module header). Pure: `patches check` reads the files and prints what this returns; the one
-    /// other input is the build's compiled-in `jackioh_cards::KEPT_SCRIPTS` (R4844000).
+    /// (and the fragment) at fault, or [] when the tree is shippable. Pure; the one other input is the
+    /// compiled-in `jackioh_cards::KEPT_SCRIPTS` (R4844000).
     pub fn check_fragments(args: &CheckFragmentsArgs<'_>) -> Vec<String> {
         let mut problems = Vec::new();
         for NamedFragment { name, fragment } in args.files {
-            // The fragment's fields become the shipped patch's, which must carry all three (R388).
             for (field, value) in [
                 ("title", &fragment.title),
                 ("sources", &fragment.sources),
@@ -1797,15 +1690,13 @@ pub mod patches_io {
                     ));
                 }
             }
-            // Players read the note, never the record, so it ships ready to read (R724001).
             for problem in player_note_problems(&fragment.player) {
                 problems.push(format!("pending/{name}'s player note {problem} (R724001)"));
             }
-            // A patch changes a card, a card's play or look, a rule, a system or the win rates of
-            // record; one that claims none would bump the version over nothing (R650, R1366000,
-            // R2529000, R3882000). No patch ships a `win_rates/` table since #3049 (R3049000). R4844000:
-            // nor does a fragment a kept script is keyed by, whose version is the boundary replays fold
-            // that script around.
+            // A patch changes a card, a card's play or look, a rule, a system or the win rates of record;
+            // one that claims none would bump the version over nothing (R650, R1366000, R2529000, R3882000).
+            // No patch ships a `win_rates/` table since #3049 (R3049000). R4844000: nor does a fragment a
+            // kept script is keyed by, whose version is the boundary replays fold that script around.
             let kept_keys = jackioh_cards::KEPT_SCRIPTS.iter().map(|(_, key, _)| *key);
             if fragment.cards.is_empty()
                 && fragment.plays.is_empty()
@@ -1819,7 +1710,6 @@ pub mod patches_io {
                     "pending/{name} claims nothing (no card, no --plays, no --rule, no --visual, no --system, no kept script keyed by it), but a patch ships a change"
                 ));
             }
-            // R3882000: win rates of record with no row would record nothing.
             if fragment
                 .records
                 .as_ref()
@@ -1829,7 +1719,6 @@ pub mod patches_io {
                     "pending/{name} ships win rates of record with no row (R3882000)"
                 ));
             }
-            // R2529000: only the owner names a system.
             if let Some(issue) = fragment.system
                 && !crate::classify::system_named(issue)
             {
@@ -1837,7 +1726,6 @@ pub mod patches_io {
                     "pending/{name} claims the system of issue #{issue}, but the owner names no such system (classify::SYSTEM_RELEASES, R2529000)"
                 ));
             }
-            // R1366000: a card plays differently only where it ships.
             for id in &fragment.plays {
                 if !args.catalog.contains_key(id) {
                     problems.push(format!(
@@ -1889,21 +1777,18 @@ pub mod patches_io {
 /* versions */
 
 /// R1366000: a patch's version, named from its tier when it ships, after the newest version in
-/// `patches.json` (the last entry, R388's order):
+/// `patches.json` (R388's order):
 ///
 /// - a **major** (a set reaches `SHIPPED_SETS`, unless the owner wraps it into the current line,
-///   `classify::WRAPPED_SETS`, R2204000, when it earns its cards' tier) is `v0.(Z+1).0`: after
-///   v0.3.17 it is v0.4.0;
+///   `classify::WRAPPED_SETS`, R2204000, when it earns its cards' tier) is `v0.(Z+1).0`: v0.3.17 to v0.4.0;
 /// - a **patch** (`PATCH_MIN_REPRINTS` or more families reprinted, `PATCH_MIN_CARDS` or more that play
-///   differently, or a rule every game meets, R2455000, R2499000) is `v0.Z.(X+1)`: after v0.3.17 or
-///   v0.3.17c it is v0.3.18;
-/// - a **micro** (anything smaller) is the newest version with the next letters: after v0.3.17 it is
-///   v0.3.17b, after v0.3.17b v0.3.17c. After `z` the letters go on as a spreadsheet's columns do
-///   (R3631000, superseding R3471000's rollover): after v0.3.17z it is v0.3.17aa, after v0.3.17az
-///   v0.3.17ba, after v0.3.17zz v0.3.17aaa, so a line never runs out and only a patch moves its X.
+///   differently, or a rule every game meets, R2455000, R2499000) is `v0.Z.(X+1)`: v0.3.17c to v0.3.18;
+/// - a **micro** (anything smaller) is the newest version with the next letters: v0.3.17 to v0.3.17b.
+///   After `z` the letters go on as a spreadsheet's columns do (R3631000, superseding R3471000's
+///   rollover): v0.3.17z to v0.3.17aa, v0.3.17zz to v0.3.17aaa; only a patch moves its X.
 ///
-/// No title, flag or label names a tier (R1365000). This is the one place a version string is read,
-/// when a patch ships; R105 holds everywhere else, and later readers read the `tier` recorded beside it.
+/// No title, flag or label names a tier (R1365000). This is the one place a version string is read; R105
+/// holds elsewhere, and later readers read the recorded `tier`.
 pub mod versions {
     use anyhow::{Context as _, bail};
 
@@ -1912,7 +1797,6 @@ pub mod versions {
     /// R3631000: a micro's letters, which a play version's iteration counts too (R5035000).
     pub(crate) use jackioh_cards::versions::next_letters;
 
-    /// `^v(\d+)\.(\d+)\.` and the rest: a version's A, B and what follows the second dot.
     pub(crate) fn split_version(text: &str) -> Option<(&str, &str, &str)> {
         let rest = text.strip_prefix('v')?;
         let (a, rest) = rest.split_once('.')?;
@@ -1920,9 +1804,7 @@ pub mod versions {
         (is_digits(a) && is_digits(b)).then_some((a, b, tail))
     }
 
-    /// `SHIPPED = /^v(\d+)\.(\d+)\.(\d+)([a-z]*)$/`: the newest version: `vA.B.C`, optionally
-    /// followed by its letters (b … z, then aa … zz, aaa …, R3631000). Its A, B, C and the letters
-    /// (`""` for none).
+    /// `SHIPPED = /^v(\d+)\.(\d+)\.(\d+)([a-z]*)$/`: the newest version's A, B, C and letters.
     fn shipped_parts(text: &str) -> Option<(&str, &str, &str, &str)> {
         let (a, b, tail) = split_version(text)?;
         let cut = tail.trim_end_matches(|c: char| c.is_ascii_lowercase()).len();
@@ -1935,7 +1817,6 @@ pub mod versions {
         n.checked_add(1).context("the number has no next")
     }
 
-    /// R1366000: the version a patch of `tier` ships as after `newest`, the newest shipped version.
     pub fn name_by_tier(tier: Tier, newest: &str) -> anyhow::Result<String> {
         let Some((a, b, c, letters)) = shipped_parts(newest) else {
             bail!("the newest version ({newest}) has no vA.B.C form to follow");
@@ -1943,9 +1824,7 @@ pub mod versions {
         Ok(match tier {
             Tier::Major => format!("v{a}.{}.0", bump(b)?),
             Tier::Patch => format!("v{a}.{b}.{}", bump(c)?),
-            // R3631000: past `z` the letters go on (`aa`, `ab`, …), so a micro never wears a
-            // patch-form name again (R3471000's v0.5.13 keeps its own, a shipped version never
-            // reopening).
+            // R3631000: past `z` the letters go on (`aa`, `ab`, …); R3471000's v0.5.13 keeps its own name.
             Tier::Micro => format!("v{a}.{b}.{c}{}", next_letters(letters)),
         })
     }
@@ -1956,7 +1835,6 @@ pub mod versions {
 const CATALOG_REL: &str = "crates/cards/catalog.json";
 const PATCHES_REL: &str = "crates/cards/patches";
 
-/// Every patches path under one root, so tests promote a fixture repo instead of this one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatchPaths {
     pub dir: PathBuf,
@@ -1966,7 +1844,6 @@ pub struct PatchPaths {
     pub catalog: PathBuf,
 }
 
-/// The `PatchPaths` under `repo_root`.
 pub fn patch_paths(repo_root: &Path) -> PatchPaths {
     let dir = repo_root.join(PATCHES_REL);
     PatchPaths {
@@ -1978,7 +1855,6 @@ pub fn patch_paths(repo_root: &Path) -> PatchPaths {
     }
 }
 
-/// `catalog.json` as a patch sees it: its shipped view (R1420), without its flavors (R1437000).
 pub(crate) fn read_catalog(path: &Path) -> anyhow::Result<Catalog> {
     let text = fs::read_to_string(path).with_context(|| format!("{} cannot be read", path.display()))?;
     let catalog: Catalog =
@@ -1986,8 +1862,7 @@ pub(crate) fn read_catalog(path: &Path) -> anyhow::Result<Catalog> {
     Ok(shipped_view(catalog))
 }
 
-/// R1420: whether a catalog entry's set ships (`SHIPPED_SETS`). An entry whose `set` is no set the
-/// engine knows is kept, for `catalog check` to name.
+/// R1420: whether a catalog entry's set ships (`SHIPPED_SETS`); one whose `set` is unknown is kept.
 fn entry_ships(entry: &js::Object) -> bool {
     let Some(set) = entry.get("set").and_then(js::Json::as_str) else {
         return true;
@@ -1998,10 +1873,9 @@ fn entry_ships(entry: &js::Object) -> bool {
     }
 }
 
-/// R1420: the catalog a patch ships, every entry of a set that ships, in the file's order. A set the
-/// catalog holds before it ships is in no snapshot and no fragment claims its cards; the patch that
-/// adds it to `SHIPPED_SETS` claims every one of them at once. Every entry is read without its
-/// `flavor` (R1437000).
+/// R1420: the catalog a patch ships, every entry of a set that ships, in the file's order, without its
+/// `flavor` (R1437000). A set held before it ships is in no snapshot; the patch that adds it to
+/// `SHIPPED_SETS` claims every one of its cards at once.
 pub fn shipped_view(catalog: Catalog) -> Catalog {
     catalog
         .into_iter()
@@ -2013,10 +1887,8 @@ pub fn shipped_view(catalog: Catalog) -> Catalog {
         .collect()
 }
 
-/// R1420: `catalog.json`'s text as a snapshot holds it. The text itself when every entry ships and
-/// none carries a `flavor` (R1437000), so a history of shipped sets alone is the file byte for byte;
-/// otherwise the shipped view written as the catalog is (two-space JSON and the file's closing
-/// newline).
+/// R1420: `catalog.json`'s text as a snapshot holds it: the text itself when every entry ships and none
+/// carries a `flavor` (R1437000), else the shipped view written as the catalog is.
 pub fn shipped_text(raw: &str) -> anyhow::Result<String> {
     let catalog: Catalog = serde_json::from_str(raw).context("the catalog is not a catalog")?;
     if catalog
@@ -2032,7 +1904,6 @@ pub fn shipped_text(raw: &str) -> anyhow::Result<String> {
     Ok(text)
 }
 
-/// The arguments of `write_fragment`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FragmentArgs {
     /// The old form's version (`patches <version> [date] "<title>"`): ignored, since `patches ship`
@@ -2040,7 +1911,6 @@ pub struct FragmentArgs {
     pub version: Option<String>,
     pub title: String,
     pub date: Option<String>,
-    /// `--source`: where the patch came from. Stored on the fragment as `sources`.
     pub sources: Option<String>,
     pub notes: Option<String>,
     pub cards: Option<Vec<String>>,
@@ -2062,7 +1932,7 @@ pub struct FragmentArgs {
 /// Writes (or updates) the fragment `pending/<slug>.json` after its title (R1366000). `cards` defaults
 /// to every catalog id that differs from the newest shipped snapshot; `player`, `plays` and `rule` to
 /// what the fragment holds, or an empty note for `patches check` to name (R724001). It claims no
-/// win-rate table: none ships with a patch since #3049 (R3049000).
+/// win-rate table: none ships since #3049 (R3049000).
 pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<NamedFragment> {
     let paths = patch_paths(repo_root);
     let patches = read_patches(&paths.patches_json)?;
@@ -2080,8 +1950,7 @@ pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<N
     };
     let name = fragment_name(&args.title);
     let path = paths.pending_dir.join(&name);
-    // A fragment written again keeps what was written into it by hand (R724001) and the claims no
-    // flag restated.
+    // A fragment written again keeps what was written into it by hand (R724001) and unrestated claims.
     let held: PendingFragment = fs::read_to_string(&path)
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -2105,8 +1974,6 @@ pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<N
     Ok(NamedFragment { name, fragment })
 }
 
-/// Every way the tree is not shippable, each naming the card (and the fragment) at fault, or []
-/// when `ship` would go through. Pure files in, strings out: `main` prints and exits on these.
 pub fn check_patches(repo_root: &Path) -> anyhow::Result<Vec<String>> {
     let paths = patch_paths(repo_root);
     let patches = read_patches(&paths.patches_json)?;
@@ -2121,8 +1988,6 @@ pub fn check_patches(repo_root: &Path) -> anyhow::Result<Vec<String>> {
         catalog: &catalog,
         newest: &newest_snapshot,
     });
-    // R1366000: every fragment ships under a name its tier gives after the newest version, so fail
-    // now when the newest has no form to follow, instead of failing at promotion.
     if !files.is_empty()
         && let Err(error) = name_by_tier(Tier::Patch, &newest.version)
     {
@@ -2131,7 +1996,6 @@ pub fn check_patches(repo_root: &Path) -> anyhow::Result<Vec<String>> {
     problems.extend(history_problems(&paths.dir, &patches, &catalog)?);
     problems.extend(includes_problems(&patches));
     problems.extend(reused_fragment_problems(&patches, &files));
-    // Every shipped patch carries the note the Patch notes page shows for it (R724001).
     for patch in &patches {
         match &patch.player {
             None => problems.push(format!(
@@ -2148,16 +2012,13 @@ pub fn check_patches(repo_root: &Path) -> anyhow::Result<Vec<String>> {
             }
         }
     }
-    // R1369000: the Patch notes page shows the technical log as it stands, so every run holds it to
-    // the shape `patches log` writes, as the fragments and the shipped notes are held above.
     let versions: Vec<String> = patches.iter().map(|patch| patch.version.clone()).collect();
     problems.extend(crate::technical::technical_problems(repo_root, &versions)?);
     Ok(problems)
 }
 
-/// R5268000: the history is kept as deltas: no shipped version keeps a whole-catalog snapshot file
-/// (`<version>.json`, the form before R5268000, which `patches encode` turns into its delta), and
-/// the catalog lists its shipped cards in `order.json`'s order, which every snapshot folds to.
+/// R5268000: no shipped version keeps a whole-catalog snapshot file (the form `patches encode` turns
+/// into its delta), and the catalog lists its shipped cards in `order.json`'s order.
 fn history_problems(dir: &Path, patches: &[PatchEntry], catalog: &Catalog) -> anyhow::Result<Vec<String>> {
     let mut problems = Vec::new();
     for patch in patches {
@@ -2179,9 +2040,8 @@ fn history_problems(dir: &Path, patches: &[PatchEntry], catalog: &Catalog) -> an
     Ok(problems)
 }
 
-/// R5268001: each table folder keeps a table once while it does not change: every file a version
-/// holds of its own is in `versions.json`, every file it names is there, and no version's own file
-/// repeats the table of the version before it.
+/// R5268001: each table folder keeps a table once while it does not change: every file a version holds
+/// of its own is in `versions.json`, every file it names is there, and none repeats its predecessor's.
 fn table_problems(folder: &Path, name: &str, versions: &[String]) -> anyhow::Result<Vec<String>> {
     let mut problems = Vec::new();
     if !folder.is_dir() {
@@ -2213,10 +2073,9 @@ fn table_problems(folder: &Path, name: &str, versions: &[String]) -> anyhow::Res
     Ok(problems)
 }
 
-/// R767000: every shipped version but the newest is carried by the cards compiled into this binary,
-/// each with its snapshot's definitions in order, a script for every card and its `win_rates/<version>.json`
-/// table (the empty one with no file, R1329000), so a replay of a game played on it folds under its own
-/// cards. The problems, or [] when all are whole. Only `patches check` on this repository calls it.
+/// R767000: every shipped version but the newest is carried by the cards compiled into this binary, each
+/// with its snapshot's definitions in order, a script for every card and its win-rate table (the empty
+/// one with no file, R1329000), so a replay folds under its own cards. Only `patches check` calls it.
 pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     let versions: Vec<String> = read_patches(&paths.patches_json)?
         .into_iter()
@@ -2232,15 +2091,20 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
             older.len()
         ));
     }
-    for folded in snapshots(&paths.dir)?.take(older.len()) {
+    let simple_from = versions
+        .iter()
+        .position(|version| version == card_lists::SIMPLE_LISTS_FROM);
+    for (at, folded) in snapshots(&paths.dir)?.take(older.len()).enumerate() {
         let (version, snapshot) = folded?;
         let version = version.as_str();
         let snapshot: jackioh_engine::CardDefs = serde_json::from_str(&snapshot_text(&snapshot))
             .with_context(|| format!("{version}'s snapshot is not a catalog"))?;
+        let beside = carried_beside(&snapshot);
         let shipped = jackioh_cards::shipped_catalog(version);
         problems.extend(carried_problems(
             version,
             &snapshot,
+            &beside,
             shipped.map(jackioh_engine::ShippedCatalog::defs),
             |id| jackioh_cards::has_script_at(version, id),
         ));
@@ -2253,15 +2117,56 @@ pub fn check_carried(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
                 lists.as_ref(),
                 shipped.card_lists(),
             ));
+            problems.extend(simple_list_problem(
+                version,
+                lists.as_ref(),
+                simple_from.is_some_and(|from| at >= from),
+            ));
         }
     }
     Ok(problems)
 }
 
-/// R4779000: every `KEPT_SCRIPTS` key of `rows`, `(ID, key)`, that names no shipped version of
-/// `versions` and no fragment: a `"fragment:<stem>"` key's stem must be one of `pending` (a fragment
-/// waiting in `pending/`) or `shipped` (one a shipped version records), else a typo would read as
-/// pending forever and cover every version shipped since.
+/// R5575000: the entries a carried version holds beside `snapshot`: every entry one of its cards' `refs`
+/// names that it lacks, and those their own `refs` name in turn, each at the build's definition. Read
+/// off the snapshot itself, so `check_carried` holds the build to it.
+fn carried_beside(snapshot: &jackioh_engine::CardDefs) -> jackioh_engine::CardDefs {
+    let mut todo: Vec<String> = snapshot
+        .values()
+        .flat_map(|def| def.refs.iter().flatten().cloned())
+        .collect();
+    let mut beside = jackioh_engine::CardDefs::new();
+    while let Some(id) = todo.pop() {
+        if snapshot.contains_key(&id) || beside.contains_key(&id) {
+            continue;
+        }
+        let Some(def) = jackioh_cards::CATALOG.get(&id) else {
+            continue;
+        };
+        todo.extend(def.refs.iter().flatten().cloned());
+        beside.insert(id, def.clone());
+    }
+    beside
+}
+
+/// R5558000: a version from `SIMPLE_LISTS_FROM` on (`from_reached`) whose kept lists lack the simple list
+/// its folds read (R5239009): `patches backfill-simple` gives it one. A version with no lists has none.
+fn simple_list_problem(
+    version: &str,
+    lists: Option<&card_lists::CardLists>,
+    from_reached: bool,
+) -> Option<String> {
+    (from_reached && lists.is_some_and(|lists| lists.simple.is_none())).then(|| {
+        format!(
+            "{version}: its patches/card_metrics file keeps no simple list, which its folds read from {} on: run `cargo jackioh patches backfill-simple` (R5558000)",
+            card_lists::SIMPLE_LISTS_FROM
+        )
+    })
+}
+
+/// R4779000: every `KEPT_SCRIPTS` key of `rows`, `(ID, key)`, that names no shipped version of `versions`
+/// and no fragment: a `"fragment:<stem>"` key's stem must be in `pending` or `shipped`, else a typo would
+/// read as pending forever and cover every version shipped since.
 fn kept_key_problems(
     rows: &[(&str, &str)],
     versions: &[String],
@@ -2281,9 +2186,8 @@ fn kept_key_problems(
         .collect()
 }
 
-/// R4779000: `kept_key_problems` over this binary's `jackioh_cards::KEPT_SCRIPTS`, the versions and
-/// fragments `patches.json` records and the fragments `pending/` holds. Only `patches check` on this
-/// repository calls it, as it does `check_carried`.
+/// R4779000: `kept_key_problems` over `jackioh_cards::KEPT_SCRIPTS`, the versions and the shipped and pending
+/// fragments.
 pub fn check_kept_keys(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     let patches = read_patches(&paths.patches_json)?;
     let versions: Vec<String> = patches.iter().map(|patch| patch.version.clone()).collect();
@@ -2299,8 +2203,8 @@ pub fn check_kept_keys(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     Ok(kept_key_problems(&rows, &versions, &pending, &shipped))
 }
 
-/// R1329000: how `carried`, the win-rate table a build folds `version`'s games against, is not
-/// `shipped`, the one `version` shipped with (the empty table when it has no file).
+/// R1329000: how `carried`, the win-rate table a build folds `version`'s games against, is not `shipped`
+/// (the empty table when it has no file).
 fn carried_table_problem(
     version: &str,
     shipped: &jackioh_engine::WinRateTable,
@@ -2314,29 +2218,34 @@ fn carried_table_problem(
 }
 
 /// R2173000: how `carried`, the lists a build folds `version`'s games against, are not `shipped`, the
-/// ones its `card_metrics/<version>.json` holds (none with no file, when its folds read the build's).
+/// ones its `card_metrics/<version>.json` holds (none with no file).
 fn carried_lists_problem(
     version: &str,
     shipped: Option<&card_lists::CardLists>,
     carried: Option<&jackioh_engine::CardLists>,
 ) -> Option<String> {
+    let owned = |list: &[&str]| -> Vec<String> { list.iter().map(|id| (*id).to_string()).collect() };
     let carried = carried.map(|lists| card_lists::CardLists {
-        busted: lists.busted.iter().map(|id| (*id).to_string()).collect(),
-        complicated: lists.complicated.iter().map(|id| (*id).to_string()).collect(),
+        busted: owned(&lists.busted),
+        complicated: owned(&lists.complicated),
+        involved: lists.involved.as_deref().map(owned),
+        standard: lists.standard.as_deref().map(owned),
+        simple: lists.simple.as_deref().map(owned),
     });
     (shipped != carried.as_ref()).then(|| {
         format!(
-            "{version}: its BUSTED and complicated lists are carried unlike patches/card_metrics/{version}.json (none when there is no file): rebuild jackioh (R2173000)"
+            "{version}: its card lists (BUSTED, complicated and, where kept, its levels' and simple cards', R5558000) are carried unlike patches/card_metrics/{version}.json (none when there is no file): rebuild jackioh (R2173000)"
         )
     })
 }
 
 /// R767000: how `carried`, the definitions a build folds `version`'s games under, falls short of
-/// `snapshot`, the catalog as `version` shipped it: not carried at all, a card missing on either side
-/// or out of order, a definition that differs, or a card with no script on that version.
+/// `snapshot` and `beside` (R5575000): not carried, a card missing or out of order, a definition that
+/// differs, or a card with no script on that version.
 fn carried_problems(
     version: &str,
     snapshot: &jackioh_engine::CardDefs,
+    beside: &jackioh_engine::CardDefs,
     carried: Option<&jackioh_engine::CardDefs>,
     has_script: impl Fn(&str) -> bool,
 ) -> Vec<String> {
@@ -2351,10 +2260,26 @@ fn carried_problems(
             "{version}: \"{id}\" is in its snapshot but not carried (R767000)"
         ));
     }
-    for id in carried.keys().filter(|id| !snapshot.contains_key(*id)) {
+    for id in carried
+        .keys()
+        .filter(|id| !snapshot.contains_key(*id) && !beside.contains_key(*id))
+    {
         problems.push(format!(
             "{version}: \"{id}\" is carried but not in its snapshot (R767000)"
         ));
+    }
+    for (id, def) in beside {
+        match carried.get(id) {
+            None => problems.push(format!(
+                "{version}: \"{id}\", which its cards' refs name, is not carried (R5575000)"
+            )),
+            Some(held) if serde_json::to_string(def).ok() != serde_json::to_string(held).ok() => {
+                problems.push(format!(
+                    "{version}: \"{id}\" is carried beside its snapshot unlike the build's definition (R5575000)"
+                ));
+            }
+            Some(_) => {}
+        }
     }
     let shared: Vec<&String> = snapshot.keys().filter(|id| carried.contains_key(*id)).collect();
     let carried_order: Vec<&String> = carried.keys().filter(|id| snapshot.contains_key(*id)).collect();
@@ -2381,7 +2306,6 @@ fn carried_problems(
     problems
 }
 
-/// `git <args>` in `repo_root`, its stdout as text; a failing git is an error carrying its stderr.
 pub(crate) fn git(repo_root: &Path, args: &[&str], extra_env: &[(&str, &str)]) -> anyhow::Result<String> {
     let output = Command::new("git")
         .args(args)
@@ -2401,7 +2325,6 @@ pub(crate) fn git(repo_root: &Path, args: &[&str], extra_env: &[(&str, &str)]) -
         .with_context(|| format!("git {} printed text that is not UTF-8", args.join(" ")))
 }
 
-/// The first-parent commit on main that added a file, or "" when history does not hold it.
 pub fn adding_commit(repo_root: &Path, rel_path: &str) -> anyhow::Result<String> {
     let log = git(
         repo_root,
@@ -2423,8 +2346,8 @@ pub fn adding_commit(repo_root: &Path, rel_path: &str) -> anyhow::Result<String>
         .to_string())
 }
 
-/// A unix timestamp as a UTC YYYY-MM-DD. Arithmetic over days (Howard Hinnant's civil_from_days),
-/// never the clock: the timestamp comes from the git history, not from now.
+/// A unix timestamp as a UTC YYYY-MM-DD, by arithmetic over days (Howard Hinnant's civil_from_days),
+/// never the clock.
 pub fn utc_date_of(unix_seconds: i64) -> String {
     let days = unix_seconds.div_euclid(86400) + 719_468;
     let era = days.div_euclid(146_097);
@@ -2444,8 +2367,6 @@ pub struct ShipResult {
     pub shipped: Vec<String>,
 }
 
-/// One fragment on its way to shipping: its file, the commit that added it, and where that commit
-/// sits on the first-parent line (0 is the newest).
 struct Queued {
     name: String,
     fragment: PendingFragment,
@@ -2453,8 +2374,6 @@ struct Queued {
     at: usize,
 }
 
-/// A queued fragment with its snapshot's text, proved to change exactly the cards it claims, and the
-/// version its tier names (R1366000).
 struct Proved {
     name: String,
     fragment: PendingFragment,
@@ -2462,15 +2381,12 @@ struct Proved {
     version: String,
     tier: Tier,
     plays: Vec<String>,
-    /// R3944000: on a major, the micros it rolls up.
     includes: Option<Vec<String>>,
-    /// The snapshot it ships, as its delta writes it (R5268000).
     snapshot: Catalog,
     /// R2173000: the version's BUSTED and complicated lists, once it holds a card that reads them.
     lists: Option<String>,
 }
 
-/// R1366000: the sets a snapshot's cards belong to, the sets that ship as of it.
 pub(crate) fn sets_of(catalog: &Catalog) -> Vec<SetName> {
     let mut sets = Vec::new();
     for entry in catalog.values() {
@@ -2484,13 +2400,11 @@ pub(crate) fn sets_of(catalog: &Catalog) -> Vec<SetName> {
     sets
 }
 
-/// R1366000: the classifier's reading of a fragment, its tier and the families that play differently
-/// in it, from the snapshot before it and its own (each with its cards' sets) and the fragment's `plays`
-/// and `rule` (`classify::read_diff`, `classify::classify`, R1365000), which count as stage 2's: the pull
-/// request's `classify` check confirmed them. A patch that changes no card (how cards look, R2529000)
+/// R1366000: the classifier's reading of a fragment, its tier and the families that play differently in
+/// it (`classify::read_diff`, `classify::classify`, R1365000); the fragment's `plays` and `rule` count as
+/// stage 2's, which the pull request's `classify` check confirmed. A patch that changes no card (R2529000)
 /// reads as a micro. R3944000: `ship_patches` names the version from `classify::shipped_tier` of this
-/// tier, a major or a micro, since only the day's cut (`cut_patch`) makes a patch; a system the owner
-/// names (R2529000) is a micro like any other.
+/// tier, a major or a micro, since only the day's cut (`cut_patch`) makes a patch.
 fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -> (Tier, Vec<String>) {
     let before = classify::Side::of_catalog(previous.clone(), sets_of(previous));
     let after = classify::Side::of_catalog(snapshot.clone(), sets_of(snapshot));
@@ -2504,9 +2418,9 @@ fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -
     (classification.tier.unwrap_or(Tier::Micro), classification.cards)
 }
 
-/// R646: `previous` with each of `claims` as `current` holds it (dropped where `current` has none)
-/// and every other card as `previous` holds it (absent where `previous` has none), in `current`'s
-/// order, a card only `previous` holds kept after the card it followed there.
+/// R646: `previous` with each of `claims` as `current` holds it (dropped where `current` has none) and
+/// every other card as `previous` holds it, in `current`'s order, a card only `previous` holds kept after
+/// the card it followed there.
 fn with_claims(previous: &Catalog, current: &Catalog, claims: &[String]) -> Catalog {
     let claimed: IndexSet<&str> = claims.iter().map(String::as_str).collect();
     let mut snapshot = Catalog::new();
@@ -2542,11 +2456,10 @@ fn with_claims(previous: &Catalog, current: &Catalog, claims: &[String]) -> Cata
     snapshot
 }
 
-/// Promotes every pending fragment to a shipped patch in the order of the first-parent commit that
-/// added it (ship order, R646), dated by that commit. Its snapshot is the patch before it with the cards
-/// it claims as `catalog.json` holds them now (`with_claims`), and its version is named from its tier (`tier_of`, `versions::name_by_tier`, R1366000). Idempotent. Since `check` passes, a
-/// claimed card changed again after its fragment merged, a fragment edited to claim more, or two
-/// fragments one commit added all ship: what a fragment claims is what its patch ships.
+/// Promotes every pending fragment to a shipped patch in the order of the first-parent commit that added
+/// it (ship order, R646), dated by that commit. Its snapshot is the patch before it with the cards it
+/// claims as `catalog.json` holds them now (`with_claims`), and its version is named from its tier
+/// (`tier_of`, `versions::name_by_tier`, R1366000). Idempotent.
 pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
     let paths = patch_paths(repo_root);
     let files = read_fragments(&paths.pending_dir)?;
@@ -2585,7 +2498,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
             at,
         });
     }
-    // Oldest adding commit first; fragments one commit added ship in the order of their files.
     queued.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.name.cmp(&b.name)));
 
     let mut patches = read_patches(&paths.patches_json)?;
@@ -2595,10 +2507,9 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
         bail!("patches.json holds no shipped patch");
     };
     let mut newest_name = newest.version.clone();
-    // R3944000: the micros shipped since the newest major or patch, which a major this run names rolls up.
     let mut since_host = micros_since_host(&patches);
-    // R646, R1280000: the claims, which `check` proves cover every change once, build the history
-    // whatever happened to a fragment after its commit. The last snapshot is `catalog.json` itself.
+    // R646, R1280000: the claims, which `check` proves cover every change once, build the history; the
+    // last snapshot is `catalog.json` itself.
     let file = fs::read_to_string(&paths.catalog)
         .with_context(|| format!("{} cannot be read", paths.catalog.display()))?;
     let current_text =
@@ -2606,20 +2517,17 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
     let current: Catalog = serde_json::from_str(&current_text)
         .with_context(|| format!("{} is not a catalog", paths.catalog.display()))?;
     let mut previous = read_snapshot(&newest.version, &paths.dir)?;
-    // R5268000: each delta is written against the snapshot before it, the newest shipped one first.
     let mut prior = previous.clone();
     let mut prior_version = Some(newest.version.clone());
-    // R3049000: no version ships a win-rate table since #3049; the frozen files under `win_rates/`
-    // stay the tables the versions before it shipped with (R1329000).
-    // R2173000: a version that holds a card reading the BUSTED or complicated lists ships the lists
-    // the scripts make as they stand, as the build compiles them; one that holds none keeps none.
+    // R3049000: no version ships a win-rate table since #3049; the frozen `win_rates/` files stay (R1329000).
+    // R2173000: a version that holds a card reading the BUSTED or complicated lists ships the lists the
+    // scripts make as they stand; one that holds none keeps none.
     let full: Catalog = serde_json::from_str(&file)
         .with_context(|| format!("{} is not a catalog", paths.catalog.display()))?;
     let scripts = card_lists::working(repo_root, &full)?;
     let lists_text = js::stringify_records(&scripts.lists(), crate::format_json::CARD_LISTS_DEPTH);
-    // Every snapshot, tier and name is computed before anything is written (R1366000): a name comes
-    // from the tier, the tier from the snapshot, so an unnameable fragment fails before the first
-    // write, never mid-promotion.
+    // Every snapshot, tier and name is computed before anything is written (R1366000), so an unnameable
+    // fragment fails before the first write.
     let mut proved = Vec::with_capacity(queued.len());
     let count = queued.len();
     for (
@@ -2642,7 +2550,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
                 js::stringify(&changed.iter().collect::<Vec<_>>())
             );
         }
-        // The newest snapshot is catalog.json itself, in its order.
         if at + 1 == count && snapshot != current {
             bail!(
                 "the pending fragments' claims do not make catalog.json, so the newest snapshot would not be it; nothing was shipped"
@@ -2689,8 +2596,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
         bail!("no pending fragment to ship");
     };
 
-    // The last patch shipped is the newest one, so the version moves first: a version site that is
-    // missing stops the promotion before any history is written.
     bump_sites(&last.version, repo_root)?;
     let mut names = Vec::with_capacity(proved.len());
     for Proved {
@@ -2732,7 +2637,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
         });
         let card_metrics_blob = match lists {
             Some(lists) => {
-                // R5268001: kept once while it does not change.
                 write_table(
                     &version,
                     shipped_before.as_deref(),
@@ -2743,7 +2647,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
             }
             None => None,
         };
-        // R3882000: the win rates of record the fragment carries, frozen under the version it ships.
         let records_blob = match &fragment_records {
             Some(table) => {
                 let records = records_path(&version, &paths.dir)?;
@@ -2760,7 +2663,6 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
             version: version.clone(),
             commit,
             blob: git_blob_hash(&written),
-            // R3049000: no `win_rates/` table ships with a version since #3049.
             win_rates_blob: None,
             card_metrics_blob,
             records_blob,
@@ -2775,14 +2677,12 @@ pub fn ship_patches(repo_root: &Path) -> anyhow::Result<ShipResult> {
 }
 
 /// R3944000: whether a shipped entry hosts micros on the Patch notes page and closes a day's span: a
-/// major or a patch. An entry shipped before tiers were recorded counts as one (only the oldest
-/// history has none, and the newest major or patch always records its tier).
+/// major or a patch (an entry shipped before tiers were recorded counts as one).
 fn hosts(patch: &PatchEntry) -> bool {
     patch.tier != Some(Tier::Micro)
 }
 
-/// R3944000: the versions of the micros after the newest major or patch, oldest first: what the next
-/// cut, or a major `ship_patches` names, rolls up.
+/// R3944000: the versions of the micros after the newest major or patch, oldest first.
 fn micros_since_host(patches: &[PatchEntry]) -> Vec<String> {
     let start = patches.iter().rposition(hosts).map_or(0, |at| at + 1);
     patches[start..]
@@ -2792,8 +2692,7 @@ fn micros_since_host(patches: &[PatchEntry]) -> Vec<String> {
 }
 
 /// R3944000: every `includes` out of place: on a micro, or on a major or patch naming anything but the
-/// micros between it and the major or patch before it, oldest first. A major or patch with none (every
-/// one shipped before #3944) is whole.
+/// micros between it and the one before it, oldest first. One with none (shipped before #3944) is whole.
 fn includes_problems(patches: &[PatchEntry]) -> Vec<String> {
     let mut problems = Vec::new();
     let mut since: Vec<String> = Vec::new();
@@ -2824,7 +2723,7 @@ fn includes_problems(patches: &[PatchEntry]) -> Vec<String> {
 }
 
 /// R4779000: every pending fragment whose stem a shipped version already records as its `fragment`: a
-/// kept script keyed by that stem would resolve to the version before the old one, not the newest.
+/// kept script keyed by it would resolve to the version before the old one.
 pub(crate) fn reused_fragment_problems(patches: &[PatchEntry], files: &[NamedFragment]) -> Vec<String> {
     let mut problems = Vec::new();
     for NamedFragment { name, .. } in files {
@@ -2843,8 +2742,8 @@ pub(crate) fn reused_fragment_problems(patches: &[PatchEntry], files: &[NamedFra
 }
 
 /// R3944000: the daily patch's player note (R724001), merged from its micros' notes: the title of the
-/// micro whose plays hold the most families (the oldest of a tie), followed by how many more changes the
-/// patch rolls up, and under each heading the micros' lines in their order, a line two of them share once.
+/// micro whose plays hold the most families (the oldest of a tie) and how many more changes it rolls up,
+/// then under each heading the micros' lines in order, a shared line once.
 fn merged_note(micros: &[PatchEntry]) -> PlayerNote {
     let lead = micros
         .iter()
@@ -2881,7 +2780,6 @@ fn merged_note(micros: &[PatchEntry]) -> PlayerNote {
     }
 }
 
-/// What `patches cut` did: the patch it wrote and the micros it rolls up, or why it wrote none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CutResult {
     Cut { version: String, includes: Vec<String> },
@@ -2889,15 +2787,13 @@ pub enum CutResult {
 }
 
 /// R3944000: the day's patch. Rolls every micro shipped since the newest major or patch into the next
-/// `v0.X.Y`: `tier: patch`, `includes` (those micros, oldest first), `plays` (theirs, united and
-/// sorted), a player note merged from theirs (`merged_note`) and the newest micro's snapshot (and card
-/// lists), byte for byte, so its own `changes` are none. It is dated, and recorded in `shipped.json` at,
-/// the commit it was cut from (HEAD), carries no `commits` (no pull request of its own to retitle) and
-/// bumps the catalog version everywhere it lives. Writes nothing when no micro followed the newest
-/// major or patch, or, with `production` (a git ref, as `origin/_production`), while that ref's
-/// `patches.json` does not hold the newest major or patch yet, so each daily patch is one production
-/// release. Refuses while fragments are pending: `patches ship` runs first, and the cut rolls up what
-/// it shipped. No clock (CLAUDE.md rule 4): the date is the commit's.
+/// `v0.X.Y`: `tier: patch`, `includes` (those micros, oldest first), `plays` (united), a merged player
+/// note (`merged_note`) and the newest micro's snapshot (and card lists) byte for byte, so its `changes`
+/// are none. Dated, and recorded in `shipped.json` at, the commit it was cut from (HEAD); no `commits`;
+/// bumps the catalog version everywhere. Writes nothing when no micro followed the newest major or
+/// patch, or, with `production` (a git ref, as `origin/_production`), while that ref's `patches.json`
+/// does not hold the newest major or patch yet, so each daily patch is one production release. Refuses
+/// while fragments are pending: `patches ship` runs first. No clock (CLAUDE.md rule 4).
 pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<CutResult> {
     let paths = patch_paths(repo_root);
     if !read_fragments(&paths.pending_dir)?.is_empty() {
@@ -2945,7 +2841,6 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
         .parse()
         .with_context(|| format!("git printed {timestamp:?} as the time of {head}"))?;
 
-    // R5268000: the day's patch ships the newest snapshot again, an empty delta.
     let snapshot = read_snapshot(&newest.version, &paths.dir)?;
     let lists_from = card_lists::lists_path(&newest.version, &paths.dir)?;
     let lists = match fs::read_to_string(&lists_from) {
@@ -2956,12 +2851,10 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
         }
     };
 
-    // The version moves first: a version site that is missing stops the cut before any history is written.
     bump_sites(&version, repo_root)?;
     let raw = write_snapshot(&version, &paths.dir, Some(&snapshot), &snapshot)?;
     let card_metrics_blob = match lists {
         Some(lists) => {
-            // R5268001: the newest version's lists again, kept once.
             write_table(
                 &version,
                 Some(&newest.version),
@@ -3006,7 +2899,7 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
         blob: git_blob_hash(&raw),
         win_rates_blob: None,
         card_metrics_blob,
-        // R3882000: the cut ships no win rates of record of its own; the micros it rolls up shipped theirs.
+        // R3882000: the cut ships no win rates of record; the micros it rolls up shipped theirs.
         records_blob: None,
     });
     write_records(&paths.patches_json, &patches, crate::format_json::PATCHES_DEPTH)?;
@@ -3015,7 +2908,92 @@ pub fn cut_patch(repo_root: &Path, production: Option<&str>) -> anyhow::Result<C
     Ok(CutResult::Cut { version, includes })
 }
 
-/// `/^\d{4}-\d{2}-\d{2}$/`.
+/// R5558000: `patches backfill-simple`: gives every version from `from` on whose kept lists lack the
+/// simple list (R5239009) the one its own scripts made, counted with the build's counter and
+/// `SIMPLE_CODE_LINES` (the working tree's where that commit states none) at the commit its ship read
+/// (`read_commit`). A commit whose scripts do not make the version's kept BUSTED and complicated lists is
+/// no proof, so it stops before writing anything. Every version's lists are read before any is written,
+/// each version from `from` on is written again (R5268001: kept once while it does not change), and the
+/// versions given a list are returned, oldest first; a second run gives none and writes nothing.
+pub(crate) fn backfill_simple(repo_root: &Path, from: &str) -> anyhow::Result<Vec<String>> {
+    let paths = patch_paths(repo_root);
+    let versions: Vec<String> = read_patches(&paths.patches_json)?
+        .into_iter()
+        .map(|patch| patch.version)
+        .collect();
+    let first = versions
+        .iter()
+        .position(|version| version == from)
+        .with_context(|| format!("{from} is not in patches.json"))?;
+    let mut kept = Vec::with_capacity(versions.len());
+    for version in &versions {
+        kept.push(card_lists::read_lists(&card_lists::lists_path(
+            version, &paths.dir,
+        )?)?);
+    }
+    let mut given = Vec::new();
+    for (version, lists) in versions.iter().zip(kept.iter_mut()).skip(first) {
+        let Some(lists) = lists else {
+            continue;
+        };
+        if lists.simple.is_some() {
+            continue;
+        }
+        let delta = format!("{PATCHES_REL}/{}/{version}.json", patches_io::DELTAS_DIR);
+        let log = git(
+            repo_root,
+            &["log", "--format=%H", "--diff-filter=A", "--", &delta],
+            &[],
+        )?;
+        let Some(added) = log.lines().map(str::trim).rfind(|line| !line.is_empty()) else {
+            bail!("{version}: no commit added {delta}, so nothing shows the scripts it shipped with");
+        };
+        let message = git(repo_root, &["log", "-1", "--format=%B", added], &[])?;
+        let commit = read_commit(&message).unwrap_or(added);
+        let catalog = classify::show(repo_root, commit, classify::CATALOG_PATH)
+            .with_context(|| format!("{version}: {commit} has no {}", classify::CATALOG_PATH))?;
+        let catalog: Catalog =
+            serde_json::from_str(&catalog).with_context(|| format!("{version}: {commit}'s catalog"))?;
+        let scripts = card_lists::at_rev(repo_root, commit, &catalog)
+            .with_context(|| format!("{version}: {commit}'s card scripts"))?;
+        let made = scripts.lists();
+        if made.busted != lists.busted || made.complicated != lists.complicated {
+            bail!(
+                "{version}: the scripts at {commit}, the commit its ship read, do not make its kept BUSTED and complicated lists, so they cannot show its simple cards; nothing was written"
+            );
+        }
+        let at_most = match scripts.simple_at_most {
+            Some(at_most) => at_most,
+            None => card_lists::working_simple_at_most(repo_root)?,
+        };
+        lists.simple = Some(scripts.at_most(at_most));
+        given.push(version.clone());
+    }
+    if given.is_empty() {
+        return Ok(given);
+    }
+    let folder = paths.dir.join(card_lists::LISTS_DIR);
+    for (at, version) in versions.iter().enumerate().skip(first) {
+        let Some(lists) = &kept[at] else {
+            continue;
+        };
+        let previous = at.checked_sub(1).map(|before| versions[before].as_str());
+        let text = js::stringify_records(lists, crate::format_json::CARD_LISTS_DEPTH);
+        write_table(version, previous, &folder, &text)?;
+    }
+    patches_io::encode_tables(&folder, &versions)?;
+    Ok(given)
+}
+
+/// R5558000: the commit a ship's or a cut's commit read its scripts at, as `patches-ship.yml` names it in
+/// the commit's message ("… on main at <sha> …"); `None` when it names none.
+fn read_commit(message: &str) -> Option<&str> {
+    const MARK: &str = "on main at ";
+    let at = message.find(MARK)? + MARK.len();
+    let sha = message.get(at..at + 40)?;
+    sha.chars().all(|c| c.is_ascii_hexdigit()).then_some(sha)
+}
+
 fn is_iso_date(text: &str) -> bool {
     let bytes = text.as_bytes();
     bytes.len() == 10
@@ -3030,8 +3008,6 @@ fn is_iso_date(text: &str) -> bool {
 
 const FRAGMENT_USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--visual] [--system <issue>]";
 
-/// Whether a positional argument is the old form's version (`patches <version> [date] "<title>"`):
-/// `v` and a digit, as every version and placeholder (`v0.3.X`) opens.
 fn is_old_version_argument(text: &str) -> bool {
     let mut chars = text.chars();
     chars.next() == Some('v') && chars.next().is_some_and(|c| c.is_ascii_digit()) && !text.contains(' ')
@@ -3045,8 +3021,8 @@ fn id_list(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// `patches "<title>" [flags]`, or the old form `patches <version> [date] "<title>" [flags]`, whose
-/// version is kept only to say it is ignored (R1366000).
+/// `patches "<title>" [flags]`, or the old form `patches <version> [date] "<title>" [flags]`, whose version
+/// is only said to be ignored (R1366000).
 fn parse_fragment_args(argv: &[String]) -> anyhow::Result<FragmentArgs> {
     let mut positional: Vec<&str> = Vec::new();
     let mut flags: IndexMap<&str, &str> = IndexMap::new();
@@ -3075,7 +3051,6 @@ fn parse_fragment_args(argv: &[String]) -> anyhow::Result<FragmentArgs> {
         Some((first, rest)) if !rest.is_empty() && is_old_version_argument(first) => (Some(*first), rest),
         _ => (None, &positional[..]),
     };
-    // Promotion dates the patch by its merge commit, so a given date is validated and not stored.
     let (title, date) = match rest {
         [title] => (*title, flags.get("date").copied()),
         [date, title] if version.is_some() => (*title, Some(*date)),
@@ -3154,7 +3129,6 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
             ),
             _ => println!("patches encode: no snapshot file left"),
         }
-        // R5268001: and each table kept once while it does not change.
         let versions: Vec<String> = read_patches(&dir.join("patches.json"))?
             .into_iter()
             .map(|patch| patch.version)
@@ -3179,6 +3153,19 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
         }
         return Ok(());
     }
+    if command == Some("backfill-simple") {
+        let given = backfill_simple(repo_root, card_lists::SIMPLE_LISTS_FROM)?;
+        if given.is_empty() {
+            println!(
+                "patches backfill-simple: every version from {} keeps its simple list, nothing changed",
+                card_lists::SIMPLE_LISTS_FROM
+            );
+        }
+        for version in &given {
+            println!("patches backfill-simple: {version} keeps its simple list (R5558000)");
+        }
+        return Ok(());
+    }
     if command == Some("cut") {
         let production = match &argv[1..] {
             [] => None,
@@ -3195,7 +3182,7 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     }
     if command.is_none() {
         bail!(
-            "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] | patches check | patches ship | patches cut [--production <ref>] | patches encode"
+            "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] | patches check | patches ship | patches cut [--production <ref>] | patches encode | patches backfill-simple"
         );
     }
     let args = parse_fragment_args(argv)?;
@@ -3227,7 +3214,7 @@ fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
 /// them, so `check`, `ship` and the fragment form share one positional list.
 #[derive(clap::Args)]
 pub struct Args {
-    /// `"<title>" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule]`, or `check`, or `ship`, or `cut [--production <ref>]` (R3944000).
+    /// `"<title>" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule]`, or `check`, or `ship`, or `cut [--production <ref>]` (R3944000), or `backfill-simple` (R5558000).
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "ARGS")]
     pub argv: Vec<String>,
 }
@@ -3252,7 +3239,6 @@ mod tests {
 
     use super::js::{Json, Object};
 
-    /// A directory under the system temp dir, removed when dropped.
     pub(super) struct TempDir(PathBuf);
 
     impl TempDir {
@@ -3276,7 +3262,6 @@ mod tests {
         }
     }
 
-    /// An object literal, keys in the order written.
     pub(super) fn object(pairs: Vec<(&str, Json)>) -> Object {
         pairs
             .into_iter()
@@ -3288,7 +3273,6 @@ mod tests {
         items.iter().map(|item| (*item).to_string()).collect()
     }
 
-    // R1366000: a patch's version is named from its tier after the newest shipped version.
     mod versions_test {
         mod name_by_tier {
             use crate::classify::Tier;
@@ -3346,8 +3330,7 @@ mod tests {
                 assert_eq!(name_by_tier(tier, "v0.5.0").unwrap(), "v0.6.0");
             }
 
-            // R3944000: a system's claim no longer makes a patch, so a named system ships as a micro
-            // like any other change and rides the day's patch; a system no one named is still refused.
+            // R3944000: a named system ships as a micro like any change; one no one named is refused.
             #[test]
             fn r2529000_r3944000_card_looks_and_a_named_system_ship_as_micros() {
                 use crate::patches::patches_io::{
@@ -3408,9 +3391,8 @@ mod tests {
                 assert_eq!((args.visual, args.system), (Some(true), Some(7)));
             }
 
-            // R2499000: a fragment that reprints `PATCH_MIN_REPRINTS` cards reads as the classifier's
-            // patch, one fewer as a micro, read from the two snapshots alone. R3944000: either ships as a
-            // micro, since only the day's cut makes a patch.
+            // R2499000: `PATCH_MIN_REPRINTS` reprints read as the classifier's patch, one fewer as a micro;
+            // R3944000: either ships as a micro.
             #[test]
             fn r2499000_r3944000_a_balance_pass_of_the_reprint_bar_reads_as_a_patch_and_ships_as_a_micro() {
                 use crate::patches::patches_io::{Catalog, PendingFragment};
@@ -3439,8 +3421,7 @@ mod tests {
                 assert_eq!(name_by_tier(Tier::Patch, "v0.2.5z").unwrap(), "v0.2.6");
             }
 
-            // R3631000: past `z` a micro's letters go on as a spreadsheet's columns do, so a line
-            // never runs out, and a patch or a major after any letters moves the number.
+            // R3631000: past `z` a micro's letters go on as a spreadsheet's columns do.
             #[test]
             fn r3631000_a_micro_after_z_takes_two_letters() {
                 assert_eq!(name_by_tier(Tier::Micro, "v0.5.13y").unwrap(), "v0.5.13z");
@@ -3452,7 +3433,6 @@ mod tests {
                 assert_eq!(name_by_tier(Tier::Patch, "v0.5.13az").unwrap(), "v0.5.14");
                 assert_eq!(name_by_tier(Tier::Major, "v0.5.13az").unwrap(), "v0.6.0");
                 assert!(refused(Tier::Micro, "v0.5.zz").contains("no vA.B.C form"));
-                // Every name a line takes is new: 25 letters, then 26 × 26 pairs, none repeated.
                 let mut names = indexmap::IndexSet::new();
                 let mut newest = "v0.5.13".to_string();
                 for _ in 0..25 + 26 * 26 {
@@ -3481,7 +3461,6 @@ mod tests {
             ])
         }
 
-        /// A catalog of these cards, keyed by id, in this order.
         pub(super) fn catalog_of(cards: Vec<Object>) -> Catalog {
             cards
                 .into_iter()
@@ -3489,7 +3468,6 @@ mod tests {
                 .collect()
         }
 
-        /// A player note players can read (R724001), for fixtures that test something else.
         pub(super) fn test_note() -> PlayerNote {
             PlayerNote {
                 title: "t".to_string(),
@@ -3564,7 +3542,6 @@ mod tests {
                 );
             }
 
-            // One an older build wrote with a version is checked like any other, its version ignored.
             #[test]
             fn r1366000_check_asks_no_version_of_a_fragment() {
                 let newest = catalog_of(vec![card("aaa", 1)]);
@@ -3596,7 +3573,6 @@ mod tests {
                 );
             }
 
-            // A fragment that claims only a card's play or a rule, with no catalog change, is a patch.
             #[test]
             fn r646_r1366000_refuses_a_fragment_that_claims_nothing() {
                 let newest = catalog_of(vec![card("aaa", 1)]);
@@ -3615,9 +3591,8 @@ mod tests {
                 assert_eq!(check(&rule, &newest, &newest), Vec::<String>::new());
             }
 
-            /// R4844000: a fragment a `KEPT_SCRIPTS` row is keyed by claims the change of the script it
-            /// keeps, so it ships claiming no card, play or rule; a key naming another stem, a stem it
-            /// only starts with, or a version, does not count.
+            /// R4844000: a fragment a `KEPT_SCRIPTS` row is keyed by claims the change of its script; a key
+            /// naming another stem, a stem it only starts with, or a version does not count.
             #[test]
             fn r4844000_a_fragment_a_kept_script_is_keyed_by_claims_that_change() {
                 assert!(keyed_by_kept_scripts(
@@ -3732,9 +3707,8 @@ mod tests {
             #[test]
             fn r646_dates_a_patch_by_its_commits_utc_day_never_the_local_one() {
                 assert_eq!(utc_date_of(0), "1970-01-01");
-                // 2026-10-01T12:00:00Z.
                 assert_eq!(utc_date_of(1_790_856_000), "2026-10-01");
-                // 2026-10-01T00:30:00+02:00 is still 2026-09-30 in UTC.
+                // 00:30+02:00 is still 2026-09-30 in UTC.
                 assert_eq!(utc_date_of(1_790_807_400), "2026-09-30");
             }
 
@@ -3748,8 +3722,7 @@ mod tests {
             }
         }
 
-        // R724001: `patches check` holds a fragment's player note to one players can read: a title, a
-        // line, and no ruling, issue or card number, §, blank line or overlong line.
+        // R724001: `patches check` holds a fragment's player note to one players can read.
         mod r724001_player_notes {
             use super::*;
 
@@ -3847,7 +3820,10 @@ mod tests {
             use crate::classify::Tier;
             use crate::patches::js;
             use crate::patches::tests::TempDir;
-            use crate::patches::{FragmentArgs, ShipResult, check_patches, ship_patches, write_fragment};
+            use crate::patches::{
+                FragmentArgs, ShipResult, backfill_simple, check_patches, read_commit, ship_patches,
+                simple_list_problem, write_fragment,
+            };
 
             const IDENT: &[(&str, &str)] = &[
                 ("GIT_AUTHOR_NAME", "night bot"),
@@ -3899,17 +3875,14 @@ mod tests {
                 fs::read_to_string(path).expect("a file")
             }
 
-            /// R5268000: the first version's delta, which sets every card of `base`.
             fn base_delta(base: &Catalog) -> String {
                 json(&delta_between(None, base))
             }
 
-            /// R5268000: `base`'s ids, the order every later snapshot keeps.
             fn base_order(base: &Catalog) -> String {
                 json(&base.keys().collect::<Vec<_>>())
             }
 
-            /// R5268000: the bytes `version`'s snapshot rebuilds to.
             fn text_at(dir: &Path, version: &str) -> String {
                 snapshot_text(&read_snapshot(version, dir).expect("a shipped snapshot"))
             }
@@ -3960,7 +3933,6 @@ mod tests {
                 }]
             }
 
-            /// R1329000: a win-rate table of `rows` (`(id, wins, games)`) as `json` writes a file.
             fn win_rates_text(patch: &str, rows: &[(&str, i32, i32)]) -> String {
                 json(&jackioh_engine::WinRateTable {
                     patch: patch.to_string(),
@@ -3983,7 +3955,6 @@ mod tests {
                     .collect()
             }
 
-            /// The version sites as a fixture tree carries them at `version`.
             fn version_sites(version: &str) -> Vec<(&'static str, String)> {
                 vec![(
                     "crates/server/.env.example",
@@ -4042,8 +4013,7 @@ mod tests {
                     Some("2026-10-08T12:00:00+00:00"),
                 );
 
-                // A batch adds a card of a set that has not shipped: nothing to claim, and the check
-                // passes.
+                // A batch adds a card of an unshipped set: nothing to claim.
                 let mut with_card = base.clone();
                 with_card.insert("boss".to_string(), in_set(card("boss", 2), "Boss"));
                 write_files(root, &[("crates/cards/catalog.json", json(&with_card))]);
@@ -4055,7 +4025,6 @@ mod tests {
                     Some("2026-10-08T13:00:00+00:00"),
                 );
 
-                // A shipped card changes beside it: the fragment claims that card alone.
                 let mut changed = with_card.clone();
                 changed.insert("aaa".to_string(), in_set(card("aaa", 3), "Core"));
                 write_files(root, &[("crates/cards/catalog.json", json(&changed))]);
@@ -4070,7 +4039,6 @@ mod tests {
                     Some("2026-10-08T14:00:00+00:00"),
                 );
 
-                // One card changed, the held set's cards none: a micro, not a major.
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 let snapshot: Catalog = serde_json::from_str(&text_at(&dir, "v0.1.1b")).unwrap();
                 assert_eq!(snapshot.keys().collect::<Vec<_>>(), vec!["aaa", "bbb"]);
@@ -4089,7 +4057,6 @@ mod tests {
                 let temp = shipped_repo("jackioh-ship-flavor-", &base);
                 let root = temp.path();
                 let dir = root.join("crates/cards/patches");
-                // Every card takes a flavor: nothing to claim, and the check passes.
                 let mut flavored = base.clone();
                 for entry in flavored.values_mut() {
                     entry.insert("flavor".to_string(), Json::from("Fire"));
@@ -4097,7 +4064,6 @@ mod tests {
                 write_files(root, &[("crates/cards/catalog.json", json(&flavored))]);
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
                 commit_at(root, "flavors", "2026-10-01T12:00:00+00:00");
-                // A cost changes beside them: the fragment claims that card alone.
                 let mut changed = flavored.clone();
                 changed
                     .get_mut("c00")
@@ -4108,7 +4074,6 @@ mod tests {
                 assert_eq!(written.fragment.cards, ids(0, 1));
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
                 commit_at(root, "fragment", "2026-10-02T12:00:00+00:00");
-                // It ships as a micro recording that card alone, its snapshot without flavors.
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
                 let changes: Vec<String> = shipped_patch(&dir, "v0.1.1b")
                     .changes
@@ -4128,7 +4093,6 @@ mod tests {
 
             #[test]
             fn r1420_the_shipped_text_is_the_file_itself_when_every_entry_ships() {
-                // A Meditative card ships since v0.3.5, so a catalog that holds one is its own text.
                 let shipped = json(&catalog_of(vec![
                     in_set(card("aaa", 1), "Core"),
                     in_set(card("med", 1), "Meditative"),
@@ -4188,8 +4152,7 @@ mod tests {
                 }
             }
 
-            // The issue's acceptance scenario: A's fragment changes aaa, B's bbb, B merges after A with no
-            // conflict under pending/, and each ships as a micro after the one before: v0.1.1b, v0.1.1c.
+            // The issue's acceptance scenario: A's and B's fragments merge with no conflict, ship in order.
             #[test]
             fn r646_r1366000_ships_pending_fragments_oldest_merge_first_snapshotting_each_merges_catalog() {
                 let temp = TempDir::new("jackioh-ship-");
@@ -4221,7 +4184,6 @@ mod tests {
                         ])),
                     ),
                     ("crates/cards/patches/shipped.json", json(&unshipped("v0.1.1"))),
-                    // The optional site: rewritten when the web build names the version.
                     (
                         "apps/web/.env.production",
                         "VITE_SERVER_HTTP_URL=x\nVITE_CATALOG_VERSION=v0.1.1\n".to_string(),
@@ -4318,8 +4280,7 @@ mod tests {
                         Some(strings(&["bbb"]))
                     )
                 );
-                // Each snapshot is the patch before it with its own claims: the second carries the
-                // first's change.
+                // Each snapshot is the patch before it with its own claims.
                 assert_eq!(
                     cost_of(&read_snapshot("v0.1.1b", &dir).unwrap(), "aaa"),
                     Some(2.0)
@@ -4336,7 +4297,6 @@ mod tests {
                     cost_of(&read_snapshot("v0.1.1c", &dir).unwrap(), "bbb"),
                     Some(3.0)
                 );
-                // …so the second's card-by-card changes list only its own card.
                 assert_eq!(
                     v20.changes,
                     vec![PatchChange::changed("bbb", "Card bbb", strings(&["cost"]))]
@@ -4365,7 +4325,6 @@ mod tests {
                         version: "v0.1.1b".to_string(),
                         commit: c1.clone(),
                         blob: git_blob_hash(&text_at(&dir, "v0.1.1b")),
-                        // R3049000: no table ships with a version.
                         win_rates_blob: None,
                         card_metrics_blob: None,
                         records_blob: None,
@@ -4385,8 +4344,7 @@ mod tests {
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&[]));
                 assert_eq!(read(&dir.join("patches.json")), patches_bytes);
 
-                // The promotion is committed, as the workflow's pull request would commit it: the
-                // next fragment under a shipped name is added again, not modified.
+                // The promotion is committed, so the next fragment under a shipped name is added again.
                 git(root, &["add", "-A"], None);
                 git(
                     root,
@@ -4394,7 +4352,6 @@ mod tests {
                     Some("2026-10-02T12:00:00+00:00"),
                 );
 
-                // A later fragment ships as the next letter, appended last.
                 let mut after_c = after_b.clone();
                 after_c.insert("ccc".to_string(), card("ccc", 5));
                 write_files(root, &[("crates/cards/catalog.json", json(&after_c))]);
@@ -4451,7 +4408,6 @@ mod tests {
                 );
             }
 
-            // The first ships as v0.1.1b, the next as v0.1.1c, each snapshot carrying only its card.
             #[test]
             fn r1366000_names_a_micro_after_the_then_newest_patch_when_it_ships() {
                 let temp = TempDir::new("jackioh-ship-micro-");
@@ -4553,8 +4509,7 @@ mod tests {
                 assert_eq!(versions, strings(&["v0.1.1", "v0.1.1b", "v0.1.1c"]));
             }
 
-            // R3631000: the line has one letter left for two honest micros, as the v0.5.12 line
-            // did (R3471000). The first takes `z`; the second takes `aa`, keeping the line.
+            // R3631000: the line has one letter left for two micros (R3471000): `z`, then `aa`.
             #[test]
             fn r3631000_ships_two_micros_past_z_as_z_then_aa() {
                 let temp = TempDir::new("jackioh-ship-micro-rollover-");
@@ -4648,7 +4603,6 @@ mod tests {
                 assert!(check_patches(root).unwrap().join("\n").contains("cannot ship"));
             }
 
-            /// A repo whose only patch is v0.1.1 over `base`, committed, with its provenance recorded.
             fn shipped_repo(prefix: &str, base: &Catalog) -> TempDir {
                 let temp = TempDir::new(prefix);
                 let root = temp.path();
@@ -4722,7 +4676,6 @@ mod tests {
                 );
             }
 
-            /// `count` cards, `c00`, `c01`, …, each costing 1.
             fn cards(count: usize) -> Catalog {
                 catalog_of((0..count).map(|n| card(&format!("c{n:02}"), 1)).collect())
             }
@@ -4743,8 +4696,7 @@ mod tests {
                     .unwrap_or_else(|| panic!("{version} shipped"))
             }
 
-            // R3944000: three cards are a micro, the next letter, and so is the bar of cards that made a
-            // patch before #3944: only the day's cut makes a patch now.
+            // R3944000: three cards are a micro, as is the bar that made a patch before #3944.
             #[test]
             fn r1366000_r3944000_ships_each_pending_fragment_as_a_micro_in_merge_order_whatever_its_size() {
                 let bar = crate::classify::PATCH_MIN_CARDS;
@@ -4787,7 +4739,6 @@ mod tests {
                 assert!(read(&root.join("crates/server/.env.example")).contains("CATALOG_VERSION=v0.1.1c"));
                 commit_at(root, "ship", "2026-10-02T13:00:00+00:00");
 
-                // The next micro takes the next letter.
                 let again = costing(&many, &ids(0, 1), 5);
                 write_files(root, &[("crates/cards/catalog.json", json(&again))]);
                 write_fragment(root, &fragment_args("one more", "s", "n", None)).unwrap();
@@ -4795,9 +4746,8 @@ mod tests {
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1d"]));
             }
 
-            // R4779000: one ship of two fragments records each one's stem on the version it shipped as,
-            // so a kept script keyed by the second covers the first's version, one keyed by the first the
-            // version before it, and one keyed by a fragment still pending every version shipped.
+            // R4779000: one ship of two fragments records each one's stem on its version, so a kept script
+            // keyed by either covers the right versions, and one keyed by a pending fragment covers all.
             #[test]
             fn r4779000_one_ship_of_two_fragments_records_each_and_keys_the_second_at_the_first_version() {
                 let base = cards(2);
@@ -4896,7 +4846,6 @@ mod tests {
                 );
                 commit_at(root, "ship", "2026-10-01T13:00:00+00:00");
 
-                // A card of a set that already ships is no major.
                 let more = base_with(&with_set, vec![in_set(card("med3", 1), "Meditative")]);
                 write_files(root, &[("crates/cards/catalog.json", json(&more))]);
                 write_fragment(root, &fragment_args("one more Meditative card", "s", "n", None)).unwrap();
@@ -4949,9 +4898,8 @@ mod tests {
                 assert_eq!(shipped_patch(&dir, "v0.1.1d").plays, Some(ids(bar + 1, bar + 2)));
             }
 
-            /// R3944000: a fragment titled `title` whose player note says `lines` under its changes,
-            /// claiming `cards` (or, with none, every card the catalog changed since the newest snapshot,
-            /// so a second fragment pending beside a first names its own).
+            /// R3944000: a fragment titled `title` whose player note says `lines`, claiming `cards` (or,
+            /// with none, every card changed since the newest snapshot).
             fn noted(title: &str, lines: &[&str], cards: Option<&[&str]>) -> FragmentArgs {
                 FragmentArgs {
                     player: Some(PlayerNote {
@@ -4963,10 +4911,8 @@ mod tests {
                 }
             }
 
-            // The day's micros become the next patch: their versions in `includes`, their plays united,
-            // their notes merged under the title of the one that plays the most, the newest one's
-            // snapshot byte for byte, the catalog version bumped and the commit it was cut from in
-            // shipped.json; a second cut finds nothing, and the next micro follows the patch.
+            // The day's micros become the next patch: versions in `includes`, plays united, notes merged,
+            // the newest snapshot byte for byte, the version bumped; a second cut finds nothing.
             #[test]
             fn r3944000_cut_rolls_the_micros_since_the_newest_patch_into_the_next_patch() {
                 use crate::patches::{CutResult, cut_patch};
@@ -5043,9 +4989,8 @@ mod tests {
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.2b"]));
             }
 
-            // With a production ref the cut waits until that ref holds the newest major or patch, so
-            // each daily patch is one production release; with none (a fast-forward) it cuts at once.
-            // It refuses while fragments are pending, which `patches ship` ships first.
+            // With a production ref the cut waits until that ref holds the newest major or patch; with
+            // none it cuts at once. It refuses while fragments are pending.
             #[test]
             fn r3944000_cut_waits_for_production_to_hold_the_newest_patch_and_refuses_pending_fragments() {
                 use crate::patches::{CutResult, cut_patch};
@@ -5141,8 +5086,8 @@ mod tests {
                 );
             }
 
-            // `patches check` holds `includes` to the micros between an entry and the major or patch
-            // before it, oldest first, and keeps it off a micro.
+            // `patches check` holds `includes` to the micros between an entry and the major or patch before
+            // it, oldest first, and keeps it off a micro.
             #[test]
             fn r3944000_check_holds_includes_to_the_micros_since_the_last_major_or_patch() {
                 use crate::patches::includes_problems;
@@ -5183,8 +5128,7 @@ mod tests {
                 assert_eq!(includes_problems(&on_a_micro).len(), 1);
             }
 
-            // Its version and date are ignored, and a fragment an older build wrote, with a version in it
-            // and named after it, still checks and ships by its tier.
+            // Its version and date are ignored: an older build's fragment still checks and ships by tier.
             #[test]
             fn r1366000_the_old_command_form_still_writes_a_valid_fragment() {
                 let base = cards(3);
@@ -5239,7 +5183,6 @@ mod tests {
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
                 fs::remove_file(dir.join("pending/c00-costs-2.json")).unwrap();
 
-                // As an older build wrote it.
                 let mut legacy: IndexMap<String, Json> = serde_json::from_str(&text).unwrap();
                 legacy.insert("version".to_string(), Json::from("v0.3.X"));
                 legacy.move_index(legacy.len() - 1, 0);
@@ -5252,7 +5195,6 @@ mod tests {
                 assert_eq!(ship_patches(root).unwrap(), shipped_of(&["v0.1.1b"]));
             }
 
-            /// A fixture catalog: `base` with each of `cards` put in by its id.
             fn base_with(base: &Catalog, cards: Vec<Object>) -> Catalog {
                 let mut catalog = base.clone();
                 for card in cards {
@@ -5267,10 +5209,9 @@ mod tests {
                 git(root, &["rev-parse", "HEAD"], None).trim().to_string()
             }
 
-            // The queue that froze patch v0.3.8 to v0.3.15 (#1173): a later merge changes a card an
-            // earlier pending fragment claims while another fragment lands between them, and a
-            // claimed card is removed. Each patch ships the cards it claims as the catalog holds them
-            // now, dated by its own commit, and the newest snapshot is catalog.json.
+            // The queue that froze patch v0.3.8 to v0.3.15 (#1173): a later merge changes a card an earlier
+            // fragment claims while another lands between, and a claimed card is removed. Each patch ships
+            // the cards it claims as the catalog holds them now, dated by its own commit.
             #[test]
             fn r646_r1280000_ships_each_fragment_s_claims_as_the_catalog_holds_them_now() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1), card("ccc", 1)]);
@@ -5287,7 +5228,6 @@ mod tests {
                 write_files(root, &[("crates/cards/catalog.json", json(&second))]);
                 write_fragment(root, &fragment_args("t2", "s2", "n2", Some(&["bbb", "ddd"][..]))).unwrap();
                 let c2 = commit_at(root, "fragment v0.2.6", "2026-10-02T12:00:00+00:00");
-                // aaa changes again: the first fragment claims it, so no fragment of its own claims it.
                 let third = base_with(&second, vec![card("aaa", 3)]);
                 write_files(root, &[("crates/cards/catalog.json", json(&third))]);
                 commit_at(root, "aaa again", "2026-10-03T12:00:00+00:00");
@@ -5349,7 +5289,6 @@ mod tests {
                 commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
                 let grown = base_with(&base, vec![card("aaa", 2), card("bbb", 2)]);
                 write_files(root, &[("crates/cards/catalog.json", json(&grown))]);
-                // The same title writes the same fragment again.
                 assert_eq!(
                     write_fragment(root, &fragment_args("t", "s", "n", None))
                         .unwrap()
@@ -5361,7 +5300,6 @@ mod tests {
                 let mut both = with_ccc.clone();
                 both.insert("ddd".to_string(), card("ddd", 1));
                 write_files(root, &[("crates/cards/catalog.json", json(&both))]);
-                // Written in the other order: the files' order, not the writing, ships them.
                 write_fragment(root, &fragment_args("b second", "s", "n", Some(&["ddd"][..]))).unwrap();
                 write_fragment(root, &fragment_args("a first", "s", "n", Some(&["ccc"][..]))).unwrap();
                 commit_at(root, "two fragments", "2026-10-03T12:00:00+00:00");
@@ -5375,8 +5313,7 @@ mod tests {
                 assert_eq!(read_snapshot("v0.1.1d", &dir).unwrap(), both);
             }
 
-            // R5289000: a ship writes patches.json, index.json and its delta a record per line, never
-            // in the two-space form.
+            // R5289000: a ship writes patches.json, index.json and its delta a record per line.
             #[test]
             fn r5289000_patches_ship_writes_its_history_a_record_per_line() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -5417,9 +5354,8 @@ mod tests {
                 }
             }
 
-            // R1329000, R3049000: no patch ships a win-rate table since #3049. The fragment holds no claim
-            // of one, the version it ships gains no `win_rates/` file and no blob in shipped.json, and
-            // the frozen table an earlier version shipped with stays as it was.
+            // R1329000, R3049000: no patch ships a win-rate table since #3049: no claim, no `win_rates/`
+            // file, no blob in shipped.json, and an earlier version's frozen table stays.
             #[test]
             fn r1329000_r3049000_a_shipped_fragment_writes_no_win_rate_table() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -5467,9 +5403,9 @@ mod tests {
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
             }
 
-            // R3882000: a fragment that carries win rates of record and claims no card ships as a micro,
-            // its table frozen as `records/<version>.json` with its blob in shipped.json, and no
-            // `win_rates/` table; a fragment whose table of record holds no row is refused.
+            // R3882000: a fragment that carries win rates of record and claims no card ships as a micro, its
+            // table frozen as `records/<version>.json` with its blob in shipped.json; one whose table holds
+            // no row is refused.
             #[test]
             fn r3882000_a_fragment_of_records_ships_them_under_its_version() {
                 let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
@@ -5503,7 +5439,6 @@ mod tests {
                     serde_json::from_str::<jackioh_engine::WinRateTable>(&text).unwrap(),
                     table
                 );
-                // R5289000: laid out a row per line.
                 assert_eq!(
                     crate::json_layout::layout(&text, crate::format_json::TABLE_DEPTH),
                     text
@@ -5531,9 +5466,8 @@ mod tests {
                 ));
             }
 
-            // R2173000: v0.1.1b changes a card while no card reads the lists, so it keeps no lists file;
-            // v0.1.1c adds `rrr`, whose script reads them, so it ships the lists the working scripts
-            // make, with its blob in shipped.json, and the file reads back as those lists.
+            // R2173000: v0.1.1b keeps no lists file while no card reads the lists; v0.1.1c adds `rrr`, whose
+            // script reads them, so it ships the lists the working scripts make, with its blob.
             #[test]
             fn r2173000_ships_a_versions_lists_once_it_holds_a_card_that_reads_them() {
                 use crate::card_lists::tests::script;
@@ -5585,18 +5519,202 @@ mod tests {
                     crate::card_lists::CardLists {
                         busted: strings(&["aaa"]),
                         complicated: strings(&["aaa", "bbb"]),
+                        ..crate::card_lists::CardLists::default()
                     }
                 );
                 let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
                 assert_eq!(shipped[1].card_metrics_blob, None);
                 let text = read(&crate::card_lists::lists_path(second, &dir).unwrap());
                 assert_eq!(shipped[2].card_metrics_blob, Some(git_blob_hash(&text)));
-                // R5289000: laid out a list per line.
                 assert_eq!(
                     crate::json_layout::layout(&text, crate::format_json::CARD_LISTS_DEPTH),
                     text
                 );
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+            }
+
+            // R5558000: a tree that states the level and simple bounds ships them all.
+            #[test]
+            fn r5558000_ships_each_level_and_the_simple_list_where_the_tree_states_their_bounds() {
+                use crate::card_lists::tests::script;
+                let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
+                let temp = shipped_repo("jackioh-ship-levels-", &base);
+                let root = temp.path();
+                let dir = root.join("crates/cards/patches");
+                write_files(
+                    root,
+                    &[
+                        ("crates/engine/src/config.rs", LEVELS_CONFIG.to_string()),
+                        ("crates/cards/src/scripts/core/aaa.rs", script("aaa", 45, true)),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 8, false)),
+                        (
+                            "crates/cards/catalog.json",
+                            json(&base_with(&base, vec![card("aaa", 2)])),
+                        ),
+                    ],
+                );
+                write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
+                commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
+                let shipped_names = ship_patches(root).unwrap().shipped;
+                let kept = crate::card_lists::read_lists(
+                    &crate::card_lists::lists_path(&shipped_names[0], &dir).unwrap(),
+                )
+                .unwrap()
+                .expect("aaa reads the lists");
+                assert_eq!(
+                    kept,
+                    crate::card_lists::CardLists {
+                        busted: Vec::new(),
+                        complicated: Vec::new(),
+                        involved: Some(strings(&["aaa"])),
+                        standard: Some(Vec::new()),
+                        simple: Some(strings(&["bbb"])),
+                    }
+                );
+                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+            }
+
+            const LEVELS_CONFIG: &str = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\npub const SIMPLE_CODE_LINES: usize = 10;\npub const SIMPLE_LEVEL_CODE_LINES: usize = 20;\npub const STANDARD_LEVEL_CODE_LINES: usize = 40;\n";
+
+            // R5558000: `patches backfill-simple` counts a version's simple cards at the commit its ship
+            // read, as the ship's commit message names it, not at that commit nor the working tree; a
+            // second run writes nothing, and a commit whose scripts do not make the kept lists stops it.
+            #[test]
+            fn r5558000_backfill_simple_counts_each_version_from_its_ship_commit() {
+                use crate::card_lists::tests::script;
+                let base = catalog_of(vec![card("aaa", 1), card("bbb", 1)]);
+                let temp = shipped_repo("jackioh-backfill-simple-", &base);
+                let root = temp.path();
+                let dir = root.join("crates/cards/patches");
+                let two = "pub const BUSTED_CODE_LINES: usize = 100;\npub const COMPLICATED_CODE_LINES: usize = 60;\n";
+                write_files(
+                    root,
+                    &[
+                        ("crates/engine/src/config.rs", two.to_string()),
+                        ("crates/cards/src/scripts/core/aaa.rs", script("aaa", 120, false)),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 70, false)),
+                        ("crates/cards/src/scripts/core/rrr.rs", script("rrr", 8, true)),
+                        (
+                            "crates/cards/catalog.json",
+                            json(&base_with(&base, vec![card("aaa", 2), card("rrr", 3)])),
+                        ),
+                    ],
+                );
+                write_fragment(root, &fragment_args("t", "s", "n", None)).unwrap();
+                let read_at = commit_at(root, "fragment t", "2026-10-01T12:00:00+00:00");
+                let shipped_names = ship_patches(root).unwrap().shipped;
+                let version = shipped_names[0].clone();
+                let lists_path = crate::card_lists::lists_path(&version, &dir).unwrap();
+                let lists_of = || crate::card_lists::read_lists(&lists_path).unwrap().expect("kept");
+                assert_eq!(
+                    lists_of().simple,
+                    None,
+                    "the ship's tree states no SIMPLE_CODE_LINES"
+                );
+                write_files(
+                    root,
+                    &[("crates/cards/src/scripts/core/rrr.rs", script("rrr", 12, true))],
+                );
+                commit_at(
+                    root,
+                    &format!(
+                        "patches ship: {version}\n\nPromotes the pending fragments on main at {read_at} (R646)."
+                    ),
+                    "2026-10-02T12:00:00+00:00",
+                );
+                write_files(
+                    root,
+                    &[
+                        (
+                            "crates/engine/src/config.rs",
+                            format!("{two}pub const SIMPLE_CODE_LINES: usize = 10;\n"),
+                        ),
+                        ("crates/cards/src/scripts/core/bbb.rs", script("bbb", 9, false)),
+                    ],
+                );
+                commit_at(root, "a refactor", "2026-10-03T12:00:00+00:00");
+
+                assert_eq!(backfill_simple(root, &version).unwrap(), vec![version.clone()]);
+                let kept = lists_of();
+                assert_eq!(
+                    kept.simple,
+                    Some(strings(&["rrr"])),
+                    "the ship's read tree, the working bound"
+                );
+                assert_eq!(
+                    (kept.busted, kept.complicated),
+                    (strings(&["aaa"]), strings(&["aaa", "bbb"]))
+                );
+                let text = read(&lists_path);
+                assert_eq!(
+                    crate::json_layout::layout(&text, crate::format_json::CARD_LISTS_DEPTH),
+                    text
+                );
+                assert_eq!(backfill_simple(root, &version).unwrap(), Vec::<String>::new());
+                assert_eq!(read(&lists_path), text, "a second run writes nothing");
+                assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
+                let shipped = read_shipped(&dir.join("shipped.json")).unwrap();
+                let blob = shipped
+                    .iter()
+                    .find(|entry| entry.version == version)
+                    .and_then(|entry| entry.card_metrics_blob.clone())
+                    .expect("a blob");
+                assert_eq!(
+                    git_blob_hash(&crate::card_lists::shipped_form(&text).unwrap()),
+                    blob
+                );
+
+                let forged = js::stringify_records(
+                    &crate::card_lists::CardLists {
+                        busted: strings(&["bbb"]),
+                        complicated: strings(&["aaa", "bbb"]),
+                        ..crate::card_lists::CardLists::default()
+                    },
+                    crate::format_json::CARD_LISTS_DEPTH,
+                );
+                fs::write(&lists_path, &forged).unwrap();
+                let error = backfill_simple(root, &version).unwrap_err().to_string();
+                assert!(
+                    error.contains("do not make its kept BUSTED and complicated lists"),
+                    "{error}"
+                );
+                assert_eq!(read(&lists_path), forged);
+                assert!(
+                    backfill_simple(root, "v9.9.9").is_err(),
+                    "a version patches.json lacks"
+                );
+            }
+
+            // R5558000: a version from v0.7.0 on whose lists keep no simple list fails `patches check`.
+            #[test]
+            fn r5558000_a_version_from_v0_7_0_without_simple_fails_check() {
+                let two = crate::card_lists::CardLists {
+                    busted: strings(&["aaa"]),
+                    complicated: strings(&["aaa"]),
+                    ..crate::card_lists::CardLists::default()
+                };
+                let problem = simple_list_problem("v0.7.0b", Some(&two), true).expect("a problem");
+                assert!(
+                    problem.contains("cargo jackioh patches backfill-simple"),
+                    "{problem}"
+                );
+                assert!(problem.contains("R5558000"), "{problem}");
+                assert_eq!(simple_list_problem("v0.6.9", Some(&two), false), None);
+                assert_eq!(simple_list_problem("v0.7.0b", None, true), None);
+                let with = crate::card_lists::CardLists {
+                    simple: Some(Vec::new()),
+                    ..two
+                };
+                assert_eq!(simple_list_problem("v0.7.0b", Some(&with), true), None);
+                assert_eq!(crate::card_lists::SIMPLE_LISTS_FROM, "v0.7.0");
+                assert_eq!(
+                    read_commit(
+                        "x\n\nPromotes the pending fragments on main at 7698e81401347e7c8705adc6e69e0b5c46fdfd94 (R646)"
+                    ),
+                    Some("7698e81401347e7c8705adc6e69e0b5c46fdfd94")
+                );
+                assert_eq!(read_commit("patches ship: v1"), None);
+                assert_eq!(read_commit("on main at 7698e81"), None, "a short sha is none");
             }
 
             #[test]
@@ -5706,7 +5824,6 @@ mod tests {
                     .find(|patch| patch.version == "v0.1.1b")
                     .expect("v0.1.1b");
                 assert_eq!(v25.player, Some(note()));
-                // The record beside it is the fragment's, as before.
                 assert_eq!(
                     (v25.title.as_str(), v25.source.as_str(), v25.notes.as_str()),
                     ("t", "s", "n")
@@ -5742,8 +5859,7 @@ mod tests {
                 let mut changed = base.clone();
                 changed.insert("aaa".to_string(), card("aaa", 2));
                 write_files(root, &[("crates/cards/catalog.json", json(&changed))]);
-                // A new fragment, written by the command line, which has no flag for the note: an
-                // empty one, which the check names until it is written by hand.
+                // A new fragment from the command line, which has no flag for the note: an empty one.
                 let blank = FragmentArgs {
                     player: None,
                     ..fragment_args("t", "s", "n", None)
@@ -5764,7 +5880,6 @@ mod tests {
                 fragment.player = note();
                 write_files(root, &[("crates/cards/patches/pending/t.json", json(&fragment))]);
                 assert_eq!(check_patches(root).unwrap(), Vec::<String>::new());
-                // Written again, as when its cards change, it keeps the note written into it.
                 changed.insert("bbb".to_string(), card("bbb", 2));
                 write_files(root, &[("crates/cards/catalog.json", json(&changed))]);
                 let again = write_fragment(root, &blank).unwrap().fragment;
@@ -5839,8 +5954,8 @@ mod tests {
         }
     }
 
-    // R388 (B4.2): card patches are data, in `patches.json`'s order; a version is opaque (R105), and
-    // several patches are built at once as pending fragments (R646).
+    // R388 (B4.2): card patches are data in `patches.json`'s order; a version is opaque (R105); several
+    // patches are built at once as pending fragments (R646).
     mod patches_test {
         use indexmap::{IndexMap, IndexSet};
 
@@ -5872,7 +5987,7 @@ mod tests {
                 .collect()
         }
 
-        /// The catalog the cards crate compiles in, each entry's fields in order, as a patch sees it: its shipped view (R1420).
+        /// The catalog the cards crate compiles in, as a patch sees it: its shipped view (R1420).
         fn catalog() -> Catalog {
             super::super::shipped_view(
                 serde_json::from_str(jackioh_cards::catalog_json()).expect("crates/cards/catalog.json"),
@@ -5892,7 +6007,6 @@ mod tests {
             items
         }
 
-        /// A changed line's fields, sorted; none for any other line.
         fn fields_of(changes: &[PatchChange], id: &str) -> Vec<String> {
             changes
                 .iter()
@@ -5908,8 +6022,7 @@ mod tests {
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         }
 
-        // R5268000: the history keeps each version as its delta from the one before it, and a
-        // snapshot is their fold.
+        // R5268000: the history keeps each version as its delta; a snapshot is their fold.
         mod r5268000_the_patch_history_as_deltas {
             use std::fs;
             use std::path::Path;
@@ -5941,8 +6054,7 @@ mod tests {
                 catalog.keys().map(String::as_str).collect()
             }
 
-            /// Three versions: the base, one that changes bbb and adds new between aaa and bbb, and
-            /// one that removes aaa.
+            /// Three versions: the base, one that changes bbb and adds new, and one that removes aaa.
             fn three() -> [(&'static str, Catalog); 3] {
                 let v1: Catalog = [card("aaa", 1), card("bbb", 1), card("ccc", 1)]
                     .into_iter()
@@ -5978,7 +6090,6 @@ mod tests {
                     ids(&read_snapshot("v2", dir).unwrap()),
                     ["aaa", "new", "bbb", "ccc"]
                 );
-                // Each delta holds only what its version changed.
                 assert_eq!(ids(&read_delta("v1", dir).unwrap().set), ["aaa", "bbb", "ccc"]);
                 let v2 = read_delta("v2", dir).unwrap();
                 assert_eq!(ids(&v2.set), ["new", "bbb"]);
@@ -5990,7 +6101,6 @@ mod tests {
                     read_order(dir).unwrap().into_iter().collect::<Vec<_>>(),
                     strings(&["aaa", "new", "bbb", "ccc"])
                 );
-                // The walk folds every version once, in patches.json's order.
                 let walked: Vec<String> = snapshots(dir).unwrap().map(|each| each.unwrap().0).collect();
                 assert_eq!(walked, strings(&["v1", "v2", "v3"]));
                 assert!(read_snapshot("v4", dir).is_err());
@@ -6091,7 +6201,6 @@ mod tests {
             }
         }
 
-        // R5268001: a win-rate table or a version's card lists that did not change is kept once.
         mod r5268001_each_table_kept_once {
             use std::fs;
 
@@ -6120,7 +6229,6 @@ mod tests {
                         "{version}"
                     );
                 }
-                // A version that shipped none names a file that is not there.
                 assert!(!table_path("v0", &folder).unwrap().exists());
             }
 
@@ -6200,9 +6308,7 @@ mod tests {
             fn r388_lists_every_patch_once_in_the_order_they_were_made_each_with_its_snapshot() {
                 let patches = patches();
                 let versions = versions(&patches);
-                // Promotions only ever append (R646), so the history the file holds today can grow
-                // past this prefix but never move it: assert the prefix, plus the newest patch main
-                // shipped.
+                // Promotions only ever append (R646): assert the prefix, plus the newest patch main shipped.
                 assert_eq!(
                     versions[..8],
                     strings(&[
@@ -6229,8 +6335,8 @@ mod tests {
                 // edit tests.
                 assert_eq!(Some(&jackioh_cards::CATALOG_VERSION.to_string()), versions.last());
                 let snapshot = snapshot(jackioh_cards::CATALOG_VERSION);
-                // Pending fragments hold the catalog ahead of the newest snapshot on exactly their
-                // claimed cards (R646): reverted to the snapshot, the catalog is the snapshot.
+                // Pending fragments hold the catalog ahead of the snapshot on exactly their claimed
+                // cards (R646).
                 let claimed: IndexSet<String> = fragments()
                     .into_iter()
                     .flat_map(|named| named.fragment.cards)
@@ -6262,10 +6368,9 @@ mod tests {
                 for (entry, folded) in shipped.iter().zip(snapshots(&patches_dir()).unwrap()) {
                     assert!(is_hex40(&entry.commit), "{} commit", entry.version);
                     assert!(is_hex40(&entry.blob), "{} blob", entry.version);
-                    // The blob is the snapshot's bytes, as its deltas rebuild them (R5268000), as git
-                    // hashes them, so a rewritten delta fails: with the final newline, or without it
-                    // as a snapshot copied from a catalog.json that had none; the three snapshots
-                    // formatted by hand keep the blob of their original file.
+                    // The blob is the snapshot's bytes, as its deltas rebuild them (R5268000) and git hashes
+                    // them, so a rewritten delta fails: with the final newline or without it; the three
+                    // snapshots formatted by hand keep the blob of their original file.
                     let (version, snapshot) = folded.unwrap();
                     assert_eq!(version, entry.version);
                     if !HAND_FORMATTED.contains(&version.as_str()) {
@@ -6276,9 +6381,8 @@ mod tests {
                             "{version}: its blob is not its snapshot's bytes"
                         );
                     }
-                    // R1329000: and its win-rate table's, so a rewritten table fails too; a patch
-                    // with no table file, as every one before v0.3.15, has no blob. R5289000: a table
-                    // shipped before the record-per-line layout keeps the blob of its two-space form.
+                    // R1329000: and its win-rate table's, if it has one. R5289000: a table shipped
+                    // before the record-per-line layout keeps the blob of its two-space form.
                     let table = win_rates_path(&entry.version, &patches_dir()).unwrap();
                     match &entry.win_rates_blob {
                         Some(blob) => assert!(
@@ -6289,18 +6393,22 @@ mod tests {
                         ),
                         None => assert!(!table.exists(), "win_rates/{}.json", entry.version),
                     }
-                    // R2173000: and its BUSTED and complicated lists', on a version that kept them.
+                    // R2173000: and its lists', on a version that kept them. R5558000: a file given its
+                    // simple list keeps the blob of the two lists alone.
                     let lists = crate::card_lists::lists_path(&entry.version, &patches_dir()).unwrap();
                     match &entry.card_metrics_blob {
-                        Some(blob) => assert!(
-                            crate::patches::patches_io::table_blobs(&fs::read_to_string(&lists).unwrap())
-                                .contains(blob),
-                            "card_metrics/{}.json",
-                            entry.version
-                        ),
+                        Some(blob) => {
+                            let text = fs::read_to_string(&lists).unwrap();
+                            let shipped = crate::card_lists::shipped_form(&text).unwrap();
+                            assert!(
+                                crate::patches::patches_io::table_blobs(&text).contains(blob)
+                                    || crate::patches::patches_io::table_blobs(&shipped).contains(blob),
+                                "card_metrics/{}.json",
+                                entry.version
+                            );
+                        }
                         None => assert!(!lists.exists(), "card_metrics/{}.json", entry.version),
                     }
-                    // R3882000: and its win rates of record's, on a version that shipped them.
                     let records =
                         crate::patches::patches_io::records_path(&entry.version, &patches_dir()).unwrap();
                     match &entry.records_blob {
@@ -6315,8 +6423,8 @@ mod tests {
                 }
             }
 
-            // R5289000: a table shipped in the two-space form keeps that form's blob once its file is laid
-            // out a row per line, and the blob still holds the table's rows: one changed row is another.
+            // R5289000: a table shipped in the two-space form keeps that form's blob once laid out a row
+            // per line.
             #[test]
             fn r5289000_a_table_shipped_two_space_keeps_its_blob_laid_out() {
                 use crate::patches::js;
@@ -6346,7 +6454,7 @@ mod tests {
                 assert!(!table_blobs(&changed).contains(&shipped));
             }
 
-            // The Rust binaries compile the version in from patches.json (SURFACE §11.3), so no source site carries it.
+            // The Rust binaries compile the version in from patches.json (SURFACE §11.3).
             #[test]
             fn r388_bumps_the_version_everywhere_the_string_lives_the_servers_env_example() {
                 let sites = versions_at_sites(&repo_root()).unwrap();
@@ -6361,19 +6469,16 @@ mod tests {
                 }
             }
 
-            // The Docker image needs no start command: the server compiles the version in from
-            // patches.json and serves it whatever `CATALOG_VERSION` says (SURFACE §11.3), and `cargo
-            // jackioh catalog-version` prints the same newest patch for the workflows that read it.
+            // The Docker image needs no start command: the server compiles the version in (SURFACE §11.3),
+            // and `cargo jackioh catalog-version` prints the newest patch for the workflows that read it.
             #[test]
             fn r388_serves_the_catalog_version_from_the_patch_list_so_a_stale_dashboard_value_is_never_served()
              {
-                // The version a deploy serves and stamps is the newest patch, which is CATALOG_VERSION.
                 assert_eq!(
                     crate::catalog::newest_version(&patches_json()).unwrap(),
                     jackioh_cards::CATALOG_VERSION
                 );
 
-                // A patch list that names no newest version stops the chain with nothing printed.
                 let temp = TempDir::new("catalog-version-");
                 let empty = temp.path().join("patches.json");
                 fs::write(&empty, "[]").unwrap();
@@ -6407,11 +6512,10 @@ mod tests {
             #[test]
             fn r388_rebuilds_the_history_the_brief_checked_v0_1_0_to_v0_1_1_from_git() {
                 let patches = patches();
-                // v0.1.0: the initial commit, Core as first built, 100 cards and 9 tokens.
                 assert_eq!(ids_of(&patches, "v0.1.0", ChangeKind::Added).len(), 109);
                 assert_eq!(changes_of(&patches, "v0.1.0").len(), 109);
-                // v0.1.0b: #3, #68's name, #81 (twice), the Rush, Sheep, Felinor and Bread Tokens'
-                // Radiant faces.
+                // v0.1.0b: #3, #68's name, #81 (twice), the Rush, Sheep, Felinor and Bread Tokens' Radiant
+                // faces.
                 assert_eq!(
                     ids_of(&patches, "v0.1.0b", ChangeKind::Changed),
                     strings(&[
@@ -6531,8 +6635,7 @@ mod tests {
                         .and_then(Json::as_str),
                     Some("The first Unit you stack onto this is fused into it.")
                 );
-                // Final Gambit's follow-up gained its R216 guard: the script's lines move, nothing
-                // printed does.
+                // Final Gambit's follow-up gained its R216 guard: only the script's lines move.
                 let changes = changes_of(&patches, "v0.2.2");
                 let gambit = changes
                     .iter()
@@ -6547,8 +6650,8 @@ mod tests {
             #[test]
             fn r388_records_patch_v0_2_4_aimed_random_casts_and_the_deft_keyword_issue_181_pending_or_shipped_r646()
              {
-                // Pending until `patches ship` promotes it, then shipped: either way the patch is
-                // these five cards' changes against v0.2.3's snapshot.
+                // Pending until `patches ship` promotes it, then shipped: these five cards against v0.2.3's
+                // snapshot.
                 let five = strings(&[
                     "core-045",
                     "classic-003",
@@ -6606,7 +6709,6 @@ mod tests {
 
             #[test]
             fn r388_records_patch_v0_2_6_book_of_wildfire_becomes_a_different_book_issue_271() {
-                // Shipped by `patches ship` (R646): Classic #55 changed against v0.2.5's snapshot.
                 let patches = patches();
                 assert_eq!(
                     ids_of(&patches, "v0.2.3b", ChangeKind::Added),
@@ -6628,10 +6730,8 @@ mod tests {
 
             #[test]
             fn r388_records_patch_v0_2_10_classic_and_classic_balance_patch_1_issue_88() {
-                // Numbered v0.2.10, the next number (R743). Pending, the fragment claims the balance
-                // cards and the catalog differs from the newest shipped snapshot on exactly those;
-                // shipped, `patches ship` has recorded the same cards against the patch before it. The
-                // test holds on both sides of the promotion, which cannot edit it.
+                // Numbered v0.2.10 (R743). Pending, the fragment claims the balance cards; shipped, `patches
+                // ship` recorded the same cards. The test holds on both sides of the promotion.
                 let patches = patches();
                 let versions = versions(&patches);
                 let fragment = fragments()
@@ -6678,8 +6778,7 @@ mod tests {
 
             #[test]
             fn r388_records_patch_v0_2_5_animated_removed_from_eighteen_field_spells_issue_218() {
-                // The eighteen, in catalog order — the order a fragment's `cards` and a patch's
-                // `changes` use.
+                // The eighteen, in catalog order.
                 let unanimated = strings(&[
                     "core-014",
                     "core-033",
@@ -6708,9 +6807,7 @@ mod tests {
                     .expect("core-073");
                 assert_eq!(face.get("attack"), None);
                 assert_eq!(face.get("keywords"), Some(&Json::Array(Vec::new())));
-                // Pending, the fragment is the patch's whole record (R646); shipped, `patches ship`
-                // has promoted it to the list with a snapshot of this catalog. The test holds on both
-                // sides of the promotion, which cannot edit it.
+                // Pending, the fragment is the patch's whole record (R646); shipped, it was promoted.
                 let patches = patches();
                 match fragments()
                     .into_iter()
@@ -6763,10 +6860,9 @@ mod tests {
                         .iter()
                         .all(|id| fields_of(&changes, id) == strings(&["tags"]))
                 );
-                // The mechanics: Exile's threshold, Joro's Spell-only text, Blade Storm's Whirlwind
-                // cast and refs, Adaptive Growth's numbers, Chaos Machine's other-card text. A face
-                // counts as changed when its printed words move, even when only a param's value
-                // moved (Exile's base face, Adaptive Growth's Radiant face).
+                // The mechanics: Exile's threshold, Joro's Spell-only text, Blade Storm's Whirlwind cast and
+                // refs, Adaptive Growth's numbers, Chaos Machine's other-card text. A face counts as changed
+                // when its printed words move, even when only a param's value did.
                 assert_eq!(
                     fields_of(&changes, "classic-010"),
                     strings(&["base.text", "params"])
@@ -6906,8 +7002,7 @@ mod tests {
                         .get("core-016")
                         .is_some_and(|versions| versions.iter().any(|v| v == "v0.2.0"))
                 );
-                // Every catalog entry was added by some patch, or is claimed by a pending fragment —
-                // which is not a shipped patch yet, so the index does not name it (R646).
+                // Every catalog entry was added by some patch or is claimed by a pending fragment (R646).
                 let claimed: IndexSet<String> = fragments()
                     .into_iter()
                     .flat_map(|named| named.fragment.cards)
@@ -6921,13 +7016,11 @@ mod tests {
             }
         }
 
-        // R743: the card patches are numbered in order, a normal patch taking the next number and a
-        // micro patch the next letter. Commit messages keep the names they were written with, which the
-        // shipping commits below tie to the new ones.
+        // R743: the card patches are numbered in order, a normal patch taking the next number and a micro
+        // the next letter. Commit messages keep the names they were written with.
         mod r743_the_card_patches_numbered_in_order_issue_290 {
             use super::*;
 
-            /// Each renamed patch: its former name, its shipping commit and its source.
             const RENAMED: &[(&str, &str, &str, &str)] = &[
                 (
                     "v0.2.0b",
@@ -6997,7 +7090,6 @@ mod tests {
                 ),
             ];
 
-            /// A number the renumbering retired, as a word: `/\bv0\.2\.(1[0-4]b?|16b?|17)\b/u`.
             fn names_a_retired_number(text: &str) -> bool {
                 const TAILS: &[&str] = &[
                     "10b", "10", "11b", "11", "12b", "12", "13b", "13", "14b", "14", "16b", "16", "17",
@@ -7020,7 +7112,6 @@ mod tests {
             fn r743_lists_every_card_patch_after_v0_2_0_under_the_next_number_or_the_next_letter_for_a_micro_patch()
              {
                 let versions = versions(&patches());
-                // The shipped prefix (R646): promotions append after it and never move it.
                 assert_eq!(
                     versions[..17],
                     strings(&[
@@ -7059,8 +7150,7 @@ mod tests {
                     if let Some(commits) = patch(&patches, version).and_then(|patch| patch.commits.clone()) {
                         assert_eq!(commits, strings(&[*commit]), "{version}");
                     }
-                    // The old name has no snapshot, unless a later patch has taken it in order
-                    // (v0.2.4, v0.2.5).
+                    // The old name has no snapshot, unless a later patch has taken it (v0.2.4, v0.2.5).
                     if !versions.iter().any(|each| each == was) {
                         assert!(
                             !delta_path(was, &patches_dir()).unwrap().exists(),
@@ -7068,7 +7158,6 @@ mod tests {
                         );
                     }
                 }
-                // Their titles and notes name no number the renumbering retired.
                 for (version, ..) in RENAMED {
                     let patch = patch(&patches, version);
                     let text = format!(
@@ -7101,8 +7190,7 @@ mod tests {
                 assert_eq!(title_of("v0.2.3c"), title("Patch v0.2.7: More card patches"));
                 assert_eq!(title_of("v0.2.3e"), title("Patch v0.2.8: Easter egg, Glitch"));
                 assert_eq!(title_of("v0.2.4"), title("Patch v0.2.9: rarity pass"));
-                // The two whose titles named no number keep them, and the micro patches keep their Y
-                // (R650).
+                // The two whose titles named no number keep them, and the micro patches keep their Y (R650).
                 assert_eq!(title_of("v0.2.1"), title("Small set of mechanics changes"));
                 assert_eq!(
                     title_of("v0.2.3b"),
@@ -7132,9 +7220,8 @@ mod tests {
             }
         }
 
-        // R3471000, superseded by R3631000: the micro it named past `z`, v0.5.13, and the seven after
-        // it took R3631000's letters in the v0.5.13 retcon (R3631001): v0.5.12z is followed by
-        // v0.5.12aa … v0.5.12ah, all micros. The next patch takes v0.5.13 again (scheme 4).
+        // R3471000, superseded by R3631000: the micro it named past `z`, v0.5.13, and the seven after it took
+        // R3631000's letters in the v0.5.13 retcon (R3631001): v0.5.12z is followed by v0.5.12aa … v0.5.12ah.
         mod r3471000_r3631001_the_shipped_history {
             use super::*;
             use crate::classify::Tier;
@@ -7167,8 +7254,7 @@ mod tests {
             }
         }
 
-        // R375: what the two builds of the history agreed on is held here: the versions before v0.2.0,
-        // their order, and the cards they hold.
+        // R375: the versions before v0.2.0, their order and the cards they hold.
         mod r375_issue_39s_versions_of_the_patch_history {
             use super::*;
 
@@ -7203,14 +7289,12 @@ mod tests {
             }
         }
 
-        // R724001: every shipped patch carries the note the Patch notes page shows, apart from its
-        // record; issue #724 wrote the history's by hand.
+        // R724001: every shipped patch carries the note the Patch notes page shows.
         mod r724001_the_shipped_history_s_player_notes {
             use super::*;
 
             #[test]
             fn r724001_every_shipped_patch_carries_a_player_note_players_can_read() {
-                // The file is as `patches ship` writes it, so the next promotion rewrites no note.
                 let text = std::fs::read_to_string(patches_json()).expect("patches.json");
                 assert_eq!(
                     crate::patches::js::stringify_records(&patches(), crate::format_json::PATCHES_DEPTH),
@@ -7226,7 +7310,6 @@ mod tests {
                         "{}",
                         patch.version
                     );
-                    // A short phrase, the version shown beside it.
                     assert!(
                         !note.title.contains(&patch.version),
                         "{}: {}",
@@ -7241,8 +7324,8 @@ mod tests {
     /// R767000: every older shipped version is carried, whole, for the replays of games played on it.
     mod r767000_carried {
         use super::super::{
-            carried_problems, carried_table_problem, check_carried, check_kept_keys, kept_key_problems,
-            patch_paths, repo_root,
+            carried_beside, carried_problems, carried_table_problem, check_carried, check_kept_keys,
+            kept_key_problems, patch_paths, repo_root,
         };
 
         fn pick(ids: &[&str]) -> jackioh_engine::CardDefs {
@@ -7294,7 +7377,13 @@ mod tests {
         fn r767000_names_an_uncarried_version_a_card_carried_otherwise_out_of_order_or_without_a_script() {
             let snapshot = pick(&["core-001", "core-002", "core-003"]);
             let named = |carried: Option<&jackioh_engine::CardDefs>, has_script: fn(&str) -> bool| {
-                carried_problems("v-old", &snapshot, carried, has_script)
+                carried_problems(
+                    "v-old",
+                    &snapshot,
+                    &jackioh_engine::CardDefs::new(),
+                    carried,
+                    has_script,
+                )
             };
             assert!(named(Some(&snapshot), |_| true).is_empty());
 
@@ -7342,6 +7431,54 @@ mod tests {
             assert!(
                 scriptless[0].contains("\"core-003\" has no script on it"),
                 "{scriptless:?}"
+            );
+        }
+
+        #[test]
+        fn r5575000_a_card_carried_beside_its_snapshot_passes_only_when_its_cards_refs_name_it() {
+            // FvH #178 makes a token of Infinite Assault, a single-player set no snapshot holds (R1420).
+            let snapshot = pick(&["felinorsvshumans-178"]);
+            let beside = carried_beside(&snapshot);
+            assert_eq!(
+                beside.keys().collect::<Vec<_>>(),
+                ["infiniteassault-041-1"],
+                "{beside:?}"
+            );
+            let whole = pick(&["felinorsvshumans-178", "infiniteassault-041-1"]);
+            let problems = carried_problems("v-old", &snapshot, &beside, Some(&whole), |_| true);
+            assert!(problems.is_empty(), "{problems:?}");
+
+            let lacking = carried_problems("v-old", &snapshot, &beside, Some(&snapshot), |_| true);
+            assert_eq!(lacking.len(), 1, "{lacking:?}");
+            assert!(
+                lacking[0].contains("\"infiniteassault-041-1\", which its cards' refs name, is not carried")
+                    && lacking[0].contains("R5575000"),
+                "{lacking:?}"
+            );
+
+            let mut changed = whole.clone();
+            if let Some(def) = changed.get_mut("infiniteassault-041-1") {
+                def.name.push_str(" (old)");
+            }
+            let differs = carried_problems("v-old", &snapshot, &beside, Some(&changed), |_| true);
+            assert_eq!(differs.len(), 1, "{differs:?}");
+            assert!(
+                differs[0]
+                    .contains("\"infiniteassault-041-1\" is carried beside its snapshot unlike the build's"),
+                "{differs:?}"
+            );
+
+            let unnamed = carried_problems(
+                "v-old",
+                &snapshot,
+                &jackioh_engine::CardDefs::new(),
+                Some(&whole),
+                |_| true,
+            );
+            assert_eq!(unnamed.len(), 1, "{unnamed:?}");
+            assert!(
+                unnamed[0].contains("\"infiniteassault-041-1\" is carried but not in its snapshot"),
+                "{unnamed:?}"
             );
         }
 

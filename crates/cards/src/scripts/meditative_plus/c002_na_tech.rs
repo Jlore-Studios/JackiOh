@@ -1,45 +1,29 @@
-//! M+ #2 NA Tech (SPEC §8.9 row 2; R1100, R1183000, R1183001, R2521007, R3869005): (0) Spell ((1) until issue #3138), Epic.
-//!
-//! Base:    "Fuse the card with the lowest win rate and the card with the highest win rate, and add
-//!          it to your hand."
-//! Radiant: "Fuse a Radiant card with the lowest win rate and a Radiant card with the highest win
-//!          rate, and add it to your hand."
-//! Engine: M #50 CN Tech's table, the game's win-rate snapshot (R3049000), read from both ends — the
-//! leader (`win_rate_leader`, R1100: the highest Wilson lower bound, R3049001) and the trailer
-//! (`win_rate_trailer`, R1183000: the same floor and tie-breaks, the lowest upper bound, never the
-//! leader); a game handed none ranks its version's frozen table by the exact rate (R1266000). Neither
-//! is ever NA Tech itself (R387); they are fused trailer first into one
-//! transient hand card (`fuse_generated`'s two pools, R1108; R77, R102) at the price the fusion gives
-//! it, the `fused` hand price: its ingredients' printed costs summed, at most `FUSE_COST_CAP` (R77,
-//! R4154102). The Radiant face fuses both ingredients on their Radiant faces (R469). Tunes: none.
-//! Through v0.6.6h it printed "It costs ({setCost})." (2, Radiant 0), a `costOverride` (R1183001;
-//! `script_v0_6_6h`, kept, R767000).
-//!
-//! The fallback (#3869, R3869005): an end the table cannot name is a random non-token card of the sets
-//! that ship, never NA Tech, the end the table names or the other ingredient (`distinct`), so the two
-//! ends stay distinct, as R142 had it before #2521. Through v0.6.3b a missing end was a named card,
-//! Core #75 Infinite Reserves for the lowest and Core #35 Lunar Eclipse for the highest, unless the
-//! other end was that card (R2521007; `script_v0_6_3b`, kept, R767000).
+//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005).
+//! M #50 CN Tech's win-rate snapshot (R3049000), read from both ends: `win_rate_leader` (R1100, highest
+//! Wilson lower bound, R3049001) and `win_rate_trailer` (R1183000, lowest upper bound, never the leader); no
+//! snapshot ranks the version's frozen table by exact rate (R1266000). Neither is NA Tech (R387). Fused
+//! trailer first into one transient hand card (`fuse_generated`'s two pools, R1108; R77, R102) at the
+//! `fused` price: ingredients' costs summed, at most `FUSE_COST_CAP` (R77, R4154102). Radiant fuses Radiant
+//! faces (R469). Through v0.6.6h a `costOverride` (R1183001; `script_v0_6_6h`, R767000).
+//! Fallback (R3869005): a missing end is a random non-token card of shipped sets, never NA Tech or the
+//! other end (`distinct`; R142). Through v0.6.3b a named card (R2521007; `script_v0_6_3b`, R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditativeplus-002";
 
-/// R767000, R2521007: the highest end through v0.6.3b when the table named none: Core #35 Lunar
-/// Eclipse, 33/48, the leader of v0.4.0's provisional table, as M #50 CN Tech's.
+/// R767000, R2521007: the highest end through v0.6.3b when the table named none (Core #35 Lunar Eclipse).
 pub const FALLBACK_LEADER_V0_6_3B: &str = "core-035";
-/// R767000, R2521007: the lowest end through v0.6.3b when the table named none: Core #75 Infinite
-/// Reserves, 7/43, that table's trailer.
+/// R767000, R2521007: the lowest end through v0.6.3b when the table named none (Core #75 Infinite Reserves).
 pub const FALLBACK_TRAILER_V0_6_3B: &str = "core-075";
 
-/// R3869005: a missing end is random (`None`); R767000: through v0.6.3b (`kept`) it was `card`, unless
-/// the other end was that card already.
+/// R3869005: a missing end is random; R767000: through v0.6.3b (`kept`) it was `card`.
 fn fallback(kept: bool, card: &str, other_end: Option<&str>) -> Option<String> {
     (kept && other_end != Some(card)).then(|| card.to_string())
 }
 
-/// The Cry; `kept`, the script through v0.6.3b; `set_cost`, the declared `setCost` it was priced at
-/// through v0.6.6h (R1183001), else the fusion's own price (R4154102).
+/// The Cry; `kept`: the script through v0.6.3b; `set_cost`: the declared `setCost` price through v0.6.6h
+/// (R1183001), else the fusion's (R4154102).
 fn tech(radiant: bool, kept: bool, set_cost: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -61,6 +45,9 @@ fn tech(radiant: bool, kept: bool, set_cost: bool) -> Script {
                 "pools": [pool(&trailer), pool(&leader)],
                 "distinct": true,
                 "radiant": radiant,
+                // R5560000: its ends are the lowest and highest win-rate cards, no random draw, so neither
+                // pool narrows; R3869005's fallback end stays the whole catalog.
+                "simplest": false,
             });
             if set_cost {
                 args["costOverride"] = json!(param(ctx, "setCost"));
@@ -80,8 +67,7 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: after v0.6.3b through v0.6.6h the fused card cost the declared `setCost` (R1183001);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.6h the fused card cost the declared `setCost` (R1183001); `KEPT_SCRIPTS`.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
         base: tech(false, false, true),
@@ -89,8 +75,7 @@ pub fn script_v0_6_6h() -> CardScripts {
     }
 }
 
-/// R767000: through v0.6.3b a missing end was Lunar Eclipse or Infinite Reserves (R2521007);
-/// `KEPT_SCRIPTS` folds those replays under it.
+/// R767000: through v0.6.3b a missing end was Lunar Eclipse or Infinite Reserves (R2521007); `KEPT_SCRIPTS`.
 pub fn script_v0_6_3b() -> CardScripts {
     CardScripts {
         base: tech(false, true, true),
@@ -98,26 +83,18 @@ pub fn script_v0_6_3b() -> CardScripts {
     }
 }
 
-// M+ #2 NA Tech — SPEC §8.9 row 2, BUILD M11 row M+ 2 (R1100, R77, R3869005, R4154102).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LEADER: &str = "core-011";
     const TRAILER: &str = "core-003";
     const MIDDLE: &str = "core-002";
-    const FILLER: &str = "core-005";
-    /// Core #35 Lunar Eclipse and Core #75 Infinite Reserves: v0.4.0's table's two ends.
     const LUNAR_ECLIPSE: &str = FALLBACK_LEADER_V0_6_3B;
     const INFINITE_RESERVES: &str = FALLBACK_TRAILER_V0_6_3B;
 
-    /// R3869005: whether `id` may stand in for a missing end: a non-token card of a set that ships,
-    /// never NA Tech.
+    /// R3869005: whether `id` may stand in for a missing end.
     fn a_random_stand_in(state: &GameState, id: &str) -> bool {
         let def = def_of(Some(state), id);
         !def.token && set_ships(def.set) && id != ID
@@ -164,8 +141,6 @@ mod tests {
         added[0].clone()
     }
 
-    /// R767000: `run` under a kept script, with the `setCost` the card declared through v0.6.6h (2,
-    /// Radiant 0).
     fn kept<T>(scripts: CardScripts, run: impl FnOnce() -> T) -> T {
         crate::under_kept_as(
             ID,
@@ -180,8 +155,6 @@ mod tests {
         )
     }
 
-    /// R4154102: the price the fusion gives the leader and the trailer's card: their printed costs
-    /// summed, at most `FUSE_COST_CAP` (R77).
     fn fusion_price() -> i32 {
         (query_cost(&crate::card_def(TRAILER)) + query_cost(&crate::card_def(LEADER))).min(FUSE_COST_CAP)
     }
@@ -196,11 +169,10 @@ mod tests {
             .collect()
     }
 
-    mod mp2_na_tech {
+    mod base {
         use super::*;
 
-        /// Issue #3138: it costs (0), from (1), on both faces: played with no mana at all, and the fused
-        /// card is still added at its own price (the fusion's since issue #4154).
+        /// Costs (0) on both faces: playable with no mana, the fused card still added at its own price.
         #[test]
         fn issue_3138_it_costs_0_and_plays_for_no_mana_on_both_faces() {
             for radiant in [false, true] {
@@ -214,8 +186,6 @@ mod tests {
             }
         }
 
-        /// R4154102: the fused card costs what the fusion gives it, its ingredients' printed costs summed,
-        /// at most (4), on both faces; no set price.
         #[test]
         fn r4154102_fuses_the_trailer_and_the_leader_into_one_card_at_the_fusions_price() {
             for radiant in [false, true] {
@@ -382,8 +352,7 @@ mod tests {
             assert_eq!(burned.len(), 1, "the fused card burned");
         }
 
-        /// R767000, R1183001: after v0.6.3b through v0.6.6h the fused card cost the declared `setCost`,
-        /// (2) and Radiant (0), read through `param` (issue #4154).
+        /// R767000, R1183001: through v0.6.6h the fused card cost the declared `setCost`, (2) and Radiant (0).
         #[test]
         fn r767000_the_script_kept_for_v0_6_6h_sets_the_fused_cards_cost() {
             kept(script_v0_6_6h(), || {
@@ -401,6 +370,90 @@ mod tests {
             });
             clear_overrides();
         }
+
+        #[test]
+        fn r3049000_fuses_the_ends_of_the_snapshot_the_game_was_handed() {
+            crate::register_all();
+            register_win_rates(table(vec![(MIDDLE, 30, 40), (FILLER, 10, 40)]));
+            let mut s = scenario(json!({
+                "seed": "na-tech-snapshot",
+                "p1": { "hand": [{ "def": ID }, FILLER], "library": [FILLER, FILLER, FILLER] },
+                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+                "winRates": the_table(),
+            }));
+            let card = fused(&mut s);
+            assert_eq!(
+                ingredients(&s, &card),
+                vec![(TRAILER.to_string(), false), (LEADER.to_string(), false)],
+                "the game's own snapshot, never the table a state with none reads"
+            );
+            clear_overrides();
+        }
+
+        #[test]
+        fn r3049001_the_lowest_upper_bound_trails() {
+            crate::register_all();
+            // 2 wins in 20 games is the worse rate, 50 in 250 the surer one.
+            let rows = || table(vec![(LEADER, 30, 40), (MIDDLE, 2, 20), (TRAILER, 50, 250)]);
+            let mut s = scenario(json!({
+                "seed": "na-tech-bound",
+                "p1": { "hand": [{ "def": ID }, FILLER], "library": [FILLER, FILLER, FILLER] },
+                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
+                "winRates": rows(),
+            }));
+            let card = fused(&mut s);
+            let made: Vec<String> = ingredients(&s, &card).into_iter().map(|(id, _)| id).collect();
+            assert_eq!(made, vec![TRAILER.to_string(), LEADER.to_string()]);
+            register_win_rates(rows());
+            let mut s = casting("na-tech-bound", false, 1);
+            let card = fused(&mut s);
+            assert_eq!(ingredients(&s, &card)[0].0, MIDDLE);
+            clear_overrides();
+        }
+
+        #[test]
+        fn r1266000_r3049001_a_game_on_v0_4_0_still_fuses_its_frozen_tables_ends_by_the_rate() {
+            crate::register_all();
+            clear_overrides();
+            let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
+            jackioh_engine::with_shipped(Some(shipped), || {
+                let mut s = casting("na-tech-v0-4-0", false, 1);
+                assert_eq!(s.state().win_rates, None, "a game recorded before #3049");
+                // v0.4.0's table, by rate: Lunar Eclipse (33/48) leads, Infinite Reserves (7/43) trails.
+                assert_eq!(
+                    leader_of(shipped.win_rates(), WinRateRanking::Bound, &[ID]).as_deref(),
+                    Some("core-047")
+                );
+                assert_eq!(win_rate_leader(s.state(), ID).as_deref(), Some(LUNAR_ECLIPSE));
+                assert_eq!(
+                    win_rate_trailer(s.state(), &[ID, LUNAR_ECLIPSE]).as_deref(),
+                    Some(INFINITE_RESERVES)
+                );
+                let card = fused(&mut s);
+                assert_eq!(
+                    ingredients(&s, &card),
+                    vec![(INFINITE_RESERVES.to_string(), false), (LUNAR_ECLIPSE.to_string(), false)]
+                );
+            });
+        }
+
+        #[test]
+        fn r1101_r3049000_r3869005_handed_no_snapshot_it_fuses_two_random_cards() {
+            crate::register_all();
+            clear_overrides();
+            assert!(registered_win_rates().cards.is_empty(), "no table ships with the build");
+            let mut s = casting("na-tech-compiled", false, 1);
+            assert_eq!(s.state().win_rates, None, "the scenario was handed none");
+            let card = fused(&mut s);
+            let made = ingredients(&s, &card);
+            assert_eq!(made.len(), 2);
+            assert_ne!(made[0].0, made[1].0);
+            assert!(made.iter().all(|(id, _)| a_random_stand_in(s.state(), id)), "{made:?}");
+        }
+    }
+
+    mod radiant {
+        use super::*;
 
         #[test]
         fn the_radiant_face_fuses_both_ingredients_radiant_at_the_fusions_price() {
@@ -439,88 +492,6 @@ mod tests {
             }
             assert!(card.radiant);
             assert_eq!(card.cost_override, None);
-        }
-
-        #[test]
-        fn r3049000_fuses_the_ends_of_the_snapshot_the_game_was_handed() {
-            crate::register_all();
-            register_win_rates(table(vec![(MIDDLE, 30, 40), (FILLER, 10, 40)]));
-            let mut s = scenario(json!({
-                "seed": "na-tech-snapshot",
-                "p1": { "hand": [{ "def": ID }, FILLER], "library": [FILLER, FILLER, FILLER] },
-                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
-                "winRates": the_table(),
-            }));
-            let card = fused(&mut s);
-            assert_eq!(
-                ingredients(&s, &card),
-                vec![(TRAILER.to_string(), false), (LEADER.to_string(), false)],
-                "the game's own snapshot, never the table a state with none reads"
-            );
-            clear_overrides();
-        }
-
-        #[test]
-        fn r3049001_the_lowest_upper_bound_trails() {
-            crate::register_all();
-            // 2 wins in 20 games is the worse rate, 50 in 250 the surer one.
-            let rows = || table(vec![(LEADER, 30, 40), (MIDDLE, 2, 20), (TRAILER, 50, 250)]);
-            let mut s = scenario(json!({
-                "seed": "na-tech-bound",
-                "p1": { "hand": [{ "def": ID }, FILLER], "library": [FILLER, FILLER, FILLER] },
-                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER] },
-                "winRates": rows(),
-            }));
-            let card = fused(&mut s);
-            let made: Vec<String> = ingredients(&s, &card).into_iter().map(|(id, _)| id).collect();
-            assert_eq!(made, vec![TRAILER.to_string(), LEADER.to_string()]);
-            // A game handed none ranks the table it reads by the rate, as its version did (R1183000).
-            register_win_rates(rows());
-            let mut s = casting("na-tech-bound", false, 1);
-            let card = fused(&mut s);
-            assert_eq!(ingredients(&s, &card)[0].0, MIDDLE);
-            clear_overrides();
-        }
-
-        #[test]
-        fn r1266000_r3049001_a_game_on_v0_4_0_still_fuses_its_frozen_tables_ends_by_the_rate() {
-            crate::register_all();
-            clear_overrides();
-            let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
-            jackioh_engine::with_shipped(Some(shipped), || {
-                let mut s = casting("na-tech-v0-4-0", false, 1);
-                assert_eq!(s.state().win_rates, None, "a game recorded before #3049");
-                // v0.4.0's table, ranked by the rate: Lunar Eclipse (33/48) leads and Infinite
-                // Reserves (7/43) trails. Ranked by the bound, Fig of Life's 92 in 146 would lead.
-                assert_eq!(
-                    leader_of(shipped.win_rates(), WinRateRanking::Bound, &[ID]).as_deref(),
-                    Some("core-047")
-                );
-                assert_eq!(win_rate_leader(s.state(), ID).as_deref(), Some(LUNAR_ECLIPSE));
-                assert_eq!(
-                    win_rate_trailer(s.state(), &[ID, LUNAR_ECLIPSE]).as_deref(),
-                    Some(INFINITE_RESERVES)
-                );
-                let card = fused(&mut s);
-                assert_eq!(
-                    ingredients(&s, &card),
-                    vec![(INFINITE_RESERVES.to_string(), false), (LUNAR_ECLIPSE.to_string(), false)]
-                );
-            });
-        }
-
-        #[test]
-        fn r1101_r3049000_r3869005_handed_no_snapshot_it_fuses_two_random_cards() {
-            crate::register_all();
-            clear_overrides();
-            assert!(registered_win_rates().cards.is_empty(), "no table ships with the build");
-            let mut s = casting("na-tech-compiled", false, 1);
-            assert_eq!(s.state().win_rates, None, "the scenario was handed none");
-            let card = fused(&mut s);
-            let made = ingredients(&s, &card);
-            assert_eq!(made.len(), 2);
-            assert_ne!(made[0].0, made[1].0);
-            assert!(made.iter().all(|(id, _)| a_random_stand_in(s.state(), id)), "{made:?}");
         }
     }
 }

@@ -18,11 +18,7 @@ game: DuosState,
 /**
  * Whether the store already holds the result (a rebuilt host on a finished match).
  */
-finished: boolean, 
-/**
- * The log's next seq.
- */
-nextSeq: number, 
+finished: boolean, nextSeq: number, 
 /**
  * The nonce, seat and seq of every row already in the log (§9.3).
  */

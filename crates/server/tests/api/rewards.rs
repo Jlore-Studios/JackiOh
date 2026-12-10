@@ -1,4 +1,4 @@
-//! Finished ladder game Jlore and XP rewards (SPEC §14.8, #1302, #1333).
+//! Finished ladder game Jlore and XP rewards (SPEC §14.8).
 //! Rulings: R1302000–R1302005, R1502000 (co-op and rooms), R1483000 (daily cap).
 
 use std::sync::Arc;
@@ -33,6 +33,7 @@ use jackioh_shared::economy::fleet::{FleetTrack, fleet_view};
 use jackioh_shared::economy::math::total_xp_for_level;
 use jackioh_shared::economy::track_rewards::reward_for_level;
 
+use crate::support::common::{economy_app, seat_of};
 use crate::support::deps::{add_user, call, test_app as built_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{fake_read, fake_ref, store, to_json};
@@ -46,57 +47,34 @@ const MATCH_3: &str = "match-3";
 const A: &str = "profile-a";
 const B: &str = "profile-b";
 
-/// A ladder game's XP, the hook's own math.
 fn game_xp(actions: i64, won: bool) -> i64 {
     jackioh_server::economy::rewards::game_xp(GameMode::Ladder, actions, won)
 }
 
-/// The test app with the economy on (§14.12), as `ECONOMY_LIVE` builds it since the economy went
-/// live (R1310000); set here, so a payout test holds whatever the build's switch says.
+/// The economy on (§14.12), whatever the build's `ECONOMY_LIVE` says (R1310000).
 async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-/// The test app with the economy switched to `live`.
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .economy_live = live;
-    app
-}
-
-/// `test_app()` holds the E2E fixtures (R144), so they go first and every row a test reads is
-/// one it wrote.
+/// `test_app()` holds the E2E fixtures (R144), so they go first and tests read only their own rows.
 async fn fresh_store(app: &App) {
     fake_ref(app).lock().await.reset();
 }
 
-/// A profile written without the API (status `active` unless set).
 async fn seed_profile(app: &App, input: Value) {
     let _ = fake_ref(app).lock().await.seed_profile(input);
 }
 
-/// The catalog version every match here is created at.
 fn catalog_version() -> &'static str {
     jackioh_cards::catalog_version()
 }
 
-fn seat_of(profile_id: Value, player: &str, deck: Value) -> MatchSeat {
-    serde_json::from_value(json!({ "profileId": profile_id, "player": player, "deck": deck }))
-        .expect("a MatchSeat")
-}
-
-/// Two seats played on filler decks for scenario tests.
 fn seats() -> (MatchSeat, MatchSeat) {
-    (
-        seat_of(json!(A), "p1", json!(fake_deck(&[]))),
-        seat_of(json!(B), "p2", json!(fake_deck(&[]))),
-    )
+    (seat_of(json!(A), "p1", json!(fake_deck(&[]))), seat_of(json!(B), "p2", json!(fake_deck(&[]))))
 }
 
-/// A ranked match between A and B, unless `ranked: false` makes it a room's (R604): the row
-/// alone, as a crashed actor leaves it, since `record_result` never needs a live actor.
+/// A ranked match between A and B, or a room's when `ranked: false` (R604): the row alone, as a crashed actor
+/// leaves it.
 async fn scenario_with(match_id: &str, ranked: bool, past_ceiling: bool) -> Arc<App> {
     let app = test_app().await;
     fresh_store(&app).await;
@@ -106,7 +84,6 @@ async fn scenario_with(match_id: &str, ranked: bool, past_ceiling: bool) -> Arc<
     app
 }
 
-/// The row `scenario_with` writes, for a second or third game on the same app.
 async fn create_match(app: &Arc<App>, match_id: &str, ranked: bool, past_ceiling: bool) {
     let (first, second) = seats();
     let started_at = now_ms() - if past_ceiling { PAST_CEILING_MS } else { 0 };
@@ -130,12 +107,10 @@ async fn scenario() -> Arc<App> {
     scenario_with(MATCH_ID, true, false).await
 }
 
-/// Records `outcome` for `match_id` with the scenario's seats.
 async fn record_on(app: &Arc<App>, match_id: &str, outcome: TerminalOutcome) -> ResultRow {
     record_on_at(app, match_id, outcome, now_ms()).await
 }
 
-/// `record_on`, the game ending at `at`.
 async fn record_on_at(app: &Arc<App>, match_id: &str, outcome: TerminalOutcome, at: i64) -> ResultRow {
     record_result(
         app,
@@ -187,14 +162,10 @@ fn play(inputs: &[Value]) -> TerminalOutcome {
     let Some(result) = state.result else {
         panic!("the scripted game did not end");
     };
-    TerminalOutcome {
-        winner: result.winner,
-        reason: result.reason,
-    }
+    TerminalOutcome { winner: result.winner, reason: result.reason }
 }
 
-/// The log rows the hook counts: `inputs` as the rows the actor writes, in order. Every input
-/// carries its `playerId`; each gets the nonce `log-<seq>`.
+/// The log rows the hook counts: `inputs` as the actor writes them, nonces `log-<seq>`.
 async fn append_log_to(app: &App, match_id: &str, inputs: &[Value]) {
     let rows: Vec<MatchActionRow> = inputs
         .iter()
@@ -214,11 +185,8 @@ async fn append_log_to(app: &App, match_id: &str, inputs: &[Value]) {
     store!(app, |t| t.matches_append_actions(&rows));
 }
 
-/// `n` log rows for `player`, of the cheapest kind: an ended turn each.
 fn actions_of(player: &str, n: usize) -> Vec<Value> {
-    (0..n)
-        .map(|_| json!({ "type": "endTurn", "playerId": player }))
-        .collect()
+    (0..n).map(|_| json!({ "type": "endTurn", "playerId": player })).collect()
 }
 
 async fn jlore_of(app: &App, profile: &str) -> i64 {
@@ -237,8 +205,7 @@ async fn inventory_of(app: &App, profile: &str) -> Vec<InventoryEntry> {
     store!(app, |t| t.economy_inventory_get(profile))
 }
 
-/// What the finished games paid this profile for the games themselves (reason `game`), apart from
-/// the track levels those games also reached.
+/// What finished games paid this profile (reason `game`), apart from the track levels they reached.
 async fn game_jlore_paid(app: &App, profile: &str) -> i64 {
     ledger_of(app, profile)
         .await
@@ -262,8 +229,8 @@ fn track_of(tracks: &[SetTrack], set: SetName) -> Option<SetTrack> {
     tracks.iter().find(|track| track.set_id == set.as_str()).cloned()
 }
 
-/// A track row written without the hook (a `dev` setup grant, §14.10): the hook's tests start
-/// the newest track where they need it without paying anything.
+/// A track row written without the hook (a `dev` setup grant, §14.10), placing the newest track without
+/// paying.
 async fn grant_track(app: &App, profile: &str, set: SetName, xp: i64, level: i64, claimed: i64) {
     let grant = TrackGrant {
         profile_id: profile.to_string(),
@@ -279,13 +246,10 @@ async fn grant_track(app: &App, profile: &str, set: SetName, xp: i64, level: i64
     store!(app, |t| t.economy_tracks_grant(&grant));
 }
 
-/// Gives `profile` the pool's easiest quest of `goal`, as a quest that arrived, and keeps the next
-/// one from falling due during the game. Answers the quest's id.
+/// Gives `profile` the pool's easiest `goal` quest and keeps the next from falling due mid-game. Answers its
+/// id.
 async fn hold_quest(app: &App, profile: &str, goal: QuestGoal) -> String {
-    store!(app, |t| t.economy_quests_set_next_due(
-        profile,
-        Some(now_ms() + 10 * quest_interval_ms())
-    ));
+    store!(app, |t| t.economy_quests_set_next_due(profile, Some(now_ms() + 10 * quest_interval_ms())));
     let quest = pool()
         .iter()
         .filter(|quest| quest.goal == goal)
@@ -305,7 +269,6 @@ async fn hold_quest(app: &App, profile: &str, goal: QuestGoal) -> String {
     quest.id.clone()
 }
 
-/// How far `profile`'s held quest `quest_id` has come.
 async fn quest_progress(app: &App, profile: &str, quest_id: &str) -> i64 {
     store!(app, |t| t.economy_quests_get(profile))
         .held
@@ -314,7 +277,6 @@ async fn quest_progress(app: &App, profile: &str, quest_id: &str) -> i64 {
         .map_or(0, |held| held.progress)
 }
 
-/// The XP the newest track of `profile` holds, which is what its games paid.
 async fn newest_xp(app: &App, profile: &str) -> i64 {
     track_of(&tracks_of(app, profile).await, newest()).map_or(0, |track| track.xp)
 }
@@ -332,26 +294,20 @@ mod ladder_payout {
         let mut log = actions_of("p1", 30);
         log.extend(actions_of("p2", 5));
         append_log_to(&app, MATCH_ID, &log).await;
-        // The scripted engine really kills p1's enemy hero: A wins by hero-death.
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
         assert_eq!(outcome.winner, Winner::P1);
         let row = to_json(&record_on(&app, MATCH_ID, outcome).await);
         assert_eq!(row["winnerProfileId"], json!(A));
 
-        // The games pay exactly the configured Jlore; the wallet also holds level 1's track
-        // Jlore, which the level tests pin down.
+        // Exact configured Jlore; the wallet also holds level 1's track Jlore, which the level tests pin.
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_LADDER_LOSS));
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             game_xp(30, true)
         );
         assert_eq!(
-            track_of(&tracks_of(&app, B).await, newest())
-                .expect("B's newest track")
-                .xp,
+            track_of(&tracks_of(&app, B).await, newest()).expect("B's newest track").xp,
             game_xp(5, false)
         );
     }
@@ -361,7 +317,6 @@ mod ladder_payout {
         install_test_cards();
         let app = scenario().await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 12)).await;
-        // p1 concedes: B wins, A loses.
         let outcome = play(&[json!({ "type": "concede", "playerId": "p1" })]);
         assert_eq!(outcome.winner, Winner::P2);
         record_on(&app, MATCH_ID, outcome).await;
@@ -369,9 +324,7 @@ mod ladder_payout {
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_LOSS));
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             game_xp(12, false)
         );
     }
@@ -386,9 +339,7 @@ mod ladder_payout {
 
         assert_eq!(game_xp(500, true), i64::from(XP_GAME_CAP));
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             i64::from(XP_GAME_CAP)
         );
     }
@@ -397,22 +348,15 @@ mod ladder_payout {
     async fn xp_reaches_every_active_track_in_full() {
         install_test_cards();
         let app = scenario().await;
-        // An unlocked older track: a row with some XP, below the unlock level so nothing new
-        // unlocks.
+        // An unlocked older track: some XP, below the unlock level so nothing new unlocks.
         grant_track(&app, A, second_newest(), 10, 1, 0).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 30)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
         record_on(&app, MATCH_ID, outcome).await;
 
         let tracks = tracks_of(&app, A).await;
-        assert_eq!(
-            track_of(&tracks, newest()).expect("the newest track").xp,
-            game_xp(30, true)
-        );
-        assert_eq!(
-            track_of(&tracks, second_newest()).expect("the older track").xp,
-            10 + game_xp(30, true)
-        );
+        assert_eq!(track_of(&tracks, newest()).expect("the newest track").xp, game_xp(30, true));
+        assert_eq!(track_of(&tracks, second_newest()).expect("the older track").xp, 10 + game_xp(30, true));
         assert_eq!(tracks.len(), 2, "no third track unlocks: {tracks:?}");
     }
 }
@@ -447,10 +391,7 @@ mod track_unlock {
         let unlocked = track_of(&tracks, second_newest()).expect("the second track unlocks");
         assert_eq!(unlocked.xp, game_xp(1, true));
         assert_eq!(unlocked.level, track_level(unlocked.xp));
-        assert_eq!(
-            unlocked.rewards_claimed, unlocked.level,
-            "its levels reached have paid"
-        );
+        assert_eq!(unlocked.rewards_claimed, unlocked.level, "its levels reached have paid");
     }
 
     #[tokio::test]
@@ -458,21 +399,12 @@ mod track_unlock {
         install_test_cards();
         let app = scenario().await;
         let below = unlock_level() - 1;
-        // Premise: one small loss cannot cross the last step to the unlock level.
         let one_game = game_xp(1, false);
         assert!(
             total_xp_for_level(unlock_level()) - total_xp_for_level(below) > one_game,
             "one action's XP must not cross into the unlock level"
         );
-        grant_track(
-            &app,
-            A,
-            newest(),
-            total_xp_for_level(below),
-            i64::from(below),
-            i64::from(below),
-        )
-        .await;
+        grant_track(&app, A, newest(), total_xp_for_level(below), i64::from(below), i64::from(below)).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 1)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
         record_on(&app, MATCH_ID, outcome).await;
@@ -482,8 +414,8 @@ mod track_unlock {
     }
 }
 
-// R1302000–R1302005: what a draw, a concede, a reaper-resolved game, an unlocking backlog, the
-// server's own rows and a track's last level pay.
+// R1302000–R1302005: what a draw, a concede, a reaper-resolved game, an unlocking backlog, server rows and a
+// track's last level pay.
 
 mod rulings {
     use super::*;
@@ -495,7 +427,6 @@ mod rulings {
         let mut log = actions_of("p1", 20);
         log.extend(actions_of("p2", 20));
         append_log_to(&app, MATCH_ID, &log).await;
-        // Both heroes die in the same check: a draw by mutual lethal.
         let outcome = play(&[json!({ "type": "play", "card": "test-mutual-lethal", "playerId": "p1" })]);
         assert_eq!(outcome.winner, Winner::Draw);
         let row = to_json(&record_on(&app, MATCH_ID, outcome).await);
@@ -508,9 +439,7 @@ mod rulings {
                 "{profile} draws, so both earn the loss rate"
             );
             assert_eq!(
-                track_of(&tracks_of(&app, profile).await, newest())
-                    .expect("the newest track")
-                    .xp,
+                track_of(&tracks_of(&app, profile).await, newest()).expect("the newest track").xp,
                 game_xp(20, false),
                 "{profile}'s XP counts actions with no win bonus"
             );
@@ -528,19 +457,14 @@ mod rulings {
         assert_eq!(outcome.winner, Winner::P1);
         record_on(&app, MATCH_ID, outcome).await;
 
-        // The winner earns the win rate with the bonus; the conceder the loss rate without it.
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_LADDER_LOSS));
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             game_xp(7, true)
         );
         assert_eq!(
-            track_of(&tracks_of(&app, B).await, newest())
-                .expect("B's newest track")
-                .xp,
+            track_of(&tracks_of(&app, B).await, newest()).expect("B's newest track").xp,
             game_xp(9, false)
         );
     }
@@ -561,13 +485,10 @@ mod rulings {
         assert_eq!(row["reason"], "match-ceiling");
         assert_eq!(row["turns"], json!(0));
 
-        // Unrated, yet paid: each human side earns the loss rate over the log's actions.
         for (profile, actions) in [(A, 11), (B, 4)] {
             assert_eq!(game_jlore_paid(&app, profile).await, i64::from(JLORE_LADDER_LOSS));
             assert_eq!(
-                track_of(&tracks_of(&app, profile).await, newest())
-                    .expect("the newest track")
-                    .xp,
+                track_of(&tracks_of(&app, profile).await, newest()).expect("the newest track").xp,
                 game_xp(actions, false)
             );
         }
@@ -576,8 +497,8 @@ mod rulings {
     #[tokio::test]
     async fn r1302002_reaper_recovered_real_result_pays_as_that_result() {
         install_test_cards();
-        // What the reaper files after folding a log that already ends (R833000): the actor's own
-        // write, rated, through `record_result`.
+        // What the reaper files after folding a finished log (R833000): the actor's write, rated, via
+        // `record_result`.
         let app = scenario_with(MATCH_ID, true, true).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 6)).await;
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
@@ -585,9 +506,7 @@ mod rulings {
 
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             game_xp(6, true)
         );
     }
@@ -606,7 +525,6 @@ mod rulings {
         )
         .await;
 
-        // Game one unlocks at most one track: the nearest older one.
         append_log_to(&app, MATCH_ID, &actions_of("p1", 3)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
         record_on(&app, MATCH_ID, outcome).await;
@@ -618,7 +536,6 @@ mod rulings {
             "only one track unlocks per payout: {tracks:?}"
         );
 
-        // Game two unlocks the next nearest older one.
         create_match(&app, MATCH_2, true, false).await;
         append_log_to(&app, MATCH_2, &actions_of("p1", 3)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
@@ -646,13 +563,10 @@ mod rulings {
         record_on(&app, MATCH_ID, outcome).await;
 
         assert_eq!(
-            track_of(&tracks_of(&app, A).await, newest())
-                .expect("A's newest track")
-                .xp,
+            track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track").xp,
             game_xp(4, true),
             "only A's four moves count"
         );
-        // B took no move and lost: its game pays the loss rate and no XP at all.
         assert_eq!(game_xp(0, false), 0);
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_LADDER_LOSS));
         assert!(tracks_of(&app, B).await.is_empty(), "B earns no XP");
@@ -670,11 +584,9 @@ mod rulings {
                 .map(|entry| entry.count)
                 .sum()
         };
-        // A's newest track one XP short of its last level, every level before it paid.
         let start = total_xp_for_level(SET_TRACK_LEVELS) - 1;
         grant_track(&app, A, newest(), start, last - 1, last - 1).await;
 
-        // Game one reaches the last level, which pays once.
         append_log_to(&app, MATCH_ID, &actions_of("p1", 5)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
         record_on(&app, MATCH_ID, outcome).await;
@@ -689,7 +601,6 @@ mod rulings {
         grant_track(&app, A, newest(), short, SET_TRACK_FIRST_LEVEL, 0).await;
         let before = track.xp + short;
 
-        // Game two's XP lands in full, yet reaches no level and pays nothing.
         create_match(&app, MATCH_2, true, false).await;
         append_log_to(&app, MATCH_2, &actions_of("p1", 5)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p2" })]);
@@ -709,28 +620,17 @@ mod rulings {
     }
 }
 
-// A level's rewards are granted once: crossing one level over two games pays it a single time,
-// and a repeated write pays nothing twice.
+// A level pays once: crossing it over two games pays once, and a repeated write pays nothing.
 
 mod level_rewards_once {
     use super::*;
 
     fn track_jlore_total(ledger: &EconomyLedger) -> i64 {
-        ledger
-            .jlore
-            .iter()
-            .filter(|grant| grant.reason == JloreReason::Track)
-            .map(|grant| grant.delta)
-            .sum()
+        ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Track).map(|grant| grant.delta).sum()
     }
 
-    /// The inventory's count of `item`, summed over its keys.
     fn held(inventory: &[InventoryEntry], item: InventoryItem) -> i64 {
-        inventory
-            .iter()
-            .filter(|entry| entry.item == item)
-            .map(|entry| entry.count)
-            .sum()
+        inventory.iter().filter(|entry| entry.item == item).map(|entry| entry.count).sum()
     }
 
     /// What the track rewards paid so far: Jlore, set packs and card tokens.
@@ -743,7 +643,6 @@ mod level_rewards_once {
         )
     }
 
-    /// One small ladder loss for A on `match_id`: one counted action, conceded.
     async fn small_loss(app: &Arc<App>, match_id: &str) {
         append_log_to(app, match_id, &actions_of("p1", 1)).await;
         let outcome = play(&[json!({ "type": "concede", "playerId": "p1" })]);
@@ -754,15 +653,12 @@ mod level_rewards_once {
     async fn each_level_pays_once_and_a_repeated_write_pays_nothing() {
         install_test_cards();
         let app = scenario().await;
-        // #1333: newest track sits two small losses below next level; verify payout.
+        // Newest track sits two small losses below next level; verify payout.
         let one_game = game_xp(1, false);
         let level = i64::from(SET_TRACK_UNLOCK_LEVEL) - 2;
         let next = u32::try_from(level + 1).expect("a level");
         let start = total_xp_for_level(next) - 2 * one_game;
-        assert!(
-            one_game > 0 && level >= SET_TRACK_FIRST_LEVEL,
-            "a level under the unlock level"
-        );
+        assert!(one_game > 0 && level >= SET_TRACK_FIRST_LEVEL, "a level under the unlock level");
         assert_eq!(track_level(start), level, "the start stands on the level below");
         assert!(
             total_xp_for_level(next + 1) > start + 3 * one_game,
@@ -773,20 +669,17 @@ mod level_rewards_once {
         assert_ne!(paid, (0, 0, 0), "the level crossed pays something");
         grant_track(&app, A, newest(), start, level, level).await;
 
-        // Game one stays on the level below: nothing pays.
         small_loss(&app, MATCH_ID).await;
         let track = track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track");
         assert_eq!((track.level, track.rewards_claimed), (level, level));
         assert_eq!(track_paid(&app, A).await, (0, 0, 0));
 
-        // Game two crosses into the next level: it pays, once.
         create_match(&app, MATCH_2, true, false).await;
         small_loss(&app, MATCH_2).await;
         let track = track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track");
         assert_eq!((track.level, track.rewards_claimed), (level + 1, level + 1));
         assert_eq!(track_paid(&app, A).await, paid);
 
-        // Game three stays on it: no level pays again.
         create_match(&app, MATCH_3, true, false).await;
         small_loss(&app, MATCH_3).await;
         let track = track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track");
@@ -794,7 +687,6 @@ mod level_rewards_once {
         assert_eq!((track.level, track.rewards_claimed), (level + 1, level + 1));
         assert_eq!(track_paid(&app, A).await, paid);
 
-        // A repeated write of the same match pays nothing twice.
         let before = to_json(&ledger_of(&app, A).await);
         let outcome = play(&[json!({ "type": "concede", "playerId": "p1" })]);
         record_on(&app, MATCH_3, outcome).await;
@@ -803,8 +695,8 @@ mod level_rewards_once {
     }
 }
 
-// A game of a Conquest series and a room game pay their own rates (R1502000); nothing is paid for
-// voided matches, bot sides or while the economy is off.
+// Conquest series and room games pay their own rates (R1502000); voided matches, bot sides and economy-off
+// pay nothing.
 
 mod no_payout {
     use super::*;
@@ -814,7 +706,6 @@ mod no_payout {
     use jackioh_server::db::store::SeriesRow;
     use jackioh_shared::series::{NewSeriesInput, pick_deck};
 
-    /// A slot in whatever integer type the series rules take.
     fn int<T: TryFrom<i64>>(n: i64) -> T
     where
         T::Error: std::fmt::Debug,
@@ -831,7 +722,6 @@ mod no_payout {
         to_json(&store!(app, |t| t.matches_get(id)))
     }
 
-    /// The seats of a match as its row records them: index 0 is p1.
     pub(super) async fn started_seats(app: &App, match_id: &str) -> (MatchSeat, MatchSeat) {
         let row = match_row_of(app, match_id).await;
         (
@@ -859,9 +749,7 @@ mod no_payout {
         }))
         .expect("a NewSeriesInput");
         let mut tx = app.db.begin(None).await.expect("store.tx");
-        start_series(&app, input, &mut tx)
-            .await
-            .expect("the series starts");
+        start_series(&app, input, &mut tx).await.expect("the series starts");
         tx.commit().await.expect("the series commits");
         let mut row: SeriesRow = store!(app, |t| t.series_get("series-1")).expect("the series row");
         for (index, seat) in [PlayerId::P1, PlayerId::P2].into_iter().enumerate() {
@@ -873,17 +761,13 @@ mod no_payout {
         app
     }
 
-    /// P1 of the series' first game wins by hero death at `at`.
     pub(super) async fn p1_wins_the_series_game(app: &Arc<App>, seats: (MatchSeat, MatchSeat), at: i64) {
         record_result(
             app,
             RecordResultInput {
                 match_id: MATCH_ID.to_owned(),
                 seats,
-                outcome: TerminalOutcome {
-                    winner: Winner::P1,
-                    reason: GameOverReason::HeroDeath,
-                },
+                outcome: TerminalOutcome { winner: Winner::P1, reason: GameOverReason::HeroDeath },
                 turns: 3,
                 at,
                 last_boards: None,
@@ -918,28 +802,13 @@ mod no_payout {
         let quest = hold_quest(&app, &winner, QuestGoal::PlayGames).await;
         append_log_to(&app, MATCH_ID, &actions_of("p2", 4)).await;
         p1_wins_the_series_game(&app, seats, now_ms()).await;
-        assert_eq!(
-            game_jlore_paid(&app, &winner).await,
-            i64::from(JLORE_CONQUEST_WIN)
-        );
-        assert_eq!(
-            game_jlore_paid(&app, &loser).await,
-            i64::from(JLORE_CONQUEST_LOSS)
-        );
-        assert_eq!(
-            newest_xp(&app, &winner).await,
-            rewards::game_xp(GameMode::Conquest, 0, true)
-        );
-        assert_eq!(
-            newest_xp(&app, &loser).await,
-            rewards::game_xp(GameMode::Conquest, 4, false)
-        );
+        assert_eq!(game_jlore_paid(&app, &winner).await, i64::from(JLORE_CONQUEST_WIN));
+        assert_eq!(game_jlore_paid(&app, &loser).await, i64::from(JLORE_CONQUEST_LOSS));
+        assert_eq!(newest_xp(&app, &winner).await, rewards::game_xp(GameMode::Conquest, 0, true));
+        assert_eq!(newest_xp(&app, &loser).await, rewards::game_xp(GameMode::Conquest, 4, false));
         assert_eq!(quest_progress(&app, &winner, &quest).await, 1);
         assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.results))
-                .await
-                .as_array()
-                .map(Vec::len),
+            fake_read(&app, |data| to_json(&data.tables.results)).await.as_array().map(Vec::len),
             Some(1)
         );
     }
@@ -956,14 +825,8 @@ mod no_payout {
         record_on(&app, MATCH_ID, outcome).await;
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_UNRANKED_WIN));
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_UNRANKED_LOSS));
-        assert_eq!(
-            newest_xp(&app, A).await,
-            rewards::game_xp(GameMode::Unranked, 30, true)
-        );
-        assert_eq!(
-            newest_xp(&app, B).await,
-            rewards::game_xp(GameMode::Unranked, 5, false)
-        );
+        assert_eq!(newest_xp(&app, A).await, rewards::game_xp(GameMode::Unranked, 30, true));
+        assert_eq!(newest_xp(&app, B).await, rewards::game_xp(GameMode::Unranked, 5, false));
         assert_eq!(quest_progress(&app, B, &quest).await, 1);
     }
 
@@ -983,15 +846,12 @@ mod no_payout {
         .await
         .expect("the match is voided");
         assert_paid_nothing(&app).await;
-        assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.results)).await,
-            json!([])
-        );
+        assert_eq!(fake_read(&app, |data| to_json(&data.tables.results)).await, json!([]));
     }
 
     #[tokio::test]
     async fn r1310000_the_build_turns_the_economy_on() {
-        // §14.12: the switch is on in the build, and the app every route reads takes it at boot.
+        // §14.12: the build switch is on, and the app takes it at boot.
         const { assert!(jackioh_server::config::ECONOMY_LIVE) };
         assert!(built_app().await.economy_live);
     }
@@ -1011,10 +871,7 @@ mod no_payout {
 
         assert_paid_nothing(&app).await;
         assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.results))
-                .await
-                .as_array()
-                .map(Vec::len),
+            fake_read(&app, |data| to_json(&data.tables.results)).await.as_array().map(Vec::len),
             Some(1)
         );
     }
@@ -1025,17 +882,13 @@ mod no_payout {
         let app = test_app().await;
         fresh_store(&app).await;
         seed_profile(&app, json!({ "id": A, "rating": 1000.0, "inMatchId": MATCH_ID })).await;
-        seed_profile(
-            &app,
-            json!({ "id": B, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": B, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID })).await;
         create_match(&app, MATCH_ID, true, false).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 30)).await;
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
         record_on(&app, MATCH_ID, outcome).await;
 
-        // The human side is paid; the bot's side earns nothing (R1454).
+        // The bot's side earns nothing (R1454).
         assert_eq!(game_jlore_paid(&app, A).await, i64::from(JLORE_LADDER_WIN));
         assert_eq!(game_jlore_paid(&app, B).await, 0);
         assert!(tracks_of(&app, B).await.is_empty());
@@ -1049,8 +902,8 @@ mod no_payout {
     }
 }
 
-// The payout commits in the results-row transaction: one write leaves the row, the Jlore grant
-// and the track grants with the same match id, and a failure leaves none of them.
+// The payout commits with the results row: one write leaves row, Jlore and track grants under one match id, a
+// failure none.
 
 mod joint_commit {
     use super::*;
@@ -1068,20 +921,14 @@ mod joint_commit {
         assert_eq!(results[0]["matchId"], json!(MATCH_ID));
 
         let ledger = ledger_of(&app, A).await;
-        let game_jlore: Vec<_> = ledger
-            .jlore
-            .iter()
-            .filter(|grant| grant.reason == JloreReason::Game)
-            .collect();
+        let game_jlore: Vec<_> =
+            ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Game).collect();
         assert_eq!(game_jlore.len(), 1);
         assert_eq!(game_jlore[0].delta, i64::from(JLORE_LADDER_WIN));
         assert_eq!(game_jlore[0].reference.as_deref(), Some(MATCH_ID));
         assert!(!ledger.tracks.is_empty());
         assert!(
-            ledger
-                .tracks
-                .iter()
-                .all(|grant| grant.reference.as_deref() == Some(MATCH_ID)),
+            ledger.tracks.iter().all(|grant| grant.reference.as_deref() == Some(MATCH_ID)),
             "every track grant names its game: {:?}",
             ledger.tracks
         );
@@ -1116,36 +963,25 @@ mod joint_commit {
         .expect_err("the injected fault fails the write");
         assert!(format!("{error:?}").contains("injected fault"), "{error:?}");
 
-        assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.results)).await,
-            json!([])
-        );
+        assert_eq!(fake_read(&app, |data| to_json(&data.tables.results)).await, json!([]));
         assert_eq!(jlore_of(&app, A).await, 0);
         assert!(tracks_of(&app, A).await.is_empty());
     }
 }
 
-// `GET /api/wallet` and `GET /api/tracks` serve the balance, the levels, the XP and the next
-// rewards, for the caller's account alone.
+// `GET /api/wallet` and `GET /api/tracks` serve balance, levels, XP and next rewards, for the caller alone.
 
 mod reads {
     use super::*;
     use jackioh_shared::economy::math::{level_span_xp, xp_to_next_level};
 
-    /// The scenario's profiles as signed-in accounts, with their tokens.
     async fn authed() -> (Arc<App>, String) {
         let app = test_app().await;
         fresh_store(&app).await;
-        seed_profile(
-            &app,
-            json!({ "id": A, "userId": "user-a", "status": "active", "inMatchId": MATCH_ID }),
-        )
-        .await;
-        seed_profile(
-            &app,
-            json!({ "id": B, "userId": "user-b", "status": "active", "inMatchId": MATCH_ID }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": A, "userId": "user-a", "status": "active", "inMatchId": MATCH_ID }))
+            .await;
+        seed_profile(&app, json!({ "id": B, "userId": "user-b", "status": "active", "inMatchId": MATCH_ID }))
+            .await;
         create_match(&app, MATCH_ID, true, false).await;
         let token = add_user(&app, "user-a", "a@example.test", true);
         (app, token)
@@ -1165,10 +1001,8 @@ mod reads {
 
         let (status, _, body) = call(&app, "GET", "/api/wallet", Some(&token), Value::Null).await;
         assert_eq!(status, 200);
-        // The game's Jlore plus the track Jlore of every level that game reached, each once.
-        let levels: i64 = (1..=track_level(game_xp(10, true)))
-            .map(|level| reward_for_level(level).jlore)
-            .sum();
+        let levels: i64 =
+            (1..=track_level(game_xp(10, true))).map(|level| reward_for_level(level).jlore).sum();
         assert_eq!(body, json!({ "jlore": i64::from(JLORE_LADDER_WIN) + levels }));
     }
 
@@ -1194,10 +1028,7 @@ mod reads {
             })
             .collect();
         // R3335001: and the Fleet track, at level 0, beside them (`tests/api/fleet.rs` holds its figures).
-        assert_eq!(
-            body,
-            json!({ "tracks": virgin, "fleet": to_json(&fleet_view(&FleetTrack::default())) })
-        );
+        assert_eq!(body, json!({ "tracks": virgin, "fleet": to_json(&fleet_view(&FleetTrack::default())) }));
 
         append_log_to(&app, MATCH_ID, &actions_of("p1", 10)).await;
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
@@ -1207,10 +1038,7 @@ mod reads {
         assert_eq!(status, 200);
         let one_game = game_xp(10, true);
         let level = track_level(one_game);
-        assert!(
-            level < i64::from(SET_TRACK_LEVELS),
-            "one game leaves a next level"
-        );
+        assert!(level < i64::from(SET_TRACK_LEVELS), "one game leaves a next level");
         let tracks = body["tracks"].as_array().expect("five tracks");
         assert_eq!(tracks.len(), SHIPPED_SETS.len());
         assert_eq!(
@@ -1227,9 +1055,7 @@ mod reads {
             })
         );
         assert!(
-            tracks[..SHIPPED_SETS.len() - 1]
-                .iter()
-                .all(|track| track["unlocked"] == json!(false)),
+            tracks[..SHIPPED_SETS.len() - 1].iter().all(|track| track["unlocked"] == json!(false)),
             "older tracks stay locked: {tracks:?}"
         );
     }
@@ -1269,11 +1095,7 @@ mod quests {
     async fn r1304001_a_ladder_game_moves_its_players_quests() {
         install_test_cards();
         let app = scenario().await;
-        // No quest falls due during the game, and A holds the pool's easiest attack quest.
-        store!(app, |t| t.economy_quests_set_next_due(
-            A,
-            Some(now_ms() + 10 * quest_interval_ms())
-        ));
+        store!(app, |t| t.economy_quests_set_next_due(A, Some(now_ms() + 10 * quest_interval_ms())));
         let attack = pool()
             .iter()
             .filter(|quest| quest.goal == QuestGoal::AttackWithUnits)
@@ -1292,12 +1114,7 @@ mod quests {
         };
         assert!(store!(app, |t| t.economy_quests_change(&arrived)));
         let attack_row = json!({ "type": "attack", "attackerId": "c1", "targetId": "c2", "playerId": "p1" });
-        append_log_to(
-            &app,
-            MATCH_ID,
-            &[attack_row.clone(), attack_row.clone(), attack_row],
-        )
-        .await;
+        append_log_to(&app, MATCH_ID, &[attack_row.clone(), attack_row.clone(), attack_row]).await;
         let outcome = play(&[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]);
         record_on(&app, MATCH_ID, outcome).await;
 
@@ -1320,10 +1137,8 @@ mod daily_cap {
 
     pub(super) const HOUR: i64 = 60 * MINUTE;
     const DAY: i64 = 24 * HOUR;
-    /// A UTC day's first millisecond, well clear of the clock, so no test straddles its midnight.
     pub(super) const DAY_ZERO: i64 = 20_000 * DAY;
 
-    /// A `game` Jlore row an earlier game wrote for `profile` at `at`, as the cap counts it.
     pub(super) async fn earlier_game_jlore(app: &App, profile: &str, delta: i64, at: i64) {
         let grant = JloreGrant {
             profile_id: profile.to_string(),
@@ -1336,8 +1151,7 @@ mod daily_cap {
         store!(app, |t| t.economy_jlore_grant(&grant));
     }
 
-    /// A's seat's one counted action, conceded: A (p1) loses and B wins, ending at `at`; the match is
-    /// made unless the scenario holds it.
+    /// A's seat's one counted action, conceded: A (p1) loses and B wins, ending at `at`.
     async fn a_concedes(app: &Arc<App>, match_id: &str, at: i64) {
         if store!(app, |t| t.matches_get(match_id)).is_none() {
             create_match(app, match_id, true, false).await;
@@ -1347,7 +1161,6 @@ mod daily_cap {
         record_on_at(app, match_id, outcome, at).await;
     }
 
-    /// The `game` Jlore rows of `profile`, apart from the earlier one, as (delta, match).
     async fn paid_by_games(app: &App, profile: &str) -> Vec<(i64, Option<String>)> {
         ledger_of(app, profile)
             .await
@@ -1374,45 +1187,30 @@ mod daily_cap {
         earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP - left, DAY_ZERO + HOUR).await;
         let one_game = game_xp(1, false);
 
-        // The game that crosses the cap pays exactly what is left of it, and says it was held back;
-        // the winner, far from its own cap, is paid in full.
+        // The capping game pays what is left and says it was held back; the winner, far from its cap, is paid
+        // in full.
         a_concedes(&app, MATCH_ID, DAY_ZERO + 2 * HOUR).await;
-        assert_eq!(
-            paid_by_games(&app, A).await,
-            vec![(left, Some(MATCH_ID.to_string()))]
-        );
-        assert_eq!(
-            paid_by_games(&app, B).await,
-            vec![(win, Some(MATCH_ID.to_string()))]
-        );
+        assert_eq!(paid_by_games(&app, A).await, vec![(left, Some(MATCH_ID.to_string()))]);
+        assert_eq!(paid_by_games(&app, B).await, vec![(win, Some(MATCH_ID.to_string()))]);
         assert_eq!(caps(&app, MATCH_ID).await, (true, false));
 
-        // A repeat of the result changes nothing and answers the same.
         let before = to_json(&ledger_of(&app, A).await);
         let outcome = play(&[json!({ "type": "concede", "playerId": "p1" })]);
         record_on_at(&app, MATCH_ID, outcome, DAY_ZERO + 5 * HOUR).await;
         assert_eq!(to_json(&ledger_of(&app, A).await), before);
         assert_eq!(caps(&app, MATCH_ID).await, (true, false));
 
-        // The next game of the day pays A no Jlore and writes no row, and still pays its XP.
         a_concedes(&app, MATCH_2, DAY_ZERO + 3 * HOUR).await;
-        assert_eq!(
-            paid_by_games(&app, A).await,
-            vec![(left, Some(MATCH_ID.to_string()))]
-        );
+        assert_eq!(paid_by_games(&app, A).await, vec![(left, Some(MATCH_ID.to_string()))]);
         assert_eq!(caps(&app, MATCH_2).await, (true, false));
         let track = track_of(&tracks_of(&app, A).await, newest()).expect("A's newest track");
         assert_eq!(track.xp, 2 * one_game, "both capped games paid their XP");
         assert_eq!(paid_by_games(&app, B).await.len(), 2, "B is paid for both");
 
-        // The next UTC day pays again, in full.
         a_concedes(&app, MATCH_3, DAY_ZERO + DAY + HOUR).await;
         assert_eq!(
             paid_by_games(&app, A).await,
-            vec![
-                (left, Some(MATCH_ID.to_string())),
-                (loss, Some(MATCH_3.to_string()))
-            ]
+            vec![(left, Some(MATCH_ID.to_string())), (loss, Some(MATCH_3.to_string()))]
         );
         assert_eq!(caps(&app, MATCH_3).await, (false, false));
     }
@@ -1438,17 +1236,12 @@ mod daily_cap {
         // A bot's side is paid nothing, whatever the day's total (R1454), so it is not held back.
         let app = test_app().await;
         fresh_store(&app).await;
-        seed_profile(
-            &app,
-            json!({ "id": A, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": A, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID })).await;
         seed_profile(&app, json!({ "id": B, "rating": 1000.0, "inMatchId": MATCH_ID })).await;
         create_match(&app, MATCH_ID, true, false).await;
         earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP, DAY_ZERO).await;
         a_concedes(&app, MATCH_ID, DAY_ZERO + HOUR).await;
         assert_eq!(caps(&app, MATCH_ID).await, (false, false));
-        // Nor is a match with no result yet.
         create_match(&app, MATCH_2, true, false).await;
         assert_eq!(caps(&app, MATCH_2).await, (false, false));
     }
@@ -1460,10 +1253,7 @@ mod daily_cap {
         let left = i64::from(JLORE_UNRANKED_LOSS) - 3;
         earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP - left, DAY_ZERO + HOUR).await;
         a_concedes(&app, MATCH_ID, DAY_ZERO + 2 * HOUR).await;
-        assert_eq!(
-            paid_by_games(&app, A).await,
-            vec![(left, Some(MATCH_ID.to_string()))]
-        );
+        assert_eq!(paid_by_games(&app, A).await, vec![(left, Some(MATCH_ID.to_string()))]);
         assert_eq!(
             paid_by_games(&app, B).await,
             vec![(i64::from(JLORE_UNRANKED_WIN), Some(MATCH_ID.to_string()))]
@@ -1479,11 +1269,7 @@ mod daily_cap {
         let winner = seats.0.profile_id.clone();
         earlier_game_jlore(&app, &winner, JLORE_GAMES_DAILY_CAP, DAY_ZERO).await;
         no_payout::p1_wins_the_series_game(&app, seats, DAY_ZERO + HOUR).await;
-        assert_eq!(
-            paid_by_games(&app, &winner).await,
-            vec![],
-            "the cap held the game's Jlore"
-        );
+        assert_eq!(paid_by_games(&app, &winner).await, vec![], "the cap held the game's Jlore");
         // The series has moved on from the game, which is found by the games it holds.
         assert_eq!(caps(&app, MATCH_ID).await, (true, false));
     }
@@ -1493,8 +1279,7 @@ mod daily_cap {
         install_test_cards();
         let app = scenario().await;
         earlier_game_jlore(&app, A, JLORE_GAMES_DAILY_CAP, DAY_ZERO + HOUR).await;
-        // A's newest track sits one small loss below a level that pays Jlore, short of the unlock
-        // level so no older track pays too.
+        // A's newest track sits one small loss below a level that pays Jlore, short of the unlock level.
         let one_game = game_xp(1, false);
         let next = (SET_TRACK_FIRST_LEVEL + 1..i64::from(SET_TRACK_UNLOCK_LEVEL))
             .find(|level| reward_for_level(*level).jlore > 0)
@@ -1505,11 +1290,7 @@ mod daily_cap {
         grant_track(&app, A, newest(), start, level, level).await;
 
         a_concedes(&app, MATCH_ID, DAY_ZERO + 2 * HOUR).await;
-        assert_eq!(
-            paid_by_games(&app, A).await,
-            vec![],
-            "the cap held the game's Jlore"
-        );
+        assert_eq!(paid_by_games(&app, A).await, vec![], "the cap held the game's Jlore");
         let track_jlore: i64 = ledger_of(&app, A)
             .await
             .jlore
@@ -1517,15 +1298,8 @@ mod daily_cap {
             .filter(|grant| grant.reason == JloreReason::Track)
             .map(|grant| grant.delta)
             .sum();
-        assert_eq!(
-            track_jlore,
-            reward_for_level(next).jlore,
-            "the track's Jlore is paid past it"
-        );
-        assert_eq!(
-            jlore_of(&app, A).await,
-            JLORE_GAMES_DAILY_CAP + reward_for_level(next).jlore
-        );
+        assert_eq!(track_jlore, reward_for_level(next).jlore, "the track's Jlore is paid past it");
+        assert_eq!(jlore_of(&app, A).await, JLORE_GAMES_DAILY_CAP + reward_for_level(next).jlore);
     }
 }
 
@@ -1538,7 +1312,6 @@ mod coop {
 
     const COOP_ID: &str = "coop-1";
 
-    /// The co-op match row: A hosts, B joined.
     fn coop_match() -> DuosMatch {
         let rules = to_json(&jackioh_engine::config::DUOS_HUMAN_TEAM);
         serde_json::from_value(json!({
@@ -1560,8 +1333,8 @@ mod coop {
         .expect("a co-op match row")
     }
 
-    /// A live co-op match on `app` whose log holds: A1's two attacks and a pass, the AI's move for
-    /// A1's seat (the server's, so no one's), A2's one move and the AI team's own.
+    /// A live co-op match whose log holds A1's two attacks and a pass, the server's AI move for A1's seat,
+    /// A2's one move and the AI team's.
     async fn coop_game_on(app: Arc<App>) -> Arc<App> {
         fresh_store(&app).await;
         seed_profile(&app, json!({ "id": A, "rating": 1000.0 })).await;
@@ -1575,11 +1348,7 @@ mod coop {
         let log = [
             ("a1", "a1-1".to_owned(), attack.clone()),
             ("a1", "a1-2".to_owned(), attack),
-            (
-                "a1",
-                "a1-3".to_owned(),
-                json!({ "kind": "pass", "instanceId": "c3" }),
-            ),
+            ("a1", "a1-3".to_owned(), json!({ "kind": "pass", "instanceId": "c3" })),
             ("a1", ai("ai-4"), end_turn.clone()),
             ("a2", "a2-5".to_owned(), end_turn.clone()),
             ("b1", ai("ai-6"), end_turn),
@@ -1601,18 +1370,16 @@ mod coop {
         coop_game_on(test_app().await).await
     }
 
-    /// Ends the match with `result` at `at` in a transaction of its own, as the actor does;
-    /// whether this write was the one that landed it.
+    /// Ends the match with `result` at `at` in its own transaction, as the actor does; whether this write
+    /// landed it.
     async fn finish(app: &App, result: &DuosResult, at: i64) -> bool {
         finish_paying(app, result, at).await.is_some()
     }
 
-    /// `finish`, answering what the write that landed paid each person (#1657), by seat (R3731003).
+    /// `finish`, answering what the write that landed paid each person, by seat (R3731003).
     async fn finish_paying(app: &App, result: &DuosResult, at: i64) -> Option<[Option<GameEconomy>; 4]> {
         let mut t = app.db.begin(None).await.expect("a store transaction begins");
-        let landed = finish_match(&mut t, app, &coop_match(), result, at)
-            .await
-            .expect("the match finishes");
+        let landed = finish_match(&mut t, app, &coop_match(), result, at).await.expect("the match finishes");
         t.commit().await.expect("the store transaction commits");
         landed
     }
@@ -1631,30 +1398,17 @@ mod coop {
         let quest = hold_quest(&app, A, QuestGoal::AttackWithUnits).await;
         assert!(finish(&app, &won_by(Team::A), now_ms()).await);
         for profile in [A, B] {
-            assert_eq!(
-                game_jlore_paid(&app, profile).await,
-                i64::from(JLORE_COOP_WIN),
-                "{profile}"
-            );
+            assert_eq!(game_jlore_paid(&app, profile).await, i64::from(JLORE_COOP_WIN), "{profile}");
         }
-        // A1 sent two attacks and a pass; the AI's move for its seat is no one's. A2 sent one.
-        assert_eq!(
-            newest_xp(&app, A).await,
-            rewards::game_xp(GameMode::Coop, 3, true)
-        );
-        assert_eq!(
-            newest_xp(&app, B).await,
-            rewards::game_xp(GameMode::Coop, 1, true)
-        );
+        assert_eq!(newest_xp(&app, A).await, rewards::game_xp(GameMode::Coop, 3, true));
+        assert_eq!(newest_xp(&app, B).await, rewards::game_xp(GameMode::Coop, 1, true));
         assert_eq!(quest_progress(&app, A, &quest).await, 2);
     }
 
     #[tokio::test]
     async fn a_coop_result_answers_each_person_their_own_pay() {
         let app = coop_game().await;
-        let paid = finish_paying(&app, &won_by(Team::A), now_ms())
-            .await
-            .expect("this write landed");
+        let paid = finish_paying(&app, &won_by(Team::A), now_ms()).await.expect("this write landed");
         // A1 sent three moves and A2 one (`coop_game_on`'s log), each answered its own.
         for ((profile, moves), economy) in [(A, 3), (B, 1)].into_iter().zip(paid) {
             let economy = economy.unwrap_or_else(|| panic!("{profile} was paid"));
@@ -1677,14 +1431,9 @@ mod coop {
             assert_eq!(newest_xp(&app, profile).await, xp, "{profile}");
         }
 
-        // A repeat of the write pays nothing, so it answers nothing.
         assert_eq!(finish_paying(&app, &won_by(Team::B), now_ms()).await, None);
-        // Nor does a game the economy does not pay.
         let off = coop_game_on(economy_app(false).await).await;
-        assert_eq!(
-            finish_paying(&off, &won_by(Team::A), now_ms()).await,
-            Some([None, None, None, None])
-        );
+        assert_eq!(finish_paying(&off, &won_by(Team::A), now_ms()).await, Some([None, None, None, None]));
     }
 
     #[tokio::test]
@@ -1699,10 +1448,7 @@ mod coop {
                     "{profile} after {result:?}"
                 );
             }
-            assert_eq!(
-                newest_xp(&app, A).await,
-                rewards::game_xp(GameMode::Coop, 3, false)
-            );
+            assert_eq!(newest_xp(&app, A).await, rewards::game_xp(GameMode::Coop, 3, false));
         }
     }
 
@@ -1710,30 +1456,15 @@ mod coop {
     async fn r1502000_a_coop_result_pays_once() {
         let app = coop_game().await;
         assert!(finish(&app, &won_by(Team::A), now_ms()).await);
-        let before = (
-            to_json(&ledger_of(&app, A).await),
-            to_json(&ledger_of(&app, B).await),
-        );
-        assert!(
-            !finish(&app, &won_by(Team::B), now_ms()).await,
-            "the first write stands"
-        );
-        assert_eq!(
-            before,
-            (
-                to_json(&ledger_of(&app, A).await),
-                to_json(&ledger_of(&app, B).await)
-            )
-        );
+        let before = (to_json(&ledger_of(&app, A).await), to_json(&ledger_of(&app, B).await));
+        assert!(!finish(&app, &won_by(Team::B), now_ms()).await, "the first write stands");
+        assert_eq!(before, (to_json(&ledger_of(&app, A).await), to_json(&ledger_of(&app, B).await)));
     }
 
     #[tokio::test]
     async fn r1502000_a_voided_coop_game_or_the_economy_off_pays_nothing() {
-        let voided = DuosResult {
-            outcome: DuosOutcome::Draw,
-            winner: None,
-            reason: DUOS_REASON_VOIDED.to_owned(),
-        };
+        let voided =
+            DuosResult { outcome: DuosOutcome::Draw, winner: None, reason: DUOS_REASON_VOIDED.to_owned() };
         let app = coop_game().await;
         assert!(finish(&app, &voided, now_ms()).await);
         assert_paid_nothing(&app).await;
@@ -1753,26 +1484,18 @@ mod coop {
             JLORE_GAMES_DAILY_CAP,
             "the cap held the game's Jlore back"
         );
-        assert_eq!(
-            game_jlore_paid(&app, B).await,
-            i64::from(JLORE_COOP_WIN),
-            "B's own day is open"
-        );
-        assert_eq!(
-            newest_xp(&app, A).await,
-            rewards::game_xp(GameMode::Coop, 3, true)
-        );
+        assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_COOP_WIN), "B's own day is open");
+        assert_eq!(newest_xp(&app, A).await, rewards::game_xp(GameMode::Coop, 3, true));
     }
 }
 
-// #1657: finished game answer carries payout per seat: tracks moved, level rewards, completed quests.
+// Finished game answer carries payout per seat: tracks moved, level rewards, completed quests.
 
 mod the_answer_carries_what_it_paid {
     use super::*;
     use jackioh_server::api::results::{Recorded, record_result_with_economy};
     use jackioh_server::economy::quests::quest_xp;
 
-    /// A and B as signed-in accounts on the ranked match `MATCH_ID`, and their tokens.
     async fn authed() -> (Arc<App>, [String; 2]) {
         let app = test_app().await;
         fresh_store(&app).await;
@@ -1791,8 +1514,7 @@ mod the_answer_carries_what_it_paid {
         (app, tokens)
     }
 
-    /// The newest set's track as `GET /api/tracks` serves it to `token`'s account: its point
-    /// (`level`, `xp`, `levelXp`, `xpToNext`) and how many levels have paid.
+    /// The newest track as `GET /api/tracks` serves it to `token`, and how many levels have paid.
     async fn newest_point(app: &Arc<App>, token: &str) -> (Value, i64) {
         let (status, _, body) = call(app, "GET", "/api/tracks", Some(token), Value::Null).await;
         assert_eq!(status, 200, "{body}");
@@ -1812,7 +1534,6 @@ mod the_answer_carries_what_it_paid {
         (point, track["rewardsClaimed"].as_i64().expect("a count"))
     }
 
-    /// The levels a gain lists between `claimed` and `now_claimed` levels paid, each with its rewards.
     fn levels_paid(claimed: i64, now_claimed: i64) -> Value {
         Value::Array(
             (claimed + 1..=now_claimed)
@@ -1821,7 +1542,6 @@ mod the_answer_carries_what_it_paid {
         )
     }
 
-    /// `record_on` for `MATCH_ID`, answering what the write paid each seat.
     async fn record_paying(app: &Arc<App>, outcome: TerminalOutcome) -> Recorded {
         record_result_with_economy(
             app,
@@ -1849,31 +1569,21 @@ mod the_answer_carries_what_it_paid {
         let (app, [token_a, token_b]) = authed().await;
         // A's newest track one XP short of its third level, its first two paid; B's untouched.
         grant_track(&app, A, newest(), total_xp_for_level(3) - 1, 2, 2).await;
-        let before = [
-            newest_point(&app, &token_a).await,
-            newest_point(&app, &token_b).await,
-        ];
+        let before = [newest_point(&app, &token_a).await, newest_point(&app, &token_b).await];
         let mut log = actions_of("p1", 10);
         log.extend(actions_of("p2", 3));
         append_log_to(&app, MATCH_ID, &log).await;
         let recorded = record_paying(&app, a_wins()).await;
-        let after = [
-            newest_point(&app, &token_a).await,
-            newest_point(&app, &token_b).await,
-        ];
+        let after = [newest_point(&app, &token_a).await, newest_point(&app, &token_b).await];
 
-        for (index, (seat, won, actions, jlore)) in [
-            (PlayerId::P1, true, 10, JLORE_LADDER_WIN),
-            (PlayerId::P2, false, 3, JLORE_LADDER_LOSS),
-        ]
-        .into_iter()
-        .enumerate()
+        for (index, (seat, won, actions, jlore)) in
+            [(PlayerId::P1, true, 10, JLORE_LADDER_WIN), (PlayerId::P2, false, 3, JLORE_LADDER_LOSS)]
+                .into_iter()
+                .enumerate()
         {
             let ((was, claimed), (now, now_claimed)) = (&before[index], &after[index]);
             assert!(now_claimed > claimed, "{seat}'s game reached a level");
-            let paid = recorded.economy[seat]
-                .as_ref()
-                .unwrap_or_else(|| panic!("{seat} was paid"));
+            let paid = recorded.economy[seat].as_ref().unwrap_or_else(|| panic!("{seat} was paid"));
             assert_eq!(
                 to_json(paid),
                 json!({
@@ -1891,8 +1601,7 @@ mod the_answer_carries_what_it_paid {
                 "{seat}"
             );
         }
-        // B's track is new to the payout: it stood on its first level with no XP, and its first
-        // level paid as its first XP landed.
+        // B's track is new to the payout: its first level paid as its first XP landed.
         assert_eq!(before[1].0["level"], json!(SET_TRACK_FIRST_LEVEL));
         assert_eq!(before[1].0["xp"], json!(0));
     }
@@ -1901,14 +1610,10 @@ mod the_answer_carries_what_it_paid {
     async fn a_game_that_reaches_no_level_answers_no_levels() {
         install_test_cards();
         let (app, [token_a, _]) = authed().await;
-        // A's newest track has just reached its second level; one action's XP leaves it there.
         grant_track(&app, A, newest(), total_xp_for_level(2), 2, 2).await;
         let (was, _) = newest_point(&app, &token_a).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 1)).await;
-        let lost = TerminalOutcome {
-            winner: Winner::P2,
-            reason: GameOverReason::Concede,
-        };
+        let lost = TerminalOutcome { winner: Winner::P2, reason: GameOverReason::Concede };
         let recorded = record_paying(&app, lost).await;
         let (now, _) = newest_point(&app, &token_a).await;
         assert_eq!(now["level"], was["level"], "the game reached no level");
@@ -1918,10 +1623,7 @@ mod the_answer_carries_what_it_paid {
             to_json(&paid.tracks),
             json!([{ "setId": newest().as_str(), "before": was, "after": now, "levels": [] }])
         );
-        assert_eq!(
-            paid.tracks[0].after.xp - paid.tracks[0].before.xp,
-            game_xp(1, false)
-        );
+        assert_eq!(paid.tracks[0].after.xp - paid.tracks[0].before.xp, game_xp(1, false));
     }
 
     #[tokio::test]
@@ -1929,10 +1631,7 @@ mod the_answer_carries_what_it_paid {
         install_test_cards();
         let (app, [token_a, _]) = authed().await;
         let quest_id = hold_quest(&app, A, QuestGoal::WinGames).await;
-        let quest = pool()
-            .iter()
-            .find(|quest| quest.id == quest_id)
-            .expect("the held quest is the pool's");
+        let quest = pool().iter().find(|quest| quest.id == quest_id).expect("the held quest is the pool's");
         assert_eq!(quest.target, 1, "one win completes it");
         let (status, _, held) = call(&app, "GET", "/api/quests", Some(&token_a), Value::Null).await;
         assert_eq!(status, 200, "{held}");
@@ -1953,8 +1652,7 @@ mod the_answer_carries_what_it_paid {
             }])
         );
         assert_eq!(named["questId"], json!(quest.id));
-        // The game's XP and the quest's land on the track as one gain, every level both reached
-        // listed once, in order.
+        // The game's and the quest's XP land as one gain, every level reached listed once, in order.
         assert_eq!(paid.xp, game_xp(10, true));
         assert_eq!(now["xp"].as_i64(), Some(game_xp(10, true) + quest_xp(quest)));
         assert_eq!(
@@ -1973,16 +1671,8 @@ mod the_answer_carries_what_it_paid {
         install_test_cards();
         let (app, [token_a, _]) = authed().await;
         let unlock = SET_TRACK_UNLOCK_LEVEL;
-        grant_track(
-            &app,
-            A,
-            newest(),
-            total_xp_for_level(unlock),
-            i64::from(unlock),
-            i64::from(unlock),
-        )
-        .await;
-        // The locked track, as `GET /api/tracks` reads it before the payout unlocks it.
+        grant_track(&app, A, newest(), total_xp_for_level(unlock), i64::from(unlock), i64::from(unlock))
+            .await;
         let (status, _, body) = call(&app, "GET", "/api/tracks", Some(&token_a), Value::Null).await;
         assert_eq!(status, 200, "{body}");
         let locked = body["tracks"]
@@ -1998,7 +1688,6 @@ mod the_answer_carries_what_it_paid {
 
         let paid = recorded.economy[PlayerId::P1].clone().expect("A was paid");
         let unlocked = track_of(&tracks_of(&app, A).await, second_newest()).expect("it unlocked");
-        // One gain per track the payout moved, in catalog order: the older track first.
         let sets: Vec<&str> = paid.tracks.iter().map(|gain| gain.set_id.as_str()).collect();
         assert_eq!(sets, vec![second_newest().as_str(), newest().as_str()]);
         assert_eq!(
@@ -2011,14 +1700,8 @@ mod the_answer_carries_what_it_paid {
             })
         );
         assert_eq!(paid.tracks[0].before.level, SET_TRACK_FIRST_LEVEL);
-        assert_eq!(
-            (paid.tracks[0].after.level, paid.tracks[0].after.xp),
-            (unlocked.level, unlocked.xp)
-        );
-        assert_eq!(
-            to_json(&paid.tracks[0].levels),
-            levels_paid(0, unlocked.rewards_claimed)
-        );
+        assert_eq!((paid.tracks[0].after.level, paid.tracks[0].after.xp), (unlocked.level, unlocked.xp));
+        assert_eq!(to_json(&paid.tracks[0].levels), levels_paid(0, unlocked.rewards_claimed));
     }
 
     #[tokio::test]
@@ -2027,11 +1710,7 @@ mod the_answer_carries_what_it_paid {
         let app = test_app().await;
         fresh_store(&app).await;
         seed_profile(&app, json!({ "id": A, "rating": 1000.0, "inMatchId": MATCH_ID })).await;
-        seed_profile(
-            &app,
-            json!({ "id": B, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID }),
-        )
-        .await;
+        seed_profile(&app, json!({ "id": B, "kind": "bot", "rating": 1000.0, "inMatchId": MATCH_ID })).await;
         create_match(&app, MATCH_ID, true, false).await;
         append_log_to(&app, MATCH_ID, &actions_of("p1", 3)).await;
         let outcome = a_wins();
@@ -2043,7 +1722,6 @@ mod the_answer_carries_what_it_paid {
             "a bot's side is paid nothing (R1454), so it is told nothing"
         );
 
-        // The write already recorded pays nothing again, so it has nothing to tell either seat.
         let again = record_paying(&app, outcome).await;
         assert_eq!(again.row.match_id, MATCH_ID);
         assert_eq!((again.economy.p1, again.economy.p2), (None, None));

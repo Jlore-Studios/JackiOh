@@ -1,25 +1,25 @@
-//! A hero that starts the game with Armor (SPEC §4.4 step 2, §6.1, §9.9; R2922000): the handicap's
-//! `heroArmor`, which a dungeon run's fight sets for its human (R2922001). The Armor is the hero's own,
-//! as any it gains later: it takes its amount off every hit, and each hit it takes anything off wears 1
-//! off it (R5183000). It is absent from every game that does not set it above 0, which hashes as
-//! before the field existed.
+//! A hero starting with Armor (SPEC §4.4 step 2, §6.1, §9.9; R2922000): the handicap's `heroArmor`, which a
+//! dungeon fight sets for its human (R2922001). It is the hero's own, as any gained later: it takes its
+//! amount off every hit and wears 1 per hit it reduces (R5183000). Absent unless set above 0, so other games
+//! hash as before.
 //!
-//! Fixtures: the vanilla catalog (`fx-1` up), and effects run through `make_context` and settled, as
-//! `hero_floor.rs` runs them.
+//! Fixtures: the vanilla catalog (`fx-1` up); effects run through `make_context` and settled, as in
+//! `hero_floor.rs`.
 
 use jackioh_engine::effects::damage;
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::subsystems::glitch::reset_match;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, setup_catalog};
 
-const ARMORED: PlayerId = PlayerId::P2;
-const OTHER: PlayerId = PlayerId::P1;
+const ARMORED: PlayerId = P2;
+const OTHER: PlayerId = P1;
 
 fn handicaps(p1: Option<Handicap>, p2: Option<Handicap>) -> PerPlayerOpt<Handicap> {
     PerPlayerOpt { p1, p2 }
@@ -42,7 +42,7 @@ fn created(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 /// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState {
     let mut state = begin_game(&created(seed, p1, p2)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -61,8 +61,7 @@ fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 
 /// Apply effects as `controller`'s, then settle.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -152,7 +151,7 @@ fn r2922000_r5183000_the_armor_cuts_every_hit_and_each_hit_wears_1_off_it() {
 fn r2922000_armor_0_or_none_stores_nothing_and_hashes_as_the_plain_game() {
     let plain = created("r2922000-plain", None, None);
     let zero = created("r2922000-plain", Some(armored(0)), Some(armored(0)));
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         assert_eq!(zero.players[player].handicap, None, "Armor 0 stores nothing");
         assert_eq!(armor(&zero, player), 0);
     }
@@ -177,13 +176,11 @@ fn r2922000_armor_0_or_none_stores_nothing_and_hashes_as_the_plain_game() {
 
 #[test]
 fn r2922000_a_glitch_reset_starts_the_hero_with_it_again() {
-    // R676: the reset rebuilds the game from the stored handicap, so the hero has its starting Armor
-    // again and no Armor it gained since.
+    // R676: the reset rebuilds from the stored handicap: the starting Armor again, none gained since.
     let mut state = started("r2922000-glitch", None, Some(armored(3)));
     state.players[ARMORED].hero.armor = 7;
     {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         reset_match(&mut sink);
     }
@@ -204,7 +201,7 @@ fn r2922000_a_negative_hero_armor_is_refused() {
     }
 }
 
-/// A full game, every seat on the random policy, then folded from its inputs.
+/// A full random-policy game, then folded from its inputs.
 fn played_and_folded(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> (GameState, FoldResult) {
     let mut state = begin_game(&created(seed, p1, p2)).state;
     let mut policy = Rng::new(&format!("{seed}-policy"), 0);

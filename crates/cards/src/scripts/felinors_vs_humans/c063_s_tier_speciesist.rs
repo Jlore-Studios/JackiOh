@@ -1,62 +1,81 @@
-//! FvH #63 S-Tier Speciesist (SPEC §8.14 row 63): (4) Unit, Human, Rare, 10/1 → 20/2. Built by S08 (#5258).
-//!   Base:    "Cry: Destroy every non-Human card on the field. Overload ({mana})." — mana 2
-//!   Radiant: "Cry: Destroy every enemy non-Human card on the field. Overload ({mana})." — mana 2
-//!
-//! Core #2 Speciesist's Radiant sweep over both rows: `destroy_all` of every card whose tags hold no
-//! Human in the unit row and the backrow, both sides on the base face (its own non-Humans too), the
-//! enemy's alone on the Radiant. A Field Spell, a Trap and a face-down card carry no Human tag, so they
-//! go; hands and decks are untouched, a Dormant card is not reached (R1839000), and every mark is
-//! collected at one state check (R59). The list's standalone "Overload 2" line is folded into the Cry
-//! (FV2, Core #2's shape, R4353021), printed "Overload ({mana})." (R4751000): `next_turn_mana` of
-//! −`mana` on its controller's next refresh, paid whenever the Cry runs and never on a summon, which
-//! runs none (R1).
+//! FvH #63 S-Tier Speciesist (SPEC §8.14 row 63; R1839000, R59, R4353021, R4751000, R1).
+//! Core #2's Radiant sweep over both rows: `destroy_all` of every card with no Human tag in the unit row
+//! and backrow, both sides on base (its own non-Humans too), the enemy's alone on Radiant. A Field
+//! Spell, a Trap and a face-down card carry no Human tag, so they go. `notTags` reads a face-down card's
+//! printed tags, so since #6168 a `destroy` of each face-down card those tags call Human follows the sweep,
+//! on the same sides: a face-down Human card goes too and its surviving tells nothing. A card the catalog
+//! cannot resolve is passed by. Hands and decks are untouched, a Dormant card is not reached (R1839000),
+//! every mark collected at one state check (R59). `script_before_6168` keeps games from before #6168,
+//! which spared a face-down Human card (R767000). The list's
+//! "Overload 2" is folded into the Cry (FV2, R4353021, R4751000): `next_turn_mana` of −`mana` on its
+//! controller's next refresh, paid whenever the Cry runs, never on a summon (R1).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-063";
 
-fn s_tier(side: &'static str) -> Script {
+fn s_tier(side: &'static str, face_down_too: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            vec![
-                destroy_all(json_as(json!({
-                    "side": side,
-                    "rows": ["units", "backrow"],
-                    "notTags": ["Human"],
-                }))),
-                next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))),
-            ]
+            let mut effects = vec![destroy_all(json_as(json!({
+                "side": side,
+                "rows": ["units", "backrow"],
+                "notTags": ["Human"],
+            })))];
+            if face_down_too {
+                let seats = if side == "enemy" {
+                    vec![ctx.controller.opponent()]
+                } else {
+                    vec![ctx.controller, ctx.controller.opponent()]
+                };
+                for seat in seats {
+                    for card in face_down_cards(&*ctx.state, seat) {
+                        // A redacted placeholder has no definition to read tags from.
+                        if find_def(Some(&*ctx.state), &card.def_id).is_none()
+                            || !tags_of(&*ctx.state, &card).contains(&Tag::Human)
+                        {
+                            continue;
+                        }
+                        effects.push(destroy(json_as(
+                            json!({ "target": { "of": "instance", "instanceId": card.id } }),
+                        )));
+                    }
+                }
+            }
+            effects.push(next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))));
+            effects
         })),
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+fn faces(face_down_too: bool) -> CardScripts {
     CardScripts {
-        base: s_tier("any"),
-        radiant: s_tier("enemy"),
+        base: s_tier("any", face_down_too),
+        radiant: s_tier("enemy", face_down_too),
     }
+}
+
+pub fn script() -> CardScripts {
+    faces(true)
+}
+
+/// R767000: KEPT_SCRIPTS folds replays from before #6168 (a face-down Human card spared) under it.
+pub fn script_before_6168() -> CardScripts {
+    faces(false)
 }
 
 // FvH #63 S-Tier Speciesist — SPEC §8.14 row 63.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
+    const HUMAN: &str = "core-008";
     const OTHER: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const TRAP: &str = "stand-in (1) Trap";
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand
 
-    /// The Speciesist in p1's hand; each side holds a non-Human (lane 1), a Human (lane 2) and a
-    /// backrow card (lane 1): p1 a Field Spell, p2 a Trap.
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
@@ -68,7 +87,26 @@ mod tests {
         }))
     }
 
-    /// The ids of p1's and p2's non-Human, Human and backrow card.
+    /// Jackiestan Auctioneer, a Human Field Trap.
+    const HUMAN_TRAP: &str = "classic-038";
+
+    /// A face-down Human Field Trap in each backrow.
+    fn hidden_humans(radiant: bool) -> Scenario {
+        scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "backrow": [HUMAN_TRAP] },
+            "p2": { "hand": [FILLER], "backrow": [HUMAN_TRAP] },
+        }))
+    }
+
+    /// Each side's face-down Human Field Trap's id, checked face-down first.
+    fn hidden_ids(s: &Scenario) -> [String; 2] {
+        [P1, P2].map(|player| {
+            let card = must(s.backrow(player, 1), "a face-down Human Field Trap");
+            assert!(is_face_down(s.state(), &card), "it starts face-down");
+            card.id
+        })
+    }
+
     fn sides(s: &Scenario) -> [(String, String, String); 2] {
         [P1, P2].map(|player| {
             (
@@ -77,6 +115,28 @@ mod tests {
                 must(s.backrow(player, 1), "a backrow card").id,
             )
         })
+    }
+
+    /// R1: summoned, it runs no Cry, so it destroys nothing and pays no Overload.
+    fn a_summoned_one_pays_no_overload(radiant: bool) {
+        let mut s = board(radiant);
+        let [(mine, _, my_spell), (theirs, _, their_trap)] = sides(&s);
+        run_as(
+            &mut s,
+            summon(json_as(json!({ "defId": ID, "radiant": radiant, "lane": 3 }))),
+            P1,
+        );
+        assert_eq!(s.unit_at(P1, 3).def_id, ID, "radiant {radiant}: summoned");
+        assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
+        for kept in [&mine, &my_spell, &theirs, &their_trap] {
+            s.expect_in_zone(kept.as_str(), "field");
+        }
+    }
+
+    #[test]
+    fn r1_a_summoned_one_pays_no_overload() {
+        a_summoned_one_pays_no_overload(false);
+        a_summoned_one_pays_no_overload(true);
     }
 
     mod base {
@@ -94,6 +154,16 @@ mod tests {
                 s.expect_in_zone(kept.as_str(), "field");
             }
             s.expect_in_zone(ID, "field");
+        }
+
+        #[test]
+        fn a_face_down_human_field_trap_on_either_side_is_destroyed() {
+            let mut s = hidden_humans(false);
+            let [mine, theirs] = hidden_ids(&s);
+            s.play(ID, json!({}));
+            for gone in [&mine, &theirs] {
+                s.expect_in_zone(gone.as_str(), "graveyard");
+            }
         }
 
         #[test]
@@ -153,10 +223,37 @@ mod tests {
         }
 
         #[test]
+        fn a_face_down_human_field_trap_of_the_enemy_is_destroyed_and_your_own_stays() {
+            let mut s = hidden_humans(true);
+            let [mine, theirs] = hidden_ids(&s);
+            s.play(ID, json!({}));
+            s.expect_in_zone(theirs.as_str(), "graveyard");
+            s.expect_in_zone(mine.as_str(), "field");
+        }
+
+        #[test]
         fn its_cry_overloads_2_on_the_next_refresh() {
             let mut s = board(true);
             s.play(ID, json!({}));
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
+        }
+    }
+
+    mod before_6168 {
+        use super::super::script_before_6168;
+        use super::*;
+
+        /// R767000: a game from before #6168 spared a face-down Human card.
+        #[test]
+        fn r767000_the_kept_script_spares_a_face_down_human_card() {
+            crate::under_kept(ID, script_before_6168(), || {
+                let mut s = hidden_humans(false);
+                let [mine, theirs] = hidden_ids(&s);
+                s.play(ID, json!({}));
+                for kept in [&mine, &theirs] {
+                    s.expect_in_zone(kept.as_str(), "field");
+                }
+            });
         }
     }
 }

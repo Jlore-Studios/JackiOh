@@ -220,7 +220,7 @@ function rolled(instanceId: string, player: PlayerId, defId: string, effect: str
 
 /** The Stinky Edition's ninth effect and the Scape Edition's second, the clauses `chaosRolled` names. */
 export const STINKY_GALLERY_EFFECT = "Summon a Stinkyscape Golem";
-export const SCAPE_GALLERY_EFFECT = "Summon 2 Drone Corvettes";
+export const SCAPE_GALLERY_EFFECT = "Summon a Drone Corvette and 2 Drone Interceptors";
 
 /**
  * R3407000: the Stinky Edition's roll. Its outcome follows the roll's entry, past the Spell's ceiling from

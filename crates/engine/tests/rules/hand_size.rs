@@ -1,9 +1,8 @@
-//! ME-HANDCAP, R1143 (docs/meditative-set.md M5, Group E's systems; Meditative #79 Touched by KY): a
-//! player's hand size for the rest of the game. `PlayerState.handCap` is absent until an effect sets it
-//! (`set_hand_cap`), so a game that never sets one serializes and hashes as before (D14), and every
-//! reader of the hand cap asks `hand_cap_of` instead of `HAND_CAP`, and every test of a full hand asks
-//! `room_in`: a draw, an add, a take from the other player's hand. The setting is the latest one, at most `HAND_CAP_MAX`; a hand above a lowered
-//! one keeps its cards, and both views show it.
+//! ME-HANDCAP, R1143 (docs/meditative-set.md M5, Group E's systems; Meditative #79): a player's hand size for
+//! the rest of the game. `PlayerState.handCap` is absent until `set_hand_cap` sets it, so a game that never
+//! sets one hashes as before (D14). Every hand-cap reader asks `hand_cap_of`, not `HAND_CAP`, and every
+//! full-hand test asks `room_in`: a draw, an add, a take from the other hand. The latest setting holds, at
+//! most `HAND_CAP_MAX`; a hand above a lowered one keeps its cards, and both views show it.
 
 use jackioh_engine::effects::{add_to_hand, give_from_hand, set_hand_cap};
 use jackioh_engine::testkit::*;
@@ -15,7 +14,7 @@ use crate::rules::fixtures::prompt_harness::board;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Apply one effect for `controller` outside any card, then settle, as a resolution does.
+/// One effect for `controller` outside any card, then settle, as a resolution does.
 fn run(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let mut sink = Bench::new(state);
     {
@@ -62,7 +61,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(state.players[P1].hand_cap, None);
         assert_eq!(hand_cap_of(&state, P1), HAND_CAP);
         assert_eq!(hand_cap_of(&state, P2), HAND_CAP);
-        // D14: no key at all, so a game that never sets one hashes as it did.
+        // D14: no key, so a game that never sets one hashes as before.
         let side = serde_json::to_value(&state.players[P1]).expect("a player serializes");
         assert!(side.get("handCap").is_none());
         assert_eq!(view_for(&state, P1).you.hand_cap, None);
@@ -105,7 +104,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         let added = run(&mut state, add_to_hand(json_as(json!({ "defId": plain.id }))), P1);
         assert_eq!(state.players[P1].hand.len(), 11);
         assert!(events_of_type(&added, GameEventType::Burned).is_empty());
-        // A card taken from the other hand meets the full hand and burns into the taker's graveyard.
+        // A card taken from the other hand meets the full hand and burns to the taker's graveyard.
         let taken = run(
             &mut state,
             give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" }))),
@@ -129,7 +128,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         in_hand(&mut state, &plain.id, P1, HAND_CAP);
         set_library(&mut state, P1, std::slice::from_ref(&plain.id));
         run(&mut state, sets(8), P1);
-        // Nothing is discarded: only what arrives next is burned.
+        // Nothing is discarded: only the next arrival burns.
         assert_eq!(state.players[P1].hand.len() as i32, HAND_CAP);
         let events = draws(&mut state, P1, 1);
         assert_eq!(state.players[P1].hand.len() as i32, HAND_CAP);
@@ -145,7 +144,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(room_in(&state, P1, OffFieldZone::Hand), HAND_CAP - 3);
         run(&mut state, sets(12), P1);
         assert_eq!(room_in(&state, P1, OffFieldZone::Hand), 12 - 3);
-        // A hand above a lowered cap keeps its cards and has no room, never less than none.
+        // A hand above a lowered cap keeps its cards and has no room, never below none.
         in_hand(&mut state, &plain.id, P1, 7);
         run(&mut state, sets(8), P1);
         assert_eq!(state.players[P1].hand.len(), 10);
@@ -155,7 +154,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(room_in(&state, P1, OffFieldZone::Exile), i32::MAX);
     }
 
-    /// §2.4, R1143 (#3514): a set hand size is held to `HAND_CAP_MAX`, below, at and past it.
+    /// §2.4, R1143 (#3514).
     #[test]
     fn r1143_a_hand_size_is_held_to_hand_cap_max_below_at_and_past_it() {
         let mut state = board("hand-size-max");
@@ -169,7 +168,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         }
     }
 
-    /// §2.4, R4, R1143 (#3514): a hand at `HAND_CAP_MAX` burns the next card drawn.
+    /// §2.4, R4, R1143 (#3514).
     #[test]
     fn r1143_a_hand_at_hand_cap_max_burns_the_next_card() {
         let mut state = board("hand-size-at-max");
@@ -182,8 +181,7 @@ mod r1143_a_hand_size_for_the_rest_of_the_game {
         assert_eq!(events_of_type(&events, GameEventType::Burned).len(), 1);
     }
 
-    /// R3514000 (§2.4, R4, R1143; #3514): a hand size set at or below 0 is 0, so the hand has no room
-    /// and every card arriving is burned.
+    /// R3514000 (§2.4, R4, R1143; #3514): no room.
     #[test]
     fn r3514000_a_hand_size_set_at_or_below_0_is_0_and_burns_every_card_arriving() {
         let mut state = board("hand-size-zero");

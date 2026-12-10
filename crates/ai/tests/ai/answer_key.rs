@@ -101,13 +101,11 @@ mod r465_the_ai_never_reads_a_problems_key {
             assert!(!serde_json::to_string(&seen).unwrap().contains(ANSWER_KEY));
             assert_eq!(hash_state(&seen), hash_state(&redact(&second, seat)));
         }
-        // The chooser still sees the problem: its statement and its four options.
         let labels: Vec<String> = redact(&first, PlayerId::P1)
             .pending
             .map(|pending| pending.options.into_iter().map(|option| option.label).collect())
             .unwrap_or_default();
         assert_eq!(labels, vec!["12", "11", "13", "75"]);
-        // The true state is untouched.
         assert_eq!(key_of(&first), Some("A".to_string()));
     }
 

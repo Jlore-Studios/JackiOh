@@ -107,3 +107,11 @@
   font: inherit;
   font-size: var(--type-sm);
 }
+
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the Statistics page's filter menus are
+   --type-sm (12 px) above, so a touch screen reads --type-lg. */
+@media (pointer: coarse), (max-width: 600px) {
+  .stats-select {
+    font-size: var(--type-lg);
+  }
+}

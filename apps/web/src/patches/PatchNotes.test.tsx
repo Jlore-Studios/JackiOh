@@ -844,18 +844,21 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(await within(patchEntry(V2)).findByTestId(patchTestid.cards)).toBeInTheDocument();
     expect(targets).toEqual([V1, V2]);
     expect(marked()).toEqual([V2]);
+    // The same link again scrolls to its entry again.
+    fireEvent.click(linkTo(V2));
+    expect(targets).toEqual([V1, V2, V2]);
     fireEvent.click(within(older).getByTestId(patchTestid.setToggle));
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "false");
     const line = within(legend).getAllByTestId(patchTestid.legendLine).find((link) => link.dataset.set === "older") ?? legend;
     fireEvent.click(line);
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "true");
-    expect(targets).toEqual([V1, V2, "line-older"]);
+    expect(targets).toEqual([V1, V2, V2, "line-older"]);
     expect(window.location.hash).toBe("#line-older");
     // A click with a modifier key is left to the browser: it opens and scrolls nothing here.
     fireEvent.click(within(older).getByTestId(patchTestid.setToggle));
     fireEvent.click(line, { ctrlKey: true });
     expect(within(older).getByTestId(patchTestid.setToggle)).toHaveAttribute("aria-expanded", "false");
-    expect(targets).toEqual([V1, V2, "line-older"]);
+    expect(targets).toEqual([V1, V2, V2, "line-older"]);
   });
 
   it("R3012000 a micro's legend link opens its host's line and scrolls to the micro", async () => {

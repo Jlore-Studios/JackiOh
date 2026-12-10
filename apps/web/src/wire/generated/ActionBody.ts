@@ -9,22 +9,20 @@ import type { ZoneChoice } from "./ZoneChoice";
 
 export type ActionBody = { "type": "mulligan", keep: Array<string>, } | { "type": "play", instanceId: string, zone?: ZoneChoice, x?: number, embiggen?: boolean, 
 /**
- * R1086: play this Equip card onto one of its controller's Units (ME-EQUIP). A log
- * recorded before the rename spells it `magnetic`, which reads as it (R781000).
+ * R1086: play this Equip card onto one of its controller's Units (ME-EQUIP); old logs' `magnetic`
+ * (R781000).
  */
 equip?: boolean, 
 /**
- * Units sacrificed to pay a Tribute cost (§6.3).
+ * Units paying a Tribute cost (§6.3).
  */
 tributes?: Array<string>, targets?: Array<Selection>, modes?: Array<string>, 
 /**
- * B5 E11, E19: Plague Counters paying part of the price of a play from the graveyard (Classic #74
- * Corpse Plantation): `from` is the card they come off, `tokens` how many — each pays (1).
+ * B5 E11, E19: Plague Counters paying part of the play (Classic #74).
  */
 plague?: PlagueSpend, 
 /**
- * R783004, R1040, R1044: play the card face-down into the backrow as a Trap by its Cloaked
- * (`cloaked`, the one way offered since patch v0.3.7). Absent, the card is played as it is
+ * R783004, R1040, R1044: play the card face-down into the backrow as a Trap (Cloaked); absent, as
  * printed.
  */
 faceDown?: RevealAt, } | { "type": "attack", attackerId: string, targetId: string, } | { "type": "switchPosition", instanceId: string, } | { "type": "activate", instanceId: string, ability?: string, targets?: Array<Selection>, modes?: Array<string>, tributes?: Array<string>, } | { "type": "activatePower", instanceId: string, targets?: Array<Selection>, } | { "type": "answer", choiceId: string, selection: Array<Selection>, } | { "type": "offerDraw" } | { "type": "answerDraw", accept: boolean, } | { "type": "emote", emote: EmoteId, } | { "type": "concede" } | { "type": "endTurn" } | { "type": "trade", instanceId: string, } | { "type": "marketBuy", offer: number, } | { "type": "marketSell", instanceId: string, } | { "type": "setAutoEndTurn", enabled: boolean, } | { "type": "sandbox", op: SandboxOp, } | { "type": "timeout" } | { "type": "disconnectExpired", player: PlayerId, } | { "type": "ceilingReached" };

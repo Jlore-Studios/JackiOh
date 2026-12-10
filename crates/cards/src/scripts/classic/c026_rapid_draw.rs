@@ -1,16 +1,9 @@
-//! C #26 Rapid Draw (SPEC §8.6 row 26). (0) Spell, Common.
-//!   Base:    "Draw {draw}. Then discard {discard|random card|random cards}." — draw 5, discard 4
-//!   Radiant: "Draw {draw}. Then discard {discard|random card|random cards}." — draw 6, discard 4
-//!   Engine:  "Five draws (Radiant six; the hand cap applies, R4), then 4 random discards (R682;
-//!            fewer in hand, all of them). Tunes: draw 5 ↑; discard 4 ↓." (draw 4 and 5 until issue #3136)
-//!
+//! C #26 Rapid Draw (SPEC §8.6 row 26; R4, R682).
 //! The draws are §2.4's pipeline (`draw`): each its own cast-on-draw chain (R58), fatigue on an empty
-//! deck, the hand cap burning the overflow (R4, R317), a draw limit stopping the rest (R457).
-//!
-//! "Then discard" (R682) is random and reads the hand as the list reaches it, after any draw that
-//! paused. With no more cards in hand than the discard asks for, `forEachCard` discards them all in
-//! hand order with no rng; with more it finds nothing and the random discard takes exactly that many.
-//! The numbers are the declared `draw` and `discard` (R386), read through `param`; both faces run this.
+//! deck, hand-cap burn (R4, R317), a draw limit stopping the rest (R457). "Then discard" (R682) is
+//! random and reads the hand after any draw that paused: with no more cards than asked, `forEachCard`
+//! discards all in hand order with no rng; with more, the random discard takes exactly that many.
+//! `draw` and `discard` read through `param` (R386); both faces run this.
 
 use jackioh_engine::effects::{ForEachCardArgs, discard, discard_random, draw, for_each_card};
 use jackioh_engine::prelude::*;
@@ -47,23 +40,15 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// C #26 Rapid Draw — SPEC §8.6 row 26, BUILD M9 Classic row C 26 (§2.4, R682, R386).
-// The draw-limit case puts C #4 Palantir in the opponent's backrow (B5 E3, R457).
+// §2.4, R682, R386. The draw-limit case puts C #4 Palantir in the opponent's backrow (B5 E3, R457).
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RAPID: &str = "classic-026";
-    const PALANTIR: &str = "classic-004"; // Palantir: Aura: Your opponent can't draw more than 1 card each turn.
-    const FILLER: &str = "core-005"; // Stockpile
-    const VIRUS: &str = "core-090-1"; // Super-Virus: Cast on draw: take 1 damage.
+    const PALANTIR: &str = "classic-004";
+    const VIRUS: &str = "core-090-1";
     const A: &str = "core-019";
     const B: &str = "core-011";
     const C: &str = "core-001";
@@ -73,13 +58,7 @@ mod tests {
     const G: &str = "core-008";
 
     fn discarded_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Discarded { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Discarded { def_id, .. } => def_id.clone())
     }
 
     fn contains_all(actual: &[String], expected: &[&str]) -> bool {
@@ -106,7 +85,6 @@ mod tests {
 
             #[test]
             fn issue_3136_draws_5_then_r682_discards_4_at_random_with_no_prompt() {
-                // Six in the library: exactly five are drawn, the sixth stays.
                 let mut s = scenario(json!({ "p1": { "hand": [RAPID, FILLER, FILLER], "library": [A, B, C, D, E, F] }, "p2": { "hand": [FILLER] } }));
 
                 s.play(RAPID, json!({}));
@@ -137,7 +115,6 @@ mod tests {
 
             #[test]
             fn r682_with_4_or_fewer_cards_in_hand_it_discards_all_of_them_and_asks_nothing() {
-                // Four in the library: four are drawn and the fifth draw is a fatigue hit.
                 let mut s = scenario(json!({ "p1": { "hand": [RAPID], "library": [A, B, C, D] }, "p2": { "hand": [FILLER] } }));
 
                 s.play(RAPID, json!({}));
@@ -172,7 +149,6 @@ mod tests {
 
                 s.play(RAPID, json!({}));
 
-                // Fatigue 1, 2 and 3 for the three draws the deck cannot make.
                 s.expect_health(P1, 24);
                 assert_eq!(discarded_defs(&s), vec![A, B]);
                 assert!(s.state().pending.is_none());
@@ -260,7 +236,6 @@ mod tests {
 
             #[test]
             fn issue_3136_draws_6_then_discards_4_at_random() {
-                // Seven in the library: exactly six are drawn, the seventh stays.
                 let mut s = scenario(json!({
                     "p1": { "hand": [{ "def": RAPID, "radiant": true }], "library": [A, B, C, D, E, F, G] },
                     "p2": { "hand": [FILLER] },

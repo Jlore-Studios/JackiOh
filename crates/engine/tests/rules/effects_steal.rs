@@ -1,6 +1,7 @@
-//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership and R33's face-down trap. Its
-//! fixture Trap is registered here, so no shared one grows (BUILD §0).
+//! Steal (SPEC §6.3, BUILD M3-T1): R15's placement, R12's ownership, R33's face-down trap; a local fixture
+//! Trap (BUILD §0).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::catalog::registered_catalog;
@@ -14,9 +15,9 @@ use jackioh_engine::zones::{
 
 use super::fixtures::catalog::spell_def;
 use super::fixtures::combat::{plain, stacker};
-use super::fixtures::harness::{events_json, in_hand, live, new_game, put, run_with_options as run, slot};
+use super::fixtures::harness::{events_json, in_hand, live, new_game, put_at, run_with_options as run, slot};
 
-/// A face-down Trap for R33; #36 radiant steals a backrow card.
+/// A face-down Trap for R33 (#36's radiant steals a backrow card).
 fn trap() -> CardDef {
     spell_def(
         710,
@@ -35,7 +36,7 @@ fn game() -> GameState {
 
 fn as_p1() -> HookOptions {
     HookOptions {
-        controller: Some(PlayerId::P1),
+        controller: Some(P1),
         ..Default::default()
     }
 }
@@ -54,12 +55,7 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r15_takes_the_same_lane_when_it_is_free_and_moves_control_only() {
         let mut state = game();
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         {
             let card = find_instance_mut(&mut state, &victim.id).expect("the victim");
             card.damage = 1;
@@ -78,25 +74,22 @@ mod r15_steal_s6_3_m3_t1 {
 
         let events = controls(&mut state, &victim);
 
-        assert_eq!(
-            id_at(&state, PlayerId::P1, Row::Units, 3),
-            Some(victim.id.clone())
-        );
-        assert_eq!(id_at(&state, PlayerId::P2, Row::Units, 3), None);
+        assert_eq!(id_at(&state, P1, Row::Units, 3), Some(victim.id.clone()));
+        assert_eq!(id_at(&state, P2, Row::Units, 3), None);
         let now = live(&state, &victim.id);
-        assert_eq!(now.controller, PlayerId::P1);
+        assert_eq!(now.controller, P1);
         // R12: ownership never moves.
-        assert_eq!(now.owner, PlayerId::P2);
+        assert_eq!(now.owner, P2);
         assert_eq!(
             now.zone,
             Zone::Field {
-                player: PlayerId::P1,
+                player: P1,
                 row: Row::Units,
                 lane: 3
             }
         );
 
-        // It never left the field, so R78's reset does not apply: damage, buffs, position, counters stay.
+        // Never off the field, no R78 reset: damage, buffs, position, counters stay.
         assert_eq!(now.damage, 1);
         assert_eq!(now.buffs, AttackHealth { attack: 2, health: 0 });
         assert_eq!(now.position, Some(Position::Def));
@@ -108,7 +101,7 @@ mod r15_steal_s6_3_m3_t1 {
             }
         );
         assert_eq!(unit_view(&state, &now).attack, 5);
-        // R171: but it has entered p1's side on this turn, so it is summoning sick with a fresh exertion.
+        // R171: new to p1's side: summoning sick, freshly exerted.
         assert_eq!(now.summoned_turn, Some(state.turn));
         assert_eq!(
             now.exertion,
@@ -122,7 +115,7 @@ mod r15_steal_s6_3_m3_t1 {
         assert_eq!(
             events_json(&events, "controlChanged"),
             vec![
-                // R1366: the event says it was a steal.
+                // R1366: the event says steal.
                 json!({ "type": "controlChanged", "instanceId": victim.id, "controller": "p1", "row": "units", "lane": 3, "how": "steal" })
             ]
         );
@@ -131,80 +124,41 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r15_falls_back_to_the_first_free_zone_when_the_same_lane_is_taken_or_locked() {
         let mut state = game();
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 3),
-            json!({}),
-        );
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
 
         let events = controls(&mut state, &victim);
 
-        assert_eq!(
-            id_at(&state, PlayerId::P1, Row::Units, 2),
-            Some(victim.id.clone())
-        );
+        assert_eq!(id_at(&state, P1, Row::Units, 2), Some(victim.id.clone()));
         assert_eq!(events_json(&events, "controlChanged")[0]["lane"], json!(2));
 
-        // An empty but Locked same lane is not free either, so the fallback applies again (§3.2).
+        // An empty Locked lane is not free: the fallback again (§3.2).
         let mut locked = game();
-        let other = put(
-            &mut locked,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
-        lock_zone(&mut locked, slot(PlayerId::P1, Row::Units, 4));
+        let other = put_at(&mut locked, &plain.id, slot(P2, Row::Units, 4));
+        lock_zone(&mut locked, slot(P1, Row::Units, 4));
 
         assert_eq!(
             events_json(&controls(&mut locked, &other), "controlChanged")[0]["lane"],
             json!(1)
         );
-        assert_eq!(
-            id_at(&locked, PlayerId::P1, Row::Units, 1),
-            Some(other.id.clone())
-        );
+        assert_eq!(id_at(&locked, P1, Row::Units, 1), Some(other.id.clone()));
     }
 
     #[test]
     fn r15_marks_a_card_with_nowhere_to_go_destroyed_where_it_stands() {
         let mut state = game();
         for lane in 1..=5 {
-            put(
-                &mut state,
-                &plain.id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &plain.id, slot(P1, Row::Units, lane));
         }
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
 
         let events = controls(&mut state, &victim);
 
-        assert_eq!(
-            id_at(&state, PlayerId::P2, Row::Units, 2),
-            Some(victim.id.clone())
-        );
-        assert_eq!(live(&state, &victim.id).controller, PlayerId::P2);
+        assert_eq!(id_at(&state, P2, Row::Units, 2), Some(victim.id.clone()));
+        assert_eq!(live(&state, &victim.id).controller, P2);
         assert_eq!(events.len(), 0);
-        // R4205000: it stays only until the state check collects it, and nothing prevents that.
+        // R4205000: until the state check collects it, unpreventably.
         assert_eq!(live(&state, &victim.id).marked_destroyed, Some(true));
         assert_eq!(live(&state, &victim.id).unpreventable_destroy, Some(true));
     }
@@ -213,14 +167,9 @@ mod r15_steal_s6_3_m3_t1 {
     fn r12_r2618000_keeps_the_owner_on_the_field_but_a_stolen_unit_that_dies_goes_to_the_thief_s_graveyard_as_theirs()
      {
         let mut state = game();
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         controls(&mut state, &victim);
-        assert_eq!(live(&state, &victim.id).controller, PlayerId::P1);
+        assert_eq!(live(&state, &victim.id).controller, P1);
 
         let mut moving = live(&state, &victim.id).clone();
         move_to_zone(
@@ -241,32 +190,24 @@ mod r15_steal_s6_3_m3_t1 {
             vec![victim.id.clone()]
         );
         assert_eq!(state.players.p2.graveyard.len(), 0);
-        // R2618000: it lands as the thief's own card, so R78 hands control back to the thief.
-        assert_eq!(live(&state, &victim.id).owner, PlayerId::P1);
-        assert_eq!(live(&state, &victim.id).controller, PlayerId::P1);
+        // R2618000: it lands as the thief's own: R78 returns it to the thief.
+        assert_eq!(live(&state, &victim.id).owner, P1);
+        assert_eq!(live(&state, &victim.id).controller, P1);
     }
 
     #[test]
     fn r33_leaves_a_stolen_face_down_trap_face_down_under_its_new_controller() {
         let mut state = game();
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 4),
-            json!({}),
-        );
+        let hidden = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 4));
         assert_eq!(live(&state, &hidden.id).face_up, None);
 
         let events = controls(&mut state, &hidden);
 
-        assert_eq!(
-            id_at(&state, PlayerId::P1, Row::Backrow, 4),
-            Some(hidden.id.clone())
-        );
+        assert_eq!(id_at(&state, P1, Row::Backrow, 4), Some(hidden.id.clone()));
         let now = live(&state, &hidden.id);
-        assert_eq!(now.controller, PlayerId::P1);
-        assert_eq!(now.owner, PlayerId::P2);
-        // The steal never flips the card: `controller` is what decides who may read it (R33).
+        assert_eq!(now.controller, P1);
+        assert_eq!(now.owner, P2);
+        // A steal never flips it: `controller` decides who reads it (R33).
         assert_eq!(now.face_up, None);
         assert_eq!(
             events_json(&events, "controlChanged"),
@@ -279,34 +220,21 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn r13_steals_the_top_of_a_stack_pile_and_leaves_the_card_beneath_to_resume() {
         let mut state = game();
-        let beneath = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        let mut top = new_instance(
-            &mut state,
-            &stacker.id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let beneath = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let mut top = new_instance(&mut state, &stacker.id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P2, Row::Units, 2),
+            slot(P2, Row::Units, 2),
             PlaceOnFieldOptions { stack: Some(true) }
         ));
 
         controls(&mut state, &top);
 
-        assert_eq!(id_at(&state, PlayerId::P1, Row::Units, 2), Some(top.id.clone()));
+        assert_eq!(id_at(&state, P1, Row::Units, 2), Some(top.id.clone()));
+        assert_eq!(id_at(&state, P2, Row::Units, 2), Some(beneath.id.clone()));
         assert_eq!(
-            id_at(&state, PlayerId::P2, Row::Units, 2),
-            Some(beneath.id.clone())
-        );
-        assert_eq!(
-            active_units_of(&state, PlayerId::P2)
+            active_units_of(&state, P2)
                 .iter()
                 .map(|card| card.id.clone())
                 .collect::<Vec<_>>(),
@@ -318,26 +246,16 @@ mod r15_steal_s6_3_m3_t1 {
     #[test]
     fn steals_nothing_off_the_field_nothing_already_yours_and_nothing_when_no_target_was_picked() {
         let mut state = game();
-        let in_your_hand = in_hand(&mut state, &plain.id, PlayerId::P2, 1)
+        let in_your_hand = in_hand(&mut state, &plain.id, P2, 1)
             .into_iter()
             .next()
             .expect("a hand card");
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
 
-        // Off the field control means nothing, so a hand card is untouched (R12).
+        // Off the field control means nothing: a hand card stays (R12).
         assert_eq!(controls(&mut state, &in_your_hand).len(), 0);
-        assert_eq!(live(&state, &in_your_hand.id).controller, PlayerId::P2);
+        assert_eq!(live(&state, &in_your_hand.id).controller, P2);
         assert_eq!(
             state
                 .players
@@ -349,18 +267,18 @@ mod r15_steal_s6_3_m3_t1 {
             vec![in_your_hand.id.clone()]
         );
 
-        // R76: a card already under your control is not stolen again, and nothing moves lane.
+        // R76: no re-steal of your own card.
         assert_eq!(controls(&mut state, &mine).len(), 0);
-        assert_eq!(id_at(&state, PlayerId::P1, Row::Units, 1), Some(mine.id.clone()));
+        assert_eq!(id_at(&state, P1, Row::Units, 1), Some(mine.id.clone()));
 
-        // An empty `targets` list fizzles rather than picking something (§8 conventions).
+        // An empty `targets` fizzles (§8 conventions).
         assert_eq!(run(&mut state, steal(Default::default()), as_p1()).len(), 0);
-        assert_eq!(live(&state, &theirs.id).controller, PlayerId::P2);
+        assert_eq!(live(&state, &theirs.id).controller, P2);
     }
 }
 
-/// R1423: `give_control`, the mirror of a steal: a card on the field goes to the other side, placed
-/// per R15 and entering it per R171, its owner unchanged (R12).
+/// R1423: `give_control`, a steal's mirror: a field card moves to the other side per R15 and R171, owner
+/// unchanged (R12).
 mod r1423_give_control_hands_a_card_to_the_other_player {
     use super::*;
 
@@ -376,19 +294,14 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     fn r1423_gives_your_unit_to_the_enemy_in_its_own_lane_owner_unchanged_and_summoning_sick() {
         let mut state = game();
         state.turn = 4;
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let events = gives(&mut state, &mine);
-        assert_eq!(id_at(&state, PlayerId::P2, Row::Units, 2), Some(mine.id.clone()));
-        assert_eq!(id_at(&state, PlayerId::P1, Row::Units, 2), None);
+        assert_eq!(id_at(&state, P2, Row::Units, 2), Some(mine.id.clone()));
+        assert_eq!(id_at(&state, P1, Row::Units, 2), None);
         let now = live(&state, &mine.id);
-        assert_eq!(now.controller, PlayerId::P2);
-        assert_eq!(now.owner, PlayerId::P1);
-        // R171: it entered its new side this turn.
+        assert_eq!(now.controller, P2);
+        assert_eq!(now.owner, P1);
+        // R171: new to its side this turn.
         assert_eq!(now.summoned_turn, Some(4));
         assert_eq!(events_json(&events, "controlChanged").len(), 1);
     }
@@ -396,78 +309,48 @@ mod r1423_give_control_hands_a_card_to_the_other_player {
     #[test]
     fn r1423_takes_the_receivers_first_free_zone_when_its_lane_is_taken_and_does_nothing_with_no_room() {
         let mut state = game();
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         gives(&mut state, &mine);
-        assert_eq!(live(&state, &mine.id).controller, PlayerId::P2);
-        assert_ne!(id_at(&state, PlayerId::P2, Row::Units, 1), Some(mine.id.clone()));
+        assert_eq!(live(&state, &mine.id).controller, P2);
+        assert_ne!(id_at(&state, P2, Row::Units, 1), Some(mine.id.clone()));
 
         let mut full = game();
-        let given = put(&mut full, &plain.id, slot(PlayerId::P1, Row::Units, 3), json!({}));
+        let given = put_at(&mut full, &plain.id, slot(P1, Row::Units, 3));
         for lane in 1..=5 {
-            put(
-                &mut full,
-                &plain.id,
-                slot(PlayerId::P2, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut full, &plain.id, slot(P2, Row::Units, lane));
         }
         assert_eq!(gives(&mut full, &given).len(), 0);
-        assert_eq!(live(&full, &given.id).controller, PlayerId::P1);
+        assert_eq!(live(&full, &given.id).controller, P1);
     }
 
     #[test]
     fn r1423_gives_an_enemy_card_back_to_its_controllers_opponent_and_ignores_a_card_off_the_field() {
         let mut state = game();
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 4),
-            json!({}),
-        );
-        // "The other player" is the card's controller's opponent, whoever runs the effect.
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 4));
+        // "The other player": the controller's opponent, whoever runs the effect.
         gives(&mut state, &theirs);
-        assert_eq!(live(&state, &theirs.id).controller, PlayerId::P1);
+        assert_eq!(live(&state, &theirs.id).controller, P1);
 
-        let held = in_hand(&mut state, &plain.id, PlayerId::P1, 1)
+        let held = in_hand(&mut state, &plain.id, P1, 1)
             .into_iter()
             .next()
             .expect("a hand card");
         assert_eq!(gives(&mut state, &held).len(), 0);
-        assert_eq!(live(&state, &held.id).controller, PlayerId::P1);
+        assert_eq!(live(&state, &held.id).controller, P1);
     }
 
-    /// R1366: a steal and a give say which they are, for the client's sound, and the rules read
-    /// neither (`GameEvent::as_rules_read`).
+    /// R1366: a steal and a give name themselves for the client's sound, not the rules
+    /// (`GameEvent::as_rules_read`).
     #[test]
     fn r1366_a_steal_and_a_give_say_which_they_are_and_the_rules_read_neither() {
         let mut state = game();
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
+        let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let stolen = events_json(&controls(&mut state, &theirs), "controlChanged");
         assert_eq!(stolen.len(), 1);
         assert_eq!(stolen[0]["how"], json!("steal"));
 
-        let mine = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         let events = gives(&mut state, &mine);
         let given = events_json(&events, "controlChanged");
         assert_eq!(given.len(), 1);

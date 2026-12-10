@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -272,6 +273,21 @@ func (x *GitHub) ListPulls(state string /* = "open" */, head string /* = "" */, 
 	return objs(x.Paginate(x.r()+"/pulls", params, "", limit, false))
 }
 
+// PullFiles is the paths pull request `number` changes, a renamed file under both its names, up to
+// `limit` files. The planner compares them with the table of a build about to start (#6085,
+// `plan.WorkAhead`).
+func (x *GitHub) PullFiles(number int, limit int) []string {
+	found := []string{}
+	for _, file := range objs(x.Paginate(fmt.Sprintf("%s/pulls/%d/files", x.r(), number), nil, "", limit, false)) {
+		for _, key := range []string{"filename", "previous_filename"} {
+			if name, ok := file.Get(key).(string); ok && name != "" {
+				found = append(found, name)
+			}
+		}
+	}
+	return found
+}
+
 func (x *GitHub) CreatePull(title string, head string, base string, body string, draft bool /* = False */) *pyjson.Object {
 	payload := pyjson.New(
 		"title", py.SliceTo(redact.Redact(title, nil), 250),
@@ -414,24 +430,51 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
+// QueueRefs is the head commits of `branch`'s merge-queue refs (`gh-readonly-queue/<branch>/…`), one
+// for each entry the queue builds, read by a conditional request that costs no rate limit while
+// they are unchanged; `events.EvacQueue` reads it before the queue's order.
+func (x *GitHub) QueueRefs(branch string) []string {
+	answer := x.Request("GET", x.r()+"/git/matching-refs/heads/gh-readonly-queue/"+quote(branch, "/"), nil, "",
+		false, true)
+	list, _ := answer.([]any)
+	out := []string{}
+	for _, item := range objs(list) {
+		if sha := py.OrStr(item.Obj("object").Get("sha"), ""); sha != "" {
+			out = append(out, sha)
+		}
+	}
+	return out
+}
+
+// QueueEntry is a pull request in a merge queue: its number, and the head commit of its build's
+// `gh-readonly-queue` ref and when the queue made it ("" and zero while it has none: the queue
+// makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
+type QueueEntry struct {
+	Number int
+	Head   string
+	Built  time.Time
+}
+
 // QueueOrder is the pull requests in `branch`'s merge queue, first first (REST has no merge
 // queue); `events.EvacQueue` reads it.
-func (x *GitHub) QueueOrder(branch string) []int {
+func (x *GitHub) QueueOrder(branch string) []QueueEntry {
 	owner, name, _ := strings.Cut(x.Repo, "/")
 	data := x.Graphql(
 		"query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name)"+
 			" { mergeQueue(branch: $branch) { entries(first: 100) { nodes { position"+
-			" pullRequest { number } } } } } }",
+			" pullRequest { number } headCommit { oid committedDate } } } } } }",
 		pyjson.New("owner", owner, "name", name, "branch", branch),
 	)
 	entries := pyjson.Objs(data.Obj("repository").Obj("mergeQueue").Obj("entries").Get("nodes"))
 	sort.SliceStable(entries, func(i, j int) bool {
 		return py.MustInt(py.Or(entries[i].Get("position"), 0)) < py.MustInt(py.Or(entries[j].Get("position"), 0))
 	})
-	out := []int{}
+	out := []QueueEntry{}
 	for _, entry := range entries {
 		if number := entry.Obj("pullRequest").Get("number"); number != nil {
-			out = append(out, py.MustInt(number))
+			commit := entry.Obj("headCommit")
+			out = append(out, QueueEntry{py.MustInt(number), py.OrStr(commit.Get("oid"), ""),
+				clock.ParseISOValue(commit.Get("committedDate"))})
 		}
 	}
 	return out
@@ -714,6 +757,58 @@ func (x *GitHub) ListRuns(workflow string, status string /* = "" */, limit int /
 		params.Set("status", status)
 	}
 	return objs(x.Paginate(x.r()+"/actions/workflows/"+workflow+"/runs", params, "workflow_runs", limit, cached))
+}
+
+// ListBranchRuns is the runs of every workflow on `branch` started by `event`, with `status`, newest
+// first; an empty filter is none. The CI-fix gate reads `main`'s newest finished CI run and the merge
+// queue's (`event` merge_group) with it (#6048, `events.MainJobs`).
+func (x *GitHub) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	params := pyjson.New("per_page", min(limit, 100))
+	for _, kv := range [][2]string{{"branch", branch}, {"event", event}, {"status", status}} {
+		if kv[1] != "" {
+			params.Set(kv[0], kv[1])
+		}
+	}
+	return objs(x.Paginate(x.r()+"/actions/runs", params, "workflow_runs", limit, false))
+}
+
+// runsPage is how many runs GitHub lists a page at most.
+const runsPage = 100
+
+// ListRunsWhole is the runs of `workflow` with `status`, newest first and at most `limit`, and
+// whether that is the whole list: it was read to a page that was not full, and GitHub's
+// `total_count` names no more runs than were read. The runner gate counts the runs going from it
+// and starts nothing on a list it could not read to its end (#6037): the repository's own list
+// (`ListRepoRuns`) holds every workflow's runs, so a burst of other workflows' runs pushes CI's off
+// whatever part of it is read, and GitHub lists at most 1,000 runs of a status. A workflow GitHub
+// does not know (404: its file is not on the default branch yet, or no longer) has no runs, which
+// is a whole list and an empty one; any other failure raises.
+func (x *GitHub) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	path := x.r() + "/actions/workflows/" + workflow + "/runs"
+	items := []any{}
+	for page := 1; len(items) < limit; page++ {
+		var answer any
+		if exc, failed := herr.Catch[*herr.GitHubError](func() {
+			answer = x.Request("GET", path+"?"+urlencode(pyjson.New("status", status, "per_page", runsPage,
+				"page", page)), nil, "", false, true)
+		}); failed {
+			if exc.Status == 404 && page == 1 {
+				return []*pyjson.Object{}, true
+			}
+			herr.Raise(exc)
+		}
+		chunk, isDict := answer.(*pyjson.Object)
+		if !isDict {
+			break
+		}
+		list := pyjson.List(chunk.Get("workflow_runs"))
+		items = append(items, list...)
+		if len(list) < runsPage {
+			total, _ := pyjson.AsInt(chunk.Get("total_count"))
+			return objs(items), total <= len(items)
+		}
+	}
+	return objs(items[:min(len(items), max(limit, 0))]), false
 }
 
 // ListRepoRuns is the runs of every workflow with `status`, newest first.

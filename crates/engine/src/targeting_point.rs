@@ -1,13 +1,11 @@
-//! The targeting point (docs/classic-sets.md B5 E5 "a friendly unit is targeted", E9's target redirect;
-//! R450): what happens the moment a player targets a card, before anything resolves at it. In order:
-//!   1. A targeting cost (Classic #89 Paul Allen's Ghost), binding both players: random discards (R682),
-//!      paid at §10.5 step 2 (`pay_targeting_discards`) or before a prompt answer goes on.
-//!   2. An interception (Classic #33 Joro): the card that answers (`targeting::interceptor_for`) is
-//!      summoned (R64's leftmost open unit zone) and the first pick it answers moves to it, only when it
-//!      is itself a legal pick of that declaration (Spellbender); a cost paid for that pick stays paid.
+//! The targeting point (docs/classic-sets.md B5 E5, E9; R450), as a card is targeted, in order:
+//! 1. A cost (Classic #89 Paul Allen's Ghost) on either player: random discards (R682) at §10.5 step 2
+//!    (`pay_targeting_discards`) or before a prompt answer goes on.
+//! 2. An interception (Classic #33 Joro): the answerer (`targeting::interceptor_for`) is summoned (R64) and
+//!    takes the first pick it answers, if legal there (Spellbender); a paid cost stays paid.
 //!
-//! The attack half (§4.2 step 2, `combat.rs`) calls `intercept_targeting` with `what: "attack"`; every
-//! prompt's answer, whichever sequence owns it, goes through `prompts::take_answer` (R122, SURFACE §6.6).
+//! Attacks (§4.2 step 2) call `intercept_targeting` with `what: "attack"`; prompt answers pass
+//! `prompts::take_answer` (R122, SURFACE §6.6).
 
 use serde_json::json;
 
@@ -17,28 +15,27 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, EngineError, GameState, PendingChoice, PromptOption, find_instance};
 use crate::wire::{CardType, GameEvent, PlayerId, PromptKind, RedirectWhat, Selection, ZoneName};
 
-/// What a redirect moved: a chosen target here, an attack at §4.2 step 2 (`combat.rs`).
+/// A redirected target, or attack (§4.2 step 2).
 pub type RedirectKind = RedirectWhat;
 
 /// `InterceptArgs.accepts`.
 pub type InterceptorFilter<'a> = dyn Fn(&GameState, &CardInstance, usize) -> bool + 'a;
 
-/// `accepts` is handed the state as it stands, because the caller's state is the sink this call writes to.
+/// `accepts` gets the current state (the caller's is this sink).
 pub struct InterceptArgs<'a> {
     pub chooser: PlayerId,
-    /// The picks, in the order they were made.
+    /// The picks, in order.
     pub picks: Vec<Selection>,
-    /// Which picks are targetings (a declared `target` pick); every pick when absent.
+    /// Which picks target; all when absent.
     pub targeting: Option<&'a dyn Fn(usize) -> bool>,
-    /// Whether the interceptor may stand as pick `index` (a declaration's filter); always when absent.
+    /// Whether the interceptor may be pick `index`; always when absent.
     pub accepts: Option<&'a InterceptorFilter<'a>>,
     pub what: Option<RedirectKind>,
-    /// The targeting card's type; an attack carries none, so a `by: "spell"` card never answers it (R651).
+    /// The source's type; none for an attack (R651).
     pub source: Option<CardType>,
 }
 
-/// Classic #33 Joro, R450: summon the card that answers this targeting (§6.3's summon: no Cry, summoning
-/// sick) and move the first pick it answers to it. Returns the picks, with at most one changed.
+/// Classic #33 Joro, R450: summon the answerer (§6.3: no Cry, sick) and move its first answered pick to it.
 pub fn intercept_targeting(sink: &mut EngineSink<'_>, args: InterceptArgs<'_>) -> Vec<Selection> {
     let mut picks = args.picks.clone();
     for index in 0..picks.len() {
@@ -98,9 +95,7 @@ pub fn intercept_targeting(sink: &mut EngineSink<'_>, args: InterceptArgs<'_>) -
     picks
 }
 
-/// R450, R682, §6.3 Discard: pay a targeting cost of `count` random discards from the player's hand
-/// outside `keep` (what `why_targeting_discards_unpayable` kept; a prompt answer keeps nothing, `&[]`).
-/// Fewer cards than the cost ends it.
+/// R450, R682, §6.3 Discard: `count` random discards from outside `keep`, fewer if the hand runs out.
 pub fn pay_targeting_discards(sink: &mut EngineSink<'_>, player: PlayerId, count: i32, keep: &[String]) {
     for _ in 0..count.max(0) {
         let hand: Vec<CardInstance> = sink.state.players[player]
@@ -119,10 +114,9 @@ pub fn pay_targeting_discards(sink: &mut EngineSink<'_>, player: PlayerId, count
     }
 }
 
-// A prompt's answer (R450): the cost, then the interception
+// A prompt's answer (R450): cost, then interception
 
-/// R450: why a `target` answer cannot stand — its picks cost more cards than its chooser holds (two
-/// costly picks of one prompt, each payable alone). `Ok` for any other prompt.
+/// R450: a `target` answer costing more than its chooser holds.
 pub fn why_target_answer_refused(
     state: &GameState,
     pending: &PendingChoice,
@@ -141,14 +135,13 @@ pub fn why_target_answer_refused(
     Ok(())
 }
 
-/// R651: the targeting card's type behind a `target` prompt (`resume.instance_id`).
+/// R651: the prompt's source type.
 fn source_of(state: &GameState, instance_id: Option<&str>) -> Option<CardType> {
     let source = find_instance(state, instance_id?)?;
     Some(crate::faces::card_type_of(state, source))
 }
 
-/// R450, R682: the targeting point of a `target` prompt's answer, validated and closed by the caller:
-/// its random discards first, then the interception.
+/// R450, R682: a validated `target` answer: discards, then interception.
 pub fn target_answer(
     sink: &mut EngineSink<'_>,
     pending: &PendingChoice,
@@ -176,9 +169,8 @@ pub fn target_answer(
     )
 }
 
-/// R450, E35: the options a `target` prompt may offer its chooser — none they could not pay to target,
-/// none Immune to Spells when a Spell asks, and none Immutable in play when a Spell, a Field Spell or a
-/// Field Trap asks (R781001). Every other prompt keeps its options.
+/// R450, E35: the prompt's options minus the unpayable, Immune to a Spell, or Immutable in play for a Spell,
+/// Field Spell or Field Trap (R781001).
 pub fn targetable_options(state: &GameState, args: &OpenPromptArgs) -> Vec<PromptOption> {
     if args.kind != PromptKind::Target {
         return args.options.to_vec();
@@ -204,7 +196,7 @@ pub fn targetable_options(state: &GameState, args: &OpenPromptArgs) -> Vec<Promp
             // R1839000: nobody targets a Dormant card.
             !crate::slumber::is_slumbering(card)
                 && !crate::restrictions::evasive_bars(state, source, card)
-                // R5237010: whatever its type, a source carrying a tag the card is immune to never takes it.
+                // R5237010: immune to the source's tag.
                 && !crate::restrictions::tag_cannot_reach(state, source, card)
                 && crate::targeting::may_target(state, args.player, spell_source, card, None)
         })

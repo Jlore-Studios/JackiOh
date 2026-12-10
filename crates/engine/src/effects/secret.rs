@@ -1,7 +1,5 @@
-//! ME-SECRET's three verbs (Meditative MB05, R860–R865; docs/meditative-set.md): Mind Games keeps its
-//! declared mode as a secret (`keep_secret`), a Fortify Mind's guess is judged against it
-//! (`guess_secret`), and the reward resolves it away (`resolve_secret`). They write the state
-//! themselves so the card scripts stay lists of effects (CLAUDE.md rule 5).
+//! ME-SECRET's verbs (Meditative MB05, R860–R865; docs/meditative-set.md); they write the state so scripts
+//! stay effect lists (CLAUDE.md rule 5).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -16,7 +14,7 @@ use crate::secrets::{SECRET_KEY, judge, secret_of};
 use crate::state::SecretRecord;
 use crate::wire::{GameEvent, Phase, PredictOutcome, SecretChoice};
 
-/// The card `keep_secret` hands over with the secret's id riding it (R862).
+/// The linked card, carrying the secret's id (R862).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +26,7 @@ pub struct SecretLink {
     pub cost_override: Option<i32>,
 }
 
-/// `keep_secret`'s arguments (TS's inline object).
+/// `keep_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -39,7 +37,7 @@ pub struct KeepSecretArgs {
     pub link: Option<SecretLink>,
 }
 
-/// `guess_secret`'s arguments (TS's inline object).
+/// `guess_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +46,7 @@ pub struct GuessSecretArgs {
     pub guess: SecretChoice,
 }
 
-/// `resolve_secret`'s arguments (TS's inline object).
+/// `resolve_secret`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -56,9 +54,8 @@ pub struct ResolveSecretArgs {
     pub secret_id: String,
 }
 
-/// R860, R861: file the declared choice as a secret on the caster, tell both players only that one
-/// exists, arm the reward, and hand the linked card over carrying the secret's id, minted off `next_id`
-/// so replays mint the same one (D14: the counter moves only when a secret is kept).
+/// R860, R861: file the choice as a secret (only its existence told), arm the reward, hand over the link; the
+/// id comes off `next_id`, moved only when a secret is kept (D14), so replays match.
 pub fn keep_secret(args: KeepSecretArgs) -> Effect {
     Effect::new("keepSecret", move |ctx| {
         let controller = ctx.controller;
@@ -74,8 +71,7 @@ pub fn keep_secret(args: KeepSecretArgs) -> Effect {
             player: controller,
             secret_id: id.clone(),
         });
-        // R861: the reward is the caster's `next` start-of-turn delayed step (R62), carrying only the
-        // secret's id, never the choice.
+        // R861: the caster's `next` start-of-turn delayed step (R62), carrying the id, not the choice.
         let mut data = IndexMap::new();
         data.insert(SECRET_KEY.to_string(), Value::String(id.clone()));
         (delay(DelayArgs {
@@ -94,7 +90,7 @@ pub fn keep_secret(args: KeepSecretArgs) -> Effect {
             label: None,
         })
         .apply)(ctx);
-        // R862: the linked card rides the secret's id, so its guess is judged against this secret.
+        // R862: so its guess is judged against this secret.
         if let Some(link) = &args.link {
             let mut memory = IndexMap::new();
             memory.insert(SECRET_KEY.to_string(), Value::String(id.clone()));
@@ -125,9 +121,8 @@ pub fn keep_secret(args: KeepSecretArgs) -> Effect {
     })
 }
 
-/// R862, R864: judge `guess` against the secret `secret_id` names (none filed: no event, no penalty).
-/// The secret is revealed once and `predicted` is public; a winning guess removes the secret and its
-/// reward, a tie or a loss leaves the reward to land, both players now reading the choice.
+/// R862, R864: judge `guess` (no secret: no event, no penalty). Revealed once, `predicted` public; a win
+/// removes secret and reward.
 pub fn guess_secret(args: GuessSecretArgs) -> Effect {
     Effect::new("guessSecret", move |ctx| {
         let controller = ctx.controller;
@@ -161,7 +156,7 @@ pub fn guess_secret(args: GuessSecretArgs) -> Effect {
             if secrets.is_empty() {
                 ctx.state.secrets = None;
             }
-            // R864: the reward's delayed effect goes with the secret — every entry keyed to it.
+            // R864: every delayed entry keyed to the secret goes with it.
             let secret_id = json!(args.secret_id);
             ctx.state
                 .delayed
@@ -172,7 +167,7 @@ pub fn guess_secret(args: GuessSecretArgs) -> Effect {
     })
 }
 
-/// R861: resolve the secret `secret_id` names away, revealing it first unless a judged guess did.
+/// R861: revealing it first unless a judged guess did.
 pub fn resolve_secret(args: ResolveSecretArgs) -> Effect {
     Effect::new("resolveSecret", move |ctx| {
         let Some(record) = secret_of(ctx.state, &args.secret_id) else {

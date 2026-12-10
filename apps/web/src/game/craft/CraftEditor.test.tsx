@@ -286,6 +286,81 @@ describe("R883 the palettes offer what the card's type takes", () => {
   });
 });
 
+// R6169000: a scroll (browser `pointercancel`) or a window `blur` ends the craft-editor drag with
+// nothing dropped, no frozen ghost and no swallowed next click; another pointer's moves, releases
+// and cancels are ignored.
+describe("R6169000 a scroll cancels the craft drag", () => {
+  it("R6169000 a scroll-cancelled palette-hat drag drops nothing and the next click still runs", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const hat = within(screen.getByRole("region", { name: "Hats" })).getByRole("button", { name: /^When cast ·/ });
+    fireEvent.pointerDown(hat, { pointerType: "touch", pointerId: 7, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 60, clientY: 60 });
+    expect(document.querySelector(".craft-ghost")).not.toBeNull();
+    fireEvent.pointerCancel(window, { pointerId: 7, clientX: 60, clientY: 60 });
+    expect(document.querySelector(".craft-ghost")).toBeNull();
+
+    // A later tap elsewhere drops nothing: one hat still, points unchanged.
+    const canvas = screen.getByLabelText("When cast hat");
+    fireEvent.pointerDown(canvas, { pointerType: "touch", pointerId: 9, clientX: 200, clientY: 200 });
+    fireEvent.pointerUp(window, { pointerId: 9, clientX: 200, clientY: 200 });
+    expect(document.querySelectorAll(".craft-hat")).toHaveLength(1);
+    expect(screen.getByTestId("craft-points")).toHaveTextContent("8/10 pts");
+
+    // The next click is not swallowed: the effect snaps under the hat.
+    fireEvent.click(screen.getByRole("button", { name: /^Heal your hero ·/ }));
+    expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
+  });
+
+  it("R6169000 a blurred window cancels the palette-hat drag and drops nothing", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const hat = within(screen.getByRole("region", { name: "Hats" })).getByRole("button", { name: /^When cast ·/ });
+    fireEvent.pointerDown(hat, { pointerType: "touch", pointerId: 7, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 60, clientY: 60 });
+    expect(document.querySelector(".craft-ghost")).not.toBeNull();
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(document.querySelector(".craft-ghost")).toBeNull();
+
+    const canvas = screen.getByLabelText("When cast hat");
+    fireEvent.pointerDown(canvas, { pointerType: "touch", pointerId: 9, clientX: 200, clientY: 200 });
+    fireEvent.pointerUp(window, { pointerId: 9, clientX: 200, clientY: 200 });
+    expect(document.querySelectorAll(".craft-hat")).toHaveLength(1);
+    expect(screen.getByTestId("craft-points")).toHaveTextContent("8/10 pts");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Heal your hero ·/ }));
+    expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
+  });
+
+  it("R6169000 moves and releases of another pointer neither move nor drop the drag", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const palette = screen.getByRole("button", { name: /^Heal your hero ·/ });
+    const hat = screen.getByLabelText("When cast hat");
+    const restore = pointAt(hat);
+    try {
+      fireEvent.pointerDown(palette, { pointerType: "touch", pointerId: 7, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(window, { pointerId: 8, clientX: 60, clientY: 60 });
+      expect(document.querySelector(".craft-ghost")).toBeNull();
+      fireEvent.pointerUp(window, { pointerId: 8, clientX: 60, clientY: 60 });
+      expect(screen.queryByLabelText("Heal your hero 1 under When cast")).toBeNull();
+      expect(screen.getByTestId("craft-points")).toHaveTextContent("8/10 pts");
+      fireEvent.pointerMove(window, { pointerId: 7, clientX: 60, clientY: 60 });
+      expect(document.querySelector(".craft-ghost")).not.toBeNull();
+      fireEvent.pointerUp(window, { pointerId: 7, clientX: 60, clientY: 60 });
+    } finally {
+      restore();
+    }
+    expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
+    expect(screen.getByTestId("craft-points")).toHaveTextContent("9/10 pts");
+  });
+});
+
 // #552 (MN09, mobile): the card being crafted is read as any card is: a touch long-press on its face
 // opens the inspect sheet, and crafts nothing.
 describe("R880 the crafted card shows on a touch hold", () => {

@@ -1,23 +1,15 @@
-//! SPEC §8.14 FvH #35 Looksmaxxer ((2) Unit, Human, Common, 1/1 → 2/2), a card of the held Felinors vs
-//! Humans set (R5235000).
-//!   Base:    "Cry: Set this Unit's Attack to the highest Attack and its Health to the highest Health among
-//!             Units."
-//!   Radiant: the same, "Then Buff this twice."
-//!
-//! Engine: IA #16 Benchmark Run's read (R4577007) over every acting Unit on the field, both sides and
-//! itself, through the layers (`unit_view`): the highest shown Attack and, apart, the highest current
-//! Health; then `set_stats` on itself to them, a stats overwrite (§6.3 Set stats, R2198000). Radiant: then
-//! `upgrade` of itself twice, two Buffs drawn one at a time (R386, R1320), so they land on the copied line.
-//! Declares no numbers. Built by S01 (#5251).
+//! SPEC §8.14 FvH #35 Looksmaxxer (R5235000).
+//! IA #16's read (R4577007) over every acting Unit, both sides and itself, through the layers
+//! (`unit_view`): the highest shown Attack and, apart, the highest current Health; then `set_stats` on
+//! itself, an overwrite (§6.3 Set stats, R2198000). Radiant: then `upgrade` of itself twice, one Buff drawn
+//! at a time (R386, R1320), so they land on the copied line.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-035";
 
-/// "Then Buff this twice."
 const RADIANT_BUFFS: i32 = 2;
 
-/// The highest Attack and the highest current Health among the acting Units of both sides.
 fn best_looks(ctx: &EffectContext<'_>) -> Option<(i32, i32)> {
     let views: Vec<UnitView> = [ctx.controller, opponent_of(ctx.controller)]
         .into_iter()
@@ -54,31 +46,31 @@ pub fn script() -> CardScripts {
     }
 }
 
-// FvH #35 Looksmaxxer — SPEC §8.14 row 35 (R4577007, R2198000, R386).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    /// The highest Attack stands on p1's side; p2's Unit is the healthiest, though wounded.
+    /// The highest Attack is on p1's side; p2's Unit is the healthiest, though wounded.
     const STRONG: &str = "stand-in (1) 7/2";
     const STURDY: &str = "stand-in (1) 1/12";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
-    /// p1 plays the Looksmaxxer (`radiant` its face) into lane 3 beside a Strong, facing a Sturdy with
-    /// `wound` damage on it: the Unit it became.
+    /// p1 plays it into lane 3 beside a Strong, facing a Sturdy with `wound` damage: the Unit it became.
     fn played(radiant: bool, wound: i32) -> (Scenario, CardInstance) {
+        played_beside(radiant, json!(STRONG), json!({ "def": STURDY, "damage": wound }))
+    }
+
+    /// As `played`, `strong` in p1's lane 1 and `sturdy` across.
+    fn played_beside(radiant: bool, strong: Value, sturdy: Value) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "field": [STRONG],
+                "field": [strong],
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "field": [{ "def": STURDY, "damage": wound }], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [sturdy], "library": filler(4) },
         }));
         s.play(ID, json!({ "zone": 3 }));
         let looks = s.unit_at(P1, 3);
@@ -91,8 +83,33 @@ mod tests {
         assert!(crate::card_def(ID).params.is_none());
     }
 
+    /// The Strong's +3 Attack and the Sturdy's +2 Health, buffs over their printed lines, are what it reads.
+    fn read_through_the_layers(radiant: bool) -> (Scenario, CardInstance) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [STRONG],
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [STURDY], "library": filler(4) },
+        }));
+        let (strong, sturdy) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+        s.card_mut(strong.as_str()).buffs.attack = 3;
+        s.card_mut(sturdy.as_str()).buffs.health = 2;
+        s.play(ID, json!({ "zone": 3 }));
+        let looks = s.unit_at(P1, 3);
+        (s, looks)
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn the_highest_attack_and_health_are_read_through_the_layers() {
+            let (mut s, looks) = read_through_the_layers(false);
+            s.expect_stats(&looks, json!({ "attack": 7 + 3, "health": 12 + 2 }));
+        }
 
         #[test]
         fn r4577007_it_takes_the_highest_attack_and_the_highest_health_among_units_of_both_sides() {
@@ -110,6 +127,14 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn the_highest_attack_and_health_are_read_through_the_layers_then_buffed() {
+            let (s, looks) = read_through_the_layers(true);
+            assert_eq!(s.count("upgraded"), 2);
+            let view = s.stats(&looks);
+            assert!(view.attack >= 7 + 3 && view.health >= 12 + 2, "{view:?}");
+        }
 
         #[test]
         fn r386_it_copies_the_best_line_then_buffs_itself_twice() {

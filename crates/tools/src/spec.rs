@@ -1,9 +1,9 @@
 //! `cargo jackioh spec check`, `spec index` and `spec fold`: the spec graph's structural checks
 //! (SURFACE §15, part 28), and the two files every ruling's branch once wrote.
 //!
-//! `spec/` is the specification as notes: one per section (`spec/NN-<slug>.md`, its `## N.` and
-//! `### N.M` headings the section ids; a long section is its opening there and one note a subsection
-//! in `spec/NN-<slug>/`) and one per ruling (`spec/rulings/R<nnnn>.md`), whose front matter is
+//! `spec/` is notes: one per section (`spec/NN-<slug>.md`, its `## N.` and `### N.M` headings the
+//! section ids; a long section is one note a subsection in `spec/NN-<slug>/`) and one per ruling
+//! (`spec/rulings/R<nnnn>.md`), whose front matter is
 //!
 //! ```text
 //! ---
@@ -15,35 +15,33 @@
 //! ---
 //! ```
 //!
-//! `check` holds nine rules:
+//! `check` holds ten rules:
 //!
 //! 1. every ruling note's `id` matches its file name (`R195` is `R0195.md`), and ids are unique;
 //! 2. every note has a `proven_in` path, and each exists and holds a test of the id that runs (#1718,
 //!    `proves`): a Rust `fn` or `mod` named with the token `r<n>`, a TypeScript `it`, `test` or
 //!    `describe` titled with `R<n>`, or an SQL `\echo` heading naming it;
-//! 3. every `r<n>` token of a Rust `fn` or `mod` name and every `R<n>` cited in `crates`, `apps/web/src`, `apps/edge/src`, `apps/admin/src` or `e2e`
-//!    (comments included) has a note;
+//! 3. every `r<n>` token of a Rust `fn` or `mod` name and every `R<n>` cited in `crates`,
+//!    `apps/web/src`, `apps/edge/src`, `apps/admin/src` or `e2e` (comments included) has a note;
 //! 4. every `[[…]]` link in `spec/` outside code resolves to a ruling note, a section heading or a note,
-//!    and a `[[CARDS#…]]` one to a heading `spec/CARDS.md` has as `index` would write it now, not as the
-//!    file on disk has it, so a branch that adds a pool links it before the fold (#3804);
+//!    and a `[[CARDS#…]]` one to a heading `spec/CARDS.md` has as `index` would write it now (#3804);
 //! 5. every note's `title` and `cards` are filled in, and each ruling, section and card `cards` names
 //!    exists (#2047);
 //! 6. every file in `spec/pending/` is a non-empty `<n>.md`, `n` the issue whose §11 paragraph it
-//!    holds: a branch writes there, never `spec/history/` or `spec/INDEX.md`, which every ruling's
-//!    branch conflicted on while one page held the history, and both are the daily fold's to keep
-//!    (#669);
+//!    holds: a branch writes there, never `spec/history/` or `spec/INDEX.md`, the daily fold's (#669);
 //! 7. no file rule 3 reads holds an `UNRESOLVED_MARKERS` phrase, which invites a second decision of a
 //!    point already ruled (#1243);
 //! 8. every ruling marker in §2 to §10 links a ruling before its sentence ends (REVIEW A2.3, #2048);
-//! 9. no note is over `NOTE_MAX_BYTES`, what one read of a file returns, but the generated index: the
-//!    catalog reached 819 KB and §11's history a megabyte before either was split.
+//! 9. no note is over `NOTE_MAX_BYTES`, what one read of a file returns, but the generated index;
+//! 10. every ruling note's body is on the template and at most `RULING_BODY_MAX_BYTES`, but those
+//!     `UNREWRITTEN_PATH` lists (R5324000).
 //!
 //! It reads ids, file names, headings, test names and `cards`' references, never the wording but rule
 //! 7's and rule 8's markers (#133). `index` rewrites `spec/INDEX.md` from the notes and `spec/CARDS.md`
-//! from the catalog and its named pools (`spec_cards.rs`, #3804); `fold` files each pending
-//! paragraph under `spec/history/<n>.md`, after what its issue has there already, deletes it from
-//! `spec/pending/`, rewrites every history note a line for each fold (R5325000) and runs `index`
-//! (`spec-fold.yml`, on `main` daily).
+//! from the catalog and its named pools (`spec_cards.rs`, #3804); `fold` files each pending paragraph
+//! under `spec/history/<n>.md` after what its issue has there, deletes it from `spec/pending/`,
+//! rewrites every history note a line for each fold (R5325000) and runs `index` (`spec-fold.yml`, on
+//! `main` daily).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -74,6 +72,11 @@ pub enum SpecCommand {
     Index,
     /// File each `spec/pending/<n>.md` under `spec/history/<n>.md`, delete it and rewrite `spec/INDEX.md` and `spec/CARDS.md` (spec-fold.yml, daily).
     Fold,
+    /// Print the lowest ruling id free in issue N's block, R(N×1000) to R(N×1000+999) (CLAUDE.md rule 3, #5861).
+    Next {
+        /// The issue (or pull request) the ruling comes from, a number.
+        issue: String,
+    },
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -82,13 +85,43 @@ pub fn run(args: Args) -> Result<()> {
         SpecCommand::Check => check(&root),
         SpecCommand::Index => index(&root),
         SpecCommand::Fold => fold(&root),
+        SpecCommand::Next { issue } => next(&root, &issue),
     }
 }
 
-/// The directories `check`'s third rule reads, recursively.
+/// Ruling ids per issue: issue N owns R(N×`RULING_BLOCK`) up to the next block (CLAUDE.md rule 3).
+const RULING_BLOCK: u64 = 1000;
+
+/// `spec next <issue>`: print the lowest id of the issue's block no note in `spec/rulings/` uses.
+fn next(root: &Path, issue: &str) -> Result<()> {
+    let Ok(issue) = issue.trim_start_matches('#').parse::<u64>() else {
+        bail!(
+            "usage: cargo jackioh spec next <issue>, where <issue> is an issue's number (5710 or #5710); got `{issue}`"
+        );
+    };
+    let free = lowest_free(issue, &used_ids(root)?).ok_or_else(|| {
+        anyhow::anyhow!("issue #{issue}'s block of {RULING_BLOCK} ruling ids is full or out of range")
+    })?;
+    println!("R{free}");
+    Ok(())
+}
+
+/// The numbers of every note's `id` under `spec/rulings/`.
+fn used_ids(root: &Path) -> Result<BTreeSet<u64>> {
+    Ok(read_notes(root)?
+        .iter()
+        .filter_map(|note| note.id.as_deref().and_then(ruling_number))
+        .collect())
+}
+
+/// The lowest number of `issue`'s block not in `used`; `None` when the block is full.
+fn lowest_free(issue: u64, used: &BTreeSet<u64>) -> Option<u64> {
+    let start = issue.checked_mul(RULING_BLOCK)?;
+    (start..start.checked_add(RULING_BLOCK)?).find(|n| !used.contains(n))
+}
+
 const CITING_ROOTS: &[&str] = &["crates", "apps/web/src", "apps/edge/src", "apps/admin/src", "e2e"];
 
-/// Directories never read: build output, dependencies, test artefacts and generated packages.
 const SKIPPED_DIRS: &[&str] = &[
     ".git",
     "target",
@@ -102,32 +135,27 @@ const SKIPPED_DIRS: &[&str] = &[
     "downloads",
 ];
 
-/// The files whose text counts as code for the third rule. Data (JSON, golden traces) and prose
-/// (Markdown) do not cite rulings.
 const CODE_EXTENSIONS: &[&str] = &[
     "rs", "sql", "toml", "ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "css", "html",
 ];
 
-/// The file extensions a TypeScript proof may have.
 const TS_EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
 
-/// The modifiers that keep a TypeScript test from running (`it.skip(…)`, `test.todo(…)`, Playwright's
-/// `.fixme`, and `.only`, which turns off the rest of its file and which vitest refuses under CI):
-/// no title under one proves a ruling (#1718).
+/// The modifiers that keep a TypeScript test from running (`.only` turns off the rest of its file and
+/// vitest refuses it under CI): no title under one proves a ruling (#1718).
 const SKIPPED_TS_MODIFIERS: &[&str] = &["skip", "todo", "fixme", "only"];
 
 /// The phrases rule 7 refuses: each says the point it annotates still waits for its ruling (#1243).
-/// Written with `concat!`, because this file is itself in what `check` reads.
+/// Written with `concat!`: this file is itself read by `check`.
 const UNRESOLVED_MARKERS: &[&str] = &[concat!("proposed", " ruling"), concat!("no r-row", " yet")];
 
-/// The catalog rule 5 finds a note's cards in, relative to the root.
+/// Where rule 5 finds a note's cards, relative to the root.
 const CATALOG_PATH: &str = "crates/cards/catalog.json";
 
-/// The set names a card in a note's `cards` may carry before its `#` (`C+ #12.1`, `Meditative #40`),
-/// each with the catalog `set` it names (#2047): every set of the set table, by its name and by its
-/// abbreviation, both read from it (R3114000), so a single-player set's cards resolve too (`IA #12`,
-/// R4577000). A name of two words (`Training Grounds`) is never the one word before a `#`; its
-/// abbreviation (`TG`) is.
+/// The set names a card in a note's `cards` may carry before its `#` (`C+ #12.1`), each with its catalog
+/// `set` (#2047): every set of the set table by name and abbreviation (R3114000), single-player sets
+/// included (`IA #12`, R4577000). A name of two words (`Training Grounds`) is never the one word before
+/// a `#`; its abbreviation (`TG`) is.
 fn set_prefixes() -> Vec<(&'static str, &'static str)> {
     SET_TABLE
         .iter()
@@ -140,11 +168,11 @@ fn set_prefixes() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-/// The set of a card in `cards` that neither a set name nor a card before it places: Core's cards
-/// are written `#<n>` (`spec/README.md`, Note format).
+/// The set of a card in `cards` that no set name or earlier card places: Core's, written `#<n>`
+/// (`spec/README.md`, Note format).
 const DEFAULT_SET: &str = "Core";
 
-/// The word that makes the `#<n>` after it in `cards` an issue's number, not a card: `issue #781`.
+/// The word that makes the `#<n>` after it an issue's number, not a card: `issue #781`.
 const ISSUE_WORD: &str = "issue";
 
 /// The sections whose ruling markers rule 8 holds to a link (REVIEW A2.3): §2 to §10.
@@ -152,29 +180,39 @@ const MARKED_SECTIONS: std::ops::RangeInclusive<u32> = 2..=10;
 
 const INDEX_HEADER: &str = "# Rulings index\n\nGenerated by `cargo jackioh spec index` from the notes in `rulings/`, and rewritten on `main` every day by `spec fold` (`.github/workflows/spec-fold.yml`), so a ruling merged since is in `rulings/` and not here yet: edit a note, never this file.\n\nOne line per ruling: its id, its title (the question it answers), its note and what it touches (the note's `cards`: the sections, cards and rulings it affects), so a search of this file for a section or a card lists the rulings on it by title (`README.md`, Looking things up). The tests that prove a ruling are in its note (`proven_in`).\n\n| id | title | note | touches |\n| --- | --- | --- | --- |\n";
 
-/// The folder `fold` files the pending paragraphs under, in `spec/`: `history/<n>.md` is where issue
-/// (or pull request) `n`'s rulings came from. One page held them all until it passed a megabyte.
 const HISTORY_DIR: &str = "history";
 
-/// The longest a note in `spec/` may be, in bytes: what one read of a file returns (256 KB). A note
-/// that passes it is split, a section into one note a subsection (`spec/README.md`, The map).
+/// The longest a note in `spec/` may be, in bytes (256 KB, one file read). A longer one is split, a
+/// section into one note a subsection (`spec/README.md`, The map).
 const NOTE_MAX_BYTES: usize = 256 * 1024;
 
-/// The notes rule 9 leaves alone: the generated index, a table that is searched and never read whole.
 const UNBOUNDED_NOTES: &[&str] = &["spec/INDEX.md"];
+
+/// A ruling note's body cap in bytes, about a thousand tokens (R5324000).
+const RULING_BODY_MAX_BYTES: usize = 4 * 1024;
+
+/// A ruling note's labels (`**Why.**`), in order, each at most once, `Decision` first (R5324000).
+const TEMPLATE_LABELS: &[&str] = &["Decision", "Why", "Covers", "Example", "Leaves alone"];
+
+/// The notes not yet on the template, `R0113.md 1180` a line: each body may grow to the larger of its
+/// listed bytes and `RULING_BODY_MAX_BYTES`.
+const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
+
+/// The most notes `UNREWRITTEN_PATH` may list: it only shrinks (rule 15).
+const UNREWRITTEN_MAX: usize = 2864;
+
+/// The newest ruling `UNREWRITTEN_PATH` may list off the template; a newer one is listed only on the
+/// template, for a body over the cap.
+const UNREWRITTEN_NEWEST: u64 = 5_770_000;
 
 /* notes */
 
-/// One ruling note, as its front matter states it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct RulingNote {
-    /// The path relative to the root, `spec/rulings/R0195.md`.
     path: String,
-    /// The file name without `.md`, `R0195`.
     stem: String,
     id: Option<String>,
     title: Option<String>,
-    /// What it affects, as plain text: cards, sections and rulings.
     cards: Option<String>,
     proven_in: Vec<String>,
 }
@@ -185,8 +223,8 @@ enum Field {
     List(Vec<String>),
 }
 
-/// The front matter of a note: the `---` block it starts with, as `key: value` scalars and
-/// `key:` lists of `  - item` lines (or `key: []`). Quoted scalars are unquoted.
+/// The note's front matter: the `---` block, as `key: value` scalars and `key:` lists of `  - item`
+/// lines (or `key: []`). Quoted scalars are unquoted.
 fn front_matter(text: &str) -> Result<Vec<(String, Field)>, String> {
     let mut lines = text.lines().map(|line| line.trim_end_matches('\r'));
     if lines.next() != Some("---") {
@@ -237,7 +275,6 @@ fn front_matter(text: &str) -> Result<Vec<(String, Field)>, String> {
     Ok(fields)
 }
 
-/// A YAML scalar as written: `"…"` with backslash escapes, `'…'` with `''`, or plain.
 fn unquote(value: &str) -> String {
     if value.len() < 2 {
         return value.to_string();
@@ -288,8 +325,6 @@ fn parse_note(path: String, stem: String, text: &str) -> Result<RulingNote, Stri
     Ok(note)
 }
 
-/// Rule 5's findings for one note: each of `title` and `cards` its front matter leaves out or
-/// empty (`spec/README.md`, Note format).
 fn unfilled_fields(note: &RulingNote) -> Vec<String> {
     [("title", &note.title), ("cards", &note.cards)]
         .into_iter()
@@ -298,7 +333,6 @@ fn unfilled_fields(note: &RulingNote) -> Vec<String> {
         .collect()
 }
 
-/// One reference a note's `cards` makes, as rule 5 resolves it (#2047).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CardsRef {
     /// `R113`.
@@ -309,11 +343,10 @@ enum CardsRef {
     Card { set: &'static str, index: String },
 }
 
-/// The rulings (`R<n>` as a word, as `citations` reads code), sections (`§<n>`, `§<n>.<m>`) and
-/// cards (`#<n>`, `#<n>.<k>`) a note's `cards` names, in that order. A card's set is the
-/// `set_prefixes` name written right before its `#` (`C+ #12.1`), else that of the card before it in
-/// the same `cards` (`C+ #12.1–#12.8`), else `DEFAULT_SET`; an `ISSUE_WORD` before the `#` makes it
-/// an issue's number, no card. The rest is prose and names nothing (`B47`, `CLAUDE.md rule 4`).
+/// The rulings (`R<n>` as a word), sections (`§<n>`, `§<n>.<m>`) and cards (`#<n>`, `#<n>.<k>`) a note's
+/// `cards` names, in that order. A card's set is the `set_prefixes` name right before its `#`, else
+/// the previous card's in the same `cards` (`C+ #12.1–#12.8`), else `DEFAULT_SET`; an `ISSUE_WORD` before
+/// the `#` makes it an issue's number. The rest is prose and names nothing (`B47`, `CLAUDE.md rule 4`).
 fn cards_refs(cards: &str) -> Vec<CardsRef> {
     let mut refs: Vec<CardsRef> = citations(cards)
         .into_iter()
@@ -369,8 +402,6 @@ fn cards_refs(cards: &str) -> Vec<CardsRef> {
     refs
 }
 
-/// Each set's card `index`es in a catalog's text (`catalog.json`: `"51.1"`, `"T-AI-1"`), tokens
-/// included, for rule 5's card references.
 fn catalog_indices(text: &str) -> Result<BTreeMap<String, BTreeSet<String>>> {
     let catalog: serde_json::Value = serde_json::from_str(text).context("parsing the catalog")?;
     let Some(cards) = catalog.as_object() else {
@@ -388,9 +419,8 @@ fn catalog_indices(text: &str) -> Result<BTreeMap<String, BTreeSet<String>>> {
     Ok(indices)
 }
 
-/// Rule 5's findings for one note's `cards`: each ruling it names with no note (`ids`), each
-/// section with no heading (`sections`) and each card no set of the catalog holds (`catalog`, as
-/// `catalog_indices` reads it) (#2047).
+/// Rule 5's findings for one note's `cards` (#2047): each ruling with no note (`ids`), each section
+/// with no heading (`sections`), each card no set of `catalog` holds.
 fn unresolved_cards_refs(
     note: &RulingNote,
     ids: &BTreeMap<u64, String>,
@@ -416,7 +446,6 @@ fn unresolved_cards_refs(
         .collect()
 }
 
-/// Every ruling note under `spec/rulings/`, in file-name order.
 fn read_notes(root: &Path) -> Result<Vec<RulingNote>> {
     let dir = root.join("spec").join("rulings");
     let mut files: Vec<PathBuf> = fs::read_dir(&dir)
@@ -440,7 +469,6 @@ fn read_notes(root: &Path) -> Result<Vec<RulingNote>> {
     Ok(notes)
 }
 
-/// `R195` → 195.
 fn ruling_number(id: &str) -> Option<u64> {
     let digits = id.strip_prefix('R')?;
     if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -449,7 +477,6 @@ fn ruling_number(id: &str) -> Option<u64> {
     digits.parse().ok()
 }
 
-/// The file name a ruling's note must have, without `.md`: zero-padded to four digits at least (`R0195`, `R690000`).
 fn note_stem(number: u64) -> String {
     format!("R{number:04}")
 }
@@ -464,8 +491,6 @@ pub(crate) fn is_ident_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// Every `R<n>` cited as a word in a text, with its byte offset: `R113`, `(R113)`, `R113's`, not
-/// `XR113` or `R113a`.
 fn citations(text: &str) -> Vec<(usize, u64)> {
     let bytes = text.as_bytes();
     let mut found = Vec::new();
@@ -490,8 +515,6 @@ fn citations(text: &str) -> Vec<(usize, u64)> {
     found
 }
 
-/// Rule 7's findings for one file: each line where an `UNRESOLVED_MARKERS` phrase starts a word,
-/// in any ASCII case.
 fn unresolved_markers(path: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for (index, line) in text.lines().enumerate() {
@@ -511,9 +534,8 @@ fn unresolved_markers(path: &str, text: &str) -> Vec<String> {
     found
 }
 
-/// Whether `path` (relative to the root) is a note of one of `MARKED_SECTIONS`:
-/// `spec/02-core-systems.md` to `spec/10-engine-guide.md`, and the notes of a section that is one
-/// note a subsection (`spec/08-catalog/8.10-stinkyscape.md`).
+/// Whether `path` is a note of one of `MARKED_SECTIONS`: `spec/02-core-systems.md` to
+/// `spec/10-engine-guide.md`, and the notes of a section split by subsection.
 fn is_marked_section(path: &str) -> bool {
     path.strip_prefix("spec/")
         .and_then(|name| name.split_once('-'))
@@ -522,9 +544,8 @@ fn is_marked_section(path: &str) -> bool {
 }
 
 /// Whether the word `ruling` at `at..end` of a lowercased line is a ruling marker: one that opens a
-/// parenthesis (`(ruling)`, `(Ruling, Hearthstone convention)`) or is followed by a colon, directly
-/// (`Ruling:`) or after a parenthesis (`Ruling (rotation topology):`, `Ruling ([[R58]]):`). Prose
-/// (`a ruling or a section`, `rulings`) is not one.
+/// parenthesis (`(ruling)`) or is followed by a colon, directly (`Ruling:`) or after a parenthesis
+/// (`Ruling ([[R58]]):`). Prose (`a ruling or a section`, `rulings`) is not one.
 fn is_ruling_marker(lower: &str, at: usize, end: usize) -> bool {
     let bytes = lower.as_bytes();
     if (at > 0 && is_word_byte(bytes[at - 1])) || bytes.get(end).is_some_and(|b| is_word_byte(*b)) {
@@ -538,10 +559,9 @@ fn is_ruling_marker(lower: &str, at: usize, end: usize) -> bool {
     (at > 0 && bytes[at - 1] == b'(') || rest.starts_with(':') || colon_after_parenthesis
 }
 
-/// Rule 8's findings for one note of §2–§10 (REVIEW A2.3): each ruling marker (`is_ruling_marker`,
-/// emphasis such as `**Ruling:**` read through) whose sentence links no ruling between the marker
-/// and its end: the first `. `, a table cell's closing ` |` or the line's end. Code is not read,
-/// as `wiki_links` reads none; rule 4 holds each `[[R<n>]]` to its note.
+/// Rule 8's findings for one note of §2–§10 (REVIEW A2.3): each ruling marker (emphasis read through)
+/// whose sentence links no ruling before its end: the first `. `, a table cell's closing ` |` or the
+/// line's end. Code is not read; rule 4 holds each `[[R<n>]]` to its note.
 fn unlinked_markers(path: &str, text: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut fenced = false;
@@ -581,9 +601,8 @@ fn unlinked_markers(path: &str, text: &str) -> Vec<String> {
     found
 }
 
-/// Rust source with its comments, string literals and char literals blanked out, so a name in a
-/// comment or a string is not a test. Each blanked character reads as a space and line breaks are
-/// kept, so a character's index here is its index in the source and line numbers still hold.
+/// Rust source with comments, string literals and char literals blanked to spaces, line breaks kept, so
+/// an index here is its source index and a name in a comment is not a test.
 pub(crate) fn rust_code_only(src: &str) -> String {
     let chars: Vec<char> = src.chars().collect();
     let mut out = String::with_capacity(src.len());
@@ -602,14 +621,14 @@ pub(crate) fn rust_code_only(src: &str) -> String {
         } else if c == '"' || (c == 'r' && raw_string_start(&chars, i)) {
             string_end(&chars, i)
         } else if c == '\'' {
-            // A char literal ('x', '\n', '"') is blanked; a lifetime ('a) is one quote.
+            // A char literal is blanked; a lifetime ('a) is one quote.
             char_literal_end(&chars, i).unwrap_or(i + 1)
         } else {
             out.push(c);
             i += 1;
             continue;
         };
-        // What was skipped reads as one space per character, its line breaks kept.
+        // Skipped text reads as one space per character, line breaks kept.
         let end = end.max(i + 1);
         out.extend(chars[i..end].iter().map(|c| if *c == '\n' { '\n' } else { ' ' }));
         i = end;
@@ -617,7 +636,6 @@ pub(crate) fn rust_code_only(src: &str) -> String {
     out
 }
 
-/// The index just past the (possibly nested) block comment that starts at `i`.
 fn block_comment_end(chars: &[char], i: usize) -> usize {
     let mut depth = 0usize;
     let mut j = i;
@@ -638,8 +656,7 @@ fn block_comment_end(chars: &[char], i: usize) -> usize {
     chars.len()
 }
 
-/// Whether `r` at `i` opens a raw string (`r"…"`, `r#"…"#`, `br"…"`) rather than being part of an
-/// identifier.
+/// Whether `r` at `i` opens a raw string (`r"…"`, `br"…"`) rather than being part of an identifier.
 fn raw_string_start(chars: &[char], i: usize) -> bool {
     if i > 0 {
         let before = chars[i - 1];
@@ -655,7 +672,6 @@ fn raw_string_start(chars: &[char], i: usize) -> bool {
     j < chars.len() && chars[j] == '"'
 }
 
-/// The index just past the string literal that starts at `i` (`"…"` or a raw string).
 fn string_end(chars: &[char], i: usize) -> usize {
     if chars[i] == '"' {
         let mut j = i + 1;
@@ -674,7 +690,7 @@ fn string_end(chars: &[char], i: usize) -> usize {
         hashes += 1;
         j += 1;
     }
-    j += 1; // the opening quote
+    j += 1;
     while j < chars.len() {
         if chars[j] == '"' && (0..hashes).all(|k| chars.get(j + 1 + k) == Some(&'#')) {
             return j + 1 + hashes;
@@ -684,10 +700,8 @@ fn string_end(chars: &[char], i: usize) -> usize {
     chars.len()
 }
 
-/// The index just past a char literal starting at `i`, or `None` for a lifetime.
 fn char_literal_end(chars: &[char], i: usize) -> Option<usize> {
     match chars.get(i + 1) {
-        // '\n', '\'', '\\', '\u{1F600}': the escape's first character is never the closing quote.
         Some('\\') => (i + 3..chars.len().min(i + 14))
             .find(|j| chars[*j] == '\'')
             .map(|j| j + 1),
@@ -696,33 +710,24 @@ fn char_literal_end(chars: &[char], i: usize) -> Option<usize> {
     }
 }
 
-/// A `fn` or `mod` in Rust source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct RustItem {
     line: usize,
     name: String,
-    /// Whether it is a test that runs (#1718): a `fn` marked `#[test]` or `#[<path>::test]`
-    /// (`#[tokio::test]`) and not `#[ignore]`d but for a `daily:` reason, which super.yml runs; a
-    /// `fn` a call of a test macro of the same file lists (one whose `macro_rules!` marks a
-    /// `fn $…` as a test, as `both_stores!` does); or a `mod` whose body holds either.
+    /// Whether it is a test that runs (#1718): a `fn` marked `#[test]` or `#[<path>::test]` and not
+    /// `#[ignore]`d but for a `daily:` reason (super.yml runs those); a `fn` listed by a call of a
+    /// test macro of the same file (as `both_stores!`); or a `mod` whose body holds either.
     runs: bool,
 }
 
-/// Every `fn` and `mod` in Rust source (comments and strings excluded), with its line and whether
-/// it is a test that runs.
 fn rust_item_names(src: &str) -> Vec<RustItem> {
     let source: Vec<char> = src.chars().collect();
     let code: Vec<char> = rust_code_only(src).chars().collect();
     let mut items: Vec<RustItem> = Vec::new();
-    // The outer attributes read since the last item, `;`, `{` or `}`, as written between `#[` and `]`.
     let mut attributes: Vec<String> = Vec::new();
-    // The `mod` just named, until its `{` or `;`.
     let mut pending_mod: Option<usize> = None;
-    // Each open `mod` body: the mod's index in `items` and the brace depth inside it.
     let mut open_mods: Vec<(usize, usize)> = Vec::new();
-    // The macros this file defines whose body marks a `fn $…` as a test, the `macro_rules!` just
-    // named until its `{`, the one being read with the brace depth inside it, and the names its
-    // calls list.
+    // Macros this file defines whose body marks a `fn $…` as a test, and the names their calls list.
     let mut test_macros: Vec<String> = Vec::new();
     let mut pending_macro: Option<String> = None;
     let mut current_macro: Option<(String, usize)> = None;
@@ -838,7 +843,6 @@ fn skip_whitespace(code: &[char], i: usize) -> usize {
     i + code[i..].iter().take_while(|c| c.is_whitespace()).count()
 }
 
-/// The name after the `!` that follows index `i`, whitespace aside: `macro_rules! both_stores`.
 fn ident_after_bang(code: &[char], i: usize) -> Option<String> {
     let at = skip_whitespace(code, i);
     if code.get(at) != Some(&'!') {
@@ -849,8 +853,8 @@ fn ident_after_bang(code: &[char], i: usize) -> Option<String> {
     (!name.is_empty()).then_some(name)
 }
 
-/// The identifiers inside the macro call whose `!` follows index `i`, whitespace aside:
-/// `both_stores!(a, b)` gives `a` and `b`. `None` when no `!(…)`, `![…]` or `!{…}` follows.
+/// The identifiers in the macro call whose `!` follows index `i`: `both_stores!(a, b)` gives `a`, `b`.
+/// `None` when no `!(…)`, `![…]` or `!{…}` follows.
 fn macro_arguments(code: &[char], i: usize) -> Option<Vec<String>> {
     let at = skip_whitespace(code, i);
     if code.get(at) != Some(&'!') {
@@ -887,8 +891,8 @@ fn macro_arguments(code: &[char], i: usize) -> Option<Vec<String>> {
     None
 }
 
-/// The attribute `#[…]` or `#![…]` that starts at `i`: whether it is an inner one (`#!`), and the
-/// indices its contents start and end at, between its brackets. `None` when `#` opens none.
+/// The attribute at `i`: whether it is inner (`#!`), and the indices its contents start and end at.
+/// `None` when `#` opens none.
 fn attribute_at(code: &[char], i: usize) -> Option<(bool, usize, usize)> {
     let inner = code.get(i + 1) == Some(&'!');
     let open = if inner { i + 2 } else { i + 1 };
@@ -911,21 +915,17 @@ fn attribute_at(code: &[char], i: usize) -> Option<(bool, usize, usize)> {
     None
 }
 
-/// Whether an attribute, as written between its brackets, marks a test: `test`, or a path ending
-/// in `::test` (`tokio::test(flavor = "multi_thread")`).
 fn is_test_attribute(attribute: &str) -> bool {
     let path = attribute.split(['(', '=']).next().unwrap_or("").trim();
     path == "test" || path.ends_with("::test")
 }
 
-/// Whether an attribute, as written between its brackets, ignores a test for any reason but a
-/// daily run: `ignore`, or `ignore = "…"` whose reason does not start with `daily:`.
+/// Whether an attribute ignores a test for any reason but a daily run (`ignore = "daily:…"`).
 fn ignored_but_not_daily(attribute: &str) -> bool {
     let (path, reason) = attribute.split_once('=').unwrap_or((attribute, ""));
     path.trim() == "ignore" && !reason.trim().trim_start_matches('"').starts_with("daily:")
 }
 
-/// The ruling numbers a Rust item name carries as `_`-delimited `r<n>` tokens: `r90_r81_x` → 90, 81.
 fn name_tokens(name: &str) -> Vec<u64> {
     name.split('_')
         .filter_map(|token| {
@@ -938,11 +938,9 @@ fn name_tokens(name: &str) -> Vec<u64> {
         .collect()
 }
 
-/// The title of every `it(…)`, `test(…)` and `describe(…)` in TypeScript source that runs, as
-/// written between its quotes: `.concurrent` and the like may stand between the name and the
-/// parenthesis, but a call marked with one of `SKIPPED_TS_MODIFIERS` is left out, along with every
-/// call inside it (#1718). Comments, string and template literals and regex literals hold no
-/// titles: a test named in any of them is no test that runs.
+/// The title of every `it(…)`, `test(…)` and `describe(…)` in TypeScript source that runs, between its
+/// quotes. A call marked with one of `SKIPPED_TS_MODIFIERS` is left out with every call inside it
+/// (#1718); comments and string, template and regex literals hold no titles.
 fn ts_test_titles(src: &str, jsx: bool) -> Vec<String> {
     let bytes = src.as_bytes();
     let mut scan = TsScan {
@@ -955,10 +953,8 @@ fn ts_test_titles(src: &str, jsx: bool) -> Vec<String> {
     scan.titles
 }
 
-/// What the scan of TypeScript source remembers while reading it: the titles it has read, whether
-/// a `/` opens a regex literal (it does after an operator or an expression keyword such as
-/// `return`, never after a value, as in valid code a `/` there always divides), and, in a
-/// TSX file, how many JSX elements hold the current position.
+/// What the TypeScript scan remembers: the titles read, whether a `/` opens a regex literal (after an
+/// operator or expression keyword, never after a value), and in TSX the JSX nesting at the position.
 struct TsScan {
     titles: Vec<String>,
     regex_ok: bool,
@@ -966,8 +962,6 @@ struct TsScan {
     jsx_depth: usize,
 }
 
-/// The words a `/` may still follow as a regex literal's start: the expression keywords, which a
-/// value's word is not (`return /re/` is a regex, `x / 2` is division).
 const TS_EXPR_KEYWORDS: &[&str] = &[
     "await",
     "case",
@@ -986,19 +980,16 @@ const TS_EXPR_KEYWORDS: &[&str] = &[
 ];
 
 impl TsScan {
-    /// A value ended: a `/` after it divides.
     fn value(&mut self) {
         self.regex_ok = false;
     }
 
-    /// An operator ended: a `/` after it opens a regex literal.
     fn operator(&mut self) {
         self.regex_ok = true;
     }
 
-    /// The titles of the test calls in `bytes[i..end]`, stopping just past `closer` when one
-    /// closes a `${ … }` hole, whose braces nest (`None` reads to `end`). Returns the index to
-    /// read next.
+    /// The titles of the test calls in `bytes[i..end]`, stopping just past `closer` when one closes a
+    /// `${ … }` hole (its braces nest; `None` reads to `end`). Returns the index to read next.
     fn code(&mut self, bytes: &[u8], src: &str, mut i: usize, end: usize, closer: Option<u8>) -> usize {
         let mut depth = 0usize;
         while i < end {
@@ -1067,7 +1058,7 @@ impl TsScan {
                 continue;
             }
             if matches!(bytes[i], b'+' | b'-') && !self.regex_ok && bytes.get(i + 1) == Some(&bytes[i]) {
-                // Postfix `++` and `--` keep their value a value (`n++ / 2` divides).
+                // Postfix `++` and `--` keep their value a value.
                 i += 2;
                 continue;
             }
@@ -1082,7 +1073,6 @@ impl TsScan {
                     continue;
                 }
                 let mut j = i;
-                // `.concurrent`, `.each`, …, or one of SKIPPED_TS_MODIFIERS.
                 let mut skipped = false;
                 while j < end && bytes[j] == b'.' {
                     let mut k = j + 1;
@@ -1096,12 +1086,10 @@ impl TsScan {
                     j = k;
                 }
                 if j >= end || bytes[j] != b'(' {
-                    // A bare `it` with no call names a value, as any other word does.
                     self.value();
                     continue;
                 }
                 if skipped {
-                    // Nothing inside a skipped call runs either: a `describe.skip(…)`'s tests among it.
                     i = ts_call_end(bytes, j);
                     self.value();
                     continue;
@@ -1130,9 +1118,8 @@ impl TsScan {
                 self.value();
                 continue;
             }
-            // A `)`, `]` or `}` closes a value; a `.` or whitespace continues one (`a.b / 2`
-            // and `a / b` divide, and so does `...` spreading or a `.5`: none opens an expression,
-            // where ASI still starts one after `return`); every other byte opens an expression.
+            // A `)`, `]` or `}` closes a value; a `.` or whitespace continues one; every other byte opens
+            // an expression.
             if matches!(bytes[i], b')' | b']' | b'}') {
                 self.value();
             } else if bytes[i] != b'.' && !bytes[i].is_ascii_whitespace() {
@@ -1143,16 +1130,15 @@ impl TsScan {
         end
     }
 
-    /// The index just past the template literal at `open` (its backtick): a `\`` escapes nothing's
-    /// end, and each `${ … }` hole holds code, which may nest templates.
+    /// The index just past the template literal at `open`; each `${ … }` hole holds code, which may
+    /// nest templates.
     fn template(&mut self, bytes: &[u8], src: &str, mut i: usize, end: usize) -> usize {
-        i += 1; // the opening backtick
+        i += 1;
         while i < end {
             match bytes[i] {
                 b'\\' => i += 2,
                 b'`' => return i + 1,
                 b'$' if bytes.get(i + 1) == Some(&b'{') => {
-                    // A hole holds an expression, whatever stood before the template.
                     self.operator();
                     i = self.code(bytes, src, i + 2, end, Some(b'}'));
                 }
@@ -1162,13 +1148,12 @@ impl TsScan {
         end
     }
 
-    /// The JSX element at `open` (its `<`), or `None` when it is no element: in a TSX file `<`
-    /// opens one where an expression may start (never after a value, where it compares), and the
-    /// tag's name runs to whitespace, `/` or `>` (a `<T,>` generic bails out here). Returns the
-    /// index to read next: past `/>` for a self-closed element, or past the text its close tag
-    /// ends, whose quotes and slashes are literal and whose `{ … }` holes hold code.
+    /// The JSX element at `open`, or `None`: in TSX `<` opens one where an expression may start (never
+    /// after a value), the tag's name running to whitespace, `/` or `>` (`<T,>` bails out). Returns the
+    /// index to read next: past `/>`, or past the text its close tag ends, whose quotes and slashes are
+    /// literal and whose `{ … }` holes hold code.
     fn jsx_open(&mut self, bytes: &[u8], src: &str, mut i: usize, end: usize) -> Option<usize> {
-        i += 1; // the opening bracket
+        i += 1;
         if bytes.get(i) == Some(&b'>') {
             self.jsx_depth += 1;
             return Some(self.jsx_text(bytes, src, i + 1, end));
@@ -1189,7 +1174,6 @@ impl TsScan {
             match bytes[i] {
                 b'"' | b'\'' => i = ts_string_end(bytes, i, end),
                 b'`' => i = self.template(bytes, src, i, end),
-                // A hole holds an expression, whatever the tag read before it.
                 b'{' => {
                     self.operator();
                     i = self.code(bytes, src, i + 1, end, Some(b'}'));
@@ -1204,14 +1188,12 @@ impl TsScan {
         }
     }
 
-    /// The JSX text at `i`: every byte is literal but `{ … }` holes, which hold code, and tags,
-    /// which nest or, closing one this call opened, return past their `>`. Stops at the end of
-    /// the text, when the depth falls back to `depth`.
+    /// The JSX text at `i`: every byte is literal but `{ … }` holes (code) and tags, which nest or, closing
+    /// one this call opened, return past their `>`. Stops when the depth falls back to `depth`.
     fn jsx_text(&mut self, bytes: &[u8], src: &str, mut i: usize, end: usize) -> usize {
         let depth = self.jsx_depth - 1;
         while i < end {
             match bytes[i] {
-                // A hole holds an expression, whatever the text read before it.
                 b'{' => {
                     self.operator();
                     i = self.code(bytes, src, i + 1, end, Some(b'}'));
@@ -1252,7 +1234,6 @@ impl TsScan {
     }
 }
 
-/// The index just past the string literal at `open` (its quote), `\` escapes aside.
 fn ts_string_end(bytes: &[u8], open: usize, end: usize) -> usize {
     let quote = bytes[open];
     let mut i = open + 1;
@@ -1265,11 +1246,10 @@ fn ts_string_end(bytes: &[u8], open: usize, end: usize) -> usize {
     (i + 1).min(end)
 }
 
-/// The index just past the regex literal at `open` (its slash): `\` escapes end nothing, a `/`
-/// inside `[ … ]` closes nothing, and a `]` first in its class is literal (`/[]]/`). A newline
-/// ends it instead: a regex never spans lines, so a `/` reaching one divided.
+/// The index just past the regex literal at `open`: `\` escapes end nothing, a `/` inside `[ … ]` closes
+/// nothing, a `]` first in its class is literal. A newline ends it: a regex never spans lines.
 fn ts_regex_end(bytes: &[u8], open: usize, end: usize) -> usize {
-    let mut i = open + 1; // the opening slash
+    let mut i = open + 1;
     let mut klass = false;
     while i < end {
         match bytes[i] {
@@ -1290,7 +1270,7 @@ fn ts_regex_end(bytes: &[u8], open: usize, end: usize) -> usize {
                 i += 1;
                 while i < end && is_word_byte(bytes[i]) {
                     i += 1;
-                } // its flags
+                }
                 return i;
             }
             _ => i += 1,
@@ -1299,8 +1279,6 @@ fn ts_regex_end(bytes: &[u8], open: usize, end: usize) -> usize {
     end
 }
 
-/// The index just past the `)` that closes the call whose `(` is at `open`, string literals and
-/// comments skipped (the end of the source if none closes it).
 fn ts_call_end(bytes: &[u8], open: usize) -> usize {
     let mut depth = 0usize;
     let mut i = open;
@@ -1342,13 +1320,12 @@ fn ts_call_end(bytes: &[u8], open: usize) -> usize {
 }
 
 /// The headings an SQL evidence script announces its checks with: `\echo '### … ###'` or
-/// `\echo '=== … ==='`, as the text between the delimiters. Prose between checks is not read.
+/// `\echo '=== … ==='`, as the text between the delimiters.
 fn sql_headings(src: &str) -> Vec<String> {
     let mut headings = Vec::new();
     let mut rest = src;
     while let Some(at) = rest.find("\\echo") {
-        // A heading commented out with `--` is no proof (#1718): an `\echo` whose line
-        // starts with `--` before it never runs.
+        // A heading commented out with `--` is no proof (#1718).
         let start = src.len() - rest.len() + at;
         rest = &rest[at + "\\echo".len()..];
         let line_start = src[..start].rfind('\n').map(|p| p + 1).unwrap_or(0);
@@ -1374,7 +1351,6 @@ fn sql_headings(src: &str) -> Vec<String> {
     headings
 }
 
-/// Whether an SQL heading names ruling `number` where a name goes: `R104: …` or `(R105): …`.
 fn sql_heading_names(heading: &str, number: u64) -> bool {
     citations(heading).into_iter().any(|(at, cited)| {
         if cited != number {
@@ -1386,7 +1362,6 @@ fn sql_heading_names(heading: &str, number: u64) -> bool {
     })
 }
 
-/// Whether a file holds a proof of ruling `number`, in its own idiom for a test name.
 fn proves(path: &str, src: &str, number: u64) -> Result<bool, String> {
     let extension = Path::new(path)
         .extension()
@@ -1403,7 +1378,7 @@ fn proves(path: &str, src: &str, number: u64) -> Result<bool, String> {
             .any(|heading| sql_heading_names(heading, number)));
     }
     if TS_EXTENSIONS.contains(&extension.as_str()) {
-        // In a TSX file `<` may open a JSX element, whose text holds no titles.
+        // In TSX `<` may open a JSX element, whose text holds no titles.
         let jsx = extension == "tsx" || extension == "jsx";
         return Ok(ts_test_titles(src, jsx)
             .iter()
@@ -1421,7 +1396,6 @@ fn relative(root: &Path, path: &Path) -> String {
         .replace('\\', "/")
 }
 
-/// Every file under `dir`, recursively and in name order, skipping SKIPPED_DIRS.
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else { return };
     let mut paths: Vec<PathBuf> = entries
@@ -1449,8 +1423,7 @@ fn line_of(text: &str, offset: usize) -> usize {
 
 /* the links */
 
-/// Every `[[…]]` link outside code in a Markdown note, with its line number and its target (the
-/// part before any `|alias` or `#heading`).
+/// Every `[[…]]` link outside code in a note, with its line and target (before any `|alias` or `#heading`).
 fn wiki_links(text: &str) -> Vec<(usize, String, String)> {
     let mut links = Vec::new();
     let mut fenced = false;
@@ -1484,14 +1457,11 @@ fn wiki_links(text: &str) -> Vec<(usize, String, String)> {
     links
 }
 
-/// The heading a link's inner text names after its `#`, before any `|alias`: `Pools` in
-/// `[[CARDS#Pools|the pools]]`, none in `[[CARDS]]`.
 fn cards_heading(inner: &str) -> Option<&str> {
     let target = inner.split('|').next().unwrap_or("");
     target.split_once('#').map(|(_, heading)| heading.trim())
 }
 
-/// A line with its inline code spans (`…`) removed.
 fn without_code_spans(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut rest = line;
@@ -1512,7 +1482,6 @@ fn without_code_spans(line: &str) -> String {
     out
 }
 
-/// The section ids a note's headings define: `## 10.` is `10`, `### 10.3 …` is `10.3`.
 fn section_ids(text: &str) -> Vec<String> {
     let mut ids = Vec::new();
     for line in text.lines() {
@@ -1537,7 +1506,6 @@ fn section_ids(text: &str) -> Vec<String> {
 
 /* the checks */
 
-/// The counts `problems` returns for `check`'s ok line.
 struct SpecCounts {
     rulings: usize,
     proofs: usize,
@@ -1546,13 +1514,10 @@ struct SpecCounts {
     links: usize,
 }
 
-/// The problem lines `check` fails on, with the counts for its ok line, so tests can pin each
-/// line without reading stdout.
 fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
     let notes = read_notes(root)?;
     let mut problems: Vec<String> = Vec::new();
 
-    // 1. Every note's id matches its file name, and ids are unique.
     let mut ids: BTreeMap<u64, String> = BTreeMap::new();
     for note in &notes {
         let Some(id) = note.id.as_deref() else {
@@ -1577,7 +1542,6 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
-    // 2. Every note is proved, and every proof path exists and names the ruling.
     let mut proofs = 0usize;
     let mut sources: BTreeMap<String, Option<String>> = BTreeMap::new();
     for note in &notes {
@@ -1606,7 +1570,6 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
-    // 3. Every r<n> test token and every R<n> cited in code has a note.
     let mut files = Vec::new();
     for dir in CITING_ROOTS {
         walk(&root.join(dir), &mut files);
@@ -1625,7 +1588,6 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
             continue;
         };
         let path = relative(root, file);
-        // 7. No unresolved-ruling marker, in the same files.
         problems.extend(unresolved_markers(&path, &text));
         let found = citations(&text);
         if !found.is_empty() {
@@ -1654,7 +1616,6 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
-    // 4. Every [[…]] link in spec/ resolves to a note or a section.
     let mut spec_files = Vec::new();
     walk(&root.join("spec"), &mut spec_files);
     spec_files.retain(|path| path.extension().is_some_and(|ext| ext == "md"));
@@ -1679,7 +1640,7 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
             } else if let Some(section) = target.strip_prefix('§') {
                 sections.contains(section)
             } else if target == crate::spec_cards::CARDS_STEM {
-                // #3804: the index is the fold's to write, so a link holds to what it would write now.
+                // #3804: the index is the fold's to write, so a link holds to what it would write.
                 cards_heading(&inner).is_none_or(|heading| card_headings.contains(heading))
             } else {
                 stems.contains(&target)
@@ -1692,8 +1653,6 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         }
     }
 
-    // 5. Every note fills in its `title` and `cards`, and every ruling, section and card its
-    // `cards` names exists (#2047).
     problems.extend(notes.iter().flat_map(unfilled_fields));
     let catalog_path = root.join(CATALOG_PATH);
     let catalog =
@@ -1703,20 +1662,21 @@ fn problems(root: &Path) -> Result<(Vec<String>, SpecCounts)> {
         problems.extend(unresolved_cards_refs(note, &ids, &sections, &catalog));
     }
 
-    // 6. Every pending §11 paragraph is named for its issue and holds text.
     problems.extend(pending_problems(root, &read_pending(root)?));
 
-    // 8. Every ruling marker in §2–§10 links its ruling in its sentence.
     for (path, text) in texts.iter().filter(|(path, _)| is_marked_section(path)) {
         problems.extend(unlinked_markers(path, text));
     }
 
-    // 9. No note is longer than one read returns.
     for (path, text) in &texts {
         if let Some(problem) = oversized_note(path, text.len()) {
             problems.push(problem);
         }
     }
+
+    // 10. Ruling notes on the template and under the cap.
+    let unrewritten = fs::read_to_string(root.join(UNREWRITTEN_PATH)).unwrap_or_default();
+    problems.extend(template_problems(&texts, &unrewritten));
 
     Ok((
         problems,
@@ -1754,10 +1714,8 @@ fn check(root: &Path) -> Result<()> {
 
 /* the index */
 
-/// `spec/INDEX.md`: one row per ruling in number order, its id, title, note and what it touches (its
-/// `cards`), so one search of the file for a section or a card lists the rulings on it by title. The
-/// proofs stay in the note: a row that repeated `proven_in` was nearly half the file and answered no
-/// lookup.
+/// `spec/INDEX.md`: one row per ruling in number order: id, title, note and what it touches (its
+/// `cards`). The proofs stay in the note; repeating `proven_in` was nearly half the file.
 fn render_index(notes: &[RulingNote]) -> Result<String> {
     let mut rows: Vec<(u64, &RulingNote)> = Vec::with_capacity(notes.len());
     for note in notes {
@@ -1790,7 +1748,6 @@ fn index(root: &Path) -> Result<()> {
     let path = root.join("spec").join("INDEX.md");
     fs::write(&path, out).with_context(|| format!("writing {}", path.display()))?;
     println!("spec index: wrote spec/INDEX.md ({} rulings)", notes.len());
-    // #3804: the cards by keyword, tag and pool, from the catalog this build compiles.
     let cards = crate::spec_cards::render(root)?;
     let path = root.join("spec").join(crate::spec_cards::CARDS_NOTE);
     fs::write(&path, cards).with_context(|| format!("writing {}", path.display()))?;
@@ -1800,8 +1757,6 @@ fn index(root: &Path) -> Result<()> {
 
 /* the pending */
 
-/// Every file in `spec/pending/`, in name order: its path, the number its name gives (`2198.md` is
-/// 2198, anything else `None`) and its text. No directory is no paragraph.
 fn read_pending(root: &Path) -> Result<Vec<(PathBuf, Option<u64>, String)>> {
     let mut files = Vec::new();
     walk(&root.join("spec").join("pending"), &mut files);
@@ -1820,8 +1775,6 @@ fn read_pending(root: &Path) -> Result<Vec<(PathBuf, Option<u64>, String)>> {
         .collect()
 }
 
-/// Rule 6's findings: a pending file `fold` could not place (its name gives no number) or that
-/// holds nothing.
 fn pending_problems(root: &Path, pending: &[(PathBuf, Option<u64>, String)]) -> Vec<String> {
     pending
         .iter()
@@ -1840,8 +1793,6 @@ fn pending_problems(root: &Path, pending: &[(PathBuf, Option<u64>, String)]) -> 
         .collect()
 }
 
-/// Rule 9's finding: a note of `bytes` bytes that is over `NOTE_MAX_BYTES` and not one of
-/// `UNBOUNDED_NOTES`.
 fn oversized_note(path: &str, bytes: usize) -> Option<String> {
     (bytes > NOTE_MAX_BYTES && !UNBOUNDED_NOTES.contains(&path)).then(|| {
         format!(
@@ -1852,8 +1803,116 @@ fn oversized_note(path: &str, bytes: usize) -> Option<String> {
     })
 }
 
-/// `history` with `paragraphs` after it as their own, a blank line before them, and one newline at
-/// the end; `paragraphs` alone when the note is new.
+/// A ruling note's body: what follows its front matter.
+fn note_body(text: &str) -> &str {
+    text.strip_prefix("---\n")
+        .and_then(|rest| rest.find("\n---\n").map(|end| &rest[end + "\n---\n".len()..]))
+        .unwrap_or(text)
+}
+
+/// Rule 10's findings for one note's `body` (R5324000).
+fn off_template(path: &str, body: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    if body.len() > RULING_BODY_MAX_BYTES {
+        found.push(format!(
+            "{path}: its body is {} bytes, and a ruling note's is {RULING_BODY_MAX_BYTES} at most (R5324000): say each decision once, on the template",
+            body.len()
+        ));
+    }
+    if !body.trim_start().starts_with("**Decision.**") {
+        found.push(format!(
+            "{path}: its body does not open with `**Decision.**` (R5324000, spec/README.md, Note format)"
+        ));
+    }
+    let mut last: Option<usize> = None;
+    for (number, line) in body.lines().enumerate() {
+        let Some(label) = line
+            .strip_prefix("**")
+            .and_then(|rest| rest.split_once("**"))
+            .and_then(|(label, _)| label.strip_suffix('.'))
+        else {
+            continue;
+        };
+        match TEMPLATE_LABELS.iter().position(|known| *known == label) {
+            Some(at) if last.is_none_or(|last| at > last) => last = Some(at),
+            Some(_) => found.push(format!(
+                "{path}: body line {}: `**{label}.**` repeats a label or comes out of the template's order ({})",
+                number + 1,
+                TEMPLATE_LABELS.join(", ")
+            )),
+            None => found.push(format!(
+                "{path}: body line {}: `**{label}.**` is not a template label ({})",
+                number + 1,
+                TEMPLATE_LABELS.join(", ")
+            )),
+        }
+    }
+    found
+}
+
+/// Rule 10's findings over `texts` (path, text), `unrewritten` being `UNREWRITTEN_PATH`'s text.
+fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    // Listed notes past `UNREWRITTEN_NEWEST`.
+    let mut newer: BTreeSet<&str> = BTreeSet::new();
+    let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
+    for line in unrewritten.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        let (name, bytes) = line.split_once(' ').unwrap_or((line, ""));
+        let Ok(bytes) = bytes.trim().parse::<usize>() else {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: `{line}` is not `<note> <body bytes>` (R5324000)"
+            ));
+            continue;
+        };
+        if name
+            .strip_suffix(".md")
+            .and_then(ruling_number)
+            .is_none_or(|number| number > UNREWRITTEN_NEWEST)
+        {
+            newer.insert(name);
+        }
+        listed.insert(name, bytes);
+    }
+    if listed.len() > UNREWRITTEN_MAX {
+        found.push(format!(
+            "{UNREWRITTEN_PATH}: {} notes, and it may list {UNREWRITTEN_MAX} at most: it only shrinks, so write a new note on the template (R5324000)",
+            listed.len()
+        ));
+    }
+    let mut notes: BTreeSet<&str> = BTreeSet::new();
+    for (path, text) in texts {
+        let Some(name) = path.strip_prefix("spec/rulings/") else {
+            continue;
+        };
+        notes.insert(name);
+        let body = note_body(text);
+        let off = off_template(path, body);
+        if newer.contains(name) && off.iter().any(|problem| !problem.contains(": its body is ")) {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: {name} is newer than the list (R{UNREWRITTEN_NEWEST}): a new note is written on the template and listed only while its body is over the cap (R5324000)"
+            ));
+        }
+        match listed.get(name) {
+            None => found.extend(off),
+            Some(_) if off.is_empty() => found.push(format!(
+                "{UNREWRITTEN_PATH}: {name} is on the template now: take it off the list (R5324000)"
+            )),
+            Some(&was) if body.len() > was.max(RULING_BODY_MAX_BYTES) => found.push(format!(
+                "{path}: its body grew to {} bytes, past {} (listed at {was}, the cap {RULING_BODY_MAX_BYTES}): rewrite it on the template and take it off the list (R5324000)",
+                body.len(),
+                was.max(RULING_BODY_MAX_BYTES)
+            )),
+            Some(_) => {}
+        }
+    }
+    for name in listed.keys() {
+        if !notes.contains(name) {
+            found.push(format!("{UNREWRITTEN_PATH}: {name} is no note in spec/rulings/"));
+        }
+    }
+    found
+}
+
 fn filed(history: &str, paragraphs: &str) -> String {
     let mut out = history.trim_end().to_string();
     if !out.is_empty() {
@@ -1864,9 +1923,8 @@ fn filed(history: &str, paragraphs: &str) -> String {
     out
 }
 
-/// One fold in `spec/history/<n>.md`'s short form (R5325000): an issue, the day it was folded for
-/// (or, with no date in its paragraph, the patch it names) and the rulings it filed, as inclusive
-/// spans of numbers (`[[R1010000]] to [[R1010002]]`).
+/// One fold in `spec/history/<n>.md`'s short form (R5325000): an issue, the day (or, with no date, the
+/// patch it names) and the rulings it filed, as inclusive spans (`[[R1010000]] to [[R1010002]]`).
 #[derive(Debug, Clone, PartialEq)]
 struct Fold {
     issue: u64,
@@ -1874,7 +1932,6 @@ struct Fold {
     spans: Vec<(u64, u64)>,
 }
 
-/// A `[[R<n>]]` at the start of `s`: `n` and what follows it.
 fn ruling_link(s: &str) -> Option<(u64, &str)> {
     let rest = s.strip_prefix("[[R")?;
     let (digits, after) = rest.split_once("]]")?;
@@ -1884,8 +1941,7 @@ fn ruling_link(s: &str) -> Option<(u64, &str)> {
     Some((digits.parse().ok()?, after))
 }
 
-/// The rulings a paragraph's header opens with: one link, or links joined by `to` (a range), `and`
-/// or commas.
+/// The rulings a paragraph's header opens with: one link, or links joined by `to`, `and` or commas.
 fn leading_spans(header: &str) -> Option<Vec<(u64, u64)>> {
     let (first, mut rest) = ruling_link(header)?;
     let mut spans = vec![(first, first)];
@@ -1912,9 +1968,8 @@ fn leading_spans(header: &str) -> Option<Vec<(u64, u64)>> {
     }
 }
 
-/// The fold a §11 paragraph is, when it is of the form `**[[R<n>]] <title> (issue #<n>, <date>)**: …`
-/// (what the notes of `history/` close their header with) and both ends of every span have a ruling
-/// note under `root`; `None` for any other text, which stays as written.
+/// The fold a §11 paragraph is, when of the form `**[[R<n>]] <title> (issue #<n>, <date>)**: …` and both
+/// ends of every span have a ruling note under `root`; `None` for any other text, left as written.
 fn paragraph_fold(root: &Path, paragraph: &str) -> Option<Fold> {
     let header = paragraph.strip_prefix("**")?;
     let header = &header[..header.find("**")?];
@@ -1952,7 +2007,6 @@ fn paragraph_fold(root: &Path, paragraph: &str) -> Option<Fold> {
         .then_some(Fold { issue, when, spans })
 }
 
-/// `[[R1]] to [[R3]], [[R5]]`: the spans as the short form writes them.
 fn render_spans(spans: &[(u64, u64)]) -> String {
     spans
         .iter()
@@ -1976,7 +2030,6 @@ fn render_fold(fold: &Fold) -> String {
     format!("Issue #{}{when}: {}", fold.issue, render_spans(&fold.spans))
 }
 
-/// A line `render_fold` wrote, read back (what keeps `normalized` idempotent).
 fn line_fold(line: &str) -> Option<Fold> {
     let rest = line.strip_prefix("Issue #")?;
     let (head, mut text) = rest.split_once(": ")?;
@@ -2005,8 +2058,6 @@ fn line_fold(line: &str) -> Option<Fold> {
     })
 }
 
-/// `folds` with each fold that follows another of the same issue and day joined to it, and a span
-/// that starts where the one before it ends joined to that.
 fn merged(folds: Vec<Fold>) -> Vec<Fold> {
     let mut out: Vec<Fold> = Vec::new();
     for fold in folds {
@@ -2026,10 +2077,9 @@ fn merged(folds: Vec<Fold>) -> Vec<Fold> {
     out
 }
 
-/// A history note with every §11 paragraph that is a fold (`paragraph_fold`) as one line of the short
-/// form (R5325000), the lines of one issue and day joined; every other block (a paragraph that is
-/// not of that form, a heading, a list) as it was. The note itself when nothing in it changes, so a
-/// note already short comes back byte for byte.
+/// A history note with every fold paragraph (`paragraph_fold`) as one line of the short form (R5325000),
+/// those of one issue and day joined; every other block as it was. A note with nothing to change comes
+/// back byte for byte.
 fn normalized(root: &Path, text: &str) -> String {
     enum Block {
         Folds(Vec<Fold>),
@@ -2082,8 +2132,6 @@ fn normalized(root: &Path, text: &str) -> String {
     out.join("\n\n") + "\n"
 }
 
-/// Rewrite every `spec/history/<n>.md` in the short form (`normalized`): how many notes changed and
-/// the bytes they held before and after.
 fn shorten_history(root: &Path) -> Result<(usize, usize, usize)> {
     let mut files = Vec::new();
     walk(&root.join("spec").join(HISTORY_DIR), &mut files);
@@ -2117,7 +2165,6 @@ fn fold(root: &Path) -> Result<()> {
     for (number, file, text) in &pending {
         fs::create_dir_all(&history).with_context(|| format!("creating {}", history.display()))?;
         let path = history.join(format!("{number}.md"));
-        // An issue folded before (a second pull request of its) keeps what it has.
         let before = if path.exists() {
             fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?
         } else {
@@ -2126,7 +2173,6 @@ fn fold(root: &Path) -> Result<()> {
         fs::write(&path, filed(&before, text)).with_context(|| format!("writing {}", path.display()))?;
         fs::remove_file(file).with_context(|| format!("removing {}", file.display()))?;
     }
-    // R5325000: every note, the ones just filed among them, in the short form.
     let (changed, before, after) = shorten_history(root)?;
     if changed > 0 {
         println!("spec fold: {changed} history note(s) in the short form, {before} bytes to {after}");
@@ -2150,6 +2196,42 @@ fn fold(root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_skips_the_used_ids_of_its_own_block_only() {
+        let used = BTreeSet::from([5_709_000, 5_710_000, 5_710_001, 5_710_003, 5_711_000]);
+        assert_eq!(lowest_free(5710, &used), Some(5_710_002));
+        assert_eq!(lowest_free(5710, &BTreeSet::new()), Some(5_710_000));
+        assert_eq!(lowest_free(5709, &used), Some(5_709_001));
+        assert_eq!(lowest_free(7, &BTreeSet::from([7000])), Some(7001));
+    }
+
+    #[test]
+    fn next_finds_nothing_in_a_full_block() {
+        let full: BTreeSet<u64> = (5_861_000..5_862_000).collect();
+        assert_eq!(lowest_free(5861, &full), None);
+        assert_eq!(lowest_free(u64::MAX, &BTreeSet::new()), None);
+    }
+
+    #[test]
+    fn next_reads_the_notes_on_disk() {
+        let root = std::env::temp_dir().join(format!("jackioh-spec-next-{}", std::process::id()));
+        let rulings = root.join("spec").join("rulings");
+        fs::create_dir_all(&rulings).unwrap();
+        // Built from numbers, so `spec check` reads no ruling cited here.
+        for number in [5_710_000u64, 5_710_001, 5_711_000] {
+            let id = note_stem(number);
+            fs::write(
+                rulings.join(format!("{id}.md")),
+                format!("---\nid: {id}\ntitle: t\ncards: c\n---\n"),
+            )
+            .unwrap();
+        }
+        let used = used_ids(&root).unwrap();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(lowest_free(5710, &used), Some(5_710_002));
+        assert!(next(&root, "abc").unwrap_err().to_string().starts_with("usage: "));
+    }
 
     const NOTE: &str = "---\nid: R195\ntitle: When a card glows yellow (`conditionActive`)\ncards: \"§10.8, §10.9, #10\"\nproven_in:\n  - crates/engine/tests/rules/condition_active.rs\n  - crates/cards/tests/cross/condition_active.rs\n---\nThe ruling ([[R113]], [[§10.8]]).\n";
 
@@ -2299,7 +2381,6 @@ mod tests {
         fs::create_dir_all(root.join("spec").join(HISTORY_DIR)).unwrap();
         fs::write(root.join("spec").join("rulings").join("R0195.md"), NOTE).unwrap();
         let history = |n: u32| root.join("spec").join(HISTORY_DIR).join(format!("{n}.md"));
-        // Issue #31 was folded once already; issue #2198 never was.
         fs::write(history(31), "**[[R195]] is old.**\n").unwrap();
         fs::write(root.join("spec").join("INDEX.md"), "stale").unwrap();
         fs::write(
@@ -2328,20 +2409,18 @@ mod tests {
             fs::read_to_string(root.join("spec").join("INDEX.md")).unwrap(),
             render_index(&[note]).unwrap()
         );
-        // #3804: and the cards by keyword, tag and pool beside it.
         assert_eq!(
             fs::read_to_string(root.join("spec").join(crate::spec_cards::CARDS_NOTE)).unwrap(),
             crate::spec_cards::render(&root).unwrap()
         );
 
-        // Nothing pending changes nothing but the index.
         fold(&root).unwrap();
         assert_eq!(
             fs::read_to_string(history(31)).unwrap(),
             "**[[R195]] is old.**\n\n**[[R195]] is earlier.**\n"
         );
 
-        // A name with no number has no place: `fold` refuses it and leaves every file as it was.
+        // A name with no number has no place: `fold` refuses it, leaving every file as it was.
         fs::write(root.join("spec").join("pending").join("temp-spec-2198.md"), "x").unwrap();
         assert!(fold(&root).is_err());
         assert_eq!(read_pending(&root).unwrap().len(), 1);
@@ -2381,7 +2460,6 @@ mod tests {
             !short.contains("restating"),
             "a fold's paragraph is not written again"
         );
-        // Idempotent, and what a later fold files after a short note joins it.
         assert_eq!(normalized(&root, &short), short);
         let later = filed(
             &short,
@@ -2389,11 +2467,9 @@ mod tests {
         );
         assert!(normalized(&root, &later).contains("**An unlinked"));
         assert!(normalized(&root, &later).contains("\nIssue #1010, 2026-10-18: [[R1010001]]\n"));
-        // A note with nothing to shorten is returned byte for byte.
         let kept = "# Pending\n\n\n- not a fold\n";
         assert_eq!(normalized(&root, kept), kept);
 
-        // `fold` shortens the notes already filed, with nothing pending.
         fs::create_dir_all(root.join("spec").join(HISTORY_DIR)).unwrap();
         fs::create_dir_all(root.join("spec").join("pending")).unwrap();
         let path = root.join("spec").join(HISTORY_DIR).join("1010.md");
@@ -2421,7 +2497,6 @@ mod tests {
         );
         assert_eq!(oversized_note("spec/INDEX.md", 4 * NOTE_MAX_BYTES), None);
 
-        // `check` reads the notes' sizes: a section's note that has outgrown the limit fails it.
         let root = passing_tree(&format!("jackioh-spec-oversized-{}", std::process::id()));
         fs::write(
             root.join("spec").join("02-core-systems.md"),
@@ -2440,8 +2515,124 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
-    /// A tree `problems` passes: one R3 note proved by one Rust test. Each test passes its
-    /// own `name`, since tests run in parallel under one process id.
+    #[test]
+    fn r5324000_a_ruling_note_is_on_the_template_and_its_body_under_the_cap() {
+        let path = "spec/rulings/R0003.md";
+        let good = "**Decision.** Nth empty draw deals N damage.\n**Why.** Hearthstone's Fatigue.\n**Covers.**\n- **C #7 Vanilla** (a list item's bold is no label): the same.\n**Leaves alone.** Overdraw.\n";
+        assert_eq!(off_template(path, good), Vec::<String>::new());
+        assert_eq!(
+            off_template(path, "**Decision.** Only the rule.\n"),
+            Vec::<String>::new()
+        );
+
+        // No `Decision` first, a label not on the template, one out of order, one repeated.
+        assert_eq!(off_template(path, "Nth empty draw deals N damage.\n").len(), 1);
+        let unknown = off_template(path, "**Decision.** X.\n**How it plays.** Y.\n");
+        assert_eq!(unknown.len(), 1, "{unknown:?}");
+        assert!(
+            unknown[0].contains("`**How it plays.**` is not a template label"),
+            "{unknown:?}"
+        );
+        let order = off_template(path, "**Decision.** X.\n**Covers.** Y.\n**Why.** Z.\n");
+        assert_eq!(order.len(), 1, "{order:?}");
+        assert!(
+            order[0].contains("body line 3: `**Why.**` repeats a label or comes out"),
+            "{order:?}"
+        );
+        assert_eq!(
+            off_template(path, "**Decision.** X.\n**Decision.** Y.\n").len(),
+            1
+        );
+
+        // The cap counts the body's bytes.
+        let at_cap = format!(
+            "**Decision.** {}",
+            "x".repeat(RULING_BODY_MAX_BYTES - "**Decision.** ".len())
+        );
+        assert_eq!(off_template(path, &at_cap), Vec::<String>::new());
+        let over = off_template(path, &format!("{at_cap}x"));
+        assert_eq!(over.len(), 1, "{over:?}");
+        assert!(
+            over[0].contains(&format!("{} bytes", RULING_BODY_MAX_BYTES + 1)),
+            "{over:?}"
+        );
+
+        // The list leaves an old note alone, and fails a stale name, a missing one and growth.
+        let note = |body: &str| (path.to_string(), format!("---\nid: R3\n---\n{body}"));
+        let old = [note("Nth empty draw deals N damage.\n")];
+        let new = [note("**Decision.** Nth empty draw deals N damage.\n")];
+        assert_eq!(template_problems(&old, "").len(), 1);
+        assert_eq!(template_problems(&old, "R0003.md 31\n"), Vec::<String>::new());
+        assert_eq!(template_problems(&new, ""), Vec::<String>::new());
+        assert_eq!(
+            template_problems(&new, "R0003.md 31\n"),
+            vec![format!(
+                "{UNREWRITTEN_PATH}: R0003.md is on the template now: take it off the list (R5324000)"
+            )]
+        );
+        assert_eq!(
+            template_problems(&new, "R0004.md 31\n"),
+            vec![format!(
+                "{UNREWRITTEN_PATH}: R0004.md is no note in spec/rulings/"
+            )]
+        );
+        let grown: String = (0..=UNREWRITTEN_MAX).map(|n| format!("R{n:04}.md 1\n")).collect();
+        assert!(
+            template_problems(&old, &grown)[0].contains("it only shrinks"),
+            "{:?}",
+            template_problems(&old, &grown)[0]
+        );
+
+        // A listed note may grow to the cap, or to its listed size when over it, and no further.
+        let long = |bytes: usize| [note(&"x".repeat(bytes))];
+        assert_eq!(
+            template_problems(&long(RULING_BODY_MAX_BYTES), "R0003.md 31\n"),
+            Vec::<String>::new()
+        );
+        let grew = template_problems(&long(RULING_BODY_MAX_BYTES + 1), "R0003.md 31\n");
+        assert_eq!(grew.len(), 1, "{grew:?}");
+        assert!(grew[0].contains("its body grew to 4097 bytes"), "{grew:?}");
+        assert_eq!(
+            template_problems(&long(9000), "R0003.md 9000\n"),
+            Vec::<String>::new()
+        );
+        assert_eq!(template_problems(&long(9001), "R0003.md 9000\n").len(), 1);
+        assert!(template_problems(&old, "R0003.md\n")[0].contains("is not `<note> <body bytes>`"));
+
+        // A note newer than the list is never listed off the template.
+        let newer = format!("R{}", UNREWRITTEN_NEWEST + 1);
+        let fresh = [(
+            format!("spec/rulings/{newer}.md"),
+            "---\nid: X\n---\nOld style.\n".to_string(),
+        )];
+        let refused = template_problems(&fresh, &format!("{newer}.md 11\n"));
+        assert_eq!(refused.len(), 1, "{refused:?}");
+        assert!(refused[0].contains("is newer than the list"), "{refused:?}");
+        // ... but one on the template over the cap may be.
+        let big = format!("**Decision.** {}", "x".repeat(RULING_BODY_MAX_BYTES));
+        let over = [(
+            format!("spec/rulings/{newer}.md"),
+            format!("---\nid: X\n---\n{big}"),
+        )];
+        let listed = format!("{newer}.md {}\n", big.len());
+        assert_eq!(template_problems(&over, &listed), Vec::<String>::new());
+
+        // `check` reads the list from the repository root.
+        let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
+        assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
+        let rulings = root.join("spec").join("rulings").join("R0003.md");
+        let text = fs::read_to_string(&rulings)
+            .unwrap()
+            .replace("**Decision.** ", "");
+        fs::write(&rulings, text).unwrap();
+        assert_eq!(problems(&root).unwrap().0.len(), 1);
+        fs::create_dir_all(root.join("crates").join("tools")).unwrap();
+        fs::write(root.join(UNREWRITTEN_PATH), "R0003.md 43\n").unwrap();
+        assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A tree `problems` passes: one R3 note proved by one Rust test; `name` is per test (parallel).
     fn passing_tree(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(name);
         let _ = fs::remove_dir_all(&root);
@@ -2457,7 +2648,7 @@ mod tests {
         .unwrap();
         fs::write(
             root.join("spec").join("rulings").join("R0003.md"),
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         root
@@ -2467,7 +2658,7 @@ mod tests {
     fn check_holds_the_pending_paragraphs_to_their_names_and_never_the_index_to_the_notes() {
         let root = passing_tree(&format!("jackioh-spec-pending-{}", std::process::id()));
         fs::create_dir_all(root.join("spec").join("pending")).unwrap();
-        // No index at all and a paragraph pending: a branch writes neither file every branch shares.
+        // No index and a paragraph pending: a branch writes neither shared file.
         fs::write(
             root.join("spec").join("pending").join("2198.md"),
             "**[[R3]] is new.**\n",
@@ -2501,7 +2692,7 @@ mod tests {
         let edge = root.join("apps").join("edge").join("src").join("edge.ts");
         fs::write(&edge, "// R3 ok\n").unwrap();
         let (clean, _) = problems(&root).unwrap();
-        // Built dynamically: this file is itself what `check` reads (rule 3).
+        // Built dynamically: this file is read by `check` (rule 3).
         let bogus = 999_999;
         fs::write(&edge, format!("// R{bogus} bogus\n")).unwrap();
         let (broken, _) = problems(&root).unwrap();
@@ -2563,7 +2754,7 @@ mod tests {
 
     #[test]
     fn finds_citations_as_words_only() {
-        // Only ids with a note here: this file is itself in what `check` reads (rule 3).
+        // Only ids with a note: this file is read by `check` (rule 3).
         let found: Vec<u64> = citations("R1, (R113), R113's, R244–R245; XR5, R5a, R_6, R0195")
             .into_iter()
             .map(|(_, n)| n)
@@ -2573,7 +2764,7 @@ mod tests {
 
     #[test]
     fn refuses_an_unresolved_ruling_marker_and_passes_ordinary_prose() {
-        // Built from UNRESOLVED_MARKERS: this file is itself in what `check` reads (rule 7).
+        // Built from UNRESOLVED_MARKERS: this file is read by `check` (rule 7).
         let proposed = UNRESOLVED_MARKERS[0];
         let unwritten = UNRESOLVED_MARKERS[1];
         let path = "crates/server/src/api/x.rs";
@@ -2681,7 +2872,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R4\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R4\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2696,7 +2887,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2730,7 +2921,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2744,7 +2935,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2758,7 +2949,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: X3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: X3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2772,7 +2963,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2786,7 +2977,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in: []\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in: []\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2796,7 +2987,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2810,7 +3001,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/missing.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/missing.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2820,7 +3011,7 @@ mod tests {
         );
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2866,7 +3057,7 @@ mod tests {
         let note = root.join("spec").join("rulings").join("R0003.md");
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/proof.md\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/proof.md\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         fs::write(root.join("crates").join("proof.md"), "# proof\n").unwrap();
@@ -2878,7 +3069,7 @@ mod tests {
         fs::remove_file(root.join("crates").join("proof.md")).unwrap();
         fs::write(
             &note,
-            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\nNth empty draw deals N damage to your hero\n",
+            "---\nid: R3\ntitle: Fatigue effect\ncards: \"R3\"\nproven_in:\n  - crates/fatigue.rs\n---\n**Decision.** Nth empty draw deals N damage to your hero\n",
         )
         .unwrap();
         let (restored, _) = problems(&root).unwrap();
@@ -2890,7 +3081,6 @@ mod tests {
     fn problems_rejects_an_orphan_rust_test_name() {
         let root = passing_tree("jackioh-spec-orphan-name");
         let proof = root.join("crates").join("fatigue.rs");
-        // Built dynamically: this file is itself what `check` reads (rule 3).
         let bogus = 999_999;
         fs::write(
             &proof,
@@ -2914,7 +3104,6 @@ mod tests {
     fn problems_resolves_spec_links_both_ways() {
         let root = passing_tree("jackioh-spec-links");
         let overview = root.join("spec").join("01-overview.md");
-        // The unknown id is built dynamically: this file is itself what `check` reads (rule 3).
         let bogus = 999_999;
         fs::write(
             &overview,
@@ -2947,7 +3136,6 @@ mod tests {
     fn problems_refuses_an_unresolved_marker_in_code() {
         let root = passing_tree("jackioh-spec-unresolved-marker");
         let stale = root.join("crates").join("stale.rs");
-        // Built from UNRESOLVED_MARKERS: this file is itself what `check` reads (rule 7).
         let marker = UNRESOLVED_MARKERS[0];
         fs::write(&stale, format!("// {marker} for §11\n")).unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2967,7 +3155,6 @@ mod tests {
     fn problems_reads_dashboard_citations() {
         let root = passing_tree("jackioh-spec-dashboard");
         let stale = root.join("apps").join("admin").join("src").join("stale.ts");
-        // Built dynamically: this file is itself what `check` reads (rule 3).
         let bogus = 999_999;
         fs::write(&stale, format!("// R{bogus} bogus\n")).unwrap();
         let (found, _) = problems(&root).unwrap();
@@ -2994,7 +3181,6 @@ mod tests {
         assert_eq!(name_tokens("r90_r81_no_legal_target"), vec![90, 81]);
         assert_eq!(name_tokens("arr195_not"), Vec::<u64>::new());
         assert_eq!(name_tokens("glows_r195"), vec![195]);
-        // A `mod` holding only a plain `fn` is no proof (#1718).
         assert!(!proves("x.rs", src, 195).unwrap());
         assert!(proves("x.rs", src, 90).unwrap());
         assert!(proves("x.rs", src, 81).unwrap());
@@ -3103,7 +3289,6 @@ mod tests {
 
     #[test]
     fn refuses_a_typescript_title_that_does_not_run() {
-        // Only ids with a note here: this file is itself in what `check` reads (rule 3).
         let src = "describe.skip(\"R143 group (a paren: ')')\", () => {\n  // a stray ) in a comment\n  it(\"R112 inside a skipped group\", () => {});\n});\nit.todo(\"R191 later\");\ntest.only(\"R195 focused\", () => {});\ntest.fixme(\"R58 broken\", () => {});\nit.concurrent(\"R7 runs\", () => {});\ndescribe(\"R1 after\", () => {});\n";
         assert_eq!(ts_test_titles(src, false), vec!["R7 runs", "R1 after"]);
         for number in [143, 112, 191, 195, 58] {
@@ -3116,7 +3301,6 @@ mod tests {
 
     #[test]
     fn refuses_a_typescript_proof_in_comments_and_strings() {
-        // Only ids with a note here: this file is itself in what `check` reads (rule 3).
         let dead = [
             "// it(\"R1 line commented\", () => {});\n",
             "/* it(\"R1 block commented\", () => {}); */",
@@ -3124,8 +3308,7 @@ mod tests {
             "export const todo = 'write it(\"R1 one day\") someday';\n",
             "export const todo = \"write it('R1 one day') someday\";\n",
             "export const todo = `write it(\"R1 one day\") someday`;\n",
-            // A title inside a regex literal is no test either, though the regex may hold
-            // quotes and comment sequences of its own.
+            // A title inside a regex literal is no test.
             "const re = /it\\(\"R1 dead\"\\)/;\n",
             "const re = /\\bSet a hero's health\\b/i; // it(\"R1 dead\", () => {});\n",
         ];
@@ -3133,8 +3316,7 @@ mod tests {
             assert!(ts_test_titles(src, false).is_empty(), "{src}");
             assert!(!proves("a.test.ts", src, 1).unwrap(), "{src}");
         }
-        // A comment ends at its line, and neither division, a regex holding an apostrophe nor
-        // a template hole hides the live test after it.
+        // A comment ends at its line; division, a regex with an apostrophe and a template hole hide nothing.
         let live = [
             "// a note\nit(\"R1 live\", () => {});\n",
             "const half = n / 2;\nit(\"R1 live\", () => {});\n",
@@ -3146,8 +3328,7 @@ mod tests {
             assert!(!ts_test_titles(src, false).is_empty(), "{src}");
             assert!(proves("a.test.ts", src, 1).unwrap(), "{src}");
         }
-        // In a TSX file the text of an element holds no test, though it holds quotes: an
-        // apostrophe, a slur of attributes, holes and nested elements among them.
+        // In TSX an element's text holds no test, though it holds quotes.
         let dead_tsx = "<p>Max is taken, so you'd be <b>fine</b></p>;\n// it(\"R1 dead\", () => {});\n";
         assert!(ts_test_titles(dead_tsx, true).is_empty());
         assert!(!proves("a.test.tsx", dead_tsx, 1).unwrap());
@@ -3158,7 +3339,6 @@ mod tests {
 
     #[test]
     fn refuses_an_sql_heading_that_is_commented_out() {
-        // Only ids with a note here: this file is itself in what `check` reads (rule 3).
         for src in [
             "-- \\echo '### R1: the fixture ###'\n",
             "  -- \\echo '### R1: the fixture ###'\n",

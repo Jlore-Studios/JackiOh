@@ -1,5 +1,5 @@
-//! The token bars and their tokens (SPEC §14.5; #1305): what a full bar pays, what a token
-//! buys and what both read back.
+//! The token bars and their tokens (SPEC §14.5): what a full bar pays, what a token buys and what
+//! both read back.
 //!
 //! A pack opening pays its bars through `jackioh_shared::economy::bars::settle_bars` (step by step,
 //! each step at its own size, R2728000) in its own transaction (`economy::packs::open_pack_once`,
@@ -27,20 +27,18 @@ use crate::economy::store::{
     CosmeticGrant, EconomyReason, InventoryEntry, InventoryGrant, InventoryItem, OwnedCosmetics,
 };
 
-/// The collection ledger's reason for a card a card token unlocks: migration 0002's `craft`, one
-/// of its closed set. A token unlocks a chosen card exactly as a craft does, and the closed set
-/// takes no new reason without a migration (R1305002); the inventory row still says
-/// `token_redeem`.
+/// The collection ledger's reason for a card a card token unlocks: migration 0002's `craft`. A token
+/// unlocks a chosen card as a craft does, and the closed set of reasons takes no new one without a
+/// migration (R1305002); the inventory row still says `token_redeem`.
 pub const CARD_TOKEN_GRANT_REASON: &str = "craft";
 
-/// A token redemption's refusal: the choice the token cannot pay for. Always 409, and always
-/// before the commit, so it spends nothing (§14.5).
+/// A token redemption's refusal: the choice the token cannot pay for. Always 409, before the commit,
+/// so it spends nothing (§14.5).
 pub(crate) fn conflict(message: impl Into<String>) -> ApiError {
     ApiError::new(ApiErrorCode::Conflict, message)
 }
 
-/// The inventory key a cosmetic token of `token` is counted under: its rarity's name
-/// (`InventoryItem::CosmeticToken` takes a rarity key).
+/// The inventory key a cosmetic token of `token` is counted under: its rarity's name.
 fn token_key(token: CosmeticRarity) -> String {
     token.as_str().to_string()
 }
@@ -52,12 +50,11 @@ pub(crate) fn held(inventory: &[InventoryEntry], item: InventoryItem, key: &str)
         .map_or(0, |entry| entry.count)
 }
 
-/// §14.5: a card token unlocks any new card of a set that ships that the account chooses, in one
-/// transaction, every row with the same `at`, under an `Idempotency-Key` (R2124000) when `request`
-/// has one, answering the tokens after it, read in its transaction: right after the account's
-/// lock, before the token held is read (a retry finds the token its first try spent gone), a key
-/// already committed answers what it kept, and a redemption's answer is kept in its own
-/// transaction.
+/// §14.5: a card token unlocks any new card of a shipped set the account chooses, in one transaction,
+/// every row with the same `at`, answering the tokens after it as read in its transaction. Under an
+/// `Idempotency-Key` (R2124000) when `request` has one: right after the account's lock, before the token
+/// held is read (a retry finds the token its first try spent gone), a key already committed answers
+/// what it kept, and a redemption's answer is kept in its own transaction.
 pub async fn redeem_card_token_once(
     app: &App,
     profile_id: &str,
@@ -138,9 +135,10 @@ pub(crate) struct Choice {
     pub owned: bool,
 }
 
-/// R2725000, R2725001: why no token or Chase Shard bar buys `cosmetic` on `card_id`, a 400's words: an earned-only
-/// one (R2755000's Jlorious cosmetics, R3335002's Fleet track rewards), which nothing sells, a retired full art or
-/// (R3015000) augment, or a version the card is not offered. `None` when either may.
+/// R2725000, R2725001: why no token or Chase Shard bar buys `cosmetic` on `card_id`, a 400's words: an
+/// earned-only one (R2755000's Jlorious cosmetics, R3335002's Fleet track rewards), which nothing
+/// sells, a retired full art or (R3015000) augment, or a version the card is not offered. `None` when
+/// either may.
 pub(crate) fn unsold(cosmetic: &Cosmetic, card_id: Option<&str>) -> Option<&'static str> {
     if cosmetic.earned_only() {
         Some(EARNED_ONLY)
@@ -153,14 +151,14 @@ pub(crate) fn unsold(cosmetic: &Cosmetic, card_id: Option<&str>) -> Option<&'sta
     }
 }
 
-/// R3335002: what a token or the Chase Shard bar aimed at an earned-only cosmetic answers, a 400 spending nothing.
+/// R3335002: a token or the Chase Shard bar aimed at an earned-only cosmetic, a 400 spending nothing.
 pub(crate) const EARNED_ONLY: &str = "that cosmetic is earned only, never bought";
 
-/// R3015004: what a token or the Chase Shard bar aimed past a variant's next level answers, a 400 spending nothing.
+/// R3015004: a token or the Chase Shard bar aimed past a variant's next level, a 400 spending nothing.
 pub(crate) const NOT_NEXT_LEVEL: &str = "that level needs every level below it owned first";
 
-/// R3015004: `Err` with [`NOT_NEXT_LEVEL`] when `cosmetic` is a level some level below which the account does not
-/// own on `card_id` (a row of it, or of a retired entry owning it there, R3015006).
+/// R3015004: `Err` with [`NOT_NEXT_LEVEL`] when `cosmetic` is a level with a level below it the account
+/// does not own on `card_id` (a row of it, or of a retired entry owning it there, R3015006).
 pub(crate) fn next_level_only(
     registry: &[Cosmetic],
     cosmetic: &Cosmetic,
@@ -191,8 +189,8 @@ pub(crate) fn choice_of(
             None => cosmetics.account.contains(&cosmetic.id),
         };
     let card_fits = match (cosmetic.kind.is_per_card(), card_id) {
-        // A per-card cosmetic fits an owned card it is offered (R2725001): a full art the one card it names
-        // (R1313000), a version or an augment a card its offer takes.
+        // A per-card cosmetic fits an owned card it is offered (R2725001): a full art the one card it
+        // names (R1313000), a version or an augment a card its offer takes.
         (true, Some(card_id)) => offered(cosmetic, Some(card_id)) && card_owns(card_id),
         (true, None) => false,
         (false, None) => true,
@@ -204,13 +202,11 @@ pub(crate) fn choice_of(
     }
 }
 
-/// §14.5: a cosmetic token buys any cosmetic at its tier or below on §14.2's scale (a chase is Legendary or
-/// Mythic, R1333000, so a Legendary token reaches a Legendary chase and no token a Mythic, R2728000): a
-/// per-card cosmetic for a card the account owns, or an account cosmetic ([`Choice`]), in one transaction,
-/// every row with the same `at`. A token outside Rare, Epic and Legendary is 400, as is an unknown cosmetic
-/// id. Under an `Idempotency-Key` (R2124000), as [`redeem_card_token_once`] runs a card token's: the key
-/// is read in its transaction right after the account's lock, before anything held is read, and a
-/// redemption's answer is kept in its own transaction.
+/// §14.5: a cosmetic token buys any cosmetic at its tier or below on §14.2's scale (a chase is
+/// Legendary or Mythic, R1333000, so a Legendary token reaches a Legendary chase and no token a Mythic,
+/// R2728000): a per-card cosmetic for a card the account owns, or an account cosmetic ([`Choice`]), in
+/// one transaction, every row with the same `at`. A token outside Rare, Epic and Legendary is 400, as
+/// is an unknown cosmetic id. Under an `Idempotency-Key` (R2124000) as [`redeem_card_token_once`].
 pub async fn redeem_cosmetic_token_once(
     app: &App,
     profile_id: &str,
@@ -294,9 +290,8 @@ pub async fn redeem_cosmetic_token_once(
     Ok(Spent::Now(bars))
 }
 
-/// The tokens held: a card token, a cosmetic token of each tier the cycle pays (the Legendary one
-/// #2728's, R2728000), and the unopened cosmetic packs the cycle's last step pays (§14.6, opened by
-/// #1306).
+/// The tokens held: a card token, a cosmetic token of each tier the cycle pays (R2728000), and the
+/// unopened cosmetic packs the cycle's last step pays (§14.6).
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenHoldings {
@@ -307,9 +302,8 @@ pub struct TokenHoldings {
     pub cosmetic_pack: i64,
 }
 
-/// What `GET /api/tokens` reads back (R1305004): both bars' points and sizes, the cycle's next
-/// step and the tokens held. The cosmetic bar's size is its next step's (R2728000). A bar never
-/// written reads 0 points.
+/// What `GET /api/tokens` reads back (R1305004). The cosmetic bar's size is its next step's
+/// (R2728000); a bar never written reads 0 points.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenBars {
@@ -319,8 +313,8 @@ pub struct TokenBars {
     pub tokens: TokenHoldings,
 }
 
-/// Reads [`TokenBars`] for `get_tokens`, in a transaction of its own ([`tokens_in`]). Read-only,
-/// like the collection.
+/// [`TokenBars`] for `get_tokens`, read in a transaction of its own ([`tokens_in`]), like the
+/// collection.
 async fn read_tokens(app: &App, profile_id: &str) -> Result<TokenBars, ApiError> {
     let mut tx = app.db.begin(Some(profile_id)).await?;
     let bars = tokens_in(&mut tx, profile_id).await?;
@@ -328,8 +322,7 @@ async fn read_tokens(app: &App, profile_id: &str) -> Result<TokenBars, ApiError>
     Ok(bars)
 }
 
-/// [`TokenBars`] as `tx` reads them: the bars and the cycle's stored position from the counters,
-/// the tokens from the inventory. A redemption reads its answer through it before its commit.
+/// [`TokenBars`] as `tx` reads them; a redemption reads its answer through it before its commit.
 async fn tokens_in(tx: &mut Tx<'_>, profile_id: &str) -> Result<TokenBars, ApiError> {
     let counters = counters_of(&tx.economy_counters_get(profile_id).await?);
     let inventory = tx.economy_inventory_get(profile_id).await?;
@@ -373,8 +366,7 @@ pub async fn get_tokens(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/tokens/redeem-card` (`AuthLevel::Active`): `{ cardId }`, with an optional
-/// `Idempotency-Key` (R2124000); [`redeem_card_token_once`], in the account's spend turn
-/// (R2378000).
+/// `Idempotency-Key` (R2124000); [`redeem_card_token_once`] in the account's spend turn (R2378000).
 pub async fn post_redeem_card(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let card_id = str(&req.body, "cardId")?;

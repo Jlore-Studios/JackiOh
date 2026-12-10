@@ -1,7 +1,6 @@
-//! Test-only cards for Training Grounds part 5's systems (#2198): a Unit's Attack and Health set
-//! (`set_stats`, R2198000), an exact copy of a permanent into the hand (`add_to_hand`'s `exact` rider,
-//! R2198001) and tokens destroyed at the end of the turn they arrive (R2198002), through the engine's own
-//! verbs so the engine never imports `crates/cards`. Ids are `tg5-` from 21980, clear of other fixtures'.
+//! Cards for Training Grounds part 5 (#2198), as the engine never imports `crates/cards`: `set_stats`
+//! (R2198000), `add_to_hand`'s `exact` rider (R2198001) and tokens destroyed at the end of their arrival
+//! turn (R2198002). Ids are `tg5-` from 21980.
 
 #![expect(
     non_upper_case_globals,
@@ -10,7 +9,7 @@
 
 use std::sync::LazyLock;
 
-// The verbs as a card script names them, through the prelude (CLAUDE.md rule 5).
+// Through the prelude, as card scripts do (CLAUDE.md rule 5).
 use jackioh_engine::prelude::{
     DELAYED_DESTROY_HOOK, ForEachCardArgs, THIS_TURN, add_to_hand, delay, for_each_card, recalled, set_stats,
     summon,
@@ -19,10 +18,10 @@ use jackioh_engine::testkit::*;
 
 use super::harness::both;
 
-/// The Attack and Health the set fixture sets, Dino-size's 10/10.
+/// Dino-size's Attack and Health, 10/10.
 pub const SET_TO: i32 = 10;
 pub const TOKENS: i32 = 2;
-/// The price the priced Seance fixture gives its copy, the Radiant Seance's (0).
+/// The Radiant Seance's copy cost.
 pub const COPY_COST: i32 = 0;
 
 fn card(
@@ -58,8 +57,8 @@ fn card(
     }))
 }
 
-/// A 1/1 Unit: "Cry: Set a Unit's Attack and Health to 10/10" (TG #34's set; a Unit, so that it may
-/// choose an Immutable Unit, which no Spell may, R781001, and reach R23's guard).
+/// A 1/1 Unit: "Cry: Set a Unit's Attack and Health to 10/10" (TG #34; a Unit, so it may choose an
+/// Immutable Unit, which no Spell may, R781001, and reach R23's guard).
 pub static dino: LazyLock<CardDef> =
     LazyLock::new(|| card(21980, "dino", "Unit", Some((1, 1)), json!([]), false));
 pub static stoic: LazyLock<CardDef> = LazyLock::new(|| {
@@ -72,13 +71,13 @@ pub static stoic: LazyLock<CardDef> = LazyLock::new(|| {
         false,
     )
 });
-/// A Spell: "Add an exact copy of a permanent to your hand" (TG #37's base face).
+/// A Spell: "Add an exact copy of a permanent to your hand" (TG #37 base).
 pub static seance: LazyLock<CardDef> =
     LazyLock::new(|| card(21982, "seance", "Spell", None, json!([]), false));
-/// A Spell: "Add an exact copy of a permanent to your hand. It costs (0)" (TG #37's Radiant face).
+/// The same, "It costs (0)" (TG #37 Radiant).
 pub static seance_free: LazyLock<CardDef> =
     LazyLock::new(|| card(21983, "seance-free", "Spell", None, json!([]), false));
-/// A Spell: "Add a copy of a permanent to your hand" (R1242's plain `copyOf`, for the difference).
+/// The same without "exact" (R1242's plain `copyOf`).
 pub static copier: LazyLock<CardDef> =
     LazyLock::new(|| card(21984, "copier", "Spell", None, json!([]), false));
 pub static dasher: LazyLock<CardDef> = LazyLock::new(|| {
@@ -106,7 +105,7 @@ static TG5_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
     ]
 });
 
-/// Any permanent on either side's field, Core #34's "a permanent" (R81).
+/// Any permanent on either field (Core #34, R81).
 fn a_permanent() -> Vec<TargetDecl> {
     vec![TargetDecl::target(
         1,

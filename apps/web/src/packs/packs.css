@@ -1,7 +1,8 @@
 /* The pack-opening scene's look (#1308). `PackScene` draws a sealed pack (a PackObject, #1663), then
    five cards face down that turn over one at a time. Every @keyframes moves only transform and opacity
    (PackObject.test.tsx holds this sheet and pack-object.css to that), each taking its duration from
-   the constants in packs.ts through `--pack-tear-ms`, `--pack-hold-ms` and `--pack-flip-ms`. z-index
+   the constants in packs.ts through `--pack-tear-ms` and `--pack-flip-ms`, and a hold's shake and glow
+   reading the slot's `--charge` (R5573000). z-index
    39 sits with the showcase, above the effects layer's 38 outside the scene; inside it the scene's
    own `.pack-fx` rides on top. */
 
@@ -51,6 +52,30 @@
   display: none;
 }
 
+/* R5572000: once the server has answered, the backdrop takes the pack's best rarity's tint and
+   keeps it while the cards are dealt; before the answer the scene carries no data-best and stays
+   neutral. Static backgrounds, so reduced motion keeps them with no animation. The text tokens are
+   untouched, so the scene's text keeps its contrast on every tint (11.4:1 or better on --text). */
+.pack-scene[data-best="Common"] {
+  background: color-mix(in srgb, var(--rarity-common) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Rare"] {
+  background: color-mix(in srgb, var(--rarity-rare) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Epic"] {
+  background: color-mix(in srgb, var(--rarity-epic) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Legendary"] {
+  background: color-mix(in srgb, var(--rarity-legendary) 14%, var(--pal-wood-950));
+}
+
+.pack-scene[data-best="Mythic"] {
+  background: color-mix(in srgb, var(--rarity-mythic) 14%, var(--pal-wood-950));
+}
+
 /* R3221000: the scene's ✕ (Dialog.tsx's DialogClose, at the top right) steps down under the pinned HUD,
    which spans a phone's width, once the server has answered. */
 .pack-scene[data-hud] > .dialog__close {
@@ -98,7 +123,8 @@
 
 /* ------------------------------------------------------------------------------ the cards --- */
 
-.pack-slots {
+.pack-slots,
+.pack-haul {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -107,29 +133,13 @@
 }
 
 .pack-slot {
-  --slot-glow: var(--rarity-common);
-
+  /* R5571000: the NEW stamp positions against its slot. */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
   width: clamp(7rem, 17vw, 11rem);
-}
-
-.pack-slot[data-rarity="Rare"] {
-  --slot-glow: var(--rarity-rare);
-}
-
-.pack-slot[data-rarity="Epic"] {
-  --slot-glow: var(--rarity-epic);
-}
-
-.pack-slot[data-rarity="Legendary"] {
-  --slot-glow: var(--rarity-legendary);
-}
-
-.pack-slot[data-rarity="Mythic"] {
-  --slot-glow: var(--rarity-mythic);
 }
 
 .pack-slot__back,
@@ -145,9 +155,72 @@
   border: 0;
   border-radius: var(--radius-card);
   background: transparent;
-  box-shadow: 0 0 1rem var(--slot-glow);
+  /* R5569000: a Common back carries no glow; each sealed rarity below glows its own. */
+  box-shadow: none;
   cursor: var(--cursor-glove-point, pointer);
   touch-action: manipulation;
+  transition: transform var(--pack-slot-lift-ms) var(--ease-out);
+}
+
+.pack-slot__charge {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+}
+
+/* R5569000: every face-down back glows its rolled rarity. The blur is a literal px (PACK_SLOT_GLOW_*_PX
+   in packs.ts): the surfaces check reads a glow only as `0 0 <px> <color>`, so a var-fed blur would
+   count as a shadow of its own. The strength follows the fx intensity, off leaving no glow. */
+.pack-slot__back[data-glow="Rare"] {
+  --slot-glow: var(--rarity-rare);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Epic"] {
+  --slot-glow: var(--rarity-epic);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Legendary"] {
+  --slot-glow: var(--rarity-legendary);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+.pack-slot__back[data-glow="Mythic"] {
+  --slot-glow: var(--rarity-mythic);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--slot-glow) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+}
+
+/* R5569000: the Mythic edge is prismatic, breathing over PACK_MYTHIC_SWEEP_MS by opacity alone. */
+.pack-slot__back[data-glow="Mythic"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 20px color-mix(in srgb, color-mix(in srgb, var(--rarity-mythic) 50%, var(--rarity-epic)) calc(var(--slot-glow-strength, 1) * 100%), transparent);
+  animation: pack-mythic-sheen var(--pack-mythic-sweep-ms) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes pack-mythic-sheen {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* R5569000: a sealed Epic or better back lifts under the pointer or focus; Rare and Common stay put. */
+.pack-slot__back[data-glow="Epic"]:hover,
+.pack-slot__back[data-glow="Epic"]:focus-visible,
+.pack-slot__back[data-glow="Legendary"]:hover,
+.pack-slot__back[data-glow="Legendary"]:focus-visible,
+.pack-slot__back[data-glow="Mythic"]:hover,
+.pack-slot__back[data-glow="Mythic"]:focus-visible {
+  transform: translateY(calc(var(--pack-slot-lift-px) * -1px));
 }
 
 .pack-slot__face .cf {
@@ -186,8 +259,33 @@
   opacity: 0.85;
 }
 
-.pack-slot[data-holding="true"] .pack-slot__back {
-  animation: pack-hold calc(var(--pack-hold-ms) * 1ms) ease-in both;
+/* R5573000: a running hold shakes and swells its card as the charge (the slot's `--charge`) climbs 0 to 1.
+   It runs on the charge layer, never the back, so the back's hover lift holds. */
+.pack-slot[data-holding="true"] .pack-slot__charge {
+  animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite alternate;
+}
+
+/* R5573000: an early release eases the layer back from its last charge; removing an animation starts
+   no transition, so the settle is a keyframe of its own. */
+.pack-slot[data-settling="true"] .pack-slot__charge {
+  animation: pack-charge-settle var(--motion-fast) var(--ease-out) both;
+}
+
+/* R5573000: the sealed glow's brightening layer: the back's own shadow, inherited so it stays the
+   rolled rarity's, ramped in by the charge and settled out over `--motion-fast` on cancel. */
+.pack-slot__back::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inherit;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.pack-slot[data-holding="true"] .pack-slot__back::before {
+  opacity: var(--charge, 0);
 }
 
 .pack-slot[data-revealed="true"] .pack-slot__face {
@@ -200,15 +298,178 @@
   text-align: center;
 }
 
+/* R5571000: a new card's NEW stamp, slammed onto its flipped face over PACK_STAMP_MS
+   (the scene feeds `--pack-stamp-ms` and `--pack-stamp-from`), gold and tilted like an ink stamp.
+   The reduce kill-switch below stills it with everything else. */
+.pack-slot__stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  color: color-mix(in srgb, var(--rarity-legendary) 80%, transparent);
+  text-align: center;
+  pointer-events: none;
+  animation: pack-stamp var(--pack-stamp-ms) var(--ease-out) both;
+}
+
+@keyframes pack-stamp {
+  from {
+    transform: rotate(-10deg) scale(var(--pack-stamp-from, 2.2));
+    opacity: 0;
+  }
+
+  to {
+    transform: rotate(-10deg) scale(1);
+    opacity: 1;
+  }
+}
+
+/* R5571000: the sets' progress under the slots, ticking up as each NEW card flips. */
+.pack-progress {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------------------- the haul --- */
+
+/* R5570000: the haul an Open all ends on. Its faces reuse the slots grid's look; the best pull
+   renders enlarged at the front, and each face deals in over `--pack-haul-stagger-ms` (packs.ts)
+   under full motion only — the reduce kill-switch below stills it with everything else. */
+
+.pack-haul__face {
+  width: clamp(5rem, 13vw, 8rem);
+}
+
+.pack-haul__face[data-best-pull="true"] {
+  width: clamp(8rem, 20vw, 12rem);
+}
+
+.pack-scene[data-motion="full"] .pack-haul__face {
+  animation: pack-haul-deal var(--pack-haul-stagger-ms) var(--ease-out) both;
+  animation-delay: calc(var(--pack-haul-stagger-ms) * var(--haul-index, 0));
+}
+
+.pack-haul__tally {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes pack-haul-deal {
+  from {
+    transform: translateY(8px) scale(0.96);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
 /* ------------------------------------------------------------------------------- the panel --- */
 
-.packs-held {
+/* #5820: the held-packs tray. A collapsed entry names the total held; opened, a full-width shelf
+   of one stack per held kind, the chosen kind brought forward with Open and Open all. Motion is
+   transform and opacity only, still under the reduce kill-switch below; the scene keeps its own
+   instant-reveal path untouched. */
+
+.packs-tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.packs-tray__entry {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: var(--space-4) var(--space-7);
+  font-variant-numeric: tabular-nums;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.packs-tray__shelf {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-6);
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packs-tray__stack {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.packs-tray__stack[data-selected="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: var(--space-1);
+}
+
+/* The stack's depth: one offset card behind the pack, further out as `--tray-depth` grows (packs.ts'
+   PACK_TRAY_DEPTH_MAX bounds it), the count label saying the rest. The pack is positioned too, so it
+   paints over the card in tree order with no layer of its own. */
+.packs-tray__layers {
+  position: relative;
+  display: block;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+.packs-tray__layers::before {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  content: "";
+  transform: translate(calc(var(--tray-depth, 0) * 3px), calc(var(--tray-depth, 0) * 3px));
+}
+
+.packs-tray__layers > * {
+  position: relative;
+}
+
+.packs-tray__stack:hover .packs-tray__layers,
+.packs-tray__stack:focus-visible .packs-tray__layers {
+  transform: translateY(-2px);
+}
+
+.packs-tray__count {
+  font-size: var(--type-md);
+  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.packs-tray__forward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.packs-tray .empty-state {
+  align-self: stretch;
 }
 
 /* ---------------------------------------------------------------------------------- phone --- */
@@ -217,6 +478,17 @@
    (economy.css), each a wide tap target, and the actions stay pinned at the foot as 44px targets.
    Layout only: nothing here moves. */
 @media (max-width: 600px) {
+  /* #5820: the tray's shelf scrolls sideways on a phone, each stack a 44px target. */
+  .packs-tray__shelf {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .packs-tray__stack {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .pack-scene {
     gap: 0.5rem;
     padding: 0.5rem;
@@ -248,6 +520,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* R5570000: the haul centers like the grid, its faces sizing themselves in viewport terms. */
+  .pack-scene .pack-haul {
+    width: 100%;
+    max-width: 26rem;
+  }
+
   .pack-scene .pack-actions {
     position: sticky;
     bottom: 0;
@@ -265,13 +543,23 @@
 
 /* ---------------------------------------------------------------------------------- motion --- */
 
-@keyframes pack-hold {
+@keyframes pack-charge {
   from {
-    transform: scale(1);
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale))) translateX(calc(var(--charge, 0) * var(--pack-charge-shake-px) * -1px));
   }
 
   to {
-    transform: scale(1.08);
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale))) translateX(calc(var(--charge, 0) * var(--pack-charge-shake-px) * 1px));
+  }
+}
+
+@keyframes pack-charge-settle {
+  from {
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale)));
+  }
+
+  to {
+    transform: none;
   }
 }
 

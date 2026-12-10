@@ -1,11 +1,13 @@
 // #2215: the web's tests take `settle`, `withCatalog`, `renderBoard` and `ensurePointerEvent` from
 // src/test/, never from a copy of their own (as the Rust tests take their shared kit, #1777), and the effects
-// tests their `endOf` and `envOf` from test/signatures.ts (#3701); a helper whose body differs takes another
-// name. The planted copies below are strings, not definitions.
+// tests their `endOf` and `envOf` from test/signatures.ts (#3701), and the keyword tests their `keywordOf`
+// from test/fixtures.ts (#6181); a helper whose body differs takes another name. The planted copies below
+// are strings, not definitions.
 
 import { describe, expect, it } from "vitest";
 
 import boardSource from "./board.tsx?raw";
+import fixturesSource from "./fixtures.ts?raw";
 import settleSource from "./settle.ts?raw";
 import setupSource from "./setup.ts?raw";
 import signaturesSource from "./signatures.ts?raw";
@@ -22,6 +24,7 @@ const SHARED: readonly { name: string; home: string; source: string }[] = [
   { name: "ensurePointerEvent", home: "test/setup.ts", source: setupSource },
   { name: "endOf", home: "test/signatures.ts", source: signaturesSource },
   { name: "envOf", home: "test/signatures.ts", source: signaturesSource },
+  { name: "keywordOf", home: "test/fixtures.ts", source: fixturesSource },
 ];
 
 /** A line defining `name`: a function declaration, or a `const`/`let`/`var` bound to a function, at any indent. */
@@ -79,8 +82,8 @@ describe("#2215 the web's tests take their shared helpers from src/test", () => 
     expect(copiesIn(planted)).toEqual(["line 1: settle", "line 3: renderBoard", "line 4: withCatalog", "line 5: ensurePointerEvent", "line 6: settle", "line 13: endOf", "line 14: envOf"]);
   });
 
-  it("#2215 no test file defines its own settle, withCatalog, renderBoard, ensurePointerEvent, endOf or envOf", () => {
+  it("#2215 #6181 no test file defines its own settle, withCatalog, renderBoard, ensurePointerEvent, endOf, envOf or keywordOf", () => {
     const copies = Object.entries(TESTS).flatMap(([path, source]) => copiesIn(source).map((copy) => `${path} ${copy}`));
-    expect(copies, "import the one in test/settle.ts, test/board.tsx, test/setup.ts or test/signatures.ts, or give a helper whose body differs another name").toEqual([]);
+    expect(copies, "import the one in test/settle.ts, test/board.tsx, test/setup.ts, test/signatures.ts or test/fixtures.ts, or give a helper whose body differs another name").toEqual([]);
   });
 });

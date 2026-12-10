@@ -1,5 +1,5 @@
-//! Random picks of existing cards (Classic #90 In Too Deep's rewards, SPEC §8.6 row 90; R60). A hook
-//! may not roll dice, as `ctx.rng` advances `rngCursor`, which is state, so the pick happens here.
+//! Random picks of existing cards (Classic #90 In Too Deep, SPEC §8.6 row 90; R60): a hook may not roll,
+//! since `ctx.rng` advances `rngCursor`.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -14,13 +14,10 @@ use super::buff::buff;
 use super::targets::{BoardScope, PlayerSpec, ScopeSide, cards_in_scope, player_of};
 use crate::wire::Row;
 
-/// The pool every "random enemy permanent" draws from (#4763): `ctx.controller`'s opponent's
-/// permanents through `cards_in_scope`, in R68 order: each unit pile's top (a card under it is not on
-/// the field, R13), carried and standing Units (R446, R1081000), then each backrow card, face-down
-/// ones included. A Dormant card is passed by (R4322000), as is a Unit immune to a Spell's effects
-/// when a Spell draws (R4424000), and a card across a slash from the source (R3554003). It only reads:
-/// the caller draws from it inside its own effect, distinct cards (R60), and an empty pool draws
-/// nothing (R129).
+/// The "random enemy permanent" pool (#4763): the opponent's permanents via `cards_in_scope`, in R68 order:
+/// pile tops (R13), carried and standing Units (R446, R1081000), the backrow. Passes Dormant cards
+/// (R4322000), Spell-immune ones for a Spell (R4424000), those across a slash (R3554003). Draw distinct cards
+/// (R60); empty draws nothing (R129).
 pub fn enemy_permanent_pool(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let scope = BoardScope {
         side: Some(ScopeSide::Enemy),
@@ -30,7 +27,7 @@ pub fn enemy_permanent_pool(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     cards_in_scope(ctx, &scope)
 }
 
-/// `buffRandomUnit`'s argument: `{ player? } & BuffAmount`.
+/// `buffRandomUnit`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -43,8 +40,7 @@ pub struct BuffRandomUnitArgs {
     pub health: Option<i32>,
 }
 
-/// "A random Unit of yours gets +X/+Y": one Unit acting on that side (R13) gets a layer-4 buff
-/// (§10.4); no Unit draws nothing (R129).
+/// One Unit on that side (R13) gets a layer-4 buff (§10.4); none draws nothing (R129).
 pub fn buff_random_unit(args: BuffRandomUnitArgs) -> Effect {
     Effect::new("buffRandomUnit", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
@@ -55,7 +51,7 @@ pub fn buff_random_unit(args: BuffRandomUnitArgs) -> Effect {
         let Some(unit) = ctx.rng.pick(&units).cloned() else {
             return;
         };
-        // `buff`'s argument, with only the halves this call was given.
+        // `buff`'s argument, only the halves given.
         let mut literal = Map::new();
         literal.insert(
             "target".into(),
@@ -81,8 +77,7 @@ pub struct ReturnRandomFromGraveyardArgs {
     pub player: Option<PlayerSpec>,
 }
 
-/// "Return N random cards from your graveyard to your hand": R60's N different cards, drawn together
-/// before any moves, so a card a full hand burns back (§2.4, R4) is not picked again.
+/// R60, drawn before any moves, so a card a full hand burns back (§2.4, R4) is not picked again.
 pub fn return_random_from_graveyard(args: ReturnRandomFromGraveyardArgs) -> Effect {
     Effect::new("returnRandomFromGraveyard", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));

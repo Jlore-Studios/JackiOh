@@ -1,28 +1,22 @@
-//! FvH #112.10 Viral Module (SPEC §8.14 row 112.10; R23): (4) Unit, Token (printed Mythic), 2/5 → 4/10, of
-//! the held Felinors vs Humans set. A module FvH #112 Jilliax Deluxe offers and fuses (FV2 #112).
-//!   Base:    "Immune to Spells, Poisonous"
-//!   Radiant: "Immutable, Immune to Spells, Poisonous"
-//! Engine: every word is a catalog keyword (§6.1); the Radiant face adds Immutable (R23), which lands with
-//! #112's one fusion after both picks.
+//! FvH #112.10 Viral Module (SPEC §8.14 row 112.10; R23).
+//! Every word is a catalog keyword (§6.1); the Radiant face adds Immutable (R23), landing with #112's one
+//! fusion after both picks.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-112-10";
 
 pub fn script() -> CardScripts {
-    // Keywords only: catalog data.
     let base = Script::default();
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
-// FvH #112.10 Viral Module — SPEC §8.14 row 112.10.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, scenario};
 
     fn keywords(radiant: bool) -> Vec<Keyword> {
         let s = scenario(json!({ "p1": { "hand": ["core-005"], "field": [{ "def": ID, "radiant": radiant }] } }));

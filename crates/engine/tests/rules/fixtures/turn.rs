@@ -1,7 +1,6 @@
-//! Test-only cards for the turn systems (docs/classic-sets.md B5): ending a turn from an effect (E10),
-//! draw limits and counts (E3, E4), cast on draw (E39), the delayed kinds (E27), the rest-of-game effect
-//! (E28) and the start-of-turn and cleanup stages for Brittle and Animated (B3.3, B3.1), through the
-//! engine's own verbs (it never imports `crates/cards`). Ids are `tn-` from 4300, clear of other fixtures'.
+//! Cards for the turn systems (docs/classic-sets.md B5) by E code below, and Brittle's and Animated's
+//! start-of-turn and cleanup stages (B3.3, B3.1). The engine never imports `crates/cards`; ids are `tn-`
+//! from 4300.
 use std::sync::LazyLock;
 
 use jackioh_engine::effects;
@@ -47,7 +46,7 @@ fn def(index: u32, name: &str, type_: &str, extra: Value) -> CardDef {
     json_as(card)
 }
 
-// The note log: a Field Spell in p2's backrow whose memory records what ran, in order.
+// The note log: a p2 backrow Field Spell recording what ran, in order.
 
 pub fn log_card() -> CardDef {
     def(4301, "log", "Field Spell", json!({}))
@@ -83,7 +82,7 @@ pub fn notes(state: &GameState) -> Vec<String> {
     }
 }
 
-/// Append to the log directly, for a test double standing in for another module's body.
+/// Appends to the log, for a test double of another module.
 pub fn write(state: &mut GameState, entry: &str) {
     let Some(log) = log_of_mut(state) else {
         return;
@@ -103,7 +102,7 @@ pub fn note(entry: impl Into<String>) -> Effect {
     })
 }
 
-/// §10.6: a prompt for the controller with one answer, whose answer re-enters `step`.
+/// §10.6: a one-answer prompt for the controller re-entering `step`.
 pub fn ask_controller(step: &str) -> Effect {
     let step = step.to_string();
     Effect::new("tn:ask", move |ctx| {
@@ -144,19 +143,19 @@ fn faces_with(base: Script, radiant: Script) -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// E10: ending the turn from an effect
+// E10: an effect ending the turn
 
-/// "End your turn", then more of the same list: the rest resolves first (R456).
+/// "End your turn", then more: that resolves first (R456).
 pub fn cutter() -> CardDef {
     def(4302, "cutter", "Spell", json!({}))
 }
 
-/// "End your turn", then a question: the turn waits for the answer (R456).
+/// "End your turn", then a question: the turn waits for it (R456).
 pub fn cut_asker() -> CardDef {
     def(4303, "cut-asker", "Spell", json!({ "tags": ["Quickdraw"] }))
 }
 
-/// Classic+ #26's base: a Unit with Cast on draw: End your turn. Radiant: one more action.
+/// Classic+ #26: Cast on draw: End your turn (Radiant: one more action).
 pub fn tempo() -> CardDef {
     def(
         4304,
@@ -166,7 +165,7 @@ pub fn tempo() -> CardDef {
     )
 }
 
-/// "You may take N more actions, then your turn ends" as a Spell, for the count's own tests.
+/// "You may take N more actions, then your turn ends" as a Spell.
 pub fn one_more() -> CardDef {
     def(4305, "one-more", "Spell", json!({}))
 }
@@ -175,7 +174,7 @@ pub fn two_more() -> CardDef {
     def(4306, "two-more", "Spell", json!({}))
 }
 
-/// The AI card Rate Limit's shape: the opponent's play ends their turn after it.
+/// AI card Rate Limit: an opponent's play ends their turn.
 pub fn rate_limit() -> CardDef {
     def(4307, "rate-limit", "Trap", json!({}))
 }
@@ -195,12 +194,12 @@ pub fn palantir() -> CardDef {
     def(4310, "palantir", "Field Spell", json!({ "tags": ["Quickdraw"] }))
 }
 
-/// Classic #49's aura, loosened to 2 so the lowest-holds rule shows.
+/// Classic #49's aura at 2, so the lowest-holds rule shows.
 pub fn anti_greed() -> CardDef {
     def(4311, "anti-greed", "Unit", json!({ "attack": 9, "health": 9 }))
 }
 
-/// "Draw 2", for a second and third draw inside one turn.
+/// "Draw 2", for a turn's 2nd and 3rd draws.
 pub fn draw_two() -> CardDef {
     def(4312, "draw-two", "Spell", json!({ "tags": ["Quickdraw"] }))
 }
@@ -217,24 +216,24 @@ pub fn plain() -> CardDef {
     def(4315, "plain", "Spell", json!({}))
 }
 
-/// Classic #9's trigger, as a Field Spell that notes each of the opponent's 2nd draws in a turn.
+/// Classic #9's trigger: notes the opponent's 2nd draw each turn.
 pub fn taxman() -> CardDef {
     def(4316, "taxman", "Field Spell", json!({}))
 }
 
-// E27, E28: delayed kinds and the rest of the game
+// E27, E28: delayed and rest-of-game effects
 
-/// Classic #20's third mode: a chosen Unit is destroyed at the start of your next turn.
+/// Classic #20 mode 3: a chosen Unit dies at your next start of turn.
 pub fn doom() -> CardDef {
     def(4317, "doom", "Spell", json!({}))
 }
 
-/// Classic #20 Radiant's: all enemy Units then.
+/// Classic #20 Radiant: all enemy Units then.
 pub fn doom_all() -> CardDef {
     def(4318, "doom-all", "Spell", json!({}))
 }
 
-/// Classic #37's clause: discard your hand at the end of this turn (Radiant: of your next turn).
+/// Classic #37: discard your hand at this turn's end (Radiant: the next's).
 pub fn hurrah() -> CardDef {
     def(4319, "hurrah", "Spell", json!({}))
 }
@@ -243,7 +242,7 @@ pub fn later() -> CardDef {
     def(4320, "later", "Spell", json!({}))
 }
 
-/// Classic+ #52's shape: for the rest of the game, at the start of your turn, a note.
+/// Classic+ #52: a note at your start of turn for the rest of the game.
 pub fn contract() -> CardDef {
     def(4321, "contract", "Spell", json!({}))
 }
@@ -252,24 +251,24 @@ pub fn contract_ask() -> CardDef {
     def(4322, "contract-ask", "Spell", json!({ "tags": ["Quickdraw"] }))
 }
 
-/// R1861002 (Stinkyscape #39's shape): the same at the end of your turn.
+/// R1861002 (Stinkyscape #39): the same at your end of turn.
 pub fn contract_end() -> CardDef {
     def(4326, "contract-end", "Spell", json!({}))
 }
 
-// The start-of-turn stages: a delayed effect and a start-of-turn hook to order them against.
+// Start-of-turn stages: a delayed effect and a hook to order it against.
 
-/// A Spell delaying a note to its controller's next start of turn (R62's delayed stage).
+/// A Spell delaying a note to its controller's next turn (R62's delayed stage).
 pub fn reminder() -> CardDef {
     def(4323, "reminder", "Spell", json!({}))
 }
 
-/// A Field Spell with a start-of-turn hook (R62's triggers stage) and an end-of-turn one.
+/// A Field Spell with start-of-turn (R62's triggers stage) and end-of-turn hooks.
 pub fn clock() -> CardDef {
     def(4324, "clock", "Field Spell", json!({}))
 }
 
-/// A Field Spell whose trigger on `crumbled` asks: a start-of-turn stage's own events can pause it.
+/// A Field Spell whose `crumbled` trigger asks: start-of-turn events can pause it.
 pub fn crumble_watcher() -> CardDef {
     def(4325, "crumble-watcher", "Field Spell", json!({}))
 }
@@ -484,7 +483,7 @@ pub static TURN_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     table.insert(
         taxman().id,
         faces(Script {
-            // A Field Spell's trigger reads its condition in `run` here (a `when` would hold too, R2271000).
+            // Condition read in `run` (a `when` would hold too, R2271000).
             triggers: vec![TriggerDef::new("tax", &[GameEventType::Drawn], |ctx, event| {
                 if second_draw(ctx, event) {
                     vec![note("taxed")]

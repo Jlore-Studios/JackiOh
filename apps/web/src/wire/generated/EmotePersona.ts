@@ -6,23 +6,4 @@ import type { Moment } from "./Moment";
 import type { PersonaName } from "./PersonaName";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * R645, R1344: match persona for the bot in `seat`, constrained to its dealt hand.
- */
-export type EmotePersona = { persona: PersonaName, seat: PlayerId, hand: Array<EmoteId>, 
-/**
- * R639000: the windows a triggered emote's and a reply's delays are drawn inside.
- */
-triggerDelay: EmoteDelayFit, replyDelay: EmoteDelayFit, 
-/**
- * R643: the send instants of the emotes it let through, oldest first.
- */
-sentAt: Array<number>, sentMatch: number, sentOwnTurn: number, sentOtherTurn: number, 
-/**
- * R645: the reply rows already answered; each answers at most once a match.
- */
-repliesUsed: Array<EmoteReplyKey>, killsThisTurn: number, bigPlayRolledTurn: number | null, longTurnRolledTurn: number | null, 
-/**
- * The latest moment seen, which a reply's caps are counted against.
- */
-lastMoment: Moment | null, };
+export type EmotePersona = { persona: PersonaName, seat: PlayerId, hand: Array<EmoteId>, triggerDelay: EmoteDelayFit, replyDelay: EmoteDelayFit, sentAt: Array<number>, sentMatch: number, sentOwnTurn: number, sentOtherTurn: number, repliesUsed: Array<EmoteReplyKey>, killsThisTurn: number, bigPlayRolledTurn: number | null, longTurnRolledTurn: number | null, lastMoment: Moment | null, };

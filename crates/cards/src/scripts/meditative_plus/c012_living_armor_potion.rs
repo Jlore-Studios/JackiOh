@@ -1,12 +1,7 @@
-//! M+ #12 Living Armor Potion (SPEC §8.9 row 12, BUILD M11 row M+ 12): (1) Unit, Potion,
-//! Rare, 1/5 → 2/10.
-//!   Base:    "Activate: Tribute this. Your hero gains {armor} Armor." (5)
-//!   Radiant: "Activate: Your hero gains {armor} Armor." (5)
-//!
-//! Activate in main phase (§6.2, R384): base tributes self (C #84); Radiant stays on field. Since
-//! #5183 the Armor is the hero's to keep (`gain_hero_armor`), which each hit it meets wears
-//! (R5183000, R5183003); before it, Core #98 Armor Up's `heroArmor` player modifier expiring
-//! nextTurnOf (R757, `script_kept_5183`, kept, R767000). Read via param (R386).
+//! Meditative+ #12 Living Armor Potion (SPEC §8.9 row 12, R384, R5183000, R5183003, R767000).
+//! Activate in main phase (§6.2, R384): base tributes self (C #84); Radiant stays. The Armor is the hero's
+//! to keep (`gain_hero_armor`), which each hit wears (R5183000, R5183003); `script_kept_5183` keeps Core
+//! #98 Armor Up's `heroArmor` modifier expiring nextTurnOf (R757, R767000). Via param (R386).
 
 use jackioh_engine::prelude::*;
 
@@ -16,8 +11,7 @@ fn armor_kept() -> Hook {
     hook(|ctx| vec![gain_hero_armor(json_as(json!({ "amount": param(&*ctx, "armor") })))])
 }
 
-/// R767000, R5183003: the Armor before #5183, exactly Core #98 Armor Up's modifier (R757): gone when
-/// the next own turn begins.
+/// R767000, R5183003: the Armor before #5183, Core #98 Armor Up's modifier (R757).
 fn armor_until_next_turn() -> Hook {
     hook(|ctx| {
         let opponent = opponent_of(ctx.controller);
@@ -58,7 +52,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000, R5183003: `KEPT_SCRIPTS` folds the games before #5183 under it.
 pub fn script_kept_5183() -> CardScripts {
     CardScripts {
         base: potion(false, "Armor until your next turn", armor_until_next_turn()),
@@ -66,18 +59,13 @@ pub fn script_kept_5183() -> CardScripts {
     }
 }
 
-// M+ #12 Living Armor Potion — SPEC §8.9 row 12, BUILD M11 row M+ 12 (§4.4).
 #[cfg(test)]
 mod tests {
     use super::ID;
     use jackioh_engine::damage::hero_armor_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const STOCKPILE: &str = "core-005";
     const FILLER: &str = "core-010";
-    const MENACE: &str = "core-019";
     const X: &str = "core-020";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -93,6 +81,9 @@ mod tests {
         s.activate(potion.as_str(), json!({}));
     }
 
+    mod base {
+        use super::*;
+
     #[test]
     fn activates_the_turn_it_lands_and_is_tributed() {
         let mut s = game("m+012-lands", json!({ "hand": [ID, STOCKPILE] }), json!({}));
@@ -103,7 +94,6 @@ mod tests {
         assert_eq!(hero_armor_of(s.state(), P1), 5);
     }
 
-    /// R5183003: the 5 Armor absorbs the opponent's hits, each wearing 1 off it (R5183000).
     #[test]
     fn r5183003_your_hero_has_5_armor_that_absorbs_their_hits_and_wears() {
         let mut s = game(
@@ -120,7 +110,6 @@ mod tests {
         assert_eq!(hero_armor_of(s.state(), P1), 4, "the hit wore 1 off it");
     }
 
-    /// R5183003: the Armor is the hero's own, so it stays past your next start of turn.
     #[test]
     fn r5183003_kept_past_your_next_start_of_turn() {
         let mut s = game("m+012-kept", json!({ "field": [ID], "hand": [STOCKPILE] }), json!({}));
@@ -133,10 +122,9 @@ mod tests {
         assert!(s.state().players.p1.mods.is_empty());
     }
 
-    /// R767000, R5183003: the kept script's Armor is a modifier, gone at your next start of turn.
     #[test]
     fn r5183003_the_kept_script_s_armor_is_gone_at_your_next_start_of_turn() {
-        crate::under_kept(ID, super::script_kept_5183(), || {
+        crate::under_kept(ID, super::super::script_kept_5183(), || {
             let mut s = game("m+012-gone", json!({ "field": [ID], "hand": [STOCKPILE] }), json!({}));
             activate(ID, &mut s);
             assert_eq!(hero_armor_of(s.state(), P1), 5);
@@ -148,13 +136,33 @@ mod tests {
     }
 
     #[test]
-    fn armor_reads_through_param() {
-        // A card in hand, so the turn does not end itself once the potion is gone (§2.5).
+    fn r386_armor_reads_through_param() {
+        // A card in hand, so the turn does not end with the potion gone (§2.5).
         let mut s = game("m+012-param", json!({ "field": [ID], "hand": [FILLER] }), json!({}));
         let potion = s.unit(P1, 1).expect("the potion").id.clone();
         set_param(s.card_mut(&potion), "armor", 3);
         s.activate(potion.as_str(), json!({}));
         assert_eq!(hero_armor_of(s.state(), P1), 3);
+    }
+    }
+
+    mod radiant {
+        use super::*;
+
+    #[test]
+    fn r5183003_radiant_armor_absorbs_a_hit_and_wears() {
+        let mut s = game(
+            "m+012-radiant-hits",
+            json!({ "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE] }),
+            json!({ "field": [MENACE] }),
+        );
+        activate(ID, &mut s);
+        assert_eq!(hero_armor_of(s.state(), P1), 5);
+        s.end_turn();
+        assert_eq!(hero_armor_of(s.state(), P1), 5);
+        s.attack(MENACE, "hero");
+        s.expect_health(P1, 26);
+        assert_eq!(hero_armor_of(s.state(), P1), 4, "the hit wore 1 off it");
     }
 
     #[test]
@@ -170,10 +178,11 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, json!({})));
         s.end_turn();
         s.end_turn();
-        // R5183003: the first 5 are kept, so the second activation's add to them.
+        // R5183003: the first 5 are kept, so the second activation adds to them.
         assert_eq!(hero_armor_of(s.state(), P1), 5);
         activate(ID, &mut s);
         assert_eq!(hero_armor_of(s.state(), P1), 10);
         assert!(s.state().players.p1.mods.is_empty());
+    }
     }
 }

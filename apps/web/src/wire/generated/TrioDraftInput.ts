@@ -6,6 +6,6 @@ export type TrioDraftInput = { name: string,
  */
 deckIds: Array<string | null>, 
 /**
- * `NameLimits.name_max_length` (TS `& NameLimits`).
+ * `NameLimits.name_max_length`.
  */
 nameMaxLength: number, };

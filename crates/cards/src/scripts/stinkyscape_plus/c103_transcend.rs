@@ -1,20 +1,15 @@
-//! SPEC §8.12 S+ #103 Transcend, a card of the Stinkyscape+ set (R1420, R3535000). (1) Spell, Common.
-//!   Base:    "Transform your permanents into ones that cost (1) more."
-//!   Radiant: "Transform your permanents into ones that cost (2) more."
-//!
-//! Each permanent of the caster's is a card on the field, a Unit or a backrow card (§5.1). `transform_cost_step`
-//! replaces each in place by a card of its own type that costs `STEP` more, its face kept (R3557004): one
-//! drawn with the match rng from the shipped sets' non-token cards of that type and price, the closest
-//! higher price when there is none, nothing when there is none dearer (R129); no Cry (R691), an Immutable
-//! card stays as it is (R23), a Dormant one is passed by (R1839000). The step is the printed (1) and (2)
-//! (R1748003: declared nowhere).
+//! SPEC §8.12 S+ #103 Transcend (R1420, R3535000).
+//! Each permanent of the caster's is a card on the field, a Unit or a backrow card (§5.1).
+//! `transform_cost_step` replaces each in place by a card of its own type costing `STEP` more, face kept
+//! (R3557004): drawn with the match rng from the shipped sets' non-token cards of that type and price, the
+//! closest higher price when none, nothing when none is dearer (R129); no Cry (R691), an Immutable card
+//! stays (R23), a Dormant one is passed by (R1839000). The step is the printed (1) and (2) (R1748003).
 
 use jackioh_engine::effects::transform_cost_step;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-103";
 
-/// "(1) more" on the base face, "(2) more" on the Radiant face.
 const BASE_STEP: i32 = 1;
 const RADIANT_STEP: i32 = 2;
 
@@ -37,19 +32,12 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #103 Transcend — SPEC §8.12 row 103 (R3557004).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-
-    /// A card's printed price, the one the pool of a cost-step Transform reads (R3557004).
     fn printed(def_id: &str) -> i32 {
         jackioh_engine::catalog::query_cost(catalog::def_of(None, def_id))
     }
@@ -98,7 +86,42 @@ mod tests {
         assert!(new.radiant, "its face is kept");
     }
 
-    /// The distinct printed prices of the Units the pool reaches, ascending.
+    #[test]
+    fn r3557004_your_backrow_field_spell_is_transformed_and_the_opponents_cards_are_not() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "seed": "transcend-backrow",
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "backrow": [MANA_WELL],
+                    "library": filler(3),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": [MENACE], "backrow": [MANA_WELL], "library": filler(4) },
+            }));
+            let mine = s.backrow(P1, 1).expect("setup: p1's Mana Well").id;
+            let cost = cost_of(&s, &mine);
+            let (their_unit, their_well) = (
+                s.unit_at(P2, 1).id,
+                s.backrow(P2, 1).expect("setup: p2's Mana Well").id,
+            );
+            s.play(ID, json!({}));
+            let step = if radiant { 2 } else { 1 };
+            let new = s.backrow(P1, 1).expect("a card stands in the backrow");
+            assert_ne!(new.id, mine, "radiant {radiant}: replaced in place");
+            assert_eq!(printed(&new.def_id), cost + step, "radiant {radiant}");
+            assert_eq!(card_type_of(s.state(), &new), CardType::FieldSpell);
+            // The opponent's side, both rows, is left alone.
+            assert_eq!(s.unit_at(P2, 1).id, their_unit, "radiant {radiant}");
+            assert_eq!(
+                s.backrow(P2, 1).map(|card| card.id),
+                Some(their_well),
+                "radiant {radiant}"
+            );
+        }
+    }
+
     fn unit_prices() -> Vec<i32> {
         let mut prices: Vec<i32> = jackioh_engine::catalog::query(&json_as(json!({ "type": CardType::Unit })))
             .into_iter()
@@ -109,7 +132,6 @@ mod tests {
         prices
     }
 
-    /// A shipped Unit of this printed price.
     fn unit_costing(price: i32) -> String {
         jackioh_engine::catalog::query(&json_as(json!({ "type": CardType::Unit, "cost": price })))
             .first()

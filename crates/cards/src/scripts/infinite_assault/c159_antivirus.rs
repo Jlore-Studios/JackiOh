@@ -1,9 +1,5 @@
-//! SPEC §8.13 IA #159 Antivirus ((2) Unit, Rare, 2/5 → 4/10), a card of the held Infinite Assault set (R4577000).
-//!   Base:    "Cry: Destroy an enemy backrow card."
-//!   Radiant: "Cry: Destroy an enemy backrow card. Then your hero gains {armor} Armor." (armor 5)
-//!
-//! Engine: the enemy backrow card picked with the play (R81, aimed to harm), destroyed (§6.3) as the
-//! Cry resolves; on the Radiant face the controller's hero then gains the declared {armor} Armor.
+//! SPEC §8.13 IA #159 Antivirus (R4577000).
+//! The enemy backrow card picked with the play (R81, aimed to harm), destroyed (§6.3) as the Cry resolves.
 
 use jackioh_engine::effects::{destroy, gain_hero_armor};
 use jackioh_engine::prelude::*;
@@ -40,14 +36,10 @@ pub fn script() -> CardScripts {
     }
 }
 
-// IA #159 Antivirus — SPEC §8.13 row 159 (R81).
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE_TRAP: &str = "stand-in (1) Trap";

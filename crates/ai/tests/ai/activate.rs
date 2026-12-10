@@ -19,8 +19,8 @@ use super::support::{
     scenario, trace,
 };
 
-const PUNISH: &str = "classic-020"; // Field Spell; Activate: deal 2 damage, or a discard, or a delayed destroy
-const TURTINATOR: &str = "classic-021"; // Unit 5/4; Activate (once a turn): Tribute a Unit, deal its Attack to any target
+const PUNISH: &str = "classic-020"; // Field Spell; Activate: 2 damage, or a discard, or a delayed destroy
+const TURTINATOR: &str = "classic-021"; // Unit 5/4; Activate (once a turn): Tribute a Unit, hit any target
 const HEROIC: &str = "core-098";
 
 /// A test-only Field Spell token whose one ability costs (3): the price `sourceCost` orders by.
@@ -66,8 +66,7 @@ fn pricey() -> Script {
     }
 }
 
-/// C #21 Turtinator with an Activate ♾️ in place of its once-a-turn one (#831), which no shipped Tribute
-/// card has. A token, like `PRICEY`.
+/// C #21 Turtinator with an Activate ♾️ in place of its once-a-turn one (#831): a token, like `PRICEY`.
 const TURTINATOR_INFINITE: &str = "ai-test-turtinator-infinite";
 
 fn turtinator_infinite_def() -> CardDef {
@@ -97,7 +96,6 @@ fn turtinator_infinite() -> CardScripts {
     scripts
 }
 
-/// Tokens, so no deck, pool or determinization ever deals them; registered for this file only.
 fn install_pricey() {
     register_cards();
     let mut catalog = (*jackioh_cards::CATALOG).clone();
@@ -116,7 +114,6 @@ fn install_pricey() {
     register_scripts(scripts);
 }
 
-/// The first index the test holds at, or -1.
 fn index_where(candidates: &[ActionBody], test: impl Fn(&ActionBody) -> bool) -> i64 {
     candidates.iter().position(test).map_or(-1, |at| at as i64)
 }
@@ -137,8 +134,8 @@ mod b3_2_activations_are_first_class_candidates {
     fn b3_2_candidate_actions_lists_activations_with_the_plays_round_robin_by_source_before_other_attacks_and_switches()
      {
         install_pricey();
-        // p1: Mr. Vanilla (1) in hand, Tempo Timmy on the field, The Power to Punish (free ability) in the
-        // backrow. p2's Midrange Menace (9/9 Taunt) makes Timmy's only attack a losing one (the late tier).
+        // p1: Mr. Vanilla in hand, Tempo Timmy on the field, The Power to Punish in the backrow. p2's
+        // Midrange Menace (9/9 Taunt) makes Timmy's only attack a losing one (the late tier).
         let s = scenario(json!({
             "seed": "activate-order",
             "p1": { "hand": ["core-008"], "field": ["core-011"], "backrow": [PUNISH] },
@@ -163,13 +160,11 @@ mod b3_2_activations_are_first_class_candidates {
         assert!(first_attack > first_activate);
         assert!(first_switch > first_activate);
 
-        // Round-robin: Mr. Vanilla's first lane, Punish's first choice, Mr. Vanilla's second lane, …
         let types: Vec<ActionType> = candidates.iter().take(3).map(ActionBody::action_type).collect();
         assert_eq!(
             types,
             vec![ActionType::Play, ActionType::Activate, ActionType::Play]
         );
-        // Every activation sits in the plays' tier: none after the first attack or switch.
         let last_activate = candidates
             .iter()
             .rposition(|action| action.action_type() == ActionType::Activate)
@@ -181,7 +176,6 @@ mod b3_2_activations_are_first_class_candidates {
     #[test]
     fn b3_2_a_sources_place_in_each_round_is_its_price_an_abilitys_being_its_mana_cost() {
         install_pricey();
-        // Pricey's ability costs (3), Mr. Vanilla (1), Punish's ability nothing: that order, highest first.
         let s = scenario(json!({
             "seed": "activate-price",
             "p1": { "hand": ["core-008"], "backrow": [PRICEY, PUNISH] },
@@ -238,8 +232,8 @@ mod b3_2_activations_are_first_class_candidates {
     #[test]
     fn b3_2_the_lethal_solver_finds_a_lethal_that_only_an_activation_reaches() {
         install_pricey();
-        // p2 stands at 5 behind Midrange Menace (9/9 Taunt), so no attack reaches the face; a Turtinator
-        // tributes the other Turtinator (never itself, R683) and deals its 5 Attack to p2's hero.
+        // p2 stands at 5 behind Midrange Menace (9/9 Taunt): a Turtinator tributes the other (never itself,
+        // R683) and deals its 5 Attack to p2's hero.
         let s = scenario(json!({
             "seed": "activate-lethal",
             "p1": { "field": [TURTINATOR, TURTINATOR] },
@@ -283,9 +277,8 @@ mod b3_2_activations_are_first_class_candidates {
      {
         install_pricey();
         // Two Pointmasters (7/1, First Strike) face an Activate ♾️ Turtinator, Gary the Gambler and Jewelosco
-        // Scarab (both 1/1). A 1/1 attacking a Pointmaster dies to First Strike first; tributing it to
-        // Turtinator pings one dead. Two uses, then the turn ends. Both libraries hold cards, so no
-        // fatigue race (R82's auto-ended turns of an empty side) makes throwing Turtinator away a win.
+        // Scarab (1/1s): a 1/1 attacking one dies first; tributing it to Turtinator pings one dead. Both
+        // libraries hold cards, so no fatigue race (R82) makes throwing Turtinator away a win.
         let run = run_puzzle(
             "activate-infinite",
             json!({
@@ -316,7 +309,6 @@ mod b3_2_activations_are_first_class_candidates {
             .filter(|card| card.def_id == "core-020")
             .count();
         assert_eq!(pointmasters, 2, "{}", trace(&run.turn));
-        // The turn ended: p2's turn has begun (or the game is over), well inside play_ai_turn's ceiling.
         assert!(
             run.end.result.is_some() || run.end.turn > run.start.turn,
             "{}",
@@ -362,7 +354,6 @@ mod b3_2_rule_10_heroic_powers_power_is_an_activate_the_ai_decides_like_any_othe
             modes: None,
             tributes: None,
         };
-        // Round-robin as ever: Reno's first lane (3), the power (its X, 1), Reno's second lane.
         let candidates = candidate_actions(&state, AI, Prices::NONE);
         let sources: Vec<Option<String>> = (0..3).map(|at| source_of(candidates.get(at))).collect();
         assert_eq!(
@@ -381,7 +372,7 @@ mod b3_2_rule_10_heroic_powers_power_is_an_activate_the_ai_decides_like_any_othe
                 .any(|action| action.action_type() == ActionType::ActivatePower)
         );
 
-        // The solver's first lethal may play Reno first; the power is in it either way, and legal now.
+        // The solver's first lethal may play Reno first; the power is in it either way.
         let decision = decide(&state, AI, &mut AiOptions::new(create_rng("activate-heroic", 0)));
         assert_eq!(decision.as_ref().map(|d| d.reason), Some(DecisionReason::Lethal));
         let keys: Vec<String> = decision
@@ -396,18 +387,15 @@ mod b3_2_rule_10_heroic_powers_power_is_an_activate_the_ai_decides_like_any_othe
 mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
     use super::*;
 
-    /// Mr. Vanilla, so neither side runs out of cards to draw through the probe's two turn ends.
     const LIBRARY: &[&str] = &["core-008"; 4];
-    /// The powers whose use opens a Discover (Witness Value, Stitching, Terminus Tricks, End Times), which
-    /// a probed use prices at nothing (R2564000): the offer's third power, which the AI cannot afford
-    /// after the play either.
+    /// The powers whose use opens a Discover (Witness Value, Stitching, Terminus Tricks, End Times), which a
+    /// probed use prices at nothing (R2564000).
     const PROMPTING: &[&str] = &["discover", "stitching", "tricks", "endTimes"];
-    /// The enemy hero's health: Die Insect's 8 leaves it at 2, where the hero curve weighs most, and
-    /// above 8, so the use does not win the game, which `use_price` prices at nothing.
+    /// The enemy hero's health: Die Insect's 8 leaves it at 2, where the hero curve weighs most, and the use
+    /// does not win the game, which `use_price` prices at nothing.
     const ENEMY_HEALTH: i32 = 10;
 
-    /// The AI plays a Heroic Power with its last crystal under `seed`; its Cry's Discover of a power is
-    /// open. The state and the powers offered.
+    /// The AI plays a Heroic Power with its last crystal under `seed`, its Cry's Discover open.
     fn heroic_played(seed: &str) -> (GameState, Vec<String>) {
         register_cards();
         let mut s = scenario(json!({
@@ -419,7 +407,6 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         (s.state().clone(), s.prompt_modes())
     }
 
-    /// The first seed whose offer holds Armor Up, Die Insect and one power whose use opens a Discover.
     fn offering_seed() -> String {
         seed_where("ai-r4197000", |seed| {
             let offered = heroic_played(seed).1;
@@ -430,7 +417,6 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         })
     }
 
-    /// The Heroic Power `state` holds in the AI's backrow.
     fn heroic_of(state: &GameState) -> CardInstance {
         state.players[AI]
             .backrow
@@ -471,7 +457,6 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         );
     }
 
-    /// The price `prices` holds for the AI's Heroic Power with `power`.
     fn heroic_price(prices: &[ActivationPrice], power: &str) -> Option<f64> {
         prices
             .iter()
@@ -487,7 +472,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         let (state, offered) = heroic_played(&seed);
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         let priced = prompt_activation_prices(&state, AI, &counter);
-        assert_eq!(priced.len(), 2, "{priced:?}");
+        assert_eq!(priced.len(), 3, "{priced:?}");
         assert!(
             priced
                 .iter()
@@ -496,31 +481,31 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         let insect = heroic_price(&priced, "insect").expect("Die Insect is priced");
         let armor = heroic_price(&priced, "armor").expect("Armor Up is priced");
         assert!(insect > armor && armor > 0.0, "insect {insect}, armor {armor}");
-        // The third power's use opens a Discover, which a probed use prices at nothing (R2564000).
+        // The third power's use opens a Discover, priced by its best answer (R5678000).
         let third = offered
             .iter()
             .find(|power| PROMPTING.contains(&power.as_str()))
             .expect("a power whose use opens a Discover");
-        assert_eq!(heroic_price(&priced, third), None);
+        assert!(
+            heroic_price(&priced, third).is_some_and(|price| price > 0.0),
+            "{priced:?}"
+        );
         assert!(
             (1..=AI_PROMPT_ACTIVATION_PROBE_NODES).contains(&counter.used()),
             "{} nodes",
             counter.used()
         );
 
-        // An answer the nodes do not reach prices nothing.
         let short = create_node_counter(1, None);
         assert_eq!(prompt_activation_prices(&state, AI, &short), vec![]);
         assert!(short.used() <= 1);
 
-        // The prompt is the AI's, so the other seat's decision prices nothing and spends nothing.
         let human = create_node_counter(AI_BUDGET.nodes, None);
         assert_eq!(prompt_activation_prices(&state, HUMAN, &human), vec![]);
         assert_eq!(human.used(), 0);
     }
 
-    /// The AI's Heroic Power holding `power` beside a Punish, its turn, no prompt open (R754: the power
-    /// lives on the instance, as the r752 module sets it).
+    /// The AI's Heroic Power holding `power` beside a Punish, its turn, no prompt open (R754).
     fn heroic_scenario(power: &str) -> Scenario {
         register_cards();
         let mut s = scenario(json!({
@@ -550,7 +535,6 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         assert!(insect > armor && armor > 0.0, "insect {insect}, armor {armor}");
         assert_eq!(heroic_price(&insect_prices, "armor"), None);
         assert_ne!(insect_prices, armor_prices);
-        // A card with no power is keyed as before: its definition, its face and its controller.
         let punish = insect_prices
             .iter()
             .find(|entry| entry.def_id == PUNISH)
@@ -559,7 +543,6 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         assert_eq!(punish.controller, AI);
         assert!(punish.price > 0.0);
 
-        // Each board reads the price of the power its card holds, never the other's.
         let prices = Prices {
             activations: insect_prices.clone(),
             ..Prices::default()
@@ -570,13 +553,12 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         };
         assert!((read(&armor_board, &AI_EVAL) - AI_EVAL.activation * punish.price).abs() < 1e-9);
         assert!((read(&insect_board, &AI_EVAL) - AI_EVAL.activation * (insect + punish.price)).abs() < 1e-9);
-        // The greedy baseline reads no price.
         assert_eq!(GREEDY_EVAL.activation, 0.0);
         assert_eq!(read(&insect_board, &GREEDY_EVAL), 0.0);
     }
 
-    /// The prompt probe prices nothing on `state` and spends no node; the activations a decision there
-    /// passes are `activation_prices`' alone, as before R4197000.
+    /// The prompt probe prices nothing on `state` and spends no node; a decision there passes only
+    /// `activation_prices` (R4197000).
     fn prices_as_before(state: &GameState) {
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         assert_eq!(prompt_activation_prices(state, AI, &counter), vec![]);
@@ -589,13 +571,11 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
 
     #[test]
     fn r4197000_other_prompts_and_no_prompt_pass_the_prices_they_passed() {
-        // No prompt open: the root's prices, a Heroic Power's keyed by the power it holds.
         let open = heroic_holding("burn");
         assert!(open.pending.is_none());
         prices_as_before(&open);
         assert!(heroic_price(&decision_prices_at(&open, AI).activations, "burn").is_some());
 
-        // A Discover of a card to hand: #72 Reminisce's, a Spell's.
         let mut s = scenario(json!({
             "seed": "decide-not-forced",
             "p1": { "hand": ["core-072"], "graveyard": ["core-008", "core-044", "core-005"], "library": ["core-011"] },
@@ -610,8 +590,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         prices_as_before(&discover);
         assert_eq!(decision_prices_at(&discover, AI).activations, vec![]);
 
-        // A target choice with an Activate card on the field: #31 KY's Math Equation's Echo repeat, asked
-        // afresh after #79's Twinspell (R3044000).
+        // A target choice with an Activate card on the field: #31 KY's Math Equation's Echo (R3044000).
         let mut s = scenario(json!({
             "seed": "ky-math-echo",
             "p1": { "hand": ["core-031"], "field": ["core-015"], "backrow": ["core-079"], "library": ["core-015", "core-015"], "mana": 10 },
@@ -625,8 +604,8 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         prices_as_before(&target);
         assert_eq!(decision_prices_at(&target, AI).activations, vec![]);
 
-        // A Discover of a Unit by a Heroic Power's own use (Witness Value): its card can take a power, so
-        // each answer is tried, but none sets one, so nothing is priced, within the cap.
+        // A Discover of a Unit by a Heroic Power's own use (Witness Value): each answer is tried, none sets
+        // a power, so nothing is priced, within the cap.
         let mut s = heroic_scenario("discover");
         s.activate(HEROIC, json!({}));
         let witness = s.state().clone();

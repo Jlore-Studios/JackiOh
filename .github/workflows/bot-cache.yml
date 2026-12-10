@@ -48,6 +48,8 @@ concurrency:
 
 jobs:
   warm:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: warm the night bot's build cache
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -57,7 +59,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
         with:
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
@@ -81,7 +83,7 @@ jobs:
           done
           rustup toolchain list
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         id: cache
         with:
           shared-key: night-bot-checks
@@ -104,6 +106,8 @@ jobs:
         run: sh scripts/build-wasm.sh
 
   mergiraf:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: build the night bot's Mergiraf
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -127,7 +131,7 @@ jobs:
           lookup-only: true
 
       # The toolchain the model jobs build it with when they miss.
-      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
         if: steps.cache.outputs.cache-hit != 'true'
       - name: Build it from its pinned source
         if: steps.cache.outputs.cache-hit != 'true'

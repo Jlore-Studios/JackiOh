@@ -1,10 +1,8 @@
-//! TG #21 Flame Tongue Totem (SPEC §8.11 row 21; R2197001): (1) Unit, Rare, 0/4 → 0/8, a card of the held
-//! Training Grounds set (R1420, R2194000).
-//!   Base and Radiant: "Aura: Adjacent Units have +{attack} Attack." — attack 3, Radiant 6
-//! Engine: an aura (§10.4 layer 5) over §3.1's adjacency of the Totem's own zone (R2197001): lanes N−1
-//!   and N+1 of its side and row, never itself; in the backrow (R1081000), the Units standing beside it.
-//!   Only a pile's top projects or gets an aura (`layers::aura_sources`, R13). `applies` reads zones only,
-//!   so the aura follows the Totem as it stands. Tunes: attack 3 ↑.
+//! SPEC §8.11 TG #21 Flame Tongue Totem (R1420, R2194000, R2197001).
+//! An aura (§10.4 layer 5) over §3.1's adjacency of the Totem's own zone (R2197001): lanes N−1 and N+1 of
+//! its side and row, never itself; in the backrow (R1081000), the Units standing beside it. Only a pile's
+//! top projects or gets an aura (`layers::aura_sources`, R13). `applies` reads zones only, so the aura
+//! follows the Totem as it stands.
 
 use jackioh_engine::prelude::*;
 
@@ -33,7 +31,7 @@ fn totem_aura() -> AuraHook {
 }
 
 pub fn script() -> CardScripts {
-    // The Radiant face is the same text at +6, a catalog value.
+    // Same script on both faces.
     let base = Script {
         aura: Some(totem_aura()),
         ..Script::default()
@@ -42,18 +40,12 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// TG #21 Flame Tongue Totem — SPEC §8.11 row 21, BUILD M13 row TG 21.
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const FARM: &str = "core-058"; // Rush Token Farm: a Field Spell
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
     const PRINTED: i32 = 4;
     const AURA: i32 = 3;
 
