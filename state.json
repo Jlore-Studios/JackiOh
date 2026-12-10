@@ -37662,15 +37662,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "server",
-        "count": 1,
-        "last_run": "2026-12-10T02:19:29Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "48455549724",
-        "taken_asks": []
-      },
       "2": {
         "area": "client",
         "count": 4,
