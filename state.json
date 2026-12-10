@@ -41625,7 +41625,8 @@
       "2026-12-10T09:57:53Z,48518841513,claude-4,sonnet+opus,review,6348,medium,approved,,5.4,8,2562,130809,0.2764,2,3,,,6,,none,,1,,,",
       "2026-12-10T09:55:37Z,48518683827,claude-7,sonnet+opus,review,6347,medium,approved,,4.1,10,3171,167441,0.3101,29,32,,,6.2,,none,,1,,,",
       "2026-12-10T09:56:21Z,48518541569,claude-4,sonnet+opus,review,6306,medium,approved,,5.7,28,8014,839415,0.7981,1,3,,,6.3,claude-4,none,,1,,,",
-      "2026-12-10T10:00:32Z,48515884927,claude-8,sonnet+opus,build,6344,medium,built,,4.4,22,4562,398111,0.1998,45,46,,,41.6,claude-8,fresh,,1,,,"
+      "2026-12-10T10:00:32Z,48515884927,claude-8,sonnet+opus,build,6344,medium,built,,4.4,22,4562,398111,0.1998,45,46,,,41.6,claude-8,fresh,,1,,,",
+      "2026-12-10T10:12:24Z,48521425127,claude-8,sonnet+opus,review,6352,medium,approved,,5.2,18,4927,368452,0.4739,47,47,,,1.3,,none,,1,,,"
     ]
   },
   "version": 1
