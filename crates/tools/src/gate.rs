@@ -1359,9 +1359,9 @@ pub fn run(args: Args) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    //! The gates' smoke run: every check that reads no game, and 4 games of each matchup held to
-    //! `gateNeeded(matchup, 4)` and B31, but hard-vs-easy's, which plays the CLI smoke's
-    //! `AI_GATE.smoke_seeds` (R2977000). The greedy and hard-vs-easy smokes play the frozen fixture pool
+    //! The gates' smoke run: every check that reads no game, and each matchup's games held to
+    //! `gateNeeded(matchup, games)` and B31. ai-vs-random plays `SMOKE_GAMES`; the greedy and hard-vs-easy
+    //! smokes play the CLI smoke's `AI_GATE.smoke_seeds` (§9.9, R2977000) on the frozen fixture pool
     //! (#1113); ai-vs-random keeps the live table.
 
     use super::*;
@@ -1473,7 +1473,7 @@ mod tests {
     #[test]
     #[ignore = "daily: a gate matchup's smoke games; `gate --full` plays it at full size daily, and b28_b31 keeps a smoke matchup per pull request"]
     fn b29_b31_the_easy_ai_wins_against_the_greedy_baseline_and_every_game_is_clean() {
-        smoke_fixture("ai-vs-greedy", SMOKE_GAMES);
+        smoke_fixture("ai-vs-greedy", smoke_seeds());
     }
 
     #[test]

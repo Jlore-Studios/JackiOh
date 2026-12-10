@@ -7,27 +7,18 @@
 //   `emailKey` caps it at one per new issue or per site a day, sparing the sign-in mail's 100 a day.
 // When to tell is `Server`'s call (index.ts). A failed notice is only logged, so it cannot loop.
 
+import {
+  ALERT_EMAIL_API_URL,
+  ALERT_EMAIL_FROM,
+  ALERT_ISSUE_LABELS,
+  ALERT_REPO,
+  ALERT_TIMEOUT_MS,
+  GITHUB_API_URL,
+} from "./alertConstants.ts";
 import type { ServerSettings } from "./routing.ts";
 
 /** `alerts.rs`' `alert.event`. */
 export const UNREACHABLE_EVENT = "server.unreachable";
-
-/** Restates crates/server/src/config.rs's `BUG_REPORT_REPO_DEFAULT` (the Worker cannot import it); the six below restate its same-named constants, and alerts.test.ts holds all seven equal. */
-export const ALERT_REPO = "Jlore-Studios/JackiOh";
-
-/** `BUG_REPORT_API_URL`. */
-export const GITHUB_API_URL = "https://api.github.com";
-
-export const ALERT_ISSUE_LABELS = ["architecture", "human"];
-
-export const ALERT_EMAIL_API_URL = "https://api.resend.com/emails";
-
-export const ALERT_EMAIL_FROM = "JackiOh alerts <no-reply@jackioh.com>";
-
-/** Least time between two notices. */
-export const ALERT_WINDOW_MS = 60 * 60 * 1000;
-
-export const ALERT_TIMEOUT_MS = 10_000;
 
 /** GitHub rejects a request with no `User-Agent`. */
 export const ALERT_USER_AGENT = "jackioh-worker";

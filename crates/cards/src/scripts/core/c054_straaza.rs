@@ -4,7 +4,8 @@
 //! `cost_override` on each created instance, kept in every zone; §5.2: the radiant face sets each one's flag
 //! as it is made. R4: `add_to_hand` owns the hand cap (§2.4). R215: a burnt card reaches the graveyard at its
 //! printed price. `add_random_from_catalog` picks with `ctx.rng`.
-//! `script_v0_4_0f` keeps the older (3) or (4) Cost pool for those versions' replays (R767000).
+//! `script_v0_4_0f` keeps the older (3) or (4) Cost pool for those versions' replays (R767000). An Upgrade or a
+//! Degrade (R386) moves the price it sets.
 
 use jackioh_engine::prelude::*;
 
@@ -294,7 +295,8 @@ mod tests {
         #[test]
         fn r65_r78_the_0_is_paid_a_radiant_card_it_made_is_played_for_nothing() {
             crate::register_all();
-            // A seed whose first card asks for no target as it is played.
+            // A seed whose first card asks for no target as it is played, needs no Tribute (R101: the
+            // only Unit to give one is Straaza) and nothing else bars.
             let first_made = |seed: &str| -> (Scenario, CardInstance) {
                 let mut s = radiant_straaza(seed, &[]);
                 s.play("core-054", json!({}));
@@ -306,7 +308,10 @@ mod tests {
             };
             let seed = seed_where("straaza-radiant-play", |seed| {
                 let (s, made) = first_made(seed);
-                crate::scripts_of()[&made.def_id].radiant.targets.is_empty() && s.state().pending.is_none()
+                crate::scripts_of()[&made.def_id].radiant.targets.is_empty()
+                    && s.state().pending.is_none()
+                    && jackioh_engine::play_choices::tribute_cost_of(s.state(), &made) == 0
+                    && s.can_play(&made)
             });
             let (mut s, made) = first_made(&seed);
             s.expect_mana(P1, 0);

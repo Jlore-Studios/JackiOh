@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::damage_combat::{grunt, playing, recorder};
-use crate::rules::fixtures::harness::{act, by, input, put_at, sink_for, slot};
+use crate::rules::fixtures::harness::{act, by, hero_health, input, put_at, sink_for, slot};
 
 fn immune(state: &mut GameState, player: PlayerId) {
     let mut sink = sink_for(state);
@@ -15,10 +15,6 @@ fn immune(state: &mut GameState, player: PlayerId) {
         &[make_hero_immune(json_as(json!({})))],
         &mut make_context(&mut sink, None, by(player)),
     );
-}
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
 }
 
 fn immune_mods(state: &GameState, player: PlayerId) -> usize {

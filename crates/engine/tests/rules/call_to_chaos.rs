@@ -12,7 +12,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    events_of_type, in_hand, json_of, new_game, put_at, set_library, slot,
+    events_of_type, field_of, in_hand, index_of, json_of, labels_of, new_game, put_at, set_library, slot,
 };
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
@@ -199,22 +199,6 @@ fn summoned_defs(state: &GameState, events: &[GameEvent]) -> Vec<CardDef> {
         .collect()
 }
 
-fn field_of(events: &[GameEvent], kind: GameEventType, field: &str) -> Vec<Value> {
-    events_of_type(events, kind)
-        .iter()
-        .map(|event| json_of(event)[field].clone())
-        .collect()
-}
-
-/// -1 when absent.
-fn index_of(types: &[GameEventType], kind: GameEventType) -> i64 {
-    types
-        .iter()
-        .position(|each| *each == kind)
-        .map(|at| at as i64)
-        .unwrap_or(-1)
-}
-
 fn sink_events(state: &mut GameState, events: &mut Vec<GameEvent>, f: impl FnOnce(&mut EngineSink<'_>)) {
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
     let mut sink = EngineSink::new(state, events, &mut rng);
@@ -225,13 +209,6 @@ fn names_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String
     effects
         .iter()
         .map(|effect| effect.borrow().name.to_string())
-        .collect()
-}
-
-fn labels_of<D: std::borrow::Borrow<ChaosEffectDef>>(effects: &[D]) -> Vec<String> {
-    effects
-        .iter()
-        .map(|effect| effect.borrow().label.to_string())
         .collect()
 }
 

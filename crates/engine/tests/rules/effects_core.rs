@@ -15,21 +15,11 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::{plain, spikey_pillow, taunter};
-use super::fixtures::harness::{Bench, events_of_type, in_hand, new_game, put_at, set_library, slot};
+use super::fixtures::harness::{
+    Bench, events_of_type, in_hand, new_game, put_at, put_radiant, set_library, slot,
+};
 use super::fixtures::scripts::{anti_oneshot, stockpile};
 use crate::rules::fixtures::harness::{json_of, live, live_mut, matches_object};
-
-fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    let player = at.player;
-    let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    card.radiant = true;
-    let id = card.id.clone();
-    assert!(
-        place_on_field(state, &mut card, at, Default::default()),
-        "could not place {def_id}"
-    );
-    find_instance(state, &id).cloned().expect("the placed card")
-}
 
 // Fixtures: a Spell with a Cry, for R70's cast.
 

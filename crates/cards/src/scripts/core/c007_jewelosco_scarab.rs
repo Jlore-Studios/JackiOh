@@ -1,7 +1,8 @@
 //! #7 Jewelosco Scarab (SPEC §8.1, §8, §10.4).
 //! R65's bracket is read by `catalog::query_cost`, so this passes a plain number; `discover_from_catalog`
 //! adds #7's own exclusion (R387). The pool reaches every set (R380). The `discover` prompt (§10.6, R81)
-//! is answered in `resume.chosen`; an empty pool opens none and the effect fizzles.
+//! is answered in `resume.chosen`; an empty pool opens none and the effect fizzles. An Upgrade or a Degrade
+//! (R386) moves the discount it gives.
 
 use jackioh_engine::effects::{add_to_hand, chosen_options, discover_from_catalog};
 use jackioh_engine::prelude::*;
@@ -180,14 +181,20 @@ mod tests {
             (s, scarab)
         }
 
+        /// `id` prints a fixed (3) and its base face, the one the Scarab adds, has no cost hook to move it.
+        fn fixed_three(s: &Scenario, id: &str) -> bool {
+            crate::card_def(id).cost == CardCost::Fixed(3)
+                && jackioh_engine::scripts::scripts_for(s.state(), id).base.cost.is_none()
+        }
+
         #[test]
         fn radiant_cry_discovers_a_3_cost_card_and_it_costs_2_s8_1_r65() {
-            // A seed whose offer prints a plain (3), not an Embiggen card the (3) query also reaches (R65), so the
-            // discount reads off a fixed cost (#848: no pool's roll pinned).
+            // A seed whose offer prints a plain (3), not an Embiggen card the (3) query also reaches (R65), and
+            // whose cards have no cost hook (FvH #177 costs less per Unit its controller has), so the discount
+            // reads off a fixed cost (#848: no pool's roll pinned).
             let seed = seed_where("core-007-radiant", |seed| {
-                offered(&radiant_cry(seed).0)
-                    .iter()
-                    .all(|id| crate::card_def(id).cost == CardCost::Fixed(3))
+                let (s, _) = radiant_cry(seed);
+                offered(&s).iter().all(|id| fixed_three(&s, id))
             });
             let (mut s, scarab) = radiant_cry(&seed);
 
@@ -198,6 +205,7 @@ mod tests {
             for id in &ids {
                 let def = crate::card_def(id);
                 assert_eq!(def.cost, CardCost::Fixed(3));
+                assert!(fixed_three(&s, id), "{id} has a cost hook");
                 assert!(!def.token);
                 assert_ne!(def.id, "core-007");
             }

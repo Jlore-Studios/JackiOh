@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{live, run_effect, run_with_targets, slot};
+use super::fixtures::harness::{id_at, live, run_effect, run_with_targets, slot};
 
 /// p1's main phase with `p1` and `p2` as given, cards to draw; each test ends its own turns.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -33,12 +33,6 @@ fn field_unit(def: &str, lane: i32) -> Value {
 
 fn backrow_card(def: &str, lane: i32) -> Value {
     json!({ "def": def, "lane": lane, "row": "backrow" })
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 /// The damage on card `id` now.

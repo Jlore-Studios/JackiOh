@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, events_json, in_hand, matches_object, new_game, next_nonce, put_at, slot,
+    Bench, events_json, in_hand, matches_object, new_game, put_at, reduce_ok, slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
@@ -30,18 +30,6 @@ fn game(seed: &str) -> GameState {
         ready.players[player].mana.max = 8;
     }
     ready
-}
-
-/// `body` is the action literal; the player and a fresh nonce are added.
-fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
-    let mut body = body;
-    body["playerId"] = json!(player_id);
-    body["nonce"] = json!(next_nonce());
-    let result = reduce(state, &json_as::<Action>(body));
-    if let Some(error) = &result.error {
-        panic!("{error}");
-    }
-    result
 }
 
 /// A card put in `player`'s hand with the face asked for; answers its copy as it stands.
@@ -186,7 +174,6 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
         assert!(after.players.p1.graveyard.iter().any(|card| card.id == book_id));
     }
 
-    /// R449, R177.
     #[test]
     fn r449_r177_the_other_player_never_reads_the_card_that_was_replaced_in_the_hand() {
         let mut state = pacted("r449-hidden", false);

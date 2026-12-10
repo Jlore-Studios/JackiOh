@@ -478,6 +478,8 @@ for file in $files; do
     apps/web/src/wire/*) on rust_engine rust_server rust_tools_wasm ;;
     # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
     apps/edge/src/serverRoutes.ts) on rust_server ;;
+    # export_alerts.rs holds the Worker's alert constants to the server's config.rs.
+    apps/edge/src/alertConstants.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
@@ -516,8 +518,8 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
-    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318), and its
-    # config.test.ts the loading check's step count to api/stats.rs's (R6165000).
+    # apps/edge's config.test.ts holds the loading check's step count to api/stats.rs's (R6165000) and reads
+    # config.rs too; the alert constants are generated from config.rs (export_alerts.rs), not read.
     crates/server/src/config.rs | crates/server/src/api/stats.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;

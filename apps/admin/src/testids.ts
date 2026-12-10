@@ -74,6 +74,16 @@ export const testids = {
   liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
   liveQueue: "admin-live-queue",
 
+  // #6028 Pipeline: every branch row carries `data-branch` and `data-stale`, every super run `data-conclusion`.
+  pipeline: "admin-pipeline",
+  pipelineBranch: "admin-pipeline-branch",
+  pipelineDeployed: "admin-pipeline-deployed",
+  pipelineSuperRun: "admin-pipeline-super-run",
+  pipelineFailedJob: "admin-pipeline-failed-job",
+  pipelineAlert: "admin-pipeline-alert",
+  pipelineUnavailable: "admin-pipeline-unavailable",
+  pipelineChart: (id: "database" | "awake" | "gather") => `admin-pipeline-chart-${id}`,
+
   // Holdings and Dev tools.
   holdings: "admin-holdings",
   walletJlore: "admin-wallet-jlore",

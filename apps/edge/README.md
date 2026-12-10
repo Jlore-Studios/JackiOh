@@ -144,6 +144,10 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   a restart does not forget. Every send runs under `ctx.waitUntil`, never while a player's request waits. The
   issue names no field, since the repository is public: the cause is in the email and the Worker's logs. A
   request whose client hung up is no alert, and neither is the hourly sweep that fails.
+  The alert's seven server numbers and strings (the repository, the API URLs, the mail sender, the labels, the
+  window and the timeout) are generated into `src/alertConstants.ts` from `crates/server/src/config.rs`
+  (`crates/server/tests/export_alerts.rs`, which fails when the file differs: run it and commit the file after
+  changing one). The Worker needs them baked in, since it uses them when the server cannot be reached.
 - **Only the server's own routes wake it** (R6003000, #6003). The server writes every route it answers
   under `/api/` and `/ws/`, method and path pattern, to `src/serverRoutes.ts`
   (`crates/server/tests/export_routes.rs`, which fails when the file is not the router's: run it and

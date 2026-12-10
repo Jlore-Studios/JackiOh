@@ -29,7 +29,7 @@ use super::fixtures::generation::{
     Run, advance, answer, big_body, body, charger, crawler, dusting, frozen, hand_card, outbreak,
     plague_book, playing, quiet_trap, refusal, replayed, scatter, slime, toxins,
 };
-use super::fixtures::harness::{events_json, put, put_at, slot};
+use super::fixtures::harness::{events_json, hero_health, put, put_at, slot};
 use crate::rules::fixtures::harness::{live, matches_object};
 
 fn pick(card: &CardInstance) -> Selection {
@@ -92,10 +92,6 @@ fn board(seed: &str) -> Board {
         theirs,
         trap,
     }
-}
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
 }
 
 fn last_events(state: &GameState, n: usize) -> Vec<GameEvent> {

@@ -49,10 +49,7 @@ mod r609_a_season_per_minor_version {
     fn r609_refuses_a_version_it_cannot_read_rather_than_guessing_a_season() {
         for bad in ["core-1", "0.2.6", "v0", "", "v0.x.1"] {
             let refusal = refusal_of(bad);
-            assert!(
-                refusal.contains("patch version"),
-                "{bad:?} was refused with {refusal:?}"
-            );
+            assert!(refusal.contains("patch version"), "{bad:?} was refused with {refusal:?}");
         }
     }
 }
@@ -64,27 +61,15 @@ mod r609_the_soft_reset {
         vec![
             ResetPlayer {
                 profile_id: "c".to_string(),
-                glicko: Glicko {
-                    rating: 1400.0,
-                    deviation: 60.0,
-                    volatility: 0.059,
-                },
+                glicko: Glicko { rating: 1400.0, deviation: 60.0, volatility: 0.059 },
             },
             ResetPlayer {
                 profile_id: "a".to_string(),
-                glicko: Glicko {
-                    rating: 800.0,
-                    deviation: 200.0,
-                    volatility: 0.06,
-                },
+                glicko: Glicko { rating: 800.0, deviation: 200.0, volatility: 0.06 },
             },
             ResetPlayer {
                 profile_id: "b".to_string(),
-                glicko: Glicko {
-                    rating: 1100.0,
-                    deviation: 340.0,
-                    volatility: 0.061,
-                },
+                glicko: Glicko { rating: 1100.0, deviation: 340.0, volatility: 0.061 },
             },
         ]
     }
@@ -107,23 +92,10 @@ mod r609_the_soft_reset {
             9
         ));
         // The spread is the ratings' standard deviation: 800, 1100, 1400 give sqrt(60000), then sqrt(15000).
-        assert!(
-            close_to(report.spread_before, 60_000f64.sqrt(), 9),
-            "{}",
-            report.spread_before
-        );
-        assert!(
-            close_to(report.spread_after, 15_000f64.sqrt(), 9),
-            "{}",
-            report.spread_after
-        );
+        assert!(close_to(report.spread_before, 60_000f64.sqrt(), 9), "{}", report.spread_before);
+        assert!(close_to(report.spread_after, 15_000f64.sqrt(), 9), "{}", report.spread_after);
         assert_eq!(
-            [
-                report.lowest_before,
-                report.highest_before,
-                report.lowest_after,
-                report.highest_after
-            ],
+            [report.lowest_before, report.highest_before, report.lowest_after, report.highest_after],
             [800.0, 1400.0, 950.0, 1250.0]
         );
     }
@@ -131,21 +103,11 @@ mod r609_the_soft_reset {
     #[test]
     fn r609_widens_every_deviation_in_quadrature_never_past_a_new_players_and_keeps_volatility() {
         let (changes, report) = reset(&players());
-        let by_id: IndexMap<&str, &Glicko> = changes
-            .iter()
-            .map(|change| (change.profile_id.as_str(), &change.after))
-            .collect();
+        let by_id: IndexMap<&str, &Glicko> =
+            changes.iter().map(|change| (change.profile_id.as_str(), &change.after)).collect();
         let boost = float(SEASON_RESET_DEVIATION_BOOST);
-        assert!(close_to(
-            by_id["c"].deviation,
-            (60.0f64 * 60.0 + boost * boost).sqrt(),
-            9
-        ));
-        assert!(close_to(
-            by_id["a"].deviation,
-            (200.0f64 * 200.0 + boost * boost).sqrt(),
-            9
-        ));
+        assert!(close_to(by_id["c"].deviation, (60.0f64 * 60.0 + boost * boost).sqrt(), 9));
+        assert!(close_to(by_id["a"].deviation, (200.0f64 * 200.0 + boost * boost).sqrt(), 9));
         assert_eq!(by_id["b"].deviation, float(RATING_DEVIATION_START));
         for change in &changes {
             assert!(change.after.deviation >= change.before.deviation);

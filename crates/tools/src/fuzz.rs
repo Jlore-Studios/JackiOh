@@ -3028,10 +3028,15 @@ fn blank_numbers(text: &str) -> String {
 
 /// A stable bug signature blanking varying values (ids, hashes, numbers) but keeping citations (R81).
 fn signature_of(stage: FailureStage, message: &str) -> String {
+    format!("[{}] {}", stage.as_str(), blank_message(message))
+}
+
+/// A failure message blanked of what varies between seeds: the shape both waves' signatures share (#6342).
+pub(crate) fn blank_message(message: &str) -> String {
     let shape = blank_numbers(&blank_hashes(&blank_instance_ids(&blank_card_ids(
         &blank_quoted(message),
     ))));
-    format!("[{}] {}", stage.as_str(), shape.trim())
+    shape.trim().to_string()
 }
 
 thread_local! {
@@ -5610,12 +5615,24 @@ pub(crate) mod tests {
             result
         }
 
+        /// The seeds searched for one whose I14 branch lists `endTurn` with no prompt open (R380).
+        const PLANTED_WORK_SEEDS: u32 = 20;
+
         #[test]
         fn a_reducer_that_leaves_work_owed_on_a_branch_fails_the_seed_in_the_invariant_stage() {
             register_all();
-            let Some(failure) = fuzz_deal_probed(1, decks_for_seed(1), leaves_branch_work_owed).err() else {
-                panic!("a reducer that leaves work owed on a branch must fail seed 1 (I14, #4057)");
-            };
+            let (seed, failure) = (1..=PLANTED_WORK_SEEDS)
+                .find_map(|seed| {
+                    fuzz_deal_probed(seed, decks_for_seed(seed), leaves_branch_work_owed)
+                        .err()
+                        .map(|failure| (seed, failure))
+                })
+                .unwrap_or_else(|| {
+                    panic!(
+                        "a reducer that leaves work owed on a branch must fail a seed of \
+                         1..={PLANTED_WORK_SEEDS} (I14, #4057)"
+                    )
+                });
             assert_eq!(failure.stage, FailureStage::Invariant, "{}", failure.message);
             assert!(
                 failure.message.starts_with("I14 branch: after "),
@@ -5640,12 +5657,12 @@ pub(crate) mod tests {
             );
             assert!(failure.message.contains("turn "), "{}", failure.message);
             assert!(
-                failure.message.contains("seed jackioh-fuzz-1"),
+                failure.message.contains(&format!("seed jackioh-fuzz-{seed}")),
                 "{}",
                 failure.message
             );
             let text = report(std::slice::from_ref(&failure), 1, 0.0);
-            assert!(text.contains("example: seed 1 ("), "{text}");
+            assert!(text.contains(&format!("example: seed {seed} (")), "{text}");
             assert!(text.contains("[invariant]"), "{text}");
         }
 

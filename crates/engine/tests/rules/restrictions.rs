@@ -15,7 +15,7 @@ use crate::rules::fixtures::damage_combat::{
     round_trip, statue, storm, top_loser, wall, warded,
 };
 use crate::rules::fixtures::harness::{
-    Bench, events_json, in_hand, input, live, live_mut, put, put_at, slot,
+    Bench, apply, events_json, in_hand, input, live, live_mut, put, put_at, slot,
 };
 
 fn unit_of(instance: &CardInstance) -> AttackTarget {
@@ -77,23 +77,6 @@ fn with_asker() {
     let mut registry = registered_scripts().clone();
     registry.insert(asker().id, asker_scripts());
     register_scripts(registry);
-}
-
-fn apply(
-    bench: &mut Bench,
-    state: &mut GameState,
-    me: Option<&CardInstance>,
-    options: HookOptions,
-    effects: Vec<Effect>,
-) {
-    let me = me.map(|card| {
-        find_instance(state, &card.id)
-            .cloned()
-            .unwrap_or_else(|| card.clone())
-    });
-    let mut sink = bench.sink(state);
-    let mut ctx = make_context(&mut sink, me.as_ref(), options);
-    apply_effects(&effects, &mut ctx);
 }
 
 fn refusal(result: Result<(), EngineError>) -> Option<String> {

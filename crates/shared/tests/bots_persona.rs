@@ -26,10 +26,7 @@ fn seq(draws: &[f64]) -> Rng {
     let draws = draws.to_vec();
     let mut next = 0;
     Box::new(move || {
-        let draw = draws
-            .get(next.min(draws.len().saturating_sub(1)))
-            .copied()
-            .unwrap_or(0.0);
+        let draw = draws.get(next.min(draws.len().saturating_sub(1))).copied().unwrap_or(0.0);
         next += 1;
         draw
     })
@@ -211,8 +208,7 @@ fn emote_for_key(key: EmoteReplyKey) -> EmoteId {
     }
 }
 
-/// A persona with the scripted draws it rolls on: the persona keeps no generator (the machine rolls it on its
-/// own stream).
+/// A persona with scripted draws: it keeps no generator (the machine rolls on its own stream).
 struct Session {
     persona: EmotePersona,
     rng: Rng,
@@ -220,17 +216,11 @@ struct Session {
 
 impl Session {
     fn new(persona: PersonaName, seat: PlayerId, rng: Rng, hand: Option<Vec<EmoteId>>) -> Session {
-        Session {
-            persona: EmotePersona::new(persona, seat, hand),
-            rng,
-        }
+        Session { persona: EmotePersona::new(persona, seat, hand), rng }
     }
 
     fn with_delays(self, trigger: EmoteDelayFit, reply: EmoteDelayFit) -> Session {
-        Session {
-            persona: self.persona.with_delays(trigger, reply),
-            ..self
-        }
+        Session { persona: self.persona.with_delays(trigger, reply), ..self }
     }
 
     fn on_events(
@@ -257,10 +247,7 @@ fn session(persona: PersonaName, rng: Rng) -> Session {
 }
 
 fn at_min(emote: EmoteId) -> AiEmote {
-    AiEmote {
-        emote,
-        delay_ms: AI_EMOTE.delay_min_ms,
-    }
+    AiEmote { emote, delay_ms: AI_EMOTE.delay_min_ms }
 }
 
 fn min_delay() -> AiEmote {
@@ -304,15 +291,9 @@ fn r645_the_weights_are_40_25_20_15_in_deal_order_and_sum_to_one() {
 /// R645: a persona's name as TS spells it (`PersonaName`), the text its JSON carries too.
 #[test]
 fn r645_each_persona_s_name_is_the_text_ts_and_its_json_spell() {
-    assert_eq!(
-        PERSONA_NAMES.map(PersonaName::as_str),
-        ["balanced", "polite", "bm", "silent"]
-    );
+    assert_eq!(PERSONA_NAMES.map(PersonaName::as_str), ["balanced", "polite", "bm", "silent"]);
     for persona in PERSONA_NAMES {
-        assert_eq!(
-            serde_json::to_value(persona).expect("a persona serializes"),
-            json!(persona.as_str())
-        );
+        assert_eq!(serde_json::to_value(persona).expect("a persona serializes"), json!(persona.as_str()));
     }
 }
 
@@ -330,10 +311,7 @@ fn trigger_cells() -> Vec<(PersonaName, EmoteTrigger, Option<&'static PersonaRow
 
 #[test]
 fn r645_a_dash_in_the_trigger_table_rolls_nothing_and_never_even_draws() {
-    let dashes: Vec<_> = trigger_cells()
-        .into_iter()
-        .filter(|(_, _, row)| row.is_none())
-        .collect();
+    let dashes: Vec<_> = trigger_cells().into_iter().filter(|(_, _, row)| row.is_none()).collect();
     assert!(!dashes.is_empty());
     for (persona, trigger, _) in dashes {
         assert_eq!(
@@ -377,30 +355,16 @@ fn r645_a_trigger_chance_is_a_hard_boundary_under_hits_at_or_over_misses() {
         let Some(row) = row else { continue };
         let label = format!("{persona:?} × {trigger:?}: the chance {}", row.chance);
         assert_eq!(
-            roll_for_trigger(
-                persona,
-                trigger,
-                &mut exact(&[row.chance - 0.0001, 0.0, 0.0]),
-                EMOTE_IDS
-            ),
+            roll_for_trigger(persona, trigger, &mut exact(&[row.chance - 0.0001, 0.0, 0.0]), EMOTE_IDS),
             Some(at_min(row.pool[0])),
             "{label}"
         );
-        assert_eq!(
-            roll_for_trigger(persona, trigger, &mut exact(&[row.chance]), EMOTE_IDS),
-            None,
-            "{label}"
-        );
-        assert_eq!(
-            roll_for_trigger(persona, trigger, &mut exact(&[1.0]), EMOTE_IDS),
-            None,
-            "{label}"
-        );
+        assert_eq!(roll_for_trigger(persona, trigger, &mut exact(&[row.chance]), EMOTE_IDS), None, "{label}");
+        assert_eq!(roll_for_trigger(persona, trigger, &mut exact(&[1.0]), EMOTE_IDS), None, "{label}");
     }
 }
 
-/// A pick draw no pool entry answers, below 0 or not a number (a host's broken draws), picks nothing:
-/// the roll sends nothing and draws no delay.
+/// A pick draw no pool entry answers (below 0, not a number) picks nothing and draws no delay.
 #[test]
 fn r645_a_pick_draw_below_0_or_not_a_number_sends_nothing() {
     for (persona, trigger, row) in trigger_cells() {
@@ -427,11 +391,7 @@ fn r645_silent_sends_nothing_ever_no_trigger_no_reply_whatever_the_draw() {
         );
     }
     for &emote in EMOTE_IDS {
-        assert_eq!(
-            roll_for_reply(PersonaName::Silent, emote, &mut exact(&[]), EMOTE_IDS),
-            None,
-            "{emote}"
-        );
+        assert_eq!(roll_for_reply(PersonaName::Silent, emote, &mut exact(&[]), EMOTE_IDS), None, "{emote}");
     }
 }
 
@@ -488,10 +448,7 @@ fn reply_cells() -> Vec<(PersonaName, EmoteReplyKey, Option<&'static PersonaRow>
 
 #[test]
 fn r645_no_reply_row_no_reply_and_no_draw_spent() {
-    let missing: Vec<_> = reply_cells()
-        .into_iter()
-        .filter(|(_, _, row)| row.is_none())
-        .collect();
+    let missing: Vec<_> = reply_cells().into_iter().filter(|(_, _, row)| row.is_none()).collect();
     assert!(!missing.is_empty());
     for (persona, key, _) in missing {
         assert_eq!(
@@ -507,12 +464,7 @@ fn r645_a_reply_hit_answers_from_the_pool_the_key_recorded_on_the_roll() {
     for (persona, key, row) in reply_cells() {
         let Some(row) = row else { continue };
         assert_eq!(
-            roll_for_reply(
-                persona,
-                emote_for_key(key),
-                &mut exact(&[0.0, 0.0, 0.0]),
-                EMOTE_IDS
-            ),
+            roll_for_reply(persona, emote_for_key(key), &mut exact(&[0.0, 0.0, 0.0]), EMOTE_IDS),
             Some((at_min(row.pool[0]), key)),
             "{persona:?} × {key:?}"
         );
@@ -550,11 +502,7 @@ fn r645_a_reply_draw_at_the_chance_misses() {
 #[test]
 fn r645_a_yawn_earns_no_reply_row_for_any_persona() {
     for persona in PERSONA_NAMES {
-        assert_eq!(
-            roll_for_reply(persona, EmoteId::Yawn, &mut exact(&[]), EMOTE_IDS),
-            None,
-            "{persona:?}"
-        );
+        assert_eq!(roll_for_reply(persona, EmoteId::Yawn, &mut exact(&[]), EMOTE_IDS), None, "{persona:?}");
     }
 }
 
@@ -613,10 +561,8 @@ fn r645_the_first_snapshot_is_not_a_mulligan_end_the_window_must_have_been_open_
 #[test]
 fn r645_the_ais_turn_started_while_ahead_rolls_turn_start_ahead_on_health_or_on_units() {
     let mut s = session(PersonaName::Balanced, low());
-    let health_ahead = view(merged(
-        json!({ "active": SEAT, "turn": 5 }),
-        hero_sides(30, 30 - AI_EMOTE.lead_health),
-    ));
+    let health_ahead =
+        view(merged(json!({ "active": SEAT, "turn": 5 }), hero_sides(30, 30 - AI_EMOTE.lead_health)));
     assert_eq!(
         s.on_events(&[turn_started(SEAT, 5)], None, &health_ahead, 1_000),
         vec![at_min(EmoteId::Threaten)]
@@ -637,19 +583,11 @@ fn r645_no_lead_no_turn_start_ahead_and_the_humans_turn_started_is_only_the_per_
     let mut s = session(PersonaName::Balanced, low());
     let even = turn_view(SEAT, 5);
     assert_eq!(s.on_events(&[turn_started(SEAT, 5)], None, &even, 1_000), vec![]);
-    let just_short = view(merged(
-        json!({ "active": SEAT, "turn": 6 }),
-        hero_sides(30, 30 - AI_EMOTE.lead_health + 1),
-    ));
-    assert_eq!(
-        s.on_events(&[turn_started(SEAT, 6)], None, &just_short, 11_000),
-        vec![]
-    );
+    let just_short =
+        view(merged(json!({ "active": SEAT, "turn": 6 }), hero_sides(30, 30 - AI_EMOTE.lead_health + 1)));
+    assert_eq!(s.on_events(&[turn_started(SEAT, 6)], None, &just_short, 11_000), vec![]);
     let human_turn_ahead = view(merged(json!({ "active": FOE, "turn": 7 }), hero_sides(30, 1)));
-    assert_eq!(
-        s.on_events(&[turn_started(FOE, 7)], None, &human_turn_ahead, 21_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[turn_started(FOE, 7)], None, &human_turn_ahead, 21_000), vec![]);
 }
 
 #[test]
@@ -675,10 +613,7 @@ fn r645_a_big_hit_on_the_humans_hero_rolls_dealt_big_hit_under_big_hit_or_off_a_
         "amount": AI_EMOTE.big_hit,
         "combat": true,
     }));
-    assert_eq!(
-        session(PersonaName::Balanced, low()).on_events(&[unit_hit], None, &v, 1_000),
-        vec![]
-    );
+    assert_eq!(session(PersonaName::Balanced, low()).on_events(&[unit_hit], None, &v, 1_000), vec![]);
 }
 
 #[test]
@@ -690,10 +625,7 @@ fn r645_a_big_hit_on_the_ais_hero_rolls_took_big_hit_and_player_big_play_off_the
         vec![at_min(EmoteId::Oops)]
     );
     let mut polite = session(PersonaName::Polite, seq(&[0.35, 0.0, 0.0, 0.0]));
-    assert_eq!(
-        polite.on_events(&[big_hit(SEAT)], None, &v, 1_000),
-        vec![at_min(EmoteId::WellPlayed)]
-    );
+    assert_eq!(polite.on_events(&[big_hit(SEAT)], None, &v, 1_000), vec![at_min(EmoteId::WellPlayed)]);
 }
 
 #[test]
@@ -705,10 +637,7 @@ fn r645_a_fat_health_lost_or_fatigue_hit_on_the_ai_counts_as_took_big_hit_too_on
         session(PersonaName::Balanced, low()).on_events(&[health_lost(SEAT, big)], None, &v, 1_000),
         oops
     );
-    assert_eq!(
-        session(PersonaName::Balanced, low()).on_events(&[fatigue(SEAT, big)], None, &v, 1_000),
-        oops
-    );
+    assert_eq!(session(PersonaName::Balanced, low()).on_events(&[fatigue(SEAT, big)], None, &v, 1_000), oops);
     assert_eq!(
         session(PersonaName::Balanced, low()).on_events(
             &[health_lost(FOE, big), fatigue(FOE, big)],
@@ -741,26 +670,14 @@ fn r645_the_dead_units_attack_must_reach_the_previous_views_top_for_killed_top_u
         balanced().on_events(&[unit_died(FOE, 8)], Some(&prev), &v, 1_000),
         vec![at_min(EmoteId::Laugh)]
     );
-    assert_eq!(
-        balanced().on_events(&[unit_died(FOE, 7)], Some(&prev), &v, 1_000),
-        vec![]
-    );
+    assert_eq!(balanced().on_events(&[unit_died(FOE, 7)], Some(&prev), &v, 1_000), vec![]);
     assert_eq!(
         balanced().on_events(&[unit_died(SEAT, 6)], Some(&prev), &v, 1_000),
         vec![at_min(EmoteId::Sob)]
     );
-    assert_eq!(
-        balanced().on_events(&[unit_died(SEAT, 5)], Some(&prev), &v, 1_000),
-        vec![]
-    );
-    assert_eq!(
-        balanced().on_events(&[unit_died(FOE, 1)], None, &v, 1_000),
-        vec![at_min(EmoteId::Laugh)]
-    );
-    assert_eq!(
-        balanced().on_events(&[unit_died_by(FOE, 8, None)], Some(&prev), &v, 1_000),
-        vec![]
-    );
+    assert_eq!(balanced().on_events(&[unit_died(SEAT, 5)], Some(&prev), &v, 1_000), vec![]);
+    assert_eq!(balanced().on_events(&[unit_died(FOE, 1)], None, &v, 1_000), vec![at_min(EmoteId::Laugh)]);
+    assert_eq!(balanced().on_events(&[unit_died_by(FOE, 8, None)], Some(&prev), &v, 1_000), vec![]);
 }
 
 #[test]
@@ -772,40 +689,17 @@ fn r645_two_of_the_ais_units_dying_on_the_humans_turn_roll_player_big_play_once_
     let well_played = vec![at_min(EmoteId::WellPlayed)];
     let two_dead = [unit_died(SEAT, 4), unit_died(SEAT, 4)];
 
-    assert_eq!(
-        s.on_events(&[unit_died(SEAT, 4)], Some(&prev), &human_turn, 1_000),
-        vec![]
-    );
-    assert_eq!(
-        s.on_events(&[unit_died(SEAT, 4)], Some(&prev), &human_turn, 11_000),
-        well_played
-    );
+    assert_eq!(s.on_events(&[unit_died(SEAT, 4)], Some(&prev), &human_turn, 1_000), vec![]);
+    assert_eq!(s.on_events(&[unit_died(SEAT, 4)], Some(&prev), &human_turn, 11_000), well_played);
     assert_eq!(s.on_events(&two_dead, Some(&prev), &human_turn, 21_000), vec![]);
-    assert_eq!(
-        s.on_events(&two_dead, Some(&prev), &turn_view(SEAT, 8), 31_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&two_dead, Some(&prev), &turn_view(SEAT, 8), 31_000), vec![]);
     let next_turn = turn_view(FOE, 9);
-    assert_eq!(
-        s.on_events(&[turn_started(FOE, 9)], Some(&prev), &next_turn, 41_000),
-        vec![]
-    );
-    assert_eq!(
-        s.on_events(&two_dead, Some(&prev), &next_turn, 51_000),
-        well_played
-    );
+    assert_eq!(s.on_events(&[turn_started(FOE, 9)], Some(&prev), &next_turn, 41_000), vec![]);
+    assert_eq!(s.on_events(&two_dead, Some(&prev), &next_turn, 51_000), well_played);
     let other_turn = turn_view(FOE, 10);
+    assert_eq!(s.on_events(&[turn_started(FOE, 10)], Some(&prev), &other_turn, 61_000), vec![]);
     assert_eq!(
-        s.on_events(&[turn_started(FOE, 10)], Some(&prev), &other_turn, 61_000),
-        vec![]
-    );
-    assert_eq!(
-        s.on_events(
-            &[unit_died(FOE, 4), unit_died(FOE, 4)],
-            Some(&prev),
-            &other_turn,
-            71_000
-        ),
+        s.on_events(&[unit_died(FOE, 4), unit_died(FOE, 4)], Some(&prev), &other_turn, 71_000),
         vec![]
     );
 }
@@ -847,19 +741,10 @@ fn r645_game_over_sends_match_won_when_the_seat_won_match_lost_when_the_human_di
 #[test]
 fn r645_silents_session_is_quiet_end_to_end_greeting_kills_lethal_replies_all_land_nothing() {
     let mut s = session(PersonaName::Silent, low());
-    assert_eq!(
-        s.on_events(&[], Some(&mulligan_view()), &turn_view(FOE, 1), 1_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[], Some(&mulligan_view()), &turn_view(FOE, 1), 1_000), vec![]);
     assert_eq!(
         s.on_events(
-            &[
-                big_hit(FOE),
-                big_hit(SEAT),
-                unit_died(FOE, 9),
-                unit_died(FOE, 9),
-                unit_died(SEAT, 9),
-            ],
+            &[big_hit(FOE), big_hit(SEAT), unit_died(FOE, 9), unit_died(FOE, 9), unit_died(SEAT, 9),],
             None,
             &turn_view(FOE, 2),
             2_000
@@ -868,15 +753,7 @@ fn r645_silents_session_is_quiet_end_to_end_greeting_kills_lethal_replies_all_la
     );
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 3_000), vec![]);
     assert_eq!(s.on_player_turn_long(&turn_view(FOE, 2), 4_000), vec![]);
-    assert_eq!(
-        s.on_events(
-            &[game_over(SEAT.as_str())],
-            None,
-            &over_view(SEAT.as_str()),
-            5_000
-        ),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[game_over(SEAT.as_str())], None, &over_view(SEAT.as_str()), 5_000), vec![]);
 }
 
 #[test]
@@ -899,17 +776,11 @@ fn r645_a_players_emote_can_earn_a_reply_each_reply_rule_at_most_once_a_match() 
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 11_000), vec![min_delay()]);
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 21_000), vec![]);
     s.on_events(&[turn_started(FOE, 4)], None, &turn_view(FOE, 4), 31_000);
-    assert_eq!(
-        s.on_player_emote(EmoteId::WellPlayed, 41_000),
-        vec![at_min(EmoteId::Thanks)]
-    );
+    assert_eq!(s.on_player_emote(EmoteId::WellPlayed, 41_000), vec![at_min(EmoteId::Thanks)]);
     s.on_events(&[turn_started(FOE, 5)], None, &turn_view(FOE, 5), 51_000);
     assert_eq!(s.on_player_emote(EmoteId::Thanks, 61_000), vec![]);
     s.on_events(&[turn_started(FOE, 6)], None, &turn_view(FOE, 6), 71_000);
-    assert_eq!(
-        s.on_player_emote(EmoteId::Threaten, 81_000),
-        vec![at_min(EmoteId::Laugh)]
-    );
+    assert_eq!(s.on_player_emote(EmoteId::Threaten, 81_000), vec![at_min(EmoteId::Laugh)]);
     s.on_events(&[turn_started(FOE, 7)], None, &turn_view(FOE, 7), 91_000);
     assert_eq!(s.on_player_emote(EmoteId::Oops, 101_000), vec![]);
     assert_eq!(s.on_player_emote(EmoteId::Yawn, 102_000), vec![]);
@@ -928,11 +799,7 @@ fn r645_a_missed_roll_does_not_spend_the_rule_the_same_emote_can_still_earn_the_
 
 #[test]
 fn r645_the_caps_live_in_config_balanced_1_1_8_polite_1_1_6_bm_2_2_20_silent_0_0_0() {
-    let caps = |own_turn, other_turn, per_match| PersonaCaps {
-        own_turn,
-        other_turn,
-        per_match,
-    };
+    let caps = |own_turn, other_turn, per_match| PersonaCaps { own_turn, other_turn, per_match };
     assert_eq!(persona_spec(PersonaName::Balanced).caps, caps(1, 1, 8));
     assert_eq!(persona_spec(PersonaName::Polite).caps, caps(1, 1, 6));
     assert_eq!(persona_spec(PersonaName::Bm).caps, caps(2, 2, 20));
@@ -947,34 +814,18 @@ fn r645_balanceds_turn_caps_are_one_emote_on_each_sides_turn_refilled_as_the_tur
         s.on_events(&[turn_started(SEAT, 5), big_hit(FOE)], None, &ai_turn, 1_000),
         vec![at_min(EmoteId::Laugh)]
     );
-    assert_eq!(
-        s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000), vec![]);
     let ai_turn6 = turn_view(SEAT, 6);
     assert_eq!(
-        s.on_events(
-            &[turn_started(SEAT, 6), big_hit(FOE)],
-            Some(&ai_turn),
-            &ai_turn6,
-            21_000
-        ),
+        s.on_events(&[turn_started(SEAT, 6), big_hit(FOE)], Some(&ai_turn), &ai_turn6, 21_000),
         vec![at_min(EmoteId::Laugh)]
     );
     let human_turn7 = turn_view(FOE, 7);
     assert_eq!(
-        s.on_events(
-            &[turn_started(FOE, 7), big_hit(SEAT)],
-            Some(&ai_turn6),
-            &human_turn7,
-            31_000
-        ),
+        s.on_events(&[turn_started(FOE, 7), big_hit(SEAT)], Some(&ai_turn6), &human_turn7, 31_000),
         vec![at_min(EmoteId::Oops)]
     );
-    assert_eq!(
-        s.on_events(&[big_hit(SEAT)], Some(&human_turn7), &human_turn7, 41_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[big_hit(SEAT)], Some(&human_turn7), &human_turn7, 41_000), vec![]);
 }
 
 #[test]
@@ -985,14 +836,8 @@ fn r645_bm_gets_two_a_turn_the_third_trigger_of_the_same_turn_is_the_caps() {
         s.on_events(&[turn_started(SEAT, 5), big_hit(FOE)], None, &ai_turn, 1_000),
         vec![at_min(EmoteId::Laugh)]
     );
-    assert_eq!(
-        s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000),
-        vec![at_min(EmoteId::Laugh)]
-    );
-    assert_eq!(
-        s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 21_000),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000), vec![at_min(EmoteId::Laugh)]);
+    assert_eq!(s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 21_000), vec![]);
 }
 
 /// The eight turns, alternating from the bot's, that spend balanced's match cap.
@@ -1008,10 +853,7 @@ fn r645_the_match_cap_counts_only_the_non_exempt_emotes_the_greeting_and_the_end
     };
     let mulligan = mulligan_view();
 
-    assert_eq!(
-        s.on_events(&[], Some(&mulligan), &turn_view(FOE, 1), step()),
-        vec![min_delay()]
-    );
+    assert_eq!(s.on_events(&[], Some(&mulligan), &turn_view(FOE, 1), step()), vec![min_delay()]);
     for (turn, player) in (2..).zip(CAP_SEATS) {
         let v = turn_view(player, turn);
         assert_eq!(
@@ -1021,21 +863,10 @@ fn r645_the_match_cap_counts_only_the_non_exempt_emotes_the_greeting_and_the_end
         );
     }
     let turn10 = turn_view(SEAT, 10);
+    assert_eq!(s.on_events(&[turn_started(SEAT, 10), big_hit(FOE)], None, &turn10, step()), vec![]);
+    assert_eq!(s.on_events(&[], Some(&mulligan), &turn_view(SEAT, 10), step()), vec![min_delay()]);
     assert_eq!(
-        s.on_events(&[turn_started(SEAT, 10), big_hit(FOE)], None, &turn10, step()),
-        vec![]
-    );
-    assert_eq!(
-        s.on_events(&[], Some(&mulligan), &turn_view(SEAT, 10), step()),
-        vec![min_delay()]
-    );
-    assert_eq!(
-        s.on_events(
-            &[game_over(SEAT.as_str())],
-            Some(&turn10),
-            &over_view(SEAT.as_str()),
-            step()
-        ),
+        s.on_events(&[game_over(SEAT.as_str())], Some(&turn10), &over_view(SEAT.as_str()), step()),
         vec![at_min(EmoteId::WahWah)]
     );
 }
@@ -1051,17 +882,13 @@ fn r645_the_end_of_match_emotes_are_exempt_at_the_flag_not_only_via_the_over_pha
     for (turn, player) in (2..).zip(CAP_SEATS) {
         let v = turn_view(player, turn);
         assert_eq!(
-            s.on_events(&[turn_started(player, turn), big_hit(FOE)], None, &v, step())
-                .len(),
+            s.on_events(&[turn_started(player, turn), big_hit(FOE)], None, &v, step()).len(),
             1,
             "turn {turn}"
         );
     }
     let turn11 = turn_view(FOE, 11);
-    assert_eq!(
-        s.on_events(&[turn_started(FOE, 11)], None, &turn11, step()),
-        vec![]
-    );
+    assert_eq!(s.on_events(&[turn_started(FOE, 11)], None, &turn11, step()), vec![]);
     assert_eq!(
         s.on_events(&[game_over(FOE.as_str())], Some(&turn11), &turn11, step()),
         vec![at_min(EmoteId::WellPlayed)]
@@ -1087,46 +914,25 @@ fn r645_the_shared_rate_limit_judges_the_send_instant_a_fast_follow_up_is_droppe
         panic!("two emotes land");
     };
     assert_eq!(second.emote, EmoteId::Laugh);
-    assert!(
-        second.delay_ms >= AI_EMOTE.delay_min_ms + EMOTE_COOLDOWN_MS as f64,
-        "delay {}",
-        second.delay_ms
-    );
+    assert!(second.delay_ms >= AI_EMOTE.delay_min_ms + EMOTE_COOLDOWN_MS as f64, "delay {}", second.delay_ms);
 }
 
-/// R643: an emote goes out its delay after it rolled, and the rate limit judges that instant: at one delay,
-/// a second emote rolled just under the cooldown after the first is dropped; a later one lands.
+/// R643: an emote goes out its delay after its roll, and the rate limit judges then: a second emote just
+/// under the cooldown is dropped; a later one lands.
 #[test]
 fn r643_an_emote_goes_out_its_delay_after_the_moment_it_rolled() {
     let ai_turn = turn_view(SEAT, 5);
     let mut s = session(PersonaName::Bm, low());
     let first = 1_000;
+    assert_eq!(s.on_events(&[big_hit(FOE)], None, &ai_turn, first), vec![at_min(EmoteId::Laugh)]);
+    assert_eq!(s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, first + EMOTE_COOLDOWN_MS - 1), vec![]);
     assert_eq!(
-        s.on_events(&[big_hit(FOE)], None, &ai_turn, first),
-        vec![at_min(EmoteId::Laugh)]
-    );
-    assert_eq!(
-        s.on_events(
-            &[big_hit(FOE)],
-            Some(&ai_turn),
-            &ai_turn,
-            first + EMOTE_COOLDOWN_MS - 1
-        ),
-        vec![]
-    );
-    assert_eq!(
-        s.on_events(
-            &[big_hit(FOE)],
-            Some(&ai_turn),
-            &ai_turn,
-            first + EMOTE_COOLDOWN_MS
-        ),
+        s.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, first + EMOTE_COOLDOWN_MS),
         vec![at_min(EmoteId::Laugh)]
     );
 }
 
-/// R677: a Glitch's swap moves the bot to the other engine seat, and its persona with it: from then on
-/// it is the persona of a bot dealt that seat.
+/// R677: a Glitch's swap moves the bot and its persona to the other seat, as if dealt it.
 #[test]
 fn r677_a_seat_swap_makes_the_persona_the_other_seats() {
     let mut swapped = EmotePersona::new(PersonaName::Bm, SEAT, None);
@@ -1220,15 +1026,8 @@ fn r1344_every_pool_is_section_6s_own_emotes_first_verbatim_then_emoji_of_the_po
         original_keys.sort_unstable();
         assert_eq!(widened_keys, original_keys, "{persona:?}");
         for (key, original) in &rows {
-            let pool: &[EmoteId] = widened
-                .iter()
-                .find(|(name, _)| name == key)
-                .map_or(&[], |(_, pool)| pool);
-            assert_eq!(
-                pool.get(..original.len()),
-                Some(original.as_slice()),
-                "{persona:?}.{key}"
-            );
+            let pool: &[EmoteId] = widened.iter().find(|(name, _)| name == key).map_or(&[], |(_, pool)| pool);
+            assert_eq!(pool.get(..original.len()), Some(original.as_slice()), "{persona:?}.{key}");
             for (at, emote) in pool.iter().enumerate() {
                 assert!(!pool[..at].contains(emote), "{persona:?}.{key} repeats an emote");
                 assert!(EMOTE_IDS.contains(emote), "{persona:?}.{key}");
@@ -1242,12 +1041,7 @@ fn r1344_a_trigger_roll_picks_only_from_what_the_hand_holds_in_the_pools_order()
     use EmoteId::*;
     let no_greeting = [Oops, Thanks, Threaten, Sob, Wave, Heart, Salute, Party];
     assert_eq!(
-        roll_for_trigger(
-            PersonaName::Balanced,
-            EmoteTrigger::MulliganEnd,
-            &mut low(),
-            &no_greeting
-        ),
+        roll_for_trigger(PersonaName::Balanced, EmoteTrigger::MulliganEnd, &mut low(), &no_greeting),
         Some(at_min(Wave))
     );
     assert_eq!(
@@ -1266,25 +1060,11 @@ fn r1344_a_trigger_roll_picks_only_from_what_the_hand_holds_in_the_pools_order()
 fn r1344_a_hit_on_a_row_the_hand_holds_none_of_sends_nothing() {
     use EmoteId::*;
     let quiet = [WellPlayed, Oops, Thanks, Sob, Yawn, Laugh, Angry, WahWah];
-    assert_eq!(
-        roll_for_trigger(
-            PersonaName::Balanced,
-            EmoteTrigger::MulliganEnd,
-            &mut low(),
-            &quiet
-        ),
-        None
-    );
-    assert_eq!(
-        roll_for_reply(PersonaName::Polite, Greetings, &mut low(), &quiet),
-        None
-    );
+    assert_eq!(roll_for_trigger(PersonaName::Balanced, EmoteTrigger::MulliganEnd, &mut low(), &quiet), None);
+    assert_eq!(roll_for_reply(PersonaName::Polite, Greetings, &mut low(), &quiet), None);
     let with_wave: Vec<EmoteId> = std::iter::once(Wave).chain(quiet[1..].iter().copied()).collect();
     let answered = roll_for_reply(PersonaName::Polite, Greetings, &mut low(), &with_wave);
-    assert_eq!(
-        answered.map(|(roll, key)| (roll.emote, key)),
-        Some((Wave, EmoteReplyKey::Greetings))
-    );
+    assert_eq!(answered.map(|(roll, key)| (roll.emote, key)), Some((Wave, EmoteReplyKey::Greetings)));
 }
 
 #[test]
@@ -1292,16 +1072,10 @@ fn r1344_a_session_made_with_a_hand_sends_from_that_hand_alone_greeting_and_repl
     use EmoteId::*;
     let hand = vec![WellPlayed, Oops, Thanks, Sob, Clap, Skull, Salute, Gasp];
     let mut s = Session::new(PersonaName::Balanced, SEAT, low(), Some(hand.clone()));
-    assert_eq!(
-        s.on_events(&[], Some(&mulligan_view()), &turn_view(FOE, 1), 1_000),
-        vec![at_min(Salute)]
-    );
+    assert_eq!(s.on_events(&[], Some(&mulligan_view()), &turn_view(FOE, 1), 1_000), vec![at_min(Salute)]);
     let mut replies = Session::new(PersonaName::Balanced, SEAT, low(), Some(hand));
-    let sent: Vec<EmoteId> = replies
-        .on_player_emote(WellPlayed, 60_000)
-        .into_iter()
-        .map(|intent| intent.emote)
-        .collect();
+    let sent: Vec<EmoteId> =
+        replies.on_player_emote(WellPlayed, 60_000).into_iter().map(|intent| intent.emote).collect();
     assert_eq!(sent, vec![Thanks]);
     assert_eq!(replies.on_player_emote(Laugh, 90_000), vec![]);
 }
@@ -1313,9 +1087,7 @@ fn r1344_over_dealt_hands_nothing_any_persona_rolls_is_outside_its_hand() {
         [Greetings, Thanks, Threaten, Laugh, WahWah, Wave, ThumbsUp, Party],
         [WellPlayed, Oops, Thanks, Sob, Clap, Skull, Cool, Gasp],
         [Greetings, Oops, Threaten, Yawn, Facepalm, Shrug, Fire, Sweat],
-        [
-            WellPlayed, Thanks, Threaten, Angry, Thinking, Heart, Salute, Party,
-        ],
+        [WellPlayed, Thanks, Threaten, Angry, Thinking, Heart, Salute, Party],
     ];
     let draws = [0.0, 0.13, 0.27, 0.41, 0.58, 0.72, 0.86, 0.99];
     for hand in &hands {
@@ -1340,8 +1112,7 @@ fn r1344_over_dealt_hands_nothing_any_persona_rolls_is_outside_its_hand() {
     }
 }
 
-// The persona is plain data, so the match host's machine can keep it in its checkpoint (the host
-// contract, `crates/shared/README.md`).
+// The persona is plain data, so the host machine keeps it in its checkpoint (`crates/shared/README.md`).
 
 #[test]
 fn r645_a_persona_is_data_the_machines_checkpoint_holds() {
@@ -1349,10 +1120,8 @@ fn r645_a_persona_is_data_the_machines_checkpoint_holds() {
     s.on_events(&[turn_started(FOE, 3)], None, &turn_view(FOE, 3), 1_000);
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 11_000), vec![min_delay()]);
     let json = serde_json::to_string(&s.persona).expect("a persona serializes");
-    let mut resumed = Session {
-        persona: serde_json::from_str(&json).expect("a persona reads back"),
-        rng: low(),
-    };
+    let mut resumed =
+        Session { persona: serde_json::from_str(&json).expect("a persona reads back"), rng: low() };
     assert_eq!(resumed.persona, s.persona);
     assert_eq!(resumed.on_player_emote(EmoteId::Greetings, 21_000), vec![]);
     assert_eq!(s.on_player_emote(EmoteId::Greetings, 21_000), vec![]);
@@ -1360,16 +1129,8 @@ fn r645_a_persona_is_data_the_machines_checkpoint_holds() {
 
 // R639000: a ladder bot's refit rows
 
-const TRIGGER_WINDOW: EmoteDelayFit = EmoteDelayFit {
-    samples: 40,
-    min_ms: 1_200.0,
-    max_ms: 4_000.0,
-};
-const REPLY_WINDOW: EmoteDelayFit = EmoteDelayFit {
-    samples: 35,
-    min_ms: 2_000.0,
-    max_ms: 6_000.0,
-};
+const TRIGGER_WINDOW: EmoteDelayFit = EmoteDelayFit { samples: 40, min_ms: 1_200.0, max_ms: 4_000.0 };
+const REPLY_WINDOW: EmoteDelayFit = EmoteDelayFit { samples: 35, min_ms: 2_000.0, max_ms: 6_000.0 };
 
 fn ladder_session(persona: PersonaName, rng: Rng) -> Session {
     session(persona, rng).with_delays(TRIGGER_WINDOW, REPLY_WINDOW)
@@ -1377,12 +1138,7 @@ fn ladder_session(persona: PersonaName, rng: Rng) -> Session {
 
 #[test]
 fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
-    for window in [
-        TRIGGER_WINDOW,
-        REPLY_WINDOW,
-        BOT_EMOTE_DELAY_FIT,
-        BOT_EMOTE_REPLY_DELAY_FIT,
-    ] {
+    for window in [TRIGGER_WINDOW, REPLY_WINDOW, BOT_EMOTE_DELAY_FIT, BOT_EMOTE_REPLY_DELAY_FIT] {
         for draw in [0.0, 0.25, 0.5, 0.999] {
             assert_eq!(
                 roll_delay(&mut || draw, &window),
@@ -1392,26 +1148,16 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
     }
     for window in [BOT_EMOTE_DELAY_FIT, BOT_EMOTE_REPLY_DELAY_FIT] {
         if window.samples == 0 {
-            assert_eq!(
-                (window.min_ms, window.max_ms),
-                (AI_EMOTE.delay_min_ms, AI_EMOTE.delay_max_ms)
-            );
+            assert_eq!((window.min_ms, window.max_ms), (AI_EMOTE.delay_min_ms, AI_EMOTE.delay_max_ms));
         }
     }
     if BOT_PERSONA_WEIGHTS.samples == 0 {
-        assert_eq!(
-            BOT_PERSONA_WEIGHTS.weights,
-            PERSONA_NAMES.map(|persona| persona_spec(persona).weight)
-        );
+        assert_eq!(BOT_PERSONA_WEIGHTS.weights, PERSONA_NAMES.map(|persona| persona_spec(persona).weight));
     }
     let mut steps = 0.0;
     for (name, weight) in PERSONA_NAMES.iter().zip(BOT_PERSONA_WEIGHTS.weights) {
         if weight > 0.0 {
-            assert_eq!(
-                pick_bot_persona(&mut || steps / PERSONA_DEAL_STEPS),
-                *name,
-                "{name:?}"
-            );
+            assert_eq!(pick_bot_persona(&mut || steps / PERSONA_DEAL_STEPS), *name, "{name:?}");
         }
         steps += (weight * PERSONA_DEAL_STEPS).round();
     }
@@ -1420,40 +1166,25 @@ fn r639000_the_refit_windows_feed_the_rolls_and_the_caps_and_rate_limit_hold() {
     let mut triggered = ladder_session(PersonaName::Bm, seq(&[0.0, 0.0, 0.25]));
     assert_eq!(
         triggered.on_events(&[big_hit(FOE)], None, &ai_turn, 1_000),
-        vec![AiEmote {
-            emote: EmoteId::Laugh,
-            delay_ms: 1_200.0 + 0.25 * 2_800.0,
-        }]
+        vec![AiEmote { emote: EmoteId::Laugh, delay_ms: 1_200.0 + 0.25 * 2_800.0 }]
     );
     let mut replying = ladder_session(PersonaName::Balanced, seq(&[0.0, 0.0, 0.75]));
     replying.on_events(&[turn_started(FOE, 3)], None, &turn_view(FOE, 3), 1_000);
     assert_eq!(
         replying.on_player_emote(EmoteId::Greetings, 11_000),
-        vec![AiEmote {
-            emote: EmoteId::Greetings,
-            delay_ms: 2_000.0 + 0.75 * 4_000.0,
-        }]
+        vec![AiEmote { emote: EmoteId::Greetings, delay_ms: 2_000.0 + 0.75 * 4_000.0 }]
     );
 
     let mut capped = ladder_session(PersonaName::Balanced, low());
     assert_eq!(
         capped.on_events(&[turn_started(SEAT, 5), big_hit(FOE)], None, &ai_turn, 1_000),
-        vec![AiEmote {
-            emote: EmoteId::Laugh,
-            delay_ms: TRIGGER_WINDOW.min_ms,
-        }]
+        vec![AiEmote { emote: EmoteId::Laugh, delay_ms: TRIGGER_WINDOW.min_ms }]
     );
-    assert_eq!(
-        capped.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000),
-        vec![]
-    );
+    assert_eq!(capped.on_events(&[big_hit(FOE)], Some(&ai_turn), &ai_turn, 11_000), vec![]);
     let mut fast = ladder_session(PersonaName::Bm, low());
     assert_eq!(
         fast.on_events(&[big_hit(FOE), big_hit(FOE)], None, &ai_turn, 1_000),
-        vec![AiEmote {
-            emote: EmoteId::Laugh,
-            delay_ms: TRIGGER_WINDOW.min_ms,
-        }]
+        vec![AiEmote { emote: EmoteId::Laugh, delay_ms: TRIGGER_WINDOW.min_ms }]
     );
 }
 
@@ -1469,11 +1200,7 @@ fn persona_answer(call: BotCall) -> (Box<PersonaStream>, Vec<AiEmote>) {
 #[test]
 fn r5269000_the_page_s_persona_is_dealt_by_pick_persona_off_its_own_stream_and_a_lesson_s_is_silent() {
     let hand = EMOTE_IDS[..8].to_vec();
-    for seed in [
-        "practice-persona:0.1",
-        "practice-persona:0.5",
-        "practice-persona:0.9",
-    ] {
+    for seed in ["practice-persona:0.1", "practice-persona:0.5", "practice-persona:0.9"] {
         let (stream, emotes) = persona_answer(BotCall::DealPersona {
             seed: seed.to_string(),
             seat: SEAT,
@@ -1482,16 +1209,8 @@ fn r5269000_the_page_s_persona_is_dealt_by_pick_persona_off_its_own_stream_and_a
         });
         let mut rng = jackioh_engine::Rng::new(seed, 0);
         let dealt = pick_persona(&mut || rng.next());
-        assert_eq!(
-            stream.persona,
-            EmotePersona::new(dealt, SEAT, Some(hand.clone())),
-            "{seed}"
-        );
-        assert_eq!(
-            (stream.seed.as_str(), stream.cursor, emotes),
-            (seed, 1, vec![]),
-            "{seed}"
-        );
+        assert_eq!(stream.persona, EmotePersona::new(dealt, SEAT, Some(hand.clone())), "{seed}");
+        assert_eq!((stream.seed.as_str(), stream.cursor, emotes), (seed, 1, vec![]), "{seed}");
     }
     let (lesson, _) = persona_answer(BotCall::DealPersona {
         seed: "practice-persona:0.1".to_string(),
@@ -1499,10 +1218,7 @@ fn r5269000_the_page_s_persona_is_dealt_by_pick_persona_off_its_own_stream_and_a
         hand: hand.clone(),
         lesson: true,
     });
-    assert_eq!(
-        lesson.persona,
-        EmotePersona::new(PersonaName::Silent, SEAT, Some(hand))
-    );
+    assert_eq!(lesson.persona, EmotePersona::new(PersonaName::Silent, SEAT, Some(hand)));
     assert_eq!(lesson.cursor, 0, "a lesson's deal draws nothing");
 }
 
@@ -1531,38 +1247,22 @@ fn r5269000_each_call_rolls_on_the_stream_where_the_last_stopped_as_one_persona_
     });
     assert_eq!(
         greeting,
-        native.on_events(
-            &mut || rng.next(),
-            &[],
-            Some(&mulligan_view()),
-            &turn_view(FOE, 1),
-            1_000
-        )
+        native.on_events(&mut || rng.next(), &[], Some(&mulligan_view()), &turn_view(FOE, 1), 1_000)
     );
     assert!(!greeting.is_empty(), "bm greets at the mulligan's end");
-    assert_eq!(
-        stream.cursor,
-        rng.cursor(),
-        "the answer carries where the stream stopped"
-    );
+    assert_eq!(stream.cursor, rng.cursor(), "the answer carries where the stream stopped");
 
     let (stream, reply) = persona_answer(BotCall::PersonaPlayerEmote {
         persona: through_json(stream),
         emote: EmoteId::Greetings,
         now: 20_000,
     });
-    assert_eq!(
-        reply,
-        native.on_player_emote(&mut || rng.next(), EmoteId::Greetings, 20_000)
-    );
+    assert_eq!(reply, native.on_player_emote(&mut || rng.next(), EmoteId::Greetings, 20_000));
     let (stream, long) = persona_answer(BotCall::PersonaTurnLong {
         persona: through_json(stream),
         view: Box::new(turn_view(FOE, 2)),
         now: 90_000,
     });
-    assert_eq!(
-        long,
-        native.on_player_turn_long(&mut || rng.next(), &turn_view(FOE, 2), 90_000)
-    );
+    assert_eq!(long, native.on_player_turn_long(&mut || rng.next(), &turn_view(FOE, 2), 90_000));
     assert_eq!((stream.persona, stream.cursor), (native, rng.cursor()));
 }

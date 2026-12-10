@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::hand_deck_fuse::*;
-use crate::rules::fixtures::harness::{act, apply_now, hand_ids, round_trip, run_as_p1};
+use crate::rules::fixtures::harness::{act, apply_now, hand_ids, hero_health, round_trip, run_as_p1};
 
 fn board(p1: Value, p2: Value) -> Scenario {
     register_e8_fixtures();
@@ -27,10 +27,6 @@ fn hero_pick(player: PlayerId) -> Value {
 
 fn instance_pick(id: &str) -> Value {
     json!({ "pick": "instance", "instanceId": id })
-}
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
 }
 
 fn exile_count(state: &GameState, player: PlayerId) -> usize {
@@ -448,7 +444,6 @@ fn r3558005_next_end_of_turn_fuses_the_other_then_none() {
     assert_eq!(s.card(&id).def_id, done, "the pool is empty: nothing more fuses");
 }
 
-/// R3558005: only its controller's End of Turn fuses.
 #[test]
 fn r3558005_opponents_end_of_turn_fuses_nothing() {
     let mut s = board(json!({ "hand": [FERMENTED] }), json!({}));

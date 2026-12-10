@@ -60,12 +60,6 @@ fn line(s: &Scenario, id: &str) -> QuestMemory {
     quest_memory_of(s.card(id)).unwrap_or_else(|| panic!("{id} has no quest line"))
 }
 
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
-}
-
 /// The quest line `viewer` sees on backrow card `id`.
 fn shown(s: &Scenario, viewer: PlayerId, id: &str) -> Option<QuestView> {
     let view = s.view(viewer);
@@ -110,6 +104,7 @@ fn strings(list: &[&str]) -> Vec<String> {
     list.iter().map(|item| item.to_string()).collect()
 }
 
+use crate::rules::fixtures::harness::id_at;
 use QuestStageState::{Current, Done, Upcoming};
 
 fn heist_stages(states: [QuestStageState; 3]) -> Vec<(String, QuestStageState)> {

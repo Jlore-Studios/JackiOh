@@ -9,7 +9,7 @@ import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
 import { tabs } from "./tabs.ts";
-import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
+import { ASLEEP, AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, PIPELINE, QUESTS, TRAFFIC_UNCONFIGURED } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS } from "./types.ts";
@@ -180,6 +180,104 @@ describe("#6022 Server", () => {
     expect(await within(screen.getByTestId(testids.awake)).findByTestId(testids.loadError)).toHaveTextContent(
       "Access said no.",
     );
+  });
+});
+
+describe("#6028 Pipeline", () => {
+  async function openPipeline() {
+    const opened = open();
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    await screen.findAllByTestId(testids.pipelineBranch);
+    return opened;
+  }
+
+  it("shows the three branches with commit, age and how far behind, red only past a day", async () => {
+    await openPipeline();
+    const rows = screen.getAllByTestId(testids.pipelineBranch);
+    expect(rows.map((row) => [row.dataset["branch"], row.dataset["stale"]])).toEqual([
+      ["main", "false"],
+      ["_staging", "false"],
+      ["_production", "true"],
+    ]);
+    expect(rows[0]).toHaveTextContent("aaaaaaa");
+    expect(rows[0]).toHaveTextContent("1 h");
+    expect(rows[1]).toHaveTextContent("2 commits, 2 h");
+    expect(rows[2]).toHaveTextContent("ccccccc");
+    expect(rows[2]).toHaveTextContent("8 d");
+    expect(rows[2]).toHaveTextContent("167 commits, 8 d");
+    expect(rows[2]).toHaveClass("error");
+    expect(rows[1]).not.toHaveClass("error");
+  });
+
+  it("shows what each site's deploy put live, and none found as none found", async () => {
+    await openPipeline();
+    const [main, staging, production] = screen.getAllByTestId(testids.pipelineDeployed);
+    expect(main).toHaveTextContent("—");
+    expect(staging).toHaveTextContent(`ddddddd, ${when(AT - 5 * 3_600_000)}`);
+    expect(production).toHaveTextContent("none found");
+  });
+
+  it("shows each super run's result with a link to its failed jobs, and the alerts that are open", async () => {
+    await openPipeline();
+    const runs = screen.getAllByTestId(testids.pipelineSuperRun);
+    expect(runs.map((run) => run.dataset["conclusion"])).toEqual(["success", "failure"]);
+    const job = within(runs[1] as HTMLElement).getByTestId(testids.pipelineFailedJob);
+    expect(within(job).getByRole("link", { name: "e2e (full)" })).toHaveAttribute("href", "https://github.com/jobs/2");
+    const alert = screen.getByTestId(testids.pipelineAlert);
+    expect(alert).toHaveTextContent("#40 CI: daily super run failed");
+    expect(within(alert).getByRole("link")).toHaveAttribute("href", "https://github.com/Jlore-Studios/JackiOh/issues/40");
+  });
+
+  it("charts database size, awake hours and games filed", async () => {
+    await openPipeline();
+    for (const id of ["database", "awake", "gather"] as const) {
+      expect(within(screen.getByTestId(testids.pipelineChart(id))).getByTestId(testids.chart)).toBeInTheDocument();
+    }
+    const database = screen.getByTestId(testids.pipelineChart("database"));
+    expect(within(database).getByText("2026-10-30").closest("tr")).toHaveTextContent("2857");
+    expect(within(database).getByText("2026-10-31").closest("tr")).toHaveTextContent("2860");
+    expect(within(screen.getByTestId(testids.pipelineChart("gather"))).getByText("2026-10-31 0.3.8").closest("tr")).toHaveTextContent("150");
+  });
+
+  it("reads Not available for a part the Worker could not read, and shows the rest", async () => {
+    const gap = { available: false, reason: "GITHUB_READ_TOKEN is not set on this Worker, so GitHub is not asked." };
+    const opened = open({
+      "GET /api/admin/pipeline": {
+        body: { ...PIPELINE, branches: gap, alerts: gap, gather: { available: false, reason: "the data branch has no gather ledger yet" } },
+      },
+    });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    await screen.findAllByTestId(testids.pipelineSuperRun);
+    const gaps = screen.getAllByTestId(testids.pipelineUnavailable);
+    expect(gaps).toHaveLength(3);
+    expect(gaps[0]).toHaveTextContent("Not available: GITHUB_READ_TOKEN is not set");
+    expect(gaps[2]).toHaveTextContent("Not available: the data branch has no gather ledger yet");
+    expect(screen.queryAllByTestId(testids.pipelineBranch)).toHaveLength(0);
+    expect(screen.getByTestId(testids.pipelineChart("database"))).toBeInTheDocument();
+  });
+
+  it("shows the Worker's refusal word for word", async () => {
+    const opened = open({ "GET /api/admin/pipeline": { status: 403, body: { error: { code: "forbidden", message: "Access said no." } } } });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    expect(await within(screen.getByTestId(testids.pipeline)).findByTestId(testids.loadError)).toHaveTextContent("Access said no.");
+  });
+
+  it("shows text, never markup, from a title or a job name", async () => {
+    const opened = open({
+      "GET /api/admin/pipeline": {
+        body: {
+          ...PIPELINE,
+          alerts: { available: true, value: [{ number: 1, title: "<b>bold</b>", url: "https://x.test/1", createdAt: AT }] },
+        },
+      },
+    });
+    await loadedOverview();
+    await openTab(opened.user, "pipeline");
+    expect(await screen.findByTestId(testids.pipelineAlert)).toHaveTextContent("<b>bold</b>");
+    expect(screen.getByTestId(testids.pipelineAlert).querySelector("b")).toBeNull();
   });
 });
 
