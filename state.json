@@ -11150,11 +11150,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6301
+          6308
         ],
-        "building": [
-          6301
-        ],
+        "building": [],
         "ends": "2026-12-10T05:38:25Z",
         "paths": [
           "spec/07-tokens.md"
