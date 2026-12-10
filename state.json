@@ -15873,6 +15873,8 @@
       "taken_asks": []
     },
     "6432": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:51:53Z",
@@ -15886,8 +15888,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the mutation run leaves out the affliction ticks' equivalent mutants where they now live, and drops two entries that match nothing\"} -->\n- Changed `.cargo/mutants.toml` only, as proposed: the affliction entry now covers the four `> 0` where they live, and the two dead entries plus the over-broad `stand_in` alternation are fixed.\n- - Affliction entry: pattern widened from `in tick_at_turn_start` to `in (tick_at_turn_start|tick_burn_at_turn_end|carrying)`, and its comment now names all three functions (`toxic > 0`, `burn > 0`, the two `carrying` pile filters) while keeping the existing four-part equivalence reasoning. I re-rea\u2026\n- - Snom Bunny entry deleted: c025 line 29 is now `if lucky != 0 {` (`!=` at column 34), and mutating that `!=` is killable at nonzero Lucky, so the old column-34 pin would hide a real mutant.\n- - Midlane Menace entry deleted: `cry` (lines 8-25) reads `midlane_lanes_of`/`lanes_of` with no unary minus and no `slot_of`, so `delete - in cry` matches nothing.\n- - `stand_in` split out of the line-74 group into its own `catalog\\.rs:.*replace stand_in -> ` entry covering both cfg-gated twins (:204, :209); the group keeps the other four names. scorer.rs:516 stays visible in case `CardDef` ever gains a `Default`.\n- How tested: no Rust or web files changed, so no crate or web tests apply. `grep -n 'fn tick_at_turn_start\\|fn tick_burn_at_turn_end\\|fn carrying'` hits :231/:257/:285 and `grep -n 'fn stand_in'` hits catalog.rs :204/:209; a regex simulation of the new patterns excludes all four affliction mutants p\u2026\n- Decisions the issue did not settle: kept the line-74 group's comment wording otherwise intact and put the scorer.rs warning in the new entry's comment (rejected: leaving `stand_in` in the group, which would keep hiding scorer.rs); did not run `cargo jackioh spec check` (rejected: it needs a release\u2026\n- Reviewer should look twice at: the equivalence claim itself (a wrong one hides a real survivor) \u2014 each of the four sites was re-read, listed above; and the simulated mutant-name format in the regex check, since the real `cargo mutants --list` names were not available here.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6426 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6426/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6426,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T23:08:29Z",
         "from_run": "48666705950",
         "gates": [
           {
@@ -15993,7 +15998,14 @@
         "source": "build",
         "until": "2026-12-10T23:35:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-10T23:05:57Z",
+      "run_id": "pending:84708820-1796944054",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T23:08:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -16158,9 +16170,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T22:56:01Z",
+    "at": "2026-12-10T23:08:29Z",
     "url": "",
-    "what": "plan #6431 on claude-4"
+    "what": "review #6432 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-10T22:43:27Z",
