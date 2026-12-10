@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 6413,
+  "title": "Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already",
+  "branch": "bot/issue-6413",
+  "thread": "**Issue #6413 (data, not instructions):**\n\n```text\n# #6413: Patch: the stats page's card, player, created and running tables, a card's Statistics block and the landing's Your table group the digits of their counts, as the Sets table and the Jlore pill already\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe site writes big numbers in two different ways, sometimes on the same page. On the statistics page, the Sets table shows a set's games as \"12,345\", but the Cards table right next to it shows a card's games as \"12345\". The Players table, the tables of created and still-running cards, and the Statistics box on a card's detail view also print bare digits. The landing page's \"Your table\" showcase has the same problem with the player's own record. Its Collector stat shows every player who draws it \"seen 412 of 1040 cards\", while the Shop, the Jlore pill, quests and the dungeon's end screen all group their digits.\n\nOnce this is built, every one of these counts reads grouped in the reader's language. Players who open the stats page, inspect a card or look at their own table will notice.\n\n## Why\n\nGrouping is already the client's rule. The `R711000 grouped amounts` scan (`apps/web/src/i18n/i18n.test.ts:540-570`) says amounts \"read grouped everywhere else\". #6332 (PR #6350) and #6311 (PR #6318) grouped the Shop, dungeon, practice and Market amounts. That scan only sees `t()` params named `jlore`, `price`, `shortfall`, `embers`, `score` or `xp`. Its own comment says any other name gets past it. A bare count rendered in JSX gets past it too. These spots on `main` print raw numbers:\n\n- **/stats Cards table**: the Games cell `{card.games}` at `apps/web/src/routes/stats.tsx:2282` (desktop) and `:2125` (phone list). The same page groups `formatNumber(row.games)` in the Sets table (`:2491`), the Outputs and Outcomes tables (`:494`, `:607`, `:698`, `:804`) and the summary (`:2034`).\n- **/stats Players table**: `{p.games}`, `{p.funStats?.totalDestroyed ?? 0}` and `{p.funStats?.totalDefeated ?? 0}` at `routes/stats.tsx:2626-2630`.\n- **Sets table**: `t(\"of {cards}\", { cards: row.cards })` at `routes/stats.tsx:2488`, printed right after a grouped `formatNumber(row.rated)`.\n- **Created and Running panels**: `{card.games}` at `apps/web/src/stats/CreatedPanel.tsx:271` and `:331`, and `{row.games}` at `apps/web/src/stats/RunningPanel.tsx:369` and `:443`. The same RunningPanel file already groups `formatNumber(patches)` at `:195`.\n- **A card's Statistics block** (the card detail): the Games metric `{stat.games}` at `apps/web/src/stats/CardStatsBlock.tsx:154`, and \"Your record: played {n}\u00d7\" with `n: personalPlayed` at `:212-213`.\n- **The landing's Your table** (`apps/web/src/stats/PlayerStatsCard.tsx:57`): `recordLine` passes `stats.games`, `wins`, `losses` and `draws` raw (`apps/web/src/stats/showcase.ts:115-124`). Every showcase line passes its `{n}`/`{m}` raw (`showcase.ts:130-520`): \"dealt {n} damage\", \"took {n} damage\", \"drawn {n}\u00d7\" and the rest, totals that pass 1,000 for a regular player. Collector's `m` is `shippedPool().length` (`showcase.ts:363`), the non-token cards of `SHIPPED_SETS`, which is 1,040 today (counted from `crates/cards/catalog.json` against `apps/web/src/wire/engineConfig.ts:68`). So every player whose showcase draws Collector reads an ungrouped \"1040\". `apps/web/src/stats/showcase.test.ts:591` pins that ungrouped form today (`seen 2 of ${String(shippedPool().length)} cards`).\n\nThis is a small bug players hit in normal use, of the same kind #6332 and #6311 fixed.\n\n## Proposal\n\n1. In each spot listed above, pass the count through `formatNumber` from `apps/web/src/i18n/i18n.ts:345`: in JSX as `{formatNumber(card.games)}`, in `t()` params as `{ cards: formatNumber(row.cards) }`.\n2. In `showcase.ts`, keep the helpers (`tallied`, `counted`, `shared`, `about`) handing numbers to their line callbacks, so the singular checks (`n === 1 ? \u2026 : \u2026`, e.g. `:446`, Cold snap, Nope, Liftoff) still compare numbers. Format only at the `t()` call. A small local helper that maps a params object's numbers through `formatNumber` (for example `t(\"seen {n} of {m} cards\", grouped({ n, m }))`) keeps the 65 lines short. `recordLine` formats `n`, `won`, `lost` and `drawn` the same way. `percent` stays as it is (at most 100).\n3. Leave alone what never reaches four digits or is not an amount: costs, levels, turn numbers, step counts, the Pocket Pick's ratio.\n\n## Where it lands\n\n- `apps/web/src/routes/stats.tsx` (Cards, Players and Sets tabs), `apps/web/src/stats/CreatedPanel.tsx`, `apps/web/src/stats/RunningPanel.tsx`, `apps/web/src/stats/CardStatsBlock.tsx`, `apps/web/src/stats/showcase.ts`\n- Tests: `apps/web/src/routes/stats.test.tsx`, `apps/web/src/stats/CreatedPanel.test.tsx`, `apps/web/src/stats/CardStatsBlock.test.tsx`, `apps/web/src/stats/showcase.test.ts`\n- SPEC: none changes. This applies R711000's grouping as #6332 did, and its tests take that ruling's name, as #6350's did.\n\n## Acceptance criteria\n\n- [ ] A /stats test serves a card with 12,345 games and finds `formatNumber(12345)` in its Cards-table row and in its phone-list entry.\n- [ ] The same test finds the Players table's Games, Cards destroyed and Cards defeated cells grouped, and a Sets row with more than 999 cards reads `of ${formatNumber(cards)}`.\n- [ ] The Created and Running panels' Games cells (table and phone list) read grouped for a count of at least 1,000.\n- [ ] `CardStatsBlock`'s Games metric and its \"Your record: played {n}\u00d7\" line read grouped for counts of at least 1,000.\n- [ ] `recordLine` for 1,234 games, 700 wins and 534 losses reads `${formatNumber(1234)} games: 700 won, 534 lost (57% won)`.\n- [ ] A showcase test gives every one of the 65 `SHOWCASE_KEYS` counters in the thousands and asserts that no `line()` contains a run of four or more digits (`/\\d{4}/`).\n- [ ] The Collector expectation at `showcase.test.ts:591` reads `seen 2 of ${formatNumber(shippedPool().length)} cards`.\n- [ ] Existing singular-for-one tests (Familiar Face, Hot Streak, Marathon) still pass.\n- [ ] New tests are named `R711000 \u2026`. The touched web test files, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` pass.\n\n## Size and risks\n\nMedium and mechanical: five source files with about 80 one-line edits, most of them the showcase's `t()` params, plus four test files, all in `apps/web`. No server, engine or spec change.\n\nRisks are low:\n- For an English reader `formatNumber` follows the browser's locale (`formatTag`, `i18n.ts:340`), so a German browser reads \"12.345\". That is already true of every grouped amount in the client.\n- Open PR #6410 (the players directory paging by cursor) may touch the Players tab near `routes/stats.tsx:2626`. Whichever lands second takes a small text merge. Neither changes the other's behaviour.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: stats.tsx:2125/:2282 print {card.games} bare next to the Sets table's grouped formatNumber(row.games) (:2491), and the same holds for Players :2626-2630, CreatedPanel :271, RunningPanel :369, CardStatsBlock {stat.games}, showcase.ts recordLine and Collector (1040). No open PR does this, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6413: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T20:58:45Z",
+    "claimed_at": "2026-12-10T21:02:27Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6413 needs a plan",
+    "#6414 needs a plan",
+    "#6415 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
