@@ -9,7 +9,7 @@ use crate::rules::fixtures::combat::{
     armored, big_body, big_dfender, indestructible, plain, poisonous, shielded, spikey_pillow, stacker,
     taunter, zero_attack,
 };
-use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot, stack_on};
 
 // Local defs for the three §10.4 cards, indexed above 1200 to collide with none.
 
@@ -323,19 +323,6 @@ fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstanc
     card.radiant = true;
     let placed = zones::place_on_field(state, &mut card, at, Default::default());
     assert!(placed, "could not place {def_id} in {} {}", at.row, at.lane);
-    live(state, &card.id)
-}
-
-/// `put` refuses an occupied zone; §3.2's Stack pile needs the `stack` flag.
-fn stack_on(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
-    let placed = zones::place_on_field(
-        state,
-        &mut card,
-        at,
-        zones::PlaceOnFieldOptions { stack: Some(true) },
-    );
-    assert!(placed, "could not stack {def_id} on {} {}", at.row, at.lane);
     live(state, &card.id)
 }
 

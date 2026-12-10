@@ -15,7 +15,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    events_json, events_of_type, ids_of, json_of, put_at, setup_catalog, sink_for, slot,
+    events_json, events_of_type, ids_of, json_of, panics_with, put_at, setup_catalog, sink_for, slot,
 };
 use crate::rules::fixtures::papaya::{
     body, curve, curve_now, curve_quickdraw, field, register_papaya_fixtures, snare, token,
@@ -142,20 +142,6 @@ fn answer_count(state: &GameState, player: PlayerId) -> usize {
         .iter()
         .filter(|action| matches!(action, ActionBody::Answer { .. }))
         .count()
-}
-
-fn panics_with(run: impl FnOnce(), text: &str) {
-    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
-    let payload = caught.expect_err("expected a panic");
-    let message = payload
-        .downcast_ref::<String>()
-        .cloned()
-        .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
-        .unwrap_or_default();
-    assert!(
-        message.contains(text),
-        "panic message {message:?} does not contain {text:?}"
-    );
 }
 
 mod r422_the_grid_from_the_casters_seat {

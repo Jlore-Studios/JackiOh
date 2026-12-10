@@ -7,16 +7,14 @@
 //! `hero_floor.rs`.
 
 use jackioh_engine::effects::damage;
-use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::subsystems::glitch::reset_match;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
-use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act, setup_catalog};
+use crate::rules::fixtures::harness::{act, run_settled, setup_catalog};
 
 const ARMORED: PlayerId = P2;
 const OTHER: PlayerId = P1;
@@ -57,27 +55,6 @@ fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
         );
     }
     state
-}
-
-/// Apply effects as `controller`'s, then settle.
-fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let (mut events, mut rng) = events_and_rng(state);
-    {
-        let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        {
-            let mut ctx = make_context(
-                &mut sink,
-                None,
-                HookOptions {
-                    controller: Some(controller),
-                    ..Default::default()
-                },
-            );
-            apply_effects(effects, &mut ctx);
-        }
-        settle(&mut sink, SettleOptions::default());
-    }
-    state.rng_cursor = rng.cursor();
 }
 
 fn hit(to: &str, amount: i32) -> Effect {

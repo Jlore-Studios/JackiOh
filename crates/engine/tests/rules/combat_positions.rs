@@ -1,7 +1,5 @@
 //! Positions and exertion (SPEC §4.1, R6, R7, R20, R49; BUILD M2-T1).
 
-use serde::Serialize;
-
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
@@ -10,17 +8,9 @@ use crate::rules::fixtures::combat::{
 };
 use crate::rules::fixtures::field::{flush, playing as field_playing, tower};
 use crate::rules::fixtures::harness::{
-    act, act_result, events_of_type, in_hand, input, json_of, live, matches_object,
+    act, act_result, events_of_type, expect_match, in_hand, input, json_of, live,
     past_the_mulligans as playing, put, put_at, sink_for, slot,
 };
-
-fn expect_match(actual: impl Serialize, expected: Value) {
-    let actual = json_of(actual);
-    assert!(
-        matches_object(&actual, &expected),
-        "{actual} does not match {expected}"
-    );
-}
 
 fn refusal(check: Result<(), EngineError>) -> Option<String> {
     check.err().map(|error| error.message)

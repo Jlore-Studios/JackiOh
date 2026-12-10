@@ -147,7 +147,6 @@ mod e25_recruit_from_the_opponent_s_exile_classic_c1_radiant {
     }
 }
 
-/// E25 Recruit N, with filters (Classic #31, #65)
 mod e25_recruit_n_with_filters_classic_c31_c65 {
     use super::*;
 
@@ -230,7 +229,6 @@ fn fill_backrow(state: &mut GameState) {
     }
 }
 
-/// R4238000 A Recruit takes the first matching card that can land
 mod r4238000_a_recruit_takes_the_first_card_that_can_land {
     use super::*;
 
@@ -397,7 +395,6 @@ mod r4238000_a_recruit_takes_the_first_card_that_can_land {
     }
 }
 
-/// E25 Recruit your entire deck (Classic #60)
 mod e25_recruit_your_entire_deck_classic_c60 {
     use super::*;
 
@@ -551,7 +548,6 @@ mod e25_recruit_your_entire_deck_classic_c60 {
     }
 }
 
-/// R690 Recruit skips (X)-cost cards unless only they are valid
 mod r690_recruit_skips_x_cost_cards_unless_they_are_the_only_valid_targets {
     use super::*;
 

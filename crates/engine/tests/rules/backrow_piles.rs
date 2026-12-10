@@ -2,8 +2,6 @@
 //! occupied zone, only the top acting; a carrier (Classic+ #33 Ivory Tower) holds one Unit played onto it,
 //! one fusing its Unit (R653) one a stay.
 
-use serde::Serialize;
-
 use jackioh_engine::effects::animate;
 use jackioh_engine::effects::destroy::destroy_all;
 use jackioh_engine::effects::move_::bounce_card;
@@ -19,29 +17,10 @@ use crate::rules::fixtures::field::{
     banner, cover, flush, fuser, golem, mourner, notes_of, playing, tower, watcher, wrecker,
 };
 use crate::rules::fixtures::harness::{
-    act, act_result, by, events_of_type, ids, in_hand, input, json_of, live, live_mut, matches_object,
-    put_at, sink_for, slot,
+    act, act_result, by, events_of_type, expect_match, ids, in_hand, input, instance_ids, json_of, live,
+    live_mut, put_at, sink_for, slot,
 };
 use crate::rules::fixtures::scripts::heroic_power;
-
-fn expect_match(actual: impl Serialize, expected: Value) {
-    let actual = json_of(actual);
-    assert!(
-        matches_object(&actual, &expected),
-        "{actual} does not match {expected}"
-    );
-}
-
-fn instance_ids(events: impl Serialize) -> Vec<String> {
-    json_of(events)
-        .as_array()
-        .map(|list| {
-            list.iter()
-                .map(|event| event["instanceId"].as_str().unwrap_or_default().to_string())
-                .collect()
-        })
-        .unwrap_or_default()
-}
 
 fn refusal(check: Result<(), EngineError>) -> Option<String> {
     check.err().map(|error| error.message)
