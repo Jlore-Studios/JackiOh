@@ -16634,11 +16634,14 @@
         ],
         "building": [],
         "ends": "2026-12-10T21:49:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T21:50:08Z",
         "paths": [
           "analysis/jackioh_records/__init__.py",
           "analysis/README.md"
         ],
-        "since": "2026-12-10T19:49:46Z"
+        "since": "2026-12-10T19:49:46Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
