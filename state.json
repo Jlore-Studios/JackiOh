@@ -6424,14 +6424,27 @@
     "6080": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48494657504",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-10T07:46:07Z",
-        "until": "2026-12-10T08:16:07Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6306,
+          6025
+        ],
+        "building": [
+          6025
+        ],
+        "ends": "2026-12-10T09:47:52Z",
+        "paths": [
+          "crates/server/src/api/replays.rs",
+          "crates/server/tests/store/mod.rs",
+          "crates/server/README.md",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-10T07:47:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T07:36:54Z",
