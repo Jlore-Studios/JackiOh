@@ -102,6 +102,20 @@ describe("the constants copied from crates/server/src/config.rs", () => {
   });
 });
 
+/**
+ * #6337: both trims strip U+FEFF from the edges and leave U+0085, so a kept edge-FEFF fixture
+ * row comes back trimmed while every other row comes back as written. A `charCodeAt` loop, as
+ * `stripTrailingSlashes` in `./alerts.ts`: a regex `+` quantifier trips
+ * `regexp/no-super-linear-move` (#4009), and a literal U+FEFF trips `no-irregular-whitespace`.
+ */
+function stripEdgeFeff(entry: string): string {
+  let start = 0;
+  let end = entry.length;
+  while (start < end && entry.charCodeAt(start) === 0xfeff) start += 1;
+  while (end > start && entry.charCodeAt(end - 1) === 0xfeff) end -= 1;
+  return entry.slice(start, end);
+}
+
 describe("parseAlertEmails", () => {
   it("keeps the addresses, trimmed, and leaves out what is none, counting without printing", () => {
     const kept = parseAlertEmails(" a@example.com , nobody, b c@example.com, d@nodot, e@@example.com, @example.com,, f@x.org ");
@@ -135,9 +149,7 @@ describe("parseAlertEmails", () => {
       ),
     ) as AlertCase[];
     for (const row of cases) {
-      // Both trims strip U+FEFF from the edges and leave U+0085, so a kept
-      // edge-FEFF row comes back trimmed while every other row comes back as written.
-      const expected = row.kept ? [row.entry.replace(/^﻿+|﻿+$/gu, "")] : [];
+      const expected = row.kept ? [stripEdgeFeff(row.entry)] : [];
       expect(parseAlertEmails(row.entry), `case ${row.name}`).toEqual(expected);
     }
   });
