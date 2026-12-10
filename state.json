@@ -34629,7 +34629,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6287": {
+        "at": "2026-12-10T01:25:02Z",
+        "why": "Confirmed on main: the daily probe covers four suites (pool_probe.rs:147-169, pool-probe.sh:17) while the shared suite deals fixed-seed decks through the rotating query (shared/tests/duel.rs:45 via ai/deck.rs:606, engine/catalog.rs:1277), and crates/run/src has no query call so it stays out."
+      }
+    },
     "auto_approved": [
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
