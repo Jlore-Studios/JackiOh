@@ -243,7 +243,8 @@ class Parts(unittest.TestCase):
         self.assertEqual(len(tests), 2)  # the list, then the run
         for args in tests:
             self.assertEqual(args[2:5], ["-p", "jackioh-ai", "--tests"])
-            self.assertIn("shadow_ban::", args)
+        self.assertIn("shadow_ban::", tests[0])
+        self.assertEqual(tests[1][-3:], ["--ignored", "--exact", "shadow_ban::sweeps"])
         self.assertNotIn("jackioh-tools", printed)
         # Without a part, every part's files; an unknown part is refused before anything runs.
         code, printed, calls = self.run_main(None, changed)
@@ -251,6 +252,71 @@ class Parts(unittest.TestCase):
         self.assertIn("-p jackioh-ai", printed)
         code, _, calls = self.run_main("web", changed)
         self.assertEqual((code, calls), (2, []))
+
+
+class Budget(unittest.TestCase):
+    """#6114: a part's job runs the changed files' daily tests that fit its budget by their measured
+    times, shortest first, and names each it leaves to the daily run and why."""
+
+    def test_the_shortest_measured_run_first_while_the_budget_lasts(self):
+        seconds = {"a::quick": 60, "a::mid": 100, "a::long": 400}
+        run, left, rest = daily.choose(["a::long", "a::mid", "a::quick", "a::new"], set(), seconds, 180)
+        self.assertEqual(run, ["a::new", "a::quick", "a::mid"])
+        self.assertEqual([name for name, _ in left], ["a::long"])
+        self.assertIn("400 s on a runner, past the 20 s left of", left[0][1])
+        self.assertEqual(rest, 20)
+
+    def test_a_test_the_owner_keeps_off_per_pr_ci_stays_daily(self):
+        run, left, rest = daily.choose(["m::tests::held", "m::tests::other"], {"held"}, {}, 180)
+        self.assertEqual((run, rest), (["m::tests::other"], 180))
+        self.assertEqual(left, [("m::tests::held", "kept off per-PR CI by the owner (#4093)")])
+
+    def test_the_owners_hold_is_read_from_the_mark_up_to_its_function(self):
+        root, _ = tree({"crates/a/src/x.rs": (
+            '#[test]\n#[ignore = "daily: off per-PR CI by owner decision (#4093)"]\nfn held() {}\n'
+            '#[test]\n#[ignore = "daily: a sweep"]\nfn swept() {}\n'
+            '#[test]\n#[ignore = "daily: two lines,\n   off per-PR CI (#4093)"]\nfn wrapped() {}\n')})
+        self.assertEqual(daily.owner_held(["crates/a/src/x.rs"], root), {"held", "wrapped"})
+
+    def test_every_measured_time_is_a_daily_test_of_the_tree(self):
+        table = tomllib.loads(daily.TIMES.read_text(encoding="utf-8"))
+        self.assertIsInstance(table["run"], int)
+        marked = set()
+        for source in (REPO_ROOT / "crates").rglob("*.rs"):
+            if "target" in source.relative_to(REPO_ROOT).parts:
+                continue
+            text = source.read_text(encoding="utf-8", errors="replace")
+            for mark in daily.MARK_LINE.finditer(text):
+                fn = re.compile(r"\bfn\s+(\w+)").search(text, mark.start())
+                marked.add(fn.group(1))
+        self.assertTrue(table["seconds"])
+        for name, took in table["seconds"].items():
+            self.assertIn(name.rsplit("::", 1)[-1], marked, f"{name}: no daily test by that name")
+            self.assertIsInstance(took, int)
+            self.assertGreaterEqual(took, 60, name)
+
+    def test_the_script_names_what_it_leaves_and_runs_none_of_it(self):
+        listing = "shadow_ban::slow: test\n"
+        metadata = {"packages": [{"name": "jackioh-ai", "manifest_path": str(REPO_ROOT / "crates/ai/Cargo.toml"),
+                                  "targets": [{"kind": ["lib"], "name": "jackioh_ai",
+                                               "src_path": str(REPO_ROOT / "crates/ai/src/lib.rs")}]}]}
+        calls = []
+
+        def run(args, **kwargs):
+            calls.append(args)
+            if args[:2] == ["git", "diff"]:
+                return subprocess.CompletedProcess(args, 0, stdout="crates/ai/tests/ai/shadow_ban.rs\n")
+            if args[:2] == ["cargo", "metadata"]:
+                return subprocess.CompletedProcess(args, 0, stdout=json.dumps(metadata))
+            return subprocess.CompletedProcess(args, 0, stdout=listing if "--list" in args else "")
+
+        printed = io.StringIO()
+        with mock.patch.object(daily.subprocess, "run", run), contextlib.redirect_stdout(printed), \
+                mock.patch.object(daily.tomllib, "loads", lambda _: {"seconds": {"shadow_ban::slow": 900}}):
+            code = daily.main(["daily_tests.py", "base", "head", "ai"])
+        self.assertEqual(code, 0, printed.getvalue())
+        self.assertIn("left to the daily run: shadow_ban::slow: 900 s on a runner", printed.getvalue())
+        self.assertEqual(len([args for args in calls if args[:2] == ["cargo", "test"]]), 1)  # the list alone
 
 
 class Workflow(unittest.TestCase):
