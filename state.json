@@ -15557,7 +15557,8 @@
     "6387": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T15:37:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6388": {
       "owner": "muse-3",
@@ -40036,13 +40037,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T11:54:46Z",
-        "number": 5431,
-        "title": "Patch: Plagiarized: Rollback Point's Radiant face brings its Units back on their printed face with Rush, as its text and Rollback Point's do",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T13:09:04Z",
         "number": 5435,
         "title": "Patch: a new card tag needs no database migration, since the server's catalog seed checks tags against the engine's own list",
@@ -41472,6 +41466,13 @@
         "at": "2026-12-10T15:36:36Z",
         "number": 6386,
         "title": "Patch: the perf corpus deals Felinors vs Humans and Stinkyscape++ cards, and a test fails when a shipped set has no card in it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:37:30Z",
+        "number": 6387,
+        "title": "Patch: the per-person block checks behind spectator emotes and Recently played run in one query",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
