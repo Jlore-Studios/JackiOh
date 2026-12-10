@@ -13,7 +13,7 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
-use crate::rules::fixtures::harness::{act_ok, events_of_type, in_hand, json_of, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{act_ok, events_of_type, json_of, new_game, play, put_at, slot};
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_allure, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
@@ -38,21 +38,6 @@ fn playing(seed: &str) -> GameState {
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
-}
-
-/// Put `def_id` in `player`'s hand and play it, `extra` merged in.
-fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
-    let card = in_hand(state, def_id, player, 1)
-        .into_iter()
-        .next()
-        .expect("a card to play");
-    let mut body = json!({ "type": "play", "instanceId": card.id, "playerId": player });
-    if let (Some(body), Some(extra)) = (body.as_object_mut(), extra.as_object()) {
-        for (key, value) in extra {
-            body.insert(key.clone(), value.clone());
-        }
-    }
-    act_ok(state, body)
 }
 
 fn allure(state: &mut GameState, player: PlayerId) -> ReduceResult {

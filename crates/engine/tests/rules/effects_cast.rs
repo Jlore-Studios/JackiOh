@@ -850,7 +850,6 @@ mod e12_random_casts_r452 {
         }
     }
 
-    /// R5762000: a target pick that names no aim harms, so p2's lands on p1's hero.
     #[test]
     fn r5762000_an_off_turn_target_pick_that_names_no_aim_is_harmful_and_lands_on_the_enemy_hero() {
         for n in 1..=8 {

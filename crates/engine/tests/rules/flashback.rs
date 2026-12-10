@@ -4,7 +4,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_result, apply_now, put_at, slot};
+use super::fixtures::harness::{act, act_result, apply_now, hero_health, put_at, slot};
 use super::fixtures::keywords_783::{
     flashback_spell, flashback_unit, picky_wind, plague_field, plain_spell, plain_unit,
     register_keywords_783, second_wind,
@@ -23,10 +23,6 @@ fn playing(seed: &str) -> GameState {
     let filler = new_instance(&mut state, &plain_unit().id, P1, Zone::Hand { player: P1 });
     state.players.p1.hand.push(filler);
     state
-}
-
-fn hero_health(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hero.health
 }
 
 fn graveyard_card(state: &GameState, id: &str) -> Option<CardInstance> {

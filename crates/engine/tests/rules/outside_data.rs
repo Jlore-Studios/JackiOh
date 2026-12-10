@@ -7,6 +7,7 @@ use jackioh_engine::effects::CODE_OFFERS_KEY;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
+use crate::rules::fixtures::harness::table;
 use crate::rules::fixtures::outside_data::{
     FIRST_UNIT, SECOND_UNIT, code_seer, fuse_same, fuse_two, register_outside_data,
 };
@@ -15,21 +16,6 @@ const FILLER: &str = "fx-10";
 
 fn filler(count: usize) -> Value {
     json!(vec![FILLER; count])
-}
-
-fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
-    WinRateTable {
-        patch: "v0.3.X".to_string(),
-        source: WinRateSource::Provisional,
-        cards: cards
-            .into_iter()
-            .map(|(id, wins, games)| WinRateRow {
-                id: id.to_string(),
-                wins,
-                games,
-            })
-            .collect(),
-    }
 }
 
 /// The leader and trailer of the table a state with no snapshot reads, by exact rate (R1100, R1183000).

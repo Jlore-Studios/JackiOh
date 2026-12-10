@@ -5,6 +5,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::evolution::*;
+use crate::rules::fixtures::harness::id_at;
 
 /// p1's turn 9 main phase; plain cards to draw, no self-ending turn (R345), each side's setup as given.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -21,12 +22,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
-}
-
-fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
-    s.unit(player, lane)
-        .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
-        .id
 }
 
 fn evolved_events(events: &[GameEvent]) -> Vec<&GameEvent> {
