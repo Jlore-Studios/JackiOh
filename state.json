@@ -9932,6 +9932,13 @@
     "6277": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T00:13:55Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "client-only DOM/CSS retarget in two files plus tests; no engine, AI, cross-crate, migration, or 40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
