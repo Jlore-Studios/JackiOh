@@ -13543,6 +13543,13 @@
     "6343": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T09:28:44Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 11: the change stays inside one crate (crates/tools) with a README touch-up, so it is not engine rules, the AI, cross-crate design, a migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
