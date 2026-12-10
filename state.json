@@ -39981,16 +39981,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6387": {
-        "at": "2026-12-10T15:37:19Z",
-        "why": "Confirmed watch.rs:176 loops one blocks_between per recipient though :163 promises one store read, each a select exists at pg.rs:8139 with recent.rs:63 repeating it; plan measures before and after and keeps behaviour identical."
-      },
-      "6388": {
-        "at": "2026-12-10T15:37:25Z",
-        "why": "Confirmed stats.rs:3626 turns page into OFFSET over the order at pg.rs:7800 that continuous stats writes shift, the same skip-or-repeat #6212 fixed for recent games; plan keeps page= working and proves the cursor with a swap-order test."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
@@ -40050,7 +40041,9 @@
       "2026-12-10T15:10:19Z",
       "2026-12-10T15:10:19Z",
       "2026-12-10T15:36:25Z",
-      "2026-12-10T15:36:25Z"
+      "2026-12-10T15:36:25Z",
+      "2026-12-10T15:37:27Z",
+      "2026-12-10T15:37:27Z"
     ],
     "decided": [
       {
