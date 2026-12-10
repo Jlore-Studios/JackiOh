@@ -321,7 +321,7 @@ def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monk
 
 PLAYS_PER_TURN = """
 import json
-print("PLAYS_PER_TURN " + json.dumps({card: plays / playable for card, plays, playable in zip(sweep["card"], sweep["plays"], sweep["playable_turns"]) if playable > 0}))
+print("PLAYS_PER_TURN " + json.dumps({card: float(value) for card, value in zip(sweep["card"], sweep["plays_per_turn"])}))
 """
 
 
