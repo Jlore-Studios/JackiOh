@@ -39576,6 +39576,10 @@
       "6380": {
         "at": "2026-12-10T15:09:02Z",
         "why": "Confirmed SUPPORT_PHRASES in candidates.rs:1050 misses Classic+ #50 base face and Stinkyscape+ #23 and #41 on both faces, so pin the existing holds with a test inside the current jackioh-ai suite without broadening to token-only gifts."
+      },
+      "6381": {
+        "at": "2026-12-10T15:09:07Z",
+        "why": "Confirmed the 17-entry FIXTURE_BANNED_IDS in shadow_ban.rs:107 has no catalog pin and deck.rs:634 silently drops unknown bans, so add only a membership check inside the existing suite."
       }
     },
     "auto_approved": [
