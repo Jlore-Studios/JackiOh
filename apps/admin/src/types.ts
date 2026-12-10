@@ -134,3 +134,52 @@ export type DailyFigures = {
 export type DailyRow = { day: string; figures: DailyFigures; builtAt: number; final: boolean };
 
 export type StatsDailyResponse = { rows: DailyRow[] };
+
+/** #6025: the window `GET /api/admin/traffic` covers. */
+export type TrafficDays = 1 | 7 | 30;
+
+/** One hour (`days=1`) or one day (`7`, `30`): counts the zone answered, zero when it sent none. */
+export type TrafficBucket = { start: string; requests: number; visits: number; bytes: number };
+
+export type TrafficStatusClass = { class: string; requests: number };
+
+export type TrafficPath = { path: string; requests: number };
+
+export type TrafficCountry = { country: string; visits: number };
+
+/** One hostname of the zone (the site, staging, either dashboard): its own series and tables. */
+export type TrafficHost = {
+  hostname: string;
+  buckets: TrafficBucket[];
+  statusByClass: TrafficStatusClass[];
+  topPaths: TrafficPath[];
+  topCountries: TrafficCountry[];
+};
+
+/** One site Worker: its invocations and errors, and the 404s it answered under `/api/` (#6003). */
+export type TrafficWorker = { worker: string; invocations: number; errors: number; api404s: number | null };
+
+/** One container: its awake hours a day, and what that day cost. */
+export type TrafficContainerDay = { day: string; hours: number; dollars: number };
+
+export type TrafficContainer = { container: string; days: TrafficContainerDay[] };
+
+/** A panel the plan's dimensions did not give: the tab says so instead of showing numbers. */
+export type TrafficPanel = "status" | "paths" | "countries" | "workers" | "api404s" | "containers";
+
+/**
+ * #6025: `GET /api/admin/traffic`'s answer. Mirrors `worker/traffic.ts` `TrafficReport`.
+ * The numbers are Cloudflare's, shown verbatim (CLAUDE.md rule 7).
+ */
+export type TrafficReport = {
+  days: TrafficDays;
+  start: string;
+  end: string;
+  hosts: TrafficHost[];
+  workers: TrafficWorker[];
+  containers: TrafficContainer[];
+  unavailable: TrafficPanel[];
+};
+
+/** The answer while `CF_ANALYTICS_TOKEN` is unset: 200, nothing fails. */
+export type TrafficNotConfigured = { error: { code: "not_configured"; message: string } };

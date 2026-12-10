@@ -128,4 +128,13 @@ export const testids = {
   statsEmpty: "admin-stats-empty",
   statsDay: "admin-stats-day",
   statsRebuild: "admin-stats-rebuild",
+
+  // Traffic: one chart and table per hostname, under the window's buttons.
+  traffic: "admin-traffic",
+  trafficDays: "admin-traffic-days",
+  trafficDay: (days: number) => `admin-traffic-day-${String(days)}`,
+  trafficNote: "admin-traffic-note",
+  trafficHost: (hostname: string) => `admin-traffic-host-${hostname}`,
+  trafficWorkers: "admin-traffic-workers",
+  trafficContainers: "admin-traffic-containers",
 } as const;

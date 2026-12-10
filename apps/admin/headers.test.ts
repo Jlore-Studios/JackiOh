@@ -90,8 +90,9 @@ describe.each([
   });
 
   it("#4297 holds the dashboard Worker's 404 headers to the game site's _headers file", () => {
-    // The Worker's project has no Node types, so its literals are read as text here.
-    const source = readFileSync(join(ADMIN, "worker/index.ts"), "utf8");
+    // The Worker's project has no Node types, so its literals are read as text here. They live in
+    // worker/headers.ts (#6025), which worker/index.ts re-exports and answers with.
+    const source = readFileSync(join(ADMIN, "worker/headers.ts"), "utf8");
     const game = readFileSync(join(ADMIN, "../web/public/_headers"), "utf8");
     for (const name of [
       "X-Content-Type-Options",

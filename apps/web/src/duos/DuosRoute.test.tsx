@@ -273,6 +273,8 @@ describe("R2092000 Play again on the co-op result", () => {
       if (call.method === "GET" && call.path === "/api/catalog") return { status: 200, body: { version: "v1", defs: {} } };
       if (call.method === "GET" && call.path === AGAIN) return { status: 200, body: status() };
       if (call.method === "POST" && call.path === AGAIN) return offer(call);
+      if (call.method === "GET" && call.path === "/api/duos/matches/dm-1/replay")
+        return { status: 200, body: { seat: "a1", steps: [duosView(0), FINISHED] } };
       return undefined;
     });
   }
@@ -456,6 +458,26 @@ describe("R2092000 Play again on the co-op result", () => {
     await flush();
     expect(server.to("GET", AGAIN)).toHaveLength(2);
     expect(screen.getByTestId(duosTestid.resultAgainStatus)).toHaveTextContent("Your teammate wants to play again");
+  });
+
+  it("R2092000 an offer made before opening the replay still takes the seat to the named new match", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let status: DuosAgainStatus = { ...HERE, youOffered: true };
+    const server = serve(() => status);
+    finished();
+    await flush();
+    expect(server.to("GET", AGAIN)).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId(duosTestid.resultReplay));
+    await screen.findByTestId(duosTestid.replay);
+
+    status = { ...HERE, youOffered: true, teammateOffered: true, matchId: "dm-9" };
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SERIES_POLL_SECONDS * MS_PER_SECOND + 1);
+    });
+    await flush();
+    expect(server.to("GET", AGAIN).length).toBeGreaterThan(1);
+    expect(window.location.pathname).toBe(paths.duos("dm-9"));
   });
 
   it("R3205000 a hidden tab's Play again status reads nothing, reads once when the tab shows, and goes on at its pace", async () => {

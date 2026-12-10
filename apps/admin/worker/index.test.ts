@@ -6,13 +6,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, accessVerified } from "./access.ts";
 import worker, { SECURITY_HEADERS, forwards, notFound, refused, type Env } from "./index.ts";
-import { AWAKE_PATH } from "./routes.ts";
+import { AWAKE_PATH, TRAFFIC_PATH } from "./routes.ts";
 
 const ORIGIN = "https://admin.jackioh.com";
 
 const ALLOWED: [string, string][] = [
   ["GET", "/api/auth/me"],
   ["GET", AWAKE_PATH],
+  ["GET", TRAFFIC_PATH],
   ["GET", "/api/admin/me"],
   ["GET", "/api/admin/rating"],
   ["PUT", "/api/admin/rating"],

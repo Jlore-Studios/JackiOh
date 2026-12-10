@@ -9,6 +9,7 @@ pub mod contract;
 pub mod cosmetics_fit;
 pub mod cutover_dev_stats;
 pub mod invite_clusters;
+pub mod match_export;
 pub mod migrations_pinned;
 pub mod mint_code;
 pub mod moderate;
