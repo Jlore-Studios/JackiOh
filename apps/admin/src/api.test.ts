@@ -100,6 +100,7 @@ describe("adminApi", () => {
       "/api/admin/audit?before_id=6&profile_id=p&route=PUT+%2Fapi%2Fadmin%2Frating&since=100&until=200",
       undefined,
     ],
+    ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["statsDaily", (api) => api.statsDaily(30), "GET", "/api/admin/stats/daily?days=30", undefined],
     ["statsDailyDefault", (api) => api.statsDaily(), "GET", "/api/admin/stats/daily", undefined],
     ["rebuildDay", (api) => api.rebuildDay("2026-11-01"), "POST", "/api/admin/stats/daily/rebuild", { day: "2026-11-01" }],

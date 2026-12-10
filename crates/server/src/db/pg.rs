@@ -8207,6 +8207,19 @@ pub async fn presence_touch(t: &mut PgTx<'_>, profile_id: &str, at: i64) -> Resu
     Ok(())
 }
 
+pub async fn presence_count_since(t: &mut PgTx<'_>, since: i64) -> Result<i64, StoreError> {
+    run_as(t, None).await?;
+    let row = sqlx::query(concat!(
+        "select count(*)::int as n from public.presence where last_seen >= ",
+        ts!("$1")
+    ))
+    .bind(since)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    get::<i32>(&row, "n").map(i64::from)
+}
+
 /// In the order named, as the fake.
 pub async fn presence_last_seen(
     t: &mut PgTx<'_>,

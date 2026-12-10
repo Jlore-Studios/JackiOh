@@ -4473,6 +4473,12 @@ pub fn presence_last_seen(
         .collect())
 }
 
+pub fn presence_count_since(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
+    call(f, "presence.countSince")?;
+    let presence = &f.tables().social.presence;
+    Ok(presence.values().filter(|seen| **seen >= since).count() as i64)
+}
+
 pub fn presence_in_series(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<String>, StoreError> {
     call(f, "presence.inSeries")?;
     let series = &f.tables().series;

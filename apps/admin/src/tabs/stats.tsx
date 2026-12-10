@@ -1,4 +1,4 @@
-// Statistics tab (order 10, R6026000).
+// Statistics tab (order 20, R6026000).
 
 import type { ReactElement } from "react";
 
@@ -21,4 +21,4 @@ function StatsPanel({ api, revision, working, run }: TabPanelProps): ReactElemen
   return <StatsSection api={api} revision={revision} working={working} run={run} />;
 }
 
-export const tab: Tab = { id: "stats", title: "Statistics", order: 10, Tile: StatsTile, Panel: StatsPanel };
+export const tab: Tab = { id: "stats", title: "Statistics", order: 20, Tile: StatsTile, Panel: StatsPanel };

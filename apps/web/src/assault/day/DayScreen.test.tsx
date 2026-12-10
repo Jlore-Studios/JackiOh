@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PRESETS } from "../../practice/decks.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import type { Assault } from "../store.ts";
@@ -110,6 +110,26 @@ it("R711000 a language switch redraws the picked deck's heading and keeps the pi
   });
   expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
   expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("Human Vanguard");
+});
+
+it("R711000 a language switch re-words a refused Assault start", async () => {
+  // The store words refusals when drawn; the fake does the same, so the switch re-words it.
+  const start = vi.fn(() => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") }));
+  render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
+
+  fireEvent.click(screen.getByTestId(assaultTestid.start));
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
+
+  await act(async () => {
+    await setLocale("zh-CN");
+  });
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("新的一天的突袭已经开始");
+
+  await act(async () => {
+    await setLocale("en");
+  });
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
 });
 
 // #5005 (docs/implicit-states.md §16, H2): the store refuses a Start sent past UTC midnight and moves the

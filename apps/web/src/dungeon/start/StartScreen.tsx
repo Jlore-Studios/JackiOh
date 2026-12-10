@@ -16,6 +16,7 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
+import type { StatusLine } from "../../statusLine.ts";
 import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
 import { DUNGEON_FIRST_LEVEL, DUNGEON_LEVEL_STEP } from "../config.ts";
 import { isTypedSeed, randomSeed, seedLength, todayDate } from "../seed.ts";
@@ -40,7 +41,7 @@ function toggled(held: readonly string[], id: string): string[] {
 
 function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
   const { progress } = dungeon;
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   const { level } = progress.unlocks;
   const cost = runLevelCost(level);
   return (
@@ -64,7 +65,7 @@ function Progress({ dungeon }: { dungeon: Dungeon }): ReactElement {
       )}
       {refusal === null ? null : (
         <p className="notice" role="alert" data-testid={dungeonTestid.buyRefusal}>
-          {refusal}
+          {refusal.say()}
         </p>
       )}
     </section>
@@ -188,8 +189,10 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const filled = useMemo(() => runSlotFill(cards, unlocks.level, content), [cards, unlocks.level, content]);
   const refusal = useMemo(() => (seedUsable ? runCheckSetup(setup, unlocks, content) : null), [seedUsable, setup, unlocks, content]);
   const picked = cards.length > 0 || taken.length > 0 || curses.length > 0;
-  const [startRefusal, setStartRefusal] = useState<string | null>(null);
-  const shownRefusal = startRefusal ?? (picked ? refusal : null);
+  const [startRefusal, setStartRefusal] = useState<StatusLine | null>(null);
+  // R711000: the start's refusal is worded when drawn (`say`); the live memo below is always the
+  // run's own English, so it is translated at draw instead.
+  const shownRefusal: StatusLine | string | null = startRefusal ?? (picked ? refusal : null);
 
   function pick(change: () => void): void {
     setStartRefusal(null);
@@ -397,7 +400,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
 
       {shownRefusal === null ? null : (
         <p className="notice" role="alert" data-testid={dungeonTestid.setupRefusal}>
-          {shownRefusal}
+          {typeof shownRefusal === "string" ? t(shownRefusal) : shownRefusal.say()}
         </p>
       )}
       <button
@@ -427,7 +430,9 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
         <Wordmark />
         {dungeon.notice === null ? null : (
           <p className="notice" role="status" data-testid={dungeonTestid.notice}>
-            {dungeon.notice}
+            {dungeon.notice === "patchEndedRun"
+              ? t("The patch ended your last run as lost. What you had extracted is kept.")
+              : dungeon.notice}
           </p>
         )}
         <Progress dungeon={dungeon} />
