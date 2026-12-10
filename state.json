@@ -14685,10 +14685,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-10T14:14:12Z",
+        "at": "2026-12-10T15:38:34Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "8cf27226d6c49770174458b67a118e229ecd3685"
+        "carried_from": "8cf27226d6c49770174458b67a118e229ecd3685",
+        "resolved_by": "`claude` (strong)",
+        "sha": "a117b87e027f852d07ba8cfa68670538b143469f"
       },
       "died": 0,
       "difficulty": "hard",
