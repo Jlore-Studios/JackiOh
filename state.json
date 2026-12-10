@@ -15900,9 +15900,11 @@
         "by": "`muse` (medium)",
         "sha": "22bbfcfde6fe6f3ee4d4071f45bc300d60346695"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T15:44:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-10T16:16:40Z",
         "family": "muse",
@@ -15912,6 +15914,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby panel words its create and join refusals when it draws them\"} -->\n- ## What changed\n- [apps/web/src/lobby/LobbyPanel.tsx](/home/runner/work/_temp/work/item-6377/apps/web/src/lobby/LobbyPanel.tsx): the `error` state is now the raw refusal (`{ key, params? }`) instead of the worded string. The create-failure setter stores `{ key: messageOf(cause) }`, the bad-code join setter stores th\u2026\n- [apps/web/src/lobby/LobbyPanel.test.tsx](/home/runner/work/_temp/work/item-6377/apps/web/src/lobby/LobbyPanel.test.tsx): added `resetLocaleForTests()` to `afterEach` so the new `setLocale(\"zh-CN\")` calls leak into no later test, and a `#6377` describe with two tests \u2014 failed create (refused `\"This \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/lobby/LobbyPanel.test.tsx` \u2192 9 passed (7 existing + 2 new).\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts` \u2192 14 passed (literal census unaffected: the render call takes a variable, no new `t()` literal).\n- - `tsc --noEmit` on the web app \u2192 clean; `eslint` on both touched files \u2192 clean.\n- - No spec or ruling change: presentation only (CLAUDE.md rule 7).\n- ## Decisions the issue did not settle\n- - The test builds its expected code-length sentences from `ROOM_CODE_LENGTH` imported from `@jackioh/server-config` rather than a hardcoded `6`, so the test survives a constant change; hardcoded text was the rejected alternative.\n- - Post-switch assertions read synchronously via `getByTestId` instead of `waitFor`/`findBy`, since `await setLocale` plus the `useSyncExternalStore` re-render is deterministic; both new tests pass as written.\n- - One mid-edit slip on my part (a placeholder describe briefly wrapping the existing Try-again test) was reverted in-file; the pre-existing tests are unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6377 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6377/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6377,
       "kind": "review",
       "live": "reviewing",
