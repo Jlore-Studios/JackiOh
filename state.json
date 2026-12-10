@@ -42248,15 +42248,6 @@
         "run_id": "48573580151",
         "taken_asks": []
       },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-10T14:55:35Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48573803267",
-        "taken_asks": []
-      },
       "3": {
         "area": "server",
         "count": 4,
