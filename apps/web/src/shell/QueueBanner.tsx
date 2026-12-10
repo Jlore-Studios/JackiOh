@@ -33,15 +33,26 @@ export function queueClock(elapsedMs: number): string {
   return `${String(minutes)}:${String(seconds).padStart(SECONDS_DIGITS, "0")}`;
 }
 
-/** The time now, drawn again every `QUEUE_CLOCK_TICK_MS`. */
+/**
+ * The time now, drawn again every `QUEUE_CLOCK_TICK_MS`. R3205000: a hidden tab's tick draws nothing
+ * (this clock holds no ticket, unlike the queue wait on `/play`), and showing the tab draws the
+ * caught-up time at once. A bare `visibilitychange` wake, not `pageWake`: an `online` wake would draw
+ * with nobody looking.
+ */
 function useClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (document.visibilityState === "hidden") return;
       setNow(Date.now());
     }, QUEUE_CLOCK_TICK_MS);
+    const onShow = (): void => {
+      if (document.visibilityState === "visible") setNow(Date.now());
+    };
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, []);
   return now;

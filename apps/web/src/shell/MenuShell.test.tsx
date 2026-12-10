@@ -19,6 +19,7 @@ import { currentPath, paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { forgetRoomLink } from "../net/roomLink.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
+import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { at, meBody, must, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
 import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
@@ -420,6 +421,7 @@ describe("R3729001 the queue banner", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    resetVisibility();
   });
 
   it.each([paths.play, paths.collection, paths.landing, paths.replays])(
@@ -518,6 +520,30 @@ describe("R3729001 the queue banner", () => {
     expect(clock).toHaveTextContent("2:05");
     // The 45 seconds the server counted for Best of 1 arrived with the first read.
     expect(screen.getByTestId(menuShellTestid.queueWait)).toHaveTextContent("Usually under 45 s");
+  });
+
+  it("R3729001 a hidden tab's clock stands still and shows the caught-up time at once on show", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_800_000_000_000);
+    serveQueue();
+    // Queued 65 seconds ago; the clock reads 1:05 and would read 1:06, 1:07, 1:08 ticking on.
+    rememberQueued("bo1", Date.now() - 65_000);
+    render(<QueueBanner mode="bo1" token="tok-hidden-clock" />);
+    await advance(0);
+    const clock = screen.getByTestId(menuShellTestid.queueClock);
+    expect(clock).toHaveTextContent("1:05");
+    act(() => {
+      setVisibility("hidden");
+    });
+    await advance(3 * QUEUE_CLOCK_TICK_MS);
+    expect(clock).toHaveTextContent("1:05");
+    act(() => {
+      setVisibility("visible");
+    });
+    // R3205000: the wake draws at once what continuous ticking would show, from `Date.now()`.
+    expect(clock).toHaveTextContent("1:08");
+    await advance(QUEUE_CLOCK_TICK_MS);
+    expect(clock).toHaveTextContent("1:09");
   });
 
   it("R3729001 with no moment kept the clock counts from when the banner first showed", async () => {
