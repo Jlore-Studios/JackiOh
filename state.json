@@ -15511,6 +15511,13 @@
     "6427": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:46:15Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "One line decides it: no hard-rule line holds \u2014 the change is a single web-client tooltip condition plus tests, not engine rules, AI, cross-crate design, a migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
