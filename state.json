@@ -11854,6 +11854,13 @@
         "sha": "41823fd9dd0105a726a3f43469ae03a26ae8feb8",
         "tiers": {}
       }
+    },
+    "6308": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T03:24:17Z",
+      "issue": 6301,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
