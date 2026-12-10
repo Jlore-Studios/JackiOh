@@ -17357,7 +17357,8 @@
     "6415": {
       "owner": "muse-3",
       "owner_since": "2026-12-10T20:59:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -41889,13 +41890,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T18:24:50Z",
-        "number": 5455,
-        "title": "Patch: the AI counts the Radiant marks and discounts its play puts on the cards in its own deck, so it casts Selective Breeding",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T19:21:00Z",
         "number": 5457,
         "title": "Patch: the e2e specs take the engine's generated action, selection and prompt types instead of a hand-kept copy",
@@ -43326,6 +43320,13 @@
         "at": "2026-12-10T20:59:28Z",
         "number": 6414,
         "title": "Patch: the determinize exclusion list is pinned to the memory it excludes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T20:59:36Z",
+        "number": 6415,
+        "title": "Patch: the generations frame reads each generation's tree hash",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
