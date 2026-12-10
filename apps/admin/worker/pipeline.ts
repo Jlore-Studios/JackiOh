@@ -1,9 +1,4 @@
-// #6028: `GET /api/admin/pipeline`, which this Worker answers itself: what is live where, the super runs,
-// the alerts that are open, and the hosts' and the gather lane's figures. It never calls `SITE`, so it wakes
-// no container. GitHub's REST API gives the branches, the runs, the deploys and the issues (`GITHUB_READ_TOKEN`,
-// read-only); the data branch (`.github/ci/pipeline_data.py`) gives the figures, read from raw.githubusercontent.com.
-// The answer is held PIPELINE_CACHE_TTL_SECONDS, and every part is read on its own: one that cannot be read says why
-// and the rest still answer.
+// #6028: `GET /api/admin/pipeline`, answered by this Worker itself (it never calls `SITE`). Every part is read on its own.
 
 import {
   PIPELINE_BRANCHES,
@@ -41,11 +36,7 @@ export const PRODUCTION_DEPLOY_JOB = "build and deploy to Cloudflare";
 /** How many of each are read: the newest super runs a branch shows, the staging deployments looked through for a good one. */
 export const SUPER_RUNS_SHOWN = 5;
 export const DEPLOYS_LOOKED_AT = 5;
-/**
- * Production's promotion workflow runs on every green push to `main` and most of its runs skip the deploy job, so
- * the run that deployed is looked for through pages of this many runs, DEPLOY_RUN_PAGES at most, asking for the jobs
- * of DEPLOY_RUNS_AT_ONCE runs at a time.
- */
+/** Most promotion runs skip the deploy job: look through pages of this many runs, asking for DEPLOY_RUNS_AT_ONCE runs' jobs at a time. */
 export const DEPLOY_RUNS_PER_PAGE = 100;
 export const DEPLOY_RUN_PAGES = 3;
 export const DEPLOY_RUNS_AT_ONCE = 10;
@@ -66,12 +57,7 @@ const MS_PER_SECOND = 1000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 
-/**
- * The issues the pipeline's alerts open, by their fixed titles (`super.yml`'s DAILY_TITLE, CANDIDATE_TITLE and
- * FINDINGS_TITLE, `promote-production.yml`'s PROMOTION_TITLE, `scripts/deploy-rollback.sh`'s two for each site,
- * `gather.yml`'s and `gather-production.yml`'s, `winrates-refresh.yml`'s and the startup watch's). The host
- * alerts' titles carry a figure and are not here.
- */
+/** The issues the pipeline's alerts open, by fixed title; the host alerts' titles carry a figure and are left out. */
 export const ALERT_TITLES: readonly string[] = [
   "CI: daily super run failed",
   "CI: super run failed on a production candidate",
@@ -241,11 +227,7 @@ async function stagingDeploy(token: string): Promise<SiteDeploy | null> {
   return null;
 }
 
-/**
- * The newest production promotion run whose deploy job passed. That run's own `head_sha` is the default branch's
- * (a `workflow_run` runs there), so the commit is `_production`'s head as of the deploy job's start, which is what
- * the job checked out.
- */
+/** The newest promotion run whose deploy job passed; its `head_sha` is `main`'s, so the commit comes from `_production`'s chain. */
 async function productionDeploy(token: string): Promise<SiteDeploy | null> {
   for (let page = 1; page <= DEPLOY_RUN_PAGES; page += 1) {
     const runs = list(
@@ -289,11 +271,7 @@ async function deployStartedAt(run: Json, token: string): Promise<number | null>
   return null;
 }
 
-/**
- * `_production`'s head as of `startedAt`: the newest commit on its first-parent chain dated no later than then.
- * The first-parent chain is the branch's own promotions (each a merge commit); a commit listing would also walk the
- * second parents, main commits a later promotion brought in that were never live.
- */
+/** `_production`'s head at `startedAt`: first-parent chain only, as a commit listing also walks second parents never live. */
 async function deployAt(run: Json, startedAt: number, token: string): Promise<SiteDeploy | null> {
   let commit = object(await github(`/repos/${GITHUB_REPOSITORY}/commits/${encoded("_production")}`, token));
   for (let step = 0; step < PRODUCTION_CHAIN_STEPS; step += 1) {
@@ -409,12 +387,7 @@ function usageRows(file: string): UsageRow[] {
 /** The sites the gather filing folds each day into (gather-production.yml's `for site in staging production`). */
 export const GATHER_SITES: readonly string[] = ["staging", "production"];
 
-/**
- * `gather/<YYYY-MM>.jsonl`'s lines (`.github/ci/gather_ledger.py`). `played` is the sum of each part's last attempt
- * (a part played again writes its line again, and the ledger's own reader takes the last). `filed` is what the
- * day's version has folded into the site that has folded the fewest of GATHER_SITES, since each day is filed into
- * both databases: a site that has filed nothing yet makes it 0, so a day filed into one site reads as a gap.
- */
+/** `gather/<YYYY-MM>.jsonl` (`.github/ci/gather_ledger.py`): `played` sums each part's last attempt; `filed` is the fewest `folded` of GATHER_SITES. */
 function gatherDays(files: string[]): GatherDay[] {
   const parts = new Map<string, { day: string; version: string; attempt: number; played: number }>();
   const filings = new Map<string, number>();
