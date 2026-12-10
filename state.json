@@ -17374,6 +17374,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6416": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -41926,13 +41929,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T19:21:00Z",
-        "number": 5457,
-        "title": "Patch: the e2e specs take the engine's generated action, selection and prompt types instead of a hand-kept copy",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T19:21:40Z",
         "number": 5458,
         "title": "Patch: the deck builder's and the Almanac's win-rate sort keep loading while the server loads the statistics, as /stats does, instead of saying the win rates failed",
@@ -43363,6 +43359,13 @@
         "at": "2026-12-10T20:59:36Z",
         "number": 6415,
         "title": "Patch: the generations frame reads each generation's tree hash",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T21:15:29Z",
+        "number": 6416,
+        "title": "Patch: the site Worker wakes the server for a real CORS preflight only, and refuses a path segment the server's router refuses",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
