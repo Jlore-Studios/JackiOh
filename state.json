@@ -17505,6 +17505,13 @@
     "6422": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:18:41Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Test-only change to crates/tools/tests/acceptance.rs that reuses two existing helpers; none of the hard rule's lines (engine rules, AI, multi-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
