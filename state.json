@@ -492,8 +492,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -526,6 +526,7 @@
     },
     "clippy": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -612,11 +613,13 @@
         false,
         false,
         false,
+        false,
         false
       ]
     },
     "web tests": {
       "recent": [
+        false,
         false,
         false,
         false,
