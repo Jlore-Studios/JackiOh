@@ -11910,6 +11910,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6314": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -36158,13 +36161,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T00:33:22Z",
-        "number": 5226,
-        "title": "Patch: Immutable keeps Last Hurrah's Flashback off a card in the hand, and its random picks skip Immutable cards",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T00:33:32Z",
         "number": 5227,
         "title": "Patch: a dungeon run's Economic relics say their effect counts for each level, as the run counts it",
@@ -37593,6 +37589,13 @@
         "at": "2026-12-10T04:53:48Z",
         "number": 6313,
         "title": "Patch: the queue sweep's stale-ticket cancel runs under the seat epoch's fence, as its catalog cancel already does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T04:54:30Z",
+        "number": 6314,
+        "title": "Patch: the analysis loader counts every seat of a live game by default, and the loser of a fled game as a draw, as the Rust report does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
