@@ -17161,11 +17161,14 @@
         ],
         "building": [],
         "ends": "2026-12-10T23:18:34Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T21:50:10Z",
         "paths": [
           "apps/web/src/routes/stats.tsx",
           "apps/web/src/routes/stats.test.tsx"
         ],
-        "since": "2026-12-10T21:18:34Z"
+        "since": "2026-12-10T21:18:34Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
