@@ -143,14 +143,14 @@ describe("the store's start", () => {
     const dungeon = mount();
 
     wasmBindings.runCheckSetup.mockReturnValue("traininggrounds-005 is not unlocked: extract it at a mini-boss first");
-    expect(press(() => dungeon.current.start(setupOf()))).toBe(
+    expect(press(() => dungeon.current.start(setupOf()))?.say()).toBe(
       "traininggrounds-005 is not unlocked: extract it at a mini-boss first",
     );
     expect(wasmBindings.runCreate).not.toHaveBeenCalled();
 
     wasmBindings.runCheckSetup.mockReturnValue(null);
     wasmBindings.runCreate.mockReturnValue({ error: "the content has no Boss enemy" });
-    expect(press(() => dungeon.current.start(setupOf()))).toBe("the content has no Boss enemy");
+    expect(press(() => dungeon.current.start(setupOf()))?.say()).toBe("the content has no Boss enemy");
 
     expect(dungeon.current.run).toBeNull();
     expect(window.localStorage.getItem(DUNGEON_RUN_KEY)).toBeNull();
@@ -161,7 +161,7 @@ describe("the store's start", () => {
     press(() => dungeon.current.start(setupOf()));
     wasmBindings.runCreate.mockClear();
 
-    expect(press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })))).toBe("Finish or abandon the run in progress first.");
+    expect(press(() => dungeon.current.start(setupOf({ seed: "QWERTY" })))?.say()).toBe("Finish or abandon the run in progress first.");
 
     expect(wasmBindings.runCreate).not.toHaveBeenCalled();
     expect(dungeon.current.run?.seed).toBe("ABCDEF");
@@ -263,7 +263,7 @@ describe("B19 a run in progress survives a reload", () => {
     expect(wasmBindings.runEmbers).not.toHaveBeenCalled();
     expect(stored(DUNGEON_HISTORY_KEY)).toEqual({ v: 1, runs: readRunHistory() });
     // The start screen says so, once.
-    expect(dungeon.current.notice).toBe("The patch ended your last run as lost. What you had extracted is kept.");
+    expect(dungeon.current.notice).toBe("patchEndedRun");
     const again = reload();
     expect(again.current.notice).toBeNull();
     expect(readRunHistory()).toHaveLength(1);
@@ -354,7 +354,7 @@ describe("B19 a run in progress survives a reload", () => {
     ]);
     expect(wasmBindings.runScore).not.toHaveBeenCalled();
     expect(wasmBindings.runEmbers).not.toHaveBeenCalled();
-    expect(dungeon.current.notice).toBe("The patch ended your last run as lost. What you had extracted is kept.");
+    expect(dungeon.current.notice).toBe("patchEndedRun");
   });
 
   it("R3496000 a kept run the version bindings throw on is dropped silently, never settled", () => {
@@ -422,11 +422,11 @@ describe("B19 a run in progress survives a reload", () => {
 describe("the store's act", () => {
   it("answers the run's refusal and changes nothing", () => {
     const dungeon = mount();
-    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBe("No run is in progress.");
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))?.say()).toBe("No run is in progress.");
 
     press(() => dungeon.current.start(setupOf()));
     const before = stored(DUNGEON_RUN_KEY);
-    expect(press(() => dungeon.current.act({ type: "leave" }))).toBe("there is nothing to leave");
+    expect(press(() => dungeon.current.act({ type: "leave" }))?.say()).toBe("there is nothing to leave");
 
     expect(stored(DUNGEON_RUN_KEY)).toEqual(before);
     expect(dungeon.current.run?.phase).toEqual({ phase: "map" });
@@ -440,7 +440,7 @@ describe("the store's act", () => {
       throw new Error("the run's JSON would not parse");
     });
 
-    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))).toBe("the run's JSON would not parse");
+    expect(press(() => dungeon.current.act({ type: "go", col: 0 }))?.say()).toBe("the run's JSON would not parse");
     expect(dungeon.current.run?.phase).toEqual({ phase: "map" });
   });
 });
@@ -509,7 +509,7 @@ describe("B20 a finished run", () => {
 
     // It pays once: a finished run takes no more actions, and leaving it records nothing more.
     wasmBindings.runReduce.mockClear();
-    expect(press(() => dungeon.current.act({ type: "leave" }))).toBe("The run is over.");
+    expect(press(() => dungeon.current.act({ type: "leave" }))?.say()).toBe("The run is over.");
     expect(wasmBindings.runReduce).not.toHaveBeenCalled();
     press(() => dungeon.current.abandon());
     expect(dungeon.current.run).toBeNull();
@@ -583,13 +583,13 @@ describe("B18 the starting deck's level", () => {
     expect(stored(DUNGEON_PROGRESS_KEY)).toEqual({ v: 1, unlocks: unlocks({ level: 2 }), embers: 20, daily: null });
 
     // The next level costs more than the balance: refused, nothing spent.
-    expect(press(() => dungeon.current.buyLevel())).toBe("You need 25 Embers to raise your starting deck.");
+    expect(press(() => dungeon.current.buyLevel())?.say()).toBe("You need 25 Embers to raise your starting deck.");
     expect(dungeon.current.progress).toEqual({ unlocks: unlocks({ level: 2 }), embers: 20 });
 
     // The top of the ladder has no next level, however many Embers.
     window.localStorage.setItem(DUNGEON_PROGRESS_KEY, JSON.stringify({ v: 1, unlocks: unlocks({ level: 6 }), embers: 999, daily: null }));
     const top = reload();
-    expect(press(() => top.current.buyLevel())).toBe("Your starting deck is at its top level.");
+    expect(press(() => top.current.buyLevel())?.say()).toBe("Your starting deck is at its top level.");
     expect(top.current.progress.embers).toBe(999);
   });
 

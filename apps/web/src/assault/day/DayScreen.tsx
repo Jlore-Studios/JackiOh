@@ -6,6 +6,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { useSecondsUntil } from "../../auth/cooldown.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
@@ -62,7 +63,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
   // day's deck and a start level its record holds, never the picks it made from the day before (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<StatusLine | null>(null);
   const secondsToNextDay = useSecondsUntil(nextUtcDay(day.date));
   const strength = day.levels.find((level) => level.level === startLevel) ?? day.levels[0];
   const history = useMemo(
@@ -144,7 +145,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             </section>
 
             <DeckPicker date={day.date} saved={saved} choice={choice} onChange={setChoice} />
-            {refusal === null ? null : <p className="notice" role="alert">{refusal}</p>}
+            {refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{refusal.say()}</p>}
             <button
               type="button"
               className="button-primary assault-start"
