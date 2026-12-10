@@ -447,11 +447,13 @@
         true,
         true,
         true,
+        true,
         true
       ]
     },
     "catalog": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -478,11 +480,13 @@
         false,
         false,
         false,
+        false,
         false
       ]
     },
     "rulings": {
       "recent": [
+        false,
         false,
         false,
         false,
@@ -499,6 +503,7 @@
     },
     "web tests": {
       "recent": [
+        false,
         false,
         false
       ]
