@@ -13206,17 +13206,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          6332
+          6350
         ],
-        "building": [
-          6332
-        ],
+        "building": [],
         "ends": "2026-12-10T10:55:51Z",
         "paths": [
           "apps/web/src/dungeon/store.ts",
           "apps/web/src/dungeon/start/StartScreen.tsx",
           "apps/web/src/dungeon/map/RunScreen.tsx",
-          "apps/web/src/dungeon/start/StartScreen.test.tsx",
           "apps/web/src/dungeon/map/RunScreen.test.tsx"
         ],
         "since": "2026-12-10T08:55:51Z"
