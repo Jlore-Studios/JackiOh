@@ -66,7 +66,7 @@
 # The image is built and run with Docker either way.
 set -eu
 
-REPO=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
+REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 DB=jackioh_deploy_rehearsal
 PORT_UNDER_TEST=18787
 READY_SECONDS=120

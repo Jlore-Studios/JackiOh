@@ -52,8 +52,8 @@ wave_args() {
 }
 
 play() {
-  : "${SEEDS:?SEEDS, the plain and handicapped waves' seeds (ci.yml)}"
-  : "${DUOS_SEEDS:?DUOS_SEEDS, the Duos wave's seeds (ci.yml)}"
+  : "${SEEDS:?SEEDS, the seeds of the plain and handicapped waves (ci.yml)}"
+  : "${DUOS_SEEDS:?DUOS_SEEDS, the seeds of the Duos wave (ci.yml)}"
   local k=$1 total=$2 wave n from to count status seeds seed
   if ! [ "$k" -ge 1 ] 2>/dev/null || ! [ "$k" -le "$total" ] 2>/dev/null; then
     echo "::error::fuzz-slice: shard $k of $total: k runs from 1 to its total" >&2

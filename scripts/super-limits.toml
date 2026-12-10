@@ -57,3 +57,4 @@ pool-probe-cards = 90
 pool-probe-ai = 90
 pool-probe-server = 90
 pool-probe-tools = 90
+pool-probe-shared = 90

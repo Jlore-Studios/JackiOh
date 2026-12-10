@@ -181,7 +181,9 @@
 #    (#6079), runs tools, wasm, whose fuzz tests hold the day's seeds to its `fuzz` count and minutes
 #    (R6079000). scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
 #    (ci.yml's `rust (fuzz slice k/K)`, which runs on rust_tools_wasm), runs rust_tools_wasm and
-#    nothing else: no web or e2e job reads it. scripts/comments-go.go and scripts/comments-ts.mjs, the
+#    nothing else: no web or e2e job reads it. Every shell script outside bot/, .github/, .harness/
+#    and .squishy/ also runs tools, wasm, whose acceptance test runs shellcheck over them (#6298).
+#    scripts/comments-go.go and scripts/comments-ts.mjs, the
 #    Go and TypeScript halves of `cargo jackioh comments diff`, which crates/tools/src/comments.rs runs
 #    through a root passed in (its go_* tests run the Go one, #5723), run tools, wasm: the Go half
 #    nothing else, the TypeScript half web and e2e as well, as any file outside the lists below does
@@ -502,6 +504,13 @@ for file in $files; do
 
   case "$file" in
     crates/*/Cargo.toml) on rust_tools_wasm ;;
+  esac
+
+  # The tools' acceptance test runs shellcheck over every tracked shell script but the bots', the
+  # workflows' and the skip list's (#6298). It lists them with git, which the runtime scan cannot see.
+  case "$file" in
+    bot/* | .github/* | .harness/* | .squishy/*) ;;
+    *.sh) on rust_tools_wasm ;;
   esac
 
   case "$file" in
