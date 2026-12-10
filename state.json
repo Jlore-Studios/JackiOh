@@ -6522,7 +6522,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-10T01:22:56Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:f5360ba2-1796897220",
+      "run_id": "48521742179",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-10T10:07:39Z",
       "stop_requested": false,
