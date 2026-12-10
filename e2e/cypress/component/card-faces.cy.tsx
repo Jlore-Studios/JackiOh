@@ -1,19 +1,14 @@
-// Polish 6: the pixel half of the card faces (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, behaviors B15 and B21). jsdom has no layout, so
-// apps/web/src/cards/CardFace.test.tsx can only check the DOM; whether a name and a rules box fit their boxes, and
-// whether the board fits BUILD M5-T1's two viewports with the real catalog's names, is measured here, in Chrome:
-//   B15  every catalog card, base and radiant face, as a full CardFace 270 px and 170 px wide.
-//   R1017002  every card the homescreen's hand can deal (`rotationPool`, the widest pool).
-//   §10.10  faces in play (the live card, `faceModel` with `inPlay`), and #82's Discover of numbers (R247).
-//   B21  `Game` rendering `fullBoardView()` with the real catalog in `CatalogContext`; board-layout.cy.tsx
-//        measures the same board with no catalog, where every name is a short def id.
-// R3343001: a Mythic's Default prints Full art while the Full-art cards setting is on, as a hero portrait's card does,
-// so B15 and R1017002 hold it to a full-art face's boxes then, and measure its normal face, words and all, with the
-// setting off; a Legendary's Extended art keeps its words whatever the setting and is measured as any face. The faces
-// in play are measured with it off, since a Heroic Power's rolled power is a Mythic's rules text.
-// Every measurement sits inside `.should()`, so it retries while `useFitText` settles, and carries a control, because
-// "fits" is satisfied by a box that collapsed to nothing. The catalog comes from `@jackioh/cards`, which the client's
-// aliases resolve to its wire layer's reader of crates/cards/catalog.json (e2e/cypress.config.ts). Client code comes
-// from apps/web/src, and from outside apps/web/src/cards only through its barrel, cards/index.ts.
+// Polish 6, the pixel half of the card faces (B15 and B21 of https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md):
+// jsdom has no layout, so CardFace.test.tsx checks the DOM and this spec measures, in Chrome, that names and
+// rules boxes fit:
+//   B15  every catalog card, base and radiant, as a CardFace 270 px and 170 px wide.
+//   R1017002  every card the homescreen's hand can deal (`rotationPool`).
+//   §10.10  faces in play (`faceModel` with `inPlay`), and #82's Discover of numbers (R247).
+//   B21  `Game` rendering `fullBoardView()` with the real catalog; board-layout.cy.tsx measures it without one.
+// R3343001: with the Full-art cards setting on, a Mythic's Default prints Full art, so B15 and R1017002 hold it to a
+// full-art face's boxes then and measure its normal face with the setting off; faces in play are measured with it off.
+// Each measurement sits in `.should()`, so it retries while `useFitText` settles, and carries a control, since a
+// collapsed box also "fits". Client code comes through apps/web/src/cards' barrel, cards/index.ts.
 
 import { CATALOG } from "@jackioh/cards";
 import {
@@ -42,9 +37,8 @@ const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SETTLE_TIMEOUT_MS = 15_000;
 
 /**
- * #5491: how many faces one mount holds. A document of the whole catalog (1,466 entries, about 570,000 DOM nodes) spent
- * its time in style and layout and ran this spec past its shard's 40-minute timeout; 150 at a time measured all eight
- * B15 checks in about 12 minutes, each face still measured once in each check.
+ * #5491: faces per mount. The whole catalog in one document ran past the shard's 40-minute timeout; 150 at a time
+ * runs all eight B15 checks in about 12 minutes.
  */
 const FACES_PER_MOUNT = 150;
 
@@ -141,9 +135,8 @@ function fitProblems(doc: Document, def: CardDef, box: FitBox, radiant: boolean)
     problems.push(`${where}: .cf is ${rect.width}x${rect.height}, not ${box.width}x${height}`);
   }
 
-  // R1017001: a hero portrait's card prints its art across the face and no words, so its name is
-  // all it has to fit, and it has no rules box at all. R3343001: so does every Mythic, whose Default
-  // prints Full art, while the Full-art cards setting is on.
+  // R1017001: a hero portrait's card prints art and no words, so only its name must fit. R3343001: so does every
+  // Mythic while the Full-art cards setting is on.
   const fullArt = showsFullArt(faceModel({ defId: def.id, def, radiant })) || (readCardSettings().fullArt && defaultsToFullArt(def));
   if ((cf.getAttribute("data-full-art") === "true") !== fullArt) {
     problems.push(`${where}: data-full-art is ${cf.getAttribute("data-full-art") ?? "unset"}, expected ${fullArt ? "true" : "unset"}`);
@@ -156,9 +149,8 @@ function fitProblems(doc: Document, def: CardDef, box: FitBox, radiant: boolean)
       problems.push(`${where}: no ${selector}`);
       continue;
     }
-    // A rules box that may clamp and did is cut at a line with an ellipsis, by design: the rest of
-    // its text is scrollable overflow it never paints (fit.ts). It must still stay inside the face
-    // and print at the reading floor, which is what is checked for it instead.
+    // A clamped rules box is cut with an ellipsis by design (fit.ts); it must still stay inside the face and print
+    // at the reading floor.
     if (selector === ".card-text" && el.getAttribute("data-clamped") === "true" && clampAllowedFor(def, box, radiant)) {
       const face = cf.getBoundingClientRect();
       const own = el.getBoundingClientRect();
@@ -263,9 +255,7 @@ describe("R1017002: every card the homescreen's hand can deal prints whole on a 
 
 /* Radiant frames, B13/B14 */
 
-// A radiant face is gold foil, but gilds its frame rather than replacing it: the type's panel
-// color and the rarity's edge still show, so a radiant Trap and a radiant Field Trap, or a radiant
-// Common and a radiant Rare, never draw the same frame.
+// A radiant face gilds its frame without replacing it, so the type's and rarity's colors still tell faces apart.
 describe("radiant frames keep their type and rarity", () => {
   const RADIANT = [
     { id: "core-041", what: "Trap" },
@@ -493,9 +483,7 @@ describe("B21: the full board with the real catalog fits 1280x720 and 390x844", 
       });
     });
 
-    // Keyword chips are legible (an 8px floor, where scaling with a 59px minion alone gave 4.8px),
-    // and the badges beside the face (the switch button, the counters, a Stack's buried count)
-    // cover neither the cost gem nor the name plate.
+    // Keyword chips keep an 8px floor, and the badges beside the face cover neither the cost gem nor the name plate.
     it(`B21 minion keyword chips are at least 8px, and no badge covers a cost gem or a name at ${where}`, () => {
       cy.viewport(viewport.width, viewport.height);
       // #2932: on a phone a unit with only a state-drawn keyword (Taunt's frame, a Divine Shield) hangs
@@ -531,9 +519,8 @@ describe("B21: the full board with the real catalog fits 1280x720 and 390x844", 
             if (gem !== undefined && overlap(box, gem) > 1) problems.push(`${label} covers the cost gem`);
           }
         }
-        // #2932, #3257: a phone's Activate controls and keyword marks stand in their own zone's top-left
-        // corner (game/FieldBadges.tsx), the switch's zone being its own too, at the top-right: no mark covers
-        // any switch's glyph, whichever zone it is in.
+        // #2932, #3257: a phone's Activate controls and keyword marks sit top-left and the switch top-right
+        // (game/FieldBadges.tsx), so no mark covers a switch's glyph.
         const glyphs = [...doc.querySelectorAll<HTMLElement>(`${BOARD} .field .zone > .switch-button > .switch-glyph`)];
         for (const mark of doc.querySelectorAll<HTMLElement>(`${BOARD} .field .field-badges :is(.activate-control, .keyword, .cf-kw-more)`)) {
           const box = mark.getBoundingClientRect();
@@ -554,9 +541,7 @@ describe("B21: the full board with the real catalog fits 1280x720 and 390x844", 
       });
     });
 
-    // Cypress (and a player) clicks a card at its center. Every field unit carries a switch-position
-    // <button>, disabled unless switching is legal, and a disabled button swallows the click, so a
-    // badge drawn over the center makes the card unclickable.
+    // A click lands at the card's center, and a disabled switch button there would swallow it.
     it(`B21 the center of every field card hits the card itself, not a control inside it, at ${where}`, () => {
       cy.viewport(viewport.width, viewport.height);
       cy.get(`${BOARD} .field [data-testid^="card-"]`).should("have.length.at.least", 10);
@@ -625,10 +610,8 @@ describe("a card option in a prompt draws the card's face across its box", () =>
 
 /* faces in play, §10.10 */
 
-// A face in play prints the card as the view says it stands, which can be text no catalog face
-// has: a fused card's ingredients a line each (R102), a Heroic Power's one rolled power (R43), ???
-// for Call to Chaos, a Vanilla unit's note and the keywords it kept. Each must fit its boxes as
-// B15's catalog faces do, and a fused card's lines must really break.
+// A face in play prints the card as the view has it, text no catalog face has: a fused card's ingredients a line
+// each (R102), a Heroic Power's rolled power (R43), ??? for Call to Chaos, a Vanilla unit's note. Each must fit.
 describe("faces in play fit their boxes (SPEC §10.10)", () => {
   function catalogDef(id: string): CardDef {
     const found = CATALOG[id];
@@ -719,9 +702,8 @@ describe("faces in play fit their boxes (SPEC §10.10)", () => {
 
   it("a fused card's text breaks a line per ingredient", () => {
     cy.mount(<InPlayGrid width={270} />);
-    // R102: a line per ingredient. `crafted`'s three ingredients each print a rules line; the pair's two
-    // keyword-only lines (core-011 and core-020, both "Rush, First Strike") have printed as one line since
-    // R3941002 (`merged_keyword_lines`), so the pair no longer shows the break.
+    // R102: a line per ingredient. The pair's two keyword-only lines (core-011, core-020) have printed as one since
+    // R3941002 (`merged_keyword_lines`), so only `crafted` shows the break.
     cy.get('[data-fit-box="crafted"] .cf-text-base').should(($text) => {
       const el = $text[0];
       expect(el, "the fused rules text").to.not.eq(undefined);

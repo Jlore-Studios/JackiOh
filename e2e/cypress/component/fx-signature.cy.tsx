@@ -1,16 +1,10 @@
-// R3332001: Felinor Fiender's signature (apps/web/src/fx/cards/core/felinorFiender.ts) through the real
-// board's effects layer, as the /dev/fx gallery plays it: over the gallery's board with its three
-// Felinors, Felinor Fiender lands and its streaks of cat light draw on the canvas, at desktop size and on
-// a phone. apps/web's vitest suite proves the cues (felinorFiender.test.ts) and their budget
-// (fx/cards/tiers.test.ts); what only a browser can say is that the scene draws, captured here.
-// R3400001: Meditative+'s and Training Grounds' eight signatures, each played as the gallery plays it, at
-// both sizes: a Mythic's own takeover draws its art, the rest their figures or their canvas.
-// R3402001: Core's ten other signatures (fx/cards/core/), each played as the gallery plays it at both
-// sizes, its effects mounting on the page, and each Mythic's takeover drawing its own art (R3402000).
-// R3405001: Meditative's 32 signatures the same way, at both sizes: each Mythic's own takeover draws its
-// own art, every other card its figure.
-// R3399000: so does every Classic+ signature, at both sizes, each Mythic's takeover drawing its own picture
-// (R3399002) in its art layer.
+// Signatures through the board's effects layer as the /dev/fx gallery plays them, at desktop size and on a phone;
+// vitest proves their cues and budgets (fx/cards/tiers.test.ts), this that the scenes draw:
+//   R3332001  Felinor Fiender (fx/cards/core/felinorFiender.ts) over the gallery's three Felinors.
+//   R3400001  Meditative+'s and Training Grounds' eight.
+//   R3402001  Core's ten others, each Mythic's takeover drawing its own art (R3402000).
+//   R3405001  Meditative's 32.
+//   R3399000  every Classic+ signature, each Mythic's takeover in its art layer (R3399002).
 // Run: E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/fx-signature.cy.tsx
 
 import { CATALOG } from "@jackioh/cards";
@@ -143,13 +137,10 @@ function waitLit(): Cypress.Chainable<boolean> {
 type SceneSeen = { lit: boolean; dom: boolean; art: boolean };
 
 /**
- * R3402001: watches a scene from before it plays, sampling every SCENE_SAMPLE_MS, until it has drawn on
- * the canvas or mounted an effect on the page and, for a Mythic, its takeover's own art has shown
- * (R3402000), or SCENE_WATCH_MS have passed. A takeover's art stands only through its hold, so it is
- * watched alongside rather than after. The canvas alone is no proof here: a frame a software-rendered
- * runner stalls past a burst's life ages its particles out before they draw (R200: no backlog replays),
- * while every one of the ten also mounts an effect of its own on the page (rays, a fracture, a ghost, a
- * sheen, its roll or its takeover).
+ * R3402001: watches a scene every SCENE_SAMPLE_MS from before it plays until it has drawn on the canvas or mounted an
+ * effect and, for a Mythic, its takeover's art has shown (R3402000), or SCENE_WATCH_MS pass. The canvas alone is no
+ * proof: a stalled software-rendered frame can age a burst out before it draws (R200), while every scene also mounts
+ * an effect on the page.
  */
 function watchScene(win: Window, mythic: boolean): Promise<SceneSeen> {
   return new Promise((resolve) => {

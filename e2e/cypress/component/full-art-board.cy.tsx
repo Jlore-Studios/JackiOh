@@ -1,15 +1,11 @@
-// R3046000: a full-art card on the board in a real browser. apps/web's vitest suite proves which cards print it, the
-// DOM of a Unit's MinionFace and a face-up backrow card's compact CardFace against it, and the rules the stylesheets
-// declare (cards/fullArtBoard.test.tsx); where the pieces land, which only a layout and style engine can say, is
-// measured here: the art fills the face down to the name's band, the band lies at the foot, the gems stay over the
-// art and clear of the name, a finish's band draws over the art and under the parts, a border shows round the art,
-// Taunt wears its shield-shaped steel ring (R5358000), and a card that is not full art keeps its window. Every measurement sits inside
-// `.should()`, so it retries while `useFitText` settles.
+// R3046000: a full-art card on the board in a real browser; vitest proves which cards print it, its DOM and the
+// stylesheets' rules (fullArtBoard.test.tsx). Measured here: the art fills the face to the name's band at the foot, the
+// gems stay over the art and clear of the name, a finish's band draws between art and parts, a border shows, Taunt
+// wears its steel ring (R5358000), and a card that is not full art keeps its window. Measurements retry inside
+// `.should()` while `useFitText` settles.
 //
-// R3339000 amends it: a card in play that is art first (a full-art-shaped level, or Legendary or Mythic) draws no name
-// band, its art edge to edge, and shows its name on a slim hover plate (here: a keyboard focus on its card, the same
-// rule as a hover); the band is the face of a card whose name shows (Card settings, "Names on the board": Always), so
-// R3046000's measurements below run with that setting.
+// R3339000 amends it: an art-first card in play draws no name band and shows its name on a hover plate (here, a
+// keyboard focus); the band shows with "Names on the board": Always, which R3046000's measurements below run with.
 
 import type { ReactNode } from "react";
 
@@ -156,9 +152,8 @@ function rectOf(cf: HTMLElement, selector: string): DOMRect {
 type Edges = { top: number; bottom: number; left: number; right: number; width: number; height: number };
 
 /**
- * `box` as its card stands upright: a DEF card is turned a quarter clockwise (Card.tsx's inline `rotate(90deg)`), so on
- * the screen its top is its right edge and its foot its left, and turned back its art and its name line up as an ATK
- * card's do. Only differences between edges are compared, so the frame's origin does not matter.
+ * `box` as its card stands upright: a DEF card is turned a quarter clockwise (Card.tsx), so its top is its right edge.
+ * Only differences between edges are compared, so the origin does not matter.
  */
 function upright(box: DOMRect, turned: boolean): Edges {
   if (!turned) return box;
@@ -230,9 +225,7 @@ describe("R3046000 a full-art Unit on the board", () => {
         expect(cost.left, "the cost gem keeps the top left").to.be.lessThan(panel.left + panel.width / 2);
         expect(cost.bottom, "the cost gem is clear of the name").to.be.at.most(name.top);
 
-        // The control: a Unit that prints no full art draws its art up to the frame (#3341), not an oval in a box: the
-        // picture fills the panel's width and starts at its top, square, and ends half a gem above its foot, so the gems
-        // straddle its edge and the name's plate lies on it.
+        // The control: a Unit with no full art draws its picture up to the frame (#3341), to half a gem above its foot.
         const plain = cfIn(doc, `${PLAIN_UNIT}-${String(size.width)}`);
         expect(plain.hasAttribute("data-full-art"), "the plain Unit is not full art").to.eq(false);
         const plainArt = rectOf(plain, ".cf-portrait");
