@@ -1,0 +1,17 @@
+{
+  "title": "Patch: a Defense Position card stays sideways while it is hit",
+  "sources": "issue #6277",
+  "notes": "The Defense Position resting turn moved from the card root to a new inner wrapper, so the damage shake no longer stands a sideways card upright mid-shake; the depth stylesheet's perspective selector follows the face one level down. Nothing plays differently and the catalog is unchanged. Claims --visual because the change touches apps/web/src/cards/ (R2529000), a micro of no family.",
+  "player": {
+    "title": "Defense Position cards stay sideways while they shake",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card in Defense Position that takes damage now shakes in place while staying sideways; it no longer stands upright in the middle of the shake."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
