@@ -8,7 +8,8 @@ scripts/ci-scope.sh line of their own (#6084), and which tests one shard of a `r
                                                  $GITHUB_OUTPUT: rust_test_build, rust_test,
                                                  rust_build_binaries, web_left_out, db_suites,
                                                  daily_tests_parts, web_unit_shards,
-                                                 e2e_smoke_shards and fuzz_slice_shards. With
+                                                 e2e_smoke_shards, fuzz_slice_shards and
+                                                 probe_cards_shards. With
                                                  <lines>, the `<name>=<value>` lines the
                                                  `changes` job's scope wrote, an entry whose
                                                  every line is exactly `false` is left out, so it
@@ -43,7 +44,7 @@ COUNTS = "scripts/ci-shards.toml"
 # every job of every run.
 MAX_SHARDS = 8
 # scripts/ci-shards.toml's tables past `rust-test`, each with the one count it holds.
-COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice"}
+COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice", "probe": "cards"}
 
 
 # ci.yml's jobs that `expected_jobs` counts, and those it leaves out: `changes`, the gate, the
@@ -51,7 +52,7 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice"}
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
     "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
-    "rust-fuzz-full", "rust-daily", "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build",
+    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build",
     "web-check", "web-unit", "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard",
     "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
     "db-deploy-image", "db-deploy-boot",
@@ -339,6 +340,7 @@ def expected_jobs(lines, event):
         # job per part on (#6182).
         n += FUZZ_FULL_QUARTERS if on("fuzz_full") else 0
         n += shards("daily_tests_parts") if on("daily_tests") else 0
+        n += shards("probe_cards_shards") if on("pool_probe") else 0  # #6114
     elif on("rust_tools_wasm"):
         n += shards("fuzz_slice_shards")
     client = on("web") or on("e2e")
