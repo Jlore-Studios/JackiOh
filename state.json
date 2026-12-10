@@ -14015,6 +14015,113 @@
       "feedback_since": "2026-12-10T08:58:34Z",
       "issue": 6338,
       "kind": "revise",
+      "own_review": {
+        "from_run": "48509796204",
+        "gates": [
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rustfmt",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo fmt --check",
+            "seconds": 7.6,
+            "skipped": "",
+            "tail": "",
+            "unfit": []
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "catalog",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh catalog check",
+            "seconds": 0.3,
+            "skipped": "",
+            "tail": "",
+            "unfit": []
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "patches",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh patches check",
+            "seconds": 9.2,
+            "skipped": "",
+            "tail": "",
+            "unfit": []
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rulings",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh spec check",
+            "seconds": 4.4,
+            "skipped": "",
+            "tail": "",
+            "unfit": []
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "clippy",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo clippy --workspace --all-targets -- -D warnings",
+            "seconds": 233.5,
+            "skipped": "",
+            "tail": "",
+            "unfit": []
+          },
+          {
+            "exit_code": 124,
+            "inconclusive": true,
+            "name": "cargo tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+            "seconds": 900.0,
+            "skipped": "",
+            "tail": "slots_answer_each_bar_before_and_after ... ok\ntest api::cosmetic_packs::r1306000_an_unowned_card_s_cosmetic_also_grants_the_card ... ok\ntest api::cosmetic_packs::r1306000_a_cosmetic_pack_opens_its_slots_one_epic_or_better ... ok\ntest api::cosmetic_packs::a_cosmetic_pack_whose_bar_pays_a_cosmetic_pack_answers_the_packs_still_held ... ok\ntest api::cosmetic_packs::r1306001_nothing_unowned_pays_bar_points ... ok\ntest api::cosmetic_packs::r1306002_a_chase_cosmetic_is_allowed_and_the_route_buys_the_shipped_registry_s ... ok\ntest api::cosmetic_packs::r1306000_common_cosmetics_come_from_a_cosmetic_pack ... ok\ntest api::cosmetic_packs::r1306002_buying_refuses_an_owned_cosmetic_and_anything_below_legendary ... ok\ntest api::cosmetic_packs::r1306002_a_full_bar_holds_full_and_buys_no_starter ... ok\ntest api::cosmetic_packs::r1306002_get_reads_the_shard_bar_and_unopened_packs ... ok\ntest api::cosmetic_packs::r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties ... ok\ntest api::cosmetic_packs::r1333000_a_cosmetic_pack_leaves_the_card_pity_counters_alone ... ok\ntest api::cosmetic_packs::r1306003_an_opening_replays_from_its_stored_seed ... ok\ntest api::cosmetic_packs::r1833000_a_full_shard_bar_buys_a_new_chase_and_the_openings_replay ... ok\ntest api::cosmetic_packs::r1953000_a_spent_cosmetic_slot_adds_its_rolled_rarity_s_points ... ok\ntest api::cosmetic_packs::r1999000_a_cosmetic_pack_of_new_cosmetics_adds_every_slot_s_points_to_both_bars ... ok\ntest api::cosmetic_packs::r1999000_a_fallen_cosmetic_slot_adds_the_points_of_the_tier_it_rolled ... ok\ntest api::cosmetic_packs::r2124000_the_same_key_twice_buys_one_chase ... ok\n\n\u001b[1m\u001b[92m    Finished\u001b[0m `test` profile [unoptimized] target(s) in 0.17s\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_server-9833a6d4fde48c6f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/server.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/server-c38726dcb04aaa5e)\n\n(timed out after 900s)",
+            "unfit": [
+              "server api",
+              "server practice",
+              "server practice rulings",
+              "tools fuzz",
+              "tools duos, selfplay",
+              "tools, wasm"
+            ]
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "web tests",
+            "ok": true,
+            "pre_existing": false,
+            "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+            "seconds": 0.0,
+            "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: web=false)",
+            "tail": "",
+            "unfit": []
+          }
+        ],
+        "head": "1775777d76df54dfc5d9488b44390dc39263f358",
+        "kind": "build",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "round_tier": "medium",
+        "rounds_on": 6338,
+        "rounds_used": 0,
+        "since": "2026-12-10T09:44:03Z",
+        "source": "build",
+        "until": "2026-12-10T10:14:03Z"
+      },
+      "queued_at": "2026-12-10T09:44:03Z",
       "votes": {
         "approvals": [],
         "builder": "claude",
