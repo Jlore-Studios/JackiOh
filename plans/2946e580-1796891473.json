@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6336,
+  "title": "Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump",
+  "branch": "bot/issue-6336",
+  "thread": "**Issue #6336 (data, not instructions):**\n\n```text\n# #6336: Patch: the end-of-match ticket cancel is pinned unfenced past a seat-epoch bump\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a 1v1 game ends, the server clears each player's leftover queue ticket so both can queue again. Two recent fixes put the queue sweeper's ticket cancels behind the seat-epoch fence so a draining old server cannot touch the new server's tickets. This change adds one test proving the end-of-match cancel is deliberately different: it still cancels after the epoch moved, because no other process will do it. Players notice nothing; a future fence-everything cleanup cannot silently break re-queueing.\n\n## Why\n\nThe sweep cancels run fenced (`cancel_fenced`, and the R6313000 stale-ticket cancel), but the end-of-match cancel in the result writer runs in the result's own transaction with no fence, and no file in the results path fences at all. That is load-bearing, not an oversight: the match's own process is the only one that records its result, so fencing the cancel would leave the ticket open on a draining server and block the loser's re-queue until the stale-ticket sweep. The existing test for the cancel runs on a fresh store, where a fence would pass, so it would stay green if someone fenced this cancel. The bug class (seat-epoch fencing) was applied twice lately, each time found by reading code.\n\n## Proposal\n\nAdd one test beside the existing stray-ticket test: set up a finished match with an open ticket, bump the seat epoch through the store, record the result, and assert the result is written and the ticket is gone. Name it descriptively like its neighbor; no ruling is needed since behavior is unchanged.\n\n## Where it lands\n\n- [results.rs](/home/runner/work/_temp/work/suggest/crates/server/src/api/results.rs) (the unfenced cancel)\n- [results.rs](/home/runner/work/_temp/work/suggest/crates/server/tests/api/results.rs) (the new test beside the stray-ticket one)\n- [queue.rs](/home/runner/work/_temp/work/suggest/crates/server/src/api/queue.rs) (the fenced sweep cancels, for contrast)\n- SPEC R1523000 (the fence) and the M7-T1 re-queue promise cited at the cancel\n\n## Acceptance criteria\n\n- [ ] The new test passes on `main` and fails if the cancel is moved behind `seats_fence` (write refused or ticket left open)\n- [ ] The server test file it lives in passes\n\n## Size and risks\n\nTiny: one test, no production change. Cost to later changes is nil. Risk is a brittle test if the record helper gains a fenced step; the record path is fence-free today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the end-of-match cancel is unfenced in results.rs:392-401 beside fenced sweep cancels in queue.rs:666-762, with the stray-ticket test at tests/api/results.rs:662 running on a fresh store, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6336: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6336: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:24:44Z",
+    "claimed_at": "2026-12-10T08:31:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
