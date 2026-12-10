@@ -14737,16 +14737,26 @@
         ],
         "builder": "claude",
         "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/admin/src/Dashboard.test.tsx",
+            "apps/admin/src/api.test.ts",
+            "apps/admin/src/tabs.test.ts"
+          ],
+          "from": "8cf27226d6c49770174458b67a118e229ecd3685",
+          "main": "448451bc55cb8f3e7c5df3cdfc354624b33fb367"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "48561849658",
+            "run": "48573362417",
             "tier": "strong"
           }
         ],
-        "sha": "8cf27226d6c49770174458b67a118e229ecd3685",
+        "sha": "a117b87e027f852d07ba8cfa68670538b143469f",
         "tiers": {
           "claude": "strong"
         }
