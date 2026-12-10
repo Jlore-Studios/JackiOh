@@ -13116,6 +13116,13 @@
     "6338": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T08:45:53Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Adds one test to crates/ai/tests/ai/shadow_ban.rs with no change to crates/ai/src/, the engine, other crates or a migration, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
