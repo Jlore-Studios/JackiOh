@@ -37240,6 +37240,7 @@
         "number": 6275,
         "reason": "The run half's claim is wrong: crates/run never calls catalog query (no query( in its src; fight.rs:51 builds its pool from catalog.values()), so the rotation in catalog.rs:1277 never touches its pools and that probe could never fire",
         "salvage": "Add only the shared-suite daily probe: its tests deal fixed-seed decks via build_ai_deck (shared/tests/duel.rs:45) through the rotating query (ai/src/deck.rs:606), reusing the existing flags and target/pool-probe directory.",
+        "salvaged_by": 6285,
         "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
         "why": "rejected by the judge"
       }
