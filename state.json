@@ -6325,14 +6325,28 @@
     "6028": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48494911260",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-10T07:29:30Z",
-        "until": "2026-12-10T07:59:30Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6025
+        ],
+        "building": [
+          6025
+        ],
+        "ends": "2026-12-10T09:34:09Z",
+        "paths": [
+          "apps/admin/worker/index.ts",
+          "apps/admin/worker/routes.ts",
+          "apps/admin/worker/index.test.ts",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/src/test/canned.ts",
+          "apps/admin/src/Dashboard.test.tsx",
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-10T07:34:09Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T07:25:20Z",
