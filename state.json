@@ -10503,7 +10503,8 @@
     "6286": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T01:24:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34666,13 +34667,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T18:54:16Z",
         "number": 5099,
         "title": "Patch: a pull request that changes a card also runs the e2e specs whose seeded games deal or name that card, within a time cap",
@@ -36108,6 +36102,13 @@
         "at": "2026-12-10T01:24:15Z",
         "number": 6285,
         "title": "Patch: the pool probe rotates the shared suite on the daily run",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T01:24:22Z",
+        "number": 6286,
+        "title": "Patch: spec check holds a touched card script's header, test names and \u00a78 row together",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
