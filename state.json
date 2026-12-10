@@ -42363,7 +42363,8 @@
       "2026-12-10T13:46:01Z,claude-7,stream,call,48553296172,11,2026-12-10T17:20:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-10T13:48:38Z,48554746822,claude-8,sonnet+opus,revise,6361,medium,built,,4.3,8,2225,287767,0.6758,6,7,,,4.8,claude-8,resumed,,1,,,"
+      "2026-12-10T13:48:38Z,48554746822,claude-8,sonnet+opus,revise,6361,medium,built,,4.3,8,2225,287767,0.6758,6,7,,,4.8,claude-8,resumed,,1,,,",
+      "2026-12-10T13:46:42Z,48553296172,claude-7,opus,revise,6356,hard,approved,,3.2,14,3529,431129,0.5904,6,11,,,3.3,claude-7,none,,1,,,"
     ]
   },
   "version": 1
