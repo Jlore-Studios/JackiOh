@@ -13586,7 +13586,7 @@
       "verdict_rounds": 1
     },
     "6342": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-10T09:12:02Z",
@@ -13620,10 +13620,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"fn signature_of|fn blank|fn wave_json|signature\", \"path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Grep: {\"pattern\": \"fn wave_json|message|fn failure_message|panic:|growth:\", \"path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/duos_fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/fuzz.rs\", \"offset\": 2890, \"limit\": 190}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/duos_fuzz.rs\", \"offset\": 1125, \"limit\": 50}\n- Grep: {\"pattern\": \"Err\\\\(format!|return Err\\\\(|\\\"I\\\\{|replay|mismatch\", \"path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/duos_fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/duos_fuzz.rs\", \"offset\": 560, \"limit\": 290}\n- Grep: {\"pattern\": \"as_str|enum FailureStage\", \"path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/fuzz.rs\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/fuzz.rs\", \"offset\": 1225, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/crates/tools/src/duos_fuzz.rs\", \"offset\": 870, \"limit\": 110}\n- Bash: {\"command\": \"sed -n 100,130p scripts/fuzz-slice.sh; grep -n \\\"^use\\\\|boundary_at\\\" crates/tools/src/duos_fuzz.rs | head -50; grep -n \\\"fn boundary_at\\\" -B2 crates/tools/src/fuzz.rs; grep -n \\\"\\u00a71\u2026\n- Bash: {\"command\": \"grep -rn \\\"signature\\\" spec/*.md | grep -i \\\"fuzz\\\" | cut -c1-300 | head; grep -n \\\"fuzz\\\" spec/13*.md | cut -c1-260 | head; sed -n 25,35p scripts/fuzz-slice.sh; grep -n \\\"I[0-9]* \\\\|I{\\\u2026\n- Bash: {\"command\": \"grep -rln -- \\\"--duos\\\" spec/*.md | head; grep -n -- \\\"--duos\\\" spec/13*.md | cut -c1-400 | head -5; grep -n \\\"1v1 game\\\\|first \\\\`\\\\|invariant\\\" crates/tools/src/duos_fuzz.rs | sed -n 1\u2026\n- Bash: {\"command\": \"grep -rn \\\"6265\\\" spec/pending spec/*.md | cut -c1-500 | head -5; grep -n \\\"cargo jackioh fuzz --duos\\\\|fuzz --duos\\\" spec/13-duos.md | cut -c1-300 | head -3; grep -n \\\"signature\\\" spec/\u2026\n- Bash: {\"command\": \"grep -rln \\\"signature\\\" spec/ | head; grep -n \\\"fuzz\\\" spec/13-duos.md | cut -c1-120; git show 0bee24f7a --stat | head -20\"}\n- Bash: {\"command\": \"grep -on \\\".\\\\{200\\\\}fuzz.\\\\{300\\\\}\\\" spec/13-duos.md | head -4; sed -n 1520,1560p crates/tools/src/duos_fuzz.rs\"}\n- Bash: {\"command\": \"cd crates/tools/src; grep -n \\\"fn probe_duos_state\\\" -A45 duos_fuzz.rs | grep -n \\\"format!\\\\|Some(\\\" ; grep -n \\\"fn duos_growth_breach\\\" -A30 duos_fuzz.rs | grep \\\"format!\\\" -A4 | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6342/crates/tools/src; sed -n 466,500p duos_fuzz.rs; grep -n \\\"fn duos_growth_breach\\\" -A30 *.rs | grep \\\"format!\\\" -A3 | head -12\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6342/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Stage from the message prefix, no new enum.** `FailureStage` (`fuzz.rs:1232`) is private and its `\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Touches only crates/tools (fuzz.rs, duos_fuzz.rs) plus a test: no engine rules, AI, cross-crate design, migration, or ~40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-10T09:04:27Z",
       "owner_why": "it plans it",
@@ -13636,9 +13635,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-10T08:52:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48510794998",
+      "run_id": "pending:f3738d30-1796901546",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T09:04:27Z",
+      "started_at": "2026-12-10T11:20:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -14820,9 +14819,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T11:18:53Z",
+    "at": "2026-12-10T11:20:00Z",
     "url": "",
-    "what": "review #6358 on muse-1"
+    "what": "build #6342 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-10T11:05:00Z",
