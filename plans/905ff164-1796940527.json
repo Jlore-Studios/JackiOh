@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6421,
+  "title": "Patch: the analysis sweep loader reads pass-2 suspects, and notebook 03 lists them",
+  "branch": "bot/issue-6421",
+  "thread": "**Issue #6421 (data, not instructions):**\n\n```text\n# #6421: Patch: the analysis sweep loader reads pass-2 suspects, and notebook 03 lists them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter every new card set ships, an automatic sweep plays each new card hundreds of times against a simple opponent to find the ones the computer misplays. When a game inside that sweep errors or runs slow, the report tucks a one-line suspect note naming that game into the written report only. After this change the Python analysis kit reads those notes into a table and the sweep notebook shows them, so whoever triages the next sweep sees every suspect game in one place instead of searching the report text.\n\n## Why\n\nSuspects are first-class data that only the markdown renders: each pass-2 JSON line carries a suspects array (crates/ai/src/sweep.rs:269-277, built by suspects_of at :863-864), cargo jackioh sweep --report counts and prints them (crates/tools/src/sweep.rs:516, :544-548, :644-651), and the newest report of record carries 13 suspect lines (training/history/sweep-2026-12-08.md: the run tally reads 6 banned, 23 watched, 1 unswept, 13 suspect lines, with nine filler errors all pointing at the single game sweep2:hard:stinkyscapeplusplus-028:19). The analysis loader drops them entirely: analysis/jackioh_records/__init__.py contains no mention of suspects, and the load_sweep_pass2 column list in its docstring names no suspects column. Notebook 03-ai-sweep-and-generations.ipynb shows no suspects section either. The test builders already emit the shape (analysis/tests/test_notebooks.py:113 and analysis/tests/test_card_stats.py:449 write \"suspects\": []), so fixtures need no remake. Nothing open covers this: #6199, which made each suspect name its game and error, already shipped. The reader is whoever triages the next sweep of record, which the report itself calls triage-only work.\n\n## Proposal\n\nTeach load_sweep_pass2 to return the suspects (one row per suspect: the forced card, tier, face, suspect card, seed, errors and timeouts), render them in notebook 03 under the pass-2 verdict, and cover both with tests: a loader test over a pass-2 line carrying suspects, and a notebook run over a flagged sweep fixture that names a suspect seed. Additive only: existing frames and columns stay as they are.\n\n## Where it lands\n\n- analysis/jackioh_records/__init__.py (the loader)\n- analysis/notebooks/03-ai-sweep-and-generations.ipynb (the listing, outputs cleared)\n- analysis/tests/test_card_stats.py and analysis/tests/test_notebooks.py (the tests)\n- SPEC section 9.9 and R390 (cited only; no rules change)\n\n## Acceptance criteria\n\n- [ ] load_sweep_pass2 exposes every suspect of its input lines with seed, errors and timeouts\n- [ ] Notebook 03 lists the suspects of a sweep that has them and says so on one that has none\n- [ ] uv run --project analysis pytest analysis/tests passes, including the notebook run on the committed fixture\n- [ ] The edited notebook holds no outputs or execution counts\n\n## Size and risks\n\nSmall: a loader addition, a notebook cell and two tests. No game, engine or gate behavior changes, and no report format changes, so nothing downstream can break.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Pass-2 suspects exist in JSON and report (sweep.rs:277, sweep-2026-12-08.md:24) but loader drops them (__init__.py:505-540) and notebook 03 shows none, for the next sweep triager, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6421: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#6421: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:03:58Z",
+    "claimed_at": "2026-12-10T22:09:29Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
