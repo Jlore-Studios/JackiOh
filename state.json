@@ -37811,14 +37811,18 @@
         {
           "at": "2026-12-10T21:28:25Z",
           "minutes": 2.4
+        },
+        {
+          "at": "2026-12-10T22:05:07Z",
+          "minutes": 7.7
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-10T22:27:00Z",
-          "utilization": 0.01
+          "utilization": 0.02
         },
-        "observed_at": "2026-12-10T21:28:25Z",
+        "observed_at": "2026-12-10T22:05:07Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.12
@@ -44717,7 +44721,8 @@
   "usage_spool": {
     "readings": [
       "2026-12-10T21:52:50Z,muse-3,usage-command,before,48656059257,2,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-10T21:59:39Z,muse-1,usage-command,after,48655853132,2,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-10T21:59:39Z,muse-1,usage-command,after,48655853132,2,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-10T21:33:12Z,muse-2,usage-command,before,48652405082,2,2026-12-10T22:27:00Z,12,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-10T22:03:01Z,48656059257,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,7.1,0,0,0,,2,2,12,12,,,none,,2,2,2,4",
