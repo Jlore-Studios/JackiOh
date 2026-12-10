@@ -16616,6 +16616,13 @@
     "6401": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T19:39:54Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "One function plus unit tests in a single server file, so no line of the hard rule (engine, AI, cross-crate, migration, big) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
