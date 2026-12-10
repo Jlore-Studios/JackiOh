@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6332,
+  "title": "Patch: the Shop's balance, prices and shortfalls, the dungeon's score and Embers and a practice game's pay group their digits, as the Jlore pill and the run's end screen do",
+  "branch": "bot/issue-6332",
+  "thread": "**Issue #6332 (data, not instructions):**\n\n```text\n# #6332: Patch: the Shop's balance, prices and shortfalls, the dungeon's score and Embers and a practice game's pay group their digits, as the Jlore pill and the run's end screen do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLarge amounts are printed differently from one screen to the next.\n\n- **Shop:** the balance and pack totals print as plain digits: 2500 Jlore, 1000 Jlore for ten packs, Short by 1200 Jlore. The coin pill in the top bar and the collection's wallet show the same balance as 2,500.\n- **Dungeon run:** the map shows the score as Score: 1234, and the run's end screen shows the same score as Score: 1,234.\n\nAfter this change every Jlore, Ember, score and XP amount groups its digits the way the rest of the client does. A test stops a new screen from printing a bare amount again.\n\n## Why\n\n- `t()` fills a parameter with `String(value)` (`apps/web/src/i18n/i18n.ts:147-148`), so an amount is grouped only when the caller passes it through `formatNumber` (`i18n.ts:345`).\n- **Already grouped:** `economy/JlorePill.tsx:74,80`, `collection/WalletPanel.tsx:26`, `routes/QuestsPanel.tsx:128`, `economy/XpReveal.tsx:140`, `collection/TracksPanel.tsx:34`, `dungeon/map/RunOverScreen.tsx:74,85`.\n- **Not grouped, in the Shop:**\n  - `shop/Shop.tsx:159` (the balance) and `:182` (the price).\n  - `shop/FeaturedHero.tsx:159,178`.\n  - `shop/PackDetail.tsx:228`, the total: price \u00d7 quantity, with quick picks up to 10 (`:34`) at `PACK_PRICE_JLORE` = 100 (`crates/server/src/config.rs:1233`).\n  - `shop/PackDetail.tsx:232`, the shortfall.\n- **Not grouped, elsewhere:**\n  - `practice/earning.ts:75` (+Jlore, +XP).\n  - `routes/purchases.tsx:271`.\n  - `dungeon/map/RunScreen.tsx:85`. It also joins `t(\"Score\")` to an ASCII colon instead of using the `Score: {score}` entry the end screen uses (`zh-CN.json:4154`).\n  - `dungeon/start/StartScreen.tsx:49,62` and `dungeon/store.ts:769` (Embers).\n  - `dungeon/map/TileScreens.tsx:53,78,90,102,134` and `game/MarketPrompt.tsx:59` (in-run and Market prices, small today).\n- This fix has already landed once, found by reading code: #6311 (57a11d59a) grouped the run-over numbers. The class is here and no check sees it.\n\n## Proposal\n\n1. Pass each amount above through `formatNumber`. The dungeon map uses `t(\"Score: {score}\", { score: formatNumber(score) })`.\n2. Add a scan to `apps/web/src/i18n/i18n.test.ts`, built on the same TypeScript walk as the useMemo locale scan beside it. Rule: a `t()` call whose params object has a key `jlore`, `price`, `shortfall`, `embers`, `score` or `xp` must give that key a `formatNumber(\u2026)` call. The scan fails naming the file and line. Every other parameter is left alone, so a card's mana `{cost}` or a `{count}` is not touched.\n\n## Where it lands\n\n- `apps/web/src/shop/Shop.tsx`, `FeaturedHero.tsx`, `PackDetail.tsx`\n- `apps/web/src/practice/earning.ts`, `apps/web/src/routes/purchases.tsx`\n- `apps/web/src/dungeon/map/RunScreen.tsx`, `TileScreens.tsx`, `apps/web/src/dungeon/start/StartScreen.tsx`, `apps/web/src/dungeon/store.ts`\n- `apps/web/src/game/MarketPrompt.tsx`\n- `apps/web/src/i18n/i18n.test.ts`, and any touched screen's test that spells an amount of 1,000 or more\n- R711000; no spec change\n\n## Acceptance criteria\n\n- [ ] With a balance of 2500 Jlore, the Shop's wallet line reads `2,500 Jlore` in English, as the Jlore pill does. A ten-pack total reads `1,000 Jlore`.\n- [ ] For a score of 1234, the dungeon map reads `Score: 1,234`, the same words and grouping as the run-over screen. A Chinese reader sees the run-over screen's `\u5206\u6570\uff1a` entry with the same grouped number.\n- [ ] The new scan fails on a `t(\"{jlore} Jlore\", { jlore: n })` in any client source file, naming its file and line, and passes on the fixed tree.\n- [ ] The touched test files, the web typecheck and lint are green.\n\n## Size and risks\n\nSmall to medium: about 20 one-line changes in 10 files, and a scan of about 40 lines. Amounts under 1,000 read exactly as they do today, so most existing tests keep their words; a test that spells a larger amount changes its expected text. The scan's parameter names are a fixed list, so a new amount under a new name gets past it; the scan's comment should say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fill() uses String(value) (i18n.ts:148). Shop.tsx:159,182 and PackDetail.tsx:228,232 pass bare numbers, while JlorePill.tsx:74 and WalletPanel.tsx:26 group theirs. RunScreen.tsx:85 prints t(\"Score\") plus ': {score}', while RunOverScreen.tsx:74 uses formatNumber. Keep the name-keyed scan small. Build it after or before #3, not with it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6332: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:23:30Z",
+    "claimed_at": "2026-12-10T08:28:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
