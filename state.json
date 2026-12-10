@@ -11178,6 +11178,13 @@
     "6300": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T03:19:04Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules line holds because the fix changes placement logic in crates/engine/src/starship.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
