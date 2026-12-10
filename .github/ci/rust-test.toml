@@ -187,7 +187,9 @@ test = "-p jackioh-server --test server -- api::practice::r"
 
 # The AI's integration tests in two binaries (#873): `ai`, and the modules that play the most games
 # at AI_GATE_BUDGET, in `ai_slow`, whose many-game sweeps run daily (`#[ignore]`, super.yml's `daily
-# tests`). One build: the two compile the same crates.
+# tests`). One build: the two compile the same crates. `ai slow` runs in a job of its own (#6324):
+# in `rust (test cards, ai)` it followed `cards` (61 s) and `ai` (199 s) with its own 318 s, and the job
+# ran 10m 1s at its median (run 48484960741: two r186 sweeps of shadow_ban past 60 s each).
 [[group]]
 group = "ai"
 build = "cards, ai"
@@ -200,7 +202,7 @@ binaries = "jackioh-ai ai ai_slow"
 [[group]]
 group = "ai slow"
 build = "cards, ai"
-job = "cards, ai"
+job = "ai slow"
 scope = "ai_slow"
 test = "-p jackioh-ai --test ai_slow"
 
