@@ -256,6 +256,46 @@ describe("e2e-smoke-selection", () => {
     expect(run("--new", "", "1", "3").status).toBe(2);
   });
 
+  it("#6344 an unread pull request diff fails --component-changed, --new and --component-new, and --smoke reads it as no mapped specs", () => {
+    const empty = mkdtempSync(join(tmpdir(), "jackioh-no-git-"));
+    try {
+      const { JACKIOH_CHANGED_PATHS: _paths, JACKIOH_ADDED_PATHS: _added, ...rest } = process.env;
+      const run = (args: string[], env: Record<string, string>) =>
+        spawnSync(process.execPath, [SCRIPT, ...args], { cwd: E2E, env: { ...rest, JACKIOH_SMOKE_DIFF: "1", ...env }, encoding: "utf8" });
+      const unreadable = { GIT_DIR: empty };
+      const changed = run(["--component-changed"], unreadable);
+      expect([changed.status, changed.stdout]).toEqual([1, ""]);
+      expect(changed.stderr).toContain("could not read which paths the pull request changes");
+      for (const mode of ["--new", "--component-new"]) {
+        const res = run([mode], unreadable);
+        expect([mode, res.status, res.stdout]).toEqual([mode, 1, ""]);
+        expect(res.stderr).toContain("could not read which specs the pull request adds");
+      }
+      const smoke = run(["--smoke", "1", "4"], { ...unreadable, JACKIOH_BIN: join(tmpdir(), "nonexistent-jackioh-bin") });
+      expect(smoke.status, smoke.stderr).toBe(0);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
+  it("#6344 a push, whose HEAD has one parent, still selects nothing and exits 0 with --component-changed", () => {
+    const repo = mkdtempSync(join(tmpdir(), "jackioh-push-"));
+    try {
+      const git = (...args: string[]) => spawnSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" });
+      expect(git("init", "-q").status).toBe(0);
+      expect(git("commit", "-q", "--allow-empty", "-m", "one").status).toBe(0);
+      const { JACKIOH_CHANGED_PATHS: _paths, ...rest } = process.env;
+      const res = spawnSync(process.execPath, [SCRIPT, "--component-changed"], {
+        cwd: E2E,
+        env: { ...rest, JACKIOH_SMOKE_DIFF: "1", GIT_DIR: join(repo, ".git") },
+        encoding: "utf8",
+      });
+      expect([res.status, res.stdout]).toEqual([0, ""]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
   it("#6013 CLI --smoke adds the mapped spec on exactly one shard with JACKIOH_CHANGED_PATHS", () => {
     const missingBin = join(tmpdir(), "nonexistent-jackioh-bin");
     const all = [1, 2, 3, 4].flatMap((k) => {
