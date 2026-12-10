@@ -15044,7 +15044,6 @@
       "file_wait": {
         "behind": [
           6389,
-          6363,
           6173
         ],
         "building": [],
@@ -15052,7 +15051,6 @@
         "paths": [
           "crates/ai/README.md",
           "spec/09-architecture/9.9-practice-ai.md",
-          "docs/v0.3.0/SURFACE.md",
           "crates/ai/tests/ai/deck.rs"
         ],
         "since": "2026-12-10T14:40:23Z"
