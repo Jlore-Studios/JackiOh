@@ -15207,7 +15207,8 @@
     "6381": {
       "owner": "muse-2",
       "owner_since": "2026-12-10T15:09:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6382": {
       "owner": "muse-2",
@@ -39656,13 +39657,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-29T08:00:54Z",
-        "number": 5413,
-        "title": "Patch: the AI counts the infinite mana a Dormant Impact Reactor gives once it wakes, so it plays the card",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-29T08:01:45Z",
         "number": 5414,
         "title": "Patch: Soul Shot, both Reoccurring Dreams and Mayor Medinamogger roll worse with Unlucky, as every other luck roll does",
@@ -41092,6 +41086,13 @@
         "at": "2026-12-10T15:09:18Z",
         "number": 6380,
         "title": "Patch: the AI's text-phrase holds are pinned to the catalog's wordings",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T15:09:27Z",
+        "number": 6381,
+        "title": "Patch: the frozen fixture pool's banned ids are held to the catalog",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
