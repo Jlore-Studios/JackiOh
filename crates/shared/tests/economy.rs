@@ -1,5 +1,5 @@
-//! The economy's decisions over plain records (`src/economy/open.rs`, README.md's host contract): the
-//! opening a store writes, held to its rolls, and the JSON boundary (`src/economy/boundary.rs`).
+//! The economy's decisions over plain records (`src/economy/open.rs`): the opening a store writes, held to
+//! its rolls, and the JSON boundary (`src/economy/boundary.rs`).
 
 use indexmap::IndexMap;
 use jackioh_engine::config::MAX_COPIES;
@@ -33,19 +33,11 @@ fn pool_of(count: usize) -> Vec<PoolCard> {
 }
 
 fn inputs(pool: Vec<PoolCard>) -> PackInputs {
-    PackInputs {
-        pack: PackKind::Global,
-        pool,
-        registry: registry().to_vec(),
-        catalog: "v-test".to_string(),
-    }
+    PackInputs { pack: PackKind::Global, pool, registry: registry().to_vec(), catalog: "v-test".to_string() }
 }
 
 fn records(held: i64) -> PackRecords {
-    PackRecords {
-        held,
-        ..PackRecords::default()
-    }
+    PackRecords { held, ..PackRecords::default() }
 }
 
 fn refusal(result: Result<impl std::fmt::Debug, EconomyRefusal>) -> EconomyRefusal {
@@ -58,17 +50,10 @@ fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays
     let pool = pool_of(40);
     let mut owned = IndexMap::new();
     owned.insert("card-3".to_string(), i64::from(MAX_COPIES));
-    let records = PackRecords {
-        held: 2,
-        owned: owned.clone(),
-        ..PackRecords::default()
-    };
+    let records = PackRecords { held: 2, owned: owned.clone(), ..PackRecords::default() };
     let inputs = inputs(pool.clone());
     let opening = open_card_pack(&records, &inputs, SEED, NOW).expect("an opening");
-    let holdings = Holdings {
-        owned,
-        ..Holdings::default()
-    };
+    let holdings = Holdings { owned, ..Holdings::default() };
     let rolled = roll_opening(&pool, &holdings, &inputs.registry, SEED).expect("a roll");
     assert_eq!(opening.slots, rolled.slots);
     assert_eq!(opening.pity, rolled.pity);
@@ -77,30 +62,19 @@ fn r1301003_r1339002_an_opening_is_the_roll_over_the_records_and_its_log_replays
     let replay = roll_opening(&pool, &holdings, &opening.log.cosmetics, &opening.log.seed).expect("a replay");
     assert_eq!(replay.slots, opening.log.slots);
     let again = open_card_pack(&records, &inputs, SEED, NOW + 5).expect("an opening");
-    assert_eq!(
-        (again.grants.clone(), again.slots.clone()),
-        (opening.grants.clone(), opening.slots.clone())
-    );
+    assert_eq!((again.grants.clone(), again.slots.clone()), (opening.grants.clone(), opening.slots.clone()));
     assert_eq!(again.at, NOW + 5);
 }
 
-/// R1305000, R1999000: writes come in a store's order: pack spent, cards, cosmetics, pity, both bars;
-/// cards carry the quantity held after.
+/// R1305000, R1999000: writes in store order: pack, cards, cosmetics, pity, bars; cards carry the held count.
 #[test]
 fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
     let opening = open_card_pack(&records(1), &inputs(pool_of(60)), SEED, NOW).expect("an opening");
     let rank = |grant: &LedgerGrant| match grant {
-        LedgerGrant::Inventory {
-            cause: Cause::PackOpen,
-            ..
-        } => 0,
+        LedgerGrant::Inventory { cause: Cause::PackOpen, .. } => 0,
         LedgerGrant::Cards { .. } => 1,
         LedgerGrant::Cosmetic { .. } => 2,
-        LedgerGrant::Counter {
-            counter,
-            cause: Cause::PackOpen,
-            ..
-        } if counter.is_pity() => 3,
+        LedgerGrant::Counter { counter, cause: Cause::PackOpen, .. } if counter.is_pity() => 3,
         _ => 4,
     };
     let ranks: Vec<u8> = opening.grants.iter().map(rank).collect();
@@ -115,22 +89,13 @@ fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
             reference: None,
         }
     );
-    let new_cards = opening
-        .slots
-        .iter()
-        .filter(|slot| slot.grant == SlotGrant::Card)
-        .count();
+    let new_cards = opening.slots.iter().filter(|slot| slot.grant == SlotGrant::Card).count();
     let Some(LedgerGrant::Cards { cards }) = opening.grants.get(1) else {
         panic!("cards second: {:?}", opening.grants);
     };
     assert_eq!(cards.iter().map(|card| card.delta).sum::<i64>(), new_cards as i64);
     assert!(cards.iter().all(|card| card.quantity == card.delta));
-    assert!(
-        opening
-            .grants
-            .iter()
-            .all(|grant| !matches!(grant, LedgerGrant::Counter { delta: 0, .. }))
-    );
+    assert!(opening.grants.iter().all(|grant| !matches!(grant, LedgerGrant::Counter { delta: 0, .. })));
     assert_eq!(opening.bars.slot_points.len(), PACK_SLOTS);
 }
 
@@ -138,18 +103,9 @@ fn r1305000_the_grants_come_in_the_order_the_store_writes_them() {
 #[test]
 fn r1298000_r1339001_a_pity_counter_writes_its_change_and_a_still_one_writes_nothing() {
     let mut records = records(1);
-    records.counters.pity = PityCounters {
-        epic: 2,
-        legendary: 3,
-        mythic: PITY_MYTHIC_PACKS - 1,
-    };
+    records.counters.pity = PityCounters { epic: 2, legendary: 3, mythic: PITY_MYTHIC_PACKS - 1 };
     let opening = open_card_pack(&records, &inputs(pool_of(60)), SEED, NOW).expect("an opening");
-    assert!(
-        opening
-            .slots
-            .iter()
-            .any(|slot| slot.rarity == PrintedRarity::Mythic)
-    );
+    assert!(opening.slots.iter().any(|slot| slot.rarity == PrintedRarity::Mythic));
     assert_eq!(opening.pity.mythic, 0);
     let pity: Vec<(Counter, i64)> = opening
         .grants
@@ -159,10 +115,7 @@ fn r1298000_r1339001_a_pity_counter_writes_its_change_and_a_still_one_writes_not
             _ => None,
         })
         .collect();
-    assert!(
-        pity.contains(&(Counter::PityMythic, -(PITY_MYTHIC_PACKS as i64 - 1))),
-        "{pity:?}"
-    );
+    assert!(pity.contains(&(Counter::PityMythic, -(PITY_MYTHIC_PACKS as i64 - 1))), "{pity:?}");
 }
 
 /// R1301003: no pack held is a refusal that writes nothing; a pool of no card is another.
@@ -183,8 +136,7 @@ fn r1301003_an_empty_hand_and_an_empty_pool_are_refusals() {
     assert_eq!(none.message, "no unopened cosmetic pack");
 }
 
-/// R1306000, R1306002, R1306003: a cosmetic pack is `roll_cosmetic_pack`; its Chase Shard bar gains one and a
-/// full bar holds; both token bars settle.
+/// R1306000, R1306002, R1306003: `roll_cosmetic_pack`; the Chase Shard bar gains one, a full bar holds.
 #[test]
 fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
     let inputs = CosmeticPackInputs {
@@ -222,13 +174,12 @@ fn r1306002_a_cosmetic_pack_gains_one_shard_and_a_full_bar_holds() {
     full.counters.chase_shard = CHASE_SHARD_PACKS;
     let opening = open_cosmetic_pack(&full, &inputs, SEED, NOW).expect("an opening");
     assert_eq!(opening.shard_bar.points, CHASE_SHARD_PACKS);
-    assert!(!opening.grants.iter().any(|grant| matches!(
-        grant,
-        LedgerGrant::Counter {
-            counter: Counter::ChaseShardBar,
-            ..
-        }
-    )));
+    assert!(
+        !opening
+            .grants
+            .iter()
+            .any(|grant| matches!(grant, LedgerGrant::Counter { counter: Counter::ChaseShardBar, .. }))
+    );
 }
 
 /// R1339000: the floored slot draws PACK_FLOOR_RARITY or rarer, and only that slot.
@@ -257,19 +208,15 @@ fn r1339000_only_the_floored_slot_draws_at_least_the_floor() {
     assert!(another_common, "another slot draws a Common");
 }
 
-/// R1661001, R3015003: a card pack's duplicate is owned as its cosmetic on the card its slot drew, the levels
-/// below an out-of-order pull first; the global roll's account cosmetic goes on no card. All cards are at
+/// R1661001, R3015003: a card pack's duplicate is owned as its cosmetic on the card its slot drew, lower
+/// levels of an out-of-order pull first; the global roll's account cosmetic goes on no card. All cards are at
 /// MAX_COPIES.
 #[test]
 fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_none() {
     let inputs = inputs(pool_of(60));
     let full = PackRecords {
         held: 1,
-        owned: inputs
-            .pool
-            .iter()
-            .map(|card| (card.id.clone(), i64::from(MAX_COPIES)))
-            .collect(),
+        owned: inputs.pool.iter().map(|card| (card.id.clone(), i64::from(MAX_COPIES))).collect(),
         ..PackRecords::default()
     };
     let (mut on_cards, mut on_the_account) = (0, 0);
@@ -277,10 +224,7 @@ fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_non
         let opening = open_card_pack(&full, &inputs, &format!("duplicates-{k}"), NOW).expect("an opening");
         let mut expected: Vec<(Option<String>, String)> = Vec::new();
         for slot in &opening.slots {
-            let SlotGrant::Cosmetic {
-                cosmetic_id, below, ..
-            } = &slot.grant
-            else {
+            let SlotGrant::Cosmetic { cosmetic_id, below, .. } = &slot.grant else {
                 continue;
             };
             let per_card = inputs
@@ -311,10 +255,7 @@ fn r1661001_a_duplicates_cosmetic_is_owned_on_its_card_and_an_account_one_on_non
             .collect();
         assert_eq!(owned, expected, "seed {k}");
     }
-    assert!(
-        on_cards > 0 && on_the_account > 0,
-        "{on_cards} on cards, {on_the_account} on the account"
-    );
+    assert!(on_cards > 0 && on_the_account > 0, "{on_cards} on cards, {on_the_account} on the account");
 }
 
 /// R1306000: a cosmetic for an unowned card grants the card too, one copy, in the opening's card row.
@@ -333,11 +274,9 @@ fn r1306000_a_cosmetic_packs_cosmetic_on_an_unowned_card_grants_the_card() {
             .slots
             .iter()
             .filter_map(|slot| match &slot.grant {
-                CosmeticSlotGrant::Cosmetic {
-                    card_id: Some(card_id),
-                    card_granted: true,
-                    ..
-                } => Some(card_id.clone()),
+                CosmeticSlotGrant::Cosmetic { card_id: Some(card_id), card_granted: true, .. } => {
+                    Some(card_id.clone())
+                }
                 _ => None,
             })
             .collect();
@@ -373,10 +312,7 @@ fn r1305000_a_full_card_bar_pays_a_token_inside_the_opening() {
         cause: Cause::TokenBar,
         reference: None,
     }));
-    assert_eq!(
-        opening.bars.card.after,
-        opening.bars.slot_points.iter().sum::<i64>() - 1
-    );
+    assert_eq!(opening.bars.card.after, opening.bars.slot_points.iter().sum::<i64>() - 1);
 }
 
 fn call(request: Value) -> Value {
@@ -394,8 +330,7 @@ fn zero_records(held: i64) -> Value {
     })
 }
 
-/// `openCardPack` is `open_card_pack` over JSON: a left-out pool, registry or catalog is the compiled-in one;
-/// a refusal is an answer.
+/// `openCardPack` is `open_card_pack` over JSON: left-out inputs are the compiled-in ones; refusals answer.
 #[test]
 fn the_boundary_opens_a_pack_over_the_compiled_in_pool_and_registry() {
     let answer = call(json!({
@@ -432,10 +367,7 @@ fn the_boundary_opens_a_cosmetic_pack_fills_a_bar_and_reads_a_reward() {
     let opened = call(json!({
         "call": "openCosmeticPack", "records": zero_records(1), "seed": SEED, "now": NOW,
     }));
-    assert_eq!(
-        opened["cosmeticOpened"]["slots"].as_array().map(Vec::len),
-        Some(5)
-    );
+    assert_eq!(opened["cosmeticOpened"]["slots"].as_array().map(Vec::len), Some(5));
     assert_eq!(opened["cosmeticOpened"]["shardBar"]["points"], 1);
     let filled = call(json!({
         "call": "fillBar", "bar": "card", "counters": zero_records(0)["counters"],
@@ -445,23 +377,13 @@ fn the_boundary_opens_a_cosmetic_pack_fills_a_bar_and_reads_a_reward() {
     assert_eq!(filled["filled"]["grants"][0]["item"], "card_token");
     assert_eq!(filled["filled"]["grants"][0]["cause"], "dev");
     let reward = call(json!({ "call": "levelReward", "level": 20 }));
-    assert_eq!(
-        reward["reward"],
-        json!({ "jlore": 100, "setPacks": 1, "cardTokens": 1 })
-    );
+    assert_eq!(reward["reward"], json!({ "jlore": 100, "setPacks": 1, "cardTokens": 1 }));
 }
 
 #[test]
 fn the_boundary_refuses_a_call_that_does_not_parse() {
-    for bad in [
-        json!({}),
-        json!({ "call": "nope" }),
-        json!({ "call": "openCardPack", "seed": "s" }),
-    ] {
-        assert!(
-            serde_json::from_value::<EconomyCall>(bad.clone()).is_err(),
-            "{bad}"
-        );
+    for bad in [json!({}), json!({ "call": "nope" }), json!({ "call": "openCardPack", "seed": "s" })] {
+        assert!(serde_json::from_value::<EconomyCall>(bad.clone()).is_err(), "{bad}");
     }
     let bad = json!({
         "call": "openCardPack", "records": zero_records(1), "pack": "no-such-set", "seed": "s", "now": 1,

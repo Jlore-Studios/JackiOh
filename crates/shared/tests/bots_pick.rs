@@ -35,32 +35,20 @@ fn defs() -> &'static CardDefs {
 }
 
 fn pace(cards: &[String]) -> f64 {
-    let costs: Vec<f64> = cards
-        .iter()
-        .filter_map(|id| defs().get(id))
-        .map(|def| f64::from(query_cost(def)))
-        .collect();
+    let costs: Vec<f64> =
+        cards.iter().filter_map(|id| defs().get(id)).map(|def| f64::from(query_cost(def))).collect();
     costs.iter().sum::<f64>() / costs.len() as f64
 }
 
 fn frozen(name: &str, cards: Vec<String>) -> FrozenDeck {
-    FrozenDeck {
-        name: name.to_string(),
-        cards,
-        portrait: Some(Some("vanilla".to_string())),
-        slots: None,
-    }
+    FrozenDeck { name: name.to_string(), cards, portrait: Some(Some("vanilla".to_string())), slots: None }
 }
 
-/// The person's trio and the bot's: the bot's are the middle, dearest and cheapest playable cards by
-/// cost; the person's share none of their cards.
+/// The trios: the bot's the middle, dearest and cheapest playable cards by cost; the person's share none.
 fn trios() -> (FrozenTrio, FrozenTrio) {
     let size = usize::try_from(DECK_SIZE).expect("a deck size");
-    let mut by_cost: Vec<(i32, String)> = defs()
-        .values()
-        .filter(|def| !def.token)
-        .map(|def| (query_cost(def), def.id.clone()))
-        .collect();
+    let mut by_cost: Vec<(i32, String)> =
+        defs().values().filter(|def| !def.token).map(|def| (query_cost(def), def.id.clone())).collect();
     by_cost.sort();
     let ids: Vec<String> = by_cost.into_iter().map(|(_, id)| id).collect();
     let count = ids.len();
@@ -83,11 +71,7 @@ fn trios() -> (FrozenTrio, FrozenTrio) {
     };
     let bot = FrozenTrio {
         name: "Bot trio".to_string(),
-        decks: (
-            frozen("Bot middle", middle),
-            frozen("Bot slow", slowest),
-            frozen("Bot fast", fastest),
-        ),
+        decks: (frozen("Bot middle", middle), frozen("Bot slow", slowest), frozen("Bot fast", fastest)),
     };
     (person, bot)
 }
@@ -98,14 +82,8 @@ fn series(trios: &(FrozenTrio, FrozenTrio), seed_base: &str) -> SeriesRow {
             series_id: "series-1".to_string(),
             first_match_id: "match-1".to_string(),
             sides: (
-                NewSeriesSide {
-                    profile_id: PERSON.to_string(),
-                    trio: trios.0.clone(),
-                },
-                NewSeriesSide {
-                    profile_id: BOT.to_string(),
-                    trio: trios.1.clone(),
-                },
+                NewSeriesSide { profile_id: PERSON.to_string(), trio: trios.0.clone() },
+                NewSeriesSide { profile_id: BOT.to_string(), trio: trios.1.clone() },
             ),
             seed_base: seed_base.to_string(),
             catalog_version: "test".to_string(),
@@ -131,14 +109,7 @@ fn play(
 }
 
 fn at_game_3(trios: &(FrozenTrio, FrozenTrio), seed_base: &str) -> SeriesRow {
-    let game_2 = play(
-        &series(trios, seed_base),
-        0,
-        SLOWEST as i32,
-        Winner::Draw,
-        NOW,
-        "match-2",
-    );
+    let game_2 = play(&series(trios, seed_base), 0, SLOWEST as i32, Winner::Draw, NOW, "match-2");
     play(&game_2, 0, FASTEST as i32, Winner::P2, NOW, "match-3")
 }
 
@@ -160,12 +131,9 @@ fn r641000_the_rule_takes_the_slowest_deck_on_the_draw_and_the_fastest_on_the_pl
     assert_eq!(game_2.status, SeriesStatus::Picking);
     assert_eq!(rule_slot(&game_2, BOT_SEAT, defs()), Some(FASTEST));
 
-    // Game 3, after the bot won with its fastest deck, now locked (R330): on the draw, the slowest left.
+    // Game 3, the bot's fastest deck won and locked (R330): on the draw, the slowest left.
     let game_3 = at_game_3(&trios, "rule");
-    assert_eq!(
-        unwon_slots(&game_3, BOT_SEAT, &game_3.games),
-        vec![MIDDLE, SLOWEST]
-    );
+    assert_eq!(unwon_slots(&game_3, BOT_SEAT, &game_3.games), vec![MIDDLE, SLOWEST]);
     assert_eq!(rule_slot(&game_3, BOT_SEAT, defs()), Some(SLOWEST));
     for k in 0..200 {
         let seeded = at_game_3(&trios, &format!("locked-{k}"));
@@ -177,8 +145,7 @@ fn r641000_the_rule_takes_the_slowest_deck_on_the_draw_and_the_fastest_on_the_pl
     }
 }
 
-/// R641000: a deck's pace is the mean cost of its cards, and of two decks at one pace the rule takes the
-/// lower slot, on the draw (game 1) and on the play (game 2).
+/// R641000: a deck's pace is its mean cost; of two at one pace the lower slot, on the draw and on the play.
 #[test]
 fn r641000_the_rule_reads_a_decks_mean_cost_and_a_tie_goes_to_the_lower_slot() {
     let (person, bot) = trios();
@@ -187,25 +154,14 @@ fn r641000_the_rule_reads_a_decks_mean_cost_and_a_tie_goes_to_the_lower_slot() {
         let [first, second, third] = decks.map(<[String]>::to_vec);
         let bot = FrozenTrio {
             name: "Bot trio".to_string(),
-            decks: (
-                frozen("Bot one", first),
-                frozen("Bot two", second),
-                frozen("Bot three", third),
-            ),
+            decks: (frozen("Bot one", first), frozen("Bot two", second), frozen("Bot three", third)),
         };
         (person.clone(), bot)
     };
 
     let tied_slow = series(&with([&middle, &slow, &slow]), "tie");
     assert_eq!(rule_slot(&tied_slow, BOT_SEAT, defs()), Some(1));
-    let tied_fast = play(
-        &series(&with([&fast, &fast, &slow]), "tie"),
-        0,
-        2,
-        Winner::Draw,
-        NOW,
-        "match-2",
-    );
+    let tied_fast = play(&series(&with([&fast, &fast, &slow]), "tie"), 0, 2, Winner::Draw, NOW, "match-2");
     assert_eq!(rule_slot(&tied_fast, BOT_SEAT, defs()), Some(0));
 
     let dearest_two = &slow[slow.len() - 2..];
@@ -226,11 +182,7 @@ fn r641000_the_pick_follows_the_rule_about_as_often_as_its_share() {
         let row = series(&trios, &format!("share-{k}"));
         let slot = pick_slot(&row, BOT_SEAT, defs()).expect("a pick");
         assert!(unwon_slots(&row, BOT_SEAT, &row.games).contains(&slot));
-        assert_eq!(
-            pick_slot(&row, BOT_SEAT, defs()),
-            Some(slot),
-            "the same series, the same pick"
-        );
+        assert_eq!(pick_slot(&row, BOT_SEAT, defs()), Some(slot), "the same series, the same pick");
         if Some(slot) == rule_slot(&row, BOT_SEAT, defs()) {
             agreed += 1;
         }
@@ -238,14 +190,8 @@ fn r641000_the_pick_follows_the_rule_about_as_often_as_its_share() {
     }
     let expected = BOT_PICK_RULE_SHARE + (1.0 - BOT_PICK_RULE_SHARE) / 3.0;
     let share = f64::from(agreed) / SEEDS as f64;
-    assert!(
-        (share - expected).abs() <= 0.05,
-        "the rule's deck {share}, expected {expected}"
-    );
-    assert!(
-        drawn.iter().all(|&count| count > 0),
-        "every deck is picked sometimes: {drawn:?}"
-    );
+    assert!((share - expected).abs() <= 0.05, "the rule's deck {share}, expected {expected}");
+    assert!(drawn.iter().all(|&count| count > 0), "every deck is picked sometimes: {drawn:?}");
 }
 
 #[test]
@@ -303,15 +249,8 @@ fn r641000_the_pick_waits_a_person_s_delay_inside_the_clock() {
         assert_eq!(opened, NOW);
         let due = pick_due_at(&row, BOT_SEAT).expect("a pick phase");
         let delay = due - opened;
-        assert!(
-            (BOT_PICK_DELAY_MIN_MS..=BOT_PICK_DELAY_MAX_MS).contains(&delay),
-            "seed {k}: {delay} ms"
-        );
-        assert_eq!(
-            pick_due_at(&row, BOT_SEAT),
-            Some(due),
-            "the same series, the same delay"
-        );
+        assert!((BOT_PICK_DELAY_MIN_MS..=BOT_PICK_DELAY_MAX_MS).contains(&delay), "seed {k}: {delay} ms");
+        assert_eq!(pick_due_at(&row, BOT_SEAT), Some(due), "the same series, the same delay");
         soonest = soonest.min(delay);
         latest = latest.max(delay);
     }
@@ -334,36 +273,19 @@ fn r641000_the_pick_waits_a_person_s_delay_inside_the_clock() {
     assert_eq!(pick_due_at(&begun, BOT_SEAT), None);
     assert!(!pick_is_due(&begun, BOT_SEAT, due));
 
-    // R332: with one deck left that has not won, the pick is made for the bot, and its own is never due.
-    let game_2 = play(
-        &series(&trios, "auto"),
-        0,
-        FASTEST as i32,
-        Winner::P2,
-        NOW,
-        "match-2",
-    );
+    // R332: with one unwon deck left the pick is made for the bot; its own is never due.
+    let game_2 = play(&series(&trios, "auto"), 0, FASTEST as i32, Winner::P2, NOW, "match-2");
     let game_3 = play(&game_2, 0, SLOWEST as i32, Winner::P2, NOW, "match-3");
     assert_eq!(game_3.status, SeriesStatus::Picking);
-    assert_eq!(
-        game_3.sides.1.pick,
-        Some(MIDDLE as i64),
-        "PREMISE: R332 picked for it"
-    );
+    assert_eq!(game_3.sides.1.pick, Some(MIDDLE as i64), "PREMISE: R332 picked for it");
     let deadline = game_3.pick_deadline.expect("a pick clock");
-    for at in [
-        NOW,
-        NOW + BOT_PICK_DELAY_MIN_MS,
-        NOW + BOT_PICK_DELAY_MAX_MS,
-        deadline - 1,
-    ] {
+    for at in [NOW, NOW + BOT_PICK_DELAY_MIN_MS, NOW + BOT_PICK_DELAY_MAX_MS, deadline - 1] {
         assert!(!pick_is_due(&game_3, BOT_SEAT, at), "due at {at}");
     }
 }
 
-/// R641000: the delay is one uniform draw over every whole millisecond of the window, both ends included,
-/// from the bot's own stream, `{seed_base}:bot-pick-delay:{seat}:{game}` (pick.rs): BOT_PICK_DELAY_MIN_MS
-/// plus one of BOT_PICK_DELAY_MAX_MS − BOT_PICK_DELAY_MIN_MS + 1 milliseconds.
+/// R641000: the delay is one uniform draw of a whole millisecond in
+/// BOT_PICK_DELAY_MIN_MS..=BOT_PICK_DELAY_MAX_MS, from the stream `{seed_base}:bot-pick-delay:{seat}:{game}`.
 #[test]
 fn r641000_the_pick_delay_is_one_draw_over_every_millisecond_of_the_window() {
     let trios = trios();
@@ -371,14 +293,8 @@ fn r641000_the_pick_delay_is_one_draw_over_every_millisecond_of_the_window() {
     let span = i32::try_from(BOT_PICK_DELAY_MAX_MS - BOT_PICK_DELAY_MIN_MS + 1).expect("a span");
     for k in 0..SEEDS {
         let row = series(&trios, &format!("delay-{k}"));
-        let mut rng = Rng::new(
-            &format!(
-                "{}:bot-pick-delay:{}:{first_game}",
-                row.seed_base,
-                BOT_SEAT.as_str()
-            ),
-            0,
-        );
+        let mut rng =
+            Rng::new(&format!("{}:bot-pick-delay:{}:{first_game}", row.seed_base, BOT_SEAT.as_str()), 0);
         assert_eq!(
             pick_due_at(&row, BOT_SEAT),
             Some(NOW + BOT_PICK_DELAY_MIN_MS + i64::from(rng.int(span))),

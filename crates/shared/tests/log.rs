@@ -1,6 +1,5 @@
-//! The game log's lines (`src/log/`, #3108): events as readable sentences in both locales, through `apply`
-//! as a host calls it: JSON in, JSON out. A line about a card the viewer may not read never names it
-//! (CLAUDE.md rule 7).
+//! The game log's lines (`src/log/`, #3108): events as sentences in both locales, through `apply` as a host
+//! calls it. A line about a card the viewer may not read never names it (rule 7).
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerView;
@@ -15,9 +14,7 @@ fn ready() {
 
 fn name_of(def_id: &str) -> String {
     ready();
-    registered_catalog()
-        .get(def_id)
-        .map_or_else(|| def_id.to_string(), |def| def.name.clone())
+    registered_catalog().get(def_id).map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
 fn chinese_name_of(def_id: &str) -> String {
@@ -78,19 +75,12 @@ fn view(you: Value, opponent: Value, events: Value) -> PlayerView {
 }
 
 fn bare(events: Value) -> PlayerView {
-    view(
-        side("p1", json!({})),
-        side("p2", json!({ "hand": { "count": 4 } })),
-        events,
-    )
+    view(side("p1", json!({})), side("p2", json!({ "hand": { "count": 4 } })), events)
 }
 
 fn board(events: Value) -> PlayerView {
     view(
-        side(
-            "p1",
-            json!({ "units": [unit("p1", "u1", "core-032", json!({})), null, null, null, null] }),
-        ),
+        side("p1", json!({ "units": [unit("p1", "u1", "core-032", json!({})), null, null, null, null] })),
         side(
             "p2",
             json!({ "hand": { "count": 4 }, "units": [unit("p2", "e1", "core-008", json!({})), null, null, null, null] }),
@@ -100,21 +90,14 @@ fn board(events: Value) -> PlayerView {
 }
 
 fn call(view: &PlayerView, locale: Locale) -> Vec<Option<LogLine>> {
-    match apply(&LogCall::View {
-        view: Box::new(view.clone()),
-        locale,
-    }) {
+    match apply(&LogCall::View { view: Box::new(view.clone()), locale }) {
         LogAnswer::Lines { lines } => lines,
         other => panic!("lines, got {other:?}"),
     }
 }
 
 fn said(view: &PlayerView, locale: Locale) -> Vec<String> {
-    call(view, locale)
-        .into_iter()
-        .flatten()
-        .map(|line| line.text.full)
-        .collect()
+    call(view, locale).into_iter().flatten().map(|line| line.text.full).collect()
 }
 
 fn english(view: &PlayerView) -> Vec<String> {
@@ -220,10 +203,7 @@ fn a_real_secure_system_sends_a_negative_buff_through_the_engine_to_the_log() {
     s.play("stinkyscape-118", json!({}));
 
     let lines = english(&s.view(P1));
-    assert!(
-        lines.contains(&format!("{} got \u{2212}{attack}/+0", name_of("core-011"))),
-        "{lines:?}"
-    );
+    assert!(lines.contains(&format!("{} got \u{2212}{attack}/+0", name_of("core-011"))), "{lines:?}");
     assert!(!lines.join("\n").contains("+-"));
 }
 
@@ -247,10 +227,7 @@ fn a_card_set_face_down_reads_as_a_trap_with_the_cost_its_back_shows_while_it_st
         ),
         json!([set]),
     );
-    assert_eq!(
-        english(&with_cost),
-        ["The opponent's backrow lane 3: a face-down trap was set, (2) Cost"]
-    );
+    assert_eq!(english(&with_cost), ["The opponent's backrow lane 3: a face-down trap was set, (2) Cost"]);
     let gone = english(&bare(json!([set])));
     assert_eq!(gone, ["The opponent's backrow lane 3: a face-down trap was set"]);
     assert!(!gone.join("\n").contains("hidden"));
@@ -370,10 +347,7 @@ fn a_starscape_travel_reads_as_the_node_its_players_map_reaches() {
     ]));
     assert_eq!(
         english(&view),
-        [
-            "Your starscape map reaches node 3",
-            "The opponent's starscape map reaches node 20"
-        ]
+        ["Your starscape map reaches node 3", "The opponent's starscape map reaches node 20"]
     );
 }
 
@@ -382,9 +356,7 @@ fn the_game_ends_in_words_and_a_kept_secret_names_no_choice_until_it_is_revealed
     let ended = bare(json!([{ "type": "gameOver", "winner": "p2", "reason": "concede" }]));
     assert_eq!(english(&ended), ["Opponent won. You conceded."]);
     assert_eq!(
-        english(&bare(
-            json!([{ "type": "gameOver", "winner": "draw", "reason": "turn-cap" }])
-        )),
+        english(&bare(json!([{ "type": "gameOver", "winner": "draw", "reason": "turn-cap" }]))),
         ["Draw. The turn limit was reached."]
     );
     // Two fleers draw; the other player's flight is a draw for the viewer (R1843004).
@@ -408,11 +380,7 @@ fn the_game_ends_in_words_and_a_kept_secret_names_no_choice_until_it_is_revealed
     let lines = english(&secrets);
     assert_eq!(
         lines,
-        [
-            "You kept a secret",
-            "Your secret was Greed",
-            "Opponent guessed Attack: the reward is canceled"
-        ]
+        ["You kept a secret", "Your secret was Greed", "Opponent guessed Attack: the reward is canceled"]
     );
     assert!(!lines.join("\n").contains("greed"));
 }
@@ -424,16 +392,9 @@ fn a_line_about_a_card_names_it_in_the_reader_and_says_which_card_it_opens() {
     let view = bare(json!([
         { "type": "cardPlayed", "player": "p2", "instanceId": "c7", "defId": "core-032", "costPaid": 2 }
     ]));
-    let line = call(&view, Locale::En)
-        .into_iter()
-        .next()
-        .flatten()
-        .expect("a line");
+    let line = call(&view, Locale::En).into_iter().next().flatten().expect("a line");
     assert_eq!(line.event, "cardPlayed");
-    assert_eq!(
-        line.text.full,
-        format!("Opponent played {} for 2", name_of("core-032"))
-    );
+    assert_eq!(line.text.full, format!("Opponent played {} for 2", name_of("core-032")));
     let card = line.card.expect("the card played");
     assert_eq!(
         (card.def_id.as_str(), card.radiant, card.instance_id.as_deref()),
@@ -471,15 +432,10 @@ fn a_line_about_a_radiant_card_opens_its_radiant_face_and_a_radiant_set_says_so(
         ]),
     );
     let lines: Vec<LogLine> = call(&view, Locale::En).into_iter().flatten().collect();
-    let radiant: Vec<bool> = lines
-        .iter()
-        .map(|line| line.card.as_ref().is_some_and(|card| card.radiant))
-        .collect();
+    let radiant: Vec<bool> =
+        lines.iter().map(|line| line.card.as_ref().is_some_and(|card| card.radiant)).collect();
     assert_eq!(radiant, [true, true, false]);
-    assert_eq!(
-        lines[1].text.full,
-        format!("{} became Radiant", name_of("core-005"))
-    );
+    assert_eq!(lines[1].text.full, format!("{} became Radiant", name_of("core-005")));
 }
 
 // ---- the reader's language
@@ -538,12 +494,7 @@ fn a_nerf_a_buff_and_a_changed_number_on_a_card_the_viewer_may_not_read_open_wit
     ]));
     assert_eq!(
         english(&view),
-        [
-            "A card was nerfed",
-            "A card was buffed",
-            "A card changed",
-            "A card crumbled"
-        ]
+        ["A card was nerfed", "A card was buffed", "A card changed", "A card crumbled"]
     );
 }
 
@@ -605,14 +556,7 @@ fn a_permanent_held_beneath_a_card_names_the_card_taken_and_the_card_it_is_held_
         ),
         json!([{ "type": "held", "player": "p2", "instanceId": "e1", "defId": "core-008", "holderId": "b1" }]),
     );
-    assert_eq!(
-        english(&view),
-        [format!(
-            "{} is held beneath {}",
-            name_of("core-008"),
-            name_of("core-020")
-        )]
-    );
+    assert_eq!(english(&view), [format!("{} is held beneath {}", name_of("core-008"), name_of("core-020"))]);
 }
 
 #[test]
@@ -658,28 +602,17 @@ fn fused_def(ingredients: &[Value], n: u32) -> Value {
         .iter()
         .map(|def| {
             let id = def["id"].as_str().expect("an id");
-            if def.get("ingredients").is_some() {
-                format!("({id})")
-            } else {
-                id.to_string()
-            }
+            if def.get("ingredients").is_some() { format!("({id})") } else { id.to_string() }
         })
         .collect();
     let id = format!("t-{n}:{}", spelled.join("+"));
-    let names: Vec<&str> = ingredients
-        .iter()
-        .map(|def| def["name"].as_str().expect("a name"))
-        .collect();
+    let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().expect("a name")).collect();
     let mut def = ingredients[0].clone();
     def["id"] = json!(id);
     def["index"] = json!(id);
     def["name"] = json!(names.join(" + "));
-    def["ingredients"] = json!(
-        ingredients
-            .iter()
-            .map(|part| json!({ "defId": part["id"] }))
-            .collect::<Vec<_>>()
-    );
+    def["ingredients"] =
+        json!(ingredients.iter().map(|part| json!({ "defId": part["id"] })).collect::<Vec<_>>());
     def
 }
 
@@ -691,10 +624,8 @@ fn catalog_def(def_id: &str) -> Value {
 /// A view carrying the definitions its cards name (R243).
 fn with_defs(defs: &[&Value], events: Value) -> PlayerView {
     ready();
-    let defs: serde_json::Map<String, Value> = defs
-        .iter()
-        .map(|def| (def["id"].as_str().expect("an id").to_string(), (*def).clone()))
-        .collect();
+    let defs: serde_json::Map<String, Value> =
+        defs.iter().map(|def| (def["id"].as_str().expect("an id").to_string(), (*def).clone())).collect();
     serde_json::from_value(json!({
         "viewer": "p1", "turn": 3, "active": "p1", "phase": "main",
         "you": side("p1", json!({})), "opponent": side("p2", json!({ "hand": { "count": 4 } })),
@@ -747,11 +678,7 @@ fn r3045000_any_other_fused_card_is_named_by_what_it_was_fused_of() {
     let view = with_defs(&[&both], json!([fused_event(&both)]));
     assert_eq!(
         english(&view),
-        [format!(
-            "2 cards fused into {} + {}",
-            name_of("core-011"),
-            name_of("core-020")
-        )]
+        [format!("2 cards fused into {} + {}", name_of("core-011"), name_of("core-020"))]
     );
 }
 
@@ -760,10 +687,7 @@ fn r3045000_any_other_fused_card_is_named_by_what_it_was_fused_of() {
 fn r5050000_a_unit_holding_gear_is_named_for_its_host() {
     let equipped = fused_def(&[catalog_def("stinkyscape-050"), catalog_def("core-020")], 4);
     let view = with_defs(&[&equipped], json!([fused_event(&equipped)]));
-    assert_eq!(
-        english(&view),
-        [format!("2 cards fused into {}", name_of("core-020"))]
-    );
+    assert_eq!(english(&view), [format!("2 cards fused into {}", name_of("core-020"))]);
 }
 
 #[test]
@@ -817,11 +741,7 @@ fn hit(over: Value) -> Value {
 fn a_spell_played_at_an_enemy_unit_logs_one_play_line_naming_it_and_its_hit_names_the_spell() {
     let panther = name_of("core-032");
     let spell = name_of(SPELL);
-    let view = board(json!([
-        announce(json!(["u1"]), json!({})),
-        play(json!({})),
-        hit(json!({}))
-    ]));
+    let view = board(json!([announce(json!(["u1"]), json!({})), play(json!({})), hit(json!({}))]));
     assert_eq!(
         english(&view),
         [
@@ -829,31 +749,19 @@ fn a_spell_played_at_an_enemy_unit_logs_one_play_line_naming_it_and_its_hit_name
             format!("{spell} dealt 4 damage to {panther}"),
         ]
     );
-    assert_eq!(
-        cards(&view)
-            .into_iter()
-            .map(|(def_id, _)| def_id)
-            .collect::<Vec<_>>(),
-        [SPELL, "core-032"]
-    );
+    assert_eq!(cards(&view).into_iter().map(|(def_id, _)| def_id).collect::<Vec<_>>(), [SPELL, "core-032"]);
 }
 
 #[test]
 fn a_play_names_each_target_the_viewer_may_read_a_hero_among_them_joined_as_the_readers_list() {
     let view = board(json!([
-        announce(
-            json!(["e1", "hero-p2", "hidden"]),
-            json!({ "player": "p1", "instanceId": "s2" })
-        ),
+        announce(json!(["e1", "hero-p2", "hidden"]), json!({ "player": "p1", "instanceId": "s2" })),
         play(json!({ "player": "p1", "instanceId": "s2" })),
     ]));
     let vanilla = name_of("core-008");
     assert_eq!(
         english(&view),
-        [format!(
-            "You played {} for 1, aiming at {vanilla}; the opponent's hero",
-            name_of(SPELL)
-        )]
+        [format!("You played {} for 1, aiming at {vanilla}; the opponent's hero", name_of(SPELL))]
     );
     let zh = said(&view, Locale::ZhCn);
     assert!(zh[0].contains('；'), "{zh:?}");
@@ -932,8 +840,7 @@ fn a_hit_names_its_source_off_combat_only_and_only_where_the_view_names_it() {
     );
 }
 
-/// R5045000: a pool's soak opens with the card whose pool took it, then the amount, target and source, in
-/// both languages.
+/// R5045000: a pool's soak names the pool's card first, then amount, target and source, in both languages.
 #[test]
 fn r5045000_a_pools_soak_names_the_pool_card_the_target_and_the_source() {
     let panther = name_of("core-032");
@@ -980,17 +887,11 @@ fn r3857000_an_armor_gain_names_the_heros_side() {
     ]));
     assert_eq!(
         english(&view),
-        [
-            "Your hero gained 2 Armor".to_string(),
-            "The opponent's hero gained 3 Armor".to_string(),
-        ]
+        ["Your hero gained 2 Armor".to_string(), "The opponent's hero gained 3 Armor".to_string(),]
     );
     assert_eq!(
         said(&view, Locale::ZhCn),
-        [
-            "你的英雄获得了2点护甲".to_string(),
-            "对手的英雄获得了3点护甲".to_string()
-        ]
+        ["你的英雄获得了2点护甲".to_string(), "对手的英雄获得了3点护甲".to_string()]
     );
 }
 
@@ -1010,10 +911,7 @@ fn r5183000_an_armor_wear_names_the_heros_side_and_what_is_left() {
     );
     assert_eq!(
         said(&view, Locale::ZhCn),
-        [
-            "你的英雄的护甲磨损至2点".to_string(),
-            "对手的英雄的护甲磨损至0点".to_string()
-        ]
+        ["你的英雄的护甲磨损至2点".to_string(), "对手的英雄的护甲磨损至0点".to_string()]
     );
 }
 
@@ -1033,10 +931,7 @@ fn r3925000_a_capped_loop_names_its_side() {
     );
     assert_eq!(
         said(&view, Locale::ZhCn),
-        [
-            "你的连锁效果在循环上限处停止了".to_string(),
-            "对手的连锁效果在循环上限处停止了".to_string()
-        ]
+        ["你的连锁效果在循环上限处停止了".to_string(), "对手的连锁效果在循环上限处停止了".to_string()]
     );
 }
 
@@ -1113,12 +1008,7 @@ fn a_hit_names_the_keyword_behind_it() {
                 format!("{panther}'s Armor absorbed 3 damage in combat ({via})"),
             ]
         );
-        assert!(
-            keywords(&view, Locale::En)
-                .iter()
-                .all(|ids| ids == &[via.to_string()]),
-            "{via}"
-        );
+        assert!(keywords(&view, Locale::En).iter().all(|ids| ids == &[via.to_string()]), "{via}");
     }
 }
 
@@ -1140,10 +1030,7 @@ fn a_heal_a_death_and_a_return_name_the_keyword_behind_them() {
             format!("{panther} came back in your lane 1 (Reborn)"),
         ]
     );
-    assert_eq!(
-        keywords(&view, Locale::En),
-        [["Lifesteal"], ["Poisonous"], ["First Strike"], ["Reborn"]]
-    );
+    assert_eq!(keywords(&view, Locale::En), [["Lifesteal"], ["Poisonous"], ["First Strike"], ["Reborn"]]);
 }
 
 #[test]
@@ -1195,11 +1082,7 @@ fn a_reader_of_chinese_reads_the_keyword_and_the_sentence_in_chinese() {
         })
         .expect("a keyword span");
     assert!(!word.is_ascii(), "{word}");
-    assert!(
-        hit_line.text.full.ends_with(&format!("（{word}）")),
-        "{}",
-        hit_line.text.full
-    );
+    assert!(hit_line.text.full.ends_with(&format!("（{word}）")), "{}", hit_line.text.full);
     let back = &lines[1].as_ref().expect("a line").text.full;
     assert!(back.contains("回到了") && back.ends_with('）'), "{back}");
     assert_eq!(keywords(&view, Locale::ZhCn), [["Poisonous"], ["Reborn"]]);
@@ -1218,9 +1101,7 @@ fn a_hidden_card_or_source_names_no_keyword() {
     assert!(
         english(&view)
             .iter()
-            .all(|line| !["Poisonous", "Reborn", "came back"]
-                .iter()
-                .any(|word| line.contains(word))),
+            .all(|line| !["Poisonous", "Reborn", "came back"].iter().any(|word| line.contains(word))),
         "{:?}",
         english(&view)
     );
@@ -1267,15 +1148,7 @@ fn a_keyword_granted_or_lost_is_a_glossary_term_in_the_line() {
         Span::Keyword { entry, children } => Some((entry.id.as_str(), children.clone())),
         _ => None,
     });
-    assert_eq!(
-        term,
-        Some((
-            "Divine Shield",
-            vec![Span::Text {
-                text: "Divine Shield".to_string()
-            }]
-        ))
-    );
+    assert_eq!(term, Some(("Divine Shield", vec![Span::Text { text: "Divine Shield".to_string() }])));
     for line in &lines {
         let flat: String = line
             .text
@@ -1337,11 +1210,7 @@ fn every_effect_the_three_call_to_chaos_cards_can_roll_has_its_reel_words() {
                 effect.label
             );
         }
-        assert_eq!(
-            names.len(),
-            effects.len(),
-            "{edition} names a clause the engine no longer rolls"
-        );
+        assert_eq!(names.len(), effects.len(), "{edition} names a clause the engine no longer rolls");
     }
 }
 
@@ -1361,12 +1230,7 @@ fn coins_and_dice_read_in_the_words_the_panel_lands_on() {
             "core-032"
         ),
         rolled("die", 6, json!([{ "faces": [4], "kept": 0 }]), "core-032"),
-        rolled(
-            "die",
-            6,
-            json!([{ "faces": [4], "kept": 0 }, { "faces": [2, 5], "kept": 1 }]),
-            "hidden"
-        ),
+        rolled("die", 6, json!([{ "faces": [4], "kept": 0 }, { "faces": [2, 5], "kept": 1 }]), "hidden"),
     ]));
     assert_eq!(
         english(&view),
@@ -1457,10 +1321,7 @@ fn r437_each_mark_is_named_as_its_badge_says() {
         .iter()
         .map(|(mark, _)| json!({ "type": "marked", "instanceId": "hidden", "mark": mark, "color": "purple", "added": true }))
         .collect();
-    let want: Vec<String> = marks
-        .iter()
-        .map(|(_, name)| format!("A card was marked ({name})"))
-        .collect();
+    let want: Vec<String> = marks.iter().map(|(_, name)| format!("A card was marked ({name})")).collect();
     assert_eq!(english(&bare(Value::Array(events))), want);
 }
 
@@ -1485,17 +1346,13 @@ fn r404_a_quests_line_says_its_words_while_the_card_lists_it_open() {
     let panther = name_of("core-032");
     assert_eq!(
         english(&view),
-        [
-            format!("Your {panther} quest: Play 3 Spells, 1/3"),
-            format!("Your {panther} quest: 2/5"),
-        ]
+        [format!("Your {panther} quest: Play 3 Spells, 1/3"), format!("Your {panther} quest: 2/5"),]
     );
 }
 
-/// R177, R97, R370: a cost redacted to a negative sentinel says only that it changed; a card set in the
-/// backrow is a face-down trap only when the viewer may not read it; a hidden card summoned among the units
-/// enters as a hidden card; a card that became another is hidden only where both sides are hidden; a
-/// countered card is stolen only when it went to its counterer's hand.
+/// R177, R97, R370: a cost redacted to a negative sentinel says only that it changed; a backrow card is a
+/// face-down trap, a summoned one a hidden card, only where the viewer may not read it; a transformed card is
+/// hidden only where both sides are; a countered card is stolen only into its counterer's hand.
 #[test]
 fn r177_r97_costs_summons_transforms_and_counters_say_what_the_viewer_may_read() {
     let view = board(json!([
@@ -1530,8 +1387,8 @@ fn r177_r97_costs_summons_transforms_and_counters_say_what_the_viewer_may_read()
     );
 }
 
-/// R97: a card in a pile is named by its own instance, in Chinese when the view shows it so; one that left
-/// the board fused or transformed by what it became; one whose definition was hidden, never by the sentinel.
+/// R97: a pile's card is named by its instance, in Chinese where shown so; one that left fused or
+/// transformed, by what it became; a hidden definition never by the sentinel.
 #[test]
 fn r97_a_piles_card_and_one_that_became_another_are_named_by_their_instance() {
     let view = view(
@@ -1555,10 +1412,8 @@ fn r97_a_piles_card_and_one_that_became_another_are_named_by_their_instance() {
             { "type": "costChanged", "instanceId": "d1", "cost": 1 },
         ]),
     );
-    let costs: Vec<String> = english(&view)
-        .into_iter()
-        .filter(|line| line.ends_with("now costs (1)"))
-        .collect();
+    let costs: Vec<String> =
+        english(&view).into_iter().filter(|line| line.ends_with("now costs (1)")).collect();
     let other = name_of("core-020");
     assert_eq!(
         costs,
@@ -1596,10 +1451,7 @@ fn a_transformed_or_deradianted_cards_line_opens_that_card() {
     ]));
     assert_eq!(
         cards(&view),
-        [
-            ("core-020".to_string(), Some("t1".to_string())),
-            ("core-032".to_string(), Some("u1".to_string())),
-        ]
+        [("core-020".to_string(), Some("t1".to_string())), ("core-032".to_string(), Some("u1".to_string())),]
     );
 }
 
@@ -1625,11 +1477,8 @@ fn the_answer_is_json_a_host_can_read_with_one_entry_for_each_event() {
         { "type": "manaSpent", "player": "p1", "amount": 1, "for": "play" },
         { "type": "cardPlayed", "player": "p2", "instanceId": "c7", "defId": "core-032", "costPaid": 2 },
     ]));
-    let request = serde_json::to_value(LogCall::View {
-        view: Box::new(view),
-        locale: Locale::ZhCn,
-    })
-    .expect("JSON");
+    let request =
+        serde_json::to_value(LogCall::View { view: Box::new(view), locale: Locale::ZhCn }).expect("JSON");
     assert_eq!(request["call"], "view");
     assert_eq!(request["locale"], "zh-CN");
     let call: LogCall = serde_json::from_value(request).expect("a LogCall");
@@ -1650,27 +1499,17 @@ fn is_ident(c: char) -> bool {
 }
 
 fn ends_in_call(before: &str, call: &str) -> bool {
-    before
-        .trim_end()
-        .strip_suffix(call)
-        .is_some_and(|rest| !rest.ends_with(is_ident))
+    before.trim_end().strip_suffix(call).is_some_and(|rest| !rest.ends_with(is_ident))
 }
 
-/// The English sentences the log writes: each literal first argument of `s(` or `say(`, an arm's value
-/// (`=> "…"`) or a line of its own in the log's sources, which the dictionary must hold for Chinese.
+/// The English sentences the log writes (`s(`'s and `say(`'s literal first arguments, `=> "…"` values, lines
+/// of their own), which the dictionary must hold for Chinese.
 fn sentences() -> Vec<String> {
     let mut out = Vec::new();
-    for source in [
-        include_str!("../src/log/lines.rs"),
-        include_str!("../src/log/names.rs"),
-    ] {
+    for source in [include_str!("../src/log/lines.rs"), include_str!("../src/log/names.rs")] {
         let source = source.split("#[cfg(test)]").next().unwrap_or(source);
         let mut previous = "";
-        for line in source
-            .lines()
-            .map(str::trim)
-            .filter(|line| !line.starts_with("//"))
-        {
+        for line in source.lines().map(str::trim).filter(|line| !line.starts_with("//")) {
             let named_param = ends_in_call(previous, "p(");
             previous = line;
             let mut rest = line;

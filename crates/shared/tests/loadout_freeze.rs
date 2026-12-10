@@ -1,7 +1,6 @@
 //! A seat's loadout as its match freezes it (`src/loadout.rs`, SPEC §14.2; R1834002, R2655000, R2715000,
-//! R2725000, R2949000, R3013002): every id leaving `freeze_loadout` is one of the registry, of its slot's
-//! kind and owned where worn, else the kind's default; the stamps a seat wears; the plain records the picks
-//! come from. The tests use a small registry of their own, so they hold the rule and not the shipped data.
+//! R2725000, R2949000, R3013002): every id `freeze_loadout` gives is in the registry, of its slot's kind and
+//! owned where worn, else the kind's default. A registry of the tests' own holds the rule, not the data.
 
 use jackioh_shared::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, CosmeticRarity, LevelAdds, OfferClause, OwnedCosmetics,
@@ -19,11 +18,7 @@ fn entry(id: &str, kind: CosmeticKind, default: bool, starter: bool) -> Cosmetic
         id: id.to_owned(),
         kind,
         name: id.to_owned(),
-        rarity: if default || kind.is_per_card() {
-            CosmeticRarity::Common
-        } else {
-            CosmeticRarity::Epic
-        },
+        rarity: if default || kind.is_per_card() { CosmeticRarity::Common } else { CosmeticRarity::Epic },
         default,
         starter,
         chase: false,
@@ -36,8 +31,8 @@ fn entry(id: &str, kind: CosmeticKind, default: bool, starter: bool) -> Cosmetic
     }
 }
 
-/// Each kind's default, one starter and one earned item per slot kind, a full art, and (R3015000) Full art's
-/// first level, offered on that full art's card alone.
+/// Each kind's default, a starter and an earned item per kind, a full art, and Full art's first level
+/// (R3015000).
 fn test_registry() -> Vec<Cosmetic> {
     let mut cosmetics = Vec::new();
     for (kind, prefix) in [
@@ -59,10 +54,7 @@ fn test_registry() -> Vec<Cosmetic> {
     });
     cosmetics.push(Cosmetic {
         rarity: CosmeticRarity::Legendary,
-        offer: vec![OfferClause {
-            cards: vec!["core-001".to_owned()],
-            ..OfferClause::default()
-        }],
+        offer: vec![OfferClause { cards: vec!["core-001".to_owned()], ..OfferClause::default() }],
         level: Some(VariantLevel {
             variant: "full-art".to_owned(),
             rank: 1,
@@ -76,10 +68,7 @@ fn test_registry() -> Vec<Cosmetic> {
 
 fn account(pairs: &[(CosmeticKind, &str)], full_art: bool) -> AccountPicks {
     AccountPicks {
-        picks: pairs
-            .iter()
-            .map(|(kind, id)| (setting_key(*kind).to_owned(), (*id).to_owned()))
-            .collect(),
+        picks: pairs.iter().map(|(kind, id)| (setting_key(*kind).to_owned(), (*id).to_owned())).collect(),
         full_art,
     }
 }
@@ -100,11 +89,7 @@ fn r1834002_deck_then_account_then_default() {
         ],
         true,
     );
-    let deck = DeckSlots {
-        table: Some("table-default".to_owned()),
-        field: None,
-        card_back: None,
-    };
+    let deck = DeckSlots { table: Some("table-default".to_owned()), field: None, card_back: None };
     let loadout = freeze_loadout(&registry, &owned, &picks, Some(&deck), &[], &cards(&["core-002"]));
     assert_eq!(loadout.seat.table, "table-default");
     assert_eq!(loadout.seat.field, "field-starter");
@@ -138,33 +123,12 @@ fn r1834002_an_unknown_or_unowned_pick_freezes_as_the_default() {
     );
     let loadout = freeze_loadout(&registry, &none, &picks, None, &[], &[]);
     assert_eq!(loadout.seat, SeatLoadout::defaults_of(&registry));
-    let deck = DeckSlots {
-        table: Some("table-earned".to_owned()),
-        ..DeckSlots::default()
-    };
+    let deck = DeckSlots { table: Some("table-earned".to_owned()), ..DeckSlots::default() };
     let starter = account(&[(CosmeticKind::Table, "table-starter")], true);
-    assert_eq!(
-        freeze_loadout(&registry, &none, &starter, Some(&deck), &[], &[])
-            .seat
-            .table,
-        "table-default"
-    );
-    let owned = OwnedCosmetics {
-        cards: Vec::new(),
-        account: vec!["table-earned".to_owned()],
-    };
-    assert_eq!(
-        freeze_loadout(&registry, &owned, &picks, None, &[], &[])
-            .seat
-            .table,
-        "table-earned"
-    );
-    assert_eq!(
-        freeze_loadout(&registry, &owned, &picks, None, &[], &[])
-            .seat
-            .border,
-        "border-default"
-    );
+    assert_eq!(freeze_loadout(&registry, &none, &starter, Some(&deck), &[], &[]).seat.table, "table-default");
+    let owned = OwnedCosmetics { cards: Vec::new(), account: vec!["table-earned".to_owned()] };
+    assert_eq!(freeze_loadout(&registry, &owned, &picks, None, &[], &[]).seat.table, "table-earned");
+    assert_eq!(freeze_loadout(&registry, &owned, &picks, None, &[], &[]).seat.border, "border-default");
 }
 
 /// R3335000: the test registry with, for each Starship kind, its default and one earned item.
@@ -187,10 +151,7 @@ fn r3335000_a_seat_freezes_its_owned_starship_picks_and_defaults_the_rest() {
     let registry = starship_registry();
     let owned = OwnedCosmetics {
         cards: Vec::new(),
-        account: vec![
-            "starship-hull-earned".to_owned(),
-            "starship-trail-earned".to_owned(),
-        ],
+        account: vec!["starship-hull-earned".to_owned(), "starship-trail-earned".to_owned()],
     };
     let picks = account(
         &[
@@ -201,10 +162,7 @@ fn r3335000_a_seat_freezes_its_owned_starship_picks_and_defaults_the_rest() {
         ],
         true,
     );
-    let deck = DeckSlots {
-        table: Some("table-starter".to_owned()),
-        ..DeckSlots::default()
-    };
+    let deck = DeckSlots { table: Some("table-starter".to_owned()), ..DeckSlots::default() };
     let seat = freeze_loadout(&registry, &owned, &picks, Some(&deck), &[], &[]).seat;
     assert_eq!(seat.table, "table-starter");
     assert_eq!(seat.starship_hull, "starship-hull-earned");
@@ -212,14 +170,7 @@ fn r3335000_a_seat_freezes_its_owned_starship_picks_and_defaults_the_rest() {
     assert_eq!(seat.starship_livery, "starship-livery-default");
     assert_eq!(seat.starship_piece_skin, "starship-piece-skin-default");
     assert_eq!(seat.get(CosmeticKind::StarshipHull), "starship-hull-earned");
-    let bare = freeze_loadout(
-        &registry,
-        &owned,
-        &AccountPicks::of_settings(None),
-        None,
-        &[],
-        &[],
-    );
+    let bare = freeze_loadout(&registry, &owned, &AccountPicks::of_settings(None), None, &[], &[]);
     assert_eq!(bare.seat, SeatLoadout::defaults_of(&registry));
     assert_eq!(bare.seat.starship_hull, "starship-hull-default");
 }
@@ -229,12 +180,7 @@ fn r3335000_a_loadout_frozen_before_3335_reads_starship_defaults() {
     let seat = SeatLoadout::defaults_of(registry());
     let mut old = serde_json::to_value(&seat).expect("a seat's loadout serializes");
     let fields = old.as_object_mut().expect("a seat's loadout is an object");
-    for key in [
-        "starshipHull",
-        "starshipLivery",
-        "starshipTrail",
-        "starshipPieceSkin",
-    ] {
+    for key in ["starshipHull", "starshipLivery", "starshipTrail", "starshipPieceSkin"] {
         assert!(fields.remove(key).is_some(), "{key}");
     }
     let read: SeatLoadout = serde_json::from_value(old).expect("a loadout frozen before #3335 reads");
@@ -270,14 +216,8 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
     let owned = OwnedCosmetics {
         cards: vec![
             // R3015005: the full-art card owns Full art's first level, what its full art prints as.
-            CardCosmetic {
-                card_id: "core-001".to_owned(),
-                cosmetic_id: VERSION_FULL_ART_ID.to_owned(),
-            },
-            CardCosmetic {
-                card_id: "core-002".to_owned(),
-                cosmetic_id: "foil-earned".to_owned(),
-            },
+            CardCosmetic { card_id: "core-001".to_owned(), cosmetic_id: VERSION_FULL_ART_ID.to_owned() },
+            CardCosmetic { card_id: "core-002".to_owned(), cosmetic_id: "foil-earned".to_owned() },
         ],
         account: Vec::new(),
     };
@@ -309,9 +249,7 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
             ..CardPicks::default()
         },
     ];
-    let deck = cards(&[
-        "core-001", "core-002", "core-002", "core-003", "core-004", "core-005",
-    ]);
+    let deck = cards(&["core-001", "core-002", "core-002", "core-003", "core-004", "core-005"]);
     let loadout = freeze_loadout(&registry, &owned, &picks, None, &card_picks, &deck);
     assert_eq!(loadout.seat.finish, "finish-default");
     assert_eq!(
@@ -335,11 +273,7 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
         ]
     );
     let off = account(&[], false);
-    assert!(
-        freeze_loadout(&registry, &owned, &off, None, &[], &deck)
-            .card("core-001")
-            .is_none()
-    );
+    assert!(freeze_loadout(&registry, &owned, &off, None, &[], &deck).card("core-001").is_none());
     let on_for_the_card = vec![CardPicks {
         card_id: "core-001".to_owned(),
         full_art: Some(FullArtPick::On(true)),
@@ -352,16 +286,9 @@ fn r1834002_per_card_only_for_owned_deck_cards() {
         Some(FullArtPick::Id(VERSION_FULL_ART_ID.to_owned()))
     );
     assert!(
-        freeze_loadout(
-            &registry,
-            &OwnedCosmetics::default(),
-            &picks,
-            None,
-            &on_for_the_card,
-            &deck
-        )
-        .card("core-001")
-        .is_none()
+        freeze_loadout(&registry, &OwnedCosmetics::default(), &picks, None, &on_for_the_card, &deck)
+            .card("core-001")
+            .is_none()
     );
 }
 
@@ -369,10 +296,7 @@ fn rows_on(card: &str, ids: &[&str]) -> OwnedCosmetics {
     OwnedCosmetics {
         cards: ids
             .iter()
-            .map(|id| CardCosmetic {
-                card_id: card.to_owned(),
-                cosmetic_id: (*id).to_owned(),
-            })
+            .map(|id| CardCosmetic { card_id: card.to_owned(), cosmetic_id: (*id).to_owned() })
             .collect(),
         account: Vec::new(),
     }
@@ -404,13 +328,10 @@ fn r2655000_r3015005_a_card_freezes_the_level_its_picked_tier_maps_to_when_owned
     let frozen = vanilla_frozen;
     let owning = |ids: &[&str]| rows_on("core-008", ids);
     let id = |id: &str| FullArtPick::Id(id.to_owned());
-    let every = owning(&[
-        "full-art-mr-vanilla",
-        "full-art-mr-vanilla-animated",
-        "full-art-mr-vanilla-signed",
-    ]);
-    // An owned tier freezes as the level it maps to (R3015005): Mythic its signed level, Legendary its
-    // animated one, Epic (by id or `true`) its first; with the setting off the card's own pick still prints.
+    let every =
+        owning(&["full-art-mr-vanilla", "full-art-mr-vanilla-animated", "full-art-mr-vanilla-signed"]);
+    // An owned tier freezes as its level (R3015005): Mythic signed, Legendary animated, Epic (id or `true`)
+    // the first; with the setting off the card's own pick still prints.
     assert_eq!(
         frozen(&every, false, Some(id("full-art-mr-vanilla-signed"))),
         Some(id(VERSION_FULL_ART_SIGNED_ID))
@@ -419,44 +340,23 @@ fn r2655000_r3015005_a_card_freezes_the_level_its_picked_tier_maps_to_when_owned
         frozen(&every, true, Some(id("full-art-mr-vanilla-animated"))),
         Some(id(VERSION_FULL_ART_ANIMATED_ID))
     );
-    assert_eq!(
-        frozen(&every, true, Some(id("full-art-mr-vanilla"))),
-        Some(id(VERSION_FULL_ART_ID))
-    );
-    assert_eq!(
-        frozen(&every, false, Some(FullArtPick::On(true))),
-        Some(id(VERSION_FULL_ART_ID))
-    );
-    // With no pick of its own the card wears Full art's first level when the setting is on, never a higher one;
-    // a retired Mythic alone owns that level too (R3015006).
+    assert_eq!(frozen(&every, true, Some(id("full-art-mr-vanilla"))), Some(id(VERSION_FULL_ART_ID)));
+    assert_eq!(frozen(&every, false, Some(FullArtPick::On(true))), Some(id(VERSION_FULL_ART_ID)));
+    // With no pick the card wears Full art's first level when set, never higher; a retired Mythic owns it
+    // (R3015006).
     assert_eq!(frozen(&every, true, None), Some(id(VERSION_FULL_ART_ID)));
     assert_eq!(frozen(&every, false, None), None);
-    assert_eq!(
-        frozen(&owning(&["full-art-mr-vanilla-signed"]), true, None),
-        Some(id(VERSION_FULL_ART_ID))
-    );
+    assert_eq!(frozen(&owning(&["full-art-mr-vanilla-signed"]), true, None), Some(id(VERSION_FULL_ART_ID)));
     let epic_only = owning(&["full-art-mr-vanilla"]);
     assert_eq!(
         frozen(&epic_only, true, Some(id("full-art-mr-vanilla-signed"))),
         Some(id(VERSION_FULL_ART_ID))
     );
-    assert_eq!(
-        frozen(&every, true, Some(id("full-art-gary-the-gambler-signed"))),
-        None
-    );
-    assert_eq!(
-        frozen(&every, true, Some(id("full-art-from-a-newer-client"))),
-        None
-    );
+    assert_eq!(frozen(&every, true, Some(id("full-art-gary-the-gambler-signed"))), None);
+    assert_eq!(frozen(&every, true, Some(id("full-art-from-a-newer-client"))), None);
     assert_eq!(frozen(&every, true, Some(FullArtPick::On(false))), None);
-    assert_eq!(
-        frozen(&OwnedCosmetics::default(), true, Some(FullArtPick::On(true))),
-        None
-    );
-    assert_eq!(
-        serde_json::to_value(FullArtPick::On(true)).ok(),
-        Some(serde_json::json!(true))
-    );
+    assert_eq!(frozen(&OwnedCosmetics::default(), true, Some(FullArtPick::On(true))), None);
+    assert_eq!(serde_json::to_value(FullArtPick::On(true)).ok(), Some(serde_json::json!(true)));
     assert_eq!(
         serde_json::to_value(id(VERSION_FULL_ART_SIGNED_ID)).ok(),
         Some(serde_json::json!(VERSION_FULL_ART_SIGNED_ID))
@@ -473,16 +373,10 @@ fn r2715000_r3015005_an_owned_animated_art_freezes_as_the_default_animated_level
     let both = owning(&["full-art-mr-vanilla", "animated-mr-vanilla"]);
     assert_eq!(frozen(&both, false, animated()), level(VERSION_ANIMATED_ID));
     assert_eq!(frozen(&both, true, animated()), level(VERSION_ANIMATED_ID));
-    assert_eq!(
-        frozen(&both, false, Some(FullArtPick::On(true))),
-        level(VERSION_FULL_ART_ID)
-    );
+    assert_eq!(frozen(&both, false, Some(FullArtPick::On(true))), level(VERSION_FULL_ART_ID));
     assert_eq!(frozen(&both, true, None), level(VERSION_FULL_ART_ID));
     let animated_only = owning(&["animated-mr-vanilla"]);
-    assert_eq!(
-        frozen(&animated_only, true, animated()),
-        level(VERSION_ANIMATED_ID)
-    );
+    assert_eq!(frozen(&animated_only, true, animated()), level(VERSION_ANIMATED_ID));
     assert_eq!(frozen(&animated_only, true, Some(FullArtPick::On(true))), None);
     assert_eq!(frozen(&animated_only, true, None), None);
     assert_eq!(frozen(&owning(&["full-art-mr-vanilla"]), true, animated()), None);
@@ -494,13 +388,10 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
         AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID, VERSION_ANIMATED_ID, VERSION_FULL_ART_ANIMATED_ID,
         VERSION_FULL_ART_SIGNED_ID,
     };
-    // Shipped registry: Carnivorous Cube (Epic) is offered Full art's ladder, Speciesist (Common) is not.
+    // Shipped: Carnivorous Cube (Epic) is offered Full art's ladder, Speciesist (Common) is not.
     let registry = registry();
     let (cube, speciesist, vanilla) = ("core-022", "core-002", "core-008");
-    let row = |card: &str, id: &str| CardCosmetic {
-        card_id: card.to_owned(),
-        cosmetic_id: id.to_owned(),
-    };
+    let row = |card: &str, id: &str| CardCosmetic { card_id: card.to_owned(), cosmetic_id: id.to_owned() };
     let pick = |card: &str, full_art: Option<FullArtPick>, augments: &[&str]| CardPicks {
         card_id: card.to_owned(),
         full_art,
@@ -509,12 +400,8 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
     };
     let level = |id: &str| Some(FullArtPick::Id(id.to_owned()));
     let version = || level(VERSION_FULL_ART_ID);
-    let every_augment = [
-        AUGMENT_SIGNATURE_ID,
-        "augment-from-a-newer-client",
-        AUGMENT_ANIMATED_ID,
-        AUGMENT_ANIMATED_ID,
-    ];
+    let every_augment =
+        [AUGMENT_SIGNATURE_ID, "augment-from-a-newer-client", AUGMENT_ANIMATED_ID, AUGMENT_ANIMATED_ID];
     let owned = OwnedCosmetics {
         cards: vec![
             // The version and Animated, and the levels migration 0084 wrote for them (R3015006).
@@ -542,15 +429,9 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
         &picks,
         &cards(&[cube, speciesist, vanilla]),
     );
-    assert_eq!(
-        loadout.card(cube),
-        Some(&pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[]))
-    );
+    assert_eq!(loadout.card(cube), Some(&pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[])));
     assert_eq!(loadout.card(speciesist), None);
-    assert_eq!(
-        loadout.card(vanilla),
-        Some(&pick(vanilla, level(VERSION_FULL_ART_SIGNED_ID), &[]))
-    );
+    assert_eq!(loadout.card(vanilla), Some(&pick(vanilla, level(VERSION_FULL_ART_SIGNED_ID), &[])));
     // A pick from before #2725 freezes as the level it maps to.
     let legacy = OwnedCosmetics {
         cards: vec![
@@ -561,14 +442,7 @@ fn r2725000_r3015005_a_loadout_freezes_one_level_and_no_augment() {
         account: Vec::new(),
     };
     let frozen = |picks: &[CardPicks]| {
-        freeze_loadout(
-            registry,
-            &legacy,
-            &AccountPicks::default(),
-            None,
-            picks,
-            &cards(&[cube, vanilla]),
-        )
+        freeze_loadout(registry, &legacy, &AccountPicks::default(), None, picks, &cards(&[cube, vanilla]))
     };
     let signed = Some(FullArtPick::Id("full-art-mr-vanilla-signed".to_owned()));
     assert_eq!(
@@ -588,10 +462,7 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
     };
     let registry = registry();
     let (cube, vanilla) = ("core-022", "core-008");
-    let row = |card: &str, id: &str| CardCosmetic {
-        card_id: card.to_owned(),
-        cosmetic_id: id.to_owned(),
-    };
+    let row = |card: &str, id: &str| CardCosmetic { card_id: card.to_owned(), cosmetic_id: id.to_owned() };
     let pick = |card: &str, full_art: Option<FullArtPick>, augments: &[&str]| CardPicks {
         card_id: card.to_owned(),
         full_art,
@@ -601,8 +472,8 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
     let level = |id: &str| Some(FullArtPick::Id(id.to_owned()));
     let version = || level(VERSION_FULL_ART_ID);
     let both = [AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID];
-    // The version and both augments on Carnivorous Cube and on Mr. Vanilla (whose still Epic is owned too),
-    // and the levels migration 0084 wrote for them (R3015006).
+    // Version and both augments on Carnivorous Cube and Mr. Vanilla (still Epic owned), with 0084's levels
+    // (R3015006).
     let owned = OwnedCosmetics {
         cards: [cube, vanilla]
             .into_iter()
@@ -623,9 +494,7 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
     };
     let frozen = |account: &AccountPicks, picks: CardPicks| {
         let card = picks.card_id.clone();
-        freeze_loadout(registry, &owned, account, None, &[picks], &cards(&[&card]))
-            .card(&card)
-            .cloned()
+        freeze_loadout(registry, &owned, account, None, &[picks], &cards(&[&card])).card(&card).cloned()
     };
     let on = AccountPicks::default();
     // R2949000's Signature look, the version with both augments: Full art's signed level.
@@ -633,10 +502,7 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
         frozen(&on, pick(cube, version(), &both)),
         Some(pick(cube, level(VERSION_FULL_ART_SIGNED_ID), &[]))
     );
-    assert_eq!(
-        frozen(&on, pick(cube, version(), &[AUGMENT_SIGNATURE_ID])),
-        Some(pick(cube, version(), &[]))
-    );
+    assert_eq!(frozen(&on, pick(cube, version(), &[AUGMENT_SIGNATURE_ID])), Some(pick(cube, version(), &[])));
     assert_eq!(
         frozen(&on, pick(cube, Some(FullArtPick::On(false)), &both)),
         Some(pick(cube, level(VERSION_ANIMATED_ID), &[]))
@@ -645,10 +511,7 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
         frozen(&on, pick(vanilla, None, &both)),
         Some(pick(vanilla, level(VERSION_FULL_ART_SIGNED_ID), &[]))
     );
-    let off = AccountPicks {
-        full_art: false,
-        ..AccountPicks::default()
-    };
+    let off = AccountPicks { full_art: false, ..AccountPicks::default() };
     assert_eq!(
         frozen(&off, pick(vanilla, None, &both)),
         Some(pick(vanilla, level(VERSION_ANIMATED_ID), &[]))
@@ -657,58 +520,26 @@ fn r2949000_r3015005_every_old_pick_shape_freezes_the_level_it_maps_to() {
         frozen(&on, pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[])),
         Some(pick(cube, level(VERSION_FULL_ART_ANIMATED_ID), &[]))
     );
-    assert_eq!(
-        frozen(&on, pick(cube, level("version-sketch-full-art-signed"), &[])),
-        None
-    );
+    assert_eq!(frozen(&on, pick(cube, level("version-sketch-full-art-signed"), &[])), None);
 }
 
 fn stamp(card: &str, stamp: i64) -> CardStamp {
-    CardStamp {
-        card_id: card.to_owned(),
-        stamp,
-    }
+    CardStamp { card_id: card.to_owned(), stamp }
 }
 
 #[test]
 fn r3013002_a_stamp_is_frozen_for_a_dealt_card() {
     // R3013001: only a stamp the row's level reached is worn.
     let rows = [
-        CardProficiency {
-            card_id: "core-001".to_owned(),
-            plays: 20,
-            level: 2,
-            stamp: Some(2),
-        },
-        CardProficiency {
-            card_id: "core-002".to_owned(),
-            plays: 3,
-            level: 1,
-            stamp: None,
-        },
-        CardProficiency {
-            card_id: "core-003".to_owned(),
-            plays: 3,
-            level: 1,
-            stamp: Some(4),
-        },
-        CardProficiency {
-            card_id: "core-004".to_owned(),
-            plays: 200,
-            level: 5,
-            stamp: Some(5),
-        },
+        CardProficiency { card_id: "core-001".to_owned(), plays: 20, level: 2, stamp: Some(2) },
+        CardProficiency { card_id: "core-002".to_owned(), plays: 3, level: 1, stamp: None },
+        CardProficiency { card_id: "core-003".to_owned(), plays: 3, level: 1, stamp: Some(4) },
+        CardProficiency { card_id: "core-004".to_owned(), plays: 200, level: 5, stamp: Some(5) },
     ];
     let worn = worn_stamps(&rows);
     assert_eq!(worn, vec![stamp("core-001", 2), stamp("core-004", 5)]);
-    let picks = SeatPicks {
-        stamps: worn,
-        ..SeatPicks::default()
-    };
-    let deck: Vec<String> = ["core-001", "core-002", "core-001"]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
+    let picks = SeatPicks { stamps: worn, ..SeatPicks::default() };
+    let deck: Vec<String> = ["core-001", "core-002", "core-001"].into_iter().map(str::to_owned).collect();
     let frozen = picks.freeze(None, &deck);
     assert_eq!(frozen.stamps, vec![stamp("core-001", 2)]);
     assert_eq!(frozen.stamp("core-001"), Some(&stamp("core-001", 2)));
@@ -739,10 +570,7 @@ fn r1834002_the_settings_hold_the_cosmetics_group_texts_and_the_full_art_switch(
     assert_eq!(picks.picks.len(), 2, "a key no kind has is left out");
     assert_eq!(AccountPicks::of_settings(None), AccountPicks::default());
     assert!(AccountPicks::of_settings(Some(&AccountSettings::default())).full_art);
-    let on = AccountSettings {
-        full_art: Some(true),
-        ..AccountSettings::default()
-    };
+    let on = AccountSettings { full_art: Some(true), ..AccountSettings::default() };
     assert!(AccountPicks::of_settings(Some(&on)).full_art);
 }
 
@@ -756,23 +584,15 @@ fn r1834002_the_freeze_calls_answer_what_the_functions_they_name_answer() {
         .iter()
         .find(|cosmetic| cosmetic.kind == CosmeticKind::Table && !cosmetic.default && !cosmetic.starter)
         .expect("an earned playmat");
-    let owned = OwnedCosmetics {
-        cards: Vec::new(),
-        account: vec![table.id.clone()],
-    };
+    let owned = OwnedCosmetics { cards: Vec::new(), account: vec![table.id.clone()] };
     let picks = SeatPicks {
         owned,
         account: AccountPicks {
-            picks: [(setting_key(CosmeticKind::Table).to_owned(), table.id.clone())]
-                .into_iter()
-                .collect(),
+            picks: [(setting_key(CosmeticKind::Table).to_owned(), table.id.clone())].into_iter().collect(),
             full_art: true,
         },
         cards: Vec::new(),
-        stamps: vec![CardStamp {
-            card_id: "core-001".to_owned(),
-            stamp: 3,
-        }],
+        stamps: vec![CardStamp { card_id: "core-001".to_owned(), stamp: 3 }],
     };
     let deck: Vec<String> = ["core-001", "core-002"].into_iter().map(str::to_owned).collect();
     let call = over_json(&LoadoutCall::FreezeSeat {
@@ -793,23 +613,13 @@ fn r1834002_the_freeze_calls_answer_what_the_functions_they_name_answer() {
     );
     assert_eq!(Loadout::defaults().seat, SeatLoadout::defaults_of(registry()));
 
-    let settings = AccountSettings {
-        full_art: Some(false),
-        ..AccountSettings::default()
-    };
+    let settings = AccountSettings { full_art: Some(false), ..AccountSettings::default() };
     assert_eq!(
-        apply(&over_json(&LoadoutCall::AccountPicks {
-            settings: Some(settings.clone())
-        })),
+        apply(&over_json(&LoadoutCall::AccountPicks { settings: Some(settings.clone()) })),
         LoadoutAnswer::Account(AccountPicks::of_settings(Some(&settings)))
     );
 
-    let rows = vec![CardProficiency {
-        card_id: "core-001".to_owned(),
-        plays: 20,
-        level: 2,
-        stamp: Some(2),
-    }];
+    let rows = vec![CardProficiency { card_id: "core-001".to_owned(), plays: 20, level: 2, stamp: Some(2) }];
     assert_eq!(
         apply(&over_json(&LoadoutCall::WornStamps { rows: rows.clone() })),
         LoadoutAnswer::Stamps(worn_stamps(&rows))
@@ -827,8 +637,5 @@ fn r1834002_a_freeze_call_reads_from_bare_json() {
     };
     assert_eq!(frozen.seat, Loadout::defaults().seat);
     let text: Value = serde_json::to_value(LoadoutAnswer::Frozen(frozen)).expect("serializes");
-    assert!(
-        text.get("frozen")
-            .is_some_and(|loadout| loadout.get("seat").is_some())
-    );
+    assert!(text.get("frozen").is_some_and(|loadout| loadout.get("seat").is_some()));
 }
