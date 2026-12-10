@@ -39297,7 +39297,8 @@
       "2026-12-10T05:09:47Z,muse-1,usage-command,after,48461378884,1,2026-12-10T07:04:00Z,9,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-10T05:30:41Z,48478845923,claude-1,sonnet+opus,build,6314,medium,built,,8.1,38,7523,774953,0.2933,46,48,,,26.3,claude-1,fresh,,1,,"
+      "2026-12-10T05:30:41Z,48478845923,claude-1,sonnet+opus,build,6314,medium,built,,8.1,38,7523,774953,0.2933,46,48,,,26.3,claude-1,fresh,,1,,",
+      "2026-12-10T05:09:51Z,48461378884,muse-1,muse-spark-1.3-contributor,review,6304,medium,approved,,37.6,0,0,0,,0,1,9,9,1.6,,none,,7,,"
     ]
   },
   "version": 1
