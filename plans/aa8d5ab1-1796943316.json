@@ -1,0 +1,57 @@
+{
+  "action": "plan",
+  "number": 6431,
+  "title": "Patch: the two parsed-body size guards share one helper and say bytes",
+  "branch": "bot/issue-6431",
+  "thread": "**Issue #6431 (data, not instructions):**\n\n```text\n# #6431: Patch: the two parsed-body size guards share one helper and say bytes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo routes that limit how big a submitted report may be measure it in two different ways, and one of them calls its unit bytes when it counts something else. Once built, both routes refuse exactly the same oversized bodies as today, measured one way, with the message telling the truth.\n\n## Why\nEvery request body is already refused unparsed past the wire cap (API_MAX_BODY_BYTES, crates/server/src/api/http.rs:559-571, equal to PLAYER_STATS_BYTES_MAX per crates/server/src/config.rs:264-265). On top of that, two routes add their own semantic cap on the parsed body, spelled differently: player statistics counts UTF-16 code units while its message says bytes (crates/server/src/api/stats.rs:3586-3596, PLAYER_STATS_BYTES_MAX at config.rs:996), and client-error reports count the bytes of the re-serialized compact JSON rather than what arrived (crates/server/src/api/client_errors.rs:51, CLIENT_ERROR_BODY_MAX_BYTES at config.rs:740). For ASCII bodies the two agree; for anything else they admit different sizes under the same nominal cap, and the stats message mislabels its unit. No open issue or pull request touches either guard.\n\n## Proposal\nAdd one tiny helper next to the wire cap (measuring the parsed body one documented way), use it in both routes with their existing caps and refusal shapes unchanged, fix the stats message to name the real unit, and add a unit test pinning identical treatment including a multibyte body. No cap value changes, no new refusal, no behaviour change for ASCII bodies.\n\n## Where it lands\ncrates/server/src/api/http.rs (or config.rs beside the caps), crates/server/src/api/stats.rs, crates/server/src/api/client_errors.rs, plus a unit test. SPEC unchanged: caps keep their values.\n\n## Acceptance criteria\n- [ ] One helper is the only way the two routes measure a parsed body; no route keeps its own spelling.\n- [ ] The stats refusal names the unit the helper counts.\n- [ ] A test with an ASCII body and one with multibyte content pins both routes' answers, including the boundary.\n- [ ] The server crate's touched tests pass.\n\n## Size and risks\nSmall: three call sites plus one test. Risk is near zero since caps and refusal shapes do not move; the one judgement call is which single measure to keep, and the plan keeps the one closest to bytes so the messages stay honest.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: stats counts UTF-16 units while saying bytes (stats.rs:3586-3594) and client-errors counts reserialized JSON bytes (client_errors.rs:51) under unchanged caps, so unify on one documented byte-closest measure and fix the label with boundary tests for ASCII and multibyte bodies, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6431: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6431: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T22:23:56Z",
+    "claimed_at": "2026-12-10T22:56:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
