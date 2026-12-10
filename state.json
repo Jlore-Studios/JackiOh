@@ -6310,14 +6310,27 @@
     "6026": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48494543031",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-10T07:37:20Z",
-        "until": "2026-12-10T08:07:20Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6306,
+          6025
+        ],
+        "building": [
+          6025
+        ],
+        "ends": "2026-12-10T09:38:19Z",
+        "paths": [
+          "crates/server/tests/store/mod.rs",
+          "crates/server/README.md",
+          "apps/admin/src/api.ts",
+          "apps/admin/src/types.ts",
+          "apps/admin/src/testids.ts",
+          "apps/admin/src/Dashboard.test.tsx",
+          "apps/admin/README.md"
+        ],
+        "since": "2026-12-10T07:38:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T07:31:33Z",
