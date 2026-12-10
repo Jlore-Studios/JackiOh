@@ -17482,6 +17482,13 @@
     "6421": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:19:26Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Analysis-only addition (loader table plus notebook cell plus tests): no engine rules, AI search, cross-crate design, migration, or large scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
