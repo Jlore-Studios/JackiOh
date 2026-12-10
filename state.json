@@ -37777,6 +37777,10 @@
       "6343": {
         "at": "2026-12-10T08:51:58Z",
         "why": "Confirmed: for_seed (fuzz.rs:869-879) deals a fixed 10-card window from (s-1)*10, and the Duos rotation caps at 16 seeds (:715, :394), so only the first 160 sorted changed ids reach a Duos game while :395-400 prints all n; keep the window bounded by the smallest deck dealt."
+      },
+      "6344": {
+        "at": "2026-12-10T08:52:01Z",
+        "why": "Confirmed: changedPaths returns undefined on a failed fetch or diff (shard-specs.mjs:351-354), and --component-changed's `?? []` (:384) then selects nothing and exits 0, so ci.yml's e2e component (changed) skips Cypress green; --new already refuses this case (:395-398)."
       }
     },
     "auto_approved": [
