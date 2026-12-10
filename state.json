@@ -10182,7 +10182,11 @@
       "issue": 6274,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-2",
+      "merge_owner_gave_up": {
+        "at": "2026-12-10T00:53:20Z",
+        "provider": "muse-2",
+        "sha": "d891c390abfc6de34dd17125c4bbab29ec7e3cef"
+      },
       "pending_request": false,
       "provider": "muse-2",
       "queued_at": "2026-12-10T00:37:20Z",
