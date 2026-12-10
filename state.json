@@ -12450,6 +12450,13 @@
     "6320": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48485537791",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-2",
+        "since": "2026-12-10T06:21:33Z",
+        "until": "2026-12-10T06:51:33Z"
+      },
       "difficulty_by": {
         "at": "2026-12-10T06:21:21Z",
         "difficulty": "medium",
