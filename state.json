@@ -17222,10 +17222,13 @@
         ],
         "building": [],
         "ends": "2026-12-10T23:31:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-10T21:50:12Z",
         "paths": [
           "crates/ai/src/config.rs"
         ],
-        "since": "2026-12-10T21:31:43Z"
+        "since": "2026-12-10T21:31:43Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
