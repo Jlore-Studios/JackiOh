@@ -38,11 +38,11 @@ YESTERDAY = (TODAY - datetime.timedelta(days=1)).isoformat()
 FOLDED = "stats:import: read {n} records, folded {n} into the totals, left out 0 already imported (batch {batch})"
 AGAIN = "stats:import: read {n} records; this file (batch {batch}) was imported before, so nothing was folded"
 
-#: `jackioh-server stats-import --totals-only --batch-name <name> <file>`: folds every record, or says
-#: the batch was filed before when STUB_AGAIN is set. Each call is kept.
+#: `jackioh-server stats-import --totals-only --batch-name <name> [--newest-major-only] <file>`: folds
+#: every record, or says the batch was filed before when STUB_AGAIN is set. Each call is kept.
 SERVER = '''#!/usr/bin/env python3
 import os, sys
-name, file = sys.argv[4], sys.argv[5]
+name, file = sys.argv[4], sys.argv[-1]
 n = sum(1 for _ in open(file))
 with open(os.environ["STUB_SERVER_CALLS"], "a") as calls:
     calls.write(f"{os.environ['DATABASE_URL']} {name} {n}\\n")

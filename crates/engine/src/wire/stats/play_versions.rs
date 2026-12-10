@@ -353,10 +353,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
 /// R5040000: the Major patch running view's live play versions, cut from the last `PatchTier::Major` of
 /// `history` (R105: matched, not parsed); closed ones go. No major: all of `history`.
 pub fn major_line_versions(versions: &[PlayVersion], history: &[PatchStep]) -> Vec<PlayVersion> {
-    let from = history
-        .iter()
-        .rposition(|step| step.tier == PatchTier::Major)
-        .unwrap_or(0);
+    let from = newest_major_start(history);
     let line: IndexSet<&str> = history[from..].iter().map(|step| step.version.as_str()).collect();
     versions
         .iter()
@@ -373,6 +370,21 @@ pub fn major_line_versions(versions: &[PlayVersion], history: &[PatchStep]) -> V
                 ..version.clone()
             })
         })
+        .collect()
+}
+
+fn newest_major_start(history: &[PatchStep]) -> usize {
+    history
+        .iter()
+        .rposition(|step| step.tier == PatchTier::Major)
+        .unwrap_or(0)
+}
+
+/// R6008000: the versions `history` ships before its newest major's line; no major, none.
+pub fn versions_before_newest_major(history: &[PatchStep]) -> IndexSet<&str> {
+    history[..newest_major_start(history)]
+        .iter()
+        .map(|step| step.version.as_str())
         .collect()
 }
 
@@ -1201,6 +1213,17 @@ mod tests {
             ids(&major_line_versions(&line_versions(), &two_majors()[..3])),
             ["core-001~v1", "core-002~v2"]
         );
+    }
+
+    #[test]
+    fn r6008000_staging_leaves_out_only_the_versions_before_the_newest_major() {
+        fn before(history: &[PatchStep]) -> Vec<&str> {
+            versions_before_newest_major(history).into_iter().collect()
+        }
+        assert_eq!(before(&two_majors()), ["v1", "v1b", "v2"]);
+        assert_eq!(before(&two_majors()[..3]), Vec::<&str>::new());
+        assert_eq!(before(&two_majors()[1..3]), Vec::<&str>::new());
+        assert_eq!(before(&[]), Vec::<&str>::new());
     }
 
     /// R5036000: `game` on live `patch`, p1 playing `played` turn one, turns read at `evals`.

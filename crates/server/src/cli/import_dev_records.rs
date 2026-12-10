@@ -27,6 +27,13 @@
 //! R5335000: the batch is the SHA-256 of `name` instead of the file's, so a name is folded once whatever
 //! its file holds: `gather-production.yml` files each gather run under one name, so a run whose files
 //! changed after it was filed folds nothing twice.
+//!
+//! ```text
+//! jackioh-server stats-import --totals-only --batch-name <name> --newest-major-only <records.jsonl>
+//! ```
+//!
+//! R6008000: staging's filing. A record of a version the build's history ships before its newest major is
+//! left out, and a file with nothing else claims no batch.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -35,6 +42,7 @@ use indexmap::IndexMap;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use jackioh_engine::wire::stats::{PatchStep, versions_before_newest_major};
 use jackioh_engine::wire::{DEV_RECORD_ID_PREFIX, GameRecord, GameSource, forced_series};
 
 use crate::cli::card_stats::literal;
@@ -42,12 +50,13 @@ use crate::cli::{connect_one, database_url};
 use crate::config::STATS_FOLD_BATCH_RECORDS;
 use crate::db::store::Db;
 
-const USAGE: &str =
-    "Usage: jackioh-server stats-import [--totals-only [--batch-name <name>]] <records.jsonl>";
+const USAGE: &str = "Usage: jackioh-server stats-import [--totals-only [--batch-name <name>] [--newest-major-only]] <records.jsonl>";
 
 const TOTALS_ONLY_FLAG: &str = "--totals-only";
 
 const BATCH_NAME_FLAG: &str = "--batch-name";
+
+const NEWEST_MAJOR_ONLY_FLAG: &str = "--newest-major-only";
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -140,17 +149,21 @@ pub struct ImportArgs {
     pub path: String,
     pub totals_only: bool,
     pub batch_name: Option<String>,
+    pub newest_major_only: bool,
 }
 
 /// R5335000: `stats-import`'s arguments. `--batch-name` takes the next argument, only with `--totals-only`.
 pub fn parse_import_args(args: &[String]) -> anyhow::Result<ImportArgs> {
     let mut totals_only = false;
     let mut batch_name = None;
+    let mut newest_major_only = false;
     let mut path = None;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         if arg == TOTALS_ONLY_FLAG {
             totals_only = true;
+        } else if arg == NEWEST_MAJOR_ONLY_FLAG {
+            newest_major_only = true;
         } else if arg == BATCH_NAME_FLAG {
             match args.next() {
                 Some(name) if !name.is_empty() && !name.starts_with("--") => batch_name = Some(name.clone()),
@@ -168,10 +181,14 @@ pub fn parse_import_args(args: &[String]) -> anyhow::Result<ImportArgs> {
     if batch_name.is_some() && !totals_only {
         bail!("{BATCH_NAME_FLAG} names a totals-only file's batch, so it needs {TOTALS_ONLY_FLAG}. {USAGE}");
     }
+    if newest_major_only && !totals_only {
+        bail!("{NEWEST_MAJOR_ONLY_FLAG} filters a totals-only file, so it needs {TOTALS_ONLY_FLAG}. {USAGE}");
+    }
     Ok(ImportArgs {
         path,
         totals_only,
         batch_name,
+        newest_major_only,
     })
 }
 
@@ -202,7 +219,28 @@ pub async fn import_dev_records_totals_as(
     contents: &str,
     batch: String,
 ) -> anyhow::Result<TotalsOutcome> {
-    let records = dev_records(contents)?;
+    fold_totals(db, dev_records(contents)?, batch).await
+}
+
+/// R6008000: `--newest-major-only`'s import: the records left out, and the batch folded unless none was
+/// left in.
+pub async fn import_newest_major_totals_as(
+    db: &Db,
+    contents: &str,
+    batch: String,
+    history: &[PatchStep],
+) -> anyhow::Result<(usize, Option<TotalsOutcome>)> {
+    let older = versions_before_newest_major(history);
+    let (kept, left): (Vec<GameRecord>, Vec<GameRecord>) = dev_records(contents)?
+        .into_iter()
+        .partition(|record| !older.contains(record.patch.as_str()));
+    if kept.is_empty() {
+        return Ok((left.len(), None));
+    }
+    Ok((left.len(), Some(fold_totals(db, kept, batch).await?)))
+}
+
+async fn fold_totals(db: &Db, records: Vec<GameRecord>, batch: String) -> anyhow::Result<TotalsOutcome> {
     let mut tx = db.begin(None).await?;
     let done = tx.game_record_batch_fold(&batch, &records).await?;
     tx.commit().await?;
@@ -229,6 +267,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
         path,
         totals_only,
         batch_name,
+        newest_major_only,
     } = parse_import_args(&args)?;
     let connection_string = database_url()?;
 
@@ -243,9 +282,22 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
         let batch = batch_name
             .as_deref()
             .map_or_else(|| batch_of(&contents), batch_named);
-        let outcome = import_dev_records_totals_as(&db, &contents, batch).await;
+        let outcome = if newest_major_only {
+            import_newest_major_totals_as(&db, &contents, batch, &jackioh_cards::patch_history()).await
+        } else {
+            import_dev_records_totals_as(&db, &contents, batch)
+                .await
+                .map(|outcome| (0, Some(outcome)))
+        };
         db.close().await;
-        let outcome = outcome?;
+        let (left, outcome) = outcome?;
+        if left > 0 {
+            println!("stats:import: left out {left} records of versions before the newest major (R6008000)");
+        }
+        let Some(outcome) = outcome else {
+            println!("stats:import: nothing is left to fold, so no batch was claimed");
+            return Ok(());
+        };
         if outcome.again {
             println!(
                 "stats:import: read {} records; this file (batch {}) was imported before, so nothing was folded",
