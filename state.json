@@ -6500,8 +6500,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-10T11:47:37Z",
-      "owner_why": "its approval shipped `813270705747`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-10T14:36:47Z",
+      "owner_why": "its turn came (it waited 120 minutes for #6356 and #6359, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-10T07:29:23Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -13933,7 +13933,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 6028,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner_gave_up": {
@@ -13944,7 +13944,7 @@
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-10T12:19:56Z",
+      "queued_at": "2026-12-10T14:36:47Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "48545132081",
@@ -13966,10 +13966,17 @@
         "provider": "claude-1",
         "run": "48539016048"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-10T12:23:46Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-10T14:36:47Z",
+        "until": "2026-12-10T15:06:47Z",
+        "why": "it waited 120 minutes for #6356 and #6359, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -13990,18 +13997,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          6359,
-          6356
-        ],
-        "ends": "2026-12-10T14:33:21Z",
-        "from_run": "48545132081",
-        "head": "cf438ee442c9080a86787f6e173c29f792023164",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T12:33:21Z"
       }
     },
     "6347": {
