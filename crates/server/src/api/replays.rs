@@ -236,7 +236,7 @@ pub struct ReplaySteps {
     pub portraits: PerPlayer<PortraitId>,
 }
 
-fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
+pub(crate) fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
     let key = account_key(profile_id);
     let now = now_ms();
     if app.replays.limiter.allow(&key, now) {
@@ -282,7 +282,7 @@ fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
     (cursor_text(&cursor) == text).then_some(cursor)
 }
 
-fn no_such_replay() -> ApiError {
+pub(crate) fn no_such_replay() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such replay")
 }
 
@@ -565,19 +565,56 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     check_rate(app, &profile.id)?;
     let match_id = req.params.get("matchId").map(String::as_str).unwrap_or("");
-    let from = query_number(&req, "from", 0)?;
-    let count = query_number(&req, "count", REPLAY_PAGE_STEPS)?;
-    if count == 0 {
-        return Err(bad_request("count must be at least 1"));
-    }
+    let (from, count) = page_query(&req)?;
 
-    let now = now_ms();
     let mut tx = app.db.begin(None).await?;
     // The seat check comes first and answers what an unknown id answers, so a seatless account learns
     // nothing about the match. B52's friend holding a share reads from the sharer's seat (`replay_reader`).
     let Some((seats, reader)) = replay_reader(&mut tx, match_id, &profile.id).await? else {
         return Err(no_such_replay());
     };
+    let page = seat_page(app, tx, &seats, match_id, from, count, |players| {
+        home_seat(players, &reader)
+    })
+    .await?;
+    // R4233000: a friend opening a replay shared with them marks its row read, once the page is built. Only
+    // the caller's own `replayShared` rows are marked, so a sharer's open and refused or failed opens
+    // mark nothing.
+    mark_subject(
+        app,
+        &profile.id,
+        &[NotificationKind::ReplayShared],
+        match_id,
+        None,
+    )
+    .await;
+    ok_of(&page)
+}
+
+/// R768: a replay page's `?from=` (default 0) and `?count=` (default `REPLAY_PAGE_STEPS`, at least 1).
+pub(crate) fn page_query(req: &Req) -> Result<(usize, usize), ApiError> {
+    let from = query_number(req, "from", 0)?;
+    let count = query_number(req, "count", REPLAY_PAGE_STEPS)?;
+    if count == 0 {
+        return Err(bad_request("count must be at least 1"));
+    }
+    Ok((from, count))
+}
+
+/// R768, R6024000: the page of `match_id`'s replay from `from`, read from the seat `home_of` names (the
+/// home seat, R677, given the match's two accounts), once the caller is known to read it from there. 409
+/// while the match is live, 404 with no result row, 410 `expired` once its log is purged, and
+/// `replay_unavailable` when it cannot be shown. Commits `tx` before it folds.
+pub(crate) async fn seat_page(
+    app: &App,
+    mut tx: Tx<'_>,
+    seats: &MatchSeats,
+    match_id: &str,
+    from: usize,
+    count: usize,
+    home_of: impl FnOnce(&(String, String)) -> PlayerId,
+) -> Result<ReplaySteps, ApiError> {
+    let now = now_ms();
     if seats.phase != MatchPhase::Over {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
@@ -621,7 +658,7 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let (seat, run) = seat_run(
         Pinned::of_checkpoints(checkpoints),
         checkpoints,
-        home_seat(&replay.row.players, &reader),
+        home_of(&replay.row.players),
         from,
         count.min(REPLAY_PAGE_STEPS),
     );
@@ -642,18 +679,7 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
         .flat_map(|step| shown_defs(&step.view, &dealt))
         .collect();
     let card_loadouts = cards_due(&shown, &loadouts, &mut BTreeSet::new());
-    // R4233000: a friend opening a replay shared with them marks its row read, once the page is built. Only
-    // the caller's own `replayShared` rows are marked, so a sharer's open and refused or failed opens
-    // mark nothing.
-    mark_subject(
-        app,
-        &profile.id,
-        &[NotificationKind::ReplayShared],
-        match_id,
-        None,
-    )
-    .await;
-    ok_of(&ReplaySteps {
+    Ok(ReplaySteps {
         match_id: replay.row.id.clone(),
         from: page.from,
         steps: page.steps,

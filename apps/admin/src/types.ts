@@ -129,6 +129,35 @@ export type LiveReport = {
   queues: LiveQueue[];
 };
 
+/** R6024000: a 1v1 match's home seat (R677), the one a dev reads a game from. */
+export const SEATS = ["p1", "p2"] as const;
+
+export type Seat = (typeof SEATS)[number];
+
+/** What the dashboard shows of the engine's `PlayerView`, as text; the rest is in `JSON.stringify`. */
+export type SeatView = {
+  viewer: Seat;
+  turn: number;
+  active: Seat;
+  phase: string;
+  events: unknown[];
+  result: Record<string, unknown> | null;
+};
+
+/** `GET /api/admin/matches/:matchId?seat=`: `view` and `behindMs` are `null` until a view is old enough. */
+export type LiveGame = {
+  matchId: string;
+  seat: Seat;
+  finished: boolean;
+  behindMs: number | null;
+  view: SeatView | null;
+};
+
+export type ReplayStep = { step: number; turn: number; view: SeatView };
+
+/** `GET /api/admin/replays/:matchId?seat=&from=`: the players' page; the loadouts and portraits are unread. */
+export type ReplayPage = { matchId: string; from: number; steps: ReplayStep[]; total: number };
+
 /** #6025: the window `GET /api/admin/traffic` covers. */
 export type TrafficDays = 1 | 7 | 30;
 

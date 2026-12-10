@@ -7,10 +7,14 @@ import type {
   AuditResponse,
   AwakeReport,
   LeaderboardResponse,
+  LiveGame,
   LiveReport,
   NewsResponse,
   QuestsResponse,
   RatingResponse,
+  ReplayPage,
+  Seat,
+  SeatView,
   TrafficReport,
   WalletResponse,
 } from "../types.ts";
@@ -307,4 +311,30 @@ export const QUIET: LiveReport = {
   yourSockets: { social: 1, match: 0, watch: 0 },
   online: 1,
   queues: BUSY.queues.map((queue) => ({ ...queue, depth: 0, longestWaitMs: null })),
+};
+
+/** R6024000: a seat's view, cut to what the dashboard reads. */
+export function seatView(viewer: Seat, turn: number, result: SeatView["result"] = null): SeatView {
+  return {
+    viewer,
+    turn,
+    active: "p1",
+    phase: "main",
+    events: [{ type: "turnStarted", player: "p1" }],
+    result,
+  };
+}
+
+/** R6024000: m-1 from P1's seat, `SPECTATE_DELAY_MS` late and more. */
+export const LIVE_GAME: LiveGame = { matchId: "m-1", seat: "p1", finished: false, behindMs: 5_400, view: seatView("p1", 4) };
+
+/** R6024000: the first page of m-3's replay from P1's seat, two steps of five. */
+export const REPLAY_PAGE: ReplayPage = {
+  matchId: "m-3",
+  from: 0,
+  steps: [
+    { step: 0, turn: 1, view: seatView("p1", 1) },
+    { step: 1, turn: 1, view: seatView("p1", 1) },
+  ],
+  total: 5,
 };

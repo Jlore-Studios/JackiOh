@@ -1340,6 +1340,9 @@ pub const DEV_RATING_MIN: f64 = 100.0;
 pub const DEV_RATING_MAX: f64 = 3000.0;
 /// §14.10, R3074000: the page size of `GET /api/admin/audit`, newest first, `nextBeforeId` naming the cursor.
 pub const ADMIN_AUDIT_PAGE: i64 = 200;
+/// §14.10, R6024000: a dev's reads of one match from one seat, live or replay, write one audit row in this
+/// window, not one per poll. Server-only.
+pub const ADMIN_GAME_AUDIT_WINDOW_MS: i64 = MS_PER_HOUR;
 /// §14.13, R3074003: the newest posts `GET /api/admin/news` answers, taken down or not.
 pub const NEWS_POSTS_PAGE: i64 = 100;
 /// §14.13, R3074003: the most characters a post's title holds. Exported.

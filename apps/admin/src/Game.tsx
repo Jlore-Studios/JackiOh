@@ -1,0 +1,246 @@
+// R6024000: one game opened from the Live tab, from the seat the dev picks, as text: a live one polled, a
+// finished one paged through its replay. The site's board is not imported (README, The one rule).
+
+import { useCallback, useEffect, useState, type ReactElement } from "react";
+
+import { ApiError, messageOf, type AdminApi } from "./api.ts";
+import { Paused, usePoll } from "./poll.tsx";
+import { json } from "./section.ts";
+import { testids } from "./testids.ts";
+import { SEATS, type LiveGame, type ReplayPage, type Seat, type SeatView } from "./types.ts";
+import { MS_PER_SECOND, SPECTATE_DELAY_MS } from "./wire.ts";
+
+/** How often an opened live game is read again. */
+export const GAME_POLL_MS = 2_000;
+
+export const WAITING_TEXT = `No view yet: a seat's view is shown ${String(SPECTATE_DELAY_MS / MS_PER_SECOND)} s late`;
+
+const NOT_FOUND_STATUS = 404;
+
+export type GameKind = "live" | "replay";
+
+/** What the Live tab opens, with its seats' names in seat order when the list had them. */
+export type Opened = { kind: GameKind; matchId: string; names: readonly string[] };
+
+const seatLabel = (seat: Seat, name: string | undefined): string =>
+  name === undefined || name === "" ? seat.toUpperCase() : `${seat.toUpperCase()}: ${name}`;
+
+export function Game({ api, opened, back }: { api: AdminApi; opened: Opened; back: () => void }): ReactElement {
+  const [kind, setKind] = useState<GameKind>(opened.kind);
+  const [seat, setSeat] = useState<Seat>("p1");
+  const openReplay = useCallback(() => {
+    setKind("replay");
+  }, []);
+  return (
+    <div data-testid={testids.game} data-kind={kind} data-match-id={opened.matchId}>
+      <button type="button" data-testid={testids.gameBack} onClick={back}>
+        Back to the list
+      </button>
+      <h3>
+        {kind === "live" ? "Live game " : "Replay of "}
+        <code>{opened.matchId}</code>
+      </h3>
+      <p className="note">A seat's view shows that seat's hand: what its player saw, and nothing of the other's.</p>
+      <div className="row" role="group" aria-label="Seat">
+        {SEATS.map((each, index) => (
+          <button
+            key={each}
+            type="button"
+            data-testid={testids.gameSeat(each)}
+            aria-pressed={each === seat}
+            onClick={() => {
+              setSeat(each);
+            }}
+          >
+            {seatLabel(each, opened.names[index])}
+          </button>
+        ))}
+      </div>
+      {kind === "live" ? (
+        <LiveSeat key={seat} api={api} matchId={opened.matchId} seat={seat} openReplay={openReplay} />
+      ) : (
+        <ReplaySeat key={seat} api={api} matchId={opened.matchId} seat={seat} />
+      )}
+    </div>
+  );
+}
+
+function LiveSeat({
+  api,
+  matchId,
+  seat,
+  openReplay,
+}: {
+  api: AdminApi;
+  matchId: string;
+  seat: Seat;
+  openReplay: () => void;
+}): ReactElement {
+  const [answer, setAnswer] = useState<LiveGame | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const read = useCallback(
+    () =>
+      api.liveMatch(matchId, seat).then(
+        (game) => {
+          setAnswer(game);
+          setError(null);
+        },
+        (cause: unknown) => {
+          if (cause instanceof ApiError && cause.status === NOT_FOUND_STATUS) setMissing(cause.message);
+          else setError(messageOf(cause));
+        },
+      ),
+    [api, matchId, seat],
+  );
+  const { paused, refresh, stop } = usePoll(read, GAME_POLL_MS);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  const ended = answer !== null && answer.view !== null && answer.view.result !== null;
+  const over = ended || missing !== null;
+  useEffect(() => {
+    if (over) stop();
+  }, [over, stop]);
+
+  return (
+    <>
+      {paused && !over ? <Paused refresh={refresh} /> : null}
+      {error === null ? null : (
+        <p className="error" data-testid={testids.loadError}>
+          {error}
+        </p>
+      )}
+      {missing === null ? null : (
+        <p data-testid={testids.gameMissing}>{missing}</p>
+      )}
+      {over ? (
+        <button type="button" data-testid={testids.gameOpenReplay} onClick={openReplay}>
+          Open its replay
+        </button>
+      ) : null}
+      {answer === null ? (
+        missing === null ? (
+          <p>…</p>
+        ) : null
+      ) : answer.view === null || answer.behindMs === null ? (
+        <p data-testid={testids.gameWaiting}>{WAITING_TEXT}</p>
+      ) : (
+        <>
+          <p data-testid={testids.gameBehind}>
+            {`${String(Math.round(answer.behindMs / MS_PER_SECOND))} s behind${answer.finished ? ", finished" : ""}`}
+          </p>
+          <ViewText view={answer.view} />
+        </>
+      )}
+    </>
+  );
+}
+
+function ReplaySeat({ api, matchId, seat }: { api: AdminApi; matchId: string; seat: Seat }): ReactElement {
+  // Every page's first step read so far: Previous goes back to the one before, since a page can end early
+  // at a Glitch's seat swap (R677) and so no page's start is known before it is read.
+  const [froms, setFroms] = useState<number[]>([0]);
+  const from = froms[froms.length - 1] ?? 0;
+  const [page, setPage] = useState<ReplayPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.replay(matchId, seat, from).then(
+      (answer) => {
+        if (!live) return;
+        setPage(answer);
+        setError(null);
+      },
+      (cause: unknown) => {
+        if (live) setError(messageOf(cause));
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [api, matchId, seat, from]);
+
+  const shownFrom = page?.from ?? from;
+  const next = page === null ? null : page.from + page.steps.length;
+  return (
+    <>
+      {error === null ? null : (
+        <p className="error" data-testid={testids.loadError}>
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <button
+          type="button"
+          data-testid={testids.gamePrevious}
+          disabled={froms.length < 2}
+          onClick={() => {
+            setFroms((list) => list.slice(0, -1));
+          }}
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          data-testid={testids.gameNext}
+          disabled={page === null || next === null || next >= page.total}
+          onClick={() => {
+            if (next !== null) setFroms((list) => [...list, next]);
+          }}
+        >
+          Next
+        </button>
+        {page === null ? null : (
+          <span>{`Steps ${String(shownFrom)} to ${String(shownFrom + page.steps.length - 1)} of ${String(page.total)}`}</span>
+        )}
+      </div>
+      {page === null ? (
+        error === null ? (
+          <p>…</p>
+        ) : null
+      ) : (
+        <ol className="stack">
+          {page.steps.map((step) => (
+            <li key={step.step} data-testid={testids.gameStep} data-step={String(step.step)}>
+              <h4>{`Step ${String(step.step)}, turn ${String(step.turn)}`}</h4>
+              <ViewText view={step.view} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+/** A view as text: a few facts, its events one per line, then all of it. */
+function ViewText({ view }: { view: SeatView }): ReactElement {
+  return (
+    <div data-testid={testids.gameView} data-viewer={view.viewer}>
+      <dl className="facts">
+        <dt>Seen from</dt>
+        <dd>{view.viewer}</dd>
+        <dt>Turn</dt>
+        <dd>{String(view.turn)}</dd>
+        <dt>Active seat</dt>
+        <dd>{view.active}</dd>
+        <dt>Phase</dt>
+        <dd>{view.phase}</dd>
+        <dt>Result</dt>
+        <dd>{view.result === null ? "None yet" : json(view.result)}</dd>
+      </dl>
+      <ul>
+        {view.events.map((event, index) => (
+          // The events carry no id of their own.
+          <li key={index} data-testid={testids.gameEvent}>
+            <code className="json">{json(event)}</code>
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>The whole view</summary>
+        <pre className="json">{JSON.stringify(view, null, 2)}</pre>
+      </details>
+    </div>
+  );
+}

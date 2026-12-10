@@ -1,0 +1,132 @@
+// R6024000: an opened game, read from one seat: a live one polled until it ends or is gone, a finished
+// one paged through its replay.
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { adminApi } from "./api.ts";
+import { GAME_POLL_MS, Game, WAITING_TEXT, type Opened } from "./Game.tsx";
+import { LIVE_GAME, REPLAY_PAGE, seatView } from "./test/canned.ts";
+import { fakeFetch, type Route } from "./test/fakes.ts";
+import { testids } from "./testids.ts";
+
+const P1 = "/api/admin/matches/m-1?seat=p1";
+const P2 = "/api/admin/matches/m-1?seat=p2";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+async function show(opened: Opened, routes: Record<string, Route>) {
+  const fake = fakeFetch(routes);
+  const back = vi.fn();
+  render(<Game api={adminApi(() => Promise.resolve("dev-token"))} opened={opened} back={back} />);
+  await advance(0);
+  return { fake, back };
+}
+
+const LIVE: Opened = { kind: "live", matchId: "m-1", names: ["Ada#3", "Bo#7"] };
+
+describe("Game", () => {
+  it("R6024000 switching seat reads ?seat=p2 at once", async () => {
+    const { fake } = await show(LIVE, {
+      [`GET ${P1}`]: { body: LIVE_GAME },
+      [`GET ${P2}`]: { body: { ...LIVE_GAME, seat: "p2", view: seatView("p2", 4) } },
+    });
+    expect(screen.getByTestId(testids.gameSeat("p1"))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(testids.gameSeat("p2")));
+    await advance(0);
+    expect(fake.sent("GET", P2)).toHaveLength(1);
+    expect(screen.getByTestId(testids.gameSeat("p2"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "p2");
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(1);
+    expect(fake.sent("GET", P2)).toHaveLength(2);
+  });
+
+  it("R6024000 the poll stops on a view with a result, and offers the replay", async () => {
+    const { fake } = await show(LIVE, {
+      [`GET ${P1}`]: { body: { ...LIVE_GAME, finished: true, view: seatView("p1", 9, { winner: "p1" }) } },
+      "GET /api/admin/replays/m-1?seat=p1&from=0": { body: { ...REPLAY_PAGE, matchId: "m-1" } },
+    });
+    expect(screen.getByTestId(testids.gameView)).toHaveTextContent('{"winner":"p1"}');
+    await advance(GAME_POLL_MS * 5);
+    expect(fake.sent("GET", P1)).toHaveLength(1);
+    fireEvent.click(screen.getByTestId(testids.gameOpenReplay));
+    await advance(0);
+    expect(screen.getByTestId(testids.game)).toHaveAttribute("data-kind", "replay");
+  });
+
+  it("R6024000 a 404 shows the server's message, stops and offers the replay", async () => {
+    const { fake } = await show(LIVE, {
+      [`GET ${P1}`]: { status: 404, body: { error: { code: "not_found", message: "This game is no longer held." } } },
+    });
+    expect(screen.getByTestId(testids.gameMissing)).toHaveTextContent("This game is no longer held.");
+    expect(screen.getByTestId(testids.gameOpenReplay)).toBeInTheDocument();
+    await advance(GAME_POLL_MS * 5);
+    expect(fake.sent("GET", P1)).toHaveLength(1);
+  });
+
+  it("R6024000 a null view shows the waiting text and keeps polling", async () => {
+    const { fake } = await show(LIVE, { [`GET ${P1}`]: { body: { ...LIVE_GAME, behindMs: null, view: null } } });
+    expect(screen.getByTestId(testids.gameWaiting)).toHaveTextContent(WAITING_TEXT);
+    expect(WAITING_TEXT).toContain("5 s late");
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", P1)).toHaveLength(2);
+  });
+
+  it("R6024000 Next asks for the following from, Previous the one before, and a seat switch starts over", async () => {
+    const first = "/api/admin/replays/m-3?seat=p1&from=0";
+    const second = "/api/admin/replays/m-3?seat=p1&from=2";
+    const { fake } = await show(
+      { kind: "replay", matchId: "m-3", names: [] },
+      {
+        [`GET ${first}`]: { body: REPLAY_PAGE },
+        [`GET ${second}`]: { body: { ...REPLAY_PAGE, from: 2, steps: [{ step: 2, turn: 2, view: seatView("p1", 2) }] } },
+        "GET /api/admin/replays/m-3?seat=p2&from=0": { body: REPLAY_PAGE },
+      },
+    );
+    expect(screen.getByTestId(testids.gameSeat("p1"))).toHaveTextContent("P1");
+    expect(screen.getByTestId(testids.gamePrevious)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(testids.gameNext));
+    await advance(0);
+    expect(fake.sent("GET", second)).toHaveLength(1);
+    expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["2"]);
+    fireEvent.click(screen.getByTestId(testids.gamePrevious));
+    await advance(0);
+    expect(fake.sent("GET", first)).toHaveLength(2);
+    fireEvent.click(screen.getByTestId(testids.gameSeat("p2")));
+    await advance(0);
+    expect(fake.sent("GET", "/api/admin/replays/m-3?seat=p2&from=0")).toHaveLength(1);
+  });
+
+  it("R6024000 a replay's refusal is shown word for word", async () => {
+    await show(
+      { kind: "replay", matchId: "m-1", names: [] },
+      {
+        "GET /api/admin/replays/m-1?seat=p1&from=0": {
+          status: 409,
+          body: { error: { code: "conflict", message: "this match has not finished" } },
+        },
+      },
+    );
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this match has not finished");
+  });
+
+  it("R6024000 Back calls back", async () => {
+    const { back } = await show(LIVE, { [`GET ${P1}`]: { body: LIVE_GAME } });
+    fireEvent.click(screen.getByTestId(testids.gameBack));
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+});

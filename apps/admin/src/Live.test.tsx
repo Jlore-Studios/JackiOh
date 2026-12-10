@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
 import { ASLEEP_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
-import { ASLEEP, AWAKE, BUSY, QUIET } from "./test/canned.ts";
+import { GAME_POLL_MS } from "./Game.tsx";
+import { ASLEEP, AWAKE, BUSY, LIVE_GAME, QUIET, REPLAY_PAGE } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { IDLE_QUIET_MS } from "./wire.ts";
@@ -112,5 +113,52 @@ describe("Live", () => {
     expect(screen.getByTestId(testids.paused)).toBeInTheDocument();
     await advance(IDLE_QUIET_MS * 3);
     expect(fake.sent("GET", LIVE_URL)).toHaveLength(sent);
+  });
+
+  it("R6024000 clicking a match on the Live tab opens it and polls", async () => {
+    const game = "/api/admin/matches/m-1?seat=p1";
+    const fake = await open({
+      [`GET ${AWAKE_URL}`]: { body: AWAKE },
+      [`GET ${LIVE_URL}`]: { body: BUSY },
+      [`GET ${game}`]: { body: LIVE_GAME },
+    });
+    const [first] = screen.getAllByTestId(testids.liveMatch);
+    if (first === undefined) throw new Error("a row");
+    fireEvent.click(within(first).getByTestId(testids.liveOpen));
+    await advance(0);
+    expect(screen.getByTestId(testids.game)).toHaveAttribute("data-match-id", "m-1");
+    expect(screen.getByTestId(testids.gameSeat("p1"))).toHaveTextContent("P1: Ada#3");
+    expect(screen.getByTestId(testids.gameSeat("p2"))).toHaveTextContent("P2: Gristle (bot)");
+    expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "p1");
+    expect(screen.getByTestId(testids.gameBehind)).toHaveTextContent("5 s behind");
+    expect(fake.sent("GET", game)).toHaveLength(1);
+    // The list's poll is gone while the game is open: only the game is read again.
+    const lists = fake.sent("GET", LIVE_URL).length;
+    await advance(GAME_POLL_MS);
+    expect(fake.sent("GET", game)).toHaveLength(2);
+    await advance(LIVE_POLL_MS);
+    expect(fake.sent("GET", LIVE_URL)).toHaveLength(lists);
+    fireEvent.click(screen.getByTestId(testids.gameBack));
+    await advance(0);
+    expect(screen.queryByTestId(testids.game)).toBeNull();
+    expect(urls(fake).slice(-2)).toEqual([AWAKE_URL, LIVE_URL]);
+  });
+
+  it("R6024000 a finished match's id opens its replay", async () => {
+    const page = "/api/admin/replays/m-3?seat=p1&from=0";
+    const fake = await open({ [`GET ${AWAKE_URL}`]: { body: ASLEEP }, [`GET ${page}`]: { body: REPLAY_PAGE } });
+    // Asleep too: opening a replay is a deliberate wake.
+    fireEvent.change(screen.getByTestId(testids.replayId), { target: { value: " m-3 " } });
+    fireEvent.click(screen.getByTestId(testids.replayOpen));
+    await advance(0);
+    expect(screen.getByTestId(testids.game)).toHaveAttribute("data-kind", "replay");
+    expect(fake.sent("GET", page)).toHaveLength(1);
+    expect(screen.getAllByTestId(testids.gameStep).map((step) => step.dataset["step"])).toEqual(["0", "1"]);
+  });
+
+  it("R6024000 a co-op row has no Open button", async () => {
+    await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
+    const rows = screen.getAllByTestId(testids.liveMatch);
+    expect(rows.map((row) => within(row).queryByTestId(testids.liveOpen) !== null)).toEqual([true, false, true]);
   });
 });

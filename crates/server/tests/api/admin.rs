@@ -1,7 +1,7 @@
 //! The dev dashboard's routes (`src/api/admin.rs`, SPEC §14.10, §14.13; issue #3074): who may reach
 //! them (R3074000), the hand-set rating (R3074001), the whole ladder (R3074002), news posts
-//! (R3074003), the audit row every dev and admin write leaves (R3074000) and what is in play now
-//! (R6023000).
+//! (R3074003), the audit row every dev and admin write leaves (R3074000), what is in play now
+//! (R6023000) and one game opened from a seat, live or as its replay (R6024000).
 
 use std::sync::Arc;
 
@@ -87,7 +87,9 @@ fn admin_routes() -> Vec<(&'static str, String)> {
     app::ROUTES
         .iter()
         .filter(|(_, path, _, _)| path.starts_with("/api/admin/"))
-        .map(|(method, path, _, _)| (*method, path.replace(":postId", "post-abc")))
+        .map(|(method, path, _, _)| {
+            (*method, path.replace(":postId", "post-abc").replace(":matchId", "match-abc"))
+        })
         .collect()
 }
 
@@ -118,6 +120,8 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("DELETE", "/api/admin/news/post-abc".to_string()),
             ("GET", "/api/admin/audit".to_string()),
             ("GET", "/api/admin/live".to_string()),
+            ("GET", "/api/admin/matches/match-abc".to_string()),
+            ("GET", "/api/admin/replays/match-abc".to_string()),
         ]
     );
     for (method, path) in &routes {
@@ -1194,4 +1198,351 @@ async fn r6023000_a_live_duos_game_reads_as_duos() {
             ("AI".to_string(), "ai".to_string()),
         ]
     );
+}
+
+// One game opened from a seat, live or as its replay (R6024000)
+
+mod r6024000_one_game_opened {
+    use std::time::Duration;
+
+    use jackioh_server::config::{ADMIN_GAME_AUDIT_WINDOW_MS, SPECTATE_DELAY_MS};
+    use jackioh_server::social::watch::{WatchHello, may_watch};
+
+    use super::*;
+    use crate::support::socket::{FakeSocket, create_fake_socket, settle};
+
+    const SLACK: Duration = Duration::from_secs(1);
+
+    fn ms(value: i64) -> Duration {
+        Duration::from_millis(u64::try_from(value).expect("a duration fits a u64"))
+    }
+
+    fn live_path(match_id: &str, seat: &str) -> String {
+        format!("/api/admin/matches/{match_id}?seat={seat}")
+    }
+
+    fn replay_path(match_id: &str, seat: &str) -> String {
+        format!("/api/admin/replays/{match_id}?seat={seat}")
+    }
+
+    /// A live 1v1 match of two strangers to the dev, each seat attached on a fake socket.
+    struct Game {
+        app: Arc<App>,
+        tokens: Tokens,
+        match_id: String,
+        ada: Account,
+        bea: Account,
+        p1: FakeSocket,
+        p2: FakeSocket,
+    }
+
+    async fn game() -> Game {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = "m-opened".to_string();
+        start_live_match(&app, &match_id, &ada, &bea, false).await;
+        let (p1, p2) = (create_fake_socket(), create_fake_socket());
+        app.matches.attach(&app, &match_id, &ada.id, p1.socket()).await.expect("Ada attaches");
+        app.matches.attach(&app, &match_id, &bea.id, p2.socket()).await.expect("Bea attaches");
+        settle().await;
+        Game { app, tokens, match_id, ada, bea, p1, p2 }
+    }
+
+    impl Game {
+        async fn read(&self, seat: &str) -> Value {
+            expect(&self.app, "GET", &live_path(&self.match_id, seat), &self.tokens.dev, Value::Null, 200)
+                .await
+        }
+
+        async fn read_replay(&self, seat: &str) -> Value {
+            expect(&self.app, "GET", &replay_path(&self.match_id, seat), &self.tokens.dev, Value::Null, 200)
+                .await
+        }
+
+        async fn keep_both(&self) {
+            for (socket, nonce) in [(&self.p1, "keep-p1"), (&self.p2, "keep-p2")] {
+                let keep = hand_ids(&last_view_of(socket));
+                socket.receive_json(json!({
+                    "type": "action",
+                    "action": { "type": "mulligan", "keep": keep, "nonce": nonce },
+                }));
+                settle().await;
+            }
+        }
+    }
+
+    fn last_view_of(socket: &FakeSocket) -> Value {
+        socket.of_type("view").last().map(|frame| frame["view"].clone()).expect("the seat has a view")
+    }
+
+    fn hand_ids(view: &Value) -> Vec<Value> {
+        view["you"]["hand"]
+            .as_array()
+            .map(|hand| hand.iter().map(|card| card["instanceId"].clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Every `instanceId` anywhere in `value`.
+    fn instance_ids(value: &Value, into: &mut Vec<Value>) {
+        match value {
+            Value::Object(fields) => {
+                for (key, field) in fields {
+                    if key == "instanceId" {
+                        into.push(field.clone());
+                    }
+                    instance_ids(field, into);
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|item| instance_ids(item, into)),
+            _ => {}
+        }
+    }
+
+    async fn game_rows(app: &App) -> Vec<(String, Value)> {
+        audit_rows(app).await.into_iter().map(|row| (row.route, row.request)).collect()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_dev_reads_a_strangers_live_match_from_one_seat_spectate_delay_ms_behind() {
+        let g = game().await;
+        let early = g.read("p1").await;
+        assert_eq!(
+            early,
+            json!({ "matchId": g.match_id, "seat": "p1", "finished": false, "behindMs": null, "view": null }),
+            "no view is SPECTATE_DELAY_MS old yet"
+        );
+
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        let first = g.read("p1").await;
+        assert_eq!(first["view"]["viewer"], "p1", "{first}");
+        assert_eq!(first["view"]["phase"], "mulligan", "{first}");
+        assert_eq!(hand_ids(&first["view"]), hand_ids(&last_view_of(&g.p1)), "the seat's own hand");
+        assert!(first["behindMs"].as_i64().is_some_and(|behind| behind >= SPECTATE_DELAY_MS), "{first}");
+        assert!(first.get("legal").is_none(), "only the view: {first}");
+
+        g.keep_both().await;
+        assert_eq!(last_view_of(&g.p1)["phase"], "main");
+        let stale = g.read("p1").await;
+        assert_eq!(stale["view"]["phase"], "mulligan", "the old view stands until the delay: {stale}");
+
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) - SLACK).await;
+        let still = g.read("p1").await;
+        assert_eq!(still["view"]["phase"], "mulligan", "{still}");
+
+        tokio::time::sleep(SLACK + SLACK).await;
+        let caught_up = g.read("p1").await;
+        assert_eq!(caught_up["view"]["phase"], "main", "{caught_up}");
+        assert_eq!(hand_ids(&caught_up["view"]), hand_ids(&last_view_of(&g.p1)));
+        assert!(caught_up["behindMs"].as_i64().is_some_and(|behind| behind >= SPECTATE_DELAY_MS));
+        assert_eq!(caught_up["finished"], false);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_seat_view_holds_nothing_of_the_other_seats_hand() {
+        let g = game().await;
+        g.keep_both().await;
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        let theirs = hand_ids(&last_view_of(&g.p2));
+        assert!(!theirs.is_empty(), "Bea holds cards");
+        let read = g.read("p1").await;
+        let mut seen = Vec::new();
+        instance_ids(&read, &mut seen);
+        assert!(!seen.is_empty(), "the view shows cards: {read}");
+        for card in &theirs {
+            assert!(!seen.contains(card), "Bea's {card} is in the p1 read: {read}");
+        }
+        let other = g.read("p2").await;
+        assert_eq!(other["view"]["viewer"], "p2", "{other}");
+        assert_eq!(hand_ids(&other["view"]), theirs, "p2's read is Bea's own hand");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_dev_seated_in_the_match_is_refused_on_both_routes() {
+        let (app, tokens) = admin_app(false).await;
+        let bea = person(&app, 4, "Bea").await;
+        start_live_match(&app, "m-seated", &dev_account(&tokens), &bea, false).await;
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        for seat in ["p1", "p2"] {
+            let refused =
+                expect(&app, "GET", &live_path("m-seated", seat), &tokens.dev, Value::Null, 403).await;
+            assert_eq!(refused["error"]["code"], "forbidden", "{refused}");
+            assert!(
+                refused["error"]["message"].as_str().is_some_and(|text| text.contains("seat")),
+                "{refused}"
+            );
+        }
+        concede(&app, "m-seated").await;
+        for seat in ["p1", "p2"] {
+            let refused =
+                expect(&app, "GET", &replay_path("m-seated", seat), &tokens.dev, Value::Null, 403).await;
+            assert_eq!(refused["error"]["code"], "forbidden", "{refused}");
+        }
+        // Its own seat's replay it reads as any player does.
+        expect(&app, "GET", "/api/replays/m-seated", &tokens.dev, Value::Null, 200).await;
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_non_dev_gets_403_on_both_routes() {
+        let g = game().await;
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        for token in [&g.tokens.other, &g.tokens.other_aal2, &g.ada.token] {
+            let answer = expect(&g.app, "GET", &live_path(&g.match_id, "p1"), token, Value::Null, 403).await;
+            assert_eq!(answer["error"]["code"], "forbidden", "{answer}");
+        }
+        concede(&g.app, &g.match_id).await;
+        for token in [&g.tokens.other, &g.tokens.other_aal2, &g.ada.token] {
+            let answer =
+                expect(&g.app, "GET", &replay_path(&g.match_id, "p2"), token, Value::Null, 403).await;
+            assert_eq!(answer["error"]["code"], "forbidden", "{answer}");
+        }
+        assert!(audit_rows(&g.app).await.is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_the_players_watch_and_replay_routes_answer_as_before() {
+        let g = game().await;
+        let hello = WatchHello { match_id: g.match_id.clone(), friend_id: g.ada.id.clone() };
+        let allowed = may_watch(&g.app, DEV, &hello).await.expect("the store answers");
+        assert!(allowed.is_none(), "a dev who is not Ada's friend may not watch her");
+        g.read("p1").await;
+        let allowed = may_watch(&g.app, DEV, &hello).await.expect("the store answers");
+        assert!(allowed.is_none(), "nor after reading the game here");
+
+        concede(&g.app, &g.match_id).await;
+        let cy = person(&g.app, 5, "Cy").await;
+        let replay = format!("/api/replays/{}", g.match_id);
+        for token in [&g.tokens.dev, &cy.token] {
+            let answer = expect(&g.app, "GET", &replay, token, Value::Null, 404).await;
+            assert_eq!(answer["error"]["code"], "not_found", "{answer}");
+        }
+        let own = expect(&g.app, "GET", &replay, &g.ada.token, Value::Null, 200).await;
+        assert_eq!(own["matchId"], json!(g.match_id));
+        assert_eq!(own["steps"][0]["view"]["viewer"], "p1", "{own}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_repeated_reads_inside_the_window_write_one_audit_row_per_seat() {
+        let g = game().await;
+        let live_route = format!("GET /api/admin/matches/{}", g.match_id);
+        let replay_route = format!("GET /api/admin/replays/{}", g.match_id);
+        let request = |seat: &str| json!({ "matchId": g.match_id, "seat": seat });
+        for _ in 0..3 {
+            g.read("p1").await;
+            tokio::time::sleep(SLACK).await;
+        }
+        assert_eq!(game_rows(&g.app).await, vec![(live_route.clone(), request("p1"))]);
+        let row = &audit_rows(&g.app).await[0];
+        assert_eq!(row.profile_id.as_deref(), Some(DEV));
+        g.read("p2").await;
+        g.read("p1").await;
+        g.read("p2").await;
+        assert_eq!(
+            game_rows(&g.app).await,
+            vec![(live_route.clone(), request("p1")), (live_route.clone(), request("p2"))],
+            "the other seat writes its own row"
+        );
+
+        concede(&g.app, &g.match_id).await;
+        g.read_replay("p1").await;
+        g.read_replay("p1").await;
+        let rows = game_rows(&g.app).await;
+        assert_eq!(rows.len(), 3, "{rows:?}");
+        assert_eq!(rows[2], (replay_route.clone(), request("p1")), "the replay writes its own row");
+        let audit = expect(&g.app, "GET", "/api/admin/audit", &g.tokens.dev, Value::Null, 200).await;
+        assert_eq!(audit["actions"].as_array().map(Vec::len), Some(3), "the Audit tab lists them: {audit}");
+
+        tokio::time::sleep(ms(ADMIN_GAME_AUDIT_WINDOW_MS) + SLACK).await;
+        g.read_replay("p1").await;
+        g.read_replay("p1").await;
+        let rows = game_rows(&g.app).await;
+        assert_eq!(rows.len(), 4, "past the window, one row more: {rows:?}");
+        assert_eq!(rows[3], (replay_route, request("p1")));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_devs_reads_leave_the_watcher_count_and_the_players_frames_alone() {
+        let g = game().await;
+        let frames_before = (g.p1.of_type("watchers").len(), g.p2.of_type("watchers").len());
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        for seat in ["p1", "p2", "p1"] {
+            g.read(seat).await;
+        }
+        g.keep_both().await;
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        g.read("p1").await;
+        settle().await;
+        let actor = g.app.matches.get(&g.match_id).expect("the actor");
+        assert_eq!(actor.watcher_count(), 0);
+        let body = live(&g.app, &g.tokens).await;
+        assert_eq!(entry(&body, &g.match_id)["watchers"], 0, "{body}");
+        assert_eq!(body["sockets"]["watch"], 0, "{body}");
+        assert_eq!(
+            (g.p1.of_type("watchers").len(), g.p2.of_type("watchers").len()),
+            frames_before,
+            "no watchers frame reaches a seat"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_replay_page_from_a_seat_is_that_seats_own_page() {
+        let g = game().await;
+        let conflict =
+            expect(&g.app, "GET", &replay_path(&g.match_id, "p2"), &g.tokens.dev, Value::Null, 409).await;
+        assert_eq!(conflict["error"]["code"], "conflict", "{conflict}");
+        let unknown = expect(
+            &g.app,
+            "GET",
+            &replay_path("d0000000-0000-4000-8000-000000602400", "p1"),
+            &g.tokens.dev,
+            Value::Null,
+            404,
+        )
+        .await;
+        assert_eq!(unknown["error"]["code"], "not_found", "{unknown}");
+        g.keep_both().await;
+        concede(&g.app, &g.match_id).await;
+
+        let devs = g.read_replay("p2").await;
+        let beas =
+            expect(&g.app, "GET", &format!("/api/replays/{}", g.match_id), &g.bea.token, Value::Null, 200)
+                .await;
+        assert_eq!(devs, beas, "the dev's p2 page is Bea's own");
+        assert_eq!(devs["steps"][0]["view"]["viewer"], "p2", "{devs}");
+        let adas =
+            expect(&g.app, "GET", &format!("/api/replays/{}", g.match_id), &g.ada.token, Value::Null, 200)
+                .await;
+        assert_eq!(g.read_replay("p1").await, adas, "and p1's is Ada's");
+
+        let total = devs["total"].as_u64().expect("a total");
+        let past = format!("{}&from={total}", replay_path(&g.match_id, "p1"));
+        expect(&g.app, "GET", &past, &g.tokens.dev, Value::Null, 400).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r6024000_a_match_not_in_memory_and_a_duos_game_answer_404() {
+        let g = game().await;
+        let unknown =
+            expect(&g.app, "GET", &live_path("m-nowhere", "p1"), &g.tokens.dev, Value::Null, 404).await;
+        assert_eq!(unknown["error"]["code"], "not_found", "{unknown}");
+        for seat in ["", "p3", "P1"] {
+            let path = format!("/api/admin/matches/{}?seat={seat}", g.match_id);
+            expect(&g.app, "GET", &path, &g.tokens.dev, Value::Null, 400).await;
+        }
+        expect(&g.app, "GET", &format!("/api/admin/matches/{}", g.match_id), &g.tokens.dev, Value::Null, 400)
+            .await;
+
+        g.app.matches.stop(&g.match_id).await;
+        let gone =
+            expect(&g.app, "GET", &live_path(&g.match_id, "p1"), &g.tokens.dev, Value::Null, 404).await;
+        assert_eq!(gone["error"]["code"], "not_found", "a match let go is not held: {gone}");
+
+        let duos = duos_match(&g.app, &g.ada, &g.bea).await;
+        assert!(entry(&live(&g.app, &g.tokens).await, &duos)["mode"] == "duos");
+        for path in [live_path(&duos, "p1"), replay_path(&duos, "p1")] {
+            let answer = expect(&g.app, "GET", &path, &g.tokens.dev, Value::Null, 404).await;
+            assert_eq!(answer["error"]["code"], "not_found", "{path}: {answer}");
+        }
+        assert!(audit_rows(&g.app).await.is_empty(), "a refusal writes no row");
+    }
 }

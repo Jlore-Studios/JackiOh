@@ -425,6 +425,18 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::admin::get_live),
     ),
+    (
+        "GET",
+        "/api/admin/matches/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_match),
+    ),
+    (
+        "GET",
+        "/api/admin/replays/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_replay),
+    ),
     ("GET", "/api/news", AuthLevel::Active, h!(api::news::get_news)),
     (
         "POST",

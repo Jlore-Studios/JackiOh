@@ -1949,6 +1949,13 @@ impl SpectateFrame {
     }
 }
 
+/// R6024000: what `MatchActor::dev_look` answers.
+pub struct DevLook {
+    pub finished: bool,
+    /// When the view's state was reached, and the view.
+    pub shown: Option<(i64, serde_json::Value)>,
+}
+
 /// One watching socket. R1834003: the pairs whose card picks it has been sent. R2609000: its own
 /// `SeatGuard`. R2990000, R2990001: the name its emotes are shown under, and its own emote hand.
 struct Watcher {
@@ -2155,6 +2162,37 @@ impl MatchActor {
 
     pub fn watcher_count(&self) -> usize {
         self.lock().spectate.watchers.len()
+    }
+
+    /// R6024000: a dev's look at the seat that began in `home`, as a watcher of it is shown it at `now`:
+    /// whether the match has a result, and the newest recorded view at least `SPECTATE_DELAY_MS` old (its
+    /// frame's `view`, `legal: []`, no forecast) with when its state was reached, `None` before one is that
+    /// old. `None` outright once the match can no longer be watched (stopped, voided or its spectate
+    /// closed), as a watcher's attach is refused. It reads alone: it adds no watcher, sends nothing and arms
+    /// nothing, so the watcher count, B51's `watchers` frame and the records' pruning are as they were.
+    pub fn dev_look(&self, home: PlayerId, now: i64) -> Option<DevLook> {
+        let core = self.lock();
+        if core.host.is_stopped() || core.host.is_voided() || core.spectate.closed {
+            return None;
+        }
+        let shown = core.spectate.records[home]
+            .iter()
+            .rev()
+            .find(|record| record.shown_at + SPECTATE_DELAY_MS <= now)
+            .and_then(|record| {
+                let view = match &record.body {
+                    FrameBody::View(view) => serde_json::to_value(view.as_ref()).ok()?,
+                    FrameBody::Encoded(text) => serde_json::from_str::<serde_json::Value>(text)
+                        .ok()?
+                        .get("view")?
+                        .clone(),
+                };
+                Some((record.shown_at, view))
+            });
+        Some(DevLook {
+            finished: core.host.finished_at().is_some(),
+            shown,
+        })
     }
 
     /// B50, B46: revokes matching watchers (watching off, unfriended, blocked): `forbidden`, then R148's

@@ -101,6 +101,8 @@ describe("adminApi", () => {
       undefined,
     ],
     ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
+    ["liveMatch", (api) => api.liveMatch("m/1", "p2"), "GET", "/api/admin/matches/m%2F1?seat=p2", undefined],
+    ["replay", (api) => api.replay("m/1", "p1", 16), "GET", "/api/admin/replays/m%2F1?seat=p1&from=16", undefined],
     ["traffic1", (api) => api.traffic(1), "GET", "/api/admin/traffic?days=1", undefined],
     ["traffic7", (api) => api.traffic(7), "GET", "/api/admin/traffic?days=7", undefined],
     ["traffic30", (api) => api.traffic(30), "GET", "/api/admin/traffic?days=30", undefined],

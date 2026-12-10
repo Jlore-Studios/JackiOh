@@ -6,6 +6,7 @@ export {
   AUTH_PROVIDER_TIMEOUT_SECONDS,
   AUTH_SESSION_REFRESH_MARGIN_SECONDS,
   AUTH_SESSION_RENEWAL_FLOOR_SECONDS,
+  SPECTATE_DELAY_MS,
 } from "../../web/src/wire/serverConfig.ts";
 export { SHIPPED_SETS, type SetName } from "../../web/src/wire/catalog.ts";
 export { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "../../web/src/together/quiet.ts";

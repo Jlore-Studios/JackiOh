@@ -1,6 +1,6 @@
 // The `data-testid`s the e2e suite drives (README.md, Test ids).
 
-import type { Bar, ClearPart, Ladder, SocketKind } from "./types.ts";
+import type { Bar, ClearPart, Ladder, Seat, SocketKind } from "./types.ts";
 
 export const testids = {
   loading: "admin-loading",
@@ -73,6 +73,23 @@ export const testids = {
   liveOnline: "admin-live-online",
   liveSockets: (kind: SocketKind) => `admin-live-sockets-${kind}`,
   liveQueue: "admin-live-queue",
+  liveOpen: "admin-live-open",
+  replayId: "admin-replay-id",
+  replayOpen: "admin-replay-open",
+
+  // R6024000 an opened game: the seat picker's buttons carry `aria-pressed`, each replay step `data-step`.
+  game: "admin-game",
+  gameBack: "admin-game-back",
+  gameSeat: (seat: Seat) => `admin-game-seat-${seat}`,
+  gameWaiting: "admin-game-waiting",
+  gameBehind: "admin-game-behind",
+  gameView: "admin-game-view",
+  gameEvent: "admin-game-event",
+  gameMissing: "admin-game-missing",
+  gameOpenReplay: "admin-game-open-replay",
+  gameStep: "admin-game-step",
+  gamePrevious: "admin-game-previous",
+  gameNext: "admin-game-next",
 
   // Holdings and Dev tools.
   holdings: "admin-holdings",

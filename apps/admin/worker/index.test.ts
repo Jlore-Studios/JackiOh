@@ -24,6 +24,8 @@ const ALLOWED: [string, string][] = [
   ["DELETE", "/api/admin/news/post-1"],
   ["GET", "/api/admin/audit"],
   ["GET", "/api/admin/live"],
+  ["GET", "/api/admin/matches/m-1"],
+  ["GET", "/api/admin/replays/m-1"],
   ["POST", "/api/dev/xp"],
   ["POST", "/api/dev/jlore"],
   ["POST", "/api/dev/fill"],
