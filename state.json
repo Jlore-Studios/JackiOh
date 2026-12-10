@@ -16008,7 +16008,16 @@
       "failures": 0,
       "feedback_since": "2026-12-10T16:05:12Z",
       "issue": 6378,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e83127881188f7d365c699b65cf030f36c6f31f0",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "cf527e1427cb203b",
