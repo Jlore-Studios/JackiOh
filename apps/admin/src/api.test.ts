@@ -75,6 +75,7 @@ describe("adminApi", () => {
   const CASES: [string, (api: ReturnType<typeof adminApi>) => Promise<unknown>, string, string, unknown][] = [
     ["me", (api) => api.me(), "GET", "/api/admin/me", undefined],
     ["awake", (api) => api.awake(), "GET", "/api/admin/awake", undefined],
+    ["pipeline", (api) => api.pipeline(), "GET", "/api/admin/pipeline", undefined],
     ["rating", (api) => api.rating(), "GET", "/api/admin/rating", undefined],
     ["setRating", (api) => api.setRating("constructed", 1800), "PUT", "/api/admin/rating", { ladder: "constructed", rating: 1800 }],
     ["resetRating", (api) => api.resetRating("random"), "POST", "/api/admin/rating/reset", { ladder: "random" }],

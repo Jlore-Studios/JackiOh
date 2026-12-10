@@ -11,6 +11,7 @@ import type {
   LeaderboardResponse,
   NewsPost,
   NewsResponse,
+  PipelineResponse,
   QuestView,
   QuestsResponse,
   RatingResponse,
@@ -116,6 +117,8 @@ export function adminApi(token: TokenSource) {
     me: () => call<AdminMe>("/api/admin/me"),
     // #6022: asking does not wake the server.
     awake: () => call<AwakeReport>("/api/admin/awake"),
+    // #6028: the Worker's own answer, which wakes no container and is held ten minutes.
+    pipeline: () => call<PipelineResponse>("/api/admin/pipeline"),
     rating: () => call<RatingResponse>("/api/admin/rating"),
     setRating: (ladder: Ladder, rating: number) => call<RatingResponse>("/api/admin/rating", "PUT", { ladder, rating }),
     resetRating: (ladder: Ladder) => call<RatingResponse>("/api/admin/rating/reset", "POST", { ladder }),
