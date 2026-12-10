@@ -119,6 +119,28 @@ describe("parseAlertEmails", () => {
     expect(parseAlertEmails(" , ")).toEqual([]);
     expect(logs.warn).not.toHaveBeenCalled();
   });
+
+  // #6337: the shared table both the server and the Worker read, so they agree
+  // on every entry. (The warning is already held to its wording above.)
+  it("agrees with the server on the shared cases", () => {
+    interface AlertCase {
+      name: string;
+      entry: string;
+      kept: boolean;
+    }
+    const cases = JSON.parse(
+      readFileSync(
+        join(dirname(fileURLToPath(import.meta.url)), "../../../crates/engine/tests/fixtures/alert-emails-cases.json"),
+        "utf8",
+      ),
+    ) as AlertCase[];
+    for (const row of cases) {
+      // Both trims strip U+FEFF from the edges and leave U+0085, so a kept
+      // edge-FEFF row comes back trimmed while every other row comes back as written.
+      const expected = row.kept ? [row.entry.replace(/^﻿+|﻿+$/gu, "")] : [];
+      expect(parseAlertEmails(row.entry), `case ${row.name}`).toEqual(expected);
+    }
+  });
 });
 
 describe("canTell", () => {

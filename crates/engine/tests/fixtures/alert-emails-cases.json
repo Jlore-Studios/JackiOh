@@ -1,0 +1,82 @@
+[
+  {
+    "name": "plain address",
+    "entry": "a@example.com",
+    "kept": true
+  },
+  {
+    "name": "FEFF inside the name",
+    "entry": "a\ufeffb@c.com",
+    "kept": false
+  },
+  {
+    "name": "NEL inside the name",
+    "entry": "a\u0085b@c.com",
+    "kept": true
+  },
+  {
+    "name": "space inside the name",
+    "entry": "a b@c.com",
+    "kept": false
+  },
+  {
+    "name": "tab inside the name",
+    "entry": "a\tb@c.com",
+    "kept": false
+  },
+  {
+    "name": "NBSP inside the name",
+    "entry": "a\u00a0b@c.com",
+    "kept": false
+  },
+  {
+    "name": "ideographic space inside the name",
+    "entry": "a\u3000b@c.com",
+    "kept": false
+  },
+  {
+    "name": "leading FEFF is trimmed",
+    "entry": "\ufeffa@example.com",
+    "kept": true
+  },
+  {
+    "name": "trailing FEFF is trimmed",
+    "entry": "a@example.com\ufeff",
+    "kept": true
+  },
+  {
+    "name": "leading NEL is kept as written",
+    "entry": "\u0085a@example.com",
+    "kept": true
+  },
+  {
+    "name": "trailing NEL is kept as written",
+    "entry": "a@example.com\u0085",
+    "kept": true
+  },
+  {
+    "name": "missing at-sign",
+    "entry": "nobody",
+    "kept": false
+  },
+  {
+    "name": "doubled at-sign",
+    "entry": "e@@example.com",
+    "kept": false
+  },
+  {
+    "name": "missing name",
+    "entry": "@example.com",
+    "kept": false
+  },
+  {
+    "name": "dotless domain",
+    "entry": "d@nodot",
+    "kept": false
+  },
+  {
+    "name": "dot only in the name",
+    "entry": "a.b@c",
+    "kept": false
+  }
+]
