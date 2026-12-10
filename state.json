@@ -13141,15 +13141,8 @@
       "taken_asks": []
     },
     "6335": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48505346199",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-10T08:48:16Z",
-        "until": "2026-12-10T09:18:16Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T08:48:06Z",
         "difficulty": "medium",
@@ -13168,10 +13161,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6335/apps/edge/src/alerts.ts\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6335/apps/edge/src/alerts.test.ts\", \"limit\": 140}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6335/crates/server/tests/export_routes.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6335/crates/server/tests/export_config.rs\"}\n- Grep: {\"pattern\": \"BUG_REPORT_REPO_DEFAULT|BUG_REPORT_API_URL|ALERT_EMAIL_API_URL|ALERT_EMAIL_FROM|ALERT_ISSUE_LABELS|ALERT_WINDOW_MS|ALERT_TIMEOUT_MS\", \"path\": \"/home/runner/work/_temp/work/item-6335/crat\u2026\n- Grep: {\"pattern\": \"serverRoutes\", \"glob\": \"!spec/**\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6335; sed -n 465,495p scripts/ci-scope.sh; sed -n 140,155p apps/edge/README.md; sed -n 405,413p docs/v0.3.0/SURFACE.md; grep -rn \\\"serverRoutes\\\\|exp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6335; grep -n \\\"ALERT_REPO\\\\|GITHUB_API_URL\\\\|ALERT_ISSUE_LABELS\\\\|ALERT_EMAIL_\\\\|ALERT_WINDOW_MS\\\\|ALERT_TIMEOUT_MS\\\" apps/edge/src/index.ts apps/ed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6335; grep -rn \\\"export_routes\\\\|export_config\\\" --include=*.toml --include=*.sh --include=*.rs --include=*.yml --include=*.json . 2>/dev/null | grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6335; sed -n 512,530p scripts/ci-scope.sh; grep -rn \\\"alerts.test\\\\|#5318\\\" scripts/ docs/ apps/edge/README.md crates/server/src 2>/dev/null | head; \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6335/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **A new test file, `crates/server/tests/export_alerts.rs`, not a change to `export_routes.rs`.** It \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A small, contained refactor: one new server export test, one generated TS file, deletions in apps/edge, and a ci-scope line. It touches no engine, AI or migration code, and it changes about 10 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-10T08:30:57Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -13184,9 +13176,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-10T08:24:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48505346199",
+      "run_id": "pending:370b4afa-1796892973",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-10T08:30:57Z",
+      "started_at": "2026-12-10T08:56:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13493,9 +13485,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T08:56:00Z",
+    "at": "2026-12-10T08:56:48Z",
     "url": "",
-    "what": "build #6334 on muse-4"
+    "what": "build #6335 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-10T08:21:29Z",
