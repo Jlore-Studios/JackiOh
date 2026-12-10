@@ -10051,11 +10051,10 @@
     "what": "build #6277 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-10T00:12:57Z",
+    "at": "2026-12-10T00:21:12Z",
     "notes": [
-      "delivered plan #6277 on muse-4 (run 48436695329): planned",
-      "started build #6277 on muse-4 (run 48437996058)",
-      "nothing more to start: nothing is queued"
+      "delivered review #6278 on claude-8 (run 48436611487): approved",
+      "#6273: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10759,7 +10758,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-10T00:12:57Z",
+  "loop_tick": "2026-12-10T00:21:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
