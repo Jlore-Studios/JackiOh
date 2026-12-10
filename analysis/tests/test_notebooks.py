@@ -35,16 +35,19 @@ def sweep_line(
     games=8,
     drawn=4,
     affordable=6,
+    playable=None,
     plays=3,
     errors=0,
     timeouts=0,
     delta=10.0,
+    losing=None,
     unswept=False,
     face="base",
     raw_timeouts=None,
 ):
     """A pass-1 line; a Radiant one names its face (#4466), a base one writes none, as the sweep does. One with no
-    `raw_timeouts` writes no `rawTimeouts`, as a line that predates the field (R977000)."""
+    `raw_timeouts` writes no `rawTimeouts`, as a line that predates the field (R977000); one with no `playable`
+    or `losing` writes no `playableTurns` or `losingPlays`, as a line from a slice before R2425000."""
     line = {
         "defId": card,
         "games": games,
@@ -63,6 +66,10 @@ def sweep_line(
         line["face"] = face
     if raw_timeouts is not None:
         line["rawTimeouts"] = raw_timeouts
+    if playable is not None:
+        line["playableTurns"] = playable
+    if losing is not None:
+        line["losingPlays"] = losing
     return line
 
 
@@ -310,6 +317,46 @@ def test_the_sweep_notebook_shows_the_pass_2_table_on_the_committed_fixture(monk
     assert "4 pass-2 rows: 1 at-risk cards at 2 tiers" in streams(executed)
     # The fixture's Radiant core-001 at hard was slow eight times and cleared by the re-timer every time.
     assert "0 timeouts (8 raw)" in streams(executed)
+
+
+PLAYS_PER_TURN = """
+import json
+print("PLAYS_PER_TURN " + json.dumps({card: plays / playable for card, plays, playable in zip(sweep["card"], sweep["plays"], sweep["playable_turns"]) if playable > 0}))
+"""
+
+
+def test_the_sweep_notebooks_pass_1_ranks_by_plays_over_playable_turns(monkeypatch, tmp_path):
+    """R2425000: the pass-1 frame's `plays_per_turn` is plays over playable turns, not affordable ones: the
+    first line below reads above the second, which it would not over affordable turns (1/30 < 2/30)."""
+    path = write_records(
+        tmp_path / "playable.jsonl",
+        [
+            sweep_line("core-002", "easy", affordable=30, playable=6, plays=1),
+            sweep_line("core-011", "easy", affordable=30, playable=30, plays=2),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path}, then=PLAYS_PER_TURN)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    line = next(line for line in streams(executed).splitlines() if line.startswith("PLAYS_PER_TURN "))
+    ranked = json.loads(line.removeprefix("PLAYS_PER_TURN "))
+    assert ranked == {"core-002": pytest.approx(1 / 6), "core-011": pytest.approx(2 / 30)}
+    assert ranked["core-002"] > ranked["core-011"]
+
+
+def test_the_sweep_notebook_names_playable_turns_and_selfKill_not_affordable_turns_or_a_hand_filled_table():
+    """R2425000, R186: no cell says `neverPlayed` reads affordable turns or `shadow_ban.rs` is filled by hand;
+    the intro names `selfKill`; generations count across every lane."""
+    notebook = nbformat.read(NOTEBOOKS[2], as_version=4)
+    text = "\n".join("".join(cell["source"]) for cell in notebook.cells)
+    lowered = text.lower()
+    assert "per affordable turn" not in lowered
+    assert "affordable for enough turns" not in lowered
+    assert "filled from the cli's report by hand" not in lowered
+    assert "both lanes" not in lowered
+    intro = "".join(notebook.cells[0]["source"])
+    assert "selfKill" in intro
+    assert "--write" in intro
+    assert "neither" in intro and "tuned by hand" in intro
 
 
 def test_the_sweep_notebook_says_so_when_a_sweep_has_no_pass_2_line(monkeypatch, tmp_path):

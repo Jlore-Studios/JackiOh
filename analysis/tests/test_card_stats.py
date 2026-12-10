@@ -324,11 +324,13 @@ def test_load_sweep_reads_the_fixtures_lines_one_row_per_card_and_tier():
         assert row["games"] == line["games"]
         assert row["drawn_games"] == line["drawnGames"]
         assert row["affordable_turns"] == line["affordableTurns"]
+        assert row["playable_turns"] == line.get("playableTurns", 0)
         assert row["plays"] == line["plays"]
         assert row["errors"] == line["errors"] and row["timeouts"] == line["timeouts"]
         assert row["raw_timeouts"] == line.get("rawTimeouts", 0)
         assert row["eval_delta_sum"] == line["evalDeltaSum"] and row["eval_delta_count"] == line["evalDeltaCount"]
         assert row["eval_delta_mean"] == pytest.approx(line["evalDeltaSum"] / line["evalDeltaCount"])
+        assert row["losing_plays"] == line.get("losingPlays", 0)
         assert row["flags"] == line["flags"] and row["unswept"] == line["unswept"]
     assert sweep["games"].dtype == "int64" and sweep["eval_delta_mean"].dtype == "float64"
     assert sweep["unswept"].dtype == "bool"
@@ -377,6 +379,30 @@ def test_load_sweep_reads_the_raw_timeouts_beside_the_counted_ones_and_0_for_a_l
     # Raw bans, watches and clears nothing: the flags stay as the lines wrote them.
     assert sweep.loc[("a", "easy"), "flags"] == []
     assert sweep.loc[("a", "hard"), "flags"] == ["timeout"]
+
+
+def test_load_sweep_reads_playable_turns_and_losing_plays_and_0_for_a_line_without_them(tmp_path):
+    path = write_records(
+        tmp_path / "playable.jsonl",
+        [
+            sweep_line("a", "easy", playableTurns=6, losingPlays=2),
+            sweep_line("a", "hard", playableTurns=0, losingPlays=0),
+            # A line from a slice before R2425000 names neither count.
+            sweep_line("b", "easy"),
+        ],
+    )
+    table = load_sweep(path)
+    columns = list(table.columns)
+    assert columns.index("playable_turns") == columns.index("affordable_turns") + 1
+    assert columns.index("losing_plays") == columns.index("eval_delta_mean") + 1
+    assert table["playable_turns"].dtype == "int64" and table["losing_plays"].dtype == "int64"
+    sweep = table.set_index(["card", "tier"])
+    assert sweep.loc[("a", "easy"), "playable_turns"] == 6
+    assert sweep.loc[("a", "easy"), "losing_plays"] == 2
+    assert sweep.loc[("a", "hard"), "playable_turns"] == 0
+    assert sweep.loc[("a", "hard"), "losing_plays"] == 0
+    assert sweep.loc[("b", "easy"), "playable_turns"] == 0
+    assert sweep.loc[("b", "easy"), "losing_plays"] == 0
 
 
 def test_load_sweep_reads_several_files_skips_pass_2_lines_and_ignores_fields_it_does_not_know(tmp_path):
