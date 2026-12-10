@@ -15298,6 +15298,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T15:20:47Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1 holds: the change is to the engine's step-4 placement in crates/engine/src/play_steps.rs, which is part of the resolution loop.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
