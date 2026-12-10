@@ -15290,13 +15290,6 @@
     "6421": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "48659327853",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-10T22:19:35Z",
-        "until": "2026-12-10T22:49:35Z"
-      },
       "difficulty_by": {
         "at": "2026-12-10T22:19:26Z",
         "difficulty": "medium",
@@ -15305,6 +15298,17 @@
         "why": "Analysis-only addition (loader table plus notebook cell plus tests): no engine rules, AI search, cross-crate design, migration, or large scope."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          6407
+        ],
+        "building": [],
+        "ends": "2026-12-11T00:27:06Z",
+        "paths": [
+          "analysis/jackioh_records/__init__.py"
+        ],
+        "since": "2026-12-10T22:27:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-10T22:14:33Z",
