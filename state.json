@@ -34620,16 +34620,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6285": {
-        "at": "2026-12-10T01:24:08Z",
-        "why": "Shared duel tests deal fixed-seed decks through the rotating query (crates/shared/tests/duel.rs:42, crates/ai/src/deck.rs:606), and no open issue or PR probes the shared suite, so the daily self-probe fills a live gap."
-      },
-      "6286": {
-        "at": "2026-12-10T01:24:12Z",
-        "why": "Four set releases each needed the same header and test-name pass (#6161, #6214, #6267, #6180), and card scripts sit outside spec checks proven_in net (crates/tools/src/spec.rs:1565), so scoping the new rule to touched scripts keeps later sets honest cheaply."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
@@ -34671,7 +34662,9 @@
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
       "2026-12-09T23:34:39Z",
-      "2026-12-10T00:04:04Z"
+      "2026-12-10T00:04:04Z",
+      "2026-12-10T01:24:13Z",
+      "2026-12-10T01:24:13Z"
     ],
     "decided": [
       {
