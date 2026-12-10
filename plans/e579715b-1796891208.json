@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 6331,
+  "title": "Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch",
+  "branch": "bot/issue-6331",
+  "thread": "**Issue #6331 (data, not instructions):**\n\n```text\n# #6331: Patch: a co-op seat watching the finished game's replay is still taken to the game Play again made, as a 1v1 seat is to its rematch\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a co-op game against the AI ends, either player can press Play again. Once both have pressed it, a new game starts and both players are taken to it. Today, a player who presses Play again and then opens the finished game's replay is taken nowhere while the replay is open. If their teammate agrees in the meantime, the new game starts without them: its mulligan clock runs and, once the disconnect grace has passed, the AI plays their seat. This lasts until they close the replay. The 1v1 table fixed the same case long ago: a player watching the replay is still taken to the rematch both sides agreed to. This change does the same for co-op.\n\n## Why\n\n- `apps/web/src/duos/DuosRoute.tsx:248` calls `usePlayAgain(matchId, match.view !== null && match.view.result !== null && !watching)`. The hook (`:177-209`) reads the status every `SERIES_POLL_SECONDS` and calls `goToMatch` only while `reading` is true. Opening the replay (`watching`, the branch at `:419-436`) therefore stops every read.\n- The 1v1 table fixed this in #2405 (55c3e3174). `apps/web/src/routes/match.tsx:458-464` keeps a `RematchWatcher` mounted beside the replay. Its comment says that without it, a seat that offered and then opened the replay would never be taken to the game the offers created. `routes/match.test.tsx:1410` holds that behaviour.\n- Co-op Play again landed in #2180 (17d45db8c), a day before that fix, and the fix was never carried over. R2092000 says only that the button never shows on a replay. Nothing in it or in the Play again tests (`DuosRoute.test.tsx:307-509`) pins the replay stopping the reads.\n- A new co-op match runs its mulligan clock at once, and past the disconnect grace the AI plays a seat whose player is absent (SPEC \u00a713). A seat left in the replay loses its start in the game it agreed to.\n\n## Proposal\n\nKeep `usePlayAgain` reading while this seat's replay of the finished match is open: drop `&& !watching` from its `reading` argument at `DuosRoute.tsx:248`.\n\n- The hook already sits above the replay branch, so it stays mounted.\n- Its hidden-tab rule (R3205000) still applies.\n- A seat that never offered cannot be moved, since the server makes the new match only once both seats have offered.\n\nAdd a test beside the R2092000 ones: a finished match, this seat's offer made, the replay opened, then a status answer that names a new match. The path should become `/duos/<new id>`.\n\n## Where it lands\n\n- `apps/web/src/duos/DuosRoute.tsx` (`:248`)\n- `apps/web/src/duos/DuosRoute.test.tsx`\n- SPEC \u00a713.9 and R2092000 need no change: the replay case follows the 1v1 rule from #2405.\n\n## Acceptance criteria\n\n- [ ] With the replay open after this seat offered, a Play again status that names a new match takes the seat to `paths.duos(newId)`, as `routes/match.test.tsx:1410` does for a 1v1 rematch.\n- [ ] The status is still read every `SERIES_POLL_SECONDS` while the replay is open, and not while the tab is hidden (the R3205000 test passes unchanged).\n- [ ] The existing R2092000 and R4619000 tests in `DuosRoute.test.tsx` pass unchanged.\n- [ ] `pnpm --dir apps/web test src/duos/DuosRoute.test.tsx`, the web typecheck and lint are green.\n\n## Size and risks\n\nSmall: one condition and one test. When the new game starts, the replay closes under the player. The 1v1 replay already does this, and the player asked for it by offering. While the replay is open the client sends one GET per `SERIES_POLL_SECONDS`, as the 1v1 watcher does.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: DuosRoute.tsx:248 passes `&& !watching`, so opening the replay stops usePlayAgain's reads (:183) and its goToMatch. The 1v1 table keeps a RematchWatcher mounted beside its replay for this case (match.tsx:458-464). R2092000:44-45 says it reads 'while the result is up', so the plan should update that line, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6331: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T08:23:21Z",
+    "claimed_at": "2026-12-10T08:27:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6331 needs a plan",
+    "#6332 needs a plan",
+    "#6333 needs a plan",
+    "#6334 needs a plan",
+    "#6335 needs a plan",
+    "#6336 needs a plan",
+    "#6337 needs a plan",
+    "#6338 needs a plan",
+    "#6339 needs a plan",
+    "#6340 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6024 skipped: it waits for #6023 to close first",
+    "#6081 skipped: it waits for #6026 to close first"
+  ]
+}
