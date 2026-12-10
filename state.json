@@ -16340,6 +16340,8 @@
       }
     },
     "6395": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T15:47:24Z",
@@ -16353,8 +16355,11 @@
         "trail": "91021.md spec/rulings/R5888008.md spec/rulings/R4783040.md; grep -n \\\"R5691021\\\\|R5888008\\\\|R4783040\\\" crates/tools/ruling-\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nfor id,d in c.items():\\n for face in ('base','radiant'):\\n t=d[face]['text'].lower()\\n for s in re.s\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nseen=set()\\nfor id,d in c.items():\\n for face in ('base','radiant'):\\n t=d[face]['text'].lower()\\n f\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor id in ['classic-001','felinorsvshumans-108','stinkyscape-120','classic-078','stinkyscape-024','medi\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nPlan: catalog-wide test in crates/ai/src/candidates.rs `mod tests` (helpers are private) with an independent token-based reader of each face's t\u2026\n- Bash: {\"command\": \"cd crates/ai/src && grep -n \\\"P1\\\\|PlayerId\\\" candidates.rs | sed -n 1,15p; grep -n \\\"VANILLA\\\" candidates.rs | head -3; grep -n \\\"^use\\\\|^ use\\\" candidates.rs | head -30; grep -n \\\"radi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6380 && grep -n \\\"pub enum PlayerId\\\" -A6 crates/engine/src/*.rs crates/engine/src/*/*.rs | head; grep -n \\\"const AI\\\" crates/ai/tests/ai/support.rs;\u2026\n- Bash: {\"command\": \"cat >> crates/ai/src/candidates.rs <<'EOF'\\n\\n/// #6380: the three text-phrase holds (`SUPPORT_PHRASES`, `FREEING_PHRASES`, `REFILL_PHRASES`) against an\\n/// independent reading of every\u2026\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bzds9lizt.output\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bh3zyy6lg.output | tail -60\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bh3zyy6lg.output tail -60. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bh3zyy6lg.output; do sleep 5; done; echo done\", \"\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bh3zyy6lg.output; do sleep 5; done; tail -80 /tm\u2026\n- Bash: {\"command\": \"grep -n \\\"supports_in_hand_agrees\\\" -A60 /tmp/claude-1001/-home-runner-work--temp-work-item-6380/22fe0c9b-20e7-4b50-b0fd-2430be8262dc/tasks/bh3zyy6lg.output | grep -v \\\"^--$\\\" | head -70\u2026\n- said: Fix the freeing reader, then rerun to see the full support list.\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/candidates.rs'\\ns=open(p).read()\\nold=''' \\\"attack\\\" | \\\"attacks\\\" => {\\n let mut subject = clause_before(words, at);\\n if subject == [\\\"it\\\"] {\\n \u2026\n- Bash: {\"command\": \"until grep -q \\\"^finished\\\" /tmp/t1.out; do sleep 3; done; grep -v \\\"^ *$\\\" /tmp/t1.out | grep \\\"hold \\\\|faces:\\\\|test result\\\\|^error\\\" | cut -c1-200\", \"timeout\": 500000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/candidates.rs'\\ns=open(p).read()\\n# reader: \\\"attack position\\\" is a noun\\nold=''' let stat = at > 0\\n && (words[at - 1].contains(['+', '\\u2212', '\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/candidates.rs'\\ns=open(p).read()\\ns=s.replace(''' (words.contains(\\\"unit\\\"))\\n && !SUPPORT_PRONOUN_BARRED''',''' words.contains(\\\"unit\\\")\\n && !SUP\u2026\n- Bash: {\"command\": \"until grep -q \\\"^finished\\\" /tmp/t1.out; do sleep 3; done; grep -v \\\"^ *$\\\" /tmp/t1.out | grep \\\"hold \\\\|faces:\\\\|test result\\\\|^error\\\\|warning\\\" -A3| cut -c1-220 | head -50\", \"timeout\"\u2026\n- Bash: {\"command\": \"sed -n 41,75p crates/ai/tests/ai/held_plays.rs; sed -n 195,250p crates/ai/tests/ai/held_plays.rs\"}\n- said: Add the scene test after the existing support test.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/tests/ai/held_plays.rs'\\ns=open(p).read()\\nmarker='''#[test]\\nfn r5691021_the_ai_may_play_old_grum_with_nothing_else_to_spend_its_mana_on() {'''\\nnew='\u2026\n- Bash: {\"command\": \"until grep -q \\\"^finished\\\" /tmp/t2.out; do sleep 3; done; tail -30 /tmp/t2.out | cut -c1-200\", \"timeout\": 590000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='spec/rulings/R5691021.md'\\ns=open(p).read()\\ns=s.replace('''proven_in:\\n - crates/ai/tests/ai/held_plays.rs\\n''','''proven_in:\\n - crates/ai/tests/ai/\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='spec/rulings/R5691021.md'\\ns=open(p).read()\\nold=\\\" The reading leaves out Units in Defense Position (M #52's tag aside, a condition the text carries) and made, \u2026\n- Bash: {\"command\": \"until grep -q \\\"^finished\\\" /tmp/s.out; do sleep 5; done; tail -15 /tmp/s.out\", \"timeout\": 590000}\n- said: Now fmt, clippy and the full ai tests.\n- Bash: {\"command\": \"cargo fmt --check 2>&1 | head -20; (cargo clippy -p jackioh-ai --all-targets -- -D warnings > /tmp/c.out 2>&1; echo finished >> /tmp/c.out) & until grep -q \\\"^finished\\\" /tmp/c.out; do s\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-ai > /tmp/a.out 2>&1; echo finished >> /tmp/a.out) & until grep -q \\\"^finished\\\" /tmp/a.out; do sleep 10; done; grep \\\"test result\\\\|FAILED\\\\|failed\\\" /tmp/a.out\",\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's text-phrase holds are pinned to the catalog's wordings\"} --> A new catalog-wide test now compares the AI's three text-phrase holds with an independent reading of every shipped face's text, and the misses it found are fixed. The `jackioh-ai` tes\u2026"
       },
       "issue": 6380,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T17:00:46Z",
         "from_run": "48584755872",
         "gates": [
           {
@@ -16467,7 +16472,11 @@
         "source": "build",
         "until": "2026-12-10T17:25:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-10T16:55:27Z",
+      "run_id": "pending:75693da0-1796921969",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16427797611,
@@ -16485,6 +16494,9 @@
         "provider": "claude-6",
         "run": "48584755872"
       },
+      "started_at": "2026-12-10T17:00:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -16498,9 +16510,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T16:59:10Z",
+    "at": "2026-12-10T17:00:46Z",
     "url": "",
-    "what": "review #6394 on claude-7"
+    "what": "review #6395 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-10T16:35:25Z",
