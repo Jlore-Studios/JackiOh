@@ -15557,6 +15557,13 @@
     "6429": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-10T22:44:41Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "No line of the rule holds: the change is presentation only in about six files of apps/admin/src (one helper, one test, four tabs), with no engine, AI, migration or cross-crate agreement."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
