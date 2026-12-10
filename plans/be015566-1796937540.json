@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 6416,
+  "title": "Patch: the site Worker wakes the server for a real CORS preflight only, and refuses a path segment the server's router refuses",
+  "branch": "bot/issue-6416",
+  "thread": "**Issue #6416 (data, not instructions):**\n\n```text\n# #6416: Patch: the site Worker wakes the server for a real CORS preflight only, and refuses a path segment the server's router refuses\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe site's front door should wake the sleeping game server only for a request the server will really answer. Every wake costs a boot and at least five minutes of the server staying awake. Two kinds of junk still get through. One is an OPTIONS request that is not a browser's cross-origin check, which is a common scanner probe. The other is an address with a hidden null character in it. Each one starts the server only so it can answer not found. After this change the front door turns both away itself, as it already turns away probes for `.env` files. Players notice nothing. The maintainer sees fewer pointless wake-ups in the hosting bill and the logs.\n\n## Why\n- R6003000 (`spec/rulings/R6003000.md`) decides that the Worker hands the server only a request one of its routes answers. That means a listed route's method, or `OPTIONS` *(a CORS preflight, which the server answers before its routes)*, on a path *matched as the server's router matches*. Its reason: scanner probes cold-booted the container just to be told 404, and each wake costs the boot plus at least five minutes awake (`SLEEP_AFTER`, `apps/edge/src/index.ts:45`).\n- **Gap 1: any OPTIONS gets through.** `isRoutedRequest` lets `method === \"OPTIONS\"` through on any routed path (`apps/edge/src/routing.ts:31`). The server counts an OPTIONS as a preflight only when it carries `Access-Control-Request-Method` (`crates/server/src/api/cors.rs:105`). Any other OPTIONS falls through to the router. There the path matches but no method does, so it answers 404 `method not allowed for this path` (`crates/server/src/api/http.rs:1263-1267`). So `OPTIONS /api/catalog` without that header boots the container for a 404.\n- **Gap 2: a NUL segment gets through.** `matchesRoute` says it follows the server's `match_path` (`routing.ts:19-25`), but it only checks that a `:name` segment is not empty. The server's `match_path` also decodes the segment and refuses one that decodes to a NUL (R5160000, `http.rs:741-744`). So `GET /api/catalog/%00` or `GET /api/stats/cards/%00` passes the Worker, boots the container and gets the router's 404.\n- **No test catches either.** `routing.test.ts:81-87` asserts that an OPTIONS without the header is routed on every route. No test uses `%00`; the matcher's cases are all at `routing.test.ts:56-64`.\n\n## Proposal\n1. `isRoutedRequest(method, pathname, preflight)`, or a version that takes the request's headers: `OPTIONS` passes only when `preflight` is true. The gate call at `index.ts:467` sets it from `request.headers.has(\"Access-Control-Request-Method\")`, the same test the server makes.\n2. `matchesRoute` decodes a `:name` segment the way `decode_segment` does: `decodeURIComponent`, keeping the raw segment when that throws, as `http.rs:722` keeps a malformed one. A segment that decodes to a NUL is no match.\n3. Add a ruling note in the issue's block (`cargo jackioh spec next <N>`), with its \u00a711 paragraph in `spec/pending/<N>.md`. It says a CORS preflight is an OPTIONS carrying `Access-Control-Request-Method`, as the server's CORS layer reads one, and that a `:name` segment decoding to NUL takes no route (R5160000). Both get the Worker's own 404. Update the README paragraph that begins *Only the server's own routes wake it* to match.\n\n## Where it lands\n- `apps/edge/src/routing.ts` (`isRoutedRequest`, `matchesRoute`) and `apps/edge/src/index.ts` (the gate call)\n- `apps/edge/src/routing.test.ts`, `apps/edge/src/index.test.ts`\n- `apps/edge/README.md` (Only the server's own routes wake it)\n- a new `spec/rulings/R<id>.md` and `spec/pending/<N>.md`; SPEC \u00a79.8; R6003000, R5160000\n\n## Acceptance criteria\n- [ ] `isRoutedRequest` is false for an OPTIONS without the preflight header on every route in `SERVER_ROUTE_TABLE`, and true with it. The existing every-route test keeps its preflight half, now sent with the header.\n- [ ] `matchesRoute(\"/api/catalog/:version\", \"/api/catalog/%00\")` is false. `%2500` (which decodes to `%00`, no NUL) and a malformed `%E0` still match, as the server matches them.\n- [ ] In `index.test.ts`, an OPTIONS `/api/catalog` without the header and a GET `/api/catalog/%00` each answer 404 with the static security headers, and neither calls the server object nor starts the container. A preflight carrying the header still reaches the server.\n- [ ] The new ruling's proving tests are named `R<id> \u2026`, and `cargo jackioh spec check` passes.\n- [ ] `pnpm exec vitest run --project edge`, the edge typecheck and eslint pass.\n\n## Size and risks\nSmall: two functions, one call site, their tests, a README paragraph and a ruling note. About 7 files, no server change, difficulty medium.\n\nThe risk is low. The Fetch standard makes every browser CORS preflight carry `Access-Control-Request-Method`, and production's same-origin requests send no preflight at all, so no player's request changes.\n\nLeft out on purpose: requiring `Upgrade: websocket` on the `/ws/*` routes. The server's socket route does answer a plain GET (with the upgrade rejection), so that change would alter an answer rather than match one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Both gaps are real: routing.ts:31 lets any OPTIONS through, but the server treats only one with Access-Control-Request-Method as a preflight (cors.rs:105) and otherwise 404s (http.rs:1263); match_path refuses a NUL segment (http.rs:741), which matchesRoute:24 does not. No open work overlaps, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6416: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-10T21:15:32Z",
+    "claimed_at": "2026-12-10T21:19:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#6081 skipped: it waits for #6026 to close first",
+    "#6369 skipped: it waits for #6368 to close first",
+    "#6370 skipped: it waits for #6368, #6369 to close first",
+    "#6371 skipped: it waits for #6368, #6369, #6370 to close first",
+    "#6372 skipped: it waits for #6368, #6369, #6370, #6371 to close first"
+  ]
+}
