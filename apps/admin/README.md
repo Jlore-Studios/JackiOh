@@ -155,14 +155,16 @@ and callers meanwhile share one read. Each part is read on its own and is `{ ava
 - GitHub's REST API, with the read-only `GITHUB_READ_TOKEN` secret: each branch's head and its comparison
   with the branch before; the last `super.yml` runs by branch and event (`schedule` on `main`,
   `workflow_dispatch` on `_staging`) with a failed run's failed jobs; staging's last successful GitHub
-  deployment and production's last promotion run whose deploy job passed (a `workflow_run`'s own `head_sha`
+  deployment and production's last promotion run whose deploy job passed, looked for through up to 300 successful runs since
+  most skip the deploy job (a `workflow_run`'s own `head_sha`
   is `main`'s, so production's commit is `_production`'s newest as of that run's end); the open issues with
   the alerts' fixed titles. The merge queue's length is left out, as GitHub's REST API does not return it.
   Unset, these parts read "Not available" and GitHub is not asked, since the unauthenticated limit is 60
   requests an hour.
 - The data branch, read from `raw.githubusercontent.com` (no API limit; the token is sent when set):
   `hosts/usage.json` (database size, egress, Disk IO, awake hours, dollars) and the last two months of
-  `gather/<YYYY-MM>.jsonl` (`played` of each part line, `folded` of each filing line). A missing file reads
+  `gather/<YYYY-MM>.jsonl` (`played` of each part's last attempt; `folded` of each filing line, the fewer of the two sites', since each
+  day is filed into both). A missing file reads
   "Not available" for that part alone.
 
 The route does not use `GET /api/stats/ci`, which would wake the container (#6055 decides its fate).

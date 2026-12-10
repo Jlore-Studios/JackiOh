@@ -38,9 +38,17 @@ export const PRODUCTION_WORKFLOW = "promote-production.yml";
 /** The production workflow's job that deploys; the run's other jobs may pass without one. */
 export const PRODUCTION_DEPLOY_JOB = "build and deploy to Cloudflare";
 
-/** How many of each are read: the newest super runs a branch shows, the deploys and runs looked through for a good one. */
+/** How many of each are read: the newest super runs a branch shows, the staging deployments looked through for a good one. */
 export const SUPER_RUNS_SHOWN = 5;
 export const DEPLOYS_LOOKED_AT = 5;
+/**
+ * Production's promotion workflow runs on every green push to `main` and most of its runs skip the deploy job, so
+ * the run that deployed is looked for through pages of this many runs, DEPLOY_RUN_PAGES at most, asking for the jobs
+ * of DEPLOY_RUNS_AT_ONCE runs at a time.
+ */
+export const DEPLOY_RUNS_PER_PAGE = 100;
+export const DEPLOY_RUN_PAGES = 3;
+export const DEPLOY_RUNS_AT_ONCE = 10;
 export const ISSUES_PER_PAGE = 100;
 export const ISSUE_PAGES_READ = 3;
 export const JOBS_PER_PAGE = 100;
@@ -234,36 +242,51 @@ async function stagingDeploy(token: string): Promise<SiteDeploy | null> {
  * deploy job checked out.
  */
 async function productionDeploy(token: string): Promise<SiteDeploy | null> {
-  const runs = object(
+  for (let page = 1; page <= DEPLOY_RUN_PAGES; page += 1) {
+    const runs = list(
+      object(
+        await github(
+          `/repos/${GITHUB_REPOSITORY}/actions/workflows/${PRODUCTION_WORKFLOW}/runs?status=success&per_page=${String(DEPLOY_RUNS_PER_PAGE)}&page=${String(page)}`,
+          token,
+        ),
+      )["workflow_runs"],
+    ).map(object);
+    for (let from = 0; from < runs.length; from += DEPLOY_RUNS_AT_ONCE) {
+      const batch = runs.slice(from, from + DEPLOY_RUNS_AT_ONCE);
+      const deployed = await Promise.all(batch.map((run) => deployedBy(run, token)));
+      const found = deployed.findIndex((did) => did);
+      const run = batch[found];
+      if (found >= 0 && run !== undefined) return deployAt(run, token);
+    }
+    if (runs.length < DEPLOY_RUNS_PER_PAGE) break;
+  }
+  return null;
+}
+
+/** Whether the run's deploy job passed. */
+async function deployedBy(run: Json, token: string): Promise<boolean> {
+  const jobs = object(
     await github(
-      `/repos/${GITHUB_REPOSITORY}/actions/workflows/${PRODUCTION_WORKFLOW}/runs?status=success&per_page=${String(DEPLOYS_LOOKED_AT)}`,
+      `/repos/${GITHUB_REPOSITORY}/actions/runs/${String(number(run, "id"))}/jobs?filter=latest&per_page=${String(JOBS_PER_PAGE)}`,
       token,
     ),
   );
-  for (const entry of list(runs["workflow_runs"])) {
-    const run = object(entry);
-    const jobs = object(
-      await github(
-        `/repos/${GITHUB_REPOSITORY}/actions/runs/${String(number(run, "id"))}/jobs?filter=latest&per_page=${String(JOBS_PER_PAGE)}`,
-        token,
-      ),
-    );
-    const deployed = list(jobs["jobs"]).some((job) => {
-      const found = object(job);
-      return found["name"] === PRODUCTION_DEPLOY_JOB && found["conclusion"] === "success";
-    });
-    if (!deployed) continue;
-    const endedAt = text(run, "updated_at");
-    const commits = list(
-      await github(
-        `/repos/${GITHUB_REPOSITORY}/commits?sha=${encoded("_production")}&until=${encodeURIComponent(endedAt)}&per_page=1`,
-        token,
-      ),
-    );
-    if (commits[0] === undefined) return null;
-    return { commit: text(object(commits[0]), "sha"), at: dateMs(endedAt) };
-  }
-  return null;
+  return list(jobs["jobs"]).some((job) => {
+    const found = object(job);
+    return found["name"] === PRODUCTION_DEPLOY_JOB && found["conclusion"] === "success";
+  });
+}
+
+async function deployAt(run: Json, token: string): Promise<SiteDeploy | null> {
+  const endedAt = text(run, "updated_at");
+  const commits = list(
+    await github(
+      `/repos/${GITHUB_REPOSITORY}/commits?sha=${encoded("_production")}&until=${encodeURIComponent(endedAt)}&per_page=1`,
+      token,
+    ),
+  );
+  if (commits[0] === undefined) return null;
+  return { commit: text(object(commits[0]), "sha"), at: dateMs(endedAt) };
 }
 
 async function failedJobs(runId: number, token: string): Promise<FailedJob[]> {
@@ -367,9 +390,19 @@ function usageRows(file: string): UsageRow[] {
   return rows.filter((row) => Date.parse(row.day) >= oldest).sort((a, b) => a.day.localeCompare(b.day) || a.site.localeCompare(b.site));
 }
 
-/** `gather/<YYYY-MM>.jsonl`'s lines (`.github/ci/gather_ledger.py`): `played` of each `part` line and `folded` of each `filing` line. */
+/** The sites the gather filing folds each day into (gather-production.yml's `for site in staging production`). */
+export const GATHER_SITES: readonly string[] = ["staging", "production"];
+
+/**
+ * `gather/<YYYY-MM>.jsonl`'s lines (`.github/ci/gather_ledger.py`). `played` is the sum of each part's last attempt
+ * (a part played again writes its line again, and the ledger's own reader takes the last). `filed` is what the
+ * day's version has folded into the site that has folded the fewest of GATHER_SITES, since each day is filed into
+ * both databases: a site that has filed nothing yet makes it 0, so a day filed into one site reads as a gap.
+ */
 function gatherDays(files: string[]): GatherDay[] {
-  const days = new Map<string, GatherDay>();
+  const parts = new Map<string, { day: string; version: string; attempt: number; played: number }>();
+  const filings = new Map<string, number>();
+  const keys = new Map<string, { day: string; version: string }>();
   for (const file of files) {
     for (const line of file.split("\n")) {
       let entry: unknown;
@@ -383,13 +416,32 @@ function gatherDays(files: string[]): GatherDay[] {
       const { kind, day, version } = row;
       if ((kind !== "part" && kind !== "filing") || typeof day !== "string" || typeof version !== "string") continue;
       const key = `${day} ${version}`;
-      const held = days.get(key) ?? { day, version, played: 0, filed: 0 };
-      if (kind === "part") held.played += numberOrNull(row, "played") ?? 0;
-      else held.filed += numberOrNull(row, "folded") ?? 0;
-      days.set(key, held);
+      keys.set(key, { day, version });
+      if (kind === "part") {
+        const partKey = `${String(row["run"])} ${String(row["part"])}`;
+        const attempt = numberOrNull(row, "attempt") ?? 0;
+        const before = parts.get(partKey);
+        if (before === undefined || attempt >= before.attempt) {
+          parts.set(partKey, { day, version, attempt, played: numberOrNull(row, "played") ?? 0 });
+        }
+      } else if (typeof row["site"] === "string") {
+        const filingKey = `${key} ${row["site"]}`;
+        filings.set(filingKey, (filings.get(filingKey) ?? 0) + (numberOrNull(row, "folded") ?? 0));
+      }
     }
   }
-  const all = [...days.values()];
+  const played = new Map<string, number>();
+  for (const part of parts.values()) {
+    const key = `${part.day} ${part.version}`;
+    keys.set(key, { day: part.day, version: part.version });
+    played.set(key, (played.get(key) ?? 0) + part.played);
+  }
+  const all: GatherDay[] = [...keys.entries()].map(([key, { day, version }]) => ({
+    day,
+    version,
+    played: played.get(key) ?? 0,
+    filed: Math.min(...GATHER_SITES.map((site) => filings.get(`${key} ${site}`) ?? 0)),
+  }));
   const newest = all.reduce((latest, row) => Math.max(latest, Date.parse(row.day)), 0);
   const oldest = newest - (GATHER_DAYS_SHOWN - 1) * MS_PER_DAY;
   return all

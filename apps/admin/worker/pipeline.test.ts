@@ -67,10 +67,16 @@ const USAGE = [
   "not a row",
 ];
 const LEDGER = [
-  { kind: "part", day: "2026-12-07", version: "0.3.8", played: 100, kept: 99 },
-  { kind: "part", day: "2026-12-07", version: "0.3.8", played: 50 },
+  { kind: "part", day: "2026-12-07", version: "0.3.8", run: "7", part: 0, attempt: 1, played: 100, kept: 99 },
+  { kind: "part", day: "2026-12-07", version: "0.3.8", run: "7", part: 1, attempt: 1, played: 50 },
+  // Part 1 played again: only its last attempt counts.
+  { kind: "part", day: "2026-12-07", version: "0.3.8", run: "7", part: 1, attempt: 2, played: 40 },
+  // Each day is filed into both sites; the day's filed games are the fewer of the two.
   { kind: "filing", day: "2026-12-07", version: "0.3.8", site: "staging", folded: 140, read: 150 },
-  { kind: "part", day: "2026-12-08", version: "0.3.8", played: 70 },
+  { kind: "filing", day: "2026-12-07", version: "0.3.8", site: "production", folded: 90, read: 150 },
+  // A day filed into staging only reads as nothing filed.
+  { kind: "part", day: "2026-12-08", version: "0.3.8", run: "8", part: 0, attempt: 1, played: 70 },
+  { kind: "filing", day: "2026-12-08", version: "0.3.8", site: "staging", folded: 70, read: 70 },
 ].map((line) => JSON.stringify(line));
 
 type Routes = Map<string, { status?: number; body: unknown }>;
@@ -93,7 +99,7 @@ function canned(): Routes {
   ]);
   set(repo("/deployments/11/statuses?per_page=1"), [{ state: "failure", created_at: iso(NOW - 2 * HOUR) }]);
   set(repo("/deployments/10/statuses?per_page=1"), [{ state: "success", created_at: iso(NOW - 5 * HOUR) }]);
-  set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=5"), {
+  set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=100&page=1"), {
     workflow_runs: [
       { id: 900, updated_at: iso(NOW - DAY) },
       { id: 901, updated_at: iso(NOW - 8 * DAY) },
@@ -214,7 +220,7 @@ describe("#6028 what the pipeline route reads", () => {
     expect(usage[0]).toEqual({ day: "2026-12-07", site: "production", databaseMb: 2857, awakeHours: null, diskIoPercent: null, egressGb: null, usageDollars: null });
     expect(usage.find((row) => row.site === "organization")?.egressGb).toBe(307);
     expect(ok(answer.gather)).toEqual([
-      { day: "2026-12-07", version: "0.3.8", played: 150, filed: 140 },
+      { day: "2026-12-07", version: "0.3.8", played: 140, filed: 90 },
       { day: "2026-12-08", version: "0.3.8", played: 70, filed: 0 },
     ]);
   });
@@ -311,10 +317,30 @@ describe("#6028 a part that cannot be read", () => {
     expect(rows[2]).toMatchObject({ branch: "_production", behind: 167 });
   });
 
+  it("finds production's deploy past the first page of runs that skipped it", async () => {
+    const routes = canned();
+    const skipped = Array.from({ length: 100 }, (_, index) => ({ id: 1000 + index, updated_at: iso(NOW - DAY) }));
+    for (const entry of skipped) {
+      routes.set(repo(`/actions/runs/${String(entry.id)}/jobs?filter=latest&per_page=100`), {
+        body: { jobs: [{ name: "build and deploy to Cloudflare", conclusion: "skipped" }] },
+      });
+    }
+    routes.set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=100&page=1"), {
+      body: { workflow_runs: skipped },
+    });
+    routes.set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=100&page=2"), {
+      body: { workflow_runs: [{ id: 901, updated_at: iso(NOW - 8 * DAY) }] },
+    });
+    install(routes);
+    const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+
+    expect(ok(answer.productionDeploy)).toEqual({ commit: PRODUCTION_DEPLOYED, at: NOW - 8 * DAY });
+  });
+
   it("answers a deploy nobody made as none, not as an error", async () => {
     const routes = canned();
     routes.set(repo("/deployments?environment=staging&per_page=5"), { body: [] });
-    routes.set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=5"), { body: { workflow_runs: [] } });
+    routes.set(repo("/actions/workflows/promote-production.yml/runs?status=success&per_page=100&page=1"), { body: { workflow_runs: [] } });
     install(routes);
     const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
 
