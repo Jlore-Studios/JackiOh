@@ -1844,7 +1844,15 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             "the migration waits for the write"
         );
         write.commit().await.expect("the write commits");
-        assert_eq!(migrating.await.expect("the migration"), vec![SEAL_BEFORE.to_string()]);
+        // The sealing file, then every file after it, in order.
+        let mut after_seal: Vec<String> = MIGRATIONS
+            .iter()
+            .map(|(name, _)| name.to_string())
+            .filter(|name| name.as_str() >= SEAL_BEFORE)
+            .collect();
+        after_seal.sort();
+        assert_eq!(after_seal.first().map(String::as_str), Some(SEAL_BEFORE));
+        assert_eq!(migrating.await.expect("the migration"), after_seal);
         writer.close().await.expect("the writer closes");
         // Rewritten: the dropped plain columns' bytes are in no data file.
         let after: Vec<String> =

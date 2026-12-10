@@ -61,7 +61,7 @@ describe("Tabs", () => {
     for (const tab of tabs) {
       expect(screen.getByTestId(testids.tab(tab.id))).toHaveTextContent(tab.title);
     }
-    for (const id of ["account", "leaderboard", "news", "audit"]) {
+    for (const id of ["account", "leaderboard", "players", "news", "audit"]) {
       expect(screen.getByTestId(testids.overviewTile(id))).toHaveTextContent(id === "account" ? "Account" : id[0]?.toUpperCase() + id.slice(1));
     }
   });

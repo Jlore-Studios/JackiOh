@@ -11,6 +11,8 @@ import type {
   LeaderboardResponse,
   NewsPost,
   NewsResponse,
+  PlayerMatchesResponse,
+  PlayersResponse,
   QuestView,
   QuestsResponse,
   RatingResponse,
@@ -133,6 +135,14 @@ export function adminApi(token: TokenSource) {
       if (query?.until !== undefined) params.set("until", String(query.until));
       const text = params.toString();
       return call<AuditResponse>(text === "" ? "/api/admin/audit" : `/api/admin/audit?${text}`);
+    },
+    // R6080000: each answered lookup writes an audit row, so only a dev's own click sends one.
+    players: (name: string) => call<PlayersResponse>(`/api/admin/players?${new URLSearchParams({ name }).toString()}`),
+    playerMatches: (profileId: string, before?: string) => {
+      const path = `/api/admin/players/${encodeURIComponent(profileId)}/matches`;
+      return call<PlayerMatchesResponse>(
+        before === undefined ? path : `${path}?${new URLSearchParams({ before }).toString()}`,
+      );
     },
 
     // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.

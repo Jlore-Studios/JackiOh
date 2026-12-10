@@ -121,6 +121,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0108_run_daily.sql", "1ab394dd"),
     ("0109_sealed_engine_secrets.sql", "9729bb03"),
     ("0110_drop_plain_engine_secrets.sql", "b91c999f"),
+    ("0111_admin_player_search.sql", "2a3dd2f6"),
 ];
 
 /// `PINNED[name]`.

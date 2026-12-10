@@ -100,6 +100,19 @@ export const testids = {
   leaderboardSeason: "admin-leaderboard-season",
   leaderboardRow: "admin-leaderboard-row",
 
+  // Players (R6080000): an account row carries `data-profile-id` and `data-banned`, a match row
+  // `data-match-id` and `data-log-kept`.
+  players: "admin-players",
+  playersName: "admin-players-name",
+  playersSearch: "admin-players-search",
+  playersError: "admin-players-error",
+  playersMore: "admin-players-more",
+  playerRow: "admin-player-row",
+  playerChoose: "admin-player-choose",
+  playerMatches: "admin-player-matches",
+  playerMatchRow: "admin-player-match-row",
+  playerMatchesOlder: "admin-player-matches-older",
+
   // News posts: every row carries `data-post-id` and `data-taken-down`.
   news: "admin-news",
   newsTitle: "admin-news-title",

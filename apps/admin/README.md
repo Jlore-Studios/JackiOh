@@ -1,8 +1,8 @@
 # `@jackioh/admin`: the dev dashboard
 
 The dev dashboard of issue #3074: one page, at its own hostname, where a dev account sees and changes
-its own rating, reads every row of the leaderboard (bots included), posts and takes down news, reads the
-audit trail of every admin action, and uses everything the web's Dev tools panel offers
+its own rating, reads every row of the leaderboard (bots included), finds a player by username and lists
+their matches, posts and takes down news, reads the audit trail of every admin action, and uses everything the web's Dev tools panel offers
 (`apps/web/src/routes/DevTools.tsx`). It is a separate Vite + React app with its own Cloudflare Worker;
 the player site (`apps/web`) does not link to it.
 
@@ -77,6 +77,17 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
 - **Leaderboard** (`src/tabs/leaderboard.tsx`, order 60; `src/Leaderboard.tsx`): every row of either
   ladder, people and bots marked, a bot's strength and persona beside its row (read-only), hand-set ratings
   marked.
+- **Players** (`src/tabs/players.tsx`, order 65; `src/Players.tsx`, R6080000): a search box that sends
+  on submit (the button or Enter), never on a keystroke (`GET /api/admin/players?name=`); the accounts the
+  server found, each with its profile id, when it was created and last seen, both ratings and whether it
+  is banned, and a note when more matched than it answered; choosing one lists its matches, newest first
+  (`GET /api/admin/players/{id}/matches`), each with its match id, mode, the other seat (a bot marked),
+  the result, when it ended, its turns and whether its log is kept, and Older appends the next page
+  (`?before=`). Every answered lookup writes an audit row on the server, so this tab reads only on a dev's
+  own submit or click: never from an effect (StrictMode runs one twice in development and e2e builds) and
+  never again when `revision` moves, unlike the other tabs. An answer a newer search or choice has
+  overtaken is dropped. The server's refusal (a name too short, a tag that is not a number) is shown word
+  for word; the tab checks no length itself. A match row shows its id until #6024's replay route lands.
 - **News posts** (`src/tabs/news.tsx`, order 70; `src/News.tsx`): post (`POST /api/admin/news`), the
   newest `NEWS_POSTS_PAGE` posts newest first, Take down (`DELETE /api/admin/news/{id}`). A post pays no
   reward; a reward goes in `crates/server/news.json` by pull request.
@@ -168,6 +179,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request.
+- `src/Players.test.tsx`: a submitted name lists the accounts and choosing one lists its matches, typing
+  alone sends nothing, the refusal word for word, Older, and a newer search dropping an older answer.
 - `src/no-raw-html.test.ts`, `src/env.test.ts` (the two `.env` files hold only the web's same two values).
 - `worker/index.test.ts`: the allow-list, that a refused path is never forwarded, and that the awake route
   is forwarded only with a token Access signed for `ACCESS_AUD` (another key, audience or issuer, an
@@ -200,7 +213,10 @@ per tab, the Overview `admin-overview` with one `admin-overview-tile-<id>` per t
 `admin-jlore-*`, `admin-fill`, `admin-unlock-cosmetics`, `admin-bar-<bar>`, `admin-clear-<part>`, `admin-quest-*`,
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
-(`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
+(`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-players`, `admin-players-name`,
+`admin-players-search`, `admin-players-error`, `admin-players-more`, `admin-player-row` (with
+`data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
+(with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
 and `admin-audit-older`.
 
