@@ -81,7 +81,6 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(cost(&state2, &unit2), 4);
     }
 
-    /// R65, R48.
     #[test]
     fn r65_r48_applies_professor_curvature_last_and_only_when_the_cost_is_then_4() {
         let mut state = new_game("curvature", None);

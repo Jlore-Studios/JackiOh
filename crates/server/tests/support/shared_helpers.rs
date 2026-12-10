@@ -19,7 +19,7 @@ const SERVER_SUPPORT_SOURCE_FLOOR: usize = 80;
 
 /// Copies a file that another open pull request rewrites still holds, as (path from the crate, name), to
 /// fold into their home once that pull request lands (#5321). Each must still be there, so this only shrinks.
-const NOT_YET_FOLDED: &[(&str, &str)] = &[("tests/actor/match_actor.rs", "profile_id_of")];
+const NOT_YET_FOLDED: &[(&str, &str)] = &[];
 
 const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
     SharedHelpers {

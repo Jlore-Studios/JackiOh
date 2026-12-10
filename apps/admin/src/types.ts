@@ -99,6 +99,36 @@ export type AwakeReport = {
   wakes: Wake[];
 };
 
+/** R6023000: crates/server/src/api/admin.rs `get_live`. */
+export type LiveSeat = { name: string; kind: "person" | "bot" | "ai" };
+
+export type LiveMatch = {
+  matchId: string;
+  mode: "ranked" | "casual" | "botVsBot" | "duos";
+  seats: LiveSeat[];
+  turn: number;
+  startedAt: number;
+  sinceLastActionMs: number;
+  watchers: number;
+  finished: boolean;
+};
+
+export const SOCKET_KINDS = ["social", "match", "watch"] as const;
+
+export type SocketKind = (typeof SOCKET_KINDS)[number];
+
+export type SocketCounts = Record<SocketKind, number>;
+
+export type LiveQueue = { mode: "bo1" | "bo3" | "random"; depth: number; longestWaitMs: number | null };
+
+export type LiveReport = {
+  matches: LiveMatch[];
+  sockets: SocketCounts;
+  yourSockets: SocketCounts;
+  online: number;
+  queues: LiveQueue[];
+};
+
 /** #6025: the window `GET /api/admin/traffic` covers. */
 export type TrafficDays = 1 | 7 | 30;
 

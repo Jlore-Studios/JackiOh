@@ -45,7 +45,6 @@ fn assert_error(error: &Option<String>, text: &str) {
     );
 }
 
-/// reduce (M1-T3)
 mod reduce_m1_t3 {
     use super::*;
 

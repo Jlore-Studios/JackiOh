@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_REQUEST_TIMEOUT_SECONDS } from "../../web/src/wire/serverConfig.ts";
-import { ALERT_WINDOW_MS } from "./alerts.ts";
+import { ALERT_WINDOW_MS } from "./alertConstants.ts";
 import worker, {
   Admin,
   DAILY_NEXT_DUE_KEY,

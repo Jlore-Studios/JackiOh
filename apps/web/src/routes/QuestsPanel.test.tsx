@@ -14,7 +14,8 @@ import { ApiRequestError, getQuests, keptPaths, replaceQuest, type QuestView, ty
 import { rememberRead } from "../net/readCache.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
-import QuestsPanel, { QuestsList, countdownWords, questsTestid } from "./QuestsPanel.tsx";
+import { countdownWords } from "../auth/cooldown.ts";
+import QuestsPanel, { QuestsList, questsTestid } from "./QuestsPanel.tsx";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
@@ -53,6 +54,11 @@ describe("countdownWords", () => {
     expect(countdownWords(0)).toBe("0:00:00");
     expect(countdownWords(3725)).toBe("1:02:05");
     expect(countdownWords(90061)).toBe("25:01:01");
+  });
+
+  it("sanitises edge inputs: negatives read as zero, fractions floor before splitting", () => {
+    expect(countdownWords(-5)).toBe("0:00:00");
+    expect(countdownWords(3725.5)).toBe("1:02:05");
   });
 });
 

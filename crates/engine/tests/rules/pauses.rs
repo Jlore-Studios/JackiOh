@@ -16,7 +16,8 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::harness::{
-    Bench, both, events_of_type, json_of, matches_object, new_game, put_at, sink_for, slot, spread,
+    Bench, both, events_of_type, json_of, matches_object, new_game, panics_with, put_at, sink_for, slot,
+    spread,
 };
 
 /// A fixture sequence of three steps, the middle asking (see `drive_sequence`).
@@ -335,20 +336,6 @@ fn unserializable<T: Serialize + DeserializeOwned + PartialEq>(value: &T, path: 
 
 fn revive(state: &GameState) -> GameState {
     serde_json::from_value(json_of(state)).expect("a state revives from its JSON")
-}
-
-fn panics_with(run: impl FnOnce(), text: &str) {
-    let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
-    let payload = caught.expect_err("expected a panic");
-    let message = payload
-        .downcast_ref::<String>()
-        .cloned()
-        .or_else(|| payload.downcast_ref::<&str>().map(|text| text.to_string()))
-        .unwrap_or_default();
-    assert!(
-        message.contains(text),
-        "panic message {message:?} does not contain {text:?}"
-    );
 }
 
 mod a_prompt_in_the_middle_of_an_effect_list_9_3_10_6 {

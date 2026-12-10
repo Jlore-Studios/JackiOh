@@ -408,6 +408,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
 - **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
   writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS` (the routes under `/api/` and `/ws/` alone), and fails when the
   committed file differs, so the Worker never wakes the server for a path it does not route.
+- **The site Worker's alert constants are generated**: `crates/server/tests/export_alerts.rs` writes `apps/edge/src/alertConstants.ts`
+  from `config.rs`'s `BUG_REPORT_REPO_DEFAULT` (`ALERT_REPO`), `BUG_REPORT_API_URL` (`GITHUB_API_URL`), `ALERT_ISSUE_LABELS`,
+  `ALERT_EMAIL_API_URL`, `ALERT_EMAIL_FROM`, `ALERT_WINDOW_MS` and `ALERT_TIMEOUT_MS`, and fails when the committed file differs.
 
 ### 5.2 The state hash
 
@@ -1080,6 +1083,7 @@ impl Registry {
     pub async fn stop(&self, match_id: &str);
     pub fn presence_of(&self, match_id: &str) -> Option<PerPlayer<bool>>;
     pub async fn reap_finished(&self, now: i64) -> Vec<String>;
+    pub fn summaries(&self) -> Vec<actor::match_actor::LiveSummary>;  // R6023000: each actor in memory, finished ones too, never rebuilt
 }
 // actor/ws_server.rs (part 19)
 pub async fn handle(app: std::sync::Arc<App>, req: axum::extract::Request) -> axum::response::Response;  // the /ws/match upgrade
@@ -1455,3 +1459,4 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§9.11, a card's traits on /stats (issue #5694, R5694000–R5694002):** `catalog` gains `is_x_cost_card`, `is_choose_one_card`, `rolls_a_die`, `rolls_dice_or_coins`, `casts_call_to_chaos` and `has_several_outcomes`; `wire::stats` gains `CardTrait` (`xCost`, `embiggen`, `chooseOne`, `callToChaos`, `diceAndCoins`, `multipleOutcomes`, `oneOutcome`, `choices`, `outputs`, `outcomes`; the web's generated `CardTrait.ts`) and `card_traits`, a definition's text traits. `GET /api/stats/cards`'s card and Created rows gain `traits`, the text's and the card's Extended stats sections', and its `cost` filter takes `x`, which lists the X-cost cards and moves them off every number. No game reads any of it, so old games hash the same.
 - **§4.1 / §9.9, a Unit's own kept sickness read ahead (issue #5745, R5745000):** `combat::stays_sick`, the part of `is_sick` a card's text keeps (R5237004), is now `pub`, so the AI reads it for a side's next turn. No state, view or wire shape changes; every game plays and hashes as before.
 - **§3.2 / §6.3, a summon's whole fit (issue #5966, R5966000):** the prelude re-exports `giga::summon_lands_for` (a fresh definition's fit, a GIGA's four zones when it would enter GIGA), `giga::card_summon_lands` (a card's own, as it stands) and `giga::pool_summon_lands` (a random pool's, before any draw), which the summoning Activates, Bear Honeypot and Wardrum's glow now read; `draw::room_to_cast` asks for a GIGA fit of a Unit that would enter GIGA. No state, view or wire shape changes; without FvH #100's lasting GIGA every game plays and hashes as before.
+- **§11.2 / §17, the dev dashboard's Live tab (issue #6023, R6023000):** `GET /api/admin/live` answers `{ matches: [{ matchId, mode, seats: [{ name, kind }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets: { social, match, watch }, online, queues: [{ mode, depth, longestWaitMs }] }`, `mode` `ranked`, `casual`, `botVsBot` or `duos` and `kind` `person`, `bot` or `ai`. It reads `Registry::summaries`, `DuosRegistry::summaries` (only when `duos::registry::registry_if_made` finds one), `LiveSockets::open_counts` and the store's new `presence_count_since`, beside `tickets_list_open` and `profiles_get_many`. `MatchActor` and `DuosActor` keep the newest logged action's `at` beside the host, which keeps no time. The client reads it in `apps/admin/src/Live.tsx` and never sees game state.

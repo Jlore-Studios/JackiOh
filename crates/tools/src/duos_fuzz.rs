@@ -46,9 +46,9 @@ use crate::agent::panic_message;
 use crate::fuzz::{
     CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, DUOS_GROWTH_EVENTS_BOUND, DUOS_GROWTH_INSTANCES_BOUND,
     DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
-    Heaviest, Heavy, MALFORMED_ANSWER_PROBE, MEASURES, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, checkpoint_step,
-    duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff, probe_stride, round_trip,
-    state_paused, verify_round_trip, weigh_duos,
+    Heaviest, Heavy, MALFORMED_ANSWER_PROBE, MEASURES, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message,
+    checkpoint_step, duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff,
+    probe_stride, round_trip, state_paused, verify_round_trip, weigh_duos,
 };
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
@@ -1131,9 +1131,36 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
+/// A Duos failure's stage, read off its message's prefix (#6342); `duos` when it names none.
+fn duos_stage(message: &str) -> &'static str {
+    let invariant = message.strip_prefix("at step ").is_some_and(|rest| {
+        let digits = rest.chars().take_while(char::is_ascii_digit).count();
+        digits > 0 && rest[digits..].starts_with(": ")
+    });
+    if message.starts_with("panic: ") {
+        "panic"
+    } else if message.starts_with("growth: ") {
+        "growth"
+    } else if message.starts_with("checkpoint: ") {
+        "checkpoint"
+    } else if invariant {
+        "invariant"
+    } else if message.starts_with("the fold ") || message.starts_with("fold hash ") {
+        "replay"
+    } else if message.contains(" probe after step ") {
+        "probe"
+    } else {
+        "duos"
+    }
+}
+
+/// A Duos failure's signature, blanked as the 1v1 waves' are (#6342); never empty.
+fn duos_signature(message: &str) -> String {
+    format!("[{}] {}", duos_stage(message), blank_message(message))
+}
+
 /// `--duos --json`: the wave's failures, each measure's heaviest actions and the growth bounds (#1364).
-/// Failures carry the seed, the message and the create options (#1573); the message's `growth:` prefix is
-/// the stage name, as Duos has no stage taxonomy.
+/// Failures carry the seed, the message, the create options (#1573) and a `signature` (#6342).
 fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> serde_json::Value {
     let passed: Vec<&DuosSeedOutcome> = outcomes
         .iter()
@@ -1152,6 +1179,7 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
         "failures": outcomes.iter().filter_map(|outcome| outcome.error.as_ref().map(|error| serde_json::json!({
             "seed": outcome.seed,
             "message": error,
+            "signature": duos_signature(error),
             "options": duos_options_for_seed_forced(outcome.seed, forcing),
             "forced": forcing.for_seed(outcome.seed),
         }))).collect::<Vec<_>>(),
@@ -1175,6 +1203,107 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #6342: ids and numbers blank away; the stage keeps a panic apart from a growth failure.
+    #[test]
+    fn a_duos_failure_signature_blanks_ids_and_numbers_and_tells_a_panic_from_growth() {
+        let shape = |step: u32, id: &str, hash: &str| {
+            format!(
+                "duos_reduce refused it: A1 sent {id} core-0{step} \"duos-fuzz-{step}\" at round {step}, fold hash {hash} != live hash {hash}"
+            )
+        };
+        let one = duos_signature(&format!("panic: {}", shape(4, "c12", "a798906b")));
+        let two = duos_signature(&format!("panic: {}", shape(97, "c3045", "0badf00d")));
+        assert_eq!(one, two);
+        assert!(one.starts_with("[panic] "), "{one}");
+        assert!(!one.contains("a798906b") && !one.contains("core-04"), "{one}");
+
+        let panic = duos_signature("panic: the same remainder at step 3");
+        let growth = duos_signature("growth: the same remainder at step 3");
+        assert_ne!(panic, growth);
+        assert!(growth.starts_with("[growth] "), "{growth}");
+        assert_ne!(
+            duos_signature("panic: index out of bounds"),
+            duos_signature("panic: attempt to subtract with overflow")
+        );
+
+        let stage = duos_stage;
+        assert_eq!(stage("at step 4: duel 0: I1 sick attack by c1"), "invariant");
+        assert_eq!(
+            stage("at step 0: I6 duos leak: enemy ended leaked [true] to A1"),
+            "invariant"
+        );
+        assert_eq!(
+            stage("checkpoint: the restored game reached a different ending"),
+            "checkpoint"
+        );
+        assert_eq!(
+            stage("fold hash 0badf00d != live hash a798906b after 12 actions"),
+            "replay"
+        );
+        assert_eq!(stage("the fold refused action 3 of 9 (None)"), "replay");
+        assert_eq!(
+            stage(&format!(
+                "{WRONG_SEAT_PROBE} probe after step 2: B1 sent x while it may not act, and it was accepted"
+            )),
+            "probe"
+        );
+        assert_eq!(stage("no ending within 900 actions (round 4)"), "duos");
+        assert_eq!(stage("A1 was waited on but chose nothing in round 2"), "duos");
+        assert_eq!(stage("at step soon: I1"), "duos");
+        assert_eq!(stage(""), "duos");
+        assert!(duos_signature("").starts_with("[duos]"));
+    }
+
+    /// #6342: every failure lists a non-empty signature.
+    #[test]
+    fn duos_wave_json_writes_a_non_empty_signature_for_every_failure() {
+        register_all();
+        let forcing = Forcing::default();
+        let growth = fuzz_duos_seed_with(1, duos_reduce, |step, state, _, _| {
+            if step == 0 {
+                state.duels[0].players[jackioh_engine::PlayerId::P1].library[0]
+                    .buffs
+                    .attack = i32::try_from(DUOS_GROWTH_NUMBER_BOUND + 1).unwrap_or(i32::MAX);
+            }
+        });
+        let failed = |seed: u32, error: &str| DuosSeedOutcome {
+            seed,
+            reason: None,
+            error: Some(error.to_string()),
+            heaviest: Heaviest::default(),
+            checkpoint_paused: false,
+            checkpoint_ms: 0,
+            played: IndexSet::new(),
+        };
+        let outcomes = vec![
+            growth,
+            failed(2, "panic: boom at step 5"),
+            failed(3, "at step 7: duel 1: I9 wrong mana: 4 != 3"),
+            failed(4, ""),
+        ];
+        let json = wave_json(1, 4, &outcomes, &forcing);
+        let failures = json["failures"].as_array().expect("failures is a list");
+        assert_eq!(failures.len(), 4);
+        for (failure, outcome) in failures.iter().zip(&outcomes) {
+            let message = outcome.error.as_deref().expect("every outcome here failed");
+            let signature = failure["signature"].as_str().expect("signature is a string");
+            assert!(!signature.is_empty(), "{failure}");
+            assert_eq!(signature, duos_signature(message));
+        }
+        assert!(
+            failures[0]["signature"]
+                .as_str()
+                .is_some_and(|sig| sig.starts_with("[growth] "))
+        );
+        assert_eq!(failures[1]["signature"], "[panic] panic: boom at step N");
+        assert!(
+            failures[2]["signature"]
+                .as_str()
+                .is_some_and(|sig| sig.starts_with("[invariant] "))
+        );
+        assert_eq!(failures[3]["signature"], "[duos] ");
+    }
 
     #[test]
     fn the_four_decks_come_from_the_seed_alone_and_share_no_card() {

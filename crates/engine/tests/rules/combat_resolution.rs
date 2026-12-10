@@ -7,17 +7,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{big_body, first_striker, moths, plain, taunter, trampler};
 use crate::rules::fixtures::harness::{
-    events_of_type, live, live_mut, new_game, put_at, run_on_sink as run, sink_for, slot,
+    board, events_of_type, live, live_mut, put_at, run_on_sink as run, sink_for, slot,
 };
-
-/// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
-fn board(seed: &str) -> GameState {
-    let mut state = new_game(seed, None);
-    state.turn = 4;
-    state.active = P1;
-    state.phase = Phase::Main;
-    state
-}
 
 fn on_unit(instance: &CardInstance) -> AttackTarget {
     AttackTarget::Unit {

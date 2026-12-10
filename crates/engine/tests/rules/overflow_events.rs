@@ -177,7 +177,6 @@ mod r315_fatigue {
         );
     }
 
-    /// "R315 reports no fatigue for a draw #75 Infinite Reserves replaces with a Rush Token card"
     #[test]
     fn r315_reports_no_fatigue_for_a_draw_c75_infinite_reserves_replaces_with_a_rush_token_card() {
         let mut state = new_game("r315-reserves", None);

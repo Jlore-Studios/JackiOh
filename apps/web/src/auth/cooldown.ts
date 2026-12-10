@@ -6,6 +6,21 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
+/** Unit conversions for the clock read, not configuration. */
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
+/** A clock's minutes and seconds take two digits each. */
+const CLOCK_DIGITS = 2;
+
+/** Whole seconds as a clock reads them, `H:MM:SS`, the hours running past a day: 3725 is "1:02:05". */
+export function countdownWords(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / SECONDS_PER_HOUR);
+  const minutes = Math.floor((whole % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
+  const rest = whole % SECONDS_PER_MINUTE;
+  const two = (value: number): string => String(value).padStart(CLOCK_DIGITS, "0");
+  return `${String(hours)}:${two(minutes)}:${two(rest)}`;
+}
 
 export function secondsUntil(deadline: number | null, now: number): number {
   if (deadline === null || !Number.isFinite(deadline)) return 0;
