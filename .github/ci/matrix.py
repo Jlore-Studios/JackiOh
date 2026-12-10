@@ -7,12 +7,13 @@ scripts/ci-scope.sh line of their own (#6084), and which tests one shard of a `r
                                                  `<output>=<json>` lines for the `changes` job's
                                                  $GITHUB_OUTPUT: rust_test_build, rust_test,
                                                  rust_build_binaries, web_left_out, db_suites,
-                                                 web_unit_shards, e2e_smoke_shards and
-                                                 fuzz_slice_shards. With <lines>, the
-                                                 `<name>=<value>` lines the `changes` job's scope
-                                                 wrote, an entry whose every line is exactly `false`
-                                                 is left out, so it starts no job (#6084); anything
-                                                 else keeps it, and so does no <lines> at all
+                                                 daily_tests_parts, web_unit_shards,
+                                                 e2e_smoke_shards and fuzz_slice_shards. With
+                                                 <lines>, the `<name>=<value>` lines the
+                                                 `changes` job's scope wrote, an entry whose
+                                                 every line is exactly `false` is left out, so it
+                                                 starts no job (#6084); anything else keeps it,
+                                                 and so does no <lines> at all
     python3 .github/ci/matrix.py shard <k> <K>   the test names of shard k of K, one a line, from
                                                  `cargo test … -- --list --format terse` on stdin
     python3 .github/ci/matrix.py jobs <event> <lines>
@@ -92,6 +93,13 @@ DB_SUITE_ENTRIES = (
      "rust": False},
     {"suite": "store contract", "scope": "store", "line": "db_store", "script": "crates/server/tests/db/run.sh",
      "rust": True},
+)
+# rust-daily's parts (#6182), a pull request's alone: the daily tests of the sources it changes, each
+# part's (.github/ci/daily_tests.py's PARTS and OTHERS) on its `daily_tests_<part>` line.
+DAILY_TESTS_PARTS = (
+    {"part": "ai", "line": "daily_tests_ai"},
+    {"part": "tools", "line": "daily_tests_tools"},
+    {"part": "others", "line": "daily_tests_others"},
 )
 
 
@@ -271,6 +279,7 @@ def outputs(root=ROOT, lines=None):
         "rust_build_binaries": scoped(RUST_BUILD_BINARIES, lines),
         "web_left_out": scoped(WEB_LEFT_OUT_PARTS, lines),
         "db_suites": scoped(DB_SUITE_ENTRIES, lines),
+        "daily_tests_parts": scoped(DAILY_TESTS_PARTS, lines),
     }
     for table, key in COUNT_TABLES.items():
         held = counts.get(table, {})
@@ -326,8 +335,10 @@ def expected_jobs(lines, event):
                  if any(not_off(line) for line in job["lines"].split()))
     if pull:
         n += 2  # rust-base-build, rust-classify
-        # The daily fuzz and the changed daily tests, each on its line (#6013, #6014).
-        n += (FUZZ_FULL_QUARTERS if on("fuzz_full") else 0) + (1 if on("daily_tests") else 0)
+        # The daily fuzz and the changed daily tests, each on its line (#6013, #6014), the tests in a
+        # job per part on (#6182).
+        n += FUZZ_FULL_QUARTERS if on("fuzz_full") else 0
+        n += shards("daily_tests_parts") if on("daily_tests") else 0
     elif on("rust_tools_wasm"):
         n += shards("fuzz_slice_shards")
     client = on("web") or on("e2e")

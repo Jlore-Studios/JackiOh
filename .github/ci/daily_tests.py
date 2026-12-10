@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """A pull request's run of the daily tests its change can break (#6013, #6014): ci.yml's
-`rust (daily tests, changed)`.
+`rust (daily tests, <part>)` jobs.
 
-    python3 .github/ci/daily_tests.py <base> <head>    the cargo commands, then each one run
+    python3 .github/ci/daily_tests.py <base> <head> [<part>]    the cargo commands, then each one run
+
+With <part>, `ai`, `tools` or `others`, only that part's files run (PARTS, #6182): ci.yml runs the
+AI's (crates/ai/) and the tools' (crates/tools/), whose compile and sweeps each take minutes, in a
+job each, and every other file's in `others`. Without it, every file's.
 
 A Rust test marked `#[ignore = "daily: …"]` runs once a day in super.yml and on no pull request, so
 a change to the module it sits in, or to the test itself, merged without it and the next daily run
@@ -46,6 +50,16 @@ FEATURES = "jackioh-engine/testkit,jackioh-engine/ts"
 LEFT_OUT = {
     "crates/tools/tests/pool_probe.rs": "the pool probe has no row until it can shard (#6013)",
 }
+#: ci.yml's parts of the daily tests job (#6182), each the files under its folder, and OTHERS the rest's.
+#: Each runs on scripts/ci-scope.sh's `daily_tests_<part>` line, which reads the same folders, and
+#: .github/ci/matrix.py's DAILY_TESTS_PARTS makes a job of each part whose line is on.
+PARTS = {"ai": "crates/ai/", "tools": "crates/tools/"}
+OTHERS = "others"
+
+
+def part(path):
+    """The part of ci.yml's daily tests job that runs `path`'s daily tests."""
+    return next((name for name, folder in PARTS.items() if path.startswith(folder)), OTHERS)
 
 
 def daily_files(changed, root=ROOT):
@@ -140,18 +154,20 @@ def unmatched(files, names):
 
 
 # A known ceiling: each run compiles its package's tests itself, as super.yml's daily job does, on a Rust
-# cache of its own; the ceiling is the job's 60 minutes for the build and the sweeps together. The
-# upgrade path is to run the test binaries ci.yml's `rust (build tests …)` jobs already pack
+# cache of its own; the ceiling is its part's job's 60 minutes for the build and the sweeps together.
+# The upgrade path is to run the test binaries ci.yml's `rust (build tests …)` jobs already pack
 # (rust_tests.py) with `--ignored`, once this needs to be faster than a cold build.
 def main(argv):
-    if len(argv) != 3:
+    wanted = argv[3] if len(argv) == 4 else None
+    if len(argv) not in (3, 4) or wanted not in (None, *PARTS, OTHERS):
         print(__doc__, file=sys.stderr)
         return 2
     diff = subprocess.run(["git", "diff", "--no-renames", "--name-only", f"{argv[1]}...{argv[2]}"], cwd=ROOT,
                           check=True, capture_output=True, text=True).stdout.split("\n")
-    files = daily_files([path for path in diff if path])
+    files = [path for path in daily_files([path for path in diff if path]) if wanted in (None, part(path))]
     if not files:
-        print("no Rust source the pull request changes holds a daily test: nothing to run")
+        where = f" in the part `{wanted}`" if wanted else ""
+        print(f"no Rust source the pull request changes{where} holds a daily test: nothing to run")
         return 0
     metadata = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=ROOT,
                                          check=True, capture_output=True, text=True).stdout)
