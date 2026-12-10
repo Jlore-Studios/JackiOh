@@ -12773,34 +12773,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/admin/README.md",
-            "apps/admin/src/api.test.ts",
-            "apps/admin/src/api.ts",
-            "apps/admin/src/tabs.test.ts",
-            "apps/edge/src/serverRoutes.ts",
-            "crates/server/README.md",
-            "crates/server/src/api/admin.rs",
-            "crates/server/src/app.rs",
-            "crates/server/tests/api/admin.rs",
-            "spec/14-economy.md"
-          ],
-          "from": "a117b87e027f852d07ba8cfa68670538b143469f",
-          "main": "1b741d902b2e46d2d5899c0d7cdbf85fac9676a7"
-        },
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "48605075588",
+            "provider": "claude-3",
+            "run": "48662884614",
             "tier": "strong"
           }
         ],
-        "sha": "d921112d8e14ec982af1d5a9cb96acd1f05338bd",
+        "sha": "cc81a4dfae0bcb180a80827e9386b2aac181df4d",
         "tiers": {
           "claude": "strong"
         }
