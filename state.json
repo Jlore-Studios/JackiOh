@@ -15220,6 +15220,13 @@
     "6380": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48578078687",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-10T15:33:00Z",
+        "until": "2026-12-10T16:03:00Z"
+      },
       "difficulty_by": {
         "at": "2026-12-10T15:32:49Z",
         "difficulty": "medium",
