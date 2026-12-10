@@ -17723,7 +17723,8 @@
     "6430": {
       "owner": "muse-4",
       "owner_since": "2026-12-10T22:23:28Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6431": {
       "owner": "muse-4",
@@ -42336,14 +42337,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:34Z",
-        "number": 5448,
-        "reason": "The gap is real (the judge replays a seed by number at scripts/fuzz-slice.sh:109, and every deal is one shuffle of the whole sorted FUZZ_POOL at crates/tools/src/fuzz.rs:558-607), but the proposal counts any failing game that holds a new card against the change, and every card-adding commit since the slice landed was a set of 26 to 232 cards (#5305 alone added 232 of a 1,466-entry catalog), so nea",
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
         "at": "2026-11-30T03:10:37Z",
         "number": 5416,
         "reason": "The deck half is a confirmed bug worth building alone: R1857001 says the Dormant Starship is in no deck and `deckable` (`catalog.rs:1192`) refuses it, but the validator's L3 checks only Token and set (`validator.rs:359-375`) and `poolFrom` offers it; the pack and collection half is an economy call, because \u00a714.3 defines a pack's pool as every non-token card, R2943000/R2944000 treat the Starship as",
@@ -43770,6 +43763,13 @@
         "at": "2026-12-10T22:23:40Z",
         "number": 6429,
         "title": "Patch: the dev dashboard groups its counts' digits",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T22:23:47Z",
+        "number": 6430,
+        "title": "Patch: the lobby reads its block checks in one query",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
