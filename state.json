@@ -39567,7 +39567,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6380": {
+        "at": "2026-12-10T15:09:02Z",
+        "why": "Confirmed SUPPORT_PHRASES in candidates.rs:1050 misses Classic+ #50 base face and Stinkyscape+ #23 and #41 on both faces, so pin the existing holds with a test inside the current jackioh-ai suite without broadening to token-only gifts."
+      }
+    },
     "auto_approved": [
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
