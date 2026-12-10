@@ -16239,6 +16239,8 @@
       }
     },
     "6437": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-10T22:52:54Z",
@@ -16252,8 +16254,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: with Hover previews off, a card's shortened rules text shows its whole text on hover again\"} -->\n- ## What changed and why\n- [CardFace.tsx](/home/runner/work/_temp/work/item-6427/apps/web/src/cards/CardFace.tsx) read only the card store's `hoverPreviews`, which no panel control writes, so turning Hover previews off in settings never restored the full-text `title` tooltip on shortened rules boxes. It now also reads the pa\u2026\n- [CardFace.test.tsx](/home/runner/work/_temp/work/item-6427/apps/web/src/cards/CardFace.test.tsx) gained two #6427 tests beside the #912 tests: panel-off with card store at defaults gives a shortened Summit's rules box (`data-short=\"true\"`) a `title` equal to its whole text, and panel-off with a tex\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/cards/CardFace.test.tsx`: 110 passed, including the 3 existing #912 tests unchanged and the 2 new #6427 tests.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint apps/web`: clean.\n- - `git status` shows only the two intended files; no spec or ruling changes (none govern the tooltip). The new panel-off test fails on `main` by construction: there the panel switch is never read, so the tooltip stays suppressed.\n- ## Decisions the issue did not settle\n- - Built step 1 only and skipped the optional `useHoverPreviews()` hook (step 2), as the plan and the judge both approve step 1 alone; a fifth reader is hypothetical and the extra touches buy no behavior change. Rejected alternative: unifying all four readers now.\n- - Kept the empty-text half of the condition byte-for-byte (`face.text.full === \"\"`, no truthiness rewrite) and did not gate the tooltip on `data-short`, preserving today's behavior for non-shortened faces.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6427 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6427/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6427,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-10T23:53:54Z",
         "from_run": "48666877658",
         "gates": [
           {
@@ -16361,7 +16366,14 @@
         "source": "build",
         "until": "2026-12-11T00:22:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-10T23:52:35Z",
+      "run_id": "pending:0d386cf1-1796946790",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-10T23:53:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -16375,9 +16387,9 @@
   },
   "labels_synced": "cf527e1427cb203b",
   "last_run": {
-    "at": "2026-12-10T23:43:36Z",
+    "at": "2026-12-10T23:53:54Z",
     "url": "",
-    "what": "review #6436 on muse-2"
+    "what": "review #6437 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-10T23:37:36Z",
