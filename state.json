@@ -35023,16 +35023,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6290": {
-        "at": "2026-12-10T01:40:59Z",
-        "why": "Confirmed: SWEEP_COLUMNS and _sweep_row (analysis/jackioh_records/__init__.py:253-296) skip playableTurns and losingPlays, but sweep.rs:369 flags on playable_turns; notebook 03 cell 4 divides by affordable_turns, and its intro says shadow_ban.rs is filled by hand, which shadow_ban.rs:6-9 contradicts."
-      },
-      "6291": {
-        "at": "2026-12-10T01:41:02Z",
-        "why": "Confirmed: PairedDifference (stats.rs:809) and render_compare (:914) apply no decided floor, while arena.rs:1423 and fork_screen.rs:626 apply SCREEN_MIN_DECIDED. The 4-of-40 case gives a low end of +0.006. The plan should label decided_of's won_both/lost_both split as after-won and after-lost games."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
@@ -35078,7 +35069,9 @@
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:24:13Z",
       "2026-12-10T01:25:08Z",
-      "2026-12-10T01:25:08Z"
+      "2026-12-10T01:25:08Z",
+      "2026-12-10T01:41:03Z",
+      "2026-12-10T01:41:03Z"
     ],
     "decided": [
       {
