@@ -42205,7 +42205,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6427": {
+        "at": "2026-12-10T22:22:32Z",
+        "why": "Confirmed: CardFace.tsx:402 reads only the card store's hoverPreviews, which no panel control writes (controls.tsx:181 leaves it out). So the panel switch (SettingsPanel.tsx:42) never brings back #912's full-text tooltip. Build step 1 and its panel-store tests; step 2 only if it stays within four files."
+      }
+    },
     "auto_approved": [
       "2026-12-09T23:24:41Z",
       "2026-12-09T23:34:39Z",
