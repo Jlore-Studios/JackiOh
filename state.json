@@ -15251,6 +15251,13 @@
     "6368": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48566007919",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-10T14:37:48Z",
+        "until": "2026-12-10T15:07:48Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
