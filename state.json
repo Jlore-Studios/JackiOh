@@ -17300,11 +17300,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-10T21:13:34Z",
+        "at": "2026-12-10T21:29:12Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it because exclude_def_ids governs determinize hidden-slot sampling pools and the change lands in crates/ai/src/config.rs"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): the change lands in crates/ai/src/config.rs and pins the determinize sampling pool's exclusion list; the bot already rated it hard, and a rating may not go lower"
       },
       "failures": 0,
       "forced": false,
