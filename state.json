@@ -14318,6 +14318,13 @@
         "sha": "29bb127a785fe04fad132eefc0a17ce43d6fb0d0",
         "tiers": {}
       }
+    },
+    "6349": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-10T08:56:48Z",
+      "issue": 6335,
+      "kind": "revise"
     }
   },
   "labels_synced": "cf527e1427cb203b",
