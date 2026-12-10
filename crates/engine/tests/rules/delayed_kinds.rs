@@ -18,7 +18,8 @@ use jackioh_engine::zones::{
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{
-    act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, put_at, setup_catalog, slot,
+    act_ok, events_of_type, ids, in_hand, json_of, matches_object, new_game, play, put_at, setup_catalog,
+    slot,
 };
 use crate::rules::fixtures::turn::{
     LOG_LANE, TURN_SCRIPTS, contract, contract_ask, contract_end, doom, doom_all, hurrah, later, log_card,
@@ -47,21 +48,6 @@ fn playing(seed: &str) -> GameState {
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
-}
-
-/// Puts `def_id` in `player`'s hand and plays it, `extra` merged into the action.
-fn play(state: &mut GameState, player: PlayerId, def_id: &str, extra: Value) -> ReduceResult {
-    let card = in_hand(state, def_id, player, 1)
-        .into_iter()
-        .next()
-        .expect("a card to play");
-    let mut body = json!({ "type": "play", "instanceId": card.id, "playerId": player });
-    if let (Some(body), Some(extra)) = (body.as_object_mut(), extra.as_object()) {
-        for (key, value) in extra {
-            body.insert(key.clone(), value.clone());
-        }
-    }
-    act_ok(state, body)
 }
 
 fn pass(state: &GameState) -> ReduceResult {

@@ -3,12 +3,12 @@
 //! Spell stays in its backrow (R3828000, over R3543001); Evasive bars every attack and implies Can't Defend;
 //! Frenzy's kill frees one more attack.
 
-use jackioh_engine::effects::{TuneDirection, tune_once};
+use jackioh_engine::effects::TuneDirection;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::flexible_evasive_frenzy::*;
-use super::fixtures::harness::{events_of_type, live, run_effect, run_on_sink as run};
+use super::fixtures::harness::{events_of_type, live, run_effect, run_on_sink as run, tune};
 
 /// p1's main phase, `p1` and `p2` as given, plain draws; no turn ends by itself, so each test ends its own.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -77,19 +77,6 @@ fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
         .iter()
         .map(Keyword::kind)
         .collect()
-}
-
-/// One Buff or Nerf on `id` from the match rng.
-fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
-    let card = s.card(id).clone();
-    let state = s.state_mut();
-    let (mut events, mut rng) = events_and_rng(state);
-    {
-        let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        let mut ctx = make_context(&mut sink, None, HookOptions::default());
-        tune_once(&mut ctx, &card, direction, true);
-    }
-    state.rng_cursor = rng.cursor();
 }
 
 fn damage_on(state: &GameState, id: &str) -> i32 {

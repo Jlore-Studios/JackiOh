@@ -7,7 +7,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::feng_shui::{FS, with_feng_shui};
-use super::fixtures::harness::{events_json, in_hand, new_game, next_nonce, put, put_at, slot};
+use super::fixtures::harness::{events_json, in_hand, new_game, put, put_at, reduce_ok, slot};
 
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_feng_shui(new_game(seed, None))).state;
@@ -24,18 +24,6 @@ fn game(seed: &str) -> GameState {
         ready.players[player].mana.max = 8;
     }
     ready
-}
-
-/// `body` reduced with the player and a fresh nonce; panics on refusal.
-fn reduce_ok(state: &GameState, player_id: PlayerId, body: Value) -> ReduceResult {
-    let mut body = body;
-    body["playerId"] = json!(player_id);
-    body["nonce"] = json!(next_nonce());
-    let result = reduce(state, &json_as::<Action>(body));
-    if let Some(error) = &result.error {
-        panic!("{error}");
-    }
-    result
 }
 
 /// A card in `player`'s hand on the asked face.

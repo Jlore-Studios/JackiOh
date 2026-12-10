@@ -11,17 +11,11 @@ use crate::rules::fixtures::combat::{
     armored, indestructible, lifestealer, plain, poisonous, shielded, trampler,
 };
 use crate::rules::fixtures::damage_combat::{argus, gambit, playing};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, live, new_game, put_at, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, live, new_game, put_at, slot, with_sink};
 use crate::rules::fixtures::scripts::anti_oneshot;
 
 fn game(seed: &str) -> GameState {
     new_game(seed, None)
-}
-
-fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let (mut events, mut rng) = events_and_rng(state);
-    let mut sink = EngineSink::new(state, &mut events, &mut rng);
-    run(&mut sink)
 }
 
 enum Aim<'a> {

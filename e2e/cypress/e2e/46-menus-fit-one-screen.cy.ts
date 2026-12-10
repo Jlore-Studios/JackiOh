@@ -1,12 +1,8 @@
-// 46 — every menu fits one screen (issue #1581, part of #1576, R1581000): each test opens one menu at
-// each of issue #3728's sizes (`MENU_SIZES`, support/config.ts, R3728000) and asserts, by a retried
-// assertion, that the document scrolls neither way, but for the tavern home (`LANDING_SCREENS`). A big
-// list of cards and a menu's own region scroll inside the menu, never the page. A menu inside the menus'
-// shell draws its navigation inside the window (`expectShellNav`, support/shell.ts); practice's setup and
-// a series are outside the shell. Not asked: the boards, and the static legal pages (spec 38 holds those
-// to axe). Daily only (issue #4092): a pull request's `e2e smoke` plays only SMOKE in
-// scripts/shard-specs.mjs, which does not hold 46, since it took a smoke shard to itself (7 minutes);
-// super.yml plays it. Networked: the signed-in menus need `E2E=1 cargo run --release -p jackioh-server`.
+// 46: every menu fits one screen (#1581, part of #1576, R1581000). Each test opens a menu at each of `MENU_SIZES`
+// (support/config.ts, R3728000) and asserts the document scrolls neither way, but the tavern home
+// (`LANDING_SCREENS`); long lists scroll inside the menu. A menu in the shell draws its navigation in the window
+// (`expectShellNav`). Not asked: the boards and the legal pages (spec 38). Daily only (#4092): it is not in SMOKE
+// in scripts/shard-specs.mjs. Networked: needs `E2E=1 cargo run --release -p jackioh-server`.
 
 import {
   consentTestid,
@@ -93,9 +89,8 @@ const SCREEN = {
 } as const;
 
 /**
- * R1581000: the page is no taller than `screens` windows and no wider than one. R4335000: and it fits without
- * squeezing a tab row: each shows its tabs whole. `/stats` once fit by crushing its tab row, which scrolls sideways and
- * so may shrink to nothing, to a 14 px sliver that cut off every tab, and the page's height alone passed it.
+ * R1581000: the page is no taller than `screens` windows and no wider than one. R4335000: and each tab row shows its
+ * tabs whole, since `/stats` once passed on height by crushing its tab row to a 14 px sliver.
  */
 function expectOnScreen(viewport: MenuSize, screens: number): void {
   cy.window().should((win) => {
@@ -164,10 +159,8 @@ function expectComparePickerWhole(select: HTMLSelectElement, where: string): voi
 }
 
 /**
- * Where `box`'s sideways overflow comes from (#4375): the deepest of its descendants that reach past its
- * right padding edge, by their own box or by what they lay out past it (`overflow-x: visible`, so a
- * positioned `::before` or `::after` counts), the furthest first, each with its parent's name and how far
- * past the edge it reaches.
+ * Where `box`'s sideways overflow comes from (#4375): its deepest descendants reaching past its right padding edge,
+ * pseudo-elements included, furthest first, each with its parent's name and how far past it reaches.
  */
 function pastRightEdge(box: HTMLElement): string {
   const boxRect = box.getBoundingClientRect();
@@ -191,10 +184,8 @@ function pastRightEdge(box: HTMLElement): string {
 }
 
 /**
- * The signed-in screens that draw nothing of p1's own (its decks, collection and replays) sign in as p3,
- * which only spec 55 uses and which nothing here writes to. R109 refuses an account past 300 requests a
- * minute, and every signed-in screen also makes the inbox's reads (#3902): fifteen screens a size as p1 spent
- * its minute before the last of them drew, and the invite screens met a 429. Split, each opens under ten.
+ * The signed-in screens that draw nothing of p1's own sign in as p3, which only spec 55 uses: R109 refuses an
+ * account past 300 requests a minute, and fifteen screens a size as p1 met a 429 (#3902).
  */
 const SPARE = accounts.p3;
 

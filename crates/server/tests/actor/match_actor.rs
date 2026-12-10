@@ -33,6 +33,7 @@ use serde_json::{Value, json};
 use tracing::subscriber::DefaultGuard;
 
 use self::log_capture::Recorder;
+use crate::support::common::profile_id_of;
 use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app, test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -3396,18 +3397,6 @@ async fn listen() -> Listening {
         axum::serve(listener, service).await.expect("the test server runs");
     });
     Listening { app, addr }
-}
-
-/// The E2E fixture account's profile id (R144).
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .expect("the E2E fixture's profile");
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 async fn set_in_match(app: &App, profile_id: &str, match_id: Option<&str>) {

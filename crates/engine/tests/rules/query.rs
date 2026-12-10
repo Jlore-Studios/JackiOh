@@ -12,18 +12,9 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, ids, in_hand, input, live, new_game, put, put_at, set_library, sink_for, slot,
+    act, board, ids, in_hand, input, live, new_game, put, put_at, set_library, sink_for, slot,
 };
 use crate::rules::fixtures::scripts::stockpile;
-
-/// Main phase, nothing dealt, so every pile is what the test built.
-fn board(seed: &str) -> GameState {
-    let mut state = new_game(seed, None);
-    state.turn = 4;
-    state.active = P1;
-    state.phase = Phase::Main;
-    state
-}
 
 /// Past the mulligans, turn 1's main phase, so `play` is legal.
 fn playing(seed: &str) -> GameState {
@@ -392,7 +383,6 @@ mod the_card_facing_read_surface_build_m3_t1_spec_s10_9 {
     }
 }
 
-/// R361 killerOf: the Unit that destroyed a card, as its Death hook reads (R42)
 mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it {
     use super::*;
 
@@ -472,7 +462,6 @@ mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it
     }
 }
 
-/// the Classic #1–#45 reads: max mana (C #36 Burn)
 mod the_classic_c1_c45_reads_max_mana_c_c36_burn {
     use super::*;
 

@@ -37,7 +37,7 @@ use crate::support::deps::{
 };
 use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
-    Account, account, befriend, fail_on, fake, fake_lock, record_calls, stop_failing,
+    Account, account, befriend, fail_on, fake, fake_lock, feed, record_calls, stop_failing,
 };
 
 fn code_of(body: &Value) -> &str {
@@ -91,10 +91,16 @@ async fn person_without_email(app: &Arc<App>, n: u32, base: &str) -> Account {
 
 async fn two_friends() -> (Arc<App>, Account, Account) {
     let app = app_with(None, TestAppOptions::default()).await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let (ada, bo) = friends(&app).await;
     (app, ada, bo)
+}
+
+/// Ada (1) and Bo (2), friends.
+async fn friends(app: &Arc<App>) -> (Account, Account) {
+    let ada = person(app, 1, "Ada").await;
+    let bo = person(app, 2, "Bo").await;
+    befriend(app, &ada, &bo).await;
+    (ada, bo)
 }
 
 fn random_challenge(friend: &Account, days: i64) -> Value {
@@ -304,6 +310,11 @@ async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     panic!("never: {what}");
+}
+
+async fn daily_sweep(app: &Arc<App>) -> (u16, Value) {
+    let (status, _headers, body) = call(app, "POST", "/daily-sweep", None, Value::Null).await;
+    (status, body)
 }
 
 async fn notifier_idle(app: &Arc<App>) {
@@ -562,7 +573,7 @@ async fn r3727000_a_move_after_its_deadline_is_refused_and_lost_on_time() {
         assert_eq!(read(&app, waiting, &match_id).await["over"], false);
         app.daily.set_offset(MS_PER_DAY);
         if through_the_sweep {
-            let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+            let (status, swept) = daily_sweep(&app).await;
             assert_eq!(status, 200, "{swept}");
             assert_eq!(swept["settled"], 1, "{swept}");
         }
@@ -604,13 +615,13 @@ async fn r4390000_the_sweep_deletes_lapsed_invites_and_the_game_an_accept_starte
     assert_eq!(status, 201, "{seek}");
     assert_eq!(fake_lock(&app).await.tables.daily.invites.len(), 3);
 
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert_eq!(swept["purged"], 0, "none has lapsed yet: {swept}");
     assert_eq!(fake_lock(&app).await.tables.daily.invites.len(), 3);
 
     app.daily.set_offset(jackioh_server::config::DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY + 1);
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert_eq!(swept["expired"], 1, "the open seek: {swept}");
     assert_eq!(swept["purged"], 3, "{swept}");
@@ -1159,12 +1170,12 @@ async fn a_sweep_while_another_runs_does_nothing() {
     let match_id = daily_game(&app, &ada, &bo, 1).await;
     app.daily.set_offset(MS_PER_DAY);
     let running = app.daily.begin_sweep().expect("no sweep runs yet");
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert_eq!(swept["settled"], 0, "{swept}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Live);
     drop(running);
-    let (_, _, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (_, swept) = daily_sweep(&app).await;
     assert_eq!(swept["settled"], 1, "{swept}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Finished);
 }
@@ -1227,11 +1238,11 @@ async fn a_daily_result_whose_write_failed_is_written_by_the_next_sweep() {
     assert_eq!(body["over"], true, "{body}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Live);
 
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert_eq!(swept["settled"], 1, "{swept}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Finished);
-    let (_, _, again) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (_, again) = daily_sweep(&app).await;
     assert_eq!(again["settled"], 0, "nothing is left to write: {again}");
 }
 
@@ -1392,7 +1403,7 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
         TestAppOptions { mail_api: Some(format!("{mail_api}/emails")), ..TestAppOptions::default() },
     )
     .await;
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert_eq!(swept["emailed"], 2, "Ada and Cy, once each: {swept}");
 
@@ -1425,7 +1436,7 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
     assert_eq!(to_ada["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
 
     // The gap holds: a second sweep at once sends none.
-    let (_, _, again) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (_, again) = daily_sweep(&app).await;
     assert_eq!(again["emailed"], 0, "{again}");
 
     // Opening the link changes nothing (RFC 8058 §1: a mail scanner follows every link): its page's
@@ -1489,7 +1500,7 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
         TestAppOptions { mail_api: Some(format!("{mail_api}/emails")), ..TestAppOptions::default() },
     )
     .await;
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     assert!(swept["emailed"].as_u64().unwrap_or_default() >= 1, "{swept}");
 
@@ -1579,6 +1590,10 @@ fn vapid_pair() -> (String, String) {
     (URL_SAFE_NO_PAD.encode(&bytes[36..68]), URL_SAFE_NO_PAD.encode(&bytes[bytes.len() - 65..]))
 }
 
+async fn push_app() -> Arc<App> {
+    app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await
+}
+
 fn browser_keys() -> (String, String) {
     let rng = SystemRandom::new();
     let private = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).expect("a key");
@@ -1591,11 +1606,8 @@ fn browser_keys() -> (String, String) {
 /// Pushes a device answered `status` and one answered 201: the base URL and the endpoints left.
 async fn push_answered(status: StatusCode) -> (String, Vec<String>) {
     let (push_api, seen) = fake_service(status).await;
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
     let (status, settings) = api(&app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
     assert_eq!(status, 200, "{settings}");
     assert!(settings["vapidPublicKey"].is_string(), "{settings}");
@@ -1791,11 +1803,8 @@ async fn a_push_follows_no_redirect() {
     let hop = format!("http://{}/push/hop", listener.local_addr().expect("its address"));
     tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
     let (p256dh, auth) = browser_keys();
     let mut tx = app.db.begin(None).await.expect("a transaction");
     tx.push_subs_add(&PushSubRow {
@@ -1849,9 +1858,7 @@ async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() 
         TestAppOptions { mail_api: Some(format!("{mail_api}/emails")), ..TestAppOptions::default() },
     )
     .await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let (ada, bo) = friends(&app).await;
 
     let match_id = answers_at_once("the accept", daily_game(&app, &ada, &bo, 1)).await;
     eventually("the first mail reached the service", || seen.lock().expect("the requests").len() == 1).await;
@@ -1890,11 +1897,8 @@ async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() 
 #[tokio::test]
 async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_on() {
     let (push_api, seen, gate) = held_service(StatusCode::INTERNAL_SERVER_ERROR).await;
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
 
     answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
@@ -1913,11 +1917,8 @@ async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_o
 #[tokio::test]
 async fn a_profile_queued_twice_before_the_task_reaches_it_is_notified_once() {
     let (push_api, seen, gate) = held_service(StatusCode::INTERNAL_SERVER_ERROR).await;
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
 
     let first = answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
@@ -2003,9 +2004,7 @@ async fn the_after_move_queue_and_the_sweep_share_the_days_player_email_cap() {
     // Noon UTC, so the day cannot turn between the start and the sweep.
     let real = app.daily.now();
     app.daily.set_offset(utc_day_bounds(real).0 + MS_PER_DAY / 2 - real);
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let (ada, bo) = friends(&app).await;
     spend_emails(&app, utc_day_bounds(app.daily.now()).0, DAILY_PLAYER_EMAILS_PER_DAY - 1).await;
 
     daily_game(&app, &ada, &bo, 3).await;
@@ -2061,9 +2060,7 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
         },
     )
     .await;
-    let ada = person(&app, 1, "Ada").await;
-    let bo = person(&app, 2, "Bo").await;
-    befriend(&app, &ada, &bo).await;
+    let (ada, bo) = friends(&app).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
     subscribe(&app, &bo, 2, format!("{push_api}/push/2/bo")).await;
 
@@ -2121,8 +2118,7 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
 #[tokio::test]
 async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
     let (push_api, seen) = fake_service(StatusCode::OK).await;
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
+    let app = push_app().await;
     let ada = person_without_email(&app, 1, "Ada").await;
     let bo = person(&app, 2, "Bo").await;
     befriend(&app, &ada, &bo).await;
@@ -2179,8 +2175,7 @@ async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
 async fn a_stalled_send_for_one_account_never_delays_another() {
     let (held_api, held_seen, held_gate) = held_service(StatusCode::CREATED).await;
     let (quick_api, quick_seen) = fake_service(StatusCode::OK).await;
-    let app =
-        app_with(None, TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() }).await;
+    let app = push_app().await;
     let ada = person(&app, 1, "Ada").await;
     let bo = person(&app, 2, "Bo").await;
     let cy = person(&app, 3, "Cy").await;
@@ -2284,53 +2279,53 @@ async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
     assert_eq!(answer["nextGame"], json!(ids[2]), "{answer}");
 }
 
+async fn unread(app: &Arc<App>, who: &Account) -> Vec<Value> {
+    feed(app, who).await["notifications"]
+        .as_array()
+        .expect("a page of rows")
+        .iter()
+        .filter(|row| row["read"] == false)
+        .cloned()
+        .collect()
+}
+
+async fn read_all(app: &Arc<App>, who: &Account) {
+    let (status, body) = api(app, "POST", "/api/notifications/read", &who.token, json!({})).await;
+    assert_eq!((status, body), (200, json!({ "unread": 0 })));
+}
+
+async fn of_kind(app: &Arc<App>, who: &Account, kind: &str) -> Vec<Value> {
+    feed(app, who).await["notifications"]
+        .as_array()
+        .expect("a page of rows")
+        .iter()
+        .filter(|row| row["kind"] == kind)
+        .cloned()
+        .collect()
+}
+
+async fn move_now(app: &Arc<App>, who: &Account, match_id: &str, nonce: &str) -> Value {
+    let game = read(app, who, match_id).await;
+    assert_eq!(game["hasMove"], true, "{game}");
+    let (status, body) =
+        send(app, who, match_id, game["seq"].as_i64().expect("a seq"), nonce, next_move(&game)).await;
+    assert_eq!(status, 200, "{body}");
+    body
+}
+
+async fn begun(app: &Arc<App>, ada: &Account, bo: &Account) -> String {
+    let match_id = daily_game(app, ada, bo, 1).await;
+    past_the_mulligan(app, [ada, bo], &match_id).await;
+    read_all(app, ada).await;
+    read_all(app, bo).await;
+    match_id
+}
+
 // R4039000: what the daily games write to the notification feed
 
 mod r4039000_daily_feed {
     use super::*;
-    use crate::support::store::{feed, feed_kinds};
-
-    async fn unread(app: &Arc<App>, who: &Account) -> Vec<Value> {
-        feed(app, who).await["notifications"]
-            .as_array()
-            .expect("a page of rows")
-            .iter()
-            .filter(|row| row["read"] == false)
-            .cloned()
-            .collect()
-    }
-
-    async fn read_all(app: &Arc<App>, who: &Account) {
-        let (status, body) = api(app, "POST", "/api/notifications/read", &who.token, json!({})).await;
-        assert_eq!((status, body), (200, json!({ "unread": 0 })));
-    }
-
-    async fn of_kind(app: &Arc<App>, who: &Account, kind: &str) -> Vec<Value> {
-        feed(app, who).await["notifications"]
-            .as_array()
-            .expect("a page of rows")
-            .iter()
-            .filter(|row| row["kind"] == kind)
-            .cloned()
-            .collect()
-    }
-
-    async fn move_now(app: &Arc<App>, who: &Account, match_id: &str, nonce: &str) -> Value {
-        let game = read(app, who, match_id).await;
-        assert_eq!(game["hasMove"], true, "{game}");
-        let (status, body) =
-            send(app, who, match_id, game["seq"].as_i64().expect("a seq"), nonce, next_move(&game)).await;
-        assert_eq!(status, 200, "{body}");
-        body
-    }
-
-    async fn begun(app: &Arc<App>, ada: &Account, bo: &Account) -> String {
-        let match_id = daily_game(app, ada, bo, 1).await;
-        past_the_mulligan(app, [ada, bo], &match_id).await;
-        read_all(app, ada).await;
-        read_all(app, bo).await;
-        match_id
-    }
+    use crate::support::store::feed_kinds;
 
     /// Redeals allowed until every move hands over: an All Random card can bounce the move straight
     /// back. A pass is read off the list, which marks nothing (R4233000).
@@ -2453,7 +2448,7 @@ mod r4039000_daily_feed {
             let (late, waiting) = holder(&app, [&ada, &bo], &match_id).await;
             app.daily.set_offset(MS_PER_DAY);
             if through_the_sweep {
-                let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+                let (status, swept) = daily_sweep(&app).await;
                 assert_eq!((status, swept["settled"].clone()), (200, json!(1)), "{swept}");
                 for (who, outcome) in [(late, "loss"), (waiting, "win")] {
                     let rows = unread(&app, who).await;
@@ -2626,49 +2621,7 @@ mod r4039000_daily_feed {
 mod r4233000_read_on_open {
     //! R4233000: reading or acting on a daily board marks its rows read; the ender's row is born read.
     use super::*;
-    use crate::support::store::{feed, feed_kinds};
-
-    async fn unread(app: &Arc<App>, who: &Account) -> Vec<Value> {
-        feed(app, who).await["notifications"]
-            .as_array()
-            .expect("a page of rows")
-            .iter()
-            .filter(|row| row["read"] == false)
-            .cloned()
-            .collect()
-    }
-
-    async fn read_all(app: &Arc<App>, who: &Account) {
-        let (status, body) = api(app, "POST", "/api/notifications/read", &who.token, json!({})).await;
-        assert_eq!((status, body), (200, json!({ "unread": 0 })));
-    }
-
-    async fn of_kind(app: &Arc<App>, who: &Account, kind: &str) -> Vec<Value> {
-        feed(app, who).await["notifications"]
-            .as_array()
-            .expect("a page of rows")
-            .iter()
-            .filter(|row| row["kind"] == kind)
-            .cloned()
-            .collect()
-    }
-
-    async fn move_now(app: &Arc<App>, who: &Account, match_id: &str, nonce: &str) -> Value {
-        let game = read(app, who, match_id).await;
-        assert_eq!(game["hasMove"], true, "{game}");
-        let (status, body) =
-            send(app, who, match_id, game["seq"].as_i64().expect("a seq"), nonce, next_move(&game)).await;
-        assert_eq!(status, 200, "{body}");
-        body
-    }
-
-    async fn begun(app: &Arc<App>, ada: &Account, bo: &Account) -> String {
-        let match_id = daily_game(app, ada, bo, 1).await;
-        past_the_mulligan(app, [ada, bo], &match_id).await;
-        read_all(app, ada).await;
-        read_all(app, bo).await;
-        match_id
-    }
+    use crate::support::store::feed_kinds;
 
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
         let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
@@ -2893,7 +2846,7 @@ mod r4233000_read_on_open {
         let lapsed = challenge(7).await;
         assert_eq!(social_unread(&app, &bo).await, json!(1));
         app.daily.set_offset(jackioh_server::config::DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY + 1);
-        let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+        let (status, swept) = daily_sweep(&app).await;
         assert_eq!(status, 200, "{swept}");
         assert_eq!(swept["expired"], 1, "{swept}");
         assert_eq!(social_unread(&app, &bo).await, json!(0));
@@ -3028,14 +2981,14 @@ async fn r4691000_next_due_is_the_first_deadline_lapse_or_purge_a_sweep_has() {
     let before = app.daily.now();
     let due = next_due_at(&app).await;
     due_now(due, before, app.daily.now());
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!((status, swept["settled"].as_i64()), (200, Some(1)), "{swept}");
     let lapse = fake_lock(&app).await.tables.daily.invites.iter().map(|invite| invite.expires_at).min();
     assert!(lapse.is_some(), "the accepted challenge is kept to its lapse");
     assert_eq!(next_due_at(&app).await, lapse);
 
     app.daily.set_offset(jackioh_server::config::DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY + 1);
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!(status, 200, "{swept}");
     let oldest = fake_lock(&app)
         .await
@@ -3063,7 +3016,7 @@ async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
     let due = next_due_at(&app).await;
     due_now(due, before, app.daily.now());
 
-    let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
+    let (status, swept) = daily_sweep(&app).await;
     assert_eq!((status, swept["emailed"].as_i64()), (200, Some(2)), "{swept}");
     let deadline = deadline_of(&app, &match_id).await;
     assert_eq!(next_due_at(&app).await, Some(deadline - DAILY_REMINDER_HOURS * MS_PER_HOUR));

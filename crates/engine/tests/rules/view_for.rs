@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    in_hand, json_of, live, live_mut, matches_object, new_game, put_at, set_library, slot, spread,
+    in_hand, json_of, live, live_mut, matches_object, new_game, own_hand, put_at, set_library, slot, spread,
 };
 
 /// Each definition takes the next index.
@@ -179,14 +179,6 @@ fn keys_of(value: &Value) -> Vec<String> {
 
 fn event(literal: Value) -> GameEvent {
     json_as(literal)
-}
-
-/// §10.8: the viewer's own hand travels in full.
-fn own_hand(view: &PlayerView) -> Vec<CardView> {
-    match &view.you.hand {
-        HandView::Cards(cards) => cards.clone(),
-        HandView::Count { .. } => panic!("the viewer's own hand must travel in full (§10.8)"),
-    }
 }
 
 /// This viewer's own prompt (§10.6).

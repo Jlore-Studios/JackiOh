@@ -1,43 +1,24 @@
-// R2725003, R2725004: a card's looks in a real browser. apps/web's vitest suite proves the attributes each look wears
-// (cards/fullArtTiers.test.tsx) and the stylesheet's colors (cards/cosmetics.test.tsx); what only a layout and style
-// engine can say is measured here. R3015000 (#3015): each look is a level of a variant's ladder, and the Animated and
-// Signature augments are retired. Part 1's two ladders, the Default (the normal face, then animated) and Full art (its
-// still level, animated, then signed), on one Unit and one Spell, base and Radiant, the Unit with a foil: every part
-// keeps clear of every other, only the signed level signs, R3015002 over its animated full art's own picture (R2949000's
-// Signature look and its picture of its own are gone), a Radiant face keeps its gold frame and its art's Radiant paint
-// at every level, and under Reduce motion nothing moves. R3343001 (#3343): the Default's levels draw each card's default
-// look, the Legendary Unit's Extended art and the Mythic Spell's Full art, whose first level is offered nowhere on the
-// Mythic (R3343000), so a pick of it wears the Default.
-// R2940001, R2940002: part 2's ladders, Alt art and the Sketch: Alt art, the Sketch, Alt full art and each full art's
-// animated level (the Unit with a foil under it), and R3015005 an older pick of Alt art with Animated, which wears Alt
-// art's first level, on a Unit and a Spell offered both, base and Radiant: every part shows and none signs, each draws
-// its own picture (the Sketch in pencil on paper), and a Radiant face keeps its gold frame.
-// R2942001, R2942002: part 3's versions, Extended art, Pixel and Comic, each at both its levels (the Unit with a foil
-// under it), on a Unit and a Spell offered all three, base and Radiant: every part shows and none signs, Extended art's
-// picture runs past its window, Pixel's and Comic's are their own (a base Pixel in its palette's levels), and a Radiant
-// face keeps its gold frame. R3343000: both are Legendaries, offered Extended art's animated level but not its first,
-// their default look, so a pick of it wears the Default, which draws it (R3343001).
-// R2943001, R2943002: part 4's versions, Set showcase and Out of frame, each at both its levels (the first Unit with a
-// foil under it), on two Units offered both and a Spell offered Set showcase, base and Radiant: every part shows and
-// none signs, Set showcase's picture is its set's own, Out of frame's subject rises out of its window inside the face
-// and leaves the cost gem and the stats as they were, and a Radiant face keeps its gold frame.
-// R2944001, R2944002: part 5's versions, Immersive and Prismatic, each at both its levels (the Unit with a foil under
-// it), on a Unit and a Spell offered both, base and Radiant: every part shows and none signs, Immersive's near layer
-// fills its window and follows the pointer (and rests under Reduce motion), Prismatic's base frame is its rainbow and
-// chrome, each picture is its own, and a Radiant face keeps its gold frame. R3343001: Prismatic is a full art at both
-// its levels, its type line and rules box left to the hover preview, its picture compared with the Mythics' Default,
-// Full art, at that shape.
-// R3017002: part 6's variants, Night, Neon sign, Watercolor, Stained-glass window, Woodcut and Tarot card, each at its
-// art level (Night's and Neon sign's at their animated one too, the first Unit with a foil under it), on two Units and two
-// Spells, each pair of which is offered all six, base and Radiant: every part shows and none signs, each picture is its
-// own in the normal frame, a Radiant face keeps its gold frame, and an animated level moves its picture and holds still
-// under Reduce motion.
+// R2725003, R2725004: a card's looks in a real browser, measured where only a layout engine can say (the attributes
+// are cards/fullArtTiers.test.tsx's, the colors cards/cosmetics.test.tsx's). Each look is a level of a variant's ladder
+// (R3015000); every part keeps clear of every other, only a signed level signs (R3015002), a Radiant face keeps its gold
+// frame and its art's Radiant paint at every level, and under Reduce motion nothing moves.
+// - Part 1, the Default and Full art (R3015000), on a Unit and a Spell. R3343001: the Default draws each card's default
+//   look (a Legendary's Extended art, a Mythic's Full art), whose first level is offered nowhere (R3343000), so a pick
+//   of it wears the Default.
+// - Part 2, Alt art, the Sketch and Alt full art (R2940001, R2940002); R3015005, an older Alt art with Animated wears Alt
+//   art's first level. Each draws its own picture, the Sketch in pencil on paper.
+// - Part 3, Extended art, Pixel and Comic (R2942001, R2942002): Extended art runs past its window, a base Pixel keeps to
+//   its palette's levels; both cards are Legendaries, so R3343000 holds.
+// - Part 4, Set showcase and Out of frame (R2943001, R2943002): Out of frame's subject rises out of its window and
+//   leaves the cost gem and the stats as they were.
+// - Part 5, Immersive and Prismatic (R2944001, R2944002): Immersive's near layer follows the pointer and rests under
+//   Reduce motion; Prismatic's base frame is its rainbow and chrome, a full art at both levels (R3343001).
+// - Part 6, Night, Neon sign, Watercolor, Stained-glass window, Woodcut and Tarot card (R3017002), each picture its own
+//   in the normal frame; an animated level moves and holds still under Reduce motion.
 //
-// Each face is the viewer's own copy (`worn`, below an `OwnCopy`) shown in a look by `FullArtShown`, as the Collection's preview
-// shows one, so the looks stand side by side with no pick written. No `FullArtOwned` is mounted, so every cosmetic
-// counts as owned where it is offered, as in practice. Each part's "normal" row is the card's Default, which on a
-// Legendary or a Mythic draws its default look (R3343001); a screenshot compares each version with the normal frame
-// itself, as a lesson board draws it (`FullArtAllowed`, R1108000).
+// Each face is the viewer's own copy (`worn` under an `OwnCopy`) in a look by `FullArtShown`, as the Collection's preview
+// shows one, so no pick is written; with no `FullArtOwned`, every offered cosmetic counts as owned. A screenshot compares
+// each version with the normal frame as a lesson board draws it (`FullArtAllowed`, R1108000).
 
 import { CATALOG } from "@jackioh/cards";
 import { CardFace, FACE_ASPECT, faceModel } from "../../../apps/web/src/cards/index.ts";

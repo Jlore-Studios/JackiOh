@@ -753,7 +753,6 @@ mod heroic_power_the_powers_r753_r758 {
         assert!(active_units_of(&survived.state, P1).is_empty());
     }
 
-    /// R5183001: Armor Up's Armor is the hero's, still there at its next turn.
     #[test]
     fn r757_r5183001_armor_ups_armor_is_the_heros_own_and_holds_past_its_next_turn() {
         let mut state = game("r757-armor");
