@@ -3,7 +3,9 @@
 //! `jackioh-wasm-core`, so a binding cannot be added to one and forgotten in the other.
 //!
 //! One rule, no list of bindings: the C module exports every binding the browser module binds, and nothing
-//! else but `C_ONLY`, its memory interface. A new binding goes in `crates/wasm/src/lib.rs`
+//! else but `C_ONLY`, its memory interface. Each shared binding also takes the same logical inputs in the
+//! same order: each browser `&str` is one pointer-plus-length pair there under the same name, every other
+//! input is one to one under the same name. A new binding goes in `crates/wasm/src/lib.rs`
 //! (`#[wasm_bindgen]`), `crates/wasm/c/src/lib.rs` (`#[unsafe(no_mangle)]`) and `crates/wasm/c/src/tests.rs`;
 //! this file needs no edit. It uses `std` only and reads files at run time.
 
@@ -31,7 +33,8 @@ fn read(path: &str) -> String {
 
 /// A binding input's logical kind. The browser side spells text as `&str`; the C side spells it as one
 /// `*const u8` pointer plus one `usize` length, and every other input matches one to one. Only the
-/// parameter's type text decides, never its name.
+/// parameter's type text decides the kind, never its name; names compare separately in
+/// `signature_problems`, so reordering same-shaped inputs still fails.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ParamKind {
     Text,
@@ -39,6 +42,13 @@ enum ParamKind {
     Len,
     F64,
     U32,
+}
+
+/// One binding input: its name and its logical kind.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Param {
+    name: String,
+    kind: ParamKind,
 }
 
 fn classify(ty: &str, attribute: &str) -> ParamKind {
@@ -59,10 +69,10 @@ fn classify(ty: &str, attribute: &str) -> ParamKind {
     }
 }
 
-/// The functions a module binds with their inputs' logical kinds: for each line that trims to `attribute`,
-/// the `fn` name on the next line and the parameter list the `(` there opens, joined across lines until it
-/// closes at depth zero.
-fn exported(source: &str, attribute: &str) -> BTreeMap<String, Vec<ParamKind>> {
+/// The functions a module binds with their inputs' names and logical kinds: for each line that trims to
+/// `attribute`, the `fn` name on the next line and the parameter list the `(` there opens, joined across
+/// lines until it closes at depth zero.
+fn exported(source: &str, attribute: &str) -> BTreeMap<String, Vec<Param>> {
     let lines: Vec<&str> = source.lines().collect();
     let mut bindings = BTreeMap::new();
     for (index, line) in lines.iter().enumerate() {
@@ -113,7 +123,7 @@ fn exported(source: &str, attribute: &str) -> BTreeMap<String, Vec<ParamKind>> {
             if !closed {
                 panic!("no `)` after {attribute} at line {}", index + 2);
             }
-            let mut kinds = Vec::new();
+            let mut inputs = Vec::new();
             for item in split_top_level(&params) {
                 let item = item.trim();
                 if item.is_empty() {
@@ -122,9 +132,12 @@ fn exported(source: &str, attribute: &str) -> BTreeMap<String, Vec<ParamKind>> {
                 let colon = item
                     .find(':')
                     .unwrap_or_else(|| panic!("no `:` after {attribute} at line {}", index + 2));
-                kinds.push(classify(item[colon + 1..].trim(), attribute));
+                inputs.push(Param {
+                    name: item[..colon].trim().to_owned(),
+                    kind: classify(item[colon + 1..].trim(), attribute),
+                });
             }
-            bindings.insert(name, kinds);
+            bindings.insert(name, inputs);
         }
     }
     bindings
@@ -150,12 +163,12 @@ fn split_top_level(params: &str) -> Vec<&str> {
     items
 }
 
-/// The C shape a browser shape must match: each `&str` is one pointer-plus-length pair there, every other
-/// input is one to one, order kept.
-fn expected_c_shape(normal: &[ParamKind]) -> Vec<ParamKind> {
+/// The C shape a browser signature must match: each `&str` is one pointer-plus-length pair there,
+/// every other input is one to one, order kept.
+fn expected_c_shape(normal: &[Param]) -> Vec<ParamKind> {
     let mut shape = Vec::new();
-    for kind in normal {
-        match kind {
+    for param in normal {
+        match param.kind {
             ParamKind::Text => shape.extend([ParamKind::Ptr, ParamKind::Len]),
             ParamKind::F64 => shape.push(ParamKind::F64),
             ParamKind::U32 => shape.push(ParamKind::U32),
@@ -167,13 +180,46 @@ fn expected_c_shape(normal: &[ParamKind]) -> Vec<ParamKind> {
     shape
 }
 
+/// One logical name per browser input: each input's own name. A leading underscore never counts
+/// (`deadline_ms` vs `_deadline_ms`).
+fn browser_names(normal: &[Param]) -> Vec<String> {
+    normal
+        .iter()
+        .map(|param| param.name.trim_start_matches('_').to_owned())
+        .collect()
+}
+
+/// One logical name per C input: each pointer-plus-length pair's shared base (its `_ptr` / `_len`
+/// suffixes never count: `call` vs `call_ptr`), every other input its own name. A leading underscore
+/// never counts, as on the browser side.
+fn c_names(c: &[Param]) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut index = 0;
+    while index < c.len() {
+        let base = c[index].name.trim_start_matches('_');
+        if c[index].kind == ParamKind::Ptr && c.get(index + 1).is_some_and(|next| next.kind == ParamKind::Len)
+        {
+            names.push(base.strip_suffix("_ptr").unwrap_or(base).to_owned());
+            index += 2;
+        } else {
+            names.push(base.to_owned());
+            index += 1;
+        }
+    }
+    names
+}
+
 /// Both sides' count in logical inputs: one `&str` (browser) or one pointer-plus-length pair (C) is one
 /// input, every other input is one.
-fn logical_len(shape: &[ParamKind]) -> usize {
+fn logical_len(shape: &[Param]) -> usize {
     let mut len = 0;
     let mut index = 0;
     while index < shape.len() {
-        if shape[index] == ParamKind::Ptr && shape.get(index + 1) == Some(&ParamKind::Len) {
+        if shape[index].kind == ParamKind::Ptr
+            && shape
+                .get(index + 1)
+                .is_some_and(|next| next.kind == ParamKind::Len)
+        {
             index += 2;
         } else {
             index += 1;
@@ -193,12 +239,14 @@ fn describe(kind: ParamKind) -> &'static str {
     }
 }
 
-/// One message when a binding both modules share takes different logical inputs in each: a different count,
-/// or a different kind at some position. Return types never count: the browser answers
-/// `Result<_, JsError>` / `bool` / `()` where the C side answers `i32` or pointers.
-fn signature_problems(name: &str, normal: &[ParamKind], c: &[ParamKind]) -> Option<String> {
+/// One message when a binding both modules share takes different logical inputs in each: a different
+/// count, a different kind at some position, or a different name at some logical position (a reorder of
+/// same-shaped inputs). Return types never count: the browser answers `Result<_, JsError>` / `bool` / `()`
+/// where the C side answers `i32` or pointers.
+fn signature_problems(name: &str, normal: &[Param], c: &[Param]) -> Option<String> {
+    let kinds: Vec<ParamKind> = c.iter().map(|param| param.kind).collect();
     let expected = expected_c_shape(normal);
-    if expected.len() != c.len() {
+    if expected.len() != kinds.len() {
         return Some(format!(
             "`{name}` takes {} logical inputs in `crates/wasm/src/lib.rs` but {} in \
              `crates/wasm/c/src/lib.rs` (each `&str` matching one pointer-plus-length pair): \
@@ -207,7 +255,7 @@ fn signature_problems(name: &str, normal: &[ParamKind], c: &[ParamKind]) -> Opti
             logical_len(c),
         ));
     }
-    for (position, (want, got)) in expected.iter().zip(c.iter()).enumerate() {
+    for (position, (want, got)) in expected.iter().zip(kinds.iter()).enumerate() {
         if want != got {
             return Some(format!(
                 "`{name}` input {} is {} in `crates/wasm/src/lib.rs` but {} in \
@@ -219,23 +267,32 @@ fn signature_problems(name: &str, normal: &[ParamKind], c: &[ParamKind]) -> Opti
             ));
         }
     }
+    let want_names = browser_names(normal);
+    let got_names = c_names(c);
+    for (position, (want, got)) in want_names.iter().zip(got_names.iter()).enumerate() {
+        if want != got {
+            return Some(format!(
+                "`{name}` input {} is `{want}` in `crates/wasm/src/lib.rs` but `{got}` in \
+                 `crates/wasm/c/src/lib.rs`: bind it with the same inputs in both, or list a \
+                 deliberate divergence with its reason",
+                position + 1,
+            ));
+        }
+    }
     None
 }
 
-fn normal_exports() -> BTreeMap<String, Vec<ParamKind>> {
+fn normal_exports() -> BTreeMap<String, Vec<Param>> {
     exported(&read("crates/wasm/src/lib.rs"), "#[wasm_bindgen]")
 }
 
-fn c_exports() -> BTreeMap<String, Vec<ParamKind>> {
+fn c_exports() -> BTreeMap<String, Vec<Param>> {
     exported(&read("crates/wasm/c/src/lib.rs"), "#[unsafe(no_mangle)]")
 }
 
 /// One message per difference: a browser binding the C module lacks, a C export `C_ONLY` does not name,
 /// a `C_ONLY` name that no longer holds, and a shared binding whose logical inputs differ.
-fn parity_problems(
-    normal: &BTreeMap<String, Vec<ParamKind>>,
-    c: &BTreeMap<String, Vec<ParamKind>>,
-) -> Vec<String> {
+fn parity_problems(normal: &BTreeMap<String, Vec<Param>>, c: &BTreeMap<String, Vec<Param>>) -> Vec<String> {
     let c_only: BTreeSet<&str> = C_ONLY.iter().map(|(name, _)| *name).collect();
     let mut problems = Vec::new();
     for name in normal.keys() {
@@ -262,12 +319,12 @@ fn parity_problems(
             ));
         }
     }
-    for (name, kinds) in normal {
+    for (name, inputs) in normal {
         if c_only.contains(name.as_str()) {
             continue;
         }
         if let Some(other) = c.get(name)
-            && let Some(problem) = signature_problems(name, kinds, other)
+            && let Some(problem) = signature_problems(name, inputs, other)
         {
             problems.push(problem);
         }
@@ -330,27 +387,53 @@ fn a_browser_binding_with_an_extra_text_input_fails_parity_naming_it() {
 
 #[test]
 fn swapped_text_inputs_fail_parity() {
-    // A text input traded places with the `f64`: the type multiset is unchanged, but the position
-    // mapping against the C side's pointer-plus-length pairs no longer holds.
+    // Two `&str` inputs traded places: the kinds still match in every position, but the names no
+    // longer line up with the C side's pointer-plus-length pairs.
     let text = read("crates/wasm/src/lib.rs").replacen(
-        "pub fn craft_preview(recipe_json: &str, cost: f64, prompt_json: &str)",
-        "pub fn craft_preview(cost: f64, recipe_json: &str, prompt_json: &str)",
+        "pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str)",
+        "pub fn run_check_setup(unlocks_json: &str, setup_json: &str, content_json: &str)",
         1,
     );
     assert!(
-        text.contains("pub fn craft_preview(cost: f64, recipe_json: &str, prompt_json: &str)"),
-        "the scratch swap did not land in craft_preview"
+        text.contains("pub fn run_check_setup(unlocks_json: &str, setup_json: &str, content_json: &str)"),
+        "the scratch swap did not land in run_check_setup"
     );
     let normal = exported(&text, "#[wasm_bindgen]");
     let problems = parity_problems(&normal, &c_exports());
     assert!(
-        problems.iter().any(|problem| problem.contains("craft_preview")),
-        "expected a parity problem for craft_preview, got: {problems:?}"
+        problems.iter().any(|problem| problem.contains("run_check_setup")),
+        "expected a parity problem for run_check_setup, got: {problems:?}"
     );
     let clean = parity_problems(&normal_exports(), &c_exports());
     assert!(
-        clean.iter().all(|problem| !problem.contains("craft_preview")),
-        "reverting the swap should clear craft_preview, got: {clean:?}"
+        clean.iter().all(|problem| !problem.contains("run_check_setup")),
+        "reverting the swap should clear run_check_setup, got: {clean:?}"
+    );
+}
+
+#[test]
+fn swapped_c_pairs_fail_parity() {
+    // The C-side mirror: two pointer-plus-length pairs traded places, so the pair bases no longer
+    // line up with the browser side's `&str` names.
+    let text = read("crates/wasm/c/src/lib.rs").replacen(
+        "pub extern \"C\" fn run_check_setup(\n    setup_json_ptr: *const u8,\n    setup_json_len: usize,\n    unlocks_json_ptr: *const u8,\n    unlocks_json_len: usize,",
+        "pub extern \"C\" fn run_check_setup(\n    unlocks_json_ptr: *const u8,\n    unlocks_json_len: usize,\n    setup_json_ptr: *const u8,\n    setup_json_len: usize,",
+        1,
+    );
+    assert!(
+        text.contains("unlocks_json_ptr: *const u8,\n    unlocks_json_len: usize,\n    setup_json_ptr"),
+        "the scratch swap did not land in run_check_setup"
+    );
+    let c = exported(&text, "#[unsafe(no_mangle)]");
+    let problems = parity_problems(&normal_exports(), &c);
+    assert!(
+        problems.iter().any(|problem| problem.contains("run_check_setup")),
+        "expected a parity problem for run_check_setup, got: {problems:?}"
+    );
+    let clean = parity_problems(&normal_exports(), &c_exports());
+    assert!(
+        clean.iter().all(|problem| !problem.contains("run_check_setup")),
+        "reverting the swap should clear run_check_setup, got: {clean:?}"
     );
 }
 
