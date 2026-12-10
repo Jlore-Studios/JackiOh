@@ -64,10 +64,12 @@ Specs 46 and 47 run in the daily super run only (#4092): each took a smoke shard
 A pull request that changes a card also plays the specs whose games deal or name it (#5099):
 `--smoke` asks the release `jackioh changed-cards --json` (`JACKIOH_BIN` overrides the path;
 with no binary, as locally, or in the merge queue and on `main`, it stays `SMOKE`). It adds each
-spec that quotes a changed card's id or catalog name, then each that quotes the id of a
-`fixtures/decks/*.json` deck holding one, lightest first by `WEIGHTS`, while their weights total at
-most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily run; 46 and
-47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+spec that quotes a changed card's id or catalog name — a directly-imported `support/`
+helper quoting the id counts too — then each that names the id of a
+`fixtures/decks/*.json` deck holding one, quoting it, naming it as `decks/<id>.json`, or
+importing a `support/` helper that names it, lightest first by `WEIGHTS`, while their weights
+total at most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily
+run; 46 and 47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
 (#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
 line), and `--smoke` plays them ahead of the card-reached ones, edits before names before deals,
 under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
