@@ -11240,6 +11240,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-10T03:09:32Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`).\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and the step-4 landing).\"} -->\n\n# Notes\n\n",
+        "provider": "claude-4",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating hard: line 1 of the rule holds, because the change edits the engine's resolution loop (`crates/engine/src/play_steps.rs`). <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1, engine rules: the change edits the engine's play-resolution loop (crates/engine/src/play_steps.rs, announced_zone and th\u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
