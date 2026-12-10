@@ -6284,6 +6284,13 @@
     "6024": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48605585090",
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-10T17:57:03Z",
+        "until": "2026-12-10T18:27:03Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
