@@ -563,7 +563,7 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
             "core-029",
             // Re-pinned for Stinkyscape+ (#3573): the bigger pool deals the card to Hard later.
             &SweepOptions {
-                seeds: Some(8),
+                seeds: Some(16),
                 now: None,
                 retime: None,
                 tier: Some(Difficulty::Hard),

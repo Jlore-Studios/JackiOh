@@ -1514,21 +1514,29 @@ mod tests {
         // #1572: `fuzz_duos_seed` folds and checkpoints each game, so an empty failure list means both
         // endings fold back to the live hash.
         let mut seen: Vec<String> = Vec::new();
-        for seed in [2, 18, 20, 21] {
+        let mut first: Option<u32> = None;
+        for seed in (1..=200).filter(|seed| duos_takes_endings(*seed)) {
+            first.get_or_insert(seed);
             let outcome = fuzz_duos_seed(seed);
             assert_eq!(
                 failure_lines(std::slice::from_ref(&outcome), &Forcing::default()),
                 Vec::<String>::new()
             );
             seen.extend(outcome.reason);
+            if DUOS_ENDINGS_REASONS
+                .iter()
+                .all(|reason| seen.iter().any(|seen| seen == reason))
+            {
+                break;
+            }
         }
         for reason in DUOS_ENDINGS_REASONS {
             assert!(
                 seen.iter().any(|seen| seen == reason),
-                "no pinned channel game ended by \"{reason}\"; endings seen: {seen:?}"
+                "no channel game of seeds 1..=200 ended by \"{reason}\"; endings seen: {seen:?}"
             );
         }
-        let first = 2;
+        let first = first.expect("some seed of 1..=200 takes the channel");
         let text = summary(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
         assert!(text.contains("\n  endings channel: 1 seed(s)\n"), "{text}");
         let json = wave_json(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
