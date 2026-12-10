@@ -12983,6 +12983,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6334": {
+      "suggestion": true
     }
   },
   "labels_synced": "cf527e1427cb203b",
@@ -37315,13 +37318,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-28T02:36:24Z",
-        "number": 5246,
-        "title": "Patch: the AI counts the Nerfs it puts on the opponent's hand and the misfire it sets on their next Spell, so the Jailbreak enemy casts Patch Tuesday Exploit and Prompt Injection",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-11-28T02:36:32Z",
         "number": 5248,
         "title": "Patch: the shadow-ban sweep counts a slow decision only when it is clearly over the limit, tells it apart from a game that never ended, and flags only the tier that raised it",
@@ -38751,6 +38747,13 @@
         "at": "2026-12-10T08:23:36Z",
         "number": 6333,
         "title": "Patch: the dungeon's and the Infinite Assault's refusals and patch notice are worded when drawn, so a language switch changes them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-10T08:23:43Z",
+        "number": 6334,
+        "title": "Patch: the effects layer writes its latest props into its ref after commit, so FxLayer leaves the hooks suppressions",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
