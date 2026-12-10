@@ -75,6 +75,9 @@
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
+//!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
+//!      met once: only a pile holding a Dormant card stands there (R3554000, R4524000,
+//!      `hole_standing_findings`), the settled-state complement of I25.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -843,6 +846,7 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     if state.result.is_some() || state.pending.is_some() || state.mulligan.is_some() {
         return found;
     }
+    found.extend(hole_standing_findings(state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -2970,6 +2974,42 @@ pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
         ));
     }
     found.into_iter().collect()
+}
+
+/// I26 (R3554000, R4524000): with the Black Hole open, whatever a settled board holds in its lane, either
+/// seat and row, is a pile holding a Dormant card, which the state check passes by; anything else (a Unit,
+/// a backrow card, a GIGA spanning the lane) is one finding naming the card and the zone, a GIGA once. Reads
+/// `state.black_hole` and the board only; a closed hole judges nothing.
+pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
+    let Some(hole) = state.black_hole else {
+        return Vec::new();
+    };
+    let mut found: Vec<String> = Vec::new();
+    let mut met: Vec<String> = Vec::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            let at = crate::zones::ZoneSlot {
+                player,
+                row,
+                lane: hole.lane,
+            };
+            let Some(top) = crate::giga::occupant_at(state, at) else {
+                continue;
+            };
+            if crate::geometry::passes_by(state, top) || met.contains(&top.id) {
+                continue;
+            }
+            met.push(top.id.clone());
+            found.push(format!(
+                "I26 live card in the hole: {} stands in {player}'s {row} lane {} on turn {}, though the Black \
+                 Hole is open there and only a Dormant pile stays (R3554000, R4524000)",
+                name_of(top),
+                hole.lane,
+                state.turn
+            ));
+        }
+    }
+    found
 }
 
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand

@@ -211,7 +211,7 @@ pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
 
 /// R4524000: a pile holding a Dormant card, on top or under a Stack card (R1839003), stays: nothing reaches
 /// it (R1839000) and a pile moves whole.
-fn passes_by(state: &GameState, top: &CardInstance) -> bool {
+pub(crate) fn passes_by(state: &GameState, top: &CardInstance) -> bool {
     crate::slumber::is_slumbering(top)
         || crate::zones::slot_of(state, top).is_some_and(|at| {
             crate::zones::zone_contents(state, at)
